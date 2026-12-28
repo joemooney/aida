@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T09:30:54.316623880Z
+modified_at: 2026-12-28T10:30:41.996430963Z
 req_type: Story
 tags:
 - architecture
@@ -2467,6 +2467,48 @@ comments:
     A reference merge (commit 980c167846b4, `(Refs STORY-3962)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-28T09:30:54.316613739Z
   modified_at: 2026-12-28T09:30:54.316613739Z
+- id: 01a2bc33-d287-7282-9057-4212598d6781
+  author: joe
+  content: |
+    SKETCH, web parts of the core (STORY-3962), counted at main 1fac211d. No code yet; waiting for sign-off.
+
+    What is already gone: #6638 moved the gRPC server, the proto, the TypeScript type generator and the web pages to the separate aida-web project, which carries its own copy of aida-core. What remains in the `aida` build:
+
+    | Part | Rust lines (with tests) | Crates only it pulls in | Callers in core | Use (usage log iMac since 2026-05-14, dell1 since 2026-11-06; repos aida-web, aida-desk, aida-extensions, aida-review-workbench, scripts, hooks, CI) | Word |
+    |---|---|---|---|---|---|
+    | `aida wiki build/serve` (wiki.rs 716, wiki_args.rs 28, 5 tests in epic_72_exposition_tests.rs; std TcpListener on 127.0.0.1) and the vendored mermaid.min.js (2.6 MB, include_bytes) | ~900 | none | registry entry, cli.rs re-export; reads exposition sidecars (exposition stays: it backs `aida explain`) | 2 calls ever (`wiki build`, 2026-09-24, the day it landed); 0 `wiki serve`; no caller in any repo | delete |
+    | `aida report backlog --report-format html` (render_html 117, html_table 22, 1 test 58) | ~200 | none | backlog_report.rs only | `report backlog`: 0 calls since it landed 2026-11-26 | delete (the html format) |
+    | `aida report ai-integration --format html` (aida-core report.rs render_html 77) | ~80 | none | report_cmd.rs | 6 calls of the command, last 2026-10-20 (format not logged); no caller in any repo | delete (the html format) |
+    | ts-rs derives: 76 `#[derive(TS)]`, 4 `#[ts]`, aida-core typescript.rs; ts-rs in aida-core and aida-cli-lib | ~90 lines touched | ts-rs, ts-rs-macros | only `aida schema` / MCP `schema` parse `TS::decl()`; the type export they served moved out in #6638 | `schema`: 77 + 40 sub-calls, last 2026-10-18; aida-web uses its own core copy | delete ts-rs; `aida schema` stays and gets another source (see slice 3) |
+    | `review prepare --html` (review_report.rs render_bundle_html 546 + tests) | ~700 | none | review_prepare.rs | `review prepare` 904 calls, last today; the flag is not logged; no caller found | stay: it writes one self-contained file for people outside (the review community feature), no server, no extra crate |
+    | global `-s/--server` (aida-cmdkit) | 6 | none | none | kept by #6638 one day ago so old scripts do not fail | stay for now; delete with the last slice |
+    | pulldown-cmark, reqwest | n/a | shared | criteria, markdown_render, review comments; forge/GitHub/GitLab/Jira clients | in daily use | stay: not web |
+    | showcase and doc page scripts (scripts/showcase-pr-size.py, tests/test_showcase_*.py, docs/showcase/features.html) | 0 in `aida` | none | none | CI python only | stay: not part of the `aida` build |
+
+    Build seconds (dell1, own target folders, agent profile, 8 jobs, `cargo build -p aida-cli --bin aida`, one run each; the scratch copy had ts-rs stripped by script):
+    - clean: 373 s with ts-rs (load rose to 20 during it), 285 s without (load 13). Too noisy to quote as a gain.
+    - after touching aida-core/src/models.rs, the everyday case: 51 s with, 33 s without, both at load ~10. aida-core's unit 66 s → 47 s, aida-cli-lib's 305 s → 234 s.
+    - So ts-rs is worth about 18 s on every edit of models.rs; not just less code. The wiki and the html formats add no crates; their gain is code and a 2.6 MB asset, not seconds.
+
+    Slices (each one PR, each takes something away):
+    1. Delete `aida wiki` and mermaid.min.js. Small: wiki.rs, wiki_args.rs, the asset, MERMAID-LICENSE, the .gitattributes line, the registry entry and cli.rs re-export, the 5 wiki tests, docs (docs/cli/08-reporting.md, environment-variables.md, cli-format-json-audit.md). Breaks: nobody found; `aida wiki` becomes an unknown command.
+    2. Delete the html formats of `report backlog` and `report ai-integration`. Breaks: nobody found; `--format html` becomes a clap value error. `plan_report.rs` keeps its own "html" (a file-extension list, not a format).
+    3. Take ts-rs out: remove the derives and typescript.rs. `aida schema` takes its field table from a hand-kept list checked by a drift test against serde (the field names of a serialized Requirement) and its enum values from the existing `ALL` arrays. The output keeps its shape, but the TypeScript-style type strings may change; the test pins the new form. This needs its own short sketch before code, because it changes what `aida schema` prints.
+    4. Delete the no-op `-s/--server` flag, once main has carried the no-op for a release.
+
+    Checklist from the TUI work, per slice:
+    - help golden (cli_help_snapshot.txt: 84 wiki lines plus the top-level row; `possible values` lines for the html formats);
+    - story_1728_main_policy.tsv (5 wiki rows) and store-writers.toml (4 wiki.rs rows plus the `cli:wiki` surface row);
+    - docs/showcase/features.html counts (families, routes, public/hidden), counted from COMMAND_FAMILIES, not by hand;
+    - ratchet-set.json for any deleted test name; vendor literals and exec-context ledgers only ever lower;
+    - what starts the program: completion is generated from clap, so it follows; no `aida-wiki` program exists, so no reserved companion name is needed; nothing in shell-init or the launcher names wiki;
+    - guard exemptions: none name wiki.rs or the html renderers; test_doc_audiences.py names a docs-book mermaid.min.js, which is a different file and stays;
+    - tests that link system programs: none in these parts;
+    - full check-ci-fast before each push; PR text right before the push.
+  created_at: 2026-12-28T10:30:41.996430963Z
+  modified_at: 2026-12-28T10:30:41.996430963Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
