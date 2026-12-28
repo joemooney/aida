@@ -1,0 +1,32 @@
+id: 01a2bce4-9885-7641-852c-47155f26b538
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-796
+title: 'Review PR-6682: [AI:codex] feat(lanes): say where the signals of a lane are logged (BUG-3054)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2bc7b`) for branch `bug-3054-end-line`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6682>
+  - Branch: `bug-3054-end-line` → `main`
+
+  ## Covers
+
+  - BUG-3054
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6682` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-28T13:43:47.589931979Z
+modified_at: 2026-12-28T13:43:47.589931979Z
+req_type: Story
+filed_at:
+  code_sha: ec10417e65d0a98f5ed060aa2c9665cd3107479d
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ec10417e65d
+  session: 01a2bc7bda0f
