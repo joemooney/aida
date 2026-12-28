@@ -196,6 +196,16 @@ if [ -f "$tmpdir/aida-porcelain" ] && { [ -e "$PREFIX/aida-flow" ] || [ -L "$PRE
     fi
 fi
 
+# Check the existing TUI by content without running it. trace:STORY-3962
+if [ -f "$tmpdir/aida-tui" ] && { [ -e "$PREFIX/aida-tui" ] || [ -L "$PREFIX/aida-tui" ]; }; then
+    if [ ! -f "$PREFIX/aida-tui" ] ||
+        [ "$(od -An -tx1 -N4 "$PREFIX/aida-tui" | tr -d ' \n')" != 7f454c46 ] ||
+        ! grep -aFq 'aida-tui' "$PREFIX/aida-tui"; then
+        echo "refusing to replace unrelated $PREFIX/aida-tui" >&2
+        exit 1
+    fi
+fi
+
 mkdir -p "$PREFIX"
 
 # If the destination is not writable, escalate via sudo.

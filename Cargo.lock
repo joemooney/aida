@@ -47,6 +47,7 @@ name = "aida-cli"
 version = "0.17.0"
 dependencies = [
  "aida-cli-lib",
+ "aida-cmdkit",
  "aida-core",
  "aida-mcp",
  "chrono",
@@ -213,6 +214,7 @@ dependencies = [
 name = "aida-tui"
 version = "0.17.0"
 dependencies = [
+ "aida-cmdkit",
  "aida-core",
  "anyhow",
  "chrono",

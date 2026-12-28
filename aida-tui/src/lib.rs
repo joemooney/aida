@@ -72,6 +72,7 @@ mod welcome;
 pub use app::{App, ExitKind};
 pub use cmd_palette::{enumerate, fuzzy_score, rank, CommandEntry, Scored, COMMON_ACTIONS};
 pub use config::{TuiConfig, TuiMode};
+pub use exe_path::use_sibling_aida;
 pub use launcher::LauncherOptions;
 /// Is the EPIC-54 action→target redesign selected for this `aida tui`?
 /// Default-on (TASK-1051); `AIDA_TUI_REDESIGN=0`/`false`/`no`/`off` opts out to

@@ -10,6 +10,13 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def snapshot(directory):
+    return {str(p.relative_to(directory)):
+            ('link', os.readlink(p)) if p.is_symlink() else
+            ('dir',) if p.is_dir() else ('file', p.read_bytes(), p.stat().st_mode)
+            for p in directory.rglob('*')}
+
+
 class ReleaseInstall(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -106,12 +113,6 @@ class ReleaseInstall(unittest.TestCase):
             'mkdir -p "$6/bin"\ninstall -m 755 "$FIXTURE_BUNDLE/$name" "$6/bin/$name"\n')
         for stub in stubs.iterdir():
             stub.chmod(0o755)
-
-        def snapshot(directory):
-            return {str(p.relative_to(directory)):
-                    ('link', os.readlink(p)) if p.is_symlink() else
-                    ('dir',) if p.is_dir() else ('file', p.read_bytes(), p.stat().st_mode)
-                    for p in directory.rglob('*')}
 
         for runner in ('upgrade', 'install.sh', 'install', 'install-cli'):
             for alias in ('absent', 'owned', 'owned-dangling', 'directory', 'file', 'foreign-link', 'dangling-link'):
@@ -212,6 +213,46 @@ class ReleaseInstall(unittest.TestCase):
                         self.assertEqual(server.read_bytes(), b'old server\n')
                     else:
                         self.assertFalse(server.exists() or server.is_symlink())
+
+    def test_story_3962_tui_ownership_before_replacement(self):
+        archive = self.build_release_archive()
+        self.src = self.unpack_release(archive)
+        for runner in ('upgrade', 'install.sh'):
+            for existing in ('script', 'dangling', 'foreign-elf', 'owned', 'owned-link'):
+                with self.subTest(runner=runner, existing=existing):
+                    self.dest = self.root / f'{runner}-{existing}'
+                    self.dest.mkdir()
+                    for name in ('aida', 'aida-porcelain'):
+                        (self.dest / name).write_bytes(b'old-' + name.encode())
+                    (self.dest / 'aida-flow').symlink_to('aida-porcelain')
+                    tui = self.dest / 'aida-tui'
+                    if existing == 'dangling':
+                        tui.symlink_to('missing')
+                    elif existing == 'script':
+                        tui.write_bytes(b'#!/bin/sh\ntouch "$HOME/ran-aida-tui"\n')
+                        tui.chmod(0o755)
+                    elif existing == 'foreign-elf':
+                        tui.write_bytes(b'\x7fELF\x00unrelated')
+                    else:
+                        if existing == 'owned-link':
+                            tui.symlink_to('previous')
+                        tui.write_bytes(b'\x7fELF\x00old aida-tui\x00')
+                    before = snapshot(self.dest)
+                    if runner == 'upgrade':
+                        result = self.run_upgrade()
+                    else:
+                        result = subprocess.run(
+                            ['bash', str(ROOT / 'scripts/install.sh'), '--archive', str(archive),
+                             '--prefix', str(self.dest)], env=self.env, capture_output=True)
+                    self.assertFalse((self.root / 'ran-aida-tui').exists())
+                    if existing in ('owned', 'owned-link'):
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        self.assert_bundle()
+                        self.assertEqual(tui.read_bytes(), (self.src / 'aida-tui').read_bytes())
+                    else:
+                        self.assertEqual(result.returncode, 1, result.stderr)
+                        self.assertIn(f'refusing to replace unrelated {tui}'.encode(), result.stderr)
+                        self.assertEqual(snapshot(self.dest), before)
 
     def test_release_members_match_the_gitlab_mirror(self):
         ci = (ROOT / '.gitlab-ci.yml').read_text()

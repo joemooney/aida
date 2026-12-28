@@ -1,12 +1,18 @@
 use std::{os::unix::fs::PermissionsExt, path::PathBuf};
 
-#[cfg(not(test))]
 static AIDA: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
+/// Select the CLI beside the standalone TUI before entering either run mode.
+pub fn use_sibling_aida() -> anyhow::Result<()> {
+    let path = resolve_aida_exe_from(std::env::current_exe()?)?;
+    anyhow::ensure!(AIDA.set(path).is_ok(), "aida path already initialized");
+    Ok(())
+}
 
 pub(crate) fn init() -> anyhow::Result<()> {
     #[cfg(not(test))]
     if AIDA.get().is_none() {
-        let path = resolve_aida_exe_from(std::env::current_exe()?)?;
+        let path = resolve_builtin_exe_from(std::env::current_exe()?)?;
         let _ = AIDA.set(path);
     }
     Ok(())
@@ -32,16 +38,33 @@ pub(crate) fn aida_exe_path() -> PathBuf {
 }
 
 // trace:STORY-3962 | ai:codex
-fn resolve_aida_exe_from(current: PathBuf) -> anyhow::Result<PathBuf> {
+fn clean_exe(current: PathBuf) -> anyhow::Result<PathBuf> {
     let bytes = current.as_os_str().as_encoded_bytes();
     if let Some(clean) = bytes.strip_suffix(b" (deleted)") {
         use std::os::unix::ffi::OsStrExt;
         let clean = std::ffi::OsStr::from_bytes(clean);
         let replacement = std::path::Path::new(clean);
         anyhow::ensure!(replacement.is_file(), "missing replacement at {clean:?}");
+        return Ok(replacement.to_path_buf());
     }
-    let path = current.with_file_name("aida");
-    let executable = |m: std::fs::Metadata| m.is_file() && m.permissions().mode() & 0o111 != 0;
+    Ok(current)
+}
+
+fn executable(m: std::fs::Metadata) -> bool {
+    m.is_file() && m.permissions().mode() & 0o111 != 0
+}
+
+fn resolve_builtin_exe_from(current: PathBuf) -> anyhow::Result<PathBuf> {
+    let path = clean_exe(current)?;
+    anyhow::ensure!(
+        path.metadata().is_ok_and(executable),
+        "expected executable at {path:?}"
+    );
+    Ok(path)
+}
+
+fn resolve_aida_exe_from(current: PathBuf) -> anyhow::Result<PathBuf> {
+    let path = clean_exe(current)?.with_file_name("aida");
     anyhow::ensure!(
         path.metadata().is_ok_and(executable),
         "expected executable aida at {path:?}"
@@ -59,7 +82,21 @@ mod tests {
         let live = dir.path().join("aida");
         std::os::unix::fs::symlink("/bin/true", &live).unwrap();
         let deleted = PathBuf::from(format!("{} (deleted)", live.display()));
-        assert_eq!(resolve_aida_exe_from(deleted).unwrap(), live);
+        assert_eq!(resolve_builtin_exe_from(deleted).unwrap(), live);
+    }
+
+    #[test]
+    fn story_3962_builtin_uses_own_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let own = dir.path().join("other-name");
+        let deleted = dir.path().join("other-name (deleted)");
+        std::os::unix::fs::symlink("/bin/false", dir.path().join("aida")).unwrap();
+        assert!(resolve_builtin_exe_from(deleted.clone()).is_err());
+        std::fs::write(&own, "not executable").unwrap();
+        assert!(resolve_builtin_exe_from(deleted.clone()).is_err());
+        std::fs::set_permissions(&own, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(resolve_builtin_exe_from(own.clone()).unwrap(), own);
+        assert_eq!(resolve_builtin_exe_from(deleted).unwrap(), own);
     }
 
     #[test]

@@ -27,6 +27,15 @@ if [ -f "$src/aida-porcelain" ] && { [ -e "$dest/aida-flow" ] || [ -L "$dest/aid
         exit 1
     fi
 fi
+# Check the existing TUI by content without running it. trace:STORY-3962
+if [ -f "$src/aida-tui" ] && { [ -e "$dest/aida-tui" ] || [ -L "$dest/aida-tui" ]; }; then
+    if [ ! -f "$dest/aida-tui" ] ||
+        [ "$(od -An -tx1 -N4 "$dest/aida-tui" | tr -d ' \n')" != 7f454c46 ] ||
+        ! grep -aFq 'aida-tui' "$dest/aida-tui"; then
+        echo "refusing to replace unrelated $dest/aida-tui" >&2
+        exit 1
+    fi
+fi
 stage=$(mktemp -d "$dest/.aida-upgrade-XXXXXX")
 changed=''
 cleanup() {

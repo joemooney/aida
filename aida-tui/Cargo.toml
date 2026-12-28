@@ -40,6 +40,7 @@ clap = { workspace = true }
 # features (github/gitlab/jira). Already in the workspace lockfile via aida-cli.
 # trace:STORY-693
 aida-core = { version = "0.17", path = "../aida-core" }
+aida-cmdkit = { version = "0.17", path = "../aida-cmdkit" }
 
 # Markdown rendering of the show-modal body. Parsed into styled ratatui
 # Lines/Spans ourselves (no tui-markdown — workspace ratatui is 0.30, which
