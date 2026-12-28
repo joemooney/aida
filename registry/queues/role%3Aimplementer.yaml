@@ -1,11 +1,4 @@
 - user_id: role:implementer
-  requirement_id: 01a2b8ff-e838-7621-898a-776cbc713144
-  position: -2629000
-  added_by: role:implementer
-  note: 'PR 6673: round 2: rebuild storm, false stale label, probe reads, recorded path, control characters'
-  added_at: 2026-12-28T09:00:22.235689830Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a2ba0b-3e0c-7ea2-8e94-5f4fefb4557f
   position: -2628000
   added_by: role:implementer
@@ -291,4 +284,14 @@
   position: -434000
   added_by: role:implementer
   added_at: 2026-11-08T21:10:11.829338409Z
+  for_role: implementer
+- user_id: role:implementer
+  requirement_id: 01a2b8ff-e838-7621-898a-776cbc713144
+  position: 0
+  added_by: empty-rework
+  note: |-
+    Empty rework of PR-6673 at 9db726f9f376ec5a41f600dec629181e6e3ad718: no new pushed commit.
+    required check failed: Build (ubuntu-latest)
+    Address these blockers, commit and push. If disputing a finding, use `aida punt` and name that finding.
+  added_at: 2026-12-28T09:05:21.388799447Z
   for_role: implementer
