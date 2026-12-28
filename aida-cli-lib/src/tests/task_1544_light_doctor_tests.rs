@@ -670,7 +670,10 @@ mod bug_3066 {
             ("another remote", config("elsewhere", true, "")),
             (
                 "another command",
-                on.replace("remote mirror-sync", "doctor check remote-drift"),
+                on.replace(
+                    "remote mirror-sync",
+                    "doctor check remote-drift --fail-on-findings",
+                ),
             ),
             (
                 "conditional",
