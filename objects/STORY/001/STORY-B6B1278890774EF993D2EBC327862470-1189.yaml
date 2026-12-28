@@ -22,12 +22,12 @@ description: |
   - Mail to a bare name that is a seat but no role is printed for all seats; for a selected seat that is itself no role, mail to every role is printed.
   - The known seats are the role catalog, the handoff folders, the agent registry and the configured jobs. A seat that only a built-in route names, such as `operator`, is refused until one of these knows it.
   - The lists are read once, when the watch starts.
-status: InProgress
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:27:08.684626451Z
-modified_at: 2026-12-28T11:18:26.948719689Z
+modified_at: 2026-12-28T11:46:54.485255130Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:09a47b8e
@@ -571,6 +571,14 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: InProgress
+- id: 01a2bc79-9595-74a2-8bd4-1afd0662d2f5
+  author: joe
+  timestamp: 2026-12-28T11:46:54.485247210Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 filed_at:
   code_sha: c0115f481c60c3d05138672670be4d9af53ecee6
   branch: main
@@ -579,3 +587,6 @@ filed_at:
   aida_build_sha: c0115f481c6
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-28T11:46:54.278362860Z
