@@ -20,7 +20,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T12:30:50.256826753Z
-modified_at: 2026-12-28T16:51:38.055335472Z
+modified_at: 2026-12-28T16:53:21.286544324Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -56,6 +56,12 @@ comments:
   content: Implementer push 76f7ab9f5a86 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-28T16:50:37.640531949Z
   modified_at: 2026-12-28T16:50:37.640531949Z
+  session_id: 01a2bd41ac49
+- id: 01a2bd92-2506-79b2-b9bc-1fe7ad757084
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3071-orphan-cache` at head `76f7ab9f5a8627365c1f6953f242a0c2572bda29`.'
+  created_at: 2026-12-28T16:53:21.286539895Z
+  modified_at: 2026-12-28T16:53:21.286539895Z
   session_id: 01a2bd41ac49
 history:
 - id: 01a2bcab-bfee-79f2-8469-c8f7e2ecd219
