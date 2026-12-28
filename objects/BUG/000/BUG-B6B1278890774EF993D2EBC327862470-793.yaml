@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T11:44:10.593853353Z
-modified_at: 2026-12-28T13:50:52.569693533Z
+modified_at: 2026-12-28T15:39:40.231769476Z
 req_type: Bug
 comments:
 - id: 01a2bc89-1dcf-7ec2-b142-cb2875a77d31
@@ -39,6 +39,23 @@ comments:
   created_at: 2026-12-28T12:03:51.862560163Z
   modified_at: 2026-12-28T12:03:51.862560163Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bd4e-b056-74e3-98d8-45ff4f1c1d7a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 1024bdc77ea2bc3551ce15a60055864359beef6b and the five pending files in the native seat. The branch matches origin/main. No untracked additions.
+
+    AC1: [evidence: behavioral-test] The original calls at session_end.rs:2437 and status_prs.rs:1289 produced InProgress after rework. Both session-end tests and the sweep test reproduced it. Deleting the calls lost filing, reuse and the claim message.
+    AC2: [evidence: behavioral-test] The registered session end command removes the lease and preflight returns AllowAndBump for the reapproved spec at bug_2404_add_output_identity_tests.rs:617. The refusal check itself is untouched.
+    AC3: [evidence: behavioral-test] The test reloads the stored approval after filing or reusing the story, and after a green orphan sweep at line 643. A second numeric ID and a lower-case node ID survive. The review link uses the node ID as supplied.
+    AC4: [evidence: behavioral-test] The live status survives cleanup at line 638. The explicit PR command still claims both numeric specs at line 667.
+
+    The two calls now use the unbumped helper at session_end.rs:2438 and status_prs.rs:1290. The existing arguments, story identity, outcome handling, hold and ownership checks are intact. I checked the zero-change skips, multiple covered specs, already-filed story and stale lease case. No new parsers, authority paths or stored formats. The shell fixture uses quoted paths and scratch isolation. The existing PR-open target parser only recognizes numeric IDs for bumps. The fake child records the review commands and installs a story object. Six unrelated Bash trap failures persisted on the only retry in the sandbox. Full CI remains pending.
+    Final bug_3070 run 5 passed. All 50 fast gates, 58 CI guards and 83 CLI guards passed. Production check and CLI build succeeded.
+  created_at: 2026-12-28T15:39:40.231769476Z
+  modified_at: 2026-12-28T15:39:40.231769476Z
+  session_id: 01a2bcea2fe0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bc8a-bea2-7571-bdae-9590993d962a
   author: joe

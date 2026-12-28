@@ -36,6 +36,15 @@ comments:
   modified_at: 2026-12-28T15:43:52.664613766Z
   session_id: 01a2bd10b160
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2bd52-d593-7fe3-a95d-63149ce6ae8e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: fb337530939 (PR 6686). Acceptance: AC1 [behavioral-test] watch render (short + verbose), ledger_text, kind_report gate-held and other kinds each print one plain line for the name a\nWAKE merged TASK-1 + ESC[2J + U+009B 2J.bin (6 bug_3072 tests). AC2 [behavioral-test] escape_json_for_terminal escapes U+007F..U+009F and the direction characters; parse(escape(x)) == x, also for the verbose payload and the kind_report body. AC3 [behavioral-test] the stored log line and ledger_json keep the raw name (mandate_drive bug_3072 test). AC4 [manual-inspection] reader list in the PR body; no further raw place found. Probes: every cleaning was removed in a mutation run and turned its test red (two rounds, one removal per test per round, plus the aida-term no-op). Ordinary text with umlauts, ⏸ and → is compared byte for byte. Residual risks: kind_report prints gate/spec/actor uncleaned (code- and environment-derived, not file names); U+2028/U+2029 are left alone. No reviewer verdict recorded.
+  created_at: 2026-12-28T15:44:12.178951731Z
+  modified_at: 2026-12-28T15:44:12.178951731Z
+  session_id: 01a2bd10b160
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2bd10-fca9-7193-9417-279a4544808b
   author: aida-session-start
