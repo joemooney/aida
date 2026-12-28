@@ -120,4 +120,49 @@ fn story_4595_real_binary_under_open_umask() {
         listed.ends_with(", 1 mails dated 1970-01-01 to 1970-01-01\n"),
         "{listed}"
     );
+    // A question sent to an enrolled person is stored under the bare name.
+    let registry = root.join(".aida-store/registry");
+    fs::create_dir_all(&registry).unwrap();
+    fs::write(
+        registry.join("team.toml"),
+        "[members]\njoe = [\"advisor\"]\n",
+    )
+    .unwrap();
+    invoke(&[
+        "mailbox",
+        "send",
+        "--to",
+        "person:joe",
+        "--intent",
+        "request",
+        "Which one?",
+    ]);
+    let sent = fs::read_dir(&dir).unwrap().map(|e| e.unwrap().path());
+    let sent = sent.filter(|p| p.extension().is_some_and(|e| e == "json"));
+    let known = ["sample.json", "urgent.json"].map(|n| dir.join(n));
+    let question = sent.into_iter().find(|p| !known.contains(p)).unwrap();
+    let mut q: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&question).unwrap()).unwrap();
+    assert_eq!(q["to"]["agent"], "joe", "{q}");
+    // Old enough for the purge: the time is the only field changed.
+    q["timestamp"] = 123.into();
+    fs::write(&question, q.to_string()).unwrap();
+    let reasons = || {
+        let report = invoke(&["mailbox", "purge", "--json"]);
+        serde_json::from_str::<serde_json::Value>(&report).unwrap()["reasons"].clone()
+    };
+    assert_eq!(reasons()["unanswered_question_to_a_person"], 1);
+    let answer = |from: &str| {
+        let reply = serde_json::json!({"id":"answer","thread_id":q["thread_id"],"timestamp":123,
+            "body":"this one","from":from,"in_reply_to":q["id"],"to":{"kind":"agent","agent":"seat:x"}});
+        fs::write(dir.join("answer.json"), reply.to_string()).unwrap();
+    };
+    answer("seat:stranger");
+    assert_eq!(
+        reasons()["unanswered_question_to_a_person"],
+        1,
+        "a stranger"
+    );
+    answer("joe");
+    assert!(reasons().get("unanswered_question_to_a_person").is_none());
 }

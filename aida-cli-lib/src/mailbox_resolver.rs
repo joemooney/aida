@@ -32,6 +32,16 @@ pub struct ResolvedRecipient {
     pub relay_run: Option<aida_core::mailbox_delivery::RecipientUuid>,
 }
 
+/// Whether a stored address names a person (see
+/// [`RecipientDirectory::person_kinds`]); a person carries `person:<name>`.
+// trace:STORY-4595 | ai:claude
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum PersonKind {
+    Person(String),
+    Unclear,
+    NotPerson,
+}
+
 /// The live and unverified readers of a role at send, split by whether
 /// each has a recipient UUID. `queued`: zero readers and the sender asked
 /// for `--queue-for-role`.
@@ -615,6 +625,56 @@ impl RecipientDirectory {
                 lists.join("; ")
             )),
         })
+    }
+
+    // trace:STORY-4595 | ai:claude
+    /// Read-only: whether a stored mail address names a person, from the
+    /// tables [`Self::load`] read (`directory` is `None` when it failed).
+    /// `person:` wins as written; a bare name is a person only when it is in
+    /// the catalog and is no role, no vendor name and no known agent. A bare
+    /// name in the catalog and one of the others, or any other bare name
+    /// while the roster is not usable (no people, or a `registry/team.toml`
+    /// that does not parse), is unclear. Addresses that resolution routes
+    /// before the people (`seat:`, session keys) are never a person. The
+    /// first value: whether the roster was usable.
+    pub(crate) fn person_kinds<'a>(
+        directory: Option<&'a Self>,
+        store: &Path,
+    ) -> (bool, impl Fn(&str) -> PersonKind + 'a) {
+        let team = store.join("registry").join("team.toml");
+        let broken = std::fs::read_to_string(&team).map_or(team.exists(), |text| {
+            toml::from_str::<aida_core::team::TeamRoster>(&text).is_err()
+        });
+        let usable = !broken && directory.is_some_and(|d| !d.people.is_empty());
+        let agents: std::collections::HashSet<String> = (directory.iter())
+            .flat_map(|d| &d.agents)
+            .flat_map(|a| [Some(a.id.as_str()), a.name.as_deref()])
+            .flatten()
+            .map(|n| n.trim().to_lowercase())
+            .collect();
+        let classify = move |address: &str| {
+            let key = aida_core::mailbox::person_address(address);
+            let key = key.unwrap_or_else(|| crate::mail_key(address));
+            let name = address.trim().to_lowercase();
+            if crate::is_person_address(address) {
+                return PersonKind::Person(key);
+            }
+            if name.starts_with("seat:") || aida_core::mailbox::is_session_key(&name) {
+                return PersonKind::NotPerson;
+            }
+            let other = agents.contains(&name)
+                || name == "web"
+                || crate::vendors::recognizes_agent_type(&name)
+                || directory.is_some_and(|d| d.roles.contains_key(&name));
+            let listed = directory.is_some_and(|d| d.people.contains_key(&name));
+            match (listed, other) {
+                (true, false) if usable => PersonKind::Person(key),
+                (true, _) => PersonKind::Unclear,
+                (false, false) if !usable => PersonKind::Unclear,
+                _ => PersonKind::NotPerson,
+            }
+        };
+        (usable, classify)
     }
 
     fn resolve_address(

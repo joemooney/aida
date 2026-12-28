@@ -56,28 +56,32 @@ fn select(root: &Path, store: &Path, cutoff: i64) -> Result<(Value, Vec<Value>)>
             *stay.entry("unsafe_or_unreadable").or_insert(0) += 1;
             continue;
         };
-        let raw = serde_json::from_str::<Value>(row["content"].as_str().unwrap());
-        let raw = raw.unwrap_or_default();
-        match serde_json::from_value::<Message>(raw.clone()) {
+        // Typed first: it refuses a field written twice, which a Value keeps.
+        let content = row["content"].as_str().unwrap();
+        match serde_json::from_str::<Message>(content) {
             Ok(mut m) if m.timestamp > 0 && path.file_stem() == Some(m.id.as_ref()) => {
                 m.timestamp = normalize_timestamp(Some(m.timestamp), None);
                 if m.timestamp >= cutoff {
                     recent.insert(m.thread_id.clone());
                 }
+                // The row holds the one copy of the body; selection needs none.
+                m.body = String::new();
                 mail.push((m, row));
             }
             _ => {
                 // An undated mail may be new: its thread stays whole.
+                let raw = serde_json::from_str::<Value>(content).unwrap_or_default();
                 recent.extend(raw["thread_id"].as_str().map(str::to_owned));
                 *stay.entry("cannot_be_parsed").or_insert(0) += 1;
             }
         }
     }
     // The rule of `aida mailbox list`, on copies that hidden mail cannot skip.
-    let mut copies: Vec<Message> = mail.iter().map(|(m, _)| m.clone()).collect();
+    let (mail, rows): (Vec<Message>, Vec<Value>) = mail.into_iter().unzip();
+    let mut copies: Vec<Message> = mail.iter().cloned().collect();
     copies
         .iter_mut()
-        .for_each(|c| (c.archived, c.deleted) = (false, false));
+        .for_each(|c| (c.archived, c.deleted, c.subject) = (false, false, None));
     let roles = crate::list_roles(root).unwrap_or_default();
     let roles: Vec<_> = roles.into_iter().map(|r| r.name).collect();
     let roles = super::protected_roles(&roles);
@@ -86,6 +90,13 @@ fn select(root: &Path, store: &Path, cutoff: i64) -> Result<(Value, Vec<Value>)>
     let (mut reads, mut partial) = seat_reads(root, store, &copies, &roles);
     let evidence = ReadEvidence::load(root)?;
     partial |= evidence.add_handle_reads(root, &copies, &mut reads) || evidence.partial();
+    drop(copies);
+    // Loaded once for the run, read-only: who is a person.
+    let directory = crate::mailbox_resolver::RecipientDirectory::load(root, store).ok();
+    use crate::mailbox_resolver::{PersonKind, RecipientDirectory as People};
+    let (roster, who) = People::person_kinds(directory.as_ref(), store);
+    let maybe_person = |a: &str| who(a) != PersonKind::NotPerson;
+    let same_person = |a: &str, b: &str| matches!((who(a), who(b)), (PersonKind::Person(x), PersonKind::Person(y)) if x == y);
     let clean = |k: &str| sanitize_id(&crate::mail_key(k));
     // Broadcast readers: every known reader but a person or a session.
     let local = readers.iter().filter_map(|p| p.file_name()?.to_str());
@@ -96,38 +107,44 @@ fn select(root: &Path, store: &Path, cutoff: i64) -> Result<(Value, Vec<Value>)>
         let k = clean(k);
         !k.starts_with("person_") && !is_session_key(&k.replacen('_', ":", 1))
     });
-    // A recipient reads under its address as written and its cleaned name.
-    let read = |m: &Message| match &m.to {
-        Recipient::Agent(to) => [to.clone(), clean(to)]
-            .iter()
-            .any(|k| evidence.list_read_by(k, m, &reads)),
-        Recipient::Broadcast => (everybody.iter())
-            .filter(|k| clean(k) != clean(&m.from))
-            .any(|k| evidence.list_read_by(k, m, &reads)),
+    // A recipient reads under its address as written and its cleaned name;
+    // the sender's own mark, under either, never counts.
+    let read = |m: &Message| {
+        let keys = match &m.to {
+            Recipient::Agent(to) => vec![to.clone(), clean(to)],
+            Recipient::Broadcast => everybody.iter().cloned().collect(),
+        };
+        let own = |k: &String| *k == m.from || clean(k) == clean(&m.from);
+        let mut others = keys.iter().filter(|k| !own(k));
+        others.any(|k| evidence.list_read_by(k, m, &reads))
     };
     let mut replies: HashMap<&str, Vec<&Message>> = HashMap::new();
-    for (m, _) in mail.iter().filter(|(m, _)| !m.deleted && !m.retracted) {
+    for m in mail.iter().filter(|m| !m.deleted && !m.retracted) {
         let to = m.in_reply_to.as_deref().unwrap_or("");
         replies.entry(to).or_default().push(m);
     }
     // A question to a person closes by that person's reply, or by the asker's
     // ANSWERED / WITHDRAWN reply or retraction; nothing else closes it.
+    // Both must be a person, the same one; an unclear name closes nothing.
     let closed = |q: &Message, to: &str| {
-        let by = |r: &&Message, who: &str| crate::mail_key(&r.from) == crate::mail_key(who);
+        let asker = |r: &&Message| {
+            crate::mail_key(&r.from) == crate::mail_key(&q.from) || same_person(&r.from, &q.from)
+        };
         let subject = |r: &&Message| r.subject.clone().unwrap_or_default();
         let marked = |r| subject(r).starts_with("ANSWERED") || subject(r).starts_with("WITHDRAWN");
         let mut answers = replies.get(q.id.as_str()).into_iter().flatten();
-        q.retracted || answers.any(|r| by(r, to) || by(r, &q.from) && marked(r))
+        q.retracted || answers.any(|r| same_person(&r.from, to) || asker(r) && marked(r))
     };
     let (mut times, mut unread_going) = (Vec::new(), 0);
     // Unanswered requests: between seats, from a person to a seat, to everybody.
     let mut unanswered = [0; 3];
     let (mut senders, mut chosen, mut files) = (BTreeMap::new(), HashSet::new(), Vec::new());
-    for (m, row) in &mail {
-        let person = crate::is_person_address(&m.from);
+    for (m, row) in mail.iter().zip(rows) {
+        // An unclear name counts as a person for the sender and the asked.
+        let person = maybe_person(&m.from);
         let request = m.intent == Intent::Request;
         let to_person = match &m.to {
-            Recipient::Agent(to) if crate::is_person_address(to) => Some(to),
+            Recipient::Agent(to) if maybe_person(to) => Some(to),
             _ => None,
         };
         let unread = !read(m);
@@ -148,11 +165,13 @@ fn select(root: &Path, store: &Path, cutoff: i64) -> Result<(Value, Vec<Value>)>
             *senders.entry(crate::mail_key(&m.from)).or_insert(0) += 1;
             times.push(m.timestamp);
             chosen.insert(m.id.as_str());
-            files.push(row.clone());
+            files.push(row);
             continue;
         };
         *stay.entry(reason).or_insert(0) += 1;
     }
+    // Receipt lookups inside the loop can find the evidence partial too.
+    partial |= evidence.partial();
     // A file belongs to a mail only by its exact ID, in the form its writer
     // uses: `<ID>.txt` receipts, `<ID>.json` delivery records and
     // `<ID>.<recipient UUID>.json` handovers (`handover_file_name`).
@@ -181,7 +200,7 @@ fn select(root: &Path, store: &Path, cutoff: i64) -> Result<(Value, Vec<Value>)>
         "cutoff": cutoff, "mails": times.len(), "bytes": bytes, "unanswered": {"between_seats": unanswered[0], "person_to_seat": unanswered[1], "to_everybody": unanswered[2]},
         "stay": stay.values().sum::<usize>(), "reasons": stay, "files": files.len(),
         "oldest": times.iter().min(), "newest": times.iter().max(), "unread": unread_going,
-        "senders": senders, "partial": partial
+        "senders": senders, "partial": partial, "people_unreadable": !roster
     });
     Ok((report, files))
 }
@@ -292,13 +311,20 @@ fn report_text(r: &Value) -> String {
     let mut senders: Vec<_> = r["senders"].as_object().into_iter().flatten().collect();
     senders.sort_by_key(|(name, n)| (std::cmp::Reverse(n.as_u64()), *name));
     let (top, rest) = senders.split_at(senders.len().min(5));
-    let mut by: Vec<_> = top.iter().map(|(s, n)| format!("{s} {n}")).collect();
+    // A sender's name is outside text: no control byte reaches the terminal.
+    let mut by: Vec<_> = top
+        .iter()
+        .map(|(s, n)| format!("{} {n}", s.escape_debug()))
+        .collect();
     let others: u64 = rest.iter().filter_map(|(_, n)| n.as_u64()).sum();
     by.extend((others > 0).then(|| format!("others {others}")));
     by.extend(by.is_empty().then(|| "none".to_owned()));
     out += &format!("\nBy sender: {}.", by.join(", "));
     if r["partial"] == true {
         out += "\nSome read marks could not be read; that mail counts as unread.";
+    }
+    if r["people_unreadable"] == true {
+        out += "\nThe list of people could not be read; bare names count as people.";
     }
     out += &format!("\n{} mails stay:", r["stay"]);
     for (reason, n) in r["reasons"].as_object().into_iter().flatten() {
@@ -378,6 +404,8 @@ pub(super) fn run(root: &Path, store: &Path, args: &Purge) -> Result<String> {
     let bytes = report["bytes"].as_u64().unwrap();
     let room = fs2::available_space(&folder)? / 2 >= bytes;
     ensure!(room, "less free space than twice {bytes} bytes");
+    // The header holds nothing whose size a sender chooses.
+    report.as_object_mut().unwrap().remove("senders");
     report["format"] = json!(1);
     report["project"] = json!(project);
     report["time"] = json!(now);

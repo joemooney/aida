@@ -44,7 +44,15 @@ fn fixture() -> tempfile::TempDir {
     let store = tmp.path().join(".aida-store");
     fs::create_dir(&store).unwrap();
     crate::test_git::commit_fixture(&store);
+    people(tmp.path(), "[members]\njoe = [\"advisor\"]\n");
     tmp
+}
+
+/// The team roster of the store: the catalog of people.
+fn people(root: &Path, roster: &str) {
+    let registry = root.join(".aida-store/registry");
+    fs::create_dir_all(&registry).unwrap();
+    fs::write(registry.join("team.toml"), roster).unwrap();
 }
 
 fn mail(root: &Path, id: &str, fields: Value) -> PathBuf {
@@ -782,7 +790,8 @@ fn story_4595_report_counts_and_senders() {
         report["unanswered"],
         json!({"between_seats":1,"person_to_seat":1,"to_everybody":1})
     );
-    assert_eq!(report["unread"], 18, "{report}");
+    // `answer` from lane-bot to lane-bot: its own receipt reads nothing.
+    assert_eq!(report["unread"], 19, "{report}");
     assert_eq!(
         report["partial"], true,
         "a seat mail without a delivery record"
@@ -791,7 +800,7 @@ fn story_4595_report_counts_and_senders() {
         "seat:one":2,"person:joe":1,"schedule":1,"lane-bot":1});
     assert_eq!(report["senders"], senders);
     let text = command(root, &[]).unwrap();
-    assert!(text.contains("; nobody has read 18 of them.\n"), "{text}");
+    assert!(text.contains("; nobody has read 19 of them.\n"), "{text}");
     let counts =
         "\nUnanswered requests: 1 between seats, 1 from a person to a seat, 1 to everybody.\n";
     assert!(text.contains(counts), "{text}");
@@ -802,4 +811,198 @@ fn story_4595_report_counts_and_senders() {
     fs::remove_file(mailbox_dir(root).join("seats.json")).unwrap();
     assert_eq!(output(root, &["--json"])["partial"], false);
     assert!(!command(root, &[]).unwrap().contains(partial));
+}
+
+#[test]
+fn story_4595_the_senders_own_mark_never_counts_for_direct_mail() {
+    let tmp = fixture();
+    let root = tmp.path();
+    let to = |who: &str| json!({"kind":"agent","agent":who});
+    mail(
+        root,
+        "u",
+        json!({"urgent":true,"from":"lane-bot","to":to("lane-bot")}),
+    );
+    mail(
+        root,
+        "p",
+        json!({"from":"person:joe","to":to("person:joe")}),
+    );
+    let marks = mailbox_dir(root).join(".read");
+    fs::create_dir_all(&marks).unwrap();
+    for name in ["lane-bot", "person_joe"] {
+        fs::write(marks.join(format!("{name}.txt")), i64::MAX.to_string()).unwrap();
+    }
+    record_seen(root, "person:joe", &["p"]).unwrap();
+    record_seen(root, "lane-bot", &["u"]).unwrap();
+    let stay = json!({"urgent_and_unread":1,"unread_from_a_person":1});
+    assert_eq!(reasons(root), stay);
+}
+
+#[test]
+fn story_4595_a_field_written_twice_cannot_be_parsed() {
+    let tmp = fixture();
+    let root = tmp.path();
+    let urgent = mail(root, "u", json!({"urgent":true}));
+    let text = fs::read_to_string(&urgent).unwrap();
+    let twice = text.replace("\"urgent\":true", "\"urgent\":true,\"urgent\":false");
+    fs::write(&urgent, twice).unwrap();
+    let dated = mail(root, "t", json!({"thread_id":"shared"}));
+    let text = fs::read_to_string(&dated).unwrap();
+    fs::write(
+        &dated,
+        text.replace("\"timestamp\":123", "\"timestamp\":1,\"timestamp\":2"),
+    )
+    .unwrap();
+    mail(root, "sibling", json!({"thread_id":"shared"}));
+    let stay = json!({"cannot_be_parsed":2,"newer_mail_in_its_thread":1});
+    assert_eq!(reasons(root), stay);
+}
+
+#[test]
+fn story_4595_plain_report_escapes_a_senders_controls() {
+    let tmp = fixture();
+    let root = tmp.path();
+    let sender = "evil\nline\u{1b}[2j";
+    let to = json!({"kind":"agent","agent":"lane-bot"});
+    mail(root, "old", json!({"from":sender,"to":to}));
+    let text = command(root, &[]).unwrap();
+    assert!(!text.contains('\u{1b}'), "{text}");
+    assert!(
+        text.contains("By sender: evil\\nline\\u{1b}[2j 1."),
+        "{text}"
+    );
+    assert_eq!(text.lines().count(), 5, "{text}");
+    assert_eq!(output(root, &["--json"])["senders"][sender], 1);
+}
+
+#[test]
+fn story_4595_archive_header_holds_no_senders() {
+    let tmp = fixture();
+    let root = tmp.path();
+    for n in 0..9 {
+        let sender = format!("{n}{}", "s".repeat(900_000));
+        mail(root, &format!("m{n}"), json!({"from":sender}));
+    }
+    let path = archive(root);
+    let rows = output(root, &["--list", "--json"]);
+    let row = rows
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["path"] == json!(path));
+    assert_eq!(row.unwrap()["verified"], true, "{rows}");
+    let data = flate2::read::GzDecoder::new(fs::File::open(&path).unwrap());
+    let header = BufReader::new(data).lines().next().unwrap().unwrap();
+    assert!(
+        !header.contains("senders"),
+        "{}",
+        &header[..200.min(header.len())]
+    );
+}
+
+#[test]
+fn story_4595_partial_is_asked_after_the_choice() {
+    let tmp = fixture();
+    let root = tmp.path();
+    mail(
+        root,
+        "u",
+        json!({"urgent":true,"to":{"kind":"agent","agent":"lane-bot"}}),
+    );
+    let receipts = mailbox_dir(root).join(".read-receipts/lane-bot");
+    fs::create_dir_all(&receipts).unwrap();
+    fs::write(receipts.join("u.txt"), "not a time").unwrap();
+    let report = output(root, &["--json"]);
+    assert_eq!(report["reasons"], json!({"urgent_and_unread":1}));
+    assert_eq!(report["partial"], true, "{report}");
+    let line = "\nSome read marks could not be read; that mail counts as unread.\n";
+    assert!(command(root, &[]).unwrap().contains(line));
+}
+
+#[test]
+fn story_4595_a_bare_enrolled_name_is_a_person() {
+    let tmp = fixture();
+    let root = tmp.path();
+    // Two spellings of one person differ only in case.
+    people(
+        root,
+        "[members]\nJoe = [\"advisor\"]\njoe = [\"advisor\"]\n",
+    );
+    let q = "01a2ba9c-c5e4-7af2-b2f9-5e0b6fd97157";
+    let ask = json!({"intent":"request","to":{"kind":"agent","agent":"Joe"}});
+    mail(root, q, ask);
+    let open = json!({"unanswered_question_to_a_person":1});
+    assert_eq!(reasons(root), open);
+    let reply = |from: &str| {
+        let to = json!({"kind":"agent","agent":"seat:one"});
+        mail(
+            root,
+            "r",
+            json!({"from":from,"in_reply_to":q,"to":to,"thread_id":q}),
+        )
+    };
+    reply("seat:three");
+    assert_eq!(reasons(root), open, "a stranger answers nothing");
+    reply("joe");
+    let stay = reasons(root);
+    // The answer is unread mail from a person; the question is closed.
+    assert_eq!(stay, json!({"unread_from_a_person":1}));
+    let report = output(root, &["--json"]);
+    assert_eq!(report["people_unreadable"], false);
+    // A question to an ended agent's handle may go as before.
+    fs::remove_file(reply("joe")).unwrap();
+    mail(
+        root,
+        q,
+        json!({"intent":"request","to":{"kind":"agent","agent":"lane-old"}}),
+    );
+    let report = output(root, &["--json"]);
+    assert_eq!(report["mails"], 1);
+    assert_eq!(report["unanswered"]["between_seats"], 1);
+}
+
+#[test]
+fn story_4595_an_unclear_name_keeps_a_question_and_closes_nothing() {
+    let tmp = fixture();
+    let root = tmp.path();
+    // `reviewer` is a role and also in the catalog: unclear.
+    people(
+        root,
+        "[members]\nreviewer = [\"advisor\"]\njoe = [\"advisor\"]\n",
+    );
+    let ask = |to: &str| json!({"intent":"request","to":{"kind":"agent","agent":to}});
+    let to = json!({"kind":"agent","agent":"lane-bot"});
+    let reply = |from: &str| json!({"from":from,"in_reply_to":"q","thread_id":"q","to":to});
+    mail(root, "q", ask("reviewer"));
+    mail(root, "r", reply("reviewer"));
+    record_seen(root, "lane-bot", &["r"]).unwrap();
+    let open = json!({"unanswered_question_to_a_person":1});
+    assert_eq!(reasons(root), open);
+    // A roster that does not parse: every bare name is unclear.
+    mail(root, "q", ask("joe"));
+    mail(root, "r", reply("joe"));
+    people(root, "[members\n");
+    let report = output(root, &["--json"]);
+    assert_eq!(report["reasons"], open);
+    assert_eq!(report["people_unreadable"], true);
+    let line = "\nThe list of people could not be read; bare names count as people.\n";
+    assert!(command(root, &[]).unwrap().contains(line));
+    people(root, "[members]\njoe = [\"advisor\"]\n");
+    let report = output(root, &["--json"]);
+    assert_eq!(report["reasons"], json!({}));
+    assert!(!command(root, &[]).unwrap().contains(line));
+}
+
+#[test]
+fn story_4595_no_store_folder_counts_bare_names_as_people() {
+    let tmp = fixture();
+    let root = tmp.path();
+    mail(root, "old", json!({"from":"lane-bot"}));
+    mail(root, "seat", json!({}));
+    let _guard = AmbientGuard::hermetic(root, None);
+    let (report, _) = select(root, &root.join("missing-store"), 1000).unwrap();
+    assert_eq!(report["people_unreadable"], true);
+    assert_eq!(report["reasons"], json!({"unread_from_a_person":1}));
+    assert_eq!(report["mails"], 1);
 }
