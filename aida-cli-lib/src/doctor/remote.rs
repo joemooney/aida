@@ -322,16 +322,50 @@ pub(super) struct RemoteDriftScan {
 /// will close the gap, so lag is reported on the first observation. The
 /// window is `[doctor.remote_drift] store_lag_minutes`, else twice the
 /// bridge interval.
-fn lag_window(project_root: &std::path::Path) -> Option<i64> {
-    let configured = crate::read_project_config_value(project_root)
+fn lag_window(project_root: &std::path::Path, configured: Option<i64>) -> Option<i64> {
+    lag_window_for(crate::store_local::load(project_root).ok(), configured)
+}
+
+/// `[doctor.remote_drift] store_lag_minutes`.
+fn configured_lag_minutes(project_root: &std::path::Path) -> Option<i64> {
+    crate::read_project_config_value(project_root)
         .as_ref()
         .and_then(|cfg| {
             cfg.get("doctor")?
                 .get("remote_drift")?
                 .get("store_lag_minutes")
         })
-        .and_then(toml::Value::as_integer);
-    lag_window_for(crate::store_local::load(project_root).ok(), configured)
+        .and_then(toml::Value::as_integer)
+}
+
+/// Fast-forward lag window of one mirror hub for `branch`, or `None` when no
+/// enabled `remote mirror-sync` job closes that gap. The job copies origin's
+/// tips of its own branches to `[store.sync] mirror_remotes`, and leaves the
+/// store branch alone when this clone's push hubs exclude either side.
+// trace:BUG-3066 | ai:claude
+fn mirror_lag_window(
+    project_root: &std::path::Path,
+    branch: &str,
+    behind: &str,
+    ahead: &str,
+    configured: Option<i64>,
+) -> Option<i64> {
+    let mirrors = crate::read_store_sync_config(project_root).ok()?;
+    if ahead != "origin" || !mirrors.mirror_remotes.iter().any(|m| m == behind) {
+        return None;
+    }
+    let copied = crate::remote_create::mirror_sync_branches(project_root);
+    if !copied.iter().any(|b| b == branch) {
+        return None;
+    }
+    let hubs = crate::store_local::push_hubs(project_root);
+    if branch == "aida-store" && !(hubs.allows(ahead) && hubs.allows(behind)) {
+        return None;
+    }
+    let every =
+        crate::maintenance_schedule::enabled_job_interval(project_root, "remote mirror-sync")?;
+    let every = format!("{}s", every.num_seconds());
+    Some(lag_window_from(configured, Some(&every)))
 }
 
 /// Grace for a loaded local layer: `None` (unreadable) or a non-bridge
@@ -701,7 +735,8 @@ pub(super) fn scan_remote_drift(project_root: &std::path::Path) -> RemoteDriftSc
     if remotes.len() < 2 {
         return scan;
     }
-    let window = lag_window(project_root);
+    let configured = configured_lag_minutes(project_root);
+    let bridge_window = lag_window(project_root, configured);
     let now = chrono::Utc::now().timestamp();
     for branch in ["main", "aida-store"] {
         let tips: Vec<_> = remotes
@@ -729,7 +764,7 @@ pub(super) fn scan_remote_drift(project_root: &std::path::Path) -> RemoteDriftSc
                     [(left, left_sha), (right, right_sha)],
                 );
                 // Divergence always fails; only fast-forward lag on either
-                // branch earns the bridge window. trace:BUG-2672 | ai:claude
+                // branch earns a window. trace:BUG-2672 trace:BUG-3066 | ai:claude
                 let (mut summary, action, lag) = match histories {
                     Some([left_history, right_history])
                         if left_history.count > 0 && right_history.count > 0 =>
@@ -740,7 +775,7 @@ pub(super) fn scan_remote_drift(project_root: &std::path::Path) -> RemoteDriftSc
                                 left_history.count, right_history.count
                             ),
                             "inspect with `aida remote status` and reconcile by hand",
-                            Some((left_history.oldest.min(right_history.oldest), false)),
+                            Some((left_history.oldest.min(right_history.oldest), None)),
                         )
                     }
                     Some([left_history, right_history]) => {
@@ -749,13 +784,17 @@ pub(super) fn scan_remote_drift(project_root: &std::path::Path) -> RemoteDriftSc
                         } else {
                             (right, left, left_history)
                         };
+                        let window = bridge_window.map(|w| (w, "the bridge")).or_else(|| {
+                            mirror_lag_window(project_root, branch, behind, ahead, configured)
+                                .map(|w| (w, "the next `remote mirror-sync` job"))
+                        });
                         (
                             format!(
                                 "{label}: {behind} is {} commit(s) behind {ahead} (fast-forward)",
                                 missing.count,
                             ),
                             "check the bridge cron or run `aida remote mirror-sync`",
-                            Some((missing.oldest, true)),
+                            Some((missing.oldest, window)),
                         )
                     }
                     None => (
@@ -764,16 +803,16 @@ pub(super) fn scan_remote_drift(project_root: &std::path::Path) -> RemoteDriftSc
                         None,
                     ),
                 };
-                if let Some((oldest, fast_forward)) = lag {
+                if let Some((oldest, window)) = lag {
                     let age = now.saturating_sub(oldest).max(0);
                     summary.push_str(&format!(
                         ", oldest missing commit {}m {}s old",
                         age / 60,
                         age % 60
                     ));
-                    if let Some(window) = window.filter(|w| fast_forward && age < *w) {
+                    if let Some((window, closer)) = window.filter(|(w, _)| age < *w) {
                         scan.info.push(format!(
-                            "{summary}; wait for the bridge ({}m window)",
+                            "{summary}; wait for {closer} ({}m window)",
                             window / 60
                         ));
                         continue;

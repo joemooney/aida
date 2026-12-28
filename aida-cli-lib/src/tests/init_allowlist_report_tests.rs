@@ -524,7 +524,9 @@ fn bug_3065_separate_answer_precedes_all_writes() {
                 Ok(general)
             },
             &mut |prompt, default| {
-                assert_eq!(prompt, crate::vendors::native_setup::PROMPT);
+                let own = prompt.strip_suffix(crate::vendors::native_setup::PROMPT);
+                let own = own.expect("the shared question stays word for word");
+                assert!(own.contains("it does not commit"), "{own}");
                 questions.push(prompt.to_owned());
                 match answer {
                     "error" => anyhow::bail!("prompt failed"),

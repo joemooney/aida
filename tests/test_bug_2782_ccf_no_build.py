@@ -7,6 +7,7 @@ import io
 import os
 import re
 import sys
+import tempfile
 import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -164,6 +165,24 @@ class ManualCheckGate(unittest.TestCase):
 class StallWatchdog(unittest.TestCase):
     def setUp(self):
         self.gates = load('check_ci_gates', 'scripts/check-ci-gates.py')
+
+    # trace:STORY-4639 | ai:codex
+    def test_non_utf8_process_name_preserves_tree_and_cpu_ticks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            proc = Path(tmp)
+            for pid, parent, name in [(1234, 1, b'gate'), (1235, 1234, b'job)\xff')]:
+                directory = proc / str(pid)
+                directory.mkdir()
+                fields = f'S {parent} ' + '0 ' * 9 + '1 2 3 4\n'
+                (directory / 'stat').write_bytes(f'{pid} ('.encode() + name + b') ' + fields.encode())
+                (directory / 'wchan').write_bytes(b'wait\xff\n')
+            with mock.patch.object(os, 'listdir', return_value=['1234', '1235']), \
+                    mock.patch.object(self.gates, 'Path', side_effect=lambda p: proc / p[6:]):
+                tree = self.gates.process_tree(1234)
+        self.assertEqual(tree, {
+            1234: ('gate', 10, 'wait\ufffd'),
+            1235: ('job)\\xff', 10, 'wait\ufffd'),
+        })
 
     def run_gate(self, command, stall_secs):
         out, err = io.StringIO(), io.StringIO()
