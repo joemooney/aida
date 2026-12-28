@@ -597,9 +597,10 @@ pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
     }
 
     // The PostgreSQL backend is gone. A `postgres://` address given with
-    // `--file` is refused here, before any command reads the path, so no
-    // command takes it for a file or a folder name. The error never repeats
-    // the address: it can hold a user and a password.
+    // `--file`, or as the target path of `db migrate`/`db export-git`, is
+    // refused here, before the role gate and before any command reads the
+    // path, so no command takes it for a file or a folder name. The error
+    // never repeats the address: it can hold a user and a password.
     // trace:TASK-4420 | ai:claude
     if cli
         .globals
@@ -608,6 +609,9 @@ pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
         .is_some_and(aida_core::is_postgres_address)
     {
         anyhow::bail!(aida_core::POSTGRES_REMOVED);
+    }
+    if let Some(db) = cli.command.args::<crate::db_cmd::DbArgs>() {
+        crate::db_cmd::refuse_postgres_target(&db)?;
     }
 
     crate::landing_preflight::run(&cli.command);
