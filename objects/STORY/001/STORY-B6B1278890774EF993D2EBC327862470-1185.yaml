@@ -21,12 +21,12 @@ description: |
   ## Limits
   - A wrong type in an old field (such as `every = 1`) still fails the whole file, as before.
   - A program that the person may not execute (for example mode 0700 of root) is shown as due and fails at the start.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T12:53:40.844404253Z
-modified_at: 2026-12-28T14:40:47.484739293Z
+modified_at: 2026-12-28T14:41:03.007831381Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:198e2d2e
@@ -342,6 +342,12 @@ comments:
   created_at: 2026-12-28T14:40:47.484735312Z
   modified_at: 2026-12-28T14:40:47.484735312Z
   session_id: 01a2bd153270
+- id: 01a2bd19-5a62-72c1-935a-cc0425d3d1c2
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-28T14:41:25.090730565Z
+  modified_at: 2026-12-28T14:41:25.090730565Z
+  session_id: 01a2bd153270
 history:
 - id: 01a2b79b-1fae-71e1-90b1-29c47d85f823
   author: joe
@@ -585,6 +591,14 @@ history:
       ## Limits
       - A wrong type in an old field (such as `every = 1`) still fails the whole file, as before.
       - A program that the person may not execute (for example mode 0700 of root) is shown as due and fails at the start.
+- id: 01a2bd19-5a62-72c1-935a-cbf8d271ccec
+  author: aida-orchestrator
+  timestamp: 2026-12-28T14:41:25.090726108Z
+  session_id: 01a2bd153270
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: e8a03cddce503c7a84b7bd6c7a5e9b3726364188
   branch: main
@@ -593,3 +607,18 @@ filed_at:
   aida_build_sha: e8a03cddce5
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    STORY-4615 round 2. Request changes. CI pending at review time. Reviewed 3e69acb648564e6a05a7b35df795216cb96f7652 as landed in b900fcf003bb07ae553ef32b9be7e6e24770cb1b on 8eaf138f89de81c0d314dfe8b0505e42d7e13fb3, four commits behind. Compared the merge-base diff from ec10417e65d0. The base's project-idle and test backend changes in maintenance_schedule.rs do not affect these findings.
+
+    FAIL AC1. Relative linked-worktree pointers can misclassify a checkout file as personal. The loader also checks the path after reading the content, allowing a different file to supply the approval. Both are new execution authority failures. The PR title and completing subjects require Refs for a partial landing. STORY-4615 is done, so the advisor should restore in-progress before any partial landing under BUG-2696.
+    PASS AC2. Direct argv, project cwd, filtered environment, shared timeout and tick lock cover timer and named execution. Hook and unnamed runs skip extensions.
+    PASS AC3. Missing or unsafe programs show a reason and refuse execution. The explicit owner-only executable limit applies. Follow up on disabled status wording.
+    PASS AC4. The legacy command path ignores args and project without extension. The fixed command runner retains its existing behavior. Follow up on bounding extension output capture.
+    Source review and existing CI evidence only.
+  recovery_hint: address the review findings, move STORY-4615 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-28T14:41:03.007831381Z
