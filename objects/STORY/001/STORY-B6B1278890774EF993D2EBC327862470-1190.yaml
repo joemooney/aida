@@ -22,12 +22,12 @@ description: |
   - Existing specs keep their numbers, files and names; old local IDs stay valid as input, because commits, comments and trace lines name them. Nothing is released or converted.
   - Other nodes keep their own reserved blocks.
   - Starts after BUG-3068. The sketch comes first: what else relies on the local number today, and where blocks are claimed.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T05:43:16.811920Z
-modified_at: 2026-12-28T16:27:16.758735107Z
+modified_at: 2026-12-28T16:45:46.126008274Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:1f0700fa
@@ -365,6 +365,11 @@ comments:
   created_at: 2026-12-28T16:27:16.758731575Z
   modified_at: 2026-12-28T16:27:16.758731575Z
   session_id: 01a2bd1b4231
+- id: 01a2bd8b-330d-7cf3-9607-7bd63184ab1b
+  author: lane-recovery
+  content: Reference merge `8eaf138f89de81c0d314dfe8b0505e42d7e13fb3` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-28T16:45:46.125996203Z
+  modified_at: 2026-12-28T16:45:46.125996203Z
 history:
 - id: 01a2bb2d-04e1-7363-a0f1-fa62900de743
   author: joe
@@ -600,6 +605,13 @@ history:
       - Existing specs keep their numbers, files and names; old local IDs stay valid as input, because commits, comments and trace lines name them. Nothing is released or converted.
       - Other nodes keep their own reserved blocks.
       - Starts after BUG-3068. The sketch comes first: what else relies on the local number today, and where blocks are claimed.
+- id: 01a2bd8b-330e-7283-b0d8-5590ba959bb3
+  author: lane-recovery
+  timestamp: 2026-12-28T16:45:46.126008134Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 17e59cd04a37904e696578b2661b8319d35035d6
   branch: main
