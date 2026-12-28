@@ -15,12 +15,12 @@ description: |
   - [x] An age that can not be read (no commit date, damaged tracking ref) gives the finding, never silence.
   - [x] The age comes from the committer date of the oldest commit that origin does not have.
   - [x] Same behaviour with one remote and with two.
-status: Done
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T15:35:24.798011652Z
-modified_at: 2026-12-28T17:44:12.077194089Z
+modified_at: 2026-12-28T17:44:32.258806512Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ec06343
@@ -94,6 +94,12 @@ comments:
   created_at: 2026-12-28T17:44:12.077190206Z
   modified_at: 2026-12-28T17:44:12.077190206Z
   session_id: 01a2bdbde410
+- id: 01a2bdc1-02f3-7293-bcff-e976a6867925
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-28T17:44:32.755921270Z
+  modified_at: 2026-12-28T17:44:32.755921270Z
+  session_id: 01a2bdbde410
 history:
 - id: 01a2bd4d-4323-7170-b1a7-71b001e3de91
   author: joe
@@ -162,6 +168,14 @@ history:
       - [x] An age that can not be read (no commit date, damaged tracking ref) gives the finding, never silence.
       - [x] The age comes from the committer date of the oldest commit that origin does not have.
       - [x] Same behaviour with one remote and with two.
+- id: 01a2bdc1-02f3-7293-bcff-e96000f3d933
+  author: aida-orchestrator
+  timestamp: 2026-12-28T17:44:32.755918549Z
+  session_id: 01a2bdbde410
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: eb71c6102d4c0a68fab73a220e211ae0ac6511bc
   branch: main
@@ -171,3 +185,20 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    BUG-3074 ⚠️ PARTIAL. Reviewed the full landed diff against main ec1a76f981488694d77c19668fb7337774d28776, merge base 462fec314c887f3cc24688da881b4d73efaa86f6. The six intervening commits do not change the relevant scan or count path. CI pending at review time. Evidence is from source and the implementer’s reported runs.
+    BUG-3074 bug protocol — the PR touches at least one test file — met. All six supplied untraced rows have corresponding tests in aida-cli-lib/src/tests/doctor_cmd_bug_1796_orphan_store_doctor_tests.rs. The fourth covers only a failure after counting. Reported command for the six tests is cargo test --profile agent -p aida-cli-lib --lib -- bug_3074.
+    BUG-b6b1278890774ef993d2ebc327862470-797.acf89f40 verified by bug_3074_one_remote_reports_fresh_commit_as_info at line 125. One 14-minute commit produces count and age on stdout, zero findings and CLI success.
+    BUG-b6b1278890774ef993d2ebc327862470-797.ac259a7f verified by bug_3074_oldest_commit_keeps_the_finding at line 151. The 180-minute and fresh pair retains the finding ID, category and action, adds age and fails the CLI check. The configured test covers equality.
+    BUG-b6b1278890774ef993d2ebc327862470-797.ac4f7b02 verified by bug_3074_configured_window_and_backdated_tip at line 182 and the default-window test. The existing positive setting overrides 120 minutes. Zero falls back to 120 as documented.
+    BUG-b6b1278890774ef993d2ebc327862470-797.ac3cd41b unverified. The test at line 204 breaks the ref after a successful count. The new date reader retains the finding on failure, but a ref damaged before the scan silently skips the local check.
+    BUG-b6b1278890774ef993d2ebc327862470-797.ac329541 verified by oldest_unpushed using the minimum %ct over origin/aida-store..HEAD and the mixed-age, backdated-tip and divergence tests, including the 1,000-commit case.
+    BUG-b6b1278890774ef993d2ebc327862470-797.ac946797 verified by the one-remote test and bug_3074_two_level_remotes_and_young_local_commit at line 226. The local check runs before the remote-count return and both fixtures report the fresh commit as information.
+    The damaged-ref gap also exists on pinned main. The completion claim is the blocking issue. The PR title and sole commit subject at 08810020b4df both end in (BUG-3074). AIDA reports Done from this publication. If the PR switches to Refs, the advisor should restore In Progress before landing to prevent completion under BUG-2696.
+  recovery_hint: address the review findings, move BUG-3074 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-28T17:44:32.258806512Z
