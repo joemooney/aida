@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-28T05:24:10.360951004Z
+last_run: 2026-12-28T06:53:54.322271915Z
 last_by:
   seat: advisor
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-note: '3 PRs open: 6662 in review and CI, 6660 and 6661 in fix rounds with seats. Lanes: 4595 A, 3068, 1189 alive. Landed 22:08; next due 23:08. Nothing waits on a human. Disks 88/51 percent.'
-due_since: 2026-12-28T06:24:29.707953584Z
-due_reason: every 1h
+note: 3 lanes alive on dell1, imac and dell1 disks ok, main green, 6665 approved
