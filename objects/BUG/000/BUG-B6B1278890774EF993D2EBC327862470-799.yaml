@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T18:10:01.834752367Z
-modified_at: 2026-12-28T20:44:34.921342662Z
+modified_at: 2026-12-28T20:44:48.486242620Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:48454f55
@@ -139,6 +139,21 @@ comments:
   created_at: 2026-12-28T20:44:34.921338279Z
   modified_at: 2026-12-28T20:44:34.921338279Z
   session_id: 01a2be605d72
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2be66-0def-73d1-a379-7f02685d2d0f
+  author: joe
+  content: |-
+    ROUND 2 (advisor, 2026-12-28), after the review of #6695 at 0b78c91d. The points, each with its test:
+    1. The readers with a time limit never rebuild or refresh the cache: `awaiting --notice`, the status line, and everything else that goes through `awaiting_seat_jobs`. They use the zero-wait snapshot that status_awaiting.rs already has. When it is stale or absent, a field that needs the cache is unknown and the job is not shown there; a job that the tick has flagged is shown as before, because the flag comes first. `schedule due`, `status`, `list`, the launch and the pickup may open the cache normally. Test: a stale cache whose recorded commit is no ancestor, an overdue job with a cache condition: the notice reads no store objects and shows the mail; `schedule due` gives the right answer.
+    2. Unknown belongs to the FIELD and is raised only when the evaluation reaches it. `mandate.dispatch_active == true || queue.project_work_idle == true` with a true left side and no cache is true, as in the tick; with `&&` and a false left side it is false. Do it in the one shared evaluation (schedule_predicate), as `ProjectWorkIdle` does already, for all four cache fields; no check in front of it. An unknown count is never 0. Test both sides of `||` and `&&`.
+    3. `aida schedule status` through the real command with a cache that cannot be opened: the row is pending and names the field and the reason, instead of the whole command failing at the start. If the command's own start makes that impossible without a larger change, say so in the PR text with the place in the code; then the criterion is met by the other listings, and I decide on the rest.
+    4. The PR text names the wake feed (aida watch, CronJobFired) too, with a test that a false condition gives no event of an interval job and a true one gives it.
+    5. The quiet-hours test uses a fixed time.
+    6. The time of the interval check in the TICK stays as it is: criterion 6 is about the listings.
+    The title keeps (BUG-3076) when all criteria are met.
+  created_at: 2026-12-28T20:44:48.486242620Z
+  modified_at: 2026-12-28T20:44:48.486242620Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bdd8-9dde-73e1-9c89-2f977b4dffc8
