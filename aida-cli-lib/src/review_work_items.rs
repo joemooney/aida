@@ -31,6 +31,7 @@ use aida_core::{RequirementsStore, Storage};
 use anyhow::{bail, Context, Result};
 use serde::Deserialize;
 use std::collections::BTreeSet;
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
@@ -788,6 +789,39 @@ pub(crate) fn ensure_no_external_work_items_for_post(
     Ok(())
 }
 
+// trace:BUG-3064 | ai:codex
+fn build_host_git_cmd(root: &Path, args: &[&OsStr]) -> Command {
+    let mut cmd = aida_core::git_ops::host_git_command(root);
+    cmd.current_dir(root);
+    cmd.args(args);
+    cmd
+}
+
+fn git_run(root: &Path, args: &[&OsStr]) -> Result<Vec<u8>> {
+    let sub = args
+        .first()
+        .map(|s| s.to_string_lossy())
+        .unwrap_or_default();
+    let out = build_host_git_cmd(root, args)
+        .output()
+        .with_context(|| format!("run git {sub}"))?;
+    anyhow::ensure!(
+        out.status.success(),
+        "git {sub} failed: {}",
+        String::from_utf8_lossy(&out.stderr).trim()
+    );
+    Ok(out.stdout)
+}
+
+fn git_common_dir(root: &Path) -> Result<PathBuf> {
+    let raw = git_run(
+        root,
+        &[OsStr::new("rev-parse"), OsStr::new("--git-common-dir")],
+    )?;
+    let p = PathBuf::from(String::from_utf8_lossy(&raw).trim());
+    Ok(if p.is_absolute() { p } else { root.join(p) })
+}
+
 fn locate_aida_store_dir(project_root: &Path, strict: bool) -> Result<Option<PathBuf>> {
     let present = |path: &Path| {
         if strict {
@@ -804,7 +838,7 @@ fn locate_aida_store_dir(project_root: &Path, strict: bool) -> Result<Option<Pat
     if present(&direct)? {
         return Ok(Some(direct));
     }
-    let common = crate::review_hub::git_common_dir(project_root)?;
+    let common = git_common_dir(project_root)?;
     let candidate = common.with_file_name(".aida-store");
     Ok(present(&candidate)?.then_some(candidate))
 }
@@ -1870,6 +1904,7 @@ esac
     #[test]
     fn story3567_provider_status_host_matrix_and_enabled_false() {
         let tmp = tempfile::tempdir().unwrap();
+        assert!(locate_aida_store_dir(tmp.path(), false).is_err());
         // Bare empty .aida-store or legacy requirements.yaml is NOT loadable by AidaStoreSnapshot.
         std::fs::create_dir_all(tmp.path().join(".aida-store")).unwrap();
         std::fs::write(tmp.path().join("requirements.yaml"), "requirements: []\n").unwrap();
