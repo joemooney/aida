@@ -25,12 +25,12 @@ description: |
   - The window covers only the branches the job copies: the default branch and the store branch, the store only if the push hubs of the clone allow both sides.
   - The 30 second limit stays as it is.
   - Only this check; the mirror itself and its times do not change.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:54:45.946398814Z
-modified_at: 2026-12-28T06:53:30.163708Z
+modified_at: 2026-12-28T07:12:06.005831912Z
 req_type: Bug
 tags:
 - alert-noise
@@ -168,6 +168,11 @@ comments:
   created_at: 2026-12-28T06:53:30.163704024Z
   modified_at: 2026-12-28T06:53:30.163704024Z
   session_id: 01a2bb6a8454
+- id: 01a2bb7d-fd75-7f53-927c-ebcdfede30f4
+  author: lane-recovery
+  content: Reference merge `13d4b61adeadf0260a6a27798f8081ebb8ec403c` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-28T07:12:06.005725355Z
+  modified_at: 2026-12-28T07:12:06.005725355Z
 history:
 - id: 01a2ba25-8b45-7383-b61e-c916b4d8cb38
   author: joe
@@ -499,6 +504,13 @@ history:
       - The window covers only the branches the job copies: the default branch and the store branch, the store only if the push hubs of the clone allow both sides.
       - The 30 second limit stays as it is.
       - Only this check; the mirror itself and its times do not change.
+- id: 01a2bb7d-fd75-7f53-927c-ebd7c35d550d
+  author: lane-recovery
+  timestamp: 2026-12-28T07:12:06.005831781Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 4a95033d07c4564e0e1de7288b882ef67438b183
