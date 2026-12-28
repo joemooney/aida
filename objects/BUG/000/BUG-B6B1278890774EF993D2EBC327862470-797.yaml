@@ -15,12 +15,12 @@ description: |
   - [ ] An age that can not be read (no commit date, damaged tracking ref) gives the finding, never silence.
   - [ ] The age comes from the committer date of the oldest commit that origin does not have.
   - [ ] Same behaviour with one remote and with two.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T15:35:24.798011652Z
-modified_at: 2026-12-28T17:25:09.634175449Z
+modified_at: 2026-12-28T17:37:21.773300052Z
 req_type: Bug
 comments:
 - id: 01a2bdaf-4571-7a33-93be-cbd33e12026a
@@ -43,6 +43,12 @@ comments:
   modified_at: 2026-12-28T17:25:09.634175449Z
   session_id: 01a2bd63e0f0
   harness_version: codex-cli 0.167.0
+- id: 01a2bdba-6f6d-7441-9506-9852ac9e0e80
+  author: aida-publication-done
+  content: Implementer push 08810020b4df declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-28T17:37:21.773298964Z
+  modified_at: 2026-12-28T17:37:21.773298964Z
+  session_id: 01a2bd63e0f0
 history:
 - id: 01a2bd4d-4323-7170-b1a7-71b001e3de91
   author: joe
@@ -65,6 +71,14 @@ history:
   session_id: 01a2bd63e0f0
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2bdba-6f6d-7441-9506-984fcd060d7c
+  author: aida-publication-done
+  timestamp: 2026-12-28T17:37:21.773296625Z
+  session_id: 01a2bd63e0f0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: eb71c6102d4c0a68fab73a220e211ae0ac6511bc
   branch: main
