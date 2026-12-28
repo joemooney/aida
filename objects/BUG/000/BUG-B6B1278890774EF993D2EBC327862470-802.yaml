@@ -22,6 +22,12 @@ feature: Uncategorized
 created_at: 2026-12-28T20:54:56.931264898Z
 modified_at: 2026-12-28T22:16:37.575908196Z
 req_type: Bug
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a2beb9-b834-7003-b1c5-5cef0adb923a
+  created_at: 2026-12-28T22:16:39.515234022Z
+  created_by: dirtlab
 comments:
 - id: 01a2be70-9a0b-7793-9b07-1925bcbba1bc
   author: joe
@@ -123,6 +129,11 @@ history:
 
       ## Limits
       - No new retry loop and no higher retry limit. An unknown `[remote rejected]` stays `RemoteDeclined`.
+- id: 01a2beba-3079-7c33-a07e-bf4684807241
+  author: dirtlab
+  timestamp: 2026-12-28T22:16:42.873081244Z
+  session_id: 01a2be74942c
+  changes: []
 filed_at:
   code_sha: 7bfa72b4ab5a42b39a915ee175970e0465ecbbae
   branch: main
