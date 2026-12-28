@@ -582,6 +582,25 @@ pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
         )),
     );
 
+    // The PostgreSQL backend is gone. A `postgres://` address given with
+    // `--file`, or as the target path of `db migrate`/`db export-git`, is
+    // refused here, before the JSON-capability gate, the role gate and any
+    // reader of the path, so no command takes it for a file or a folder
+    // name. The error never repeats the address: it can hold a user and a
+    // password.
+    // trace:TASK-4420 | ai:claude
+    if cli
+        .globals
+        .file
+        .as_deref()
+        .is_some_and(aida_core::is_postgres_address)
+    {
+        anyhow::bail!(aida_core::POSTGRES_REMOVED);
+    }
+    if let Some(db) = cli.command.args::<crate::db_cmd::DbArgs>() {
+        crate::db_cmd::refuse_postgres_target(&db)?;
+    }
+
     // A global clap flag is syntactically accepted everywhere. Convert an
     // unsupported JSON request into an explicit error before any command can
     // silently fall back to prose. trace:BUG-1502 | ai:codex
@@ -594,24 +613,6 @@ pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
     // trace:TASK-HOME-1988 | ai:codex
     if dispatch_argv.len() != dispatch_len {
         cli = crate::command_registry::parse_from(dispatch_argv);
-    }
-
-    // The PostgreSQL backend is gone. A `postgres://` address given with
-    // `--file`, or as the target path of `db migrate`/`db export-git`, is
-    // refused here, before the role gate and before any command reads the
-    // path, so no command takes it for a file or a folder name. The error
-    // never repeats the address: it can hold a user and a password.
-    // trace:TASK-4420 | ai:claude
-    if cli
-        .globals
-        .file
-        .as_deref()
-        .is_some_and(aida_core::is_postgres_address)
-    {
-        anyhow::bail!(aida_core::POSTGRES_REMOVED);
-    }
-    if let Some(db) = cli.command.args::<crate::db_cmd::DbArgs>() {
-        crate::db_cmd::refuse_postgres_target(&db)?;
     }
 
     crate::landing_preflight::run(&cli.command);

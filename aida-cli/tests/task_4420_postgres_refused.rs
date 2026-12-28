@@ -1,7 +1,11 @@
-//! The PostgreSQL backend is gone. A `postgres://` address, by `--file` with
-//! any command or by `db migrate --from/--to postgres`, gets one error that
-//! names v0.17.0, exits non-zero, creates nothing, and never repeats the
-//! address or the password in it.
+//! The PostgreSQL backend is gone. A `postgres://` address (by `--file`, as a
+//! `db` target path or in the project registry) and `db migrate --from/--to
+//! postgres` get one error, printed once, that names v0.17.0, exits non-zero,
+//! creates nothing, and never repeats the address or the password in it. For
+//! `--file`, a `db` target path and `--from/--to` it comes before the JSON and
+//! role gates; a registry entry is resolved later, so a JSON request for a
+//! command with no JSON projection gets that refusal first. The YAML and
+//! SQLite migration that stays keeps every record.
 // trace:TASK-4420 | ai:claude
 
 use std::collections::BTreeSet;
@@ -31,7 +35,9 @@ impl Fixture {
         self.temp.path()
     }
 
-    fn run(&self, args: &[&str]) -> Output {
+    /// Runs the binary with `args`, plus `extra` variables set after the
+    /// defaults.
+    fn run_with(&self, args: &[&str], extra: &[(&str, &str)]) -> Output {
         let mut command = Command::new(env!("CARGO_BIN_EXE_aida"));
         // No inherited AIDA_, GIT_ or registry variable reaches the run.
         command
@@ -46,6 +52,7 @@ impl Fixture {
             .env("XDG_CACHE_HOME", self.root().join("home/cache"))
             .env("AIDA_SESSION_ROLE", "guest")
             .env("AIDA_TELEMETRY", "1")
+            .envs(extra.iter().copied())
             .output()
             .unwrap()
     }
@@ -99,8 +106,12 @@ impl Fixture {
 }
 
 fn assert_refused(fx: &Fixture, args: &[&str]) {
+    assert_refused_with(fx, args, &[]);
+}
+
+fn assert_refused_with(fx: &Fixture, args: &[&str], extra: &[(&str, &str)]) {
     let before = fx.tree();
-    let out = fx.run(args);
+    let out = fx.run_with(args, extra);
     let stdout = String::from_utf8_lossy(&out.stdout);
     let stderr = String::from_utf8_lossy(&out.stderr);
     let both = format!("{stdout}{stderr}");
@@ -108,6 +119,11 @@ fn assert_refused(fx: &Fixture, args: &[&str]) {
     assert!(
         both.contains("PostgreSQL support was removed") && both.contains("v0.17.0"),
         "{args:?} must name the removal and v0.17.0:\n{both}"
+    );
+    assert_eq!(
+        both.matches("PostgreSQL support was removed").count(),
+        1,
+        "{args:?} must print the message once:\n{both}"
     );
     for leak in [SECRET, "alice", "db.example"] {
         assert!(!both.contains(leak), "{args:?} printed `{leak}`:\n{both}");
@@ -200,4 +216,132 @@ fn a_registry_project_with_a_postgres_address_is_refused() {
     .unwrap();
     assert_refused(&fx, &["-p", "pg", "list"]);
     assert_refused(&fx, &["-p", "pg", "db", "info"]);
+}
+
+/// Each spelling on either side is refused with ordinary local paths and no
+/// `--output`: only the format check stands between these and the guest
+/// role's own refusal, so switching that check off turns this red.
+#[test]
+fn each_postgres_alias_is_refused_on_either_side_with_local_paths() {
+    let fx = Fixture::new();
+    fs::write(fx.root().join("requirements.yaml"), "requirements: []\n").unwrap();
+    for alias in ["postgres", "postgresql", "pg", "PG"] {
+        for (from, to) in [("yaml", alias), (alias, "yaml"), ("sqlite", alias)] {
+            assert_refused(
+                &fx,
+                &[
+                    "--file",
+                    "requirements.yaml",
+                    "db",
+                    "migrate",
+                    "--from",
+                    from,
+                    "--to",
+                    to,
+                ],
+            );
+        }
+    }
+}
+
+/// A JSON request does not hide the removal behind "has no JSON
+/// projection": the PostgreSQL check answers first, by flag and by
+/// environment.
+#[test]
+fn a_json_request_still_gets_the_removal_message() {
+    let fx = Fixture::new();
+    fs::write(fx.root().join("requirements.yaml"), "requirements: []\n").unwrap();
+    let migrate = [
+        "--file",
+        "requirements.yaml",
+        "db",
+        "migrate",
+        "--from",
+        "yaml",
+        "--to",
+        "pg",
+    ];
+    let mut flagged = vec!["--format", "json"];
+    flagged.extend(migrate);
+    assert_refused(&fx, &flagged);
+    assert_refused_with(&fx, &migrate, &[("AIDA_OUTPUT_FORMAT", "json")]);
+    assert_refused_with(
+        &fx,
+        &["--file", ADDRESSES[0], "db", "info"],
+        &[("AIDA_OUTPUT_FORMAT", "json")],
+    );
+}
+
+/// The YAML and SQLite migration that stays works through the command, both
+/// ways, and keeps every record.
+#[test]
+fn yaml_to_sqlite_and_back_keeps_every_record() {
+    use aida_core::{DatabaseBackend, Requirement, RequirementsStore, SqliteBackend, YamlBackend};
+    let fx = Fixture::new();
+    let mut store = RequirementsStore::new();
+    store.name = "Round trip".to_string();
+    for i in 1..=3 {
+        store.requirements.push(Requirement::new(
+            format!("Round trip spec {i}"),
+            format!("Body of spec {i}."),
+        ));
+    }
+    YamlBackend::new(fx.root().join("seed.yaml"))
+        .save(&store)
+        .unwrap();
+    let writer = [("AIDA_SESSION_ROLE", "advisor")];
+    for args in [
+        [
+            "--file",
+            "seed.yaml",
+            "db",
+            "migrate",
+            "--from",
+            "yaml",
+            "--to",
+            "sqlite",
+            "--output",
+            "mid.db",
+        ],
+        [
+            "--file",
+            "mid.db",
+            "db",
+            "migrate",
+            "--from",
+            "sqlite",
+            "--to",
+            "yaml",
+            "--output",
+            "back.yaml",
+        ],
+    ] {
+        let out = fx.run_with(&args, &writer);
+        assert!(
+            out.status.success(),
+            "{args:?}:\n{}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+    let key = |s: RequirementsStore| {
+        let mut rows: Vec<_> = s
+            .requirements
+            .into_iter()
+            .map(|r| (r.id, r.title, r.description))
+            .collect();
+        rows.sort();
+        rows
+    };
+    let want = key(store);
+    assert_eq!(want.len(), 3);
+    let mid = SqliteBackend::new(fx.root().join("mid.db"))
+        .unwrap()
+        .load()
+        .unwrap();
+    let back = YamlBackend::new(fx.root().join("back.yaml"))
+        .load()
+        .unwrap();
+    assert_eq!(key(mid), want);
+    assert_eq!(key(back), want);
 }

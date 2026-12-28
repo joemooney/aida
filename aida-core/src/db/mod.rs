@@ -101,9 +101,10 @@ use std::path::Path;
 /// It never contains the address, which can hold a user and a password.
 // trace:TASK-4420 | ai:claude
 pub const POSTGRES_REMOVED: &str = "PostgreSQL support was removed from AIDA; v0.17.0 is the \
-last release with it. To keep data that is still in a PostgreSQL database, export it with \
-v0.17.0 (`aida --file <postgres-address> db migrate --from postgres --to yaml --output \
-requirements.yaml`, or `--to sqlite --output requirements.db`), then use that file.";
+last release with it. To keep data that is still in a PostgreSQL database, export it once with \
+v0.17.0 through a project registry entry that names the database; giving v0.17.0 the address \
+with --file does not work for this. The steps are in docs/advanced/storage-modes.md, section \
+\"PostgreSQL (removed)\".";
 
 /// True for a `postgres://` or `postgresql://` address (any letter case).
 /// Such an address is refused everywhere a store path is read, so it is

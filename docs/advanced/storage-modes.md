@@ -112,14 +112,21 @@ workspace/
 
 ## PostgreSQL (removed)
 
-Releases up to v0.17.0 could keep the store in a PostgreSQL database (`aida --file postgres://…`). That support was removed. Any command given a `postgres://` or `postgresql://` address with `--file` stops with an error that names v0.17.0, and so does `aida db migrate --from postgres` / `--to postgres`. The error never repeats the address.
+Releases up to v0.17.0 could keep the store in a PostgreSQL database. That support was removed. Any command given a `postgres://` or `postgresql://` address with `--file` stops with an error that names v0.17.0, and so does `aida db migrate --from postgres` / `--to postgres`. The error never repeats the address.
 
-To keep data that is still in a PostgreSQL database, export it with the v0.17.0 binary, then use the result with the current release:
+To keep data that is still in a PostgreSQL database, export it once with the v0.17.0 binary, the last release with the support. Giving that release the address with `--file` does **not** work: it takes the address for a folder name. Name the database in a project registry file instead:
 
 ```bash
-aida --file "<postgres-address>" db export-git -o aida-store
-# or: aida --file "<postgres-address>" db migrate --from postgres --to yaml --output requirements.yaml
+# with the v0.17.0 binary, in an empty folder outside any AIDA project
+mkdir pg-export && cd pg-export
+printf 'projects:\n  old:\n    path: "%s"\n    description: old\n' '<postgres-address>' > registry.yaml
+AIDA_REGISTRY_PATH="$PWD/registry.yaml" aida -p old db migrate --from postgres --to yaml --output requirements.yaml
+# or --to sqlite --output requirements.db
 ```
+
+Keep the single quotes around `'<postgres-address>'`, and replace the whole placeholder with your address, for example `postgres://user:password@host:5432/aida`.
+
+Before you retire the database, compare the number of specs: `SELECT count(*) FROM requirements;` in `psql` against the `Requirements:` line of `aida --file requirements.yaml db info`. Then delete `registry.yaml`, which holds the address and its password, and use `requirements.yaml` with the current release.
 
 ---
 
