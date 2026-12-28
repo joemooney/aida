@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T04:33:00.674764340Z
+modified_at: 2026-12-28T04:34:06.272014604Z
 req_type: Story
 tags:
 - architecture
@@ -2331,6 +2331,12 @@ comments:
   created_at: 2026-12-28T04:33:00.674760434Z
   modified_at: 2026-12-28T04:33:00.674760434Z
   session_id: 01a2bae6106f
+- id: 01a2baed-59ec-72d3-971e-160189d1a674
+  author: joe
+  content: 'Part A is split after four review rounds. A1: aida-tui as its own program with release, installers and menu (accepted parts, new PR). A2, later and on its own: ''aida dev build'' and ''rollback'' carry aida-tui in the live folder. Rule for A2: only what the inventory names belongs to AIDA; an unlisted aida-tui is never removed or replaced by promotion, rollback or recovery, also with folders that have no inventory yet. Part B (core lets the interface go) waits for A2.'
+  created_at: 2026-12-28T04:34:06.272014604Z
+  modified_at: 2026-12-28T04:34:06.272014604Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
