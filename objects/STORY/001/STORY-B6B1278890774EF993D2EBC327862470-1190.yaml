@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T05:43:16.811920Z
-modified_at: 2026-12-28T14:09:26.357357974Z
+modified_at: 2026-12-28T14:10:19.408225116Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:1f0700fa
@@ -246,6 +246,18 @@ comments:
   created_at: 2026-12-28T14:09:26.357353961Z
   modified_at: 2026-12-28T14:09:26.357353961Z
   session_id: 01a2bcf98752
+- id: 01a2bcfc-e5a3-72f1-a18a-572739dd85d5
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-28 07:11): the three deferred points of the review of PR 6681 are handled in this order; none is worse than on main before it.
+    1. Next slice, first item: the hub claim does not reserve the range for a type nobody has used yet. When a hub holds a shared block and no spec, block or counter of that type exists, a second node can claim numbers inside the first node's shared range, and two specs get the same number. The hub's floor must include the requested type before floors are raised; test with two nodes.
+    2. Same slice: the backfill reserves by the default prefix of the type, but numbers by the prefix of the local ID. Reserve the prefix it will use.
+    3. Afterwards, only if a project needs it: with counter_scope "global" a used-up shared block is not replaced by itself. Until then this is a limit: claim by hand.
+    The damaged agreed_counters.toml (must refuse) stays part of the next slice.
+    Why: two specs with one number is the only one of the three that costs data; the others cost an ID form or a hand step.
+  created_at: 2026-12-28T14:10:19.408225116Z
+  modified_at: 2026-12-28T14:10:19.408225116Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2bb2d-04e1-7363-a0f1-fa62900de743
   author: joe
