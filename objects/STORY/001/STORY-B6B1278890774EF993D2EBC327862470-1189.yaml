@@ -18,12 +18,12 @@ description: |
   ## Limits, chosen on purpose
   - No default taken from the running seat; the caller names it.
   - Merge, review and spec events are not filtered.
-status: Approved
+status: InProgress
 priority: Low
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:27:08.684626451Z
-modified_at: 2026-12-28T00:27:08.684626451Z
+modified_at: 2026-12-28T05:23:06.592951602Z
 req_type: Story
 history:
 - id: 01a2ba10-82ac-7943-9e8b-2d8e9e9ca367
@@ -32,6 +32,13 @@ history:
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2bb1a-34e0-7b92-bb11-759546db5ff8
+  author: aida-session-start
+  timestamp: 2026-12-28T05:23:06.592950408Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: c0115f481c60c3d05138672670be4d9af53ecee6
   branch: main
