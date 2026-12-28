@@ -22,7 +22,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T14:40:56.580416688Z
-modified_at: 2026-12-28T19:32:21.819854694Z
+modified_at: 2026-12-28T19:34:33.895026025Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2c12c11b
@@ -155,6 +155,12 @@ comments:
   content: Implementer push b5b283d3fb9e declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-28T19:32:21.819854096Z
   modified_at: 2026-12-28T19:32:21.819854096Z
+  session_id: 01a2bdf28f2c
+- id: 01a2be25-bca7-7e23-a081-0d45feb9d472
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3073-sweep-extensions` at head `b5b283d3fb9e14297bfff3a8f8e2c167d7ad5d09`.'
+  created_at: 2026-12-28T19:34:33.895020573Z
+  modified_at: 2026-12-28T19:34:33.895020573Z
   session_id: 01a2bdf28f2c
 history:
 - id: 01a2bd6d-e799-78e1-b38a-eb4daa15a64c
