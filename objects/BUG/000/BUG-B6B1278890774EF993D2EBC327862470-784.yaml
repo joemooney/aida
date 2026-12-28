@@ -15,7 +15,8 @@ description: |
   ## Acceptance
   - With an active mandate that does not cover the change, the refusal at this gate contains the same note as the other two places. Without a mandate the output is as today.
   - In a GitLab project the recommended command is the one of GitLab.
-  - A test starts from the command line, with a mandate and a change that adds a binary file: the output names the file; the change stays open.
+  - A test starts from the arguments of the command line (the real parser and the dispatch of the command, in the test process), with a mandate and a change that adds a binary file: the output names the file; the change stays open.
+  - A line break or control character in a file name of the change adds no line to the output and does not reach the terminal.
   - What is allowed and what is refused stays exactly the same.
 
   ## Not part of it
@@ -63,6 +64,12 @@ comments:
   created_at: 2026-12-28T11:40:41.275377924Z
   modified_at: 2026-12-28T11:40:41.275377924Z
   session_id: 01a2bc70985d
+- id: 01a2bc74-215b-7042-a3dd-d82e87bc68b4
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 · BUG-3061 (BUG-b6b1278890774ef993d2ebc327862470-784) · FAIL. Reviewed the full landed diff on main a825dba8299eb1336f703c8771c2eb3ec6aa53ac, tree 2333668420d58c86ef68e89a53baaa7e262115a4. Merge base 7515e6545dcbfd13cc92c40bbc183ad484352af7. The head is six commits behind. The findings concern the PR''s own changes and do not depend on intervening base changes. CI pending at review time. Source review and author-reported results for cargo test -p aida-cli-lib --lib -- bug_3061 (five tests); no local test run.. No triage reason was given.'
+  created_at: 2026-12-28T11:40:57.051028017Z
+  modified_at: 2026-12-28T11:40:57.051028017Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 - id: 01a2bc75-3be0-7220-99c4-c6949f3237e6
   author: aida-publication-done
   content: Implementer push 99dac902a7d7 declared this spec complete for its scope; Done until it lands.
@@ -111,6 +118,57 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2bc74-215b-7042-a3dd-d811125712f5
+  author: joe
+  timestamp: 2026-12-28T11:40:57.051010676Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
+- id: 01a2bc74-5efe-7bc0-88b2-f8919566ec75
+  author: joe
+  timestamp: 2026-12-28T11:41:12.830829239Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-27 11:03): reported by two other projects on one day (ho-46bedf51, ho-0da607ac); confirmed by reading the code.
+
+      ## What happens
+      `aida pr ship` holds a supervised change and prints "is marked drive - auto-merge refused; merge requires human/advisor review", also when an advisor with an active mandate runs it. The mandate was asked and refused, with a reason (a binary file in the change; an approval that is not recorded for the spec), but at this place the reason is not printed (`pr_cmd/mod.rs`, the BUG-727 gate). The two other places that refuse do print it with `mandate_refusal_note`. Both callers had to read the source or pay for another review.
+      The same text recommends `gh pr merge` also in a GitLab project.
+
+      ## What is wanted
+      The refusal says why the mandate does not cover the change.
+
+      ## Acceptance
+      - With an active mandate that does not cover the change, the refusal at this gate contains the same note as the other two places. Without a mandate the output is as today.
+      - In a GitLab project the recommended command is the one of GitLab.
+      - A test starts from the command line, with a mandate and a change that adds a binary file: the output names the file; the change stays open.
+      - What is allowed and what is refused stays exactly the same.
+
+      ## Not part of it
+      Whether an advisor may ship a change with a new image under a mandate. Today that stays with a human: a file that cannot be checked completely is refused on purpose. Changing it would widen what a mandate allows and is the operator's decision.
+    new_value: |
+      ORIGIN (agent, 2026-12-27 11:03): reported by two other projects on one day (ho-46bedf51, ho-0da607ac); confirmed by reading the code.
+
+      ## What happens
+      `aida pr ship` holds a supervised change and prints "is marked drive - auto-merge refused; merge requires human/advisor review", also when an advisor with an active mandate runs it. The mandate was asked and refused, with a reason (a binary file in the change; an approval that is not recorded for the spec), but at this place the reason is not printed (`pr_cmd/mod.rs`, the BUG-727 gate). The two other places that refuse do print it with `mandate_refusal_note`. Both callers had to read the source or pay for another review.
+      The same text recommends `gh pr merge` also in a GitLab project.
+
+      ## What is wanted
+      The refusal says why the mandate does not cover the change.
+
+      ## Acceptance
+      - With an active mandate that does not cover the change, the refusal at this gate contains the same note as the other two places. Without a mandate the output is as today.
+      - In a GitLab project the recommended command is the one of GitLab.
+      - A test starts from the arguments of the command line (the real parser and the dispatch of the command, in the test process), with a mandate and a change that adds a binary file: the output names the file; the change stays open.
+      - A line break or control character in a file name of the change adds no line to the output and does not reach the terminal.
+      - What is allowed and what is refused stays exactly the same.
+
+      ## Not part of it
+      Whether an advisor may ship a change with a new image under a mandate. Today that stays with a human: a file that cannot be checked completely is refused on purpose. Changing it would widen what a mandate allows and is the operator's decision.
 - id: 01a2bc75-3be0-7220-99c4-c68a7ed53d10
   author: aida-publication-done
   timestamp: 2026-12-28T11:42:09.376348763Z
