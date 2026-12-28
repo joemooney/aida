@@ -10,9 +10,9 @@ use crate::{
     is_review_session_branch, leases, list_leases, load_dispenser, network_retry,
     parse_review_scope, parse_review_story_pr_number, parse_squash_pr_number, plural, pr_cmd,
     pr_has_local_verdict, pr_has_merge_hold, process_probe, resolve_default_branch_ref,
-    resolve_gh_binary, status_cleanup, try_auto_queue_pr_review, AutoQueueOrigin, AutoQueueStatus,
-    CiProbe, LeaseState, OpenPrInfo, PatchCountProbe, RequirementStatus, Result, ReviewForge,
-    SessionLease, FORGE_CLI_CALL_TIMEOUT,
+    resolve_gh_binary, status_cleanup, AutoQueueOrigin, AutoQueueStatus, CiProbe, LeaseState,
+    OpenPrInfo, PatchCountProbe, RequirementStatus, Result, ReviewForge, SessionLease,
+    FORGE_CLI_CALL_TIMEOUT,
 };
 use aida_core::id_identity::id_key;
 use colored::Colorize;
@@ -1286,7 +1286,8 @@ pub(crate) fn sweep_orphaned_reviews(project_root: &std::path::Path) -> Vec<Stri
             continue;
         }
 
-        let outcome = try_auto_queue_pr_review(
+        // trace:BUG-3070 | ai:codex
+        let outcome = crate::review_gates::try_auto_queue_pr_review_unbumped(
             project_root,
             &pr.head_branch,
             "orphan-sweep",
