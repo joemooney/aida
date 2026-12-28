@@ -1,0 +1,37 @@
+id: 01a2bdd8-57ea-7021-af6c-8f422a5b047e
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-799
+agreed_id: BUG-3076
+title: A seat job is handed out as due although its while condition is false
+description: |
+  ORIGIN (agent, 2026-12-28 11:10): report of the aida-extensions advisor (ho-65b39bc0), checked in the code on main ec1a76f9.
+
+  ## Problem
+  A seat job with `every` and `while` is shown and handed out as due although its `while` condition is false. `due_reason` (maintenance_schedule.rs) looks at the switch, the ledger flag and the interval, never at the condition; the tick does look at it. So `aida schedule due`, `aida schedule status` and every place that hands jobs to a seat say "due" for a job that the tick would not run. Seen with a job of `seats = ["product"], every = "4h", while = "queue.project_work_idle == false"`: listed as due in a project without work. A job "no work left, ask what is next" is handed to a seat that still has work.
+
+  ## Acceptance Criteria
+  - [ ] A job with `every` and a false `while` is not handed to a seat by any path that hands out due jobs (due, launch, prompt or pickup, wake feed); each path is named in the PR text.
+  - [ ] `aida schedule status` shows such a job as pending with the condition as the reason.
+  - [ ] When the condition is true, everything stays as today.
+  - [ ] A condition that can not be evaluated is treated as the tick treats it, and the status names it.
+  - [ ] A job already flagged as due by an event (`on`, `when`) stays due until the seat reports it done.
+  - [ ] A job whose interval is not over costs no evaluation of its condition; the time of `aida schedule due` on this store is measured before and after and stated in the PR.
+
+  ## Limits
+  - One evaluation function for the tick and for the listing; no second copy of the rules.
+  - No new setting.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-28T18:10:01.834752367Z
+modified_at: 2026-12-28T18:10:01.834752367Z
+req_type: Bug
+filed_at:
+  code_sha: ec1a76f981488694d77c19668fb7337774d28776
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ec1a76f9814
+  vendor: claude
+  session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
