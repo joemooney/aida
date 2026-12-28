@@ -1,0 +1,38 @@
+id: 01a2bdf4-cbe7-7ae2-9dc6-043892fc66df
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-800
+agreed_id: BUG-3077
+title: 'session end asks for a yes that it then refuses: a clone with unpublished work'
+description: |
+  ORIGIN (agent, 2026-12-28 11:42): seen while closing four finished sessions on the lane host; read in the code on main ec1a76f9.
+
+  ## Problem
+  `aida session end <ID>` for a seat clone with changes that origin does not have announces under "Effects": "delete lease" and "retain the dirty seat clone, cargo target and base pin for recovery". It then asks for confirmation (without a terminal: "Re-run with `--yes` (or `--force`)"). With `--yes` the same command refuses: "seat clone ... holds work origin does not have". So the announced effect cannot be reached by the confirmation it asks for.
+  Cause (session_end.rs): the announcement (about 1504) already knows that the clone has unpublished work; the refusal (about 1636, `dirty_gate_outcome`) is only reached after the confirmation. The announced effect is the one of `--force`.
+  Second fault: the explanation after the refusal (push from inside the seat; `--force` ends the session and keeps the clone; `--force --discard-unpushed` saves and removes it) is not printed for an agent, which gets only the first line and "help: aida session end".
+
+  ## Acceptance Criteria
+  - [ ] A session whose end will be refused because of unpublished work is refused BEFORE the effects are announced and before any question, with and without `--yes`, on a terminal and without one.
+  - [ ] That refusal says, also in the agent output, what can be done, including the case that the work was already saved elsewhere, and what each way does with the clone.
+  - [ ] When the command asks, everything it announces is what a yes does.
+  - [ ] With `--force` and with `--force --discard-unpushed` effects and results stay as they are today.
+  - [ ] A change that appears between the question and the end is still refused: the later check stays.
+
+  ## Limits
+  - No protection becomes weaker: `--yes` never ends a session with unpublished work.
+  - No new option.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-28T18:41:06.535804615Z
+modified_at: 2026-12-28T18:41:06.535804615Z
+req_type: Bug
+filed_at:
+  code_sha: ec1a76f981488694d77c19668fb7337774d28776
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ec1a76f9814
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
