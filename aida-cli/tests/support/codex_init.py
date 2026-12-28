@@ -107,9 +107,13 @@ def exercise(root, aida):
     refused = subprocess.run([aida, *launch, "--no-exec"], cwd=repo, env=env,
                              capture_output=True, text=True, timeout=45)
     assert refused.returncode != 0 and "without a trusted policy" in refused.stdout + refused.stderr, refused
+    # The preview starts nothing; it shows that an uncontained launch is not refused.
     (home / "launch").unlink()
-    terminal(*launch, "--no-default-flags")
-    assert "--sandbox\nworkspace-write\n" not in (home / "launch").read_text()
+    preview = subprocess.run([aida, *launch, "--no-default-flags", "--no-exec"], cwd=repo, env=env,
+                             stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=45)
+    commands = [line for line in preview.stdout.splitlines() if line.startswith("command: ")]
+    assert preview.returncode == 0 and len(commands) == 1 and "--sandbox" not in commands[0], preview
+    assert not (home / "launch").exists(), preview
     unpublished_base = git("rev-parse", "main").strip()
     result = terminal(*init)
     assert explanation in result, result
