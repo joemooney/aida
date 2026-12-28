@@ -924,7 +924,10 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
             );
             // trace:STORY-1700 | ai:claude
             crate::mandate_drive::ship_refused(&main_worktree, pr_number, &message);
-            format!(" {message}.")
+            // The reason can name a file of the change: printed, it is one
+            // line of plain text. trace:BUG-3061 | ai:claude
+            let clean = aida_term::terminal_text::sanitize_terminal_text(&message, false);
+            format!(" {clean}.")
         }
         _ => String::new(),
     };

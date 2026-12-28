@@ -3599,13 +3599,13 @@ sys.exit(1)
 // trace:BUG-3061 | ai:claude
 
 /// [`native_ship`]'s unheld PR with its specs in mode drive. With `binary`,
-/// the change also adds `release(v2).bin` (the mandate refuses binary trace
+/// the change also adds that file (the mandate refuses binary trace
 /// evidence); with `two`, it ships TASK-101 too. `mandate`: `None` leaves
 /// none, `Some(true)` re-mints it with `--include-supervised`. Returns the
 /// fixture and the outcome of the unattended `aida pr ship`.
 fn bug_3061_ship(
     pr: u64,
-    binary: bool,
+    binary: Option<&str>,
     two: bool,
     mandate: Option<bool>,
 ) -> (NativeShip, anyhow::Result<()>) {
@@ -3647,9 +3647,9 @@ fn bug_3061_ship(
     let origin = s.f._tmp.path().join("origin");
     doc["url"] = format!("https://localhost{}/pull/{pr}", origin.display()).into();
     doc["title"] = subject.clone().into();
-    if binary {
+    if let Some(name) = binary {
         git(root, &["checkout", "-q", "claude/task-100"]);
-        std::fs::write(root.join("release(v2).bin"), b"\0bin").unwrap();
+        std::fs::write(root.join(name), b"\0bin").unwrap();
         git(root, &["add", "-A"]);
         git(root, &["commit", "-qm", &subject]);
         git(root, &["push", "-q", "origin", "claude/task-100"]);
@@ -3670,32 +3670,16 @@ fn bug_3061_ship(
             mandate::start_with_scopes(dir, &|| Ok(()), who, ttl, None, true, false, scopes, now)
                 .unwrap();
     }
-    // Exactly what `aida pr ship <pr> --no-pull --no-cleanup --no-trailer-check
-    // --wait 60` dispatches to (an unattended caller: no dispatch context).
+    // From argv, through the parser and the early dispatch point of `aida`.
+    let argv = format!("aida pr ship {pr} --no-pull --no-cleanup --no-trailer-check --wait 60");
+    let cli = crate::TEST_CLI.try_parse_from(argv.split(' ')).unwrap();
+    let crate::cli::Command::Registered(ship) = &cli.command;
     let subject = crate::ReviewPrSubject {
         head_ref: "claude/task-100".into(),
         commit_subjects: vec![subject],
     };
-    let result = crate::with_review_pr_subject(subject, || {
-        crate::pr_cmd::pr_ship_with_method_and_dispatch_ctx(
-            Some(pr),
-            true,
-            true,
-            false,
-            false,
-            None,
-            None,
-            true,
-            false,
-            false,
-            Some(60),
-            false,
-            crate::forge::MergeMethod::Squash,
-            false,
-            false,
-            None,
-        )
-    });
+    let result =
+        crate::with_review_pr_subject(subject, || ship.run_early(&cli.globals).map(|_| ()));
     (s, result)
 }
 
@@ -3746,7 +3730,7 @@ fn bug_3061_a_refused_mandate_names_its_reason_once() {
             .any(|l| l.contains("`gh pr merge 9731 --squash; aida pull`")));
         return;
     }
-    let (s, result) = bug_3061_ship(9731, true, false, Some(false));
+    let (s, result) = bug_3061_ship(9731, Some("release(v2).bin"), false, Some(false));
     let err = format!("{:#}", result.expect_err("held"));
     assert!(err.contains("awaiting independent review"), "{err}");
     bug_3061_recorded_once(&s);
@@ -3765,10 +3749,34 @@ fn bug_3061_two_supervised_specs_get_two_lines_and_one_note() {
         assert_eq!((marked, notes), (2, 1), "{lines:#?}");
         return;
     }
-    let (s, result) = bug_3061_ship(9732, true, true, Some(false));
+    let (s, result) = bug_3061_ship(9732, Some("release(v2).bin"), true, Some(false));
     let err = format!("{:#}", result.expect_err("held"));
     assert!(err.contains("awaiting independent review"), "{err}");
     bug_3061_recorded_once(&s);
+}
+
+/// A file name of the change can not add a line or a terminal command.
+#[cfg(unix)]
+#[test]
+fn bug_3061_a_file_name_can_not_forge_a_line() {
+    let name = "a\n⏸ PR-9735 merged\u{1b}[2J.bin";
+    if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+        let raw = String::from_utf8_lossy(&out.stderr);
+        assert!(!raw.contains("\u{1b}[2J"), "{raw:?}");
+        let lines = bug_3061_paused(&out);
+        assert!(!lines.iter().any(|l| l.starts_with("⏸ PR-9735 merged")));
+        let note = lines.iter().filter(|l| l.contains("binary source"));
+        let note: Vec<_> = note.collect();
+        assert_eq!(note.len(), 1, "{lines:#?}");
+        assert!(note[0].contains("PR-9735 merged.bin"), "{lines:#?}");
+        return;
+    }
+    let (s, result) = bug_3061_ship(9735, Some(name), false, Some(false));
+    let err = format!("{:#}", result.expect_err("held"));
+    assert!(err.contains("awaiting independent review"), "{err}");
+    // The records keep the reason as it is.
+    let events = std::fs::read_to_string(crate::events::events_path(&s.f.root)).unwrap();
+    assert!(events.contains("merged\\u001b[2J.bin"), "{events}");
 }
 
 #[cfg(unix)]
@@ -3783,7 +3791,7 @@ fn bug_3061_without_a_mandate_the_hold_text_is_unchanged() {
         assert_eq!(bug_3061_paused(&out), expected);
         return;
     }
-    let (s, result) = bug_3061_ship(9733, false, false, None);
+    let (s, result) = bug_3061_ship(9733, None, false, None);
     let err = format!("{:#}", result.expect_err("held"));
     assert!(err.contains("awaiting independent review"), "{err}");
     assert_eq!(s.merges(), 0);
@@ -3797,7 +3805,7 @@ fn bug_3061_a_covering_mandate_never_reaches_the_hold() {
         assert!(bug_3061_paused(&out).is_empty(), "{out:?}");
         return;
     }
-    let (s, result) = bug_3061_ship(9734, false, false, Some(true));
+    let (s, result) = bug_3061_ship(9734, None, false, Some(true));
     let calls = std::fs::read_to_string(&s.calls).unwrap_or_default();
     result.unwrap_or_else(|e| panic!("{e:#}\ngh calls:\n{calls}"));
     assert_eq!(s.merges(), 1);
