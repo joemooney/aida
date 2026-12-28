@@ -1,5 +1,6 @@
 id: 01a2ba3e-578e-76a2-89bf-86f50e55dead
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-780
+agreed_id: STORY-4641
 title: 'Review PR-6651: [AI:codex] feat(tui): ship a standalone TUI with sibling CLI resolution (Refs STORY-3962)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b9f3`) for branch `story-3962-tui-program`.
@@ -36,6 +37,11 @@ history:
   author: dirtlab
   timestamp: 2026-12-28T01:23:53.166546462Z
   session_id: 01a2b9f338b2
+  changes: []
+- id: 01a2ba4e-3365-7e12-a1b9-8dc8abb5b421
+  author: joe
+  timestamp: 2026-12-28T01:40:16.869667382Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
 filed_at:
   code_sha: 97ddf217070657435a105a63e86337acaced7af0
