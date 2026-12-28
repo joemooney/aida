@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-28T03:06:02.515095147Z
+modified_at: 2026-12-28T03:08:01.376675720Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0c723fbd
@@ -362,6 +362,31 @@ comments:
   created_at: 2026-12-28T03:06:15.786747284Z
   modified_at: 2026-12-28T03:06:15.786747284Z
   session_id: 01a2ba93bf7b
+- id: 01a2ba9e-8bef-7301-bfe8-87ca80676582
+  author: joe
+  content: |-
+    Review of PR 6655 (part 1, archive only, deletes nothing): 16 findings, all marked as follow-ups by the reviewer. The following are CONDITIONS for part 2; nothing may be deleted before they are fixed and tested.
+
+    Which mail stays (selection):
+    1. "Read" counts only when an actual recipient read it. Today a read mark of ANY reader is enough, so an urgent mail or a mail from a person can count as read although its recipient never saw it.
+    2. A question to a person stays until that person answered or the asker closed it (decision of 19:52). Today any mail that points at it is enough.
+    3. A mail without a timestamp protects its thread; its file time is never used to choose mail.
+    4. Receipts and delivery records are matched by the exact mail ID, not by the part before the first dot.
+
+    Safety of the archive:
+    5. The destination itself, not only the home directory, must lie outside the project, checked before any folder is created.
+    6. The store check names its repository explicitly and ignores inherited GIT_* settings.
+    7. Read marks are read bounded, without following links and without blocking on a pipe.
+    8. "Verified" also checks the counts in the header and the required fields and sizes of every line.
+    9. The archive carries the full project identity, not only the 32-bit short form.
+    10. Memory stays bounded for a large mailbox; an archive over the limit is refused BEFORE it is written.
+
+    Report: totals by sender and unread mail (criterion 1), broadcasts not counted as "between seats", one single time for the cutoff, an odd file name does not hide the other archives, folder owner compared with the running user.
+
+    Points 1 to 10 come as a slice of their own before the deletion slice.
+  created_at: 2026-12-28T03:08:01.376675720Z
+  modified_at: 2026-12-28T03:08:01.376675720Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
