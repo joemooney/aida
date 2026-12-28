@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T18:10:01.834752367Z
-modified_at: 2026-12-28T20:52:21.800990667Z
+modified_at: 2026-12-28T20:52:34.327408230Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:48454f55
@@ -181,6 +181,27 @@ comments:
   content: 'Advisor ruling: PR 6695: advisor''s ROUND 2 comment on the spec; signed brief f926f54308fe'
   created_at: 2026-12-28T20:52:21.611244147Z
   modified_at: 2026-12-28T20:52:21.611244147Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2be6d-2641-70b1-818c-3eca6c1e7b4a
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3076):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 0b78c91daacb
+    Recorded: 2026-12-28T20:44:02.992201670+00:00
+    Findings:
+    1. BUG-3076. Restore the no-full-scan contract for awaiting --notice and statusbar. On main 7bfa72b4ab5a42b39a915ee175970e0465ecbbae, scheduled_due reads only registry, ledger and local state for this job. With an overdue advisor job, while = 'queue.project_work_idle == true', and a compatible stale cache whose recorded commit is no longer an ancestor of HEAD, the new scheduled_due → listing_gate → listing_snapshot (3140–3151, 4420–4435) opens a second backend via advance_backend. project_work_idle calls list_summaries_strict, which reaches ensure_cache_fresh → full_rebuild → inner.load in aida-core/src/db/cached_git_backend.rs:750–821, 1230–1259, 1584. This defeats the zero-wait snapshot in status_awaiting.rs:869–875, 1078, 1848 and statusbar_cmd.rs:222–248. The 750 ms watchdog can exit before printing mail or lease reminders. Preserve the bounded advisory path, treating stale evidence as unknown without refreshing, and exercise a stale cache with an overdue conditional seat job.
+    2. BUG-3076.acb85f38 'When the condition is true, everything stays as today.' With an active dispatch mandate, an overdue advisor job using 'mandate.dispatch_active == true || queue.project_work_idle == true', and the blocked cache fixture at maintenance_schedule_tests.rs:4523, main 7bfa72b4ab5a42b39a915ee175970e0465ecbbae offers the job. The tick evaluator short-circuits on the true left term (schedule_predicate.rs:258–262). New listing_gate at 2505–2510 rejects the entire expression on any referenced cache field before while_open, so launch, pickup and awaiting silently lose the true job. Propagate unknown at the field actually evaluated and test both short-circuit and required-cache branches.
+    3. BUG-3076.ac615d2f 'A condition that can not be evaluated is treated as the tick treats it, and the status names it.' Use bug_3076_unavailable_cache_is_unknown's cache directory and blocked fallback with AIDA_CACHE_FALLBACK_DIR set, then run aida schedule status --json. Expected a pending row naming queue.project_work_idle and the unavailable cache. The changed status path receives Some(backend) only after git_backend_cmd.rs:1962–1980 has successfully opened the cache. On open failure it returns the startup error before run_schedule at 5793–5807, so listing_snapshot's new error branch cannot produce that row. The startup dependency predates this PR. The new test passes None directly to status_rows and bypasses the CLI. Exercise the real command and support the unavailable-cache status path.
+    4. BUG-3076.ace9fc96 'each path is named in the PR text.' The caller coverage for the changed while_open call in tick_core (1737–1745) lists due, launch, awaiting and pickup but omits the wake feed. Name aida watch and its CronJobFired source at maintenance_schedule.rs:1897 and watch.rs:726. The new dispatch test exercises awaiting_seat_jobs, not the wake event. Add a false/true interval-only tick check for absence/presence of CronJobFired, including wake rendering. Existing watch tests feed synthetic events.
+    5. bug_3076_single_snapshot_after_interval is time-dependent. At 23:59 local time the range 00:00-23:59 at line 4662 excludes the entire final minute (maintenance_schedule.rs:391–396, 5260). The never-run quiet job then requests FindingsOpen and the zero-read assertion fails. Use a fixed clock for quiet-hour checks or a deterministic fixture.
+    6. BUG-3076.ac8d0d17 'A job whose interval is not over costs no evaluation of its condition.' The new listing path meets this. The existing tick still collects all enabled while fields and evaluates before interval_due at maintenance_schedule.rs:1690–1699, 1737–1744, as on main 7bfa72b4ab5a42b39a915ee175970e0465ecbbae. If the zero-evaluation requirement includes tick, skip these reads and evaluations for future intervals while retaining independent when triggers. This is a pre-existing follow-up.
+    7. BUG-3076 partial completion. The PR title and sole commit subject at 0b78c91daacb both end in (BUG-3076) while ace9fc96, acb85f38 and ac615d2f remain unmet. Resolve all criteria or use (Refs BUG-3076) in the title and commit subject before approval.
+    8. BUG-3076 is Done from the publication of this head. If the PR remains partial, ask the advisor to return the spec to in-progress before landing. The BUG-2696 rule in db_reconcile.rs can complete a Done spec even with a Refs trailer.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-28T20:52:33.985274983Z
+  modified_at: 2026-12-28T20:52:33.985274983Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
