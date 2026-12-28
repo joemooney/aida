@@ -11,7 +11,7 @@ description: |
 
   ## Acceptance Criteria
   - [ ] Without a terminal, `--write` leaves this one entry out, says so in one line, and writes the other entries as before.
-  - [ ] At a terminal, `--write` asks about this entry the same question as `aida init`; "n" and Enter leave it out.
+  - [ ] At a terminal, this entry gets its own question, the same as in `aida init`, with `--write` and also after the general yes without `--write`; "n" and Enter leave it out.
   - [ ] A value that is already in the config is neither changed nor removed.
   - [ ] The JSON output says that the entry was left out.
   - [ ] A test without a terminal starts from the command line.
@@ -24,8 +24,49 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T00:01:23.901321673Z
-modified_at: 2026-12-28T00:01:23.901321673Z
+modified_at: 2026-12-28T00:02:59.780342468Z
 req_type: Bug
+history:
+- id: 01a2b9f5-2244-7c40-b05d-05ee914eef1a
+  author: joe
+  timestamp: 2026-12-28T00:02:59.780341267Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-27 17:00): found by the implementer of BUG-3053 part 2, confirmed by product and by the advisor in the code.
+
+      `aida init --report-allowlists --write` also adds `[contained.vendors] codex = "native"` to the project's config. With `--write` nobody is asked, not even without a terminal. `aida init` asks a person about exactly this entry.
+
+      What it can do today: the entry takes effect only from the config committed on the default branch, so a person or a review still stands in between. The gap is that it can slip into a commit unnoticed among path entries.
+
+      ## Acceptance Criteria
+      - [ ] Without a terminal, `--write` leaves this one entry out, says so in one line, and writes the other entries as before.
+      - [ ] At a terminal, `--write` asks about this entry the same question as `aida init`; "n" and Enter leave it out.
+      - [ ] A value that is already in the config is neither changed nor removed.
+      - [ ] The JSON output says that the entry was left out.
+      - [ ] A test without a terminal starts from the command line.
+
+      ## Limits, chosen on purpose
+      - The other entries (paths, network hosts) keep today's behaviour.
+      - No new option to force the entry without a person.
+    new_value: |
+      ORIGIN (agent, 2026-12-27 17:00): found by the implementer of BUG-3053 part 2, confirmed by product and by the advisor in the code.
+
+      `aida init --report-allowlists --write` also adds `[contained.vendors] codex = "native"` to the project's config. With `--write` nobody is asked, not even without a terminal. `aida init` asks a person about exactly this entry.
+
+      What it can do today: the entry takes effect only from the config committed on the default branch, so a person or a review still stands in between. The gap is that it can slip into a commit unnoticed among path entries.
+
+      ## Acceptance Criteria
+      - [ ] Without a terminal, `--write` leaves this one entry out, says so in one line, and writes the other entries as before.
+      - [ ] At a terminal, this entry gets its own question, the same as in `aida init`, with `--write` and also after the general yes without `--write`; "n" and Enter leave it out.
+      - [ ] A value that is already in the config is neither changed nor removed.
+      - [ ] The JSON output says that the entry was left out.
+      - [ ] A test without a terminal starts from the command line.
+
+      ## Limits, chosen on purpose
+      - The other entries (paths, network hosts) keep today's behaviour.
+      - No new option to force the entry without a person.
 filed_at:
   code_sha: c0115f481c60c3d05138672670be4d9af53ecee6
   branch: main
