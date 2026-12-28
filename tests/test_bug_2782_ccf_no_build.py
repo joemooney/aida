@@ -181,7 +181,7 @@ class StallWatchdog(unittest.TestCase):
                 tree = self.gates.process_tree(1234)
         self.assertEqual(tree, {
             1234: ('gate', 10, 'wait\ufffd'),
-            1235: ('job)\ufffd', 10, 'wait\ufffd'),
+            1235: ('job)\\xff', 10, 'wait\ufffd'),
         })
 
     def run_gate(self, command, stall_secs):
