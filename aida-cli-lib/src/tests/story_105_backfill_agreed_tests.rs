@@ -53,12 +53,12 @@ fn story_4648_floors_take_specs_blocks_spent_shared_blocks_and_counters() {
     blocks.blocks.push(block("*", 1001, 2000, 1001));
     let mut counters = aida_core::node::AgreedCounters::default();
     counters.counters.insert("TASK".into(), 9);
-    let f = type_floors(&[a.clone(), b.clone()], &blocks, &counters);
+    let f = type_floors(&[a.clone(), b.clone()], &HashSet::new(), &blocks, &counters);
     assert_eq!(f["STORY"], 55);
     assert_eq!(f["BUG"], 300);
     assert_eq!(f["TASK"], 9);
     blocks.blocks.push(block("*", 2001, 3000, 2011));
-    let f = type_floors(&[a, b], &blocks, &counters);
+    let f = type_floors(&[a, b], &HashSet::new(), &blocks, &counters);
     assert_eq!(f["STORY"], 3000);
     assert_eq!(f["BUG"], 3000);
     assert_eq!(f["TASK"], 3000);

@@ -247,6 +247,10 @@ const NON_VENDOR_SPELLINGS: &[&str] = &[
     "cargo",
     "dev_bin",
     "exe",
+    // STORY-4615: the checked `aida-<name>` program an extension job of the
+    // person's own ~/.aida/schedule.toml names; its name rules out a vendor.
+    // trace:STORY-4615 | ai:claude
+    "extension_program",
     "fixture.gh",
     "gh",
     "gh_bin",
