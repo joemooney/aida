@@ -114,19 +114,25 @@ workspace/
 
 Releases up to v0.17.0 could keep the store in a PostgreSQL database. That support was removed. Any command given a `postgres://` or `postgresql://` address with `--file` stops with an error that names v0.17.0, and so does `aida db migrate --from postgres` / `--to postgres`. The error never repeats the address.
 
-To keep data that is still in a PostgreSQL database, export it once with the v0.17.0 binary, the last release with the support. Giving that release the address with `--file` does **not** work: it takes the address for a folder name. Name the database in a project registry file instead:
+To keep data that is still in a PostgreSQL database, export it once with the v0.17.0 binary, the last release with the support. Giving that release the address with `--file` does **not** work: it takes the address for a folder name. Name the database in a project registry file instead. Prepare the folder; type the address when asked:
 
 ```bash
-# with the v0.17.0 binary, in an empty folder outside any AIDA project
-mkdir pg-export && cd pg-export
-printf 'projects:\n  old:\n    path: "%s"\n    description: old\n' '<postgres-address>' > registry.yaml
+# bash, with the v0.17.0 binary, outside any AIDA project
+umask 077 && mkdir pg-export && cd pg-export &&
+read -rsp 'PostgreSQL address: ' addr && echo &&
+printf 'projects:\n  old:\n    path: "%s"\n    description: old\n' "$addr" > registry.yaml && unset addr
+```
+
+When `registry.yaml` is there, run the export:
+
+```bash
 AIDA_REGISTRY_PATH="$PWD/registry.yaml" aida -p old db migrate --from postgres --to yaml --output requirements.yaml
 # or --to sqlite --output requirements.db
 ```
 
-Keep the single quotes around `'<postgres-address>'`, and replace the whole placeholder with your address, for example `postgres://user:password@host:5432/aida`.
+Type the address at the prompt, for example `postgres://user:password@host:5432/aida`. It is not shown and does not enter the shell history. If the password holds a double quote or a backslash, percent-encode it, as in any such address. `mkdir` stops the steps if `pg-export` already exists. `umask 077` stays in force in this shell, so only you can read `registry.yaml` and the exported file.
 
-Before you retire the database, compare the number of specs: `SELECT count(*) FROM requirements;` in `psql` against the `Requirements:` line of `aida --file requirements.yaml db info`. Then delete `registry.yaml`, which holds the address and its password, and use `requirements.yaml` with the current release.
+Before you retire the database, compare the number of specs: `SELECT count(*) FROM requirements;` in `psql` against the `Requirements:` line of `aida --file requirements.yaml db info`. Then delete `registry.yaml`, which holds the address and its password; delete it also when the export fails. Use `requirements.yaml` with the current release.
 
 ---
 
