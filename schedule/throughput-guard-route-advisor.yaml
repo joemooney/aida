@@ -1,14 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-28T14:54:08.208076657Z
+last_run: 2026-12-28T21:27:45.709469554Z
 last_by:
   seat: advisor
-  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: '[STUCK-MERGE-RED] #6696 is approved at abf5c5de but its CI is red (Build (ubuntu-latest) run 52381458661 attempt 1 tier FULL conclusion failure (selected, not superseded), CI (cli-1) run 52381458661 attempt 1 tier FULL conclusion failure (selected, not superseded)), for 39 min; failing tests: story_4648_one_ten_adds_and_gate; cause undetermined: the log of `Build (ubuntu-latest)` names no failing test; no failing test of `CI (cli-1)` is in a file this change touches, but whether `CI (cli-1)` passes on the base branch is unknown (`CI (cli-1)` has not passed at the base branch''s tip) -> read the failed job on #6696: rerun it once if the failure is unrelated to the change, otherwise route rework'
-due_since: 2026-12-28T21:26:22.586086283Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-28T21:26:22Z
-  job: throughput-guard
-  error: '[STUCK-MERGE-RED] #6696 is approved at abf5c5de but its CI is red (Build (ubuntu-latest) run 52381458661 attempt 1 tier FULL conclusion failure (selected, not superseded), CI (cli-1) run 52381458661 attempt 1 tier FULL conclusion failure (selected, not superseded)), for 39 min; failing tests: story_4648_one_ten_adds_and_gate; cause undetermined: the log of `Build (ubuntu-latest)` names no failing test; no failing test of `CI (cli-1)` is in a file this change touches, but whether `CI (cli-1)` passes on the base branch is unknown (`CI (cli-1)` has not passed at the base branch''s tip) -> read the failed job on #6696: rerun it once if the failure is unrelated to the change, otherwise route rework'
+note: '#6696: red test caused by BUG-3079 on main (push collision); fix lane runs, then fresh full CI at the same head'
