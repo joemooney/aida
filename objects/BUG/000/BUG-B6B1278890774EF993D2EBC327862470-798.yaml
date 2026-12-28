@@ -17,8 +17,17 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T15:36:30.969945921Z
-modified_at: 2026-12-28T15:36:30.969945921Z
+modified_at: 2026-12-28T15:38:17.692008452Z
 req_type: Bug
+comments:
+- id: 01a2bd4d-6f03-7a22-ab3c-44ae89193659
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-28 08:39): rejected for now. The git on our hosts (2.43) never writes the relative form, and newer versions only do so when an option is set; the one place where it would matter for a permission (the schedule file) no longer uses this helper. File it again when a host gets git 2.48 or newer AND the option is used.
+    Why: no user can meet the problem today; the open list stays short.
+  created_at: 2026-12-28T15:38:17.692008452Z
+  modified_at: 2026-12-28T15:38:17.692008452Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 filed_at:
   code_sha: eb71c6102d4c0a68fab73a220e211ae0ac6511bc
   branch: main
