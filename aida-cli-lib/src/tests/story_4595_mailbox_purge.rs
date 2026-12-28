@@ -1471,3 +1471,53 @@ fn story_4595_a_name_that_is_not_utf8_hides_no_archive() {
     let text = command(root, &["--list"]).unwrap();
     assert!(text.contains("odd\u{fffd}.jsonl.gz: damaged ("), "{text}");
 }
+
+/// A side file of a mail that stays is not opened: whatever is wrong with
+/// it, the independent old mail is still counted and archived.
+#[test]
+fn story_4595_a_side_file_of_mail_that_stays_stops_nothing() {
+    use std::os::unix::ffi::OsStrExt;
+    let odd = std::ffi::OsStr::from_bytes(b"reader\xff");
+    let (small, large) = ("u\n".to_owned(), "x".repeat(CAP as usize + 1));
+    for (reader, text) in [(std::ffi::OsStr::new("stranger"), large), (odd, small)] {
+        let tmp = fixture();
+        let root = tmp.path();
+        mail(root, "u", json!({"urgent":true}));
+        mail(root, "a", json!({}));
+        let folder = mailbox_dir(root).join(".read-receipts").join(reader);
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("u.txt"), text).unwrap();
+        let report = output(root, &["--json"]);
+        assert_eq!((&report["mails"], &report["files"]), (&json!(1), &json!(1)));
+        assert_eq!(report["reasons"], json!({"urgent_and_unread":1}));
+        let rows = rows_of(&archive(root));
+        assert_eq!(rows.len(), 2, "header and one mail");
+        assert_eq!(rows[1]["path"], "a.json");
+    }
+}
+
+/// The same files at a mail that would go: a refusal that names the file, no
+/// panic and no archive.
+#[test]
+fn story_4595_a_side_file_of_mail_that_goes_refuses_and_is_named() {
+    use std::os::unix::ffi::OsStrExt;
+    let odd = std::ffi::OsStr::from_bytes(b"reader\xff");
+    let (small, large) = ("a\n".to_owned(), "x".repeat(CAP as usize + 1));
+    for (reader, text, named) in [
+        (std::ffi::OsStr::new("reader"), large, "/reader/a.txt\""),
+        (odd, small, "/reader\\xFF/a.txt\""),
+    ] {
+        let tmp = fixture();
+        let root = tmp.path();
+        mail(root, "a", json!({}));
+        let folder = mailbox_dir(root).join(".read-receipts").join(reader);
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("a.txt"), text).unwrap();
+        for argv in [&["--json"][..], &["--archive"]] {
+            let err = command(root, argv).unwrap_err().to_string();
+            assert!(err.starts_with("cannot archive \""), "{err}");
+            assert!(err.ends_with(named), "{err}");
+        }
+        assert!(!archive_folder(root).exists());
+    }
+}

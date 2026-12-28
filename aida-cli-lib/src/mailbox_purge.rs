@@ -167,21 +167,42 @@ fn select(root: &Path, store: &Path, cutoff: i64) -> Result<(Value, Vec<Value>)>
     };
     // An open question protects its whole thread until it is closed.
     let open: HashSet<_> = mail.iter().filter(asks).map(|m| &m.thread_id).collect();
-    // The files of each old mail outside a fresh thread, by the same listing
-    // `--archive` repeats before it names the archive verified.
-    let old = |m: &&Message| !recent.contains(&m.thread_id);
-    let ids: HashSet<&str> = mail.iter().filter(old).map(|m| m.id.as_str()).collect();
+    // Why a mail stays, before any size: (nobody read it, the reason).
+    let verdict = |m: &Message| {
+        // An unclear name counts as a person for the sender and the asked.
+        let unread = !read(m);
+        let reason = if recent.contains(&m.thread_id) {
+            Some("newer_mail_in_its_thread")
+        } else if unread && m.urgent {
+            Some("urgent_and_unread")
+        } else if unread && maybe_person(&m.from) {
+            Some("unread_from_a_person")
+        } else if asks(&m) {
+            Some("unanswered_question_to_a_person")
+        } else if open.contains(&m.thread_id) {
+            Some("open_question_in_its_thread")
+        } else {
+            None
+        };
+        (unread, reason)
+    };
+    let verdicts: Vec<_> = mail.iter().map(verdict).collect();
+    let going = mail.iter().zip(&verdicts).filter(|(_, v)| v.1.is_none());
+    let ids: HashSet<&str> = going.map(|(m, _)| m.id.as_str()).collect();
+    // The files of each mail that goes, by the same listing `--archive`
+    // repeats before it names the archive verified. The files of a mail that
+    // stays are not opened: one that can not be read stops no other mail.
     let mut owned: HashMap<String, Vec<Value>> = HashMap::new();
     for (id, path) in belonging(&dir, |id| ids.contains(id))? {
-        let row = light(&record(&dir, &path)?);
+        let row = record(&dir, &path).with_context(|| format!("cannot archive {path:?}"))?;
+        let row = light(&row);
         owned.entry(id).or_default().push(row);
     }
-    // A thread goes only as a whole: one that alone exceeds the limit stays,
-    // so a larger --older-than always finds a step that fits. Every old mail
-    // of the thread counts, also one that stays: the choice only gets smaller.
+    // The mail of a thread that would go is never split: over the limit it
+    // stays, so a larger --older-than always finds a step that fits.
     let line = |r: &Value| r["line"].as_u64().unwrap();
     let mut size: HashMap<&str, u64> = HashMap::new();
-    for (m, row) in mail.iter().zip(&rows).filter(|(m, _)| old(m)) {
+    for (m, row) in (mail.iter().zip(&rows)).filter(|(m, _)| ids.contains(m.id.as_str())) {
         let theirs: u64 = owned.get(&m.id).into_iter().flatten().map(line).sum();
         *size.entry(m.thread_id.as_str()).or_default() += line(row) + theirs;
     }
@@ -189,22 +210,12 @@ fn select(root: &Path, store: &Path, cutoff: i64) -> Result<(Value, Vec<Value>)>
     // Unanswered requests: between seats, from a person to a seat, to everybody.
     let mut unanswered = [0; 3];
     let (mut senders, mut files) = (BTreeMap::new(), Vec::new());
-    for (m, row) in mail.iter().zip(rows) {
-        // An unclear name counts as a person for the sender and the asked.
+    for ((m, row), &(unread, reason)) in mail.iter().zip(rows).zip(&verdicts) {
         let person = maybe_person(&m.from);
         let request = m.intent == Intent::Request;
         let to_person = to_person(m);
-        let unread = !read(m);
-        let reason = if recent.contains(&m.thread_id) {
-            "newer_mail_in_its_thread"
-        } else if unread && m.urgent {
-            "urgent_and_unread"
-        } else if unread && person {
-            "unread_from_a_person"
-        } else if asks(&m) {
-            "unanswered_question_to_a_person"
-        } else if open.contains(&m.thread_id) {
-            "open_question_in_its_thread"
+        let reason = if let Some(reason) = reason {
+            reason
         } else if size.get(m.thread_id.as_str()).is_some_and(|&n| n > limit()) {
             "thread_too_large_to_archive"
         } else {
@@ -276,8 +287,10 @@ fn record(dir: &Path, path: &Path) -> Result<Value> {
     let meta = path.symlink_metadata()?;
     let hash = format!("{:x}", Sha256::digest(&bytes));
     let text = std::str::from_utf8(&bytes);
+    // A folder name can hold bytes that are no text; `json!` would panic.
+    let name = path.strip_prefix(dir)?.to_str().context("name")?;
     Ok(json!({
-        "path": path.strip_prefix(dir)?, "mode": meta.mode() & 0o777, "mtime": meta.mtime(), "size": bytes.len(),
+        "path": name, "mode": meta.mode() & 0o777, "mtime": meta.mtime(), "size": bytes.len(),
         "sha256": hash, "base64": text.is_err(), "content": text.map(str::to_owned).unwrap_or_else(|_| STANDARD.encode(bytes))
     }))
 }
