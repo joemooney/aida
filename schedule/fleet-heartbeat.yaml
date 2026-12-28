@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 4 lanes, 2 PRs, no stall, 0 needs-attention; landed 6647 6648
+due_since: 2026-12-28T01:35:01.158207896Z
+due_reason: every 1h
