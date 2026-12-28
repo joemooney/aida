@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '13:01 to 14:26: a hung CI job of #6694 (rerun) and BUG-3079 red on #6696; landed 14:26 and 14:37'
+due_since: 2026-12-28T21:39:07.090471254Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-28T21:37:30.397740818Z
+  job: landing-drought
+  error: 'exit 1: '
