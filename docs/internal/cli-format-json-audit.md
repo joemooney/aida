@@ -173,6 +173,7 @@ hermetic audit. `JSON not honoured` means unsupported and explicitly rejected.
 | `aida mailbox delete` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida mailbox archive` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida mailbox gc` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+| `aida mailbox purge` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
 | `aida mailbox thread` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida mailbox sync` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida node` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
