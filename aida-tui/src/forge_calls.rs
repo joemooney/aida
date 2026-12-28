@@ -44,11 +44,15 @@ mod tests {
             assert_eq!(CALLS.get(), expected, "{name}");
         }
 
+        // Checked-in scripts, not /bin/true or /bin/false: newer coreutils
+        // refuse to run under another name such as `gh`.
+        const EXIT_0: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/exit-0.sh");
+        const EXIT_1: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/exit-1.sh");
         let mut failures = Vec::new();
         for (case, name, target, expected) in [
             ("missing gh", "gh", None, 0),
-            ("gh exits 0", "gh", Some("/bin/true"), 1),
-            ("gh exits 1", "gh", Some("/bin/false"), 1),
+            ("gh exits 0", "gh", Some(EXIT_0), 1),
+            ("gh exits 1", "gh", Some(EXIT_1), 1),
             ("other program", "other", Some("/bin/true"), 0),
         ] {
             let dir = tempfile::tempdir().unwrap();
