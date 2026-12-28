@@ -224,6 +224,54 @@ fn story_4648_gate_then_add_from_own_block() {
     );
 }
 
+/// The gate numbers above the own block; a claim that has no room above those
+/// numbers is refused before the registry is written.
+// trace:STORY-4648 | ai:claude
+#[test]
+fn story_4648_gate_then_claim_without_room() {
+    let f = Fixture::new();
+    for title in ["one", "two"] {
+        assert!(f.add(title).status.success());
+    }
+    f.aida_ok(&["node", "enroll-root"]);
+    let node = aida_core::work_binding::load(&f.store)
+        .unwrap()
+        .unwrap()
+        .node_id;
+    let blocks = f.store.join("registry/blocks.yaml");
+    fs::create_dir_all(blocks.parent().unwrap()).unwrap();
+    fs::write(&blocks, format!(
+        "blocks:\n- node_id: '{node}'\n  owner: o\n  hostname: h\n  type_prefix: STORY\n  range_start: 1\n  range_end: 4294967194\n  next: 2\n  allocated_at: 2026-01-01T00:00:00Z\n"
+    )).unwrap();
+    let grant = support::ensure_seat_for(&f.home, &f.root, "t105", "advisor", &[]).unwrap();
+    let run = |args: &[&str]| {
+        let mut cmd = f.command(false, args);
+        cmd.env("AIDA_USER", "t105")
+            .env("AIDA_SESSION_GRANT", &grant)
+            .output()
+            .unwrap()
+    };
+    let out = run(&["db", "merge-gate"]);
+    assert!(out.status.success(), "{out:?}");
+    let agreed = |title| f.by_title(title).agreed_id.unwrap();
+    let mut given = [agreed("one"), agreed("two")];
+    given.sort();
+    assert_eq!(given, ["STORY-4294967195", "STORY-4294967196"]);
+    let (bytes, head) = (fs::read(&blocks).unwrap(), store_head(&f));
+    let out = run(&["db", "block", "claim", "--type", "STORY", "--size", "100"]);
+    // Without a terminal the error object goes to stdout.
+    let error = String::from_utf8_lossy(&out.stdout);
+    assert!(!out.status.success(), "{out:?}");
+    let text = "no room for 100 STORY numbers above 4294967196";
+    assert!(error.contains(text), "{out:?}");
+    assert_eq!(fs::read(&blocks).unwrap(), bytes);
+    assert_eq!(store_head(&f), head);
+}
+
+fn store_head(f: &Fixture) -> String {
+    f.git(&["rev-parse", "aida-store"])
+}
+
 // trace:STORY-B6B1278890774EF993D2EBC327862470-105.ac6be633 | ai:claude
 // trace:STORY-B6B1278890774EF993D2EBC327862470-105.acdb02e1 | ai:claude
 // trace:STORY-B6B1278890774EF993D2EBC327862470-105.ac5e9c08 | ai:claude

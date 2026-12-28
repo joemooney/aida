@@ -91,7 +91,7 @@ This table is the spine; almost every case is a consequence of it.
 - **Setup:** Clone A `aida db block claim --type FR --size 100` (FR-1..100). Clone B claims after pulling.
 - **Steps:** B's claim must start above A's range (and above the agreed-counter floor).
 - **Expected:** B gets FR-101..200; dispensing from blocks never overlaps.
-- **Validates:** `BlockRegistry::claim_block_with_floor`, `next_range_start_above_counter` (FR-1-073).
+- **Validates:** `BlockRegistry::claim_block_with_floor`, `next_range` (FR-1-073).
 - **Status:** ✅ — `test_block_registry_claim_and_dispense`.
 
 ### MU-108 — concurrent dispense within one clone is unique

@@ -8691,6 +8691,7 @@ fn merge_gate_locked(store_path: &Path) -> Result<MergeGateReport> {
         let mut next = || {
             *counter = counter
                 .checked_add(1)
+                .filter(|n| *n <= crate::node::MAX_AGREED_NUMBER)
                 .with_context(|| format!("merge-gate: {type_prefix} ID space exhausted"))?;
             Ok::<_, anyhow::Error>(AgreedCounters::format_agreed_id(type_prefix, *counter))
         };
@@ -10085,14 +10086,16 @@ mod tests {
 
     #[test]
     fn story_4648_refuses_before_writes() {
-        let max = format!(
-            "blocks:\n{}",
-            story_4648_block("other", "STORY", 3283, u32::MAX, 3350)
-        );
+        let to = |end| {
+            let block = story_4648_block("other", "STORY", 3283, end, 3350);
+            format!("blocks:\n{block}")
+        };
+        let (max, last) = (to(u32::MAX), to(u32::MAX - 1));
         for (blocks, pools, reason) in [
             ("blocks: [", "pools: []", "blocks.yaml"),
             ("blocks: []", "pools: [", "pools.yaml"),
             (&max, "pools: []", "exhausted"),
+            (&last, "pools: []", "exhausted"),
         ] {
             let dir = story_4648_store(blocks, pools, &["TASK-2-001", LOCAL_STORY]);
             let head = head_sha(dir.path()).unwrap();
@@ -10550,7 +10553,7 @@ mod tests {
     ///
     /// This is the single point on which cross-node id uniqueness rests:
     /// only one node's push for a given range can win; the loser recomputes
-    /// `next_range_start` (= max(range_end)+1) after pulling the winner's
+    /// `next_range` (starts at max(range_end)+1) after pulling the winner's
     /// commit, so the ranges never overlap. trace:TASK-889 | ai:claude
     fn cas_claim_block(
         clone: &Path,

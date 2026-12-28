@@ -227,7 +227,7 @@ pub(crate) fn plan(
     reqs: &[Requirement],
     nodes: &HashSet<String>,
     floors: &BTreeMap<String, u64>,
-) -> Vec<BackfillRow> {
+) -> Result<Vec<BackfillRow>> {
     let mut pending: Vec<(String, u64, String, Uuid)> = reqs
         .iter()
         .filter(|r| r.agreed_id.as_deref().is_none_or(|a| a.trim().is_empty()))
@@ -247,7 +247,12 @@ pub(crate) fn plan(
             .or_insert_with(|| floors.get(&typ).copied().unwrap_or(0));
         let agreed = loop {
             *cursor += 1;
-            let seq = u32::try_from(*cursor).unwrap_or(u32::MAX);
+            let seq = u32::try_from(*cursor).ok();
+            let seq = seq.filter(|n| *n <= aida_core::node::MAX_AGREED_NUMBER);
+            let seq = seq.with_context(|| {
+                let floor = floors.get(&typ).copied().unwrap_or(0);
+                format!("no {typ} number is left for {local} (floor {floor}); nothing was changed")
+            })?;
             let candidate = aida_core::node::AgreedCounters::format_agreed_id(&typ, seq);
             if !taken.contains(&aida_core::id_identity::id_key(&candidate)) {
                 break candidate;
@@ -259,7 +264,7 @@ pub(crate) fn plan(
             uuid,
         });
     }
-    rows
+    Ok(rows)
 }
 
 fn taken_keys(reqs: &[Requirement]) -> HashSet<String> {
@@ -412,7 +417,7 @@ fn plan_claims(
     node: &str,
     blocks: &aida_core::BlockRegistry,
     floors: &BTreeMap<String, u64>,
-) -> Vec<PlannedClaim> {
+) -> Result<Vec<PlannedClaim>> {
     let mut probe = blocks.clone();
     let mut out = Vec::new();
     for typ in crate::db_block::phase3_auto_alloc_types() {
@@ -420,6 +425,7 @@ fn plan_claims(
             continue;
         }
         let floor = u32::try_from(floors.get(typ).copied().unwrap_or(0)).unwrap_or(u32::MAX);
+        probe.next_range(typ, ROOT_BLOCK_SIZE, floor)?;
         let b = probe.claim_block_with_floor(
             node.to_string(),
             BACKFILL_AUTHOR.to_string(),
@@ -434,7 +440,7 @@ fn plan_claims(
             range_end: b.range_end,
         });
     }
-    out
+    Ok(out)
 }
 
 fn backfill_history(agreed: &str) -> HistoryEntry {
@@ -477,7 +483,7 @@ fn load_plan(store_root: &Path) -> Result<(Vec<Requirement>, Plan)> {
     let nodes = load_nodes(store_root)?;
     let mut floors = type_floors(&reqs, &blocks, &counters);
     raise_for_granted_pools(store_root, &mut floors)?;
-    let agreed = plan(&reqs, &registered_nodes(&nodes), &floors);
+    let agreed = plan(&reqs, &registered_nodes(&nodes), &floors)?;
     for row in &agreed {
         if let Some((typ, n)) = agreed_parts(&row.agreed) {
             let e = floors.entry(typ).or_insert(0);
@@ -507,6 +513,7 @@ fn load_plan(store_root: &Path) -> Result<(Vec<Requirement>, Plan)> {
     let claims = claim_node
         .as_deref()
         .map(|node| plan_claims(node, &blocks, &floors))
+        .transpose()?
         .unwrap_or_default();
     Ok((
         reqs,
