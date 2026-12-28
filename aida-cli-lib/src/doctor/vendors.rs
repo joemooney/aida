@@ -28,13 +28,18 @@ pub(super) fn codex_hook_trust(
     let get = |key: &str| env.get(key).filter(|v| !v.is_empty()).map(PathBuf::from);
     let home = get(auth::HOME_ENV)
         .or_else(|| aida_core::home::home_in(&get).map(|h| h.join(auth::HOME_DIR)))?;
-    let raw = std::fs::read_to_string(home.join("config.toml")).ok()?;
+    // The user may link this file; what it names must be a regular file.
+    let file = home.join("config.toml").canonicalize().ok()?;
+    use aida_core::seat_clone_detect::read_regular_file_result_with_limit as read;
+    let raw = read(&file, 4 << 20).ok()?;
     let config: toml::Value = raw.parse().ok()?;
     if let Some(state) = config.get("hooks").and_then(|h| h.get("state")) {
         let canonical = path.canonicalize().ok()?;
         for file in [&path, &canonical] {
-            let prefix = format!("{}:", file.to_str()?);
-            if state.as_table()?.keys().any(|key| key.starts_with(&prefix)) {
+            // `<path>:<event>:<number>:<number>`; the path may hold colons.
+            let file = file.to_str()?;
+            let mut keys = state.as_table()?.keys();
+            if keys.any(|key| key.rsplitn(4, ':').nth(3) == Some(file)) {
                 return None;
             }
         }
