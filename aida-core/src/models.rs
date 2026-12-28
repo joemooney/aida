@@ -5106,6 +5106,8 @@ impl std::fmt::Debug for CounterResetFlag {
 // trace:BUG-1612 trace:BUG-1613 | ai:claude
 #[derive(Default)]
 pub struct LoadSnapshot {
+    // trace:BUG-3063 | ai:codex
+    pub(crate) skipped: Vec<String>,
     objects: std::sync::Mutex<std::collections::BTreeMap<String, SnapshotEntry>>,
     metadata: std::sync::Mutex<Option<serde_yaml::Value>>,
 }
@@ -5136,6 +5138,7 @@ impl LoadSnapshot {
                     })
                     .collect(),
             ),
+            skipped: Vec::new(),
             metadata: std::sync::Mutex::new(None),
         }
     }
@@ -5200,6 +5203,7 @@ impl LoadSnapshot {
 impl Clone for LoadSnapshot {
     fn clone(&self) -> Self {
         Self {
+            skipped: self.skipped.clone(),
             objects: std::sync::Mutex::new(self.map().clone()),
             metadata: std::sync::Mutex::new(self.meta().clone()),
         }

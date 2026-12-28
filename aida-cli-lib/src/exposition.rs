@@ -564,9 +564,8 @@ pub fn exposition_path(
         .join(format!("{}.yaml", audience.as_str()))
 }
 
-/// True when `path` runs through a `.aida-store` directory. Shared by
-/// [`save_exposition`] and `wiki::build_wiki`, which both refuse to write
-/// under the requirement store.
+/// True when `path` runs through a `.aida-store` directory.
+/// [`save_exposition`] refuses to write under the requirement store.
 // trace:TASK-1489 | ai:claude
 pub(crate) fn is_inside_store_worktree(path: &Path) -> bool {
     path.components()

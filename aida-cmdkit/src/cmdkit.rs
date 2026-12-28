@@ -148,7 +148,7 @@ fn renamed_format_hint(command: &str, value: &str) -> Option<String> {
             ))
         }
         "report ai-integration" => {
-            Some("For the report format, use --report-format markdown|html (or -f).".into())
+            Some("For the report format, use --report-format markdown (or -f).".into())
         }
         "config format" => Some(
             "Pass the ID format as a positional argument: aida config format single|two.".into(),
