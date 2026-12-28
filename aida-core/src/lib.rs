@@ -56,7 +56,6 @@
 //!
 //! - `github` / `gitlab` / `jira` — issue-tracker [`integrations`] (clients +
 //!   config types).
-//! - `postgres` — `db::PostgresBackend` and its migration helpers.
 //!
 //! ## What is NOT public API
 //!
@@ -272,8 +271,6 @@ pub use ai::{
 };
 pub use alias::AliasRegistry;
 pub use block_allocation::{BlockAllocationConfig, BlockAllocationTypeConfig};
-#[cfg(feature = "postgres")]
-pub use db::PostgresBackend;
 #[cfg(feature = "native")]
 pub use db::{
     cache_lock_info_path, cache_sidecar_path, classify_lock_owner, compute_blocked,
@@ -285,9 +282,10 @@ pub use db::{
     Degrees, GitBackend, ListFilter, LockInfoReclaim, LockOwnerState, RequirementSummary,
     SortOrder, SqliteBackend, StoreConflictError, YamlBackend,
 };
-#[cfg(all(feature = "native", feature = "postgres"))]
-pub use db::{migrate_from_postgres, migrate_to_postgres};
-pub use db::{BackendType, DatabaseBackend, DatabaseConfig, UpdateResult, VersionConflict};
+pub use db::{
+    is_postgres_address, BackendType, DatabaseBackend, DatabaseConfig, UpdateResult,
+    VersionConflict, POSTGRES_REMOVED,
+};
 pub use dispenser::{Dispenser, DispenserState, IdMode, MemoryDispenser};
 #[cfg(feature = "native")]
 pub use dispenser::{FileDispenser, SqliteDispenser};

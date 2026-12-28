@@ -1,15 +1,14 @@
 # AIDA - AI Design Assistant
 # Makefile for building, testing, and running the application
 
-.PHONY: help build build-release build-fast build-all restart-mcp-servers cli gui \
-        run-cli run-gui \
+.PHONY: help build build-release build-fast build-all restart-mcp-servers cli \
+        run-cli \
         test test-unit test-integration clean install \
         db-info db-migrate-sqlite db-migrate-yaml db-export \
         docs docs-build book book-glossary check-book-glossary book-serve fmt lint check \
         sync-templates check-templates sync-agent-skills check-agent-skills \
         install-agent-skill-hooks ensure-agent-skill-hooks \
         check-ci check-ci-fast check-ci-source check-ratchets check-ci-compile check-ci-audit check-ci-list test-touched test-lane task-1800-replay task-1800-fixture-check \
-        dev dev-pg dev-stop \
         release-patch release-minor release-major release-version
 
 # Default database path
@@ -576,38 +575,6 @@ check-templates: ## Check if .claude/ templates are properly linked
 		exit 1; \
 	fi
 	@echo "All templates OK!"
-
-#==============================================================================
-# DEVELOPMENT TARGETS
-#==============================================================================
-
-DEV_COMPOSE := .aida/docker-compose.dev.yml
-DEV_PG_URL ?= postgres://aida:aida@localhost:5432/aida_default
-
-dev: dev-pg ## Start the PostgreSQL dev container
-	@echo ""
-	@echo "  $(CYAN)PostgreSQL$(RESET):     $(DEV_PG_URL)"
-	@echo ""
-	@echo "  Stop with: $(YELLOW)make dev-stop$(RESET)"
-
-dev-pg: ## Start PostgreSQL in Docker (dev)
-	@if docker compose -f $(DEV_COMPOSE) ps --status running 2>/dev/null | grep -q db; then \
-		echo "$(GREEN)PostgreSQL already running$(RESET)"; \
-	else \
-		echo "Starting PostgreSQL..."; \
-		docker compose -f $(DEV_COMPOSE) up -d; \
-		echo "Waiting for PostgreSQL..."; \
-		for i in 1 2 3 4 5 6 7 8 9 10; do \
-			docker compose -f $(DEV_COMPOSE) exec -T db pg_isready -U aida >/dev/null 2>&1 && break; \
-			sleep 1; \
-		done; \
-		echo "$(GREEN)PostgreSQL ready$(RESET)"; \
-	fi
-
-dev-stop: ## Stop the PostgreSQL dev container
-	@echo "Stopping PostgreSQL..."
-	@docker compose -f $(DEV_COMPOSE) down 2>/dev/null || true
-	@echo "$(GREEN)Dev environment stopped$(RESET)"
 
 verify-slice-stack: ## Verify the pure-move slice stack
 	@python3 scripts/split-lib/verify_stack.py $(BASE) $(HEAD)

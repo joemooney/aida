@@ -26,7 +26,7 @@ AIDA bridges the gap between business intent and code reality:
 
 ## Features
 
-- 5 storage backends (YAML, SQLite, PostgreSQL, Git worktree, Git sibling)
+- 4 storage backends (YAML, SQLite, Git worktree, Git sibling)
 - 20+ Claude Code skills for AI-assisted development
 - GitHub and GitLab integration
 - MCP server for any AI agent

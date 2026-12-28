@@ -504,9 +504,7 @@ receives its own write event. Binaries older than this change do not know
 mixed-version fleets can lose that context. The legacy YAML save now refuses
 to overwrite a non-empty file it cannot parse (an empty file is still
 initialized). This is compatibility for
-archived stores, not a new storage mode. The opt-in archived PostgreSQL backend
-is outside this implementation and validation scope; it still lacks filing-context
-persistence.
+archived stores, not a new storage mode.
 
 ### `aida metrics`
 
@@ -748,7 +746,7 @@ This is JSON data, never a shell command. Authoring does not run the probe;
 unknown or malformed blocks remain stored and are reported as `invalid` by
 verification. Invalid JSON syntax is refused at edit time. A block is optional;
 old rows load normally. Canonical and YAML row serialization preserve it;
-archived SQLite/PostgreSQL writers refuse blocks they cannot preserve.
+archived SQLite writers refuse blocks they cannot preserve.
 
 The fixed version-1 schema is `version`, `probe`, `args`, and `expect` containing
 `op` and `value`. All keys are required and unknown keys are invalid.

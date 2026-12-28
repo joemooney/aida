@@ -582,7 +582,7 @@ Identity, filing provenance, status and collection merge policies are unchanged.
 **Adoption without product files.** The same branch can carry an `adoption/` namespace of shared, non-executable settings and guidance. Each worktree projects one pinned revision into git-ignored `.aida/` (config, guidance and an ownership manifest), excluded through `.git/info/exclude`; config readers and `aida agent` launches consume the projection, and scaffold and config writers refuse to touch product files in an adopted clone. `aida init` in an adopted clone projects instead of scaffolding. `aida adoption` covers status, refresh, a revision-pinned CI bootstrap, a dry-run migration inventory for tracked scaffolding, and an ownership-checked uninstall. Executable configuration stays under config-trust. See [`aida adoption`](docs/cli/07-project-setup.md#aida-adoption).
 <!-- trace:STORY-1741 | ai:claude -->
 
-The legacy centralized SQLite path (`aida init --centralized`) still exists but prints a deprecation warning. PostgreSQL is opt-in via the `postgres` feature flag for teams wanting a server-backed shared projection.
+The legacy centralized SQLite path (`aida init --centralized`) still exists but prints a deprecation warning. The PostgreSQL backend was removed after v0.17.0.
 
 Store commits run only AIDA's shipped pre-commit, commit-msg, prepare-commit-msg,
 and post-commit hooks, plus a shipped pre-push identity gate. Host git pins a versioned directory under its common git

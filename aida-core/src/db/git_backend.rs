@@ -6,7 +6,7 @@
 //! is stored in a separate `metadata.yaml` file.
 //!
 //! This backend implements the `DatabaseBackend` trait, allowing it to be
-//! used as a drop-in replacement for the YAML/SQLite/PostgreSQL backends.
+//! used as a drop-in replacement for the YAML/SQLite backends.
 //!
 //! Git operations (commit, push, pull) are NOT automatic — the caller decides
 //! when to sync. This backend handles only local file I/O.

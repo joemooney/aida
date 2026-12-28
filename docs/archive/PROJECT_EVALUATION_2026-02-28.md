@@ -86,7 +86,7 @@ Impact:
 
 ### 4) Some schema/feature drift is acknowledged but unresolved
 Evidence:
-- TODOs in DB layer for `weight`, `attachments`, and `gitlab_issues` persistence gaps ([sqlite_backend.rs](../../aida-core/src/db/sqlite_backend.rs#L461), [sqlite_backend.rs](../../aida-core/src/db/sqlite_backend.rs#L470), [postgres_backend.rs](../../aida-core/src/db/postgres_backend.rs#L380)).
+- TODOs in DB layer for `weight`, `attachments`, and `gitlab_issues` persistence gaps ([sqlite_backend.rs](../../aida-core/src/db/sqlite_backend.rs#L461), [sqlite_backend.rs](../../aida-core/src/db/sqlite_backend.rs#L470), `postgres_backend.rs` (removed after v0.17.0)).
 
 Impact:
 - Potentially inconsistent behavior across storage backends/features.

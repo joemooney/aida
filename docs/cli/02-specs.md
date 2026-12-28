@@ -47,7 +47,7 @@ writer lock and in the same store commit (or host-deferred commit). Default
 show, JSON, card/full, list/search, history feeds, digest, exports, regeneration
 corpora, and generated agent context do not include prompt text. Description
 edits, archive, display-ID remaps, and store merges retain the UUID-keyed
-artifact. SQLite, PostgreSQL and YAML stores refuse explicit capture before
+artifact. SQLite and YAML stores refuse explicit capture before
 filing; capture also refuses enabled WORK transport profiles until their
 prepared-mutation policy supports this artifact.
 
@@ -404,7 +404,7 @@ tags, comments, and relationships can still change. Removing the tag or link,
 reopening or deleting the experiment, and stale saves never clear the lock.
 Deleting or replacing the locked hypothesis itself is refused; archive it to
 hide it. There is no unlock flag. Untagged legacy rows keep their normal edit
-behavior. The archived SQLite/Postgres backends and the YAML backend do not
+behavior. The archived SQLite backend and the YAML backend do not
 store or enforce this lock; use the canonical git store for pre-registration.
 
 Store sync between clones (`aida pull`, `aida db sync`, `aida remote

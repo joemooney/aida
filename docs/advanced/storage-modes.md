@@ -4,7 +4,7 @@
 
 <!-- trace:TASK-B6B1278890774EF993D2EBC327862470-112 | ai:codex -->
 
-AIDA's recommended deployment is **git-canonical with a SQLite read cache**. Other modes exist for specific scenarios (PostgreSQL for shared server-backed deployments) or backwards compatibility (legacy single-file YAML / standalone SQLite). This document explains all options and how to choose.
+AIDA's recommended deployment is **git-canonical with a SQLite read cache**. Other modes exist for backwards compatibility (legacy single-file YAML / standalone SQLite). The PostgreSQL backend was removed after v0.17.0; see [PostgreSQL (removed)](#postgresql-removed). This document explains all options and how to choose.
 
 ## TL;DR
 
@@ -13,9 +13,6 @@ Default:                                      aida init
                                               → orphan branch + cache view
 
 Multi-repo workspace (one store, many repos): aida init --sibling
-
-Server-backed shared projection:              build with `--features postgres`,
-                                              point at postgres:// URL
 
 Legacy SQLite-canonical (deprecated):         aida init --centralized
 ```
@@ -28,7 +25,7 @@ Legacy SQLite-canonical (deprecated):         aida init --centralized
 |------|-----|----------|-------------|--------|
 | [Git worktree (default)](#git-worktree-default) | Clone-local IDs; global IDs require enrollment | Yes | Yes (via git) | **Recommended** |
 | [Git sibling](#git-sibling-repo) | Clone-local IDs; global IDs require enrollment | Yes | Yes (via git) | Recommended for multi-repo |
-| [PostgreSQL](#postgresql-opt-in) | `FR-001` | No | Yes | Opt-in (feature flag) |
+| [PostgreSQL](#postgresql-removed) | — | — | — | Removed after v0.17.0 |
 | [Legacy SQLite](#legacy-sqlite-deprecated) | `FR-001` | Yes (solo) | Limited | Deprecated |
 | [Legacy YAML](#legacy-yaml-deprecated) | `FR-001` | Yes (solo) | No | Deprecated |
 
@@ -113,29 +110,29 @@ workspace/
 
 ---
 
-## PostgreSQL (opt-in)
+## PostgreSQL (removed)
 
-**Best for**: Teams that want a server-backed shared projection and don't need offline capability.
+Releases up to v0.17.0 could keep the store in a PostgreSQL database. That support was removed. Any command given a `postgres://` or `postgresql://` address with `--file` stops with an error that names v0.17.0, and so does `aida db migrate --from postgres` / `--to postgres`. The error never repeats the address.
 
-PostgreSQL support is gated behind the `postgres` Cargo feature. Default builds **don't** include it; you build/install with the feature explicitly:
-
-```bash
-cargo install --git https://github.com/joemooney/aida.git aida-cli --features postgres
-```
-
-Then point at a connection string:
+To keep data that is still in a PostgreSQL database, export it once with the v0.17.0 binary, the last release with the support. Giving that release the address with `--file` does **not** work: it takes the address for a folder name. Name the database in a project registry file instead. Prepare the folder; type the address when asked:
 
 ```bash
-aida --file "postgres://user:pass@host:5432/aida_default" list
+# bash, with the v0.17.0 binary, outside any AIDA project
+umask 077 && mkdir pg-export && cd pg-export &&
+read -rsp 'PostgreSQL address: ' addr && echo &&
+printf 'projects:\n  old:\n    path: "%s"\n    description: old\n' "$addr" > registry.yaml && unset addr
 ```
 
-**How it works**:
-- One PostgreSQL row per requirement in a normalized schema
-- JSON columns for `history`, `comments`, `relationships`, etc.
-- No git store, no orphan branch, no offline capability
-- Concurrency via PostgreSQL's MVCC
+When `registry.yaml` is there, run the export:
 
-**Future direction** (per EPIC-1-001): PostgreSQL support will be extracted into a separate `aida-backend-postgres` plugin crate. Same usage; cleaner separation.
+```bash
+AIDA_REGISTRY_PATH="$PWD/registry.yaml" aida -p old db migrate --from postgres --to yaml --output requirements.yaml
+# or --to sqlite --output requirements.db
+```
+
+Type the address at the prompt, for example `postgres://user:password@host:5432/aida`. It is not shown and does not enter the shell history. If the password holds a double quote or a backslash, percent-encode it, as in any such address. `mkdir` stops the steps if `pg-export` already exists. `umask 077` stays in force in this shell, so only you can read `registry.yaml` and the exported file.
+
+Before you retire the database, compare the number of specs: `SELECT count(*) FROM requirements;` in `psql` against the `Requirements:` line of `aida --file requirements.yaml db info`. Then delete `registry.yaml`, which holds the address and its password; delete it also when the export fails. Use `requirements.yaml` with the current release.
 
 ---
 
@@ -167,21 +164,21 @@ aida init --centralized
 
 The separate `aida-web` project provides the dashboard and server.
 
-| Feature | Git Worktree | Git Sibling | PostgreSQL | Legacy SQLite | Legacy YAML |
-|---------|------|--------|------------|-------------|-------------|
-| **Default in `aida init`** | ✅ | --sibling | (opt-in build) | --centralized | (no longer offered) |
-| **Concurrent writes** | Yes (per-file in git) | Yes (per-file in git) | Yes (MVCC) | Limited (file lock) | No |
-| **Offline capable** | ✅ | ✅ | ❌ | ✅ (solo) | ✅ (solo) |
-| **Agent-readable YAML** | ✅ | ✅ | ❌ | (yaml export only) | ✅ |
-| **Cache-accelerated queries** | ✅ | ✅ | (postgres is its own index) | ❌ | ❌ |
-| **Git history per object** | ✅ | ✅ | ❌ | ❌ | ❌ |
-| **Merge conflicts** | Rare (per-file) | Rare (per-file) | N/A | N/A | Frequent (monolithic file) |
-| **Web dashboard** | Separate `aida-web` | Separate `aida-web` | Separate `aida-web` | Separate `aida-web` | Separate `aida-web` |
-| **Multi-repo workspace** | ❌ | ✅ | ✅ | ❌ | ❌ |
-| **Node-namespaced IDs** | ✅ (`FR-<node-uuid>-001`) | ✅ (`FR-<node-uuid>-001`) | ❌ | ❌ | ❌ |
-| **Agreed short IDs (merge gate)** | Enrolled HOME only | Enrolled HOME only | ❌ | ❌ | ❌ |
-| **Setup complexity** | Trivial (`aida init`) | One extra flag | Build w/ feature + DB setup | Trivial (`--centralized`) | Trivial (manual) |
-| **Max practical scale** | ~100K reqs | ~100K reqs | Unlimited | ~100K reqs | ~500 reqs |
+| Feature | Git Worktree | Git Sibling | Legacy SQLite | Legacy YAML |
+|---------|------|--------|-------------|-------------|
+| **Default in `aida init`** | ✅ | --sibling | --centralized | (no longer offered) |
+| **Concurrent writes** | Yes (per-file in git) | Yes (per-file in git) | Limited (file lock) | No |
+| **Offline capable** | ✅ | ✅ | ✅ (solo) | ✅ (solo) |
+| **Agent-readable YAML** | ✅ | ✅ | (yaml export only) | ✅ |
+| **Cache-accelerated queries** | ✅ | ✅ | ❌ | ❌ |
+| **Git history per object** | ✅ | ✅ | ❌ | ❌ |
+| **Merge conflicts** | Rare (per-file) | Rare (per-file) | N/A | Frequent (monolithic file) |
+| **Web dashboard** | Separate `aida-web` | Separate `aida-web` | Separate `aida-web` | Separate `aida-web` |
+| **Multi-repo workspace** | ❌ | ✅ | ❌ | ❌ |
+| **Node-namespaced IDs** | ✅ (`FR-<node-uuid>-001`) | ✅ (`FR-<node-uuid>-001`) | ❌ | ❌ |
+| **Agreed short IDs (merge gate)** | Enrolled HOME only | Enrolled HOME only | ❌ | ❌ |
+| **Setup complexity** | Trivial (`aida init`) | One extra flag | Trivial (`--centralized`) | Trivial (manual) |
+| **Max practical scale** | ~100K reqs | ~100K reqs | ~100K reqs | ~500 reqs |
 
 ---
 
@@ -193,7 +190,6 @@ aida db export-git -o aida-store
 
 # Migrate between legacy backends (still works for backwards compat)
 aida db migrate --from yaml --to sqlite
-aida db migrate --from sqlite --to postgres --output "postgres://..."
 ```
 
 A first-class `aida db migrate --to git-canonical` command for legacy SQLite/YAML projects is planned but not yet shipped. For now, use `aida db export-git -o aida-store` followed by `aida init` (which creates the `.aida/config.toml` distributed marker).
@@ -210,9 +206,6 @@ Start here
     ├── Multiple code repos sharing requirements?
     │       → aida init --sibling  (git sibling repo)
     │
-    ├── Team with always-on connectivity, want server-backed shared projection?
-    │       → Build with --features postgres, point at a postgres:// URL
-    │
     └── Existing project on legacy SQLite/YAML?
             → Continue using it (deprecated, still works)
             → Or migrate: aida db export-git -o aida-store && aida init
@@ -224,14 +217,7 @@ For most projects: `aida init` and don't think about it.
 
 ## Combining Modes
 
-The git store is the canonical write-of-record; PostgreSQL or external systems can be derived projections.
-
-**Git store + PostgreSQL projection** (advanced; requires postgres feature):
-```bash
-aida init                       # git is canonical
-# Periodically replicate the git store into a PostgreSQL projection for
-# read-heavy team queries. Implementation pattern; not yet a built-in command.
-```
+The git store is the canonical write-of-record; external systems can be derived projections.
 
 **Git store + GitHub Issues sync**:
 ```bash

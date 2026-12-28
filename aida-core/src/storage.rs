@@ -93,7 +93,7 @@ impl Storage {
     // trace:STORY-1468 | ai:codex
     pub fn check_origin_prompt_support(&self) -> Result<()> {
         if !self.file_path.is_dir() {
-            anyhow::bail!("Originating prompt capture requires the git-canonical store; SQLite, PostgreSQL and YAML backends are unsupported");
+            anyhow::bail!("Originating prompt capture requires the git-canonical store; SQLite and YAML backends are unsupported");
         }
         #[cfg(unix)]
         crate::transport_policy::refuse_unsupported(&self.file_path)?;

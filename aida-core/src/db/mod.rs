@@ -1,7 +1,7 @@
 //! Database abstraction layer for AIDA requirements management
 //!
 //! This module provides a trait-based abstraction for storage backends,
-//! allowing the system to use different databases (YAML files, SQLite, PostgreSQL)
+//! allowing the system to use different databases (YAML files, SQLite, the git store)
 //! while maintaining a consistent interface.
 
 #[cfg(feature = "native")]
@@ -22,8 +22,6 @@ mod cached_git_backend;
 mod git_backend;
 #[cfg(feature = "native")]
 mod migration;
-#[cfg(feature = "postgres")]
-mod postgres_backend;
 // trace:TASK-1527 | ai:claude
 #[cfg(feature = "native")]
 pub mod refresh_request;
@@ -75,10 +73,6 @@ pub use git_backend::resolve_queue_user;
 pub use migration::{
     export_to_json, import_from_json, migrate_sqlite_to_yaml, migrate_yaml_to_sqlite,
 };
-#[cfg(all(feature = "native", feature = "postgres"))]
-pub use migration::{migrate_from_postgres, migrate_to_postgres};
-#[cfg(feature = "postgres")]
-pub use postgres_backend::PostgresBackend;
 #[cfg(feature = "native")]
 pub use sqlite_backend::SqliteBackend;
 // trace:TASK-1955 | ai:claude (TASK-2224: the roster primitive takes the lock itself)
@@ -103,22 +97,35 @@ use anyhow::Result;
 #[cfg(feature = "native")]
 use std::path::Path;
 
+/// The answer to anyone who still asks for the removed PostgreSQL backend.
+/// It never contains the address, which can hold a user and a password.
+// trace:TASK-4420 | ai:claude
+pub const POSTGRES_REMOVED: &str = "PostgreSQL support was removed from AIDA; v0.17.0 is the \
+last release with it. To keep data that is still in a PostgreSQL database, export it once with \
+v0.17.0 through a project registry entry that names the database; giving v0.17.0 the address \
+with --file does not work for this. The steps are in docs/advanced/storage-modes.md, section \
+\"PostgreSQL (removed)\".";
+
+/// True for a `postgres://` or `postgresql://` address (any letter case).
+/// Such an address is refused everywhere a store path is read, so it is
+/// never taken for a file or a folder name.
+// trace:TASK-4420 | ai:claude
+pub fn is_postgres_address(path: &str) -> bool {
+    let lower = path.trim_start().to_ascii_lowercase();
+    lower.starts_with("postgres://") || lower.starts_with("postgresql://")
+}
+
 /// Creates a database backend based on the file extension or explicit type
-///
-/// For PostgreSQL, pass a connection string as the path:
-/// `postgres://user:password@host:port/database`
 #[cfg(feature = "native")]
 pub fn create_backend(
     path: &Path,
     backend_type: Option<BackendType>,
 ) -> Result<Box<dyn DatabaseBackend>> {
-    let path_str = path.to_string_lossy();
+    if is_postgres_address(&path.to_string_lossy()) {
+        anyhow::bail!(POSTGRES_REMOVED);
+    }
 
     let bt = backend_type.unwrap_or_else(|| {
-        // Check for PostgreSQL connection string first
-        if path_str.starts_with("postgres://") || path_str.starts_with("postgresql://") {
-            return BackendType::Postgres;
-        }
         // Check if path is a directory — use git backend
         // This covers both existing stores (with metadata.yaml) and fresh directories
         if path.is_dir() || (path.extension().is_none() && !path.exists()) {
@@ -141,12 +148,6 @@ pub fn create_backend(
             // locate one, falls back to a sibling file next to the store.
             let cache_path = CachedGitBackend::default_cache_path(path);
             Ok(Box::new(CachedGitBackend::open(path, &cache_path)?))
-        }
-        #[cfg(feature = "postgres")]
-        BackendType::Postgres => Ok(Box::new(PostgresBackend::new(&path_str)?)),
-        #[cfg(not(feature = "postgres"))]
-        BackendType::Postgres => {
-            anyhow::bail!("PostgreSQL support not compiled in. Enable the 'postgres' feature.")
         }
     }
 }

@@ -50,8 +50,6 @@ pub enum BackendType {
     Yaml,
     /// SQLite database storage
     Sqlite,
-    /// PostgreSQL database storage
-    Postgres,
     /// Git-backed storage (sharded YAML files in a directory)
     Git,
 }
@@ -61,7 +59,6 @@ impl std::fmt::Display for BackendType {
         match self {
             BackendType::Yaml => write!(f, "YAML"),
             BackendType::Sqlite => write!(f, "SQLite"),
-            BackendType::Postgres => write!(f, "PostgreSQL"),
             BackendType::Git => write!(f, "Git"),
         }
     }
