@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2bdd8-57ea-7021-af6c-8f422a5b047e
+  position: -2634000
+  added_by: role:implementer
+  note: 'PR 6695: changes requested, round 2 of 4'
+  added_at: 2026-12-28T20:52:38.269731902Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2bd18-eb04-7933-b891-f7e00870a8cd
   position: -2633000
   added_by: role:implementer
