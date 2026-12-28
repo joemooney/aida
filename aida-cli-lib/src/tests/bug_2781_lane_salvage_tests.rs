@@ -454,7 +454,7 @@ fn bug_2781_run_step_passes_the_launch_head() {
         note.as_deref(),
         Some(
             "host post-exit commit skipped; lane ended by SIGTERM (15); source: OOM unknown \
-             (kernel log unreadable)"
+             (kernel log unreadable); signals sent by aida stand in .aida/signals.log of the main checkout"
         )
     );
     assert!(!ref_exists(&fx.origin, &format!("refs/heads/salvage/{id}")));

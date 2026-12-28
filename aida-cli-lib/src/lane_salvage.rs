@@ -238,6 +238,12 @@ pub(crate) fn exit_cause(status: std::process::ExitStatus, evidence: &EndEvidenc
             }
         }
     }
+    // trace:BUG-3054 | ai:codex
+    let hint = "signals sent by aida stand in .aida/signals.log of the main checkout";
+    sources.push(match evidence.agent_pid {
+        Some(pid) => format!("agent pid {pid}; {hint}"),
+        None => hint.into(),
+    });
     let name = match sig {
         1 => "SIGHUP",
         2 => "SIGINT",

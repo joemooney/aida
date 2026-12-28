@@ -2015,6 +2015,14 @@ pub(crate) fn run_vendor_headless_to_exit(
     // This process is the seat's host side (it launches the sandboxed
     // vendor), so the runner runs here. trace:BUG-2383 | ai:claude
     let main_root = crate::main_worktree_root_from(&headless_worktree_root());
+    // trace:BUG-3054 | ai:codex
+    let log_start = |pid| crate::signal_log::start(pid);
+    let on_spawn = if crate::canonical_role_name(seat) == "implementer" {
+        crate::signal_log::init(&main_root);
+        Some(&log_start as &dyn Fn(u32))
+    } else {
+        None
+    };
     // BUG-2697: every refusal in this admission block precedes the agent
     // spawn, so it is marked as such: the pickup then rolls back its setup
     // (and releases its shared claim) although its launch mark is already set.
@@ -2088,6 +2096,7 @@ pub(crate) fn run_vendor_headless_to_exit(
                         child_grant.env_value(),
                         &HeadlessChildHooks {
                             customize: Some(apply_lane_env),
+                            on_spawn,
                             on_delivery,
                             before_spawn: Some(&|| {
                                 if !resume {
