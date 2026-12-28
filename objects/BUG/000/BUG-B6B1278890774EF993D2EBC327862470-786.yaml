@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T19:35:08.600594874Z
-modified_at: 2026-12-28T08:24:57.755236790Z
+modified_at: 2026-12-28T08:35:26.126417035Z
 req_type: Bug
 comments:
 - id: 01a2bbc0-b46b-7d00-a64e-eb4e197b3384
@@ -46,6 +46,12 @@ comments:
   modified_at: 2026-12-28T08:24:57.755236790Z
   session_id: 01a2bb811e49
   harness_version: codex-cli 0.167.0
+- id: 01a2bbca-492e-79a2-acbb-6162f395d231
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3063-skipped-files` at head `9db726f9f376ec5a41f600dec629181e6e3ad718`.'
+  created_at: 2026-12-28T08:35:26.126413131Z
+  modified_at: 2026-12-28T08:35:26.126413131Z
+  session_id: 01a2bb811e49
 history:
 - id: 01a2b900-61b3-7262-8ae7-be742bee5737
   author: joe
