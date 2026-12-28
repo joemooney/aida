@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'product seat 15 compactions (limit 14): works exactly, three repairs in hand; handoff refresh asked, switch at a quiet moment'
+due_since: 2026-12-28T11:54:55.478784231Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-28T11:49:46.910188102Z
+  job: watchdog
+  error: 'exit 1: '
