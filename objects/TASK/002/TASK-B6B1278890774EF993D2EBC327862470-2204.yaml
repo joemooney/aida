@@ -1,5 +1,6 @@
 id: 01a2ba26-976f-77c2-a828-cb3854d45761
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2204
+agreed_id: TASK-4415
 title: 'performance-guard: run once a day, so that one slow call wakes a seat once and not four times'
 description: |
   ORIGIN (agent, 2026-12-27 17:57; rewritten 18:00): the scheduled job `performance-guard` wakes a seat several times a day, and the seat closes it as an outlier it already knows.
@@ -115,6 +116,11 @@ history:
       ## Limits, chosen on purpose
       - A slower command is noticed up to a day later than today.
       - Configuration of this project only.
+- id: 01a2ba39-a1f0-7b02-b18a-4c24c24fc5c6
+  author: joe
+  timestamp: 2026-12-28T01:17:48.912849406Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes: []
 filed_at:
   code_sha: 4a95033d07c4564e0e1de7288b882ef67438b183
   branch: main
