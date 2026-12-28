@@ -32,8 +32,23 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T01:37:45.600515573Z
-modified_at: 2026-12-28T05:46:52.246168034Z
+modified_at: 2026-12-28T06:39:56.361024929Z
 req_type: Bug
+comments:
+- id: 01a2bb60-8c38-7761-813e-fe19ee61c38b
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 17e59cd04a37904e696578b2661b8319d35035d6 and pending changes against origin/main. Reviewed both untracked additions and the tracked diff.
+    AC1: [evidence: behavioral-test] doctor_cmd_bug_3067_tests.rs exercises the CLI in human, JSON and TOON. It compares exit codes, findings and totals. The caller, human line, TOON line and finding mutations each failed.
+    AC2: [evidence: behavioral-test] The same module covers empty and user-owned files, missing and unreadable inputs, path siblings, suffix collisions, a thousand other entries and both symlink spellings. Removing command ownership, the delimiter or canonical matching failed.
+    AC3: [evidence: behavioral-test] The CLI fixture checked stdout and stderr for a fake secret. Printing the parse error failed the assertion.
+    Cross-checks: the main root and permission category follow the existing report call, with the user home resolved from the captured environment. The JSON command scan ignores status text. Quoted TOML keys are compared exactly, and zero, one and many entries are covered. A missing table is empty. All errors in the new probe return None. The only output is fixed text. No authority changes or modified contract clauses.
+    Restored all eight temporary mutations. Fast gate passed all 50 checks. Open limits: existing trust keys may be stale, and only main-folder hooks are checked. A missing file in a lane yields no notice.
+  created_at: 2026-12-28T06:39:56.361024929Z
+  modified_at: 2026-12-28T06:39:56.361024929Z
+  session_id: 01a2bb2f19c5
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bb2f-8afb-71b2-9bbe-1db3eed768b5
   author: aida-session-start

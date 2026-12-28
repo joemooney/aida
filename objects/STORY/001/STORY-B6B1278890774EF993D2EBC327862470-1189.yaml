@@ -23,8 +23,27 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:27:08.684626451Z
-modified_at: 2026-12-28T05:23:30.467051420Z
+modified_at: 2026-12-28T06:36:45.999182333Z
 req_type: Story
+comments:
+- id: 01a2bb5d-d7b6-7ec0-a96e-dc3ac424af6b
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 17e59cd04a37904e696578b2661b8319d35035d6 and the native working diff. The merge-base diff was empty and the four modified files were tracked.
+
+    AC1: [evidence: behavioral-test] watch.rs:280 filters fired jobs and known-seat mail before JSON or text. story_home_1189_cli_seat_feed checks all four feeds.
+    AC2: [evidence: behavioral-test] watch.rs:889 covers broadcasts, multi-recipient mail, failure and unrelated to fields.
+    AC3: [evidence: behavioral-test] watch.rs:889 retains session, person and unknown addresses.
+    AC4: [evidence: behavioral-test] watch.rs:104 and :878 cover the three discovery sources and refusal before the verbose header.
+    AC5: [evidence: behavioral-test] watch.rs:946 compares unfiltered bytes against literal wake lines.
+    AC6: [evidence: behavioral-test] watch.rs:815 launches the built CLI with --once and a temporary project. It covers missing, empty, malformed and 1,000-row inputs.
+
+    Cross-reference and format probes checked registry roles, named seats, handoffs, project jobs, mixed-case prefixes and dialog normalization. The CLI help and catalog agree with the policy probe and manual. Multiplicity checks covered duplicate events, a wildcard job and a single matching row. The test fixture now pins its Git root, includes the requeue tag fields and reads the CLI error from both streams. All 16 isolated faults reached their intended assertions. Seat selection is a read-only display filter. The same feed handles backlog and follow, with drain liveness independent of it. A long-running watcher uses the seat inventory captured at startup. No new authority path or contract change.
+  created_at: 2026-12-28T06:36:45.999182333Z
+  modified_at: 2026-12-28T06:36:45.999182333Z
+  session_id: 01a2bb19ee34
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2ba10-82ac-7943-9e8b-2d8e9e9ca367
   author: joe
