@@ -25,8 +25,11 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:01:23.901321673Z
-modified_at: 2026-12-28T04:32:47.292455397Z
+modified_at: 2026-12-28T04:36:44.204930633Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:523f52d8
+- deferred-comment:finding-hash:d2e3e7b3
 comments:
 - id: 01a2babe-b13d-7e21-af2f-b17b2a9233b4
   author: dirtlab
@@ -65,6 +68,30 @@ comments:
   created_at: 2026-12-28T04:32:47.292449649Z
   modified_at: 2026-12-28T04:32:47.292449649Z
   session_id: 01a2ba7ae68a
+- id: 01a2baef-bdb1-7452-9baf-9faa5e5c902d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:523f52d8
+
+    from-review:PR-6659
+    Reviewed sha: 0c523f2c17eda4dfc3cf6b7c67286510a67fd7eb
+
+    On terminal consent, init_allowlist_report.rs:618 reuses the required prompt asking to write and commit. The report only writes the working file at line 628. Clarify before asking that the operator must commit separately for the policy to take effect.
+  created_at: 2026-12-28T04:36:43.569472916Z
+  modified_at: 2026-12-28T04:36:43.569472916Z
+  session_id: 01a2baec98c0
+- id: 01a2baef-c02c-7870-945a-2c8d2671a5ac
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d2e3e7b3
+
+    from-review:PR-6659
+    Reviewed sha: 0c523f2c17eda4dfc3cf6b7c67286510a67fd7eb
+
+    Align init_cmd.rs:5467 and the CLI help snapshot with docs/cli/07-project-setup.md. Help promises --format json for --report-allowlists although output_policy.rs rejects it before dispatch.
+  created_at: 2026-12-28T04:36:44.204926958Z
+  modified_at: 2026-12-28T04:36:44.204926958Z
+  session_id: 01a2baec98c0
 history:
 - id: 01a2b9f5-2244-7c40-b05d-05ee914eef1a
   author: joe
