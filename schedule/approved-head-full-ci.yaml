@@ -1,9 +1,9 @@
 job: approved-head-full-ci
-last_run: 2026-12-28T03:45:25.075723745Z
+last_run: 2026-12-28T03:57:47.170430438Z
 last_by:
   seat: substrate
   vendor: tick
-result: failed:1
+result: ok
 failure_trips:
 - trip_id: approved-head-full-ci@2026-12-15T15:51:07.868451636Z
   at: 2026-12-15T15:51:07.868451636Z
