@@ -1,0 +1,30 @@
+id: 01a2bd4b-cbf9-70d0-b496-47010758cc04
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-798
+agreed_id: BUG-3075
+title: A worktree with a relative gitdir gives a wrong main folder in aida now and the signal log
+description: |
+  ORIGIN (agent, 2026-12-28 08:35): read in the code, not seen in use.
+
+  `primary_root_from_files` (aida-cli-lib/src/now.rs) takes the text behind `gitdir:` in a worktree's `.git` file as it is. Git 2.48 and newer can write it as a relative path (`worktree.useRelativePaths`). Then the path is read against the current folder and not against the worktree, and the signal log and `aida now` can use a wrong folder. Git 2.43, as installed here, never writes it.
+
+  Repair: `aida_core::allocation_authority::common_dir` resolves it already.
+
+  ## Acceptance Criteria
+  - [ ] A worktree with a relative `gitdir:` gives the same main folder as one with an absolute path, from any current folder.
+  - [ ] No git process is started, and an unreadable `.git` still ends the search.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-28T15:36:30.969945921Z
+modified_at: 2026-12-28T15:36:30.969945921Z
+req_type: Bug
+filed_at:
+  code_sha: eb71c6102d4c0a68fab73a220e211ae0ac6511bc
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 8eaf138f89d
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
