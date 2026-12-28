@@ -22,7 +22,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T14:40:56.580416688Z
-modified_at: 2026-12-28T18:26:09.733274048Z
+modified_at: 2026-12-28T18:26:28.707059685Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -56,6 +56,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3073-sweep-extensions` at head `50bb4de7afe78ecb71e3b49c2df90e94c615d05a`.'
   created_at: 2026-12-28T18:26:09.733270392Z
   modified_at: 2026-12-28T18:26:09.733270392Z
+  session_id: 01a2bd6d6361
+- id: 01a2bde7-66e3-77c2-b689-94689386355a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3073-sweep-extensions` at head `unavailable`.'
+  created_at: 2026-12-28T18:26:28.707054526Z
+  modified_at: 2026-12-28T18:26:28.707054526Z
   session_id: 01a2bd6d6361
 history:
 - id: 01a2bd6d-e799-78e1-b38a-eb4daa15a64c
