@@ -174,10 +174,13 @@ command = "cache refresh --history --if-behind"
 every = "15m"
 enabled = true
 
+# Once a day on purpose: the check judges the calls of the last 24 hours, so a
+# shorter interval reports the same slow call again and again. Change the
+# interval and that window together. trace:TASK-HOME-2204 | ai:claude
 [[schedule.jobs]]
 name = "performance-guard"
 command = "doctor check performance --fail-on-findings"
-every = "6h"
+every = "1d"
 enabled = true
 
 [[schedule.jobs]]
