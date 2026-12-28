@@ -25,12 +25,12 @@ description: |
   ## Limits (ruling of 2026-12-28, review of PR 6673)
   - A closed spec with a custom status label whose file is then damaged by hand, without a commit: the report says that the store cache is incomplete and lists nothing, until the file is repaired.
   - Two damaged files, one of them repaired and the other replaced by a pipe: the rebuild reads that pipe and waits, as every full rebuild did before. Only the check before the rebuild never waits.
-status: NeedsAttention
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T19:35:08.600594874Z
-modified_at: 2026-12-28T11:41:36.004099014Z
+modified_at: 2026-12-28T11:42:05.475755947Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:297fd764
@@ -166,6 +166,12 @@ comments:
   created_at: 2026-12-28T11:41:36.377296899Z
   modified_at: 2026-12-28T11:41:36.377296899Z
   session_id: 01a2bc708f79
+- id: 01a2bc75-2ca3-71c0-8a2f-cb81a054647a
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3063 round 3. Reviewed the entire landed diff for ecefe54bc46007a98c2b74945f89199995983cf2 against main a825dba8299eb1336f703c8771c2eb3ec6aa53ac at tree 07b47cd20016ac59b396adfe5dad7116674da449, with merge base 1fac211dd8d5f6db0daac8d92d6889fc471139f0. The head is three commits behind. Neither finding depends on the intervening changes. CI pending at review time. Source review only.. No triage reason was given.'
+  created_at: 2026-12-28T11:42:05.475748475Z
+  modified_at: 2026-12-28T11:42:05.475748475Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b900-61b3-7262-8ae7-be742bee5737
   author: joe
@@ -336,6 +342,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2bc75-2ca3-71c0-8a2f-cb77eb52abc6
+  author: joe
+  timestamp: 2026-12-28T11:42:05.475727757Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 filed_at:
   code_sha: 17b5e7b1f775c43969bcbff0b590ffe059d928e3
   branch: main
@@ -344,16 +358,3 @@ filed_at:
   aida_build_sha: 17b5e7b1f77
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    BUG-3063 round 3. Reviewed the entire landed diff for ecefe54bc46007a98c2b74945f89199995983cf2 against main a825dba8299eb1336f703c8771c2eb3ec6aa53ac at tree 07b47cd20016ac59b396adfe5dad7116674da449, with merge base 1fac211dd8d5f6db0daac8d92d6889fc471139f0. The head is three commits behind. Neither finding depends on the intervening changes. CI pending at review time. Source review only.
-
-    AC1 PARTIAL. The revised criterion allows a stale first nonterminal list. The worker then clears the same-HEAD request without rebuilding. The terminal and report paths refresh strictly after detecting the repair. The previous head c7384a585926d4cee78e16789d0e1c5491852aa0 has the same worker failure. The sole subsequent change selects the TASK fixture. AC2 PASS. The pinned read warns once on stderr with escaped stems and a count. AC3 PASS. The query includes custom labels and is_open_work filters by canonical status. AC4 PASS. An absent skipped list requires only a metadata lookup. The 10,000-row test checks zero loader reads. The two limits in the 2026-12-28 ruling are outside these findings.
-
-    The recovery gap is an eligible unmet-claimed-ac follow-up. Request changes for the P1 completion risk. The title and two commit subjects complete BUG-3063 despite partial recovery. Previous head c7384a585926d4cee78e16789d0e1c5491852aa0 already had a completing subject. The spec is in-progress.
-  recovery_hint: address the review findings, move BUG-3063 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-28T11:41:36.004099014Z
