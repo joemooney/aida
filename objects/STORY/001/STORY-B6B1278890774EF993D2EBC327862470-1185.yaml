@@ -271,6 +271,13 @@ comments:
   modified_at: 2026-12-28T12:47:45.586401615Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2bd02-42f2-7800-9238-3fcf059b3e2b
+  author: dirtlab
+  content: Commit 9a46c3576a9 references this requirement
+  created_at: 2026-12-28T14:16:11.762287612Z
+  modified_at: 2026-12-28T14:16:11.762287612Z
+  session_id: 01a2bcb37fd3
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2b79b-1fae-71e1-90b1-29c47d85f823
   author: joe
