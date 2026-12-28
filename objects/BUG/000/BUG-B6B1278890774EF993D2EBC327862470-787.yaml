@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T23:33:47.054256674Z
-modified_at: 2026-12-28T04:04:44.351196340Z
+modified_at: 2026-12-28T04:05:23.361561771Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2a6a8b2b
@@ -188,6 +188,12 @@ comments:
   created_at: 2026-12-28T03:40:31.813334731Z
   modified_at: 2026-12-28T03:40:31.813334731Z
   session_id: 01a2bab93197
+- id: 01a2bad3-0f1d-7b80-b93b-e822af2e7377
+  author: joe
+  content: 'Completed: PR 6654 removed the command (20:14), PR 6657 the last code that only it used (20:58, main 324844f93b2).'
+  created_at: 2026-12-28T04:05:23.361561771Z
+  modified_at: 2026-12-28T04:05:23.361561771Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b9de-30de-7451-8c5b-ae77963815da
   author: joe
