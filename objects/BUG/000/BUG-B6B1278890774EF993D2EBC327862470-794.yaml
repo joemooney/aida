@@ -1,0 +1,33 @@
+id: 01a2bca1-cd90-7330-b226-6fbd875c6e10
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-794
+agreed_id: BUG-3071
+title: A stopped lane leaves its compile cache server running, and its session can not be ended
+description: |
+  ORIGIN (agent, 2026-12-28 05:32): seen twice on the lane host while ending stopped lanes by hand.
+
+  ## What happens
+  A lane job starts its own compile cache server (sccache, socket /tmp/aida-lane-sccache.sock inside the lane's sandbox). When the lane is stopped, that server goes on running, idle and without children, with the worktree of the lane as its working folder. `aida session end <lease> --force` then refuses: "worktree ... is in use by 1 live process". The lease stays, and the next lane of the same spec can not start until somebody finds the process and ends it by hand.
+
+  ## Acceptance Criteria
+  - [ ] After a lane has ended or was stopped, `aida session end <lease> --force` succeeds although its idle compile cache server still runs; the server is stopped too.
+  - [ ] Only a server that this lane started is stopped: never one of another lane or of the person, and never one that is just compiling for somebody.
+  - [ ] Any other live process in the worktree refuses the end as today.
+
+  ## Hint
+  Preferred: end the server together with the job or the lane that started it (aida-cli-lib/src/lane_job.rs, about line 272), so that nothing is left over. Not checked yet: whether a normal end of a lane leaves it behind as well, or only a stop by signal.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-28T12:30:50.256826753Z
+modified_at: 2026-12-28T12:30:50.256826753Z
+req_type: Bug
+filed_at:
+  code_sha: ec10417e65d0a98f5ed060aa2c9665cd3107479d
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: a825dba8299
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
