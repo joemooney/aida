@@ -68,14 +68,14 @@ pub enum ReportCommand {
         #[clap(long)]
         json: bool,
 
-        /// Report format: table, json, or html (a self-contained page).
+        /// Report format: table or json.
         // Not `--format`: that is the global output-format flag (BUG-2189).
         #[clap(
             id = "report_format",
             long = "report-format",
             short = 'f',
             value_name = "FORMAT",
-            value_parser = ["table", "json", "html"],
+            value_parser = ["table", "json"],
             default_value = "table"
         )]
         report_format: String,
@@ -83,7 +83,7 @@ pub enum ReportCommand {
 
     /// Generate AI integration report
     AiIntegration {
-        /// Report format: markdown or html
+        /// Report format: markdown
         // Not `--format`: that is the global output-format flag, and a
         // same-named local arg made clap panic at parse. trace:BUG-2189 | ai:claude
         #[clap(
@@ -91,6 +91,8 @@ pub enum ReportCommand {
             long = "report-format",
             short = 'f',
             value_name = "FORMAT",
+            value_parser = ["markdown", "md"],
+            ignore_case = true,
             default_value = "markdown"
         )]
         format: String,

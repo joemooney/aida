@@ -49,7 +49,7 @@ use crate::{
     stakeholder_cli_action, stale_base_file_overlap, stale_base_note, store_cmd, swapped_branch,
     tail_bounded, team, test_env, test_exec, test_git, trace, trusted_session_env,
     unrecognized_usage_diagnostic, unreenterable_lease_message, update_lease_branch, usage,
-    validate_trailer_references, vendor_activity, watch, watchdog_progress_signal_for_phase, wiki,
+    validate_trailer_references, vendor_activity, watch, watchdog_progress_signal_for_phase,
     worktree, worktree_gc, worktree_porcelain, wrapper_marker_has_cap,
     write_discipline_pack_entries, zen, zen_drive, AutoQueueOutcome, BriefListEntry,
     DisciplinePackScaffoldReport, HashSet, LeaseDeathFacts, MemoryDisposition, MemoryDriftState,

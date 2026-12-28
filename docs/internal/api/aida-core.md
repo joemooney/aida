@@ -162,7 +162,7 @@ no-filesystem build.
 | `TemplateLoader`, `TemplateInfo`, `TemplateSource`, `get_embedded_templates`, `get_template_categories`, `get_templates_by_category` | type/fn | Embedded-template access (build-time embedded via `build.rs`). |
 | `determine_requirements_path`, `check_migration_status`, `MigrationCheck` | fn/struct | Project-root + storage-mode detection. |
 | `Registry`, `get_config_dir`, `get_registry_path`, `get_templates_dir` | struct/fn | Global config/registry paths. |
-| `ReportGenerator`, `ReportFormat`, `check_scaffold_status`, `TraceabilityStats`, … | type/fn | Reporting surface (`report` module re-exports). |
+| `ReportGenerator`, `check_scaffold_status`, `TraceabilityStats`, … | type/fn | Reporting surface (`report` module re-exports). |
 | `UserPreferences` | struct | Per-user config. |
 
 ### Atomic FS + supporting modules

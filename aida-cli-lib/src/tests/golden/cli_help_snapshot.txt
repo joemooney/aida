@@ -203,7 +203,6 @@ Commands:
                 decisions, live leases)
   explain       Generate, audit, and inspect human-friendly spec expositions with freshness, bounded
                 drift detection, and human review protection
-  wiki          Living project wiki: build browsable hyperlinked HTML projection and serve locally
   focus         Set, show, or clear the current FOCUS — a persistent, per-worktree context (an epic
                 or spec) that scopes the read commands to that spec's transitive subtree. The
                 kubectl-namespace / gcloud-config pattern for AIDA's requirement graph
@@ -11227,90 +11226,6 @@ Options:
 
       --json
           Machine-readable JSON output
-
-      --format <FORMAT>
-          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
-          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
-          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
-
-          Possible values:
-          - human: Human-readable tables / emoji (the interactive default at a TTY)
-          - toon:  Token-efficient TOON — the compact agent default when piped/captured
-          - json:  Machine JSON, for commands that support a JSON projection
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
-
-  -h, --help
-          Print help (see a summary with '-h')
-===== aida wiki
-Living project wiki: build browsable hyperlinked HTML projection and serve locally
-
-Usage: aida wiki [OPTIONS] <COMMAND>
-
-Commands:
-  build  Build static HTML living wiki projection from canonical specs and exposition sidecars
-  serve  Serve the generated wiki on loopback only (127.0.0.1); it is never reachable from the
-         network, and there is no host override
-  help   Print this message or the help of the given subcommand(s)
-
-Options:
-      --format <FORMAT>
-          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
-          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
-          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
-
-          Possible values:
-          - human: Human-readable tables / emoji (the interactive default at a TTY)
-          - toon:  Token-efficient TOON — the compact agent default when piped/captured
-          - json:  Machine JSON, for commands that support a JSON projection
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
-
-  -h, --help
-          Print help (see a summary with '-h')
-===== aida wiki build
-Build static HTML living wiki projection from canonical specs and exposition sidecars
-
-Usage: aida wiki build [OPTIONS]
-
-Options:
-      --out <OUT>
-          Output directory for generated wiki (defaults to .aida/wiki)
-
-      --format <FORMAT>
-          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
-          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
-          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
-
-          Possible values:
-          - human: Human-readable tables / emoji (the interactive default at a TTY)
-          - toon:  Token-efficient TOON — the compact agent default when piped/captured
-          - json:  Machine JSON, for commands that support a JSON projection
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
-
-  -h, --help
-          Print help (see a summary with '-h')
-===== aida wiki serve
-Serve the generated wiki on loopback only (127.0.0.1); it is never reachable from the network, and
-there is no host override
-
-Usage: aida wiki serve [OPTIONS]
-
-Options:
-      --port <PORT>
-          Port to bind on 127.0.0.1 (defaults to 8420)
-          
-          [default: 8420]
-
-      --dir <DIR>
-          Path to wiki directory (defaults to .aida/wiki)
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -24014,10 +23929,10 @@ Options:
           Emit JSON (same as the global `--format json`)
 
   -f, --report-format <FORMAT>
-          Report format: table, json, or html (a self-contained page)
+          Report format: table or json
           
           [default: table]
-          [possible values: table, json, html]
+          [possible values: table, json]
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -24042,9 +23957,10 @@ Usage: aida report ai-integration [OPTIONS]
 
 Options:
   -f, --report-format <FORMAT>
-          Report format: markdown or html
+          Report format: markdown
           
           [default: markdown]
+          [possible values: markdown, md]
 
   -o, --output <OUTPUT>
           Output file path (defaults to stdout)
@@ -24375,12 +24291,6 @@ Options:
 
   -v, --verbose
           Show detailed file comparisons
-
-      --report
-          Generate HTML report with diffs
-
-  -o, --output <OUTPUT>
-          Output file for report (defaults to stdout)
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -45128,98 +45038,6 @@ Working on aida itself
   {
     "path": [
       "aida",
-      "wiki"
-    ],
-    "about": "Living project wiki: build browsable hyperlinked HTML projection and serve locally",
-    "flags": [
-      {
-        "name": "canonical-ids",
-        "takes_value": false,
-        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
-      },
-      {
-        "name": "format",
-        "takes_value": true,
-        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
-      },
-      {
-        "name": "help",
-        "takes_value": false,
-        "help": "Print help (see more with '--help')"
-      }
-    ],
-    "hidden": false
-  },
-  {
-    "path": [
-      "aida",
-      "wiki",
-      "build"
-    ],
-    "about": "Build static HTML living wiki projection from canonical specs and exposition sidecars",
-    "flags": [
-      {
-        "name": "canonical-ids",
-        "takes_value": false,
-        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
-      },
-      {
-        "name": "format",
-        "takes_value": true,
-        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
-      },
-      {
-        "name": "help",
-        "takes_value": false,
-        "help": "Print help (see more with '--help')"
-      },
-      {
-        "name": "out",
-        "takes_value": true,
-        "help": "Output directory for generated wiki (defaults to .aida/wiki)"
-      }
-    ],
-    "hidden": false
-  },
-  {
-    "path": [
-      "aida",
-      "wiki",
-      "serve"
-    ],
-    "about": "Serve the generated wiki on loopback only (127.0.0.1); it is never reachable from the network, and there is no host override",
-    "flags": [
-      {
-        "name": "canonical-ids",
-        "takes_value": false,
-        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
-      },
-      {
-        "name": "dir",
-        "takes_value": true,
-        "help": "Path to wiki directory (defaults to .aida/wiki)"
-      },
-      {
-        "name": "format",
-        "takes_value": true,
-        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
-      },
-      {
-        "name": "help",
-        "takes_value": false,
-        "help": "Print help (see more with '--help')"
-      },
-      {
-        "name": "port",
-        "takes_value": true,
-        "help": "Port to bind on 127.0.0.1 (defaults to 8420)"
-      }
-    ],
-    "hidden": false
-  },
-  {
-    "path": [
-      "aida",
       "focus"
     ],
     "about": "Set, show, or clear the current FOCUS — a persistent, per-worktree context (an epic or spec) that scopes the read commands to that spec's transitive subtree. The kubectl-namespace / gcloud-config pattern for AIDA's requirement graph",
@@ -58287,7 +58105,7 @@ Working on aida itself
       {
         "name": "report-format",
         "takes_value": true,
-        "help": "Report format: table, json, or html (a self-contained page)"
+        "help": "Report format: table or json"
       }
     ],
     "hidden": true
@@ -58333,7 +58151,7 @@ Working on aida itself
       {
         "name": "report-format",
         "takes_value": true,
-        "help": "Report format: markdown or html"
+        "help": "Report format: markdown"
       }
     ],
     "hidden": true
@@ -58653,19 +58471,9 @@ Working on aida itself
         "help": "Print help (see more with '--help')"
       },
       {
-        "name": "output",
-        "takes_value": true,
-        "help": "Output file for report (defaults to stdout)"
-      },
-      {
         "name": "project-root",
         "takes_value": true,
         "help": "Project root directory (defaults to current directory)"
-      },
-      {
-        "name": "report",
-        "takes_value": false,
-        "help": "Generate HTML report with diffs"
       },
       {
         "name": "verbose",

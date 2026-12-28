@@ -434,7 +434,7 @@ pub use registry::{get_config_dir, get_registry_path, get_templates_dir, Registr
 #[cfg(feature = "native")]
 pub use report::{
     check_scaffold_status, AiIntegrationReport, AiPromptsSection, FileStatus, PromptCustomization,
-    ReportFormat, ReportGenerator, ScaffoldStatus, TraceabilityStats, TypePromptCustomization,
+    ReportGenerator, ScaffoldStatus, TraceabilityStats, TypePromptCustomization,
 };
 #[cfg(feature = "native")]
 pub use scaffolding::{

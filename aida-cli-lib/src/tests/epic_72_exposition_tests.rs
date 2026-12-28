@@ -8,7 +8,6 @@ use crate::exposition::{
     save_exposition, CriterionCitation, ExpositionAudience, ExpositionAudit, ExpositionProvenance,
     ExpositionSidecar, HumanEdits, EXPOSITION_SCHEMA_VERSION,
 };
-use crate::wiki::{generate_index_html, generate_spec_html};
 use aida_core::{Requirement, RequirementStatus, RequirementType};
 use tempfile::tempdir;
 
@@ -325,76 +324,8 @@ fn test_sidecar_filesystem_roundtrip() {
     assert_eq!(loaded.summary, "High-level overview for leadership.");
 }
 
-#[test]
-// trace:TASK-1439 | ai:antigravity
-fn test_wiki_html_generation_structure() {
-    let req1 = make_sample_requirement(
-        "EPIC-72",
-        "Living Project Wiki",
-        "Interactive architecture visualization and multi-audience exposition wiki.",
-    );
-    let mut req2 = make_sample_requirement(
-        "TASK-1439",
-        "Implement aida wiki",
-        "Generates static browsable HTML projection with Mermaid graph diagrams.",
-    );
-
-    req2.relationships.push(aida_core::Relationship {
-        rel_type: aida_core::RelationshipType::Parent,
-        target_id: req1.id.clone(),
-        created_at: None,
-        created_by: None,
-    });
-
-    let all = vec![req1.clone(), req2.clone()];
-
-    let closure1 = build_bounded_closure(&req1, &all);
-    let expo1 = extract_offline_exposition(&req1, ExpositionAudience::Operator, &closure1);
-
-    let closure2 = build_bounded_closure(&req2, &all);
-    let expo2 = extract_offline_exposition(&req2, ExpositionAudience::Operator, &closure2);
-
-    let rows = vec![
-        (req1.clone(), expo1.clone(), false),
-        (req2.clone(), expo2.clone(), true),
-    ];
-
-    let index_html = generate_index_html(&rows);
-    assert!(index_html.contains("<!DOCTYPE html>"));
-    assert!(index_html.contains("Living Project Wiki"));
-    assert!(index_html.contains("EPIC-72"));
-    assert!(index_html.contains("TASK-1439"));
-    assert!(index_html.contains("badge-fresh"));
-    assert!(index_html.contains("badge-stale"));
-
-    let spec_html = generate_spec_html(&req2, &expo2, true, &closure2);
-    assert!(spec_html.contains("<!DOCTYPE html>"));
-    assert!(spec_html.contains("TASK-1439"));
-    assert!(spec_html.contains("mermaid"));
-    assert!(spec_html.contains("graph TD"));
-    assert!(spec_html.contains("Stale (Graph Closure Drifted)"));
-}
-
-#[test]
-// trace:TASK-1489 | ai:claude
-fn build_wiki_refuses_any_store_directory() {
-    let tmp = tempdir().expect("Failed to create tempdir");
-    let wiki_out = tmp.path().join(".aida-store").join("wiki");
-
-    let err = crate::wiki::build_wiki(Some(&wiki_out)).unwrap_err();
-    assert!(
-        err.to_string().contains("refusing to write"),
-        "unexpected error: {err}"
-    );
-    assert!(
-        !wiki_out.exists(),
-        "nothing may be created under .aida-store"
-    );
-}
-
 // ---------------------------------------------------------------------------
-// TASK-1470 integration fixes: env-var rename, fail-closed advisory audit,
-// loopback-only wiki server, vendored (local) mermaid.
+// TASK-1470 integration fixes: env-var rename, fail-closed advisory audit.
 // trace:TASK-1470 | ai:claude
 // ---------------------------------------------------------------------------
 
@@ -405,12 +336,6 @@ mod task_1470 {
         audit_exposition, build_bounded_closure, extract_offline_exposition, jev_key_unset_notice,
         resolve_jev_api_key, ExpositionAudience, JEV_API_KEY_ENV,
     };
-    use crate::wiki::{
-        bind_wiki_listener, generate_architecture_map, generate_index_html, generate_spec_html,
-        serve_connections, wiki_bind_addr, DEFAULT_WIKI_PORT, MERMAID_ASSET_NAME, MERMAID_JS,
-    };
-    use std::io::{Read, Write};
-    use std::net::TcpStream;
 
     fn env_of(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Option<String> {
         let owned: Vec<(String, String)> = pairs
@@ -481,96 +406,6 @@ mod task_1470 {
             .iter()
             .any(|f| f.contains("Jev advisory unavailable (HTTP 401)")));
         assert!(audit.findings.iter().all(|f| !f.contains("sk-secret")));
-    }
-
-    #[test]
-    fn wiki_binds_loopback_only() {
-        assert_eq!(DEFAULT_WIKI_PORT, 8420);
-        assert!(wiki_bind_addr(DEFAULT_WIKI_PORT).ip().is_loopback());
-        assert_eq!(wiki_bind_addr(9).to_string(), "127.0.0.1:9");
-        let listener = bind_wiki_listener(0).expect("bind loopback");
-        assert!(listener.local_addr().unwrap().ip().is_loopback());
-    }
-
-    #[test]
-    fn wiki_pages_load_mermaid_locally_not_from_a_cdn() {
-        let req = make_sample_requirement("TASK-9", "Spec", "Body.");
-        let closure = build_bounded_closure(&req, std::slice::from_ref(&req));
-        let expo = extract_offline_exposition(&req, ExpositionAudience::Operator, &closure);
-        let index = generate_index_html(&[(req.clone(), expo.clone(), false)]);
-        let page = generate_spec_html(&req, &expo, false, &closure);
-        for html in [&index, &page] {
-            assert!(html.contains(r#"<script src="mermaid.min.js"></script>"#));
-            assert!(!html.contains("cdn.jsdelivr"));
-            assert!(!html.contains("https://"), "no remote URLs in wiki pages");
-        }
-        // Vendored bundle is the real mermaid build, not a stub.
-        assert!(MERMAID_JS.len() > 1_000_000);
-        assert!(String::from_utf8_lossy(&MERMAID_JS[..200]).contains("__esbuild_esm_mermaid"));
-    }
-
-    #[test]
-    fn architecture_map_is_derived_from_the_store_not_hardcoded() {
-        let mut epic = make_sample_requirement("EPIC-1", "Epic", "Body.");
-        epic.req_type = aida_core::RequirementType::Epic;
-        let mut child = make_sample_requirement("TASK-2", "Child", "Body.");
-        child.relationships.push(aida_core::Relationship {
-            rel_type: aida_core::RelationshipType::Parent,
-            target_id: epic.id,
-            created_at: None,
-            created_by: None,
-        });
-        let closure = build_bounded_closure(&child, &[epic.clone(), child.clone()]);
-        let expo = extract_offline_exposition(&child, ExpositionAudience::Operator, &closure);
-        let rows = vec![(epic.clone(), expo.clone(), false), (child, expo, false)];
-        let map = generate_architecture_map(&rows);
-        assert!(map.contains(r#"EPIC_1["EPIC-1"] --> TASK_2["TASK-2"]"#));
-        assert!(!map.contains("EPIC_72"));
-        let empty = generate_architecture_map(&rows[..1]);
-        assert!(empty.contains("No epics with child specs yet"));
-    }
-
-    fn http_get(addr: std::net::SocketAddr, path: &str) -> (String, Vec<u8>) {
-        let mut stream = TcpStream::connect(addr).expect("connect");
-        let request = format!("GET {path} HTTP/1.1\r\nHost: localhost\r\n\r\n");
-        stream.write_all(request.as_bytes()).unwrap();
-        let mut raw = Vec::new();
-        stream.read_to_end(&mut raw).unwrap();
-        let split = raw
-            .windows(4)
-            .position(|w| w == b"\r\n\r\n")
-            .expect("header terminator");
-        (
-            String::from_utf8_lossy(&raw[..split]).to_string(),
-            raw[split + 4..].to_vec(),
-        )
-    }
-
-    #[test]
-    fn wiki_server_serves_vendored_mermaid_over_loopback() {
-        // Case 1: the asset exists in the wiki dir (fresh build).
-        let with_asset = tempfile::tempdir().unwrap();
-        std::fs::write(with_asset.path().join(MERMAID_ASSET_NAME), MERMAID_JS).unwrap();
-        // Case 2: an older build without the asset falls back to the embedded copy.
-        let without_asset = tempfile::tempdir().unwrap();
-
-        for dir in [with_asset.path(), without_asset.path()] {
-            let listener = bind_wiki_listener(0).unwrap();
-            let addr = listener.local_addr().unwrap();
-            assert!(addr.ip().is_loopback());
-            let dir_owned = dir.to_path_buf();
-            let server =
-                std::thread::spawn(move || serve_connections(&listener, &dir_owned, Some(2)));
-
-            let (head, body) = http_get(addr, "/mermaid.min.js");
-            assert!(head.starts_with("HTTP/1.1 200 OK"), "{head}");
-            assert!(head.contains("Content-Type: application/javascript"));
-            assert_eq!(body, MERMAID_JS);
-
-            let (head, _) = http_get(addr, "/../etc/passwd");
-            assert!(head.starts_with("HTTP/1.1 403"), "{head}");
-            server.join().unwrap();
-        }
     }
 
     // --- Review round 2: sidecars are per-checkout state under .aida/ ---
