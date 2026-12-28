@@ -26,12 +26,12 @@ description: |
   - A running lane is a live session of an implementer or a reviewer, or one without a role. The seats' own sessions do not count.
   - The last landing is the one this clone has fetched; the check fetches nothing itself, and its text says so.
   - "No work left" is no finding here. A job with `when = "queue.project_work_idle == true"` covers it, outside the core.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:25:10.627611309Z
-modified_at: 2026-12-28T02:10:23.052179404Z
+modified_at: 2026-12-28T02:10:37.743204023Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:38af4bb7
@@ -143,6 +143,12 @@ comments:
     AC1 “the last commit on the default branch is older than drought_minutes” and AC3 “No finding after a landing”. In the new GitLab fixture with no origin/main, add a tag named main at the 120-minute-old commit, then commit a fresh landing on the local main branch. Expect zero findings. The new GitLab call at landing_drought.rs:645–648 passes the short name to last_landing at :409–417. Git resolves the tag before refs/heads/main, so the old date triggers a false finding. This ambiguity already exists in the GitHub helper on cc9709146949, but the GitLab path newly relies on it. Use exact branch refs for both remote and local evidence.
   created_at: 2026-12-28T02:10:23.052175496Z
   modified_at: 2026-12-28T02:10:23.052175496Z
+  session_id: 01a2ba66716d
+- id: 01a2ba69-fd46-71f1-9a5c-3e230ed9722b
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-28T02:10:38.022784839Z
+  modified_at: 2026-12-28T02:10:38.022784839Z
   session_id: 01a2ba66716d
 history:
 - id: 01a2ba0f-8800-7372-aa3e-41dc8f34c96b
@@ -321,6 +327,14 @@ history:
       - A running lane is a live session of an implementer or a reviewer, or one without a role. The seats' own sessions do not count.
       - The last landing is the one this clone has fetched; the check fetches nothing itself, and its text says so.
       - "No work left" is no finding here. A job with `when = "queue.project_work_idle == true"` covers it, outside the core.
+- id: 01a2ba69-fd46-71f1-9a5c-3e14fb2d2e74
+  author: aida-orchestrator
+  timestamp: 2026-12-28T02:10:38.022783275Z
+  session_id: 01a2ba66716d
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: c0115f481c60c3d05138672670be4d9af53ecee6
   branch: main
@@ -329,3 +343,18 @@ filed_at:
   aida_build_sha: c0115f481c6
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    STORY-4639 (STORY-HOME-1188) — FAIL. Round 1 full diff reviewed against main cc9709146949c5451c851c39801c3b89469ce899, landed tree 63ede9d5248c952a22d29cb22e6fda83ea65833d. The two intervening commits do not affect these findings. Main reported unsupported for GitLab. The merge-base diff from 199ff5c865c adds the failing GitLab paths. The acceptance findings are eligible for follow-up under the configured tiers. The completing title independently blocks under the partial-completion rule.
+    AC1 — unverified. Strict drought and inclusive dwell are covered, but a dormant lease hides waiting work and a tag can supply the wrong date.
+    AC2 — unverified. The count fixture checks 1, 2, 3, 4 and 1000 entries and the three-ID cap. Held work inflates the count and can appear in the action.
+    AC3 — unverified. The CLI fixture covers a fresh commit and the role fixture covers live sessions. Held-only work and a main tag yield false alerts.
+    AC4 — unverified. Missing dates, malformed YAML and overdue malformed leases propagate errors. A fresh landing masks unreadable lanes and a FIFO can hang the object read.
+    AC5 — verified by the CLI fixture in story_3131_landing_drought_tests.rs:1057 and the PR's reported six-test run. The fixture launches doctor check with a GitLab origin and gh, glab and ssh sentinels. Focused command cargo test -p aida-cli-lib story_home_1188.
+    CI pending at review time. Source review and published test evidence only. The stalled-reviews unsupported report remains covered by BUG-2998.
+  recovery_hint: address the review findings, move STORY-4639 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-28T02:10:37.743204023Z
