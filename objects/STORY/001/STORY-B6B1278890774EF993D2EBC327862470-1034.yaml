@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T12:34:32.750012811Z
+modified_at: 2026-12-28T12:40:49.621075395Z
 req_type: Story
 tags:
 - architecture
@@ -43,6 +43,8 @@ tags:
 - deferred-comment:finding-hash:3d6f1be6
 - deferred-comment:finding-hash:3ee59199
 - deferred-comment:finding-hash:3ff50be8
+- deferred-comment:finding-hash:4020d5b8
+- deferred-comment:finding-hash:429b8e8d
 - deferred-comment:finding-hash:430b2b6f
 - deferred-comment:finding-hash:44dc02b2
 - deferred-comment:finding-hash:4516ed33
@@ -2660,6 +2662,30 @@ comments:
   created_at: 2026-12-28T12:34:32.750012811Z
   modified_at: 2026-12-28T12:34:32.750012811Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bcaa-f1b7-7393-8243-3cb70589ca0b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:429b8e8d
+
+    from-review:PR-6679
+    Reviewed sha: 4c01a7829afb3c3d0f9a19323333c979036fcd2f
+
+    Deferred follow-up already present on ec10417e. Update the closing reference to 29 tools in docs/agents/cross-agent-onboarding.md and its template to match the 57 descriptors in aida-cli-lib/src/mcp_schema.rs.
+  created_at: 2026-12-28T12:40:49.335256122Z
+  modified_at: 2026-12-28T12:40:49.335256122Z
+  session_id: 01a2bca6469d
+- id: 01a2bcaa-f2d5-7d43-91f1-b937d5a7074b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4020d5b8
+
+    from-review:PR-6679
+    Reviewed sha: 4c01a7829afb3c3d0f9a19323333c979036fcd2f
+
+    Deferred follow-up already present on ec10417e. Correct the 19-type counts in docs/requirement-types.md and docs/internal/agents/aida-repository-guide.md and include Faq in the guides. RequirementType::ALL has 20 entries.
+  created_at: 2026-12-28T12:40:49.621070994Z
+  modified_at: 2026-12-28T12:40:49.621070994Z
+  session_id: 01a2bca6469d
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
