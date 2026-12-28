@@ -140,3 +140,14 @@ fn init_with_commit_flag_commits_and_says_so() {
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("committed them to `main`"), "{stdout}");
 }
+
+#[test]
+fn story_3962_init_points_to_settings_once_without_a_prompt() {
+    let tmp = tempfile::TempDir::new().unwrap();
+    let (repo, home) = fresh_repo(tmp.path());
+    let out = aida_init(&repo, &home, &[]);
+    let text =
+        String::from_utf8_lossy(&out.stdout).to_string() + &String::from_utf8_lossy(&out.stderr);
+    assert!(!text.contains("Configure more settings now"));
+    assert_eq!(text.lines().filter(|line| *line == "  Note: see your settings with `aida config show`; change them in .aida/config.toml.").count(), 1);
+}

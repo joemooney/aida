@@ -633,10 +633,10 @@ fn a_change_from_a_forge_without_a_check_rollup_has_no_checks_and_keeps_its_titl
     };
     let pr = plain_change(change, "feat(x): a change (STORY-1)".into());
     // "No check has reported", not "unknown": the change is derived.
-    assert_eq!(pr.ci, Some(Ci::None));
+    assert_eq!(pr.ci, None);
     assert_eq!(specs_of(&pr), ["STORY-1"]);
     let fake = Fake {
-        ci: Ok(pr.ci.clone().unwrap()),
+        ci: Ok(Ci::None),
         ..Fake::default()
     };
     let row = derive(&pr, &fake);
@@ -644,6 +644,144 @@ fn a_change_from_a_forge_without_a_check_rollup_has_no_checks_and_keeps_its_titl
         (row.state, row.action),
         (State::NeedsReview, Action::LaunchReview)
     );
+}
+
+// trace:BUG-3018 | ai:codex
+#[test]
+fn bug_3018_gitlab_landing_pipeline() {
+    use crate::test_git::submodule::{git, repo};
+    use serde_json::json;
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = repo();
+    let root = tmp.path();
+    let host = "gitlab.example.test";
+    let url = format!("https://{host}/g/repo.git");
+    git(root, &["remote", "add", "origin", &url]);
+    let glab = r#"#!/bin/sh
+echo "$GITLAB_HOST $*" >> calls
+case "$4" in
+  projects/g%2Frepo/pipelines?*)
+    if [ -f project ]; then [ -s project ] && echo 403 >&2; exit 1; fi
+    cat pipelines ;;
+  projects/g%2Frepo) cat project ;;
+  *) exit 1 ;;
+esac
+"#;
+    crate::test_exec::write_executable(&root.join("glab"), glab);
+    let path = format!("{}:/usr/bin:/bin", root.display());
+    let _env = crate::test_env::EnvVarsGuard::set(&[("PATH", &path)]);
+    let live = Live {
+        root: root.into(),
+        max_rework_rounds: Ok(3),
+        pins: Err("unused".into()),
+        gitlab: true,
+        repo: crate::review_watch::forge::Repository::load(root).unwrap(),
+        github_checks: Default::default(),
+        gitlab_ci: Default::default(),
+        leases: Default::default(),
+        claims: vec![],
+        book: run::Book::read(root).unwrap(),
+        merge_trees: Default::default(),
+        review_after_merge: crate::integration_cmd::review::Reader::new(root),
+    };
+    let mut pr = pr("main", "feature");
+    let head = pr.head.clone();
+    let pipeline = |id, sha: &str, status: &str| json!({"id":id,"sha":sha,"status":status});
+    let one = |status| json!([pipeline(1, &head, status)]);
+    let red = Ci::Red("pipeline".into());
+    let foreign = pipeline(2, &"b".repeat(40), "success");
+    let green = pipeline(1, &head, "success");
+    let newer = pipeline(2, &head.to_uppercase(), "failed");
+    let failed = pipeline(1, &head, "failed");
+    let cases = [
+        ("success", one("success"), Some(Ci::Green)),
+        ("failed", one("failed"), Some(red.clone())),
+        ("canceled", one("canceled"), Some(red.clone())),
+        ("running", one("running"), Some(Ci::Pending)),
+        ("manual", one("manual"), Some(Ci::Green)),
+        ("skipped", one("skipped"), Some(Ci::Green)),
+        ("empty", json!([]), Some(Ci::None)),
+        ("other", json!([foreign]), Some(Ci::None)),
+        ("newest", json!([green, newer]), Some(red.clone())),
+        ("newer other", json!([failed, foreign]), Some(red)),
+        ("object", json!({}), None),
+        ("unknown", one("brand-new"), None),
+        ("missing", json!([{"id":1,"sha":head}]), None),
+        ("no sha", json!([green, {"id":3,"status":"success"}]), None),
+        (
+            "no id",
+            json!([failed, {"sha":head,"status":"success"}]),
+            None,
+        ),
+    ];
+    let disabled = r#"{"builds_access_level":"disabled"}"#;
+    let enabled = r#"{"builds_access_level":"enabled","jobs_enabled":false}"#;
+    let failures = [
+        ("exit 1", "", None),
+        ("unreadable", "bad", None),
+        ("disabled", disabled, Some(Ci::None)),
+        ("enabled", enabled, None),
+        ("legacy", r#"{"jobs_enabled":false}"#, Some(Ci::None)),
+    ];
+    let calls = root.join("calls");
+    let memo = Memo::new(&live);
+    let failures = failures.map(|(name, info, expected)| (name, json!(info), expected));
+    for (name, body, expected) in cases.into_iter().chain(failures) {
+        std::fs::write(&calls, "").unwrap();
+        let project = body.as_str();
+        if let Some(info) = project {
+            std::fs::write(root.join("project"), info).unwrap();
+        } else {
+            std::fs::write(root.join("pipelines"), body.to_string()).unwrap();
+        }
+        let ci = memo.ci(&pr);
+        assert_eq!(ci.clone().ok(), expected, "{name}");
+        assert_eq!(memo.ci(&pr), ci, "{name}");
+        let evidence = Fake { ci, ..approved() };
+        let row = derive(&pr, &evidence);
+        assert_eq!(row.ci, expected.as_ref().map(Ci::label), "{name}");
+        match expected {
+            Some(Ci::Green) => assert_eq!(row.state, State::Ready, "{name}"),
+            Some(Ci::Red(names)) => {
+                assert_eq!(row.state, State::CiFailed, "{name}");
+                let fact = stalls::pr_fact(&pr, &row, &evidence);
+                assert_eq!(fact.ci.as_deref(), Some("red: pipeline"), "{name}");
+                let red = Some(names);
+                assert!(
+                    matches!(&fact.standing, stalls::Standing::Approved { red: r, .. } if *r == red),
+                    "{name}"
+                );
+                assert_eq!(memo.head_red(&pr).unwrap(), red, "{name}");
+            }
+            None => {
+                assert_eq!(row.state, State::Unknown, "{name}");
+                assert_eq!(json!(row).get("ci"), None, "{name}");
+                assert!(memo.head_red(&pr).is_err(), "{name}");
+            }
+            _ => {}
+        }
+        let mut call = format!("{host} api -X GET projects/g%2Frepo/pipelines?sha={head}\n");
+        if project.is_some() {
+            call.push_str(&format!("{host} api -X GET projects/g%2Frepo\n"));
+        }
+        assert_eq!(std::fs::read_to_string(&calls).unwrap(), call, "{name}");
+        pr.id += 1;
+    }
+}
+
+/// A change under review ends before CI is read: no `ci` key, on any forge.
+// trace:BUG-3018 | ai:claude
+#[test]
+fn bug_3018_unread_ci_is_absent_from_the_json() {
+    let fake = Fake {
+        reviewing: Ok(Some("codex reviewing".into())),
+        ..approved()
+    };
+    let row = serde_json::json!(derive(&pr("main", "feature"), &fake));
+    assert_eq!(row["state"], serde_json::json!(State::Reviewing));
+    assert!(row.get("ci").is_none(), "{row}");
 }
 
 #[test]

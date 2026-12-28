@@ -375,6 +375,8 @@ fn origin_exists(dir: &Path) -> bool {
 /// Steps 6–8, run AFTER the standard init created the `aida-store` branch:
 /// create/attach the remote, push the code branch, push the store branch —
 /// in that order, every time. cwd is already the project dir here.
+const NOT_ON_SERVER: &str = "  ! pushed, but AIDA's files were never committed, so they are not on the server.\n  Look at them with git status, commit what belongs to the project, then git push.";
+
 pub(crate) fn finish_remote(plan: &BootstrapPlan) -> Result<()> {
     let dir = std::env::current_dir().context("no current dir")?;
     let Some(hubs) = publish_remotes(plan, &dir)? else {
@@ -400,7 +402,12 @@ pub(crate) fn finish_remote(plan: &BootstrapPlan) -> Result<()> {
         }
     }
     println!();
-    println!("  {} project ready:", "✓".green().bold());
+    // BUG-3042: files never committed did not go to the server. trace:BUG-3042 | ai:claude
+    if crate::init_cmd::aida_files_never_committed(&dir) {
+        println!("{NOT_ON_SERVER}");
+    } else {
+        println!("  {} project ready:", "✓".green().bold());
+    }
     emit_enter_dir(&plan.dir);
     Ok(())
 }

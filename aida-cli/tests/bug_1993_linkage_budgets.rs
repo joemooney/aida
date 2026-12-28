@@ -67,7 +67,7 @@ fn git_shim(dir: &Path, slow_arg: &str) -> PathBuf {
     let shim_dir = dir.join(format!("shim{slow_arg}"));
     std::fs::create_dir_all(&shim_dir).unwrap();
     let script = format!(
-        "#!/bin/sh\nfor a in \"$@\"; do [ \"$a\" = \"{slow_arg}\" ] && sleep 20; done\nexec {} \"$@\"\n",
+        "#!/bin/sh\n[ -n \"$GIT_CALLS\" ] && echo \"$*\" >> \"$GIT_CALLS\"\n[ -n \"$GIT_FAIL_COMBINED\" ] && [ \"$(echo \"$*\" | grep -o -- --grep | wc -l)\" -gt 1 ] && exit 1\n[ -n \"$GIT_FIFO\" ] && case \" $* \" in *\" $GIT_HOLD \"*) timeout 8 sh -c 'read x < \"$0\"' \"$GIT_FIFO\" || exit 1;; *\" $GIT_GO \"*) timeout 8 sh -c 'echo > \"$0\"' \"$GIT_FIFO\";; *\" $GIT_FAIL_SHA \"*) exit 1;; esac\nfor a in \"$@\"; do [ \"$a\" = \"{slow_arg}\" ] && sleep 20; done\nexec {} \"$@\"\n",
         real_git().display()
     );
     let path = shim_dir.join("git");
@@ -219,4 +219,95 @@ fn linkage_timeouts_render_unknown_not_unshipped() {
         l["shipped"].is_null(),
         "shipped must be null when default-branch resolution times out: {l}"
     );
+}
+
+/// BUG-3006: `aida human` runs ONE commit search and lists all three open specs, BUG-1's
+/// child older than its merged parent (a); if it fails, each runs its own, same list (c).
+// trace:BUG-3006 | ai:claude
+#[test]
+fn bug_3006_human_runs_one_commit_search() {
+    let base = tempfile::tempdir().expect("tempdir");
+    let base_dir = base.path().canonicalize().expect("canonicalize tempdir");
+    let (repo, home) = (base_dir.join("repo"), base_dir.join("home"));
+    let mut specs = vec![fixture(&repo, &home)];
+    let grant = support::ensure_seat(&home, &repo, "advisor", &[]).expect("grant");
+    for _ in 0..2 {
+        let mut add = aida(&repo, &home);
+        add.env("AIDA_SESSION_ROLE", "advisor")
+            .env("AIDA_SESSION_GRANT", &grant);
+        let out = run_ok(add.args(["add", "--type", "bug", "--title", "human fixture"]));
+        let id = out
+            .split(|c: char| c.is_whitespace() || c == ',')
+            .find(|t| t.starts_with("BUG-"));
+        specs.push(id.expect("spec id").to_string());
+    }
+    for spec in &specs {
+        let branch = format!("{}-work", spec.to_lowercase());
+        git(&repo, &["checkout", "-qb", &branch]);
+        let mut old = test_git::git_command();
+        old.current_dir(&repo)
+            .env("GIT_COMMITTER_DATE", "@946684800 +0000");
+        old.args(["commit", "-q", "--allow-empty", "-m", &format!("({spec})")]);
+        assert!(old.status().unwrap().success());
+        git(&repo, &["checkout", "-q", "main"]);
+    }
+    let shim = git_shim(&base_dir, "--unused");
+    let human = |calls: &str, fail: bool, envs: &[(&str, String)]| {
+        let mut cmd = aida(&repo, &home);
+        cmd.env("GIT_CALLS", base_dir.join(calls));
+        cmd.envs(envs.iter().cloned());
+        if fail {
+            cmd.env("GIT_FAIL_COMBINED", "1");
+        }
+        with_shim(&mut cmd, &shim);
+        let out = run_ok(cmd.arg("human"));
+        let log = std::fs::read_to_string(base_dir.join(calls)).unwrap_or_default();
+        let full =
+            |l: &&str| l.contains("--all") && l.contains("--date-order") && l.contains("--grep");
+        let contains = log.lines().filter(|l| l.contains("--contains")).count();
+        (out, log.lines().filter(full).count(), contains)
+    };
+    let (out, searches, contains) = human("calls", false, &[]);
+    assert_eq!(searches, 1, "one combined search");
+    for spec in &specs {
+        assert!(out.contains(&format!("    {spec} ")), "{out}");
+    }
+    let (again, searches, _) = human("calls2", true, &[]);
+    assert_eq!(searches, 4, "one failed, three single:\n{again}");
+    let rows = |o: &str| {
+        o.lines()
+            .filter(|l| l.starts_with("    BUG-"))
+            .map(String::from)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(rows(&again), rows(&out), "the same list");
+    // BUG-3006 s3: the first spec's branch lookup waits (bounded) until the
+    // second's has started, the third's fails: as many lookups as before, the
+    // rows in spec order, the others unchanged. trace:BUG-3006 | ai:claude
+    assert_eq!(contains, 4, "the branch lookups of today");
+    let tip = |spec: &str| {
+        let branch = format!("{}-work", spec.to_lowercase());
+        let mut cmd = test_git::git_command();
+        let out = cmd.current_dir(&repo).args(["rev-parse", &branch]).output();
+        String::from_utf8(out.unwrap().stdout)
+            .unwrap()
+            .trim()
+            .to_string()
+    };
+    let fifo = base_dir.join("fifo");
+    let made = Command::new("mkfifo").arg(&fifo).status();
+    assert!(made.unwrap().success());
+    let mut envs = vec![("GIT_FIFO", fifo.display().to_string())];
+    envs.extend([("GIT_HOLD", tip(&specs[0])), ("GIT_GO", tip(&specs[1]))]);
+    envs.push(("GIT_FAIL_SHA", tip(&specs[2])));
+    let (held, _, held_contains) = human("calls3", false, &envs);
+    let mut kept = [rows(&held), rows(&out)];
+    kept.iter_mut()
+        .for_each(|r| r.retain(|l| !l.contains(&specs[2])));
+    assert_eq!(
+        kept[0], kept[1],
+        "spec order, other rows unchanged:\n{held}"
+    );
+    assert_eq!(held_contains, contains, "as many branch lookups");
+    assert_ne!(rows(&held), rows(&out), "the third lookup failed");
 }

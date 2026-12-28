@@ -54,6 +54,24 @@ pub(crate) fn role_launch_prompt(
     } else {
         prompt
     };
+    // trace:STORY-HOME-1169 | ai:codex
+    // The legacy dialog alias resolves to advisor but must not receive this instruction.
+    let prompt = if spec.is_none()
+        && role.map(str::trim).is_some_and(|role| {
+            !role.eq_ignore_ascii_case("dialog")
+                && matches!(
+                    canonical_role_name(role).as_str(),
+                    "advisor" | "product" | "integrator" | "implementer"
+                )
+        }) {
+        format!(
+            r#"{prompt}
+
+Say in one line, about ten words, what you are working towards: `aida agent describe "$AIDA_AGENT_NAME" "<goal>"`. Name the goal, not the step; change it only when the goal changes; no secrets, no names of persons."#
+        )
+    } else {
+        prompt
+    };
     // trace:BUG-2512 | ai:codex
     match crate::project_checks::load(project_root) {
         Ok(checks) => format!("{prompt}\n\n{}", checks.prompt()),
@@ -191,6 +209,43 @@ fn default_body(agent_type: &str, seat: &str, spec: Option<&str>, ship: &str) ->
 
 #[cfg(test)]
 mod native_finish_tests {
+    #[test]
+    fn standing_seats_describe_their_goal_once() {
+        let project = crate::bypass_confirm::tests::project(None);
+        let root = project.path();
+        let paragraph = r#"Say in one line, about ten words, what you are working towards: `aida agent describe "$AIDA_AGENT_NAME" "<goal>"`. Name the goal, not the step; change it only when the goal changes; no secrets, no names of persons."#;
+        for vendor in &aida_core::vendors::PROFILES {
+            let launch =
+                |role, spec| super::role_launch_prompt(root, vendor.launch_name, role, spec, "");
+            for role in ["advisor", "product", "integrator", "implementer"] {
+                let prompt = launch(Some(role), None);
+                assert_eq!(prompt.matches(paragraph).count(), 1, "{role}");
+                assert!(prompt.contains(&format!("\n\n{paragraph}\n\nProject validation commands")));
+                assert!(
+                    !launch(Some(role), Some("STORY-9")).contains("aida agent describe"),
+                    "{role} with STORY-9"
+                );
+            }
+            for role in [Some("reviewer"), Some("dialog"), Some("guest"), None] {
+                assert!(
+                    !launch(role, None).contains("aida agent describe"),
+                    "{role:?}"
+                );
+            }
+        }
+
+        let path = crate::role::project_role_file(root, "product");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(
+            path,
+            "name = 'product'\ncreated_at = '2026-01-01T00:00:00Z'\nlast_active_at = '2026-01-01T00:00:00Z'\nlaunch_prompt = 'Custom orientation'",
+        )
+        .unwrap();
+        let agent = aida_core::vendors::PROFILES[0].launch_name;
+        let prompt = super::role_launch_prompt(root, agent, Some("product"), None, "");
+        assert!(prompt.contains(&format!("Custom orientation\n\n{paragraph}\n\n")));
+    }
+
     // trace:TASK-2879 | ai:codex
     #[test]
     fn task_2879_native_role_prompt_defers_git_and_queue_to_host() {

@@ -885,6 +885,110 @@ fn bug_2383_bwrap_targeted_test_mounts_frozen_tree() {
     assert_eq!(read_rc(&lane.results, "frozen"), Some(0), "{output}");
 }
 
+// BUG-3004: a real job gets an empty, writable /var/tmp of its own; the
+// fixture lies in the cargo target folder, outside /tmp and /var/tmp.
+// trace:BUG-3004 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_3004_a_lane_job_gets_a_private_writable_var_tmp() {
+    use crate::seat_clone::seat_publish_tests::bwrap_live_or_skip;
+    if aida_testkit::test_env::run_path_isolated_bwrap_fixture_test() || !bwrap_live_or_skip() {
+        return;
+    }
+    let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let env = aida_core::exec_context::Environment::capture();
+    let target = workspace.join(env.get("CARGO_TARGET_DIR").unwrap_or("target".as_ref()));
+    std::fs::create_dir_all(&target).unwrap();
+    let target = target.canonicalize().unwrap();
+    let real = std::fs::symlink_metadata("/var/tmp").is_ok_and(|m| m.is_dir());
+    if !real || ["/tmp", "/var/tmp"].iter().any(|t| target.starts_with(t)) {
+        let required = env.get("AIDA_REQUIRE_BWRAP_LIVE");
+        assert!(required.is_none(), "AIDA_REQUIRE_BWRAP_LIVE but {target:?}");
+        eprintln!("SKIP (no real /var/tmp, or the cargo target lies below /tmp or /var/tmp)");
+        return;
+    }
+    let base = tempfile::tempdir_in(&target).unwrap();
+    let mut lane = fixture_lane(base.path());
+    lane.sandbox = Sandbox::BwrapDefaultOn;
+    aida_testkit::test_git::commit_fixture(&lane.seat);
+    let probe = format!("/var/tmp/bug-3004-{}", uuid::Uuid::new_v4());
+    crate::test_exec::write_executable(Path::new(&lane.program), &format!(
+        "#!/bin/sh -e\ntest -z \"$(ls -A /var/tmp)\"\necho probe > {probe}\ntest \"$(cat {probe})\" = probe\n"
+    ));
+    let (stop, tally) = (AtomicBool::new(false), Tally::default());
+    let note = SeedNote::new(None, "fixture".into(), false);
+    let request = Ok(job(&["cargo", "test", "--profile", "agent", "--lib"]));
+    run_one_timed(&lane, "vartmp", request, &stop, &tally, &note, |_, _| {
+        Duration::from_secs(10)
+    });
+    let output = std::fs::read_to_string(out_path(&lane.results, "vartmp")).unwrap();
+    assert_eq!(read_rc(&lane.results, "vartmp"), Some(0), "{output}");
+    assert!(
+        !Path::new(&probe).exists(),
+        "the job's /var/tmp is not the host's"
+    );
+}
+
+// One rule: the pair once, after the private /tmp and before the first bind,
+// unless something the job is given, its environment too, lies below
+// /var/tmp. trace:BUG-3004 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_3004_var_tmp_stays_shared_when_the_job_is_given_a_path_below_it() {
+    use crate::session::{lane_job_bwrap_argv, mount_private_folder};
+    let real = std::fs::symlink_metadata("/var/tmp").is_ok_and(|m| m.is_dir());
+    let (srv, below) = ("/srv/aida-bug-3004", "/var/tmp/aida-bug-3004");
+    for at in [None].into_iter().chain((0..9).map(Some)) {
+        let pick = |n| if at == Some(n) { below } else { srv };
+        let (seat, rw, allow) = (Path::new(pick(0)), [pick(3).into()], [pick(4).into()]);
+        let path = format!("/usr/bin:{}:/bin", pick(8));
+        let env = [
+            ("CARGO_HOME", pick(5)),
+            ("RUSTUP_HOME", pick(6)),
+            ("HOME", pick(7)),
+            ("PATH", &path),
+        ];
+        let env = env.map(|(k, v)| (k.to_string(), v.to_string())).into();
+        let args = vec!["-v".to_string(), pick(2).into()];
+        let given = crate::lane_job::job_given_paths(seat, pick(1), &args, &rw, &allow, &env);
+        let mut today = lane_job_bwrap_argv(seat, &rw, &allow, pick(1), args);
+        let mut argv = today.clone();
+        mount_private_folder(
+            &mut argv,
+            Path::new("/var/tmp"),
+            &given.iter().map(PathBuf::as_path).collect::<Vec<_>>(),
+        );
+        if at.is_none() && real {
+            let p = today.iter().position(|a| a == "/tmp").unwrap() + 1;
+            today.splice(p..p, ["--tmpfs".into(), "/var/tmp".into()]);
+        }
+        assert_eq!(argv, today, "{at:?}");
+    }
+}
+
+// The folder as a parameter: missing, a link or a file keeps the arguments;
+// a real folder gets the pair. trace:BUG-3004 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_3004_only_a_real_folder_is_mounted_private() {
+    let base = tempfile::tempdir().unwrap();
+    let at = |name| base.path().join(name);
+    std::fs::create_dir(at("dir")).unwrap();
+    std::os::unix::fs::symlink(at("dir"), at("link")).unwrap();
+    std::fs::write(at("file"), "").unwrap();
+    let today = ["--tmpfs", "/tmp", "--bind", "/s", "/s"]
+        .map(String::from)
+        .to_vec();
+    for name in ["missing", "link", "file", "dir"] {
+        let (mut full, mut want) = (today.clone(), today.clone());
+        crate::session::mount_private_folder(&mut full, &at(name), &[Path::new("/s")]);
+        if name == "dir" {
+            want.splice(2..2, ["--tmpfs".into(), at(name).display().to_string()]);
+        }
+        assert_eq!(full, want, "{name}");
+    }
+}
+
 // Round-3 advisor ruling: a job inside the real bubblewrap profile cannot
 // change a host dependency's build.rs in registry/src/ or git/checkouts/,
 // while it can still write its seat. Skipped where bubblewrap cannot run

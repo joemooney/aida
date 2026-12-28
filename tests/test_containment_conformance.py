@@ -556,6 +556,8 @@ items = [{name = "preserved", enabled = true}]
                                  ["team", "allow-seat", "fixture-user", "implementer"])
                 self.assertEqual(run.call_args_list[2].args[0][1:4], ["role", "enter", "advisor"])
                 self.assertNotIn("--delegate-seat", run.call_args_list[2].args[0])
+                self.assertEqual([call.kwargs["env"]["AIDA_SHELL_WRAPPER"] for call in run.call_args_list],
+                                 ["eval-block", "eval-block", "eval-block,refusal-on-stdout"])
                 for call in run.call_args_list:
                     self.assertNotIn("stdin", call.kwargs)
                     self.assertNotIn("stderr", call.kwargs)

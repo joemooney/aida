@@ -95,15 +95,6 @@ pub enum ConfigCommand {
     // trace:STORY-1127 | ai:codex
     #[clap(subcommand)]
     Permissions(ConfigPermissionsCommand),
-
-    /// Browse every configurable item in a navigable TUI: per row the knob's
-    /// name, current value, built-in default, where it was set (scope), and a
-    /// one-line explanation. The visual companion to `config show` — same
-    /// resolved surface, one screen, arrow-key navigation. Safe knobs can be
-    /// edited in place; integrity-floor knobs stay read-only or subcommand-only.
-    /// Needs a TTY; without one it points you at `config show`.
-    // trace:STORY-661 trace:STORY-1131 | ai:claude+codex
-    Menu,
 }
 
 // trace:STORY-1127 | ai:codex
@@ -158,7 +149,12 @@ pub enum ConfigPermissionsCommand {
     // trace:BUG-1667 | ai:claude
     Set {
         /// Permission posture to write.
-        tier: ConfigPermissionTier,
+        tier: ConfigPermissionSetTier,
+
+        /// Set only this role in ~/.aida/agents.toml. Uncontained requires terminal confirmation.
+        // trace:STORY-4487 | ai:codex
+        #[clap(long, value_name = "ROLE")]
+        role: Option<String>,
 
         /// Write user-global files under `~/.aida` and `~/.codex`.
         #[clap(long, conflicts_with = "local")]
@@ -168,6 +164,15 @@ pub enum ConfigPermissionsCommand {
         #[clap(long)]
         local: bool,
     },
+}
+
+// trace:STORY-4487 | ai:codex
+#[derive(Clone, Copy, Debug, Eq, PartialEq, ValueEnum)]
+pub enum ConfigPermissionSetTier {
+    Contained,
+    Native,
+    Bypass,
+    Uncontained,
 }
 
 // trace:STORY-1128 | ai:codex

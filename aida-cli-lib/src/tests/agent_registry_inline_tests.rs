@@ -1859,6 +1859,65 @@ fn pid_has_ancestor_detects_live_child_parent() {
     let _ = child.wait();
 }
 
+// trace:BUG-3051 | ai:codex
+#[test]
+#[cfg(target_os = "linux")]
+fn bug_3051_launcher_keeps_its_role_and_spec_on_mcp_heartbeat() {
+    let _env = crate::test_env::EnvVarsGuard::set(&[
+        ("AIDA_SESSION_ROLE", "implementer"),
+        ("AIDA_SESSION_SCOPE", "BUG-3051"),
+    ]);
+    let binary = AgentBinaryIdentity::new("test".into(), "abc".into());
+    for (role, spec) in [
+        (Some("product"), None),
+        (None, None),
+        (Some("reviewer"), Some("TASK-1")),
+    ] {
+        let root = TempDir::new().unwrap();
+        let mut launcher = entry_with(std::process::id(), Utc::now() - Duration::hours(1));
+        launcher.agent_type = detect_agent_type();
+        launcher.id = agent_id(&launcher.agent_type, launcher.pid);
+        launcher.worktree_path = root.path().to_path_buf();
+        launcher.source = "agent-launcher".into();
+        launcher.role = role.map(str::to_string);
+        launcher.current_spec = spec.map(str::to_string);
+        write_entry(root.path(), &launcher).unwrap();
+
+        touch_mcp_agent(root.path(), &binary).unwrap();
+        let rows = load_entries(root.path());
+        assert_eq!(rows.len(), 1);
+        let row = &rows[0].1;
+        assert_eq!(row.source, "agent-launcher");
+        assert_eq!(row.role.as_deref(), role);
+        assert_eq!(row.current_spec.as_deref(), spec);
+        assert!(row.last_active_at > launcher.last_active_at);
+        assert_eq!(row.binary_version.as_deref(), Some("test"));
+        assert_eq!(row.build_sha.as_deref(), Some("abc"));
+    }
+}
+
+// trace:BUG-3051 | ai:codex
+#[test]
+#[cfg(target_os = "linux")]
+fn bug_3051_standalone_mcp_uses_environment_and_retains_missing_values() {
+    let root = TempDir::new().unwrap();
+    let binary = AgentBinaryIdentity::new("test".into(), "abc".into());
+    let mut env = crate::test_env::EnvVarsGuard::set(&[
+        ("AIDA_SESSION_ROLE", "implementer"),
+        ("AIDA_SESSION_SCOPE", "BUG-3051"),
+    ]);
+    let created = touch_mcp_agent(root.path(), &binary).unwrap();
+    assert_eq!(created.source, "mcp");
+    assert_eq!(created.role.as_deref(), Some("implementer"));
+    assert_eq!(created.current_spec.as_deref(), Some("BUG-3051"));
+
+    env.unset_key("AIDA_SESSION_ROLE");
+    env.unset_key("AIDA_SESSION_SCOPE");
+    let refreshed = touch_mcp_agent(root.path(), &binary).unwrap();
+    assert_eq!(refreshed.role, created.role);
+    assert_eq!(refreshed.current_spec, created.current_spec);
+}
+
 // STORY-528: pause then resume roundtrips through the on-disk record.
 #[test]
 fn pause_then_resume_roundtrips() {
@@ -2013,6 +2072,61 @@ fn looks_like_spec_id_accepts_canonical_ids_only() {
     assert!(!looks_like_spec_id(
         "task-b6b1278890774ef993d2ebc327862470-007"
     ));
+}
+
+// trace:BUG-3034 | ai:codex
+#[test]
+fn bug_3034_claude_settings_and_session_markers() {
+    let setting = ("CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY", "1");
+    let cases: &[(&[(&str, &str)], &str)] = &[
+        (&[], "other"),
+        (&[setting], "other"),
+        (
+            &[setting, ("CLAUDE_CODE_DISABLE_BACKGROUND_TASKS", "1")],
+            "other",
+        ),
+        (&[setting, ("CLAUDE_CODE_SESSION_ID", "s")], "claude"),
+        (&[setting, ("CODEX_THREAD_ID", "t")], "codex"),
+        (&[("CLAUDECODE", "1")], "claude"),
+        (&[("CLAUDE_CODE_SESSION_ID", "s")], "claude"),
+        (&[("CLAUDE_CODE_ENTRYPOINT", "cli")], "claude"),
+        (&[("CLAUDE_CODE_CHILD_SESSION", "1")], "claude"),
+        (&[("CLAUDE_CODE_EXECPATH", "claude")], "claude"),
+        (&[("CLAUDE_PROJECT_DIR", "project")], "claude"),
+        (&[("CLAUDE_CODE_SESSION_ID_EXTRA", "s")], "other"),
+        (&[("claude_code_session_id", "s")], "other"),
+        (
+            &[("CLAUDE_CODE_ENTRYPOINT", ""), ("GEMINI_MODEL", "pro")],
+            "claude",
+        ),
+        (&[setting, ("GEMINI_MODEL", "pro")], "antigravity"),
+        (
+            &[("CLAUDECODE", "1"), ("ANTIGRAVITY_SESSION_ID", "a")],
+            "antigravity",
+        ),
+        (
+            &[
+                setting,
+                ("CLAUDECODE", "1"),
+                ("CODEX_THREAD_ID", "t"),
+                ("ANTIGRAVITY_SESSION_ID", "a"),
+                ("GEMINI_MODEL", "pro"),
+                ("CLAUDE_PROJECT_DIR", "project"),
+                ("AIDA_AGENT_TYPE", " claude "),
+            ],
+            "claude",
+        ),
+    ];
+    for &(vars, expected) in cases {
+        assert_eq!(
+            detect_agent_type_from_env(vars.iter().copied()),
+            expected,
+            "{vars:?}"
+        );
+    }
+
+    let settings = (0..1000).map(|i| (format!("CLAUDE_CODE_SETTING_{i}"), "1"));
+    assert_eq!(detect_agent_type_from_env(settings), "other");
 }
 
 // trace:BUG-1920 | ai:claude

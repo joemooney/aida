@@ -719,12 +719,13 @@ pub(crate) fn handle_queue_rework(
             && !crate::gate::role_authority::has_advisor_authority()
         {
             println!(
-                "  {} reworking {} from {} to {} needs advisor authority. Enter the advisor role at an interactive TTY with `aida role enter advisor`, or ask an advisor session to do it.{}",
+                "  {} reworking {} from {} to {} needs advisor authority. Enter the advisor role at an interactive TTY with `{}`, or ask an advisor session to do it.{}",
                 crate::glyph(crate::glyphs::Glyph::Warning).yellow(),
                 display_id.bold(),
                 current_status,
                 new_status,
-                roleless_recovery_sentence()
+                crate::role::enter_command("advisor"), // trace:BUG-3024 | ai:claude
+                crate::role::advisor_recovery_sentence() // trace:BUG-3003 | ai:claude
             );
             return Ok(());
         }
@@ -898,7 +899,7 @@ pub(crate) fn handle_queue_rework(
                     reason: reason.map(str::to_string),
                     automated: false, // trace:BUG-1632 | ai:claude
                 };
-                let (outcome, _) = crate::requeue::return_to_flight_in_storage(
+                let (outcome, fresh) = crate::requeue::return_to_flight_in_storage(
                     storage,
                     req_id,
                     &current_status,
@@ -909,12 +910,11 @@ pub(crate) fn handle_queue_rework(
                     crate::requeue::ReturnOutcome::Returned { cleared, .. } => {
                         reason_recorded = true;
                         left_attention = true;
-                        crate::requeue::emit_requeued(
-                            &requeue_project_root(storage),
-                            &display_id,
-                            &ctx,
-                            &outcome,
-                        );
+                        let root = requeue_project_root(storage);
+                        crate::requeue::emit_requeued(&root, &display_id, &ctx, &outcome);
+                        if let Some(fresh) = fresh {
+                            crate::requeue::consume_returned_punt(&root, &fresh, &ctx, &outcome);
+                        }
                         if !cleared.removed_tags.is_empty() {
                             println!(
                                 "  {} cleared stale parking tag(s) {} so the drain can pick it up again",

@@ -1336,6 +1336,74 @@ fn rework_refuses_while_other_session_lease_is_live() {
 }
 
 #[test]
+fn bug_3000_return_clears_only_matching_leases() {
+    use crate::punt::*;
+    use crate::ship_from_seat::refuse_publication_veto as veto;
+    use clap::Parser;
+    let id = "BUG-9102";
+    let local = "BUG-abc-12";
+    for edit in [true, false] {
+        let mut req = parked(local);
+        req.agreed_id = Some(id.into());
+        let (tmp, storage) = story_1429_fixture(vec![req]);
+        let main = tmp.path();
+        let _seat = crate::test_env::AmbientGuard::hermetic_with_seat(main, "advisor", &[]);
+        let tree = main.join("seat");
+        let other = main.join("other");
+        for (scope, path) in [(id, &tree), ("BUG-42", &other), (local, &main.join("gone"))] {
+            let mut lease = lease_for(scope, Some(DEAD_PID));
+            lease.worktree_path = path.clone();
+            write_lease(main, &lease);
+        }
+        for (root, spec) in [(main, id), (&tree, local), (&other, id), (&other, "BUG-42")] {
+            write_signal(
+                &signal_path(root, spec),
+                &PuntSignal {
+                    spec: spec.into(),
+                    category: aida_core::PuntCategory::DesignFork,
+                    detail: "question".into(),
+                    lean: None,
+                },
+            )
+            .unwrap();
+        }
+        assert!(veto(main, &tree, id)
+            .unwrap_err()
+            .to_string()
+            .contains("aida edit BUG-9102 --status approved"));
+        if edit {
+            let hold = HoldSignal {
+                spec: local.into(),
+                branch: "work".into(),
+                reason: None,
+                spec_key: None,
+            };
+            write_hold_signal(&hold_signal_path(main, local), &hold).unwrap();
+            let cli = crate::TEST_CLI
+                .try_parse_from(["aida", "edit", id, "--status", "approved"])
+                .unwrap();
+            crate::git_backend_cmd::handle_git_backend_command(storage.path(), &cli.command)
+                .unwrap();
+        } else {
+            rework_as(&storage, id, None, false).unwrap();
+        }
+        assert_eq!(status_of(&storage, local), RequirementStatus::Approved);
+        veto(main, &tree, id).unwrap();
+        if edit {
+            assert!(!signal_path(&tree, local).exists());
+            assert!(veto(main, &tree, local)
+                .unwrap_err()
+                .to_string()
+                .contains("implementer held"));
+        } else {
+            veto(main, &tree, local).unwrap();
+        }
+        assert!(signal_path(&other, id).exists());
+        assert!(signal_path(&other, "BUG-42").exists());
+    }
+}
+
+#[test]
 fn rework_proceeds_over_dead_lease() {
     let (tmp, storage) = story_1429_fixture(vec![parked("BUG-9102")]);
     // ADR-66: advisor authority now needs a validated session grant, not an

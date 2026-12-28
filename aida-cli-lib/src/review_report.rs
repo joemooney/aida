@@ -1366,8 +1366,7 @@ pub(crate) fn render_bundle_human_cards(
 }
 
 /// Render [`ReviewPreparationBundle`] as a self-contained, zero-external-dependency
-/// interactive HTML report styled after `docs/showcase/code-review.html` and
-/// `docs/showcase/reviewbench-report.html`.
+/// interactive HTML report styled after `docs/showcase/code-review.html`.
 ///
 /// Security guarantee: every dynamic string from the repository or review runner
 /// is escaped via [`escape_html_text`] so arbitrary HTML/JS in findings, code

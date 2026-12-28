@@ -15,8 +15,7 @@ name = "aida"
 path = "src/main.rs"
 
 # Thin binary stub — the whole CLI lives in aida-cli-lib (one pub symbol,
-# main_entry). Features below are pure pass-through so
-# `cargo build -p aida-cli --features remote` keeps working unchanged.
+# main_entry). Features below pass through to the library.
 # trace:STORY-772 trace:ADR-16 | ai:claude
 [dependencies]
 aida-mcp = { version = "0.17", path = "../aida-mcp" }
@@ -24,7 +23,6 @@ aida-cli-lib = { version = "0.17", path = "../aida-cli-lib", default-features = 
 
 [features]
 default = ["tui"]
-remote = ["aida-cli-lib/remote"]
 tui = ["aida-cli-lib/tui"]
 
 [dev-dependencies]
@@ -47,7 +45,3 @@ portable-pty.workspace = true
 # STORY-1843: the relay-mail test holds a stub controller's run lock in-process.
 fs2.workspace = true
 libc = "0.2"
-
-[package.metadata.features]
-# Note: The "remote" feature enables gRPC client functionality
-# Build with: cargo build -p aida-cli --features remote

@@ -32,8 +32,12 @@ fn git(dir: &Path, args: &[&str]) -> String {
 }
 
 fn aida(home: &Path, dir: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_aida"))
-        .current_dir(dir)
+    aida_command(home, dir, args).output().expect("run aida")
+}
+
+fn aida_command(home: &Path, dir: &Path, args: &[&str]) -> Command {
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_aida"));
+    cmd.current_dir(dir)
         .env("HOME", home)
         .env("AIDA_TELEMETRY", "0")
         .env("AIDA_OUTPUT_FORMAT", "human")
@@ -49,9 +53,8 @@ fn aida(home: &Path, dir: &Path, args: &[&str]) -> Output {
         .env_remove("AIDA_AGENT_OUTPUT")
         .env_remove("XDG_CONFIG_HOME")
         .stdin(Stdio::null())
-        .args(args)
-        .output()
-        .expect("run aida")
+        .args(args);
+    cmd
 }
 
 fn text(out: &Output) -> String {
@@ -123,6 +126,28 @@ fn product_snapshot(top: &Path) -> String {
     )
 }
 
+// trace:BUG-3064 | ai:codex
+#[test]
+fn bug_3064_review_sync_is_gone() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (home, repo, before) = cloned_adopted_project(tmp.path());
+    let feedback = repo.join(".aida/reviews/x.feedback.jsonl");
+    std::fs::create_dir_all(feedback.parent().unwrap()).unwrap();
+    std::fs::write(&feedback, b"{}\n").unwrap();
+    git(&repo, &["update-ref", "refs/aida/reviews", &before]);
+    for store in [false, true] {
+        if store {
+            assert!(aida(&home, &repo, &["init"]).status.success());
+        }
+        for args in [&["review", "sync"][..], &["review", "sync", "--push"]] {
+            let out = aida(&home, &repo, args);
+            assert!(!out.status.success(), "{}", text(&out));
+            assert_eq!(git(&repo, &["rev-parse", "refs/aida/reviews"]), before);
+            assert_eq!(std::fs::read(&feedback).unwrap(), b"{}\n");
+        }
+    }
+}
+
 #[test]
 fn init_in_a_fresh_clone_projects_the_plane_and_writes_no_product_file() {
     // trace:STORY-1741.ac752fd0 | ai:claude
@@ -163,6 +188,51 @@ fn init_in_a_fresh_clone_projects_the_plane_and_writes_no_product_file() {
         text(&status)
     );
     assert!(!said.contains("Note:"), "{}", text(&status));
+}
+
+/// BUG-3029: some agent programs leave standard input open and never write to
+/// it. Init must take the default of its node question, not wait for an answer.
+// trace:BUG-3029 | ai:claude
+// trace:BUG-b6b1278890774ef993d2ebc327862470-753.ac6a06e8 | ai:codex
+#[test]
+fn init_in_a_clone_does_not_wait_on_an_open_silent_input() {
+    let tmp = tempfile::TempDir::new().unwrap();
+    let base = tmp.path().canonicalize().unwrap();
+    let (home, clone, _) = cloned_adopted_project(&base);
+    let log = base.join("init.log");
+    let file = std::fs::File::create(&log).unwrap();
+
+    let mut child = aida_command(&home, &clone, &["init"])
+        .stdin(Stdio::piped())
+        .stdout(file.try_clone().unwrap())
+        .stderr(file)
+        .spawn()
+        .expect("run aida init");
+    // Keep the write end open and silent: `Child::try_wait` leaves it alone.
+    let open_input = child.stdin.take().expect("piped input");
+    let mut status = None;
+    for _ in 0..1200 {
+        status = child.try_wait().unwrap();
+        if status.is_some() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    if status.is_none() {
+        child.kill().unwrap();
+        child.wait().unwrap();
+    }
+    drop(open_input);
+
+    let out = std::fs::read_to_string(&log).unwrap();
+    let status = status.unwrap_or_else(|| panic!("init waited for an answer:\n{out}"));
+    assert!(status.success(), "{out}");
+    assert!(!out.contains("[Y/n]"), "asked without a reader:\n{out}");
+    assert!(out.contains("Acquiring one now."), "{out}");
+    assert!(
+        clone.join(".aida-store/registry/nodes.toml").is_file(),
+        "{out}"
+    );
 }
 
 #[test]

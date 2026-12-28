@@ -118,11 +118,21 @@ impl ReworkLanes {
     }
 }
 
+/// The open-PR listing exists only for GitHub: a recognised GitLab origin
+/// gets this typed answer, which doctor reports as "not supported".
+// trace:BUG-2998 | ai:claude
+#[derive(Debug)]
+pub(crate) struct UnsupportedForge;
+impl std::fmt::Display for UnsupportedForge {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("not supported on GitLab projects")
+    }
+}
+impl std::error::Error for UnsupportedForge {}
+
 pub(crate) fn open_prs(root: &Path) -> Result<Vec<serde_json::Value>> {
     let repo = crate::review_watch::forge::Repository::load(root)?;
-    let slug = repo
-        .github_slug()
-        .context("stalled-reviews requires a GitHub repository")?;
+    let slug = repo.github_slug().ok_or(UnsupportedForge)?;
     if let Some((report, true)) = crate::forge::github_core_budget_uncached(root) {
         anyhow::bail!("{report} Skipping stalled-review scan");
     }

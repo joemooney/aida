@@ -227,7 +227,10 @@ fact. The reconciler's state is one label in a fixed order (a red head is
 from it: an unreviewed head with red CI is still `STUCK-REVIEW`, and an approved
 head behind a hold nothing releases is still `STUCK-MERGE`. The `STATE` column
 shows the reconciler's label for reference. Use `--json` for the same report as
-JSON. The command only reads and prints; it routes nothing.
+JSON. Each entry in `changes` has a `ci` label (`none`, `pending`,
+`waiting for CI: ...`, `green`, `stale-base` or `red: ...`) or `null` when CI
+was not read. An approved change can be `READY` while CI is still pending.
+The command only reads and prints; it routes nothing.
 
 | Class | Meaning | Wait counted from | Routed to |
 |---|---|---|---|

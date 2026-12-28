@@ -230,9 +230,11 @@ pub enum ReturnOutcome {
     /// The status matched, the transition was applied and one audit note was
     /// written.
     Returned {
+        decided_at: std::time::SystemTime,
         from: RequirementStatus,
         to: RequirementStatus,
         cleared: ClearedMarkers,
+        pending_decision: bool,
     },
     /// The spec is already at the target status (a second requeue of the same
     /// spec). Nothing was changed: no status write, no note, no event.
@@ -269,6 +271,7 @@ pub(crate) fn return_to_flight(
     target: &RequirementStatus,
     ctx: &ReturnCtx,
 ) -> ReturnOutcome {
+    let decided_at = std::time::SystemTime::now(); // trace:BUG-3000 | ai:codex
     if &req.status != expected {
         if &req.status == target {
             return ReturnOutcome::AlreadyInFlight {
@@ -297,10 +300,16 @@ pub(crate) fn return_to_flight(
     let note = cleared.audit_note(&ctx.via, &req.status.to_string(), ctx.reason.as_deref());
     req.add_comment(aida_core::Comment::new(ctx.author.clone(), note));
     req.modified_at = chrono::Utc::now();
+    let pending_decision = req
+        .decision_request
+        .as_ref()
+        .is_some_and(|d| d.is_pending());
     ReturnOutcome::Returned {
+        decided_at,
         from,
         to: req.status.clone(),
         cleared,
+        pending_decision,
     }
 }
 
@@ -405,7 +414,10 @@ pub(crate) fn requeued_event(
     ctx: &ReturnCtx,
     outcome: &ReturnOutcome,
 ) -> Option<crate::events::Event> {
-    let ReturnOutcome::Returned { from, to, cleared } = outcome else {
+    let ReturnOutcome::Returned {
+        from, to, cleared, ..
+    } = outcome
+    else {
         return None;
     };
     if !matches!(
@@ -442,6 +454,84 @@ pub fn emit_requeued(
     if let Some(ev) = requeued_event(spec, ctx, outcome) {
         crate::events::emit(project_root, &ev);
     }
+}
+
+// trace:BUG-3000 | ai:codex
+pub(crate) fn consume_returned_punt(
+    root: &std::path::Path,
+    req: &Requirement,
+    ctx: &ReturnCtx,
+    outcome: &ReturnOutcome,
+) {
+    use RequirementStatus::*;
+    let ReturnOutcome::Returned {
+        from: NeedsAttention,
+        to: Approved | Planned | InProgress,
+        decided_at,
+        cleared,
+        pending_decision: false,
+    } = outcome
+    else {
+        return;
+    };
+    if ctx.automated || !cleared.kept_tags.is_empty() {
+        return;
+    }
+    let ids = [req.agreed_id.as_deref(), req.spec_id.as_deref()];
+    let ids = ids
+        .into_iter()
+        .flatten()
+        .filter(|id| !id.is_empty() && !id.contains('/'));
+    let main = punt_main(root);
+    let main = main.as_path();
+    let leases = crate::leases::list_leases(main);
+    let trees = leases
+        .iter()
+        .filter(|lease| ids.clone().any(|id| id.eq_ignore_ascii_case(&lease.scope)));
+    let trees = trees.map(|l| l.worktree_path.as_path());
+    let mains = std::iter::once(main).chain((main != root).then_some(root));
+    let trees = mains.chain(trees);
+    let mut paths = Vec::new();
+    for tree in trees.clone() {
+        paths.extend(ids.clone().map(|id| crate::punt::signal_path(tree, id)));
+    }
+    if paths.iter().any(|path| match path.symlink_metadata() {
+        Ok(meta) => !meta.modified().is_ok_and(|time| time < *decided_at),
+        Err(e) => e.kind() != std::io::ErrorKind::NotFound,
+    }) {
+        eprintln!("Warning: newer or unreadable punt marker found; ship will keep refusing");
+        return;
+    }
+    let mut removed = false;
+    for tree in trees {
+        for id in ids.clone() {
+            let path = crate::punt::signal_path(tree, id);
+            let existed = path.symlink_metadata().is_ok();
+            match crate::standalone_implementer::consume_punt_signal(main, tree, id) {
+                Ok(()) => removed |= existed,
+                Err(e) => eprintln!(
+                    "Warning: could not remove {} ({e:#}); ship will keep refusing",
+                    path.display()
+                ),
+            }
+        }
+    }
+    if removed {
+        eprintln!("Cleared punt markers for {}", req.friendly_id());
+    }
+}
+
+/// From a linked worktree sharing the main checkout's `.aida-store` folder, the
+/// main checkout; else (a seat clone, a store of its own) `root` itself.
+// trace:BUG-3000 | ai:claude
+fn punt_main(root: &std::path::Path) -> std::path::PathBuf {
+    if crate::seat_clone::main_for(root) != crate::seat_clone::MainFor::NotAClone {
+        return root.to_path_buf();
+    }
+    let main = crate::main_worktree_root_from(root);
+    let store = |tree: &std::path::Path| tree.join(".aida-store").canonicalize().ok();
+    let shared = main != root && store(&main).is_some_and(|s| Some(s) == store(root));
+    shared.then_some(main).unwrap_or_else(|| root.to_path_buf())
 }
 
 /// The user-facing line for a return that changed nothing. `None` for an
@@ -779,6 +869,83 @@ mod tests {
             clear_escalation: true,
             reason: reason.map(str::to_string),
             automated: false, // trace:BUG-1632 | ai:claude
+        }
+    }
+
+    #[test]
+    fn bug_3000_unresolved_returns_keep_punts() {
+        use crate::ship_from_seat::*;
+        use RequirementStatus::*;
+        let tmp = tempfile::tempdir().unwrap();
+        let roots = [tmp.path(), &tmp.path().join("seat")];
+        std::fs::create_dir(roots[1]).unwrap();
+        crate::seat_clone::record_test_publication_lease(roots[0], roots[1], "work");
+        let id = "BUG-2633";
+        for (case, target) in [
+            ("automated", Approved),
+            ("tag", Planned),
+            ("decision", InProgress),
+            ("rejected", Rejected),
+            ("moved", Approved),
+            ("main", Approved),
+            ("seat", Approved),
+        ] {
+            let newer = usize::from(case == "seat");
+            let path = test_punt(roots[1 - newer], id, id);
+            let mut req = shelved_req();
+            req.spec_id = Some(id.into());
+            let mut ctx = ctx(None);
+            ctx.automated = case == "automated";
+            ctx.clear_escalation = case != "tag";
+            req.decision_request = (case == "decision").then(pending_decision);
+            if case == "moved" {
+                req.status = InProgress;
+            }
+            let outcome = return_to_flight(&mut req, &NeedsAttention, &target, &ctx);
+            let fresh = matches!(case, "main" | "seat");
+            if let (true, ReturnOutcome::Returned { decided_at, .. }) = (fresh, &outcome) {
+                let path = test_punt(roots[newer], id, id);
+                let later = *decided_at + std::time::Duration::from_secs(1);
+                let file = std::fs::File::open(path).unwrap();
+                file.set_modified(later).unwrap();
+            }
+            consume_returned_punt(roots[0], &req, &ctx, &outcome);
+            assert!(path.exists(), "{case}");
+            if fresh {
+                assert!(crate::punt::signal_path(roots[newer], id).exists());
+                assert!(refuse_publication_veto(roots[0], roots[1], id).is_err());
+            }
+        }
+    }
+
+    // Linked worktree: a newer main marker keeps both; own store: main's stays.
+    // trace:BUG-3000 | ai:claude
+    #[test]
+    fn bug_3000_linked_worktree_markers() {
+        use {crate::ship_from_seat::test_punt, RequirementStatus::*};
+        let tmp = tempfile::tempdir().unwrap();
+        let [main, linked, own] = ["main", "linked", "own"].map(|n| tmp.path().join(n));
+        std::fs::create_dir_all(main.join(".aida-store")).unwrap();
+        crate::test_git::commit_fixture(&main);
+        for tree in ["../linked", "../own"] {
+            crate::seat_clone::seat_publish_tests::git_ok(&main, &["worktree", "add", "-q", tree]);
+        }
+        crate::worktree_gc::link_worktree_runtime_state(&main, &linked).unwrap();
+        std::fs::create_dir(own.join(".aida-store")).unwrap();
+        for tree in [&linked, &own] {
+            let (id, mut req, is_linked) = ("BUG-2633", shelved_req(), tree == &linked);
+            req.spec_id = Some(id.into());
+            let (marker, kept) = (test_punt(&main, id, id), test_punt(tree, id, id));
+            let outcome = return_to_flight(&mut req, &NeedsAttention, &Approved, &ctx(None));
+            if let (true, ReturnOutcome::Returned { decided_at, .. }) = (is_linked, &outcome) {
+                let later = *decided_at + std::time::Duration::from_secs(1);
+                std::fs::File::open(&marker)
+                    .unwrap()
+                    .set_modified(later)
+                    .unwrap();
+            }
+            consume_returned_punt(tree, &req, &ctx(None), &outcome);
+            assert!(marker.exists() && kept.exists() == is_linked, "{tree:?}");
         }
     }
 

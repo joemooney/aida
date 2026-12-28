@@ -369,21 +369,30 @@ pub(crate) fn preflight_at(
     sandbox: bool,
     now: chrono::DateTime<chrono::Utc>,
 ) -> Result<()> {
-    crate::vendor_outage::refuse_launch_at(root, vendor, now)?;
-    crate::session::aida_contained_env()?;
-    preflight_with(crate::session::process_contained(), || {
-        containment_checks(root, vendor, sandbox)
-    })
+    hinted(root, vendor, sandbox, now, &|| None)
 }
 
-fn preflight_with(contained_parent: bool, inspect: impl FnOnce() -> Vec<Check>) -> Result<()> {
+// Only after a failed check, `hint` may replace the host report. trace:TASK-4406 | ai:claude
+pub(crate) fn hinted(root: &Path, vendor: &str, sandbox: bool, now: Now, hint: Hint) -> Result<()> {
+    crate::vendor_outage::refuse_launch_at(root, vendor, now)?;
+    crate::session::aida_contained_env()?;
+    let inspect = || containment_checks(root, vendor, sandbox);
+    preflight_with(crate::session::process_contained(), inspect, hint)
+}
+type Now = chrono::DateTime<chrono::Utc>;
+pub(crate) type Hint<'a> = &'a dyn Fn() -> Option<anyhow::Error>;
+fn preflight_with(contained: bool, inspect: impl FnOnce() -> Vec<Check>, hint: Hint) -> Result<()> {
     // A contained parent has already crossed host admission. Its filesystem
     // view and nested bwrap probe cannot establish host readiness. Ordinary
     // child admission still enforces monotonic containment and vendor policy.
-    if contained_parent {
+    if contained {
         return Ok(());
     }
-    validate_containment(&inspect())
+    let checks = inspect();
+    match checks.iter().any(|c| c.containment && !c.pass) {
+        true => hint().map_or_else(|| validate_containment(&checks), Err),
+        false => Ok(()),
+    }
 }
 
 fn validate_containment(checks: &[Check]) -> Result<()> {
@@ -1092,7 +1101,7 @@ mod tests {
         ] {
             let mut mutated = false;
             let result = (|| -> Result<()> {
-                preflight_with(false, || vec![failed])?;
+                preflight_with(false, || vec![failed], &|| None)?;
                 mutated = true;
                 Ok(())
             })();
@@ -1102,9 +1111,9 @@ mod tests {
                 .to_string()
                 .contains("aida doctor --lane-host --fix"));
         }
-        assert!(
-            preflight_with(false, || vec![posture_check(Ok(ContainmentPosture::Aida))]).is_ok()
-        );
+        // trace:TASK-4406 | ai:claude — a hint never refuses passing checks.
+        let aida = || vec![posture_check(Ok(ContainmentPosture::Aida))];
+        assert!(preflight_with(false, aida, &|| Some(anyhow::anyhow!("denied"))).is_ok());
     }
 
     #[test]
@@ -1118,10 +1127,8 @@ mod tests {
         ] {
             assert!(!needs_preflight(headless, dry, no_launch, list));
         }
-        preflight_with(true, || {
-            panic!("nested launches must not probe host files or bwrap")
-        })
-        .unwrap();
+        let probe = || panic!("nested launches must not probe host files or bwrap");
+        preflight_with(true, probe, &|| None).unwrap();
     }
 
     #[test]
@@ -1386,6 +1393,29 @@ mod tests {
                 std::fs::rename(&hidden, &bwrap).unwrap();
             }
         }
+        // trace:TASK-4406 | ai:claude — failed checks above + a denied bind: dispatch.
+        let home_before = snapshot(home.path());
+        let store = root.path().join(".aida-store");
+        for (route, full) in [
+            (&["PR-123", "--no-human"][..], false),
+            (&["TASK-2642", "--role", "implementer", "--no-human"], true),
+            (&["next3", "--role", "implementer", "--no-human"], false),
+        ] {
+            crate::lane_admission::DENY_NEXT_BIND.set(true);
+            let argv = ["aida", "queue", "work"].iter().chain(route);
+            let cli = crate::TEST_CLI.try_parse_from(argv).unwrap();
+            let args = cli.command.registered::<crate::queue_cmd::QueueArgs>();
+            let err = crate::queue_cmd::handle_queue_command(&args.inner, &storage, &store);
+            let err = format!("{:#}", err.unwrap_err());
+            assert!(!err.contains("doctor --lane-host"), "{err}");
+            let shown = ["impl-task-2642 ", "--spec", "--help`."].map(|t| err.contains(t));
+            assert_eq!(shown, [full, full, !full], "{route:?}: {err}");
+        }
+        assert_eq!(
+            (before, home_before),
+            (snapshot(root.path()), snapshot(home.path()))
+        );
+        assert!(!store.exists());
         for preview in ["--dry-run", "--no-launch", "--list-sessions"] {
             let cli = crate::TEST_CLI
                 .try_parse_from(["aida", "queue", "work", "TASK-2642", "--no-human", preview])

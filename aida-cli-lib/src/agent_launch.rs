@@ -1284,6 +1284,52 @@ fn ask_open_questions(
     Ok(true)
 }
 
+// trace:STORY-4486 | ai:codex
+fn agent_new_role_and_posture(
+    options: &AgentNewOptions,
+    vendor: &str,
+    has_spec: bool,
+    terminal: bool,
+) -> Result<(Option<String>, bool)> {
+    // A restore takes the role it was typed with, else its row's; never the
+    // grant's. trace:STORY-HOME-1158 | ai:claude
+    let restoring = options.rotate && options.resume.is_some();
+    let grant = if options.role.is_none() && !has_spec && terminal && !restoring {
+        let root = child_role_project_root(options.cwd.as_deref())?;
+        crate::gate::seat_authority::current_grant(&root)
+    } else {
+        None
+    };
+    // A restore without `--role` takes its row's, posture included.
+    let target = options
+        .resume
+        .as_deref()
+        .filter(|_| restoring && options.role.is_none());
+    let from_row = target.and_then(|t| {
+        crate::agent_restore_proof::restore_row_role(options.cwd.as_deref(), vendor, t)
+    });
+    let typed = options.role.as_deref().or(from_row.as_deref());
+    let role = role::agent_new_role(typed, has_spec, terminal, grant.as_ref());
+    if let (None, Some(entered)) = (typed, &role) {
+        eprintln!("role: {entered} (from aida role enter)");
+    }
+    // Explicit posture flags and lanes take precedence over role settings.
+    // trace:STORY-HOME-1113 | ai:claude
+    let role_uncontained = !options.no_default_flags
+        && !options.sandbox
+        && options.permission_mode.is_none()
+        && !options.bg
+        && options.spec.is_none()
+        && if let Some(r) = &role {
+            let base = options.cwd.clone().map_or_else(std::env::current_dir, Ok)?;
+            let root = agent_launch_project_root_from(&find_aida_project_root_from(&base)?);
+            crate::agent_config::load_role_uncontained(&root, r)?
+        } else {
+            false
+        };
+    Ok((role, role_uncontained))
+}
+
 /// TASK-837: dispatch a resolved `AgentNewCommand` to its launcher. Factored
 /// out of `handle_agent_command` so both the explicit `aida agent new <type>`
 /// path and the interactive picker share one code path.
@@ -1291,10 +1337,11 @@ fn ask_open_questions(
 pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> Result<()> {
     // trace:BUG-2996 | ai:claude
     let _settings = crate::agent_config::AgentsSnapshot::start();
+    let options = cmd.options();
     let AgentNewOptions {
         permission_mode,
         rotate,
-        role,
+        role: _,
         delegate_seats,
         spec,
         force,
@@ -1326,30 +1373,17 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
         no_mail_wake,
         branch,
         base,
-    } = cmd.options();
-    // An explicit --role whose user config marks it uncontained launches as an
-    // explicit bypass would. Both posture inputs are set: each vendor's arm
-    // reads only its own (Claude --permission-mode, Codex and agy
-    // --bypass-sandbox). Explicit posture flags and --no-default-flags win.
-    // trace:STORY-HOME-1113 | ai:claude
-    let role_uncontained = !*no_default_flags
-        && !*sandbox
-        && permission_mode.is_none()
-        && !*bg
-        // A launch with --spec is a lane: lanes stay contained whatever the role says.
-        // trace:STORY-HOME-1113 | ai:claude
-        && spec.is_none()
-        && match role.as_deref() {
-            Some(r) => {
-                let base = match cwd {
-                    Some(dir) => dir.clone(),
-                    None => std::env::current_dir()?,
-                };
-                let root = agent_launch_project_root_from(&find_aida_project_root_from(&base)?);
-                crate::agent_config::load_role_uncontained(&root, r)?
-            }
-            None => false,
-        };
+    } = options;
+    let codex_bg = match cmd {
+        AgentNewCommand::Codex {
+            spec_positional, ..
+        } if *bg => Some(spec_positional),
+        _ => None,
+    };
+    let has_spec = spec.is_some() || codex_bg.is_some_and(Option::is_some);
+    let vendor = cmd.launch_vendor().as_str();
+    let (role, role_uncontained) =
+        agent_new_role_and_posture(options, vendor, has_spec, std::io::stdin().is_terminal())?;
     if role_uncontained {
         eprintln!(
             "containment: off ([agents.roles.{}] contained = false in ~/.aida/agents.toml)",
@@ -1397,16 +1431,15 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
                 .rotating(*rotate)
                 .seated(seat.clone())
                 .delegating(delegate_seats.clone())
-                .declaring_git_policy(git_read_only),
+                .declaring_git_policy(git_read_only)
+                .role_bypassing(role_uncontained),
             name.clone(),
             description.clone(),
             *bg,
         ),
-        AgentNewCommand::Codex {
-            spec_positional, ..
-        } if *bg => {
+        _ if codex_bg.is_some() => {
             // trace:STORY-2254 | ai:claude
-            let spec = match (spec.clone(), spec_positional.clone()) {
+            let spec = match (spec.clone(), codex_bg.unwrap().clone()) {
                 (Some(flag), Some(positional)) if flag != positional => anyhow::bail!(
                     "conflicting specs: --spec {flag} and positional {positional}; give one"
                 ),
@@ -1901,7 +1934,9 @@ pub(crate) struct AgentLaunchPlan {
     /// `agent resume` uses this rather than an AIDA lease id.
     pub(crate) native_session_id: Option<String>,
     // trace:STORY-790 | ai:codex
-    /// Registry id of the ended launcher session this launch resumes.
+    /// Registry id of the ended launcher session this launch resumes. Under
+    /// rotation: generation 1 resumes `native_session_id`, later ones start fresh.
+    // trace:STORY-HOME-1158 | ai:claude
     pub(crate) resumed_from: Option<String>,
 }
 
@@ -2002,6 +2037,7 @@ pub(crate) struct AgentDefaultFlagOptions {
     // trace:STORY-1486 | ai:codex
     pub(crate) declared_git_read_only: Option<bool>,
     pub(crate) uncontained: Option<bool>,
+    role_bypass: bool,
 }
 
 impl AgentDefaultFlagOptions {
@@ -2020,7 +2056,24 @@ impl AgentDefaultFlagOptions {
             seat: None,
             declared_git_read_only: None,
             uncontained: None,
+            role_bypass: false,
         }
+    }
+
+    // trace:BUG-2996 | ai:codex
+    fn role_bypassing(mut self, role_bypass: bool) -> Self {
+        self.role_bypass = role_bypass;
+        self
+    }
+
+    // trace:BUG-2996 | ai:codex
+    fn can_drop_bypass(&self, explicit_permission: bool) -> bool {
+        self.use_config_defaults
+            && (!explicit_permission || self.role_bypass)
+            && !bypass_confirm::args_have_bypass(&self.extra_flags)
+            && !self.extra_flags.first().is_some_and(|arg| {
+                bypass_confirm::args_have_bypass(&["--permission-mode".into(), arg.clone()])
+            })
     }
 
     pub(crate) fn with_effort(mut self, effort: Option<String>) -> Self {
@@ -2842,6 +2895,21 @@ pub(crate) fn refuse_no_default_flags_under_contained_parent(
     Ok(())
 }
 
+/// The child role: for a restore only the typed one (the row has the rest),
+/// else flag, picker, default; `None` when the picker was cancelled.
+// trace:STORY-HOME-1158 | ai:claude
+fn launch_role(
+    restoring: bool,
+    cwd: Option<&std::path::Path>,
+    role: Option<String>,
+    vendor: &str,
+) -> Result<Option<Option<String>>> {
+    if restoring {
+        return Ok(Some(role));
+    }
+    Ok(resolve_child_role(&child_role_project_root(cwd)?, role, vendor)?.map(Some))
+}
+
 // why: command-dispatch fn whose params mirror distinct CLI flags; bundling into a struct adds indirection without clarifying the call sites.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn agent_new_claude(
@@ -2897,8 +2965,9 @@ pub(crate) fn agent_new_claude(
     drop(_wrapper_composition);
     // TASK-646: resolve the child role (flag → picker → implementer default)
     // before any launch work. A cancelled picker aborts cleanly.
-    let role = match resolve_child_role(&child_role_project_root(cwd)?, role, "claude")? {
-        Some(r) => Some(r),
+    let restoring = flag_options.rotate && resume.direct_target.is_some();
+    let role = match launch_role(restoring, cwd, role, "claude")? {
+        Some(r) => r,
         None => {
             eprintln!(
                 "{} launch cancelled — no role selected.",
@@ -3046,8 +3115,9 @@ pub(crate) fn agent_new_codex_wake(
         contained: false,
     })?;
     // TASK-646: resolve the child role before launch (flag → picker → default).
-    let role = match resolve_child_role(&child_role_project_root(cwd)?, role, "codex")? {
-        Some(r) => Some(r),
+    let restoring = flag_options.rotate && resume.direct_target.is_some();
+    let role = match launch_role(restoring, cwd, role, "codex")? {
+        Some(r) => r,
         None => {
             eprintln!(
                 "{} launch cancelled — no role selected.",
@@ -3361,7 +3431,7 @@ pub(crate) fn agent_new_with_config_wake(
     mut resume: AgentResumeOptions,
     flag_options: AgentDefaultFlagOptions,
     name: Option<String>,
-    description: Option<String>,
+    mut description: Option<String>,
     explicit_permission: bool,
     no_mail_wake: bool,
     operator: Option<UncontainedConsent>,
@@ -3401,13 +3471,21 @@ pub(crate) fn agent_new_with_config_wake(
         config_rotate,
         std::io::stdin().is_terminal(),
     );
-    // A resume is not supervised: an explicit `--rotate` refuses it; the
-    // config default says it is off for this session.
+    // `--rotate --resume` restores a crashed seat; the config default leaves
+    // a resume unsupervised. trace:STORY-HOME-1158 | ai:claude
+    let (mut restore, mut restored) = (None, None);
+    anyhow::ensure!(
+        !(rotate && explicit_rotate && noexec) || resume.direct_target.is_some(),
+        "`--rotate` takes `--no-exec` only with `--resume`, to check a restore"
+    );
     if rotate && resume.direct_target.is_some() {
-        crate::agent_rotation::refuse_rotating_resume(explicit_rotate)
-            .map_err(anyhow::Error::msg)?;
-        eprintln!("  rotation: off for a resumed session");
-        rotate = false;
+        match explicit_rotate {
+            true => restore = resume.direct_target.take(),
+            false => {
+                eprintln!("  rotation: off for a resumed session");
+                rotate = false;
+            }
+        }
     }
     // A supervised launch starts a new session, so the resume picker never
     // turns it into an unsupervised resume.
@@ -3424,6 +3502,8 @@ pub(crate) fn agent_new_with_config_wake(
         .map(crate::seat_rotation::sanitize_seat)
         .transpose()?;
     let explicit_args = config.default_args.len();
+    // trace:BUG-2996 | ai:codex
+    let can_drop_bypass = flag_options.can_drop_bypass(explicit_permission);
     // BUG-2985: checked once rescoped to plan.launch_cwd. trace:BUG-2985 | ai:claude
     let deferred = crate::contained_boundary::DeferHookCheck::enter();
     apply_agent_default_flags(
@@ -3442,6 +3522,24 @@ pub(crate) fn agent_new_with_config_wake(
     // Checked before any preview or side effect. trace:BUG-2151 | ai:claude
     refuse_uncontained_child_of_contained_parent(&config)?;
     guard_interactive_claude_dontask(config.agent_type, &config.default_args)?;
+    // A restore is checked before every preview and every write.
+    // trace:STORY-HOME-1158 | ai:claude
+    if let Some(target) = restore.as_deref() {
+        use crate::agent_restore_proof as restore;
+        #[rustfmt::skip]
+        let ask = restore::RestoreAsk { role: role.as_deref(), spec: spec.is_some(), bg: false, cwd, name: name.as_deref(), seat: seat.as_deref() };
+        let (row, dir) = restore::restore_checks(&project_root, config.agent_type, target, &ask)?;
+        restore::print_restore_checked(&row, &dir, noexec);
+        if noexec {
+            return Ok(());
+        }
+        config.delegate_seats = row.delegate_seats.clone();
+        // BUG-3037: a restore keeps the crashed seat's description unless one is
+        // given; nothing asks for one. trace:BUG-3037 | ai:claude
+        description =
+            agent_registry::normalize_description(description).or(row.description.clone());
+        restored = Some(restore::restore_plan(&project_root, row, dir));
+    }
 
     // BUG-408: `--show-context` is a PURE PREVIEW. Render the launch-context
     // snapshot from a dry plan and return without launching — no `session_start`,
@@ -3599,18 +3697,22 @@ pub(crate) fn agent_new_with_config_wake(
     // A launch that fails before its child spawns releases its handle.
     // trace:STORY-1843 | ai:claude
     let mut handle_guard = crate::agent_handle::LaunchReservationGuard::new(&project_root);
-    let (mut plan, mut setup_receipt) = prepare_agent_launch_attempt(
-        &project_root,
-        role,
-        spec,
-        config.agent_type,
-        name,
-        cwd,
-        // trace:BUG-2169 | ai:claude
-        launch_wants_seat_clone(&config),
-    )?;
-    plan.seat = seat.clone(); // trace:STORY-2745 | ai:claude
-                              // trace:BUG-2169 | ai:claude
+    // A restore's relay run binds the row's handle: no launcher reservation. trace:STORY-HOME-1158 | ai:claude
+    let (mut plan, mut setup_receipt) = match restored {
+        Some(plan) => (plan, None),
+        None => prepare_agent_launch_attempt(
+            &project_root,
+            role,
+            spec,
+            config.agent_type,
+            name,
+            cwd,
+            // trace:BUG-2169 | ai:claude
+            launch_wants_seat_clone(&config),
+        )?,
+    };
+    plan.seat = seat.clone().or(plan.seat.take()); // trace:STORY-2745 | ai:claude
+                                                   // trace:BUG-2169 | ai:claude
     {
         let _composition = wrapper.then(session::ClaudeWrapperComposition::enter);
         rescope_contained_settings(&mut config, &plan.launch_cwd, plan.role.as_deref())?;
@@ -3627,7 +3729,7 @@ pub(crate) fn agent_new_with_config_wake(
         plan.native_session_id.as_deref(),
     ));
     enforce_agent_singleton(&project_root, &plan, resume.duplicate_check)?;
-    let description = resolve_agent_description(plan.role.as_deref(), description)?;
+    let description = agent_registry::normalize_description(description);
     // TASK-965: worktree-tangle spawn gate — refuse a fan-out into the primary
     // checkout. trace:TASK-965 | ai:claude
     assert_no_worktree_tangle(&plan, &project_root)?;
@@ -3775,7 +3877,10 @@ pub(crate) fn agent_new_with_config_wake(
         description,
         title,
         verbose,
-        launch_wake.state,
+        Some(ForegroundLaunchOptions {
+            mail_wake: launch_wake.state,
+            can_drop_bypass,
+        }),
         rotate,
         || {
             started.set(true);
@@ -4033,7 +4138,7 @@ pub(crate) fn agent_new_bg_dispatch(
         plan.native_session_id.as_deref(),
     ));
     enforce_agent_singleton(&project_root, &plan, resume.duplicate_check)?;
-    let description = resolve_agent_description(plan.role.as_deref(), description)?;
+    let description = agent_registry::normalize_description(description);
     // TASK-965: worktree-tangle spawn gate — refuse a fan-out into the primary
     // checkout. trace:TASK-965 | ai:claude
     assert_no_worktree_tangle(&plan, &project_root)?;
@@ -5815,29 +5920,6 @@ pub(crate) fn choose_spec_for_scope_conflict(offer: &[SpecChoice]) -> Result<Opt
         .position(|l| *l == pick)
         .and_then(|i| offer.get(i))
         .map(|(id, _)| id.clone()))
-}
-
-// trace:STORY-791 | ai:codex
-pub(crate) fn resolve_agent_description(
-    role: Option<&str>,
-    description: Option<String>,
-) -> Result<Option<String>> {
-    let description = agent_registry::normalize_description(description);
-    if description.is_some() {
-        return Ok(description);
-    }
-    let needs_prompt = role
-        .map(|r| matches!(r.to_ascii_lowercase().as_str(), "advisor" | "product"))
-        .unwrap_or(false);
-    if !needs_prompt || !std::io::stdin().is_terminal() {
-        return Ok(None);
-    }
-    let answer = inquire::Text::new("Agent description (optional):")
-        .with_help_message(
-            "Optional — one line describing what this advisor/product agent is for; leave blank to skip",
-        )
-        .prompt()?;
-    Ok(agent_registry::normalize_description(Some(answer)))
 }
 
 // trace:STORY-436 | ai:codex
@@ -7623,6 +7705,13 @@ fn hung_up() -> bool {
     seen
 }
 
+// trace:BUG-2996 | ai:codex
+#[derive(Default)]
+struct ForegroundLaunchOptions {
+    mail_wake: Option<agent_registry::MailWake>,
+    can_drop_bypass: bool,
+}
+
 // trace:BUG-2188 | ai:codex
 // why: preserves the existing launch flags while handing ownership over at spawn.
 #[allow(clippy::too_many_arguments)]
@@ -7635,10 +7724,14 @@ fn run_tracked_agent_after_spawn(
     description: Option<String>,
     title: bool,
     verbose: bool,
-    mail_wake: Option<agent_registry::MailWake>,
+    options: Option<ForegroundLaunchOptions>,
     rotate: bool,
     on_spawn: impl FnOnce(),
 ) -> Result<()> {
+    let ForegroundLaunchOptions {
+        mail_wake,
+        can_drop_bypass,
+    } = options.unwrap_or_default();
     // Caught from before the first spawn on; not under --rotate yet. trace:TASK-4361 | ai:claude
     #[cfg(unix)]
     let hangup = native_post_exit_spec(config, plan).and_then(|_| {
@@ -7666,6 +7759,7 @@ fn run_tracked_agent_after_spawn(
             verbose,
             mail_wake,
             supervision,
+            can_drop_bypass,
             on_spawn,
         )? {
             crate::agent_rotation::RotationOutcome::Exited(status) => status,
@@ -7791,6 +7885,25 @@ pub(crate) fn reseed_session_args(
     args.extend(agent_seed_session_args(agent_type, native_session_id));
 }
 
+#[cfg(test)]
+thread_local! {
+    /// Runs once between the bind of a restore and its second proof.
+    pub(crate) static AFTER_BIND: std::cell::Cell<Option<Box<dyn FnOnce()>>> =
+        const { std::cell::Cell::new(None) };
+}
+
+/// Generation 1 of a resuming rotation: the resume arguments first (a `--` among
+/// the defaults cannot swallow them), then the defaults without `--session-id`.
+// trace:STORY-HOME-1158 | ai:claude
+fn resume_generation_args(agent: &str, id: &str, defaults: &[String]) -> Result<Vec<String>> {
+    let mut rest = defaults.to_vec();
+    reseed_session_args(agent, &mut rest, None);
+    let mut args = agent_resume_args(agent, id, "")?;
+    args.extend(rest);
+    dedupe_codex_no_daemon(agent, &mut args);
+    Ok(args)
+}
+
 /// `aida agent new --rotate`: run generations of the child until one exits
 /// without a fresh handoff. The handle is held by a relay run bound before
 /// the first spawn, and the lease names this launcher as its live process,
@@ -7808,6 +7921,7 @@ fn run_rotating_agent(
     verbose: bool,
     mail_wake: Option<agent_registry::MailWake>,
     supervision: crate::agent_rotation::Supervision<'_>,
+    can_drop_bypass: bool,
     on_spawn: impl FnOnce(),
 ) -> Result<crate::agent_rotation::RotationOutcome> {
     use crate::agent_rotation::{self, RotationDecision, RotationOutcome};
@@ -7824,11 +7938,45 @@ fn run_rotating_agent(
     let seat = plan.seat.clone().unwrap_or_else(|| {
         agent_rotation::supervisor_seat(plan.role.as_deref(), config.agent_type)
     });
-    let mut run = agent_rotation::RotationRun::bind_for_role(
+    // Refused before the relay run is bound, so nothing is written.
+    // trace:STORY-HOME-1158 | ai:claude
+    if plan.resumed_from.is_some() {
+        let vendor = config.agent_type;
+        let agy = crate::vendors::agy_rotation::is_agy(vendor);
+        if agy || agent_resume_args(vendor, "", "").is_err() {
+            anyhow::bail!("a {vendor} session cannot be resumed under rotation");
+        }
+        if plan.native_session_id.is_none() {
+            anyhow::bail!("the session to resume has no conversation id to resume");
+        }
+    }
+    let mut run = agent_rotation::RotationRun::bind_restoring(
         &plan.project_root,
         &plan.name,
         plan.role.as_deref(),
+        plan.resumed_from.is_some(),
     )?;
+    if let Some(note) = &run.restore_note {
+        eprintln!("  {note}");
+    }
+    // Proof 2: the rows read fresh now that the run is bound; a refusal
+    // releases the run before anything spawns. trace:STORY-HOME-1158 | ai:claude
+    if let Some(row) = plan.resumed_from.as_deref() {
+        #[cfg(test)]
+        AFTER_BIND.with(|hook| hook.take().map(|hook| hook()));
+        let launched = &crate::agent_restore_proof::Launched {
+            vendor: config.agent_type,
+            conversation: plan.native_session_id.as_deref(),
+            handle: &plan.name,
+            role: plan.role.as_deref(),
+        };
+        if let Err(e) =
+            crate::agent_restore_proof::prove_restorable(&plan.project_root, row, launched)
+        {
+            run.block(&e)?;
+            return Err(e);
+        }
+    }
     // trace:STORY-4089 | ai:codex
     let agy = crate::vendors::agy_rotation::is_agy(config.agent_type);
     let run_id = agy.then(|| run.run_id.parse()).transpose()?;
@@ -7853,16 +8001,16 @@ fn run_rotating_agent(
     let mut previous_session: Option<String> = None;
     let mut generation = 1u64;
     let relaunch_prompt = relaunch_prompt_args(&config, &seat);
-    // A lane stays contained whatever its role says. trace:BUG-2996 | ai:claude
+    // trace:BUG-2996 | ai:codex
     let settings_role = plan.role.clone().filter(|_| plan.current_spec.is_none());
     let settings_root = plan.project_root.clone();
-    // What the launch itself went by, if it has a snapshot.
-    let snapshot = crate::agent_config::AgentsSnapshot::start();
-    let read_settings =
-        || crate::agent_config::ContainmentSettings::read(&settings_root, settings_role.as_deref());
-    let started_with = read_settings();
-    // The settings error that this seat has already printed.
-    let mut told: Option<String> = None;
+    let mut settings = crate::rotation_settings::SeatSettings::new(
+        &settings_root,
+        settings_role.as_deref(),
+        can_drop_bypass
+            && plan.current_spec.is_none()
+            && config.agent_type == crate::vendors::claude_profile().launch_name,
+    );
     loop {
         // trace:BUG-2996 | ai:claude
         let containment = generation_containment(&config, &plan.launch_cwd);
@@ -7883,20 +8031,26 @@ fn run_rotating_agent(
         // the child grant's issuance: that refusal holds again (the child
         // never started) instead of ending the relay. trace:BUG-2585 | ai:claude
         let (exit, spawned_at) = loop {
-            // Either gate can hold for hours. With an invalid file, the seat
-            // goes on with those of its last child. trace:BUG-2996 | ai:claude
-            if let Some(Err(error)) = (generation > 1).then(|| snapshot.refresh(read_settings)) {
-                let error = format!("{error:#}");
-                if told.as_ref() != Some(&error) {
-                    eprintln!("settings: this seat keeps the last valid ones: {error}");
+            let mut attempt_config = config.clone();
+            // Generation 1 of a resuming plan resumes its conversation; its
+            // list stays out of `config`. trace:STORY-HOME-1158 | ai:claude
+            let resuming = generation == 1 && plan.resumed_from.is_some();
+            if let (true, Some(id)) = (resuming, plan.native_session_id.as_deref()) {
+                attempt_config.default_args =
+                    resume_generation_args(config.agent_type, id, &config.default_args)?;
+            }
+            let mut changed = None;
+            if generation > 1 {
+                if let Some((now, args)) = settings.refresh(&config, true) {
+                    attempt_config.default_args = args;
+                    changed = Some(now);
                 }
-                told = Some(error);
             }
             let spawned_at = chrono::Utc::now();
             let first_spawn = on_spawn.take();
             let attempt = run_agent_generation(
                 binary,
-                &config,
+                &attempt_config,
                 &plan,
                 launch_context.filter(|_| generation == 1),
                 if generation == 1 {
@@ -7925,7 +8079,10 @@ fn run_rotating_agent(
             );
             match attempt {
                 Ok(exit) => {
-                    snapshot.mark_used();
+                    if !resuming {
+                        config = attempt_config;
+                    }
+                    settings.child_started(changed);
                     break (exit, spawned_at);
                 }
                 // trace:BUG-2653 | ai:codex
@@ -7999,16 +8156,7 @@ fn run_rotating_agent(
             return Ok(RotationOutcome::Exited(status));
         };
         // Before the countdown, so that it can be read. trace:BUG-2996 | ai:claude
-        let refreshed = snapshot.refresh(read_settings);
-        told = refreshed.as_ref().err().map(|error| format!("{error:#}"));
-        let notice = crate::agent_config::containment_notice(
-            &started_with,
-            &refreshed,
-            settings_role.as_deref(),
-        );
-        if let Some(notice) = notice {
-            eprintln!("{notice}");
-        }
+        settings.refresh(&config, false);
         if !relaunch_gate(&plan, generation + 1, policy.countdown_secs, tick)? {
             return Ok(cancel_rotation(&mut run, &plan));
         }
@@ -8027,6 +8175,7 @@ fn run_rotating_agent(
         handoff = Some((state_root.join(next), stamp.to_rfc3339()));
         previous_session = session_id;
         plan.native_session_id = agent_native_session_id_for_new(config.agent_type);
+        plan.resumed_from = None; // trace:STORY-HOME-1158 | ai:claude
         reseed_session_args(
             config.agent_type,
             &mut config.default_args,
@@ -9323,6 +9472,9 @@ fn agent_containment_posture(config: &AgentLaunchConfig) -> &'static str {
 #[cfg(test)]
 #[path = "tests/story_2215_inline_grant_env_tests.rs"]
 mod story_2215_inline_grant_env_tests;
+#[cfg(test)]
+#[path = "tests/story_4486_entered_role_tests.rs"]
+mod story_4486_entered_role_tests;
 
 #[cfg(test)]
 #[path = "tests/bug_2385_vendor_routing_tests.rs"]

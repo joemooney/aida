@@ -322,6 +322,14 @@ pub(crate) fn active_role_env_present() -> bool {
     crate::gate::seat_authority::current_grant(&statusline_project_root()).is_some()
 }
 
+/// The command that enters `role` in the user's own terminal, as typed. It works
+/// with the `aida` shell helper loaded and without it: `command` passes the
+/// helper by, whose own output is not shell code.
+// trace:BUG-3023 | ai:claude
+pub(crate) fn enter_command(role: &str) -> String {
+    format!("eval \"$(command aida role enter {role})\"")
+}
+
 /// Most recently used role, derived from the same role files `aida role list`
 /// sorts by recency. Best-effort: a machine with no role files simply has no
 /// recovery hint to print.
@@ -329,8 +337,15 @@ pub(crate) fn active_role_env_present() -> bool {
 pub(crate) fn last_used_role_name(project_root: &std::path::Path) -> Option<String> {
     list_roles(project_root)
         .ok()
-        .and_then(|roles| roles.into_iter().next())
+        .and_then(|roles| roles.into_iter().find(|role| !never_used(role)))
         .map(|role| role.name)
+}
+
+/// A seeded role nobody entered: `role add` and `role enter` set a directory.
+// trace:BUG-3030 | ai:claude
+fn never_used(role: &RoleState) -> bool {
+    role.working_directory.is_none()
+        && role.last_active_at - role.created_at < chrono::Duration::milliseconds(1)
 }
 
 /// Pure core for [`roleless_recovery_line`], split out so tests don't need to
@@ -367,14 +382,38 @@ pub(crate) fn roleless_recovery_sentence() -> String {
     let Ok(project_root) = find_project_root() else {
         return String::new();
     };
-    if let Some(rejection) =
-        crate::gate::seat_authority::grant_check(&project_root).rejection_sentence()
-    {
-        return format!(" {rejection}.");
+    if let Some(rejection) = grant_rejection_sentence(&project_root) {
+        return rejection;
     }
     roleless_recovery_line(&project_root)
         .map(|line| format!(" {line}."))
         .unwrap_or_default()
+}
+
+/// The tail of an advisor-authority refusal: the grant rejection when a grant
+/// was rejected (another seat's without how to re-enter it), otherwise empty.
+// trace:BUG-3003 | ai:claude
+pub(crate) fn advisor_recovery_sentence() -> String {
+    use crate::gate::seat_authority::GrantCheck;
+    match find_project_root().map(|r| crate::gate::seat_authority::grant_check(&r)) {
+        Ok(GrantCheck::Rejected { id, seat, reason }) if seat.as_deref() != Some("advisor") => {
+            let prefix: String = id.chars().take(8).collect();
+            let seat = seat.as_deref().unwrap_or("unknown seat");
+            format!(" Session grant {prefix}… ({seat}) was rejected: {reason}.")
+        }
+        Err(_) => String::new(),
+        Ok(check) => check
+            .rejection_sentence()
+            .map(|r| format!(" {r}."))
+            .unwrap_or_default(),
+    }
+}
+
+fn grant_rejection_sentence(project_root: &std::path::Path) -> Option<String> {
+    let check = crate::gate::seat_authority::grant_check(project_root);
+    check
+        .rejection_sentence()
+        .map(|rejection| format!(" {rejection}."))
 }
 
 pub(crate) fn role_restore_prompt_enabled(project_root: &std::path::Path) -> bool {
@@ -882,11 +921,12 @@ pub(crate) fn scaffold_starter_roles(
             skipped.push(name);
             continue;
         }
+        let now = chrono::Utc::now(); // BUG-3030: one time; seeding is not a use.
         let state = RoleState {
             name: (*name).to_string(),
             purpose: Some((*purpose).to_string()),
-            created_at: chrono::Utc::now(),
-            last_active_at: chrono::Utc::now(),
+            created_at: now,
+            last_active_at: now,
             working_directory: None,
             notes: None,
             global: true,
@@ -927,6 +967,21 @@ impl RoleInstanceKind {
             Self::Companion => "companion",
         }
     }
+}
+
+// trace:STORY-4486 | ai:codex
+pub(crate) fn agent_new_role(
+    role: Option<&str>,
+    has_spec: bool,
+    terminal: bool,
+    grant: Option<&crate::gate::seat_authority::SeatGrant>,
+) -> Option<String> {
+    if role.is_some() || has_spec || !terminal {
+        return role.map(str::to_owned);
+    }
+    grant
+        .filter(|g| g.parent_grant_id.is_none() && g.origin.is_none())
+        .map(|g| g.seat.clone())
 }
 
 /// TASK-646/TASK-1462: resolve the role for a SPAWNED CHILD agent. ADR-2

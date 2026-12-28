@@ -17,6 +17,42 @@ use crate::{
 use aida_core::id_identity::id_key;
 use colored::Colorize;
 
+// trace:BUG-3007 | ai:codex
+// At most `width` lookups at once. trace:BUG-3006 | ai:claude
+pub(super) fn ordered_lookups<T: Sync, R: Send>(
+    items: &[T],
+    width: usize,
+    lookup: impl Fn(&T) -> R + Sync,
+) -> Vec<R> {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Mutex;
+
+    if items.len() < 2 {
+        return items.iter().map(lookup).collect();
+    }
+    let next = AtomicUsize::new(0);
+    let results = Mutex::new(Vec::with_capacity(items.len()));
+    std::thread::scope(|scope| {
+        let mut workers = Vec::new();
+        for _ in 0..items.len().min(width.max(1)) {
+            workers.push(scope.spawn(|| loop {
+                let index = next.fetch_add(1, Ordering::Relaxed);
+                let Some(item) = items.get(index) else { break };
+                let result = lookup(item);
+                results.lock().unwrap().push((index, result));
+            }));
+        }
+        for worker in workers {
+            if let Err(panic) = worker.join() {
+                std::panic::resume_unwind(panic);
+            }
+        }
+    });
+    let mut results = results.into_inner().unwrap();
+    results.sort_unstable_by_key(|(index, _)| *index);
+    results.into_iter().map(|(_, result)| result).collect()
+}
+
 /// TASK-234: the three in-flight buckets, split out of
 /// [`render_in_flight_grouped`] so the classification — which only ever
 /// touches git (`log` / `merge-base` / `branch --contains`), never gh —
@@ -55,7 +91,7 @@ pub(crate) fn classify_in_flight_specs(
             .output()
             .ok()
             .filter(|o| o.status.success())
-            .map(|o| String::from_utf8_lossy(&o.stdout).trim_end().to_string())
+            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
     };
     // BUG-380: capture stderr via output() so an invalid `target` ref
     // cannot leak `fatal: Not a valid object name <X>` to the user's
@@ -77,31 +113,61 @@ pub(crate) fn classify_in_flight_specs(
     let mut no_commit: Vec<String> = Vec::new();
     let mut reopened = Vec::new();
 
-    for req in specs {
-        let id = req
-            .agreed_id
+    // Git ORs the fixed patterns. Keep its traversal order for every ID.
+    // trace:BUG-3007 | ai:codex
+    let ids = specs.iter().map(|req| {
+        req.agreed_id
             .as_deref()
             .or(req.spec_id.as_deref())
             .unwrap_or("???")
-            .to_string();
-        // Newest commit referencing the AIDA `(SPEC-ID)` format.
-        let pattern = format!("({})", id);
-        let line = git(&[
-            "log",
-            "--all",
-            "-F",
-            "-1",
-            "--grep",
-            pattern.as_str(),
-            "--pretty=format:%H\u{1f}%s\u{1f}%cr",
-        ])
-        .unwrap_or_default();
-        let mut parts = line.splitn(3, '\u{1f}');
-        let (Some(full), subject, ago) = (
-            parts.next().filter(|s| !s.is_empty()),
-            parts.next().unwrap_or(""),
-            parts.next().unwrap_or("recently"),
-        ) else {
+    });
+    let patterns: Vec<_> = ids.clone().map(|id| format!("({id})")).collect();
+    let mut args = vec![
+        "log",
+        "--all",
+        "-F",
+        "-z",
+        "--pretty=tformat:%H%x00%s%x00%cr%x00%B",
+    ];
+    for pattern in &patterns {
+        args.extend(["--grep", pattern.as_str()]);
+    }
+
+    let history = (!patterns.is_empty()).then(|| git(&args)).flatten();
+    let fields = history
+        .as_deref()
+        .map(|log| log.split_terminator('\0').collect::<Vec<_>>());
+    let mut pending = Vec::new();
+    let mut commits = std::collections::BTreeSet::new();
+    for ((req, id), pattern) in specs.iter().zip(ids).zip(&patterns) {
+        let id = id.to_string();
+        let fallback;
+        let hit = if let Some(fields) = &fields {
+            fields
+                .chunks_exact(4)
+                .find(|record| record[3].contains(pattern))
+                .map(|record| (record[0], record[1], record[2]))
+        } else {
+            fallback = git(&[
+                "log",
+                "--all",
+                "-F",
+                "-1",
+                "--grep",
+                pattern.as_str(),
+                "--pretty=format:%H\u{1f}%s\u{1f}%cr",
+            ])
+            .unwrap_or_default();
+            let mut parts = fallback.trim_end().splitn(3, '\u{1f}');
+            parts.next().filter(|s| !s.is_empty()).map(|full| {
+                (
+                    full,
+                    parts.next().unwrap_or(""),
+                    parts.next().unwrap_or("recently"),
+                )
+            })
+        };
+        let Some((full, subject, ago)) = hit else {
             no_commit.push(id);
             continue;
         };
@@ -115,14 +181,25 @@ pub(crate) fn classify_in_flight_specs(
         } else if on_default {
             stuck.push((id, parse_squash_pr_number(subject), ago.to_string()));
         } else {
-            let contains = git(&[
-                "branch",
-                "--all",
-                "--contains",
-                full,
-                "--format=%(refname:short)",
-            ])
-            .unwrap_or_default();
+            commits.insert(full.to_string());
+            pending.push((full.to_string(), id));
+        }
+    }
+    let commits: Vec<_> = commits.into_iter().collect();
+    let answers = ordered_lookups(&commits, 4, |full| {
+        git(&[
+            "branch",
+            "--all",
+            "--contains",
+            full,
+            "--format=%(refname:short)",
+        ])
+        .unwrap_or_default()
+    });
+    let branches: BTreeMap<_, _> = commits.into_iter().zip(answers).collect();
+    for (full, id) in pending {
+        let branch = {
+            let contains = &branches[&full];
             let candidates: Vec<String> = contains
                 .lines()
                 .map(|b| b.trim().trim_start_matches("origin/"))
@@ -139,14 +216,14 @@ pub(crate) fn classify_in_flight_specs(
             // row then mis-renders as "no PR opened yet" for a PR that is
             // open and under review. Prefer a non-review-session branch so
             // the PR lookup keys off the real head. trace:BUG-229 | ai:claude
-            let branch = candidates
+            candidates
                 .iter()
                 .find(|b| !is_review_session_branch(b))
                 .or_else(|| candidates.first())
                 .cloned()
-                .unwrap_or_else(|| "(branch unknown)".to_string());
-            awaiting.entry(branch).or_default().push(id);
-        }
+                .unwrap_or_else(|| "(branch unknown)".to_string())
+        };
+        awaiting.entry(branch).or_default().push(id);
     }
 
     InFlightBuckets {
@@ -417,6 +494,22 @@ pub(crate) fn review_pickup_hint(pr_number: u64) -> String {
     format!("aida queue work PR-{pr_number} --for reviewer")
 }
 
+// trace:BUG-3007 | ai:codex
+pub(super) fn lookup_awaiting(
+    root: &std::path::Path,
+    branches: &[&str],
+) -> Vec<(forge::ChangeLookup, Option<(u64, Option<String>)>)> {
+    ordered_lookups(branches, 4, |branch| {
+        let open = change_lookup_for_branch(root, branch);
+        let merged = if matches!(open, forge::ChangeLookup::Found(_)) {
+            None
+        } else {
+            detect_merged_pr_with_time(root, branch)
+        };
+        (open, merged)
+    })
+}
+
 /// TASK-250: each open-PR branch is sub-classified into one of four
 /// PR-lifecycle states — review not started / in progress / approved /
 /// merged-awaiting-pull — so the next-action hint matches reality
@@ -444,7 +537,9 @@ pub(crate) fn render_in_flight_grouped(
     // (review not started / in progress / approved); a branch with no
     // open PR is checked for a merged PR (State 4) before falling back
     // to the "no PR opened yet" hint. trace:TASK-250 | ai:claude
-    for (branch, ids) in &awaiting {
+    let branches: Vec<_> = awaiting.keys().map(String::as_str).collect();
+    let lookups = lookup_awaiting(project_root, &branches);
+    for ((branch, ids), (open, merged)) in awaiting.iter().zip(lookups) {
         let count = ids.len();
         let plural = if count == 1 { "" } else { "s" };
         let ids_line = ids
@@ -456,7 +551,7 @@ pub(crate) fn render_in_flight_grouped(
         // STORY-516: forge-routed; reconstruct OpenPrInfo so the Found block is
         // unchanged. The `_` arm already covers every non-Found state.
         // trace:STORY-516 | ai:claude
-        match change_lookup_for_branch(project_root, branch) {
+        match open {
             crate::forge::ChangeLookup::Found(c) => {
                 let pr = OpenPrInfo {
                     base_branch: None,
@@ -543,7 +638,7 @@ pub(crate) fn render_in_flight_grouped(
                 // No open PR for this branch. Either it merged and the
                 // local clone hasn't pulled yet (State 4), or no PR was
                 // ever opened.
-                match detect_merged_pr_with_time(project_root, branch) {
+                match merged {
                     Some((number, merged_at)) => {
                         println!(
                             "  {} {} — {} spec{}:",
@@ -2582,8 +2677,8 @@ pub(crate) fn collect_unshipped_work_items(
 }
 
 /// BUG-1288: time-boxed sibling of [`collect_unshipped_work_items`], used by
-/// the machine-readable polling paths (`aida awaiting --json`, `aida status
-/// --full`). The candidate-branch SET is computed exactly as before (PR
+/// the session hygiene job (`session_reap::detect_unshipped_work`; awaiting and
+/// status stopped running it in BUG-3025). The candidate-branch SET is computed exactly as before (PR
 /// #1999 / STORY-1368's exclude-list, unchanged) — this only bounds how long
 /// probing that set may run. `deadline == None` behaves identically to the
 /// unbounded original (every other caller, including tests and

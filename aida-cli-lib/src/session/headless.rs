@@ -2158,6 +2158,7 @@ pub(crate) fn run_vendor_headless_to_exit(
                         lease,
                         branch,
                         status.success(),
+                        &crate::lane_fast_gate::LastMessage::uncaptured(log_path),
                         |p| {
                             status = run_once(
                                 p,

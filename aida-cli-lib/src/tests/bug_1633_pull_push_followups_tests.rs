@@ -118,18 +118,7 @@ fn land_remote_commits(root: &Path, code_bare: &Path, spec_id: &str, fillers: us
             &format!("feat: teammate work ({spec_id})"),
         ],
     );
-    for i in 0..fillers {
-        git(
-            &work,
-            &[
-                "commit",
-                "-q",
-                "--allow-empty",
-                "-m",
-                &format!("chore: filler {i}"),
-            ],
-        );
-    }
+    crate::test_git::add_filler_commits(&work, fillers);
     git(&work, &["push", "-q", "origin", "main"]);
 }
 
@@ -211,8 +200,8 @@ fn followups_marker(store_path: &Path, spec_id: &str) -> Option<String> {
 // ----- Item 1: the scan start survives a failed store pull -----
 
 /// A pull whose store leg fails persists its scan start; the retry (a no-op
-/// code pull) resumes from it instead of the last 50 commits, so a spec named
-/// by a commit more than 50 commits back still auto-completes.
+/// code pull) resumes from it instead of the newest commits, so a spec named
+/// by a commit older than that window still auto-completes.
 #[test]
 fn bug_1633_pull_retry_after_store_failure_resumes_persisted_reconcile_scan() {
     let tmp = tempfile::tempdir().unwrap();
@@ -227,8 +216,13 @@ fn bug_1633_pull_retry_after_store_failure_resumes_persisted_reconcile_scan() {
     );
 
     let pre_pull = git(&proj, &["rev-parse", "HEAD"]);
-    // The completing commit lands first, then 55 more: outside a 50-wide scan.
-    land_remote_commits(tmp.path(), &code_bare, spec_id, 55);
+    // The completing commit lands first, then more than the newest-commits scan reads.
+    land_remote_commits(
+        tmp.path(),
+        &code_bare,
+        spec_id,
+        crate::db_reconcile::PULL_SCAN_COMMITS + 5,
+    );
 
     // Store hub missing → store leg fails, reconcile is deferred.
     assert!(handle_pull_command(&store_path, false, false, true, true, false).is_err());
@@ -254,7 +248,7 @@ fn bug_1633_pull_retry_after_store_failure_resumes_persisted_reconcile_scan() {
 
     assert!(
         matches!(req_status(&store_path), RequirementStatus::Completed),
-        "the retry must scan from the persisted start, not only the last 50 commits"
+        "the retry must scan from the persisted start, not only the newest commits"
     );
     assert!(
         !state_file(&proj, PENDING_RECONCILE_BASE_STATE).exists(),
@@ -278,7 +272,12 @@ fn bug_1633_pull_reconcile_base_survives_a_feature_branch_pull() {
         &["remote", "add", "origin", hub.to_str().unwrap()],
     );
     let pre_pull = git(&proj, &["rev-parse", "HEAD"]);
-    land_remote_commits(tmp.path(), &code_bare, spec_id, 55);
+    land_remote_commits(
+        tmp.path(),
+        &code_bare,
+        spec_id,
+        crate::db_reconcile::PULL_SCAN_COMMITS + 5,
+    );
 
     // Store fails on main → base persisted.
     assert!(handle_pull_command(&store_path, false, false, true, true, false).is_err());

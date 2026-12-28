@@ -128,6 +128,19 @@ fn noop_pull_skips_reconcile_with_large_gate_ledger() {
     assert!(!reconcile_is_current(&root, &store));
 }
 
+/// A scan recorded before the window grew to 500 commits does not skip the first wider scan.
+// trace:BUG-3008 | ai:claude
+#[test]
+fn bug_3008_record_of_the_50_commit_scan_is_not_current() {
+    let (_tmp, root, store) = project();
+    record_reconcile(&root, &store);
+    assert!(reconcile_is_current(&root, &store));
+    let (code, key) = reconcile_key(&root, &store).unwrap();
+    let old = format!("{code} v5-{} {}", &key[3..], now_secs());
+    crate::store_push_pull::write_reconcile_state(&root, RECONCILE_WATERMARK_STATE, &old);
+    assert!(!reconcile_is_current(&root, &store));
+}
+
 /// A scan base (new commits landed) always reconciles, watermark or not.
 #[test]
 fn scan_base_bypasses_watermark() {

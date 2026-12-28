@@ -1,4 +1,4 @@
-# Development: PostgreSQL only — Rust server and Vite run natively for hot-reload
+# PostgreSQL development database only
 # Usage: make dev (or: docker compose -f .aida/docker-compose.dev.yml up -d)
 services:
   db:

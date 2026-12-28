@@ -69,8 +69,13 @@ fn probe_reads_the_banner_with_stdin_closed() {
 fn init_agent_detection_returns_within_the_bound() {
     let dir = tempfile::tempdir().unwrap();
     let cli = sleeping_cli(dir.path());
-    let (found, took) = timed(|| crate::init_cmd::agent_cli_detected(&cli.to_string_lossy()));
-    assert!(!found);
+    let (found, took) = timed(|| {
+        crate::init_cmd::agent_cli_detected(
+            &cli.to_string_lossy(),
+            crate::bounded_process::VERSION_PROBE_TIMEOUT,
+        )
+    });
+    assert_eq!(found, None);
     assert!(took < CEILING, "init detection took {took:?}");
 }
 
@@ -83,7 +88,7 @@ fn codex_version_probe_returns_within_the_bound() {
         timed(|| crate::scaffold_cmd::installed_codex_version_of(&cli.to_string_lossy()));
     assert_eq!(version, None);
     assert!(took < CEILING, "codex version probe took {took:?}");
-    // init's Codex MCP auto-configure gate uses the same availability probe.
+    // Other callers still use the single-attempt availability probe.
     let (found, took) = timed(|| crate::version_probe_available(&cli));
     assert!(!found);
     assert!(took < CEILING, "codex availability probe took {took:?}");
@@ -95,7 +100,7 @@ fn codex_version_probe_returns_within_the_bound() {
 const REVIEWED_VERSION_SPAWNS: &[(&str, usize)] = &[
     ("aida-cli-lib/src/bounded_process.rs", 1),
     ("aida-cli-lib/src/cast_recording.rs", 1),
-    ("aida-cli-lib/src/dev_build.rs", 4),
+    ("aida-cli-lib/src/dev_build.rs", 3),
     ("aida-cli-lib/src/dev_cmd.rs", 1),
     ("aida-cli-lib/src/implementer_preflight.rs", 1),
     ("aida-cli-lib/src/kernel.rs", 1),

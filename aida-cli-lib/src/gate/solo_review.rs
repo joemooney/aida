@@ -149,10 +149,12 @@ pub(crate) fn run_challenge_with<R: BufRead, W: Write>(
         );
     };
     let expected = expected_answer(spec, pr);
+    // trace:STORY-4482 | ai:claude — the answer to type alone on its line, as ask_to_type.
     write!(
         output,
         "Solo-human self-approval: you are approving work your own session claimed.\n\
-         Type the spec id and PR number to confirm ({expected}): "
+         To confirm, type exactly:\n\n    {}\n\n> ",
+        expected.bold()
     )?;
     output.flush()?;
     let mut typed = String::new();

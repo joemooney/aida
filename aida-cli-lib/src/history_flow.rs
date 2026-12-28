@@ -29,6 +29,7 @@ pub(crate) struct FlowRow {
     /// Local time, `YYYY-MM-DD HH:MM`.
     pub(crate) when: String,
     pub(crate) id: String,
+    pub(crate) short_id: String,
     /// The status before; `None` when the spec was filed in this commit.
     pub(crate) from: Option<String>,
     pub(crate) to: String,
@@ -86,8 +87,8 @@ pub(crate) fn answer(
 /// object file (one read per distinct spec), falling back to the title an
 /// added or deleted event carries for a spec that no longer exists.
 pub(crate) fn flow_rows(store: &Path, events: &[Event]) -> Vec<FlowRow> {
-    let mut titles: HashMap<String, String> = HashMap::new();
-    events
+    let mut titles = HashMap::new();
+    let mut rows: Vec<_> = events
         .iter()
         .filter_map(|e| {
             let (from, to, kind, own_title) = match &e.kind {
@@ -99,7 +100,7 @@ pub(crate) fn flow_rows(store: &Path, events: &[Event]) -> Vec<FlowRow> {
                 }
                 _ => return None,
             };
-            let current = titles
+            let (current, short_id) = titles
                 .entry(e.spec_id.clone())
                 .or_insert_with(|| current_title(store, &e.spec_id))
                 .clone();
@@ -111,6 +112,7 @@ pub(crate) fn flow_rows(store: &Path, events: &[Event]) -> Vec<FlowRow> {
             Some(FlowRow {
                 when: e.timestamp.clone(),
                 id: e.spec_id.clone(),
+                short_id,
                 from,
                 to,
                 title,
@@ -119,20 +121,24 @@ pub(crate) fn flow_rows(store: &Path, events: &[Event]) -> Vec<FlowRow> {
                 sha: e.sha.clone(),
             })
         })
-        .collect()
+        .collect();
+    let ids = rows.iter_mut().map(|r| (r.id.as_str(), &mut r.short_id));
+    history::relabel(store, ids);
+    rows
 }
 
-/// The spec's current title, or empty when its object file is gone.
-fn current_title(store: &Path, spec_id: &str) -> String {
+/// The current title and display ID, shared with the events feed.
+// trace:BUG-3045 | ai:codex
+pub(crate) fn current_title(store: &Path, spec_id: &str) -> (String, String) {
+    use aida_core::node_alias::display_spec_id;
     let Ok(rel) = aida_core::object_store::relative_object_path(spec_id) else {
-        return String::new();
+        return (String::new(), display_spec_id(spec_id));
     };
-    let (status, title, _) = history::read_current(&store.join(rel));
+    let (status, mut title, _, short_id) = history::read_current(&store.join(rel), spec_id);
     if status == "(deleted)" || status == "(parse-error)" {
-        String::new()
-    } else {
-        title
+        title.clear();
     }
+    (title, short_id)
 }
 
 fn from_label(row: &FlowRow) -> &str {
@@ -143,7 +149,7 @@ fn from_label(row: &FlowRow) -> &str {
 /// Always newline-terminated.
 pub(crate) fn render_human(rows: &[FlowRow]) -> String {
     let when_w = rows.iter().map(|r| r.when.len()).max().unwrap_or(16).max(4);
-    let id_w = rows.iter().map(|r| r.id.len()).max().unwrap_or(8).max(2);
+    let id_w = rows.iter().map(|r| r.short_id.len()).max().unwrap_or(8);
     let from_w = rows
         .iter()
         .map(|r| from_label(r).chars().count())
@@ -169,7 +175,7 @@ pub(crate) fn render_human(rows: &[FlowRow]) -> String {
         };
         let to_cell = format!("{:<to_w$}", r.to);
         let to_cell = crate::status_display::paint_status(&to_cell, &r.to).to_string();
-        let id_cell = format!("{:<id_w$}", r.id);
+        let id_cell = format!("{:<id_w$}", r.short_id);
         let line = format!(
             "{:<when_w$}  {}  {} \u{2192} {}  {}",
             r.when,
@@ -191,7 +197,7 @@ pub(crate) fn render_toon(rows: &[FlowRow]) -> String {
         .map(|r| {
             vec![
                 r.when.clone(),
-                r.id.clone(),
+                r.short_id.clone(),
                 from_label(r).to_string(),
                 r.to.clone(),
                 r.title.clone(),
@@ -218,6 +224,7 @@ pub(crate) fn flow_json(answer: &FlowAnswer) -> JsonValue {
             json!({
                 "when": r.when,
                 "id": r.id,
+                "short_id": r.short_id,
                 "from": r.from,
                 "to": r.to,
                 "title": r.title,

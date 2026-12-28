@@ -1176,6 +1176,12 @@ pub struct AgentNewOptions {
 
     // trace:STORY-B6B1278890774EF993D2EBC327862470-101 STORY-B6B1278890774EF993D2EBC327862470-150 | ai:claude
     /// Relaunch Claude or Codex after a fresh seat handoff.
+    ///
+    /// With `--resume <handle|latest>`, restore a crashed seat (claude and codex only): its
+    /// conversation resumes in its own directory under its handle and role; later generations
+    /// start fresh from the handoff. Run `aida role enter <role>` first: the seat gets that
+    /// grant, not the old one, and no background task of the old process. Unread mail to its
+    /// handle is kept.
     #[arg(long)]
     pub(crate) rotate: bool,
 
@@ -1374,7 +1380,7 @@ pub struct AgentNewOptions {
 pub enum AgentNewCommand {
     /// Spawn Claude Code with project-correct cwd/env and registry tracking.
     #[command(
-        mut_arg("rotate", |arg| arg.conflicts_with_all(["bg", "noexec", "show_context", "show_prompt"])),
+        mut_arg("rotate", |arg| arg.conflicts_with_all(["bg", "show_context", "show_prompt"])),
         mut_arg("bg", |arg| arg.long_help(
             "Launch Claude in the background using its background supervisor or an AIDA-supervised \
              contained worker, depending on trusted policy. For non-interactive dispatch, first set \
@@ -1392,7 +1398,7 @@ pub enum AgentNewCommand {
     /// Spawn Codex CLI with project-correct cwd/env and registry tracking.
     // trace:STORY-433 | ai:codex
     #[command(
-        mut_arg("rotate", |arg| arg.conflicts_with_all(["noexec", "show_context", "show_prompt"])),
+        mut_arg("rotate", |arg| arg.conflicts_with_all(["show_context", "show_prompt"])),
         mut_arg("bg", |arg| arg.conflicts_with_all(["rotate", "resume", "no_prompt", "bypass_sandbox"])),
         mut_arg("branch", |arg| arg.requires("bg")),
         mut_arg("base", |arg| arg.requires("bg")),

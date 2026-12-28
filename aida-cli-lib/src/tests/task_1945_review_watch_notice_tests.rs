@@ -145,6 +145,46 @@ fn request_changes_mails_the_author_once_per_verdict() {
     assert_eq!(entry.findings.len(), 1);
     assert!(entry.findings.keys().all(|k| k.starts_with(&sha(0xb))));
     assert!(entry.cap.as_ref().is_some_and(|notice| notice.sent));
+    // Every ID sent is saved, also round 1's, whose receipt is gone.
+    // trace:BUG-2986 | ai:claude
+    let sent: BTreeSet<_> = mail.into_iter().map(|m| m.id).collect();
+    assert_eq!(entry.sent_ids, sent);
+}
+
+// The saved IDs stay in state version 1, are omitted when empty, and an
+// unreadable value loads: no second notice, the review is not skipped.
+// trace:BUG-2986 | ai:claude
+#[test]
+fn bug2986_saved_ids_keep_state_version_1() {
+    let (temp, store) = fixture();
+    let root = temp.path();
+    write(root, "PR-7.json", &verdict(0xa, "request-changes"));
+    report(root, &store, &change(0xa), &Unapproved).unwrap();
+    let id = mailbox(root)[0].id.clone();
+    let read = || -> serde_json::Value {
+        serde_json::from_slice(&store.dir.read(STATE).unwrap().unwrap()).unwrap()
+    };
+    let mut state = read();
+    assert_eq!(state["version"], 1);
+    assert_eq!(
+        state["entries"]["PR-7"]["sent_ids"],
+        serde_json::json!([id])
+    );
+    // Not strings, not a list, null: each loads as empty.
+    for bad in [
+        serde_json::json!([7, {"id": id}]),
+        "x".into(),
+        serde_json::Value::Null,
+    ] {
+        state["entries"]["PR-7"]["sent_ids"] = bad;
+        let bytes = serde_json::to_vec(&state).unwrap();
+        store.dir.write(STATE, &bytes).unwrap();
+        report(root, &store, &change(0xa), &Unapproved).unwrap();
+        assert_eq!(mailbox(root).len(), 1, "no second notice");
+        assert!(read()["entries"]["PR-7"].get("sent_ids").is_none());
+    }
+    let next = select(&store, &change(0xb), None, 2).unwrap();
+    assert!(matches!(next, Action::Dispatch(_)), "{next:?}");
 }
 
 // (14) An approval never mails the author, even one following a blocking

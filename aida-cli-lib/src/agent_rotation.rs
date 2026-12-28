@@ -118,20 +118,6 @@ pub(crate) fn generation_session_id(seeded: Option<&str>, learned: Option<&str>)
         .map(str::to_string)
 }
 
-/// PURE: a launch that resumes a session (`--resume`). An explicit
-/// `--rotate` refuses it rather than being dropped; the config default is
-/// simply off for the resumed session (`Ok`).
-pub(crate) fn refuse_rotating_resume(explicit_rotate: bool) -> std::result::Result<(), String> {
-    if explicit_rotate {
-        return Err(
-            "`--rotate` cannot supervise a resumed session; drop `--resume` to start a \
-                    new supervised session, or drop `--rotate` to resume unsupervised"
-                .into(),
-        );
-    }
-    Ok(())
-}
-
 /// Relaunch limits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct RotationPolicy {
@@ -192,9 +178,10 @@ pub(crate) struct GenerationRun<'a> {
 }
 
 /// PURE: the newest handoff this generation wrote. Seat and handle must
-/// match; the record must carry this generation's seeded session id, or,
-/// when the vendor exposes none, be written after the spawn. A sibling
-/// seat's, another handle's, or an older session's handoff never matches.
+/// match, the record must be written at or after the spawn, and it must carry
+/// this generation's seeded session id when the vendor exposes one. A sibling
+/// seat's, another handle's, an older session's, or one written before this
+/// generation started (a resumed conversation keeps its id) never matches.
 pub(crate) fn fresh_handoff<'r>(
     records: &'r [HandoffRecord],
     run: &GenerationRun<'_>,
@@ -203,10 +190,12 @@ pub(crate) fn fresh_handoff<'r>(
         r.event == "handoff"
             && r.seat == run.seat
             && r.handle.as_deref() == Some(run.handle)
+            // trace:STORY-HOME-1158 | ai:claude
+            && r.ts >= run.spawned_at
             && match (run.native_session_id, r.native_session_id.as_deref()) {
                 (Some(own), Some(theirs)) => own == theirs,
                 (Some(_), None) => false,
-                (None, _) => r.ts >= run.spawned_at,
+                (None, _) => true,
             }
     })
 }
@@ -1204,7 +1193,13 @@ pub(crate) struct RotationRun {
     lock_path: PathBuf,
     _lock: std::fs::File,
     ended: bool,
+    /// For a restore: the one line on the mail it did not hand over.
+    pub(crate) restore_note: Option<String>,
 }
+
+/// Role and seat mail recorded for the old session is not handed over.
+// trace:STORY-HOME-1158 | ai:claude
+pub(crate) const RESTORE_NOTE: &str = "mail to the role or the seat from before the crash is not handed over; it stays in the mailbox";
 
 impl RotationRun {
     #[cfg(test)]
@@ -1221,6 +1216,18 @@ impl RotationRun {
         handle: &str,
         role: Option<&str>,
     ) -> Result<Self> {
+        Self::bind_restoring(project_root, handle, role, false)
+    }
+
+    /// A `restore` hands the unread mail of the handle's old recipient ID to
+    /// the new run; any error after the bind releases the run.
+    // trace:STORY-HOME-1158 | ai:claude
+    pub(crate) fn bind_restoring(
+        project_root: &Path,
+        handle: &str,
+        role: Option<&str>,
+        restore: bool,
+    ) -> Result<Self> {
         use fs2::FileExt;
         // trace:BUG-2639 | ai:codex
         crate::agent_registry::maintain_allocation_records(project_root)?;
@@ -1234,11 +1241,23 @@ impl RotationRun {
         lock.flush()?;
         lock.lock_exclusive()
             .context("taking the rotation run lock")?;
-        if let Some(own) = crate::agent_handle::load_reservation(project_root, handle)
-            .filter(|r| r.launcher_pid == Some(pid) && r.native_session_id.is_none())
-        {
-            crate::agent_handle::release_unbound(project_root, &own)?;
+        let held = crate::agent_handle::load_reservation(project_root, handle);
+        let own = held
+            .as_ref()
+            .filter(|r| r.launcher_pid == Some(pid) && r.native_session_id.is_none());
+        // A restore takes no launch reservation: it binds from the handle's
+        // old recipient ID. trace:STORY-HOME-1158 | ai:claude
+        anyhow::ensure!(
+            !restore || own.is_none(),
+            "this launch reserved `{handle}` itself; a restore takes no reservation, so nothing is restored"
+        );
+        if let Some(own) = own {
+            crate::agent_handle::release_unbound(project_root, own)?;
         }
+        let old = held
+            .as_ref()
+            .filter(|_| restore)
+            .map(|r| r.recipient_id.as_str());
         let outcome = crate::relay_mail::bind_reusing(
             project_root,
             handle,
@@ -1247,16 +1266,34 @@ impl RotationRun {
             crate::relay_mail::PROTOCOL,
             None,
             role,
+            old,
         )
         .with_context(|| format!("holding handle {handle} for rotation"))?;
-        Ok(Self {
+        let errors = outcome.reuse.as_ref().map(|r| r.handover_errors.join("; "));
+        let mut run = Self {
             project_root: project_root.to_path_buf(),
             run_id: outcome.run,
             capability: outcome.capability,
             lock_path,
             _lock: lock,
             ended: false,
-        })
+            restore_note: old.map(|_| RESTORE_NOTE.to_string()),
+        };
+        // Every error after the bind releases the run and its lock.
+        let errors = errors.filter(|e| !e.is_empty());
+        let mut handed = errors.map_or(Ok(()), |e| {
+            Err(anyhow::anyhow!(
+                "the seat's unread mail was not all handed over: {e}"
+            ))
+        });
+        if handed.is_ok() && old.is_some() {
+            handed = crate::relay_mail::clear_handover_from(project_root, &run.run_id);
+        }
+        if let Err(e) = handed {
+            run.block(&e)?;
+            return Err(e);
+        }
+        Ok(run)
     }
 
     /// Bind the next generation's seeded native session to the run.

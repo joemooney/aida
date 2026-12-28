@@ -37,13 +37,6 @@
 #     LITERAL it searches the tree for. It never runs the binary -> fast.
 #   - "Check formatting" invokes cargo but builds nothing (rustfmt only, ~1s),
 #     so it belongs in the pre-push tier despite naming cargo.
-#   - "Generated protobuf mirror drift guard" names only `cargo check`, which by
-#     the binary-dependency rule above would read `fast` (as "TUI seam guard"
-#     does). It is `full` anyway, and the reason is not build cost: the gate
-#     DELETES both tracked mirrors and regenerates them, and it refuses outright
-#     when a mirror already carries uncommitted edits. A pre-push tier runs
-#     while an agent is mid-edit, so that gate belongs after the push, not
-#     before it. trace:TASK-1567
 [tiers]
 # trace:TASK-3791 | ai:codex
 "Rust structural ratchets" = "fast"
@@ -82,7 +75,6 @@
 # trace:TASK-1601 STORY-2735 | ai:codex
 "Check aida-cli without default features" = "full"
 "TUI seam guard" = "full"
-"Generated protobuf mirror drift guard" = "full"
 "Run tests" = "full"
 "STORY-1853 test-speed tooling tests" = "fast"
 # Pure Python with git/openssl fixtures, ~3s. trace:TASK-3046 | ai:claude
@@ -91,7 +83,6 @@
 "Store mutation channel tests" = "fast"
 # trace:TASK-3131 | ai:codex — real production CLI setup needs a built binary.
 "Shared-boundary production fixture refusal" = "full"
-"GitLab live-smoke workflow guard" = "fast"
 "External-prose classifier inventory" = "fast"
 "test-touched planner tests" = "fast"
 # trace:TASK-2347 | ai:codex

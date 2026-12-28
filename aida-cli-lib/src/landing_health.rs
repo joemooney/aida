@@ -735,7 +735,8 @@ mod tests {
             r#"#!/bin/sh
 case " $* " in *" --include "*) printf 'HTTP/2.0 200 OK\n\n';; esac
 case "$4" in
-  projects/:id/pipelines) printf '%s' '[{"id":42}]' ;;
+  projects/:id/merge_requests/1) printf '%s' '{"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}' ;;
+  projects/:id/pipelines) printf '%s' '[{"id":42,"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]' ;;
   projects/:id/pipelines/42/jobs) cat jobs.json ;;
   projects/:id/jobs/1/trace) touch stalled-trace-started; exec sleep 30 ;;
   projects/:id/jobs/2/trace) printf '%s\n' 'ERROR: test failed' ;;

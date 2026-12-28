@@ -694,6 +694,7 @@ fn sample() -> FlowAnswer {
     let row = |when: &str, id: &str, from: Option<&str>, to: &str, title: &str| FlowRow {
         when: s(when),
         id: s(id),
+        short_id: s(id),
         from: from.map(s),
         to: s(to),
         title: s(title),

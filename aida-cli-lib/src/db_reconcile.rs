@@ -1131,7 +1131,7 @@ pub(crate) fn collect_covers_completed_review_flips(
 ///   happen). The store_path's parent in the common case.
 /// - `store_path`: the orphan-store worktree (where YAML is written).
 /// - `pre_sha`: HEAD of the code repo BEFORE the pull. `None` means
-///   "no snapshot was taken" — fall back to scanning HEAD~50..HEAD so
+///   "no snapshot was taken" — fall back to the last [`PULL_SCAN_COMMITS`] so
 ///   first-pull / shallow-clone cases still pick something up. The
 ///   eligibility guard below prevents us from over-flipping.
 /// - `storage`: the orphan-store backend, used for the atomic write.
@@ -2311,11 +2311,16 @@ pub(crate) fn auto_bump_done_to_completed_with(
     )
 }
 
+/// Commits a pull-side scan reads when it has no starting commit. A landing
+/// further back is missed until `aida db reconcile-status --since <REF>`.
+// trace:BUG-3008 | ai:claude
+pub(crate) const PULL_SCAN_COMMITS: usize = 500;
+
 /// Which commits a completion scan reads.
 // trace:STORY-3006 | ai:claude
 #[derive(Clone, Copy)]
 enum ScanCommits<'a> {
-    /// Pull side: `pre..HEAD` (or the last 50) with HEAD on the default branch.
+    /// Pull side: `pre..HEAD` (or the last [`PULL_SCAN_COMMITS`]) with HEAD on the default branch.
     Head(Option<&'a str>),
     /// Landing side: exactly the commits the landing put on the default branch.
     Landed(&'a [String]),
@@ -2469,9 +2474,9 @@ fn auto_bump_scan(
 
     // ── Step 2: build the git log invocation ──
     // BUG-94: with `pre_sha = None` we can't form a `X..HEAD` range
-    // because `HEAD~50` fails (`git rev-parse` exit 128) on repos with
-    // fewer than 50 commits — `aida db sync --pull` would then silently
-    // skip the bump on any small/young project. Use `--max-count=50 HEAD`
+    // because `HEAD~N` fails (`git rev-parse` exit 128) on repos with
+    // fewer than N commits — `aida db sync --pull` would then silently
+    // skip the bump on any small/young project. Use `--max-count=N HEAD`
     // instead, which degrades gracefully when history is shorter. The
     // eligibility guard inside step 4 keeps over-broad windows from
     // double-firing.
@@ -2496,7 +2501,7 @@ fn auto_bump_scan(
         }
         (ScanCommits::Head(_), Some(pre)) => log_args.push(format!("{}..HEAD", pre)),
         (ScanCommits::Head(_), None) => {
-            log_args.push("--max-count=50".to_string());
+            log_args.push(format!("--max-count={PULL_SCAN_COMMITS}"));
             log_args.push("HEAD".to_string());
         }
     }
@@ -3420,7 +3425,7 @@ fn auto_bump_scan(
 /// The handler reuses `auto_bump_done_to_completed`'s pure helpers
 /// (extract_spec_ids_from_commit + extract_pr_number_from_commit_subject
 /// + parse_review_story_pr_number) but does its own scan because the
-///   pull-time helper hard-codes pre_sha-or-HEAD~50 ranges. Here we accept
+///   pull-time helper hard-codes pre_sha-or-newest-commits ranges. Here we accept
 ///   `--since REF` for a bounded replay or default to a 200-commit window.
 ///   `--spec SPEC-ID` narrows the candidate set to a single requirement.
 ///   `--dry-run` previews without writing.

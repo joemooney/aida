@@ -452,7 +452,7 @@ fn installed_flow_resolves_externally_with_reader_parity() {
 // installer script. A fake curl supplies a real local release tarball.
 // trace:STORY-2704 | ai:codex
 #[test]
-fn tarball_upgrade_replaces_pair_companion_and_link() {
+fn story_3962_tarball_upgrade_preserves_old_server_and_replaces_companions() {
     let fx = fixture(&[]);
     for utility in [
         "tar", "gzip", "sh", "install", "mktemp", "mkdir", "cp", "mv", "rm", "ln", "readlink",
@@ -467,19 +467,22 @@ fn tarball_upgrade_replaces_pair_companion_and_link() {
     let installed = fx._tmp.path().join("installed");
     std::fs::create_dir(&source).unwrap();
     std::fs::create_dir(&installed).unwrap();
-    for name in ["aida", "aida-server", "aida-porcelain"] {
+    for name in ["aida", "aida-porcelain"] {
         write_exec(&source.join(name), &format!("#!/bin/sh\necho new-{name}\n"));
         write_exec(&installed.join(name), "#!/bin/sh\necho 'aida 0.0.1'\n");
     }
     std::os::unix::fs::symlink("aida-porcelain", source.join("aida-flow")).unwrap();
     std::os::unix::fs::symlink("aida-porcelain", installed.join("aida-flow")).unwrap();
+    // trace:STORY-3962 | ai:codex
+    let old = installed.join("aida-server");
+    write_exec(&old, "#!/bin/sh\necho old-server\n");
     let archive = fx._tmp.path().join("release.tar.gz");
     assert!(Command::new("/usr/bin/tar")
         .arg("czf")
         .arg(&archive)
         .arg("-C")
         .arg(&source)
-        .args(["aida", "aida-server", "aida-porcelain", "aida-flow"])
+        .args(["aida", "aida-porcelain", "aida-flow"])
         .status()
         .unwrap()
         .success());
@@ -501,7 +504,16 @@ fn tarball_upgrade_replaces_pair_companion_and_link() {
         &[("FIXTURE_ARCHIVE", archive.to_str().unwrap())],
     );
     assert!(output.status.success(), "{}", text(&output));
-    for name in ["aida", "aida-server", "aida-porcelain", "aida-flow"] {
+    let notice = format!("aida-server is no longer part of AIDA; the web pages and server are the separate project aida-web. The old file at {} was left in place.", old.display());
+    assert_eq!(
+        text(&output).lines().filter(|line| *line == notice).count(),
+        1
+    );
+    assert_eq!(
+        std::fs::read_to_string(old).unwrap(),
+        "#!/bin/sh\necho old-server\n"
+    );
+    for name in ["aida", "aida-porcelain", "aida-flow"] {
         let label = if name == "aida-flow" {
             "aida-porcelain"
         } else {

@@ -2005,6 +2005,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
             &self.project_root,
             pr as u64,
             self.lifecycle_forge,
+            &mut self.base_branch,
         ) {
             Ok(outcome) => match pr_rebase::stale_base_launch(pr as u64, stale_policy, &outcome) {
                 pr_rebase::StaleBaseLaunch::Silent => {}
@@ -2832,11 +2833,10 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
         .map_err(|error| {
             auto_complete::PhaseFailure::new(base_unavailable(&error, self.merge_request_possible))
         })?;
+        self.base_branch = Some(lease_target.clone());
         // STORY-1690: the drain's merge honours the same behind-base refusal
         // as `aida pr ship` (BUG-1468 only warned here): a head missing any
-        // commit on its base was never tested with them, so it lands through
-        // `aida pr train`, never straight onto the base. Staleness that cannot
-        // be computed refuses too. trace:BUG-1468 | ai:claude
+        // commit on its base was never tested with them. trace:BUG-1468 | ai:claude
         // trace:STORY-1690 | ai:claude
         if let Some(branch) = self.branch.clone() {
             // trace:STORY-2903 | ai:claude
@@ -2846,6 +2846,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
                 pr as u64,
                 &lease_target,
                 false,
+                crate::pr_train::suggest_train(&self.project_root, self.lifecycle_forge),
             )
             .map_err(|(_, refusal)| {
                 auto_complete::PhaseFailure::of(auto_complete::FailureKind::BehindBase, refusal)
@@ -3191,6 +3192,8 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
         auto_complete::HintContext {
             spec: self.spec.clone(),
             branch: self.branch.clone(),
+            base_branch: self.base_branch.clone(),
+            default_branch: crate::forge::local_origin_head_branch(&self.project_root),
             pr_number: self.pr_number,
             implementer_session: self.implementer_lease.clone(),
             ci_run_id: self.ci_run_id.clone(),

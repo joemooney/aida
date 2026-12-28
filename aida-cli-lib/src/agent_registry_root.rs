@@ -181,6 +181,16 @@ pub(crate) fn agent_ls_mail() -> Result<()> {
     Ok(())
 }
 
+// trace:STORY-4483 | ai:codex
+fn use_agent_table(
+    ended_only: bool,
+    pin: Option<aida_term::output_format::OutputFormat>,
+    agent_env: Option<&str>,
+    is_terminal: bool,
+) -> bool {
+    !ended_only && crate::human_table::use_table(pin, agent_env, is_terminal)
+}
+
 /// [`agent_ls`] for an explicit main-checkout root, so a test never resolves
 /// it from the process cwd.
 // trace:STORY-B6B1278890774EF993D2EBC327862470-100 | ai:claude
@@ -191,7 +201,8 @@ pub(crate) fn agent_ls_in(
     ended_only: bool,
 ) -> Result<()> {
     let project_root = project_root.to_path_buf();
-    if !output_format_is_json() && !show_all && !stale_only && !ended_only {
+    let json = output_format_is_json();
+    if !json && !show_all && !stale_only && !ended_only {
         // trace:BUG-2639 | ai:codex
         if let Err(error) = agent_registry::maintain_allocation_records(&project_root) {
             eprintln!("warning: automatic agent maintenance failed: {error:#}");
@@ -202,9 +213,10 @@ pub(crate) fn agent_ls_in(
         eprintln!("warning: {} — {}", fault.summary, fault.action);
     }
     let observer = agent_registry::PidObserver::current();
+    let all = show_all && !stale_only && !ended_only;
     let (mut agents, errors, unobservable) =
-        agent_list_inputs(&project_root, ended_only, output_format_is_json(), observer);
-    if !show_all || stale_only || ended_only {
+        agent_list_inputs_for(&project_root, ended_only, json, observer, all);
+    if !all {
         agents.retain(|agent| {
             let is_stale = agent.status == agent_registry::AgentStatus::Stale;
             if stale_only {
@@ -224,7 +236,7 @@ pub(crate) fn agent_ls_in(
     } else {
         crate::seat_health::notes_by_id(&project_root)
     };
-    if output_format_is_json() {
+    if json {
         println!("{}", agent_list_json(&agents, errors, unobservable));
         return Ok(());
     }
@@ -244,21 +256,19 @@ pub(crate) fn agent_ls_in(
     }
 
     // trace:STORY-HOME-096 | ai:claude — WAKE: the session's mail-wake state.
-    println!(
-        "{:<30} {:<10} {:<20} {:<8} {:<11} {:<12} {:<18} {:<6} {:<8} {:<8} {:<14} {:<24} WORKTREE",
-        "HANDLE",
-        "PID",
-        "TTY",
-        "KIND",
-        "ROLE",
-        "SPEC",
-        "SCOPE",
-        "STATUS",
-        "AGE",
-        "CPU",
-        "WAKE",
-        "DESC"
+    let table = use_agent_table(
+        ended_only,
+        aida_term::output_format::output_format_override(),
+        aida_core::exec_context::Environment::capture()
+            .var("AIDA_AGENT_OUTPUT")
+            .ok(),
+        crate::authority_stdout_is_terminal(),
     );
+    let mut rows = Vec::new();
+    let mut warnings = std::collections::BTreeMap::new();
+    if !table {
+        println!("{}", pipe_row(&TITLES, ""));
+    }
     let now = chrono::Utc::now();
     let notes = unobserved_liveness_notes(&agents, observer);
     // trace:STORY-B6B1278890774EF993D2EBC327862470-100 | ai:claude — an
@@ -294,13 +304,9 @@ pub(crate) fn agent_ls_in(
         let desc = agent.description.as_deref().unwrap_or("(none)");
         let terminal = agent_registry::terminal_cell(agent.terminal.as_ref(), agent.tty.as_deref());
         // STORY-528: surface paused-availability inline after the worktree.
-        let mut paused_note = match agent_registry::paused_glyph(&agent) {
-            Some(g) => format!("  {g}"),
-            None => String::new(),
-        };
+        let paused = agent_registry::paused_glyph(&agent).unwrap_or_default();
         // trace:BUG-2625 | ai:codex
         let seat = agent.seat.as_deref().unwrap_or("(none)");
-        paused_note.push_str(&format!("  seat:{seat}"));
         // trace:BUG-2996 | ai:codex
         let current = agent.ended_at.is_none()
             && rotation.is_some_and(|status| {
@@ -310,16 +316,13 @@ pub(crate) fn agent_ls_in(
                     (None, None) => false,
                 }
             });
-        paused_note.push_str(&crate::agent_rotation::ls_rotation_note(
-            rotation, current, now,
-        ));
-        if let Some(census) = &handshake {
-            paused_note.push_str(&crate::advisor_handshake::ls_note(
-                census,
-                agent.name.as_deref(),
-                agent.started_at,
-            ));
-        }
+        let rotated = crate::agent_rotation::ls_rotation_note(rotation, current, now);
+        let advisor = match &handshake {
+            Some(c) => {
+                crate::advisor_handshake::ls_note(c, agent.name.as_deref(), agent.started_at)
+            }
+            None => String::new(),
+        };
         if ended_only {
             let ended = agent
                 .ended_at
@@ -357,14 +360,15 @@ pub(crate) fn agent_ls_in(
                     .map(|secs| agent_registry::humanize_elapsed(secs))
                     .unwrap_or_else(|| "?".to_string())
             };
-            println!(
-                "{:<30} {:<10} {:<20} {:<8} {:<11} {:<12} {:<18} {:<6} {:<8} {:<8} {:<14} {:<24} {}{}",
+            let role = agent.role.as_deref().unwrap_or("(none)");
+            let spec = agent.current_spec.as_deref().unwrap_or("(none)");
+            let row = vec![
                 identity,
                 pid_str,
                 terminal,
-                agent_registry::view_kind(&agent),
-                agent.role.as_deref().unwrap_or("(none)"),
-                agent.current_spec.as_deref().unwrap_or("(none)"),
+                agent_registry::view_kind(&agent).to_string(),
+                role.to_string(),
+                spec.to_string(),
                 scope,
                 // trace:BUG-2212 | ai:claude
                 format!(
@@ -374,11 +378,33 @@ pub(crate) fn agent_ls_in(
                 ),
                 format!("({elapsed})"),
                 cpu,
-                crate::mail_wake::wake_cell(&agent.agent_type, agent.mail_wake),
-                desc,
-                agent.worktree_path.display(),
-                paused_note
-            );
+                crate::mail_wake::wake_cell(&agent.agent_type, agent.mail_wake).to_string(),
+                desc.to_string(),
+                agent.worktree_path.display().to_string(),
+            ];
+            if table {
+                let seat = if seat == role {
+                    String::new()
+                } else {
+                    format!("seat:{seat}")
+                };
+                let handle = ls_handle_cell(agent.name.as_deref());
+                let split = rotated.find("  rotated ").unwrap_or(rotated.len());
+                let (containment, rotation) = rotated.split_at(split);
+                for note in [paused.as_str(), &seat, containment, rotation, &advisor] {
+                    add_note(&mut warnings, note, &handle);
+                }
+                rows.push(row);
+            } else {
+                let prefix = if paused.is_empty() { "" } else { "  " };
+                let notes = format!("{prefix}{paused}  seat:{seat}{rotated}{advisor}");
+                println!("{}", pipe_row(&row, &notes));
+            }
+        }
+    }
+    if table {
+        for line in agent_table(&rows, warnings, crate::markdown_render::terminal_width()) {
+            println!("{line}");
         }
     }
     // trace:BUG-2631 | ai:codex
@@ -391,12 +417,65 @@ pub(crate) fn agent_ls_in(
     Ok(())
 }
 
-// trace:STORY-2860 | ai:codex
+// trace:STORY-4483 | ai:codex
+const TITLES: [&str; 13] = [
+    "HANDLE", "PID", "TTY", "KIND", "ROLE", "SPEC", "SCOPE", "STATUS", "AGE", "CPU", "WAKE",
+    "DESC", "WORKTREE",
+];
+
+fn pipe_row(row: &[impl std::fmt::Display], notes: &str) -> String {
+    let [handle, pid, tty, kind, role, spec, scope, status, age, cpu, wake, desc, tree] = row
+    else {
+        unreachable!()
+    };
+    format!("{handle:<30} {pid:<10} {tty:<20} {kind:<8} {role:<11} {spec:<12} {scope:<18} {status:<6} {age:<8} {cpu:<8} {wake:<14} {desc:<24} {tree}{notes}")
+}
+
+type Warnings = std::collections::BTreeMap<String, Vec<String>>;
+
+fn add_note(notes: &mut Warnings, note: &str, handle: &str) {
+    if !note.trim().is_empty() {
+        notes
+            .entry(crate::human_table::clean(note.trim()))
+            .or_default()
+            .push(crate::human_table::clean(handle));
+    }
+}
+
+fn agent_table(rows: &[Vec<String>], notes: Warnings, width: usize) -> Vec<String> {
+    let order = [0, 0, 1, 6, 0, 8, 4, 0, 9, 3, 7, 5, 2];
+    let columns = TITLES.iter().enumerate().filter_map(|(i, &title)| {
+        let rank = order[i];
+        let hidden = rank != 0
+            && ["-", "(none)", "process"].iter().any(|&empty| {
+                (empty != "process" || title == "KIND") && rows.iter().all(|r| r[i] == empty)
+            });
+        (!hidden).then_some((i, title, (rank != 0).then_some(rank)))
+    });
+    let mut lines = crate::human_table::render(columns, rows, width);
+    for (note, handles) in notes {
+        lines.push(format!("{note}: {}", handles.join(", ")));
+    }
+    lines
+}
+
+#[cfg(test)]
 fn agent_list_inputs(
     root: &std::path::Path,
     ended: bool,
     json: bool,
     observer: agent_registry::PidObserver,
+) -> (Vec<AgentRegistryView>, usize, bool) {
+    agent_list_inputs_for(root, ended, json, observer, false)
+}
+
+// trace:STORY-2860 | ai:codex
+fn agent_list_inputs_for(
+    root: &std::path::Path,
+    ended: bool,
+    json: bool,
+    observer: agent_registry::PidObserver,
+    show_all: bool,
 ) -> (Vec<AgentRegistryView>, usize, bool) {
     let listed = if json && !ended {
         crate::leases::list_leases_strict_all(root)
@@ -408,7 +487,7 @@ fn agent_list_inputs(
     let ctx = build_agent_classify_context(root, &leases).for_display();
     let ctx = ctx.with_observer(observer);
     let (mut agents, errors) =
-        agent_registry::agent_views_for_list(root, &ctx, ended, json && !ended);
+        agent_registry::agent_views_for_scope(root, &ctx, ended, json && !ended, show_all);
     let unobservable = observer.isolated
         || agents.iter().any(|agent| {
             !agent.liveness.is_process() && (agent.seat.is_some() || agent.role.is_some())
@@ -434,6 +513,7 @@ fn agent_list_json(views: &[AgentRegistryView], errors: usize, unobservable: boo
     for agent in views {
         let lease = agent.source == "lease";
         rows.push(serde_json::json!({
+            "id": (!lease).then_some(&agent.id), // trace:BUG-3057 | ai:codex
             "handle": agent.name.as_deref().map(str::trim).filter(|name| !name.is_empty()),
             "seat": agent.seat,
             "role": agent.role,
@@ -1276,3 +1356,178 @@ mod presentation_env_tests;
 #[cfg(test)]
 #[path = "tests/bug_2212_agent_ls_namespace_tests.rs"]
 mod bug_2212_agent_ls_namespace_tests;
+
+#[cfg(test)]
+#[cfg(unix)]
+mod bug_3059 {
+    use super::*;
+
+    #[test]
+    fn dead_launches_in_json_list() {
+        use std::fs;
+        let project = tempfile::tempdir().unwrap();
+        let home = tempfile::tempdir().unwrap();
+        let root = project.path();
+        let dir = agent_registry::agents_dir(root);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(root.join(".aida/config.toml"), "").unwrap();
+        let namespace = agent_registry::current_pid_namespace().unwrap();
+        let write_row = |id: &str, source: &str, index: u32, extra: &str| {
+            let stamp = format!("2026-01-{:02}T00:00:00Z", index.min(4) + 1);
+            let pid = 4194305 + index;
+            let record = format!(
+            "id='{id}'\nagent_type='codex'\npid={pid}\npid_namespace={namespace}\n\
+             started_at='{stamp}'\nlast_active_at='{stamp}'\nworktree_path=''\nsource='{source}'\nname='{id}'\n{extra}"
+        );
+            fs::write(dir.join(format!("{id}.toml")), record).unwrap();
+        };
+        let snapshot = || {
+            fs::read_dir(&dir)
+                .unwrap()
+                .map(|entry| {
+                    let path = entry.unwrap().path();
+                    (path.clone(), fs::read(path).unwrap())
+                })
+                .collect::<std::collections::BTreeMap<_, _>>()
+        };
+        let list = |args: &[&str]| {
+            let before = snapshot();
+            let result = std::process::Command::new(crate::test_exec::matching_aida_cli())
+                .current_dir(root)
+                .env_clear()
+                .env("HOME", home.path())
+                .env("PATH", "/usr/bin:/bin")
+                .args(["agent", "list"])
+                .args(args)
+                .output()
+                .unwrap();
+            assert_eq!(snapshot(), before, "{args:?}");
+            assert!(result.status.success(), "{result:?}");
+            result.stdout
+        };
+
+        // Exact stdout from the unchanged program, including the final newline.
+        let empty = br#"{"agents":[],"complete":true,"incomplete_reason":null}
+"#;
+        let older = br#"{"agents":[{"handle":"older","id":"older","last_active_at":"2026-01-01T00:00:00Z","live":false,"pid":4194305,"role":null,"seat":null,"spec":null,"started_at":"2026-01-01T00:00:00Z","worktree":null}],"complete":true,"incomplete_reason":null}
+"#;
+        let all = ["--all", "--format", "json"];
+        assert_eq!(list(&all), empty);
+        write_row(
+            "older",
+            "agent-launcher",
+            0,
+            "native_session_id='session'\nended_at='2026-01-01T01:00:00Z'\n",
+        );
+        write_row("newer", "agent-launcher", 1, "");
+        write_row("helper", "mcp", 2, "");
+        write_row("hook", "session-start-hook", 3, "");
+        assert_eq!(list(&["--format", "json"]), empty);
+        assert_eq!(list(&["--stale", "--format", "json"]), older);
+        assert_eq!(list(&["--ended", "--format", "json"]), older);
+        let text = String::from_utf8(list(&["--all", "--format", "human"])).unwrap();
+        assert!(
+            text.lines()
+                .any(|line| line.contains("newer") && line.contains("stale")),
+            "{text}"
+        );
+
+        let json: Value = serde_json::from_slice(&list(&all)).unwrap();
+        assert_eq!(json["complete"], true);
+        let rows = json["agents"].as_array().unwrap();
+        assert_eq!(rows.len(), 2, "{json}");
+        assert_eq!(rows[0]["id"], "older");
+        assert_eq!(rows[1]["id"], "newer");
+        assert_eq!(rows[1]["live"], false);
+        assert_eq!(rows[1].as_object().unwrap().len(), 10);
+
+        let name = "release(v2)";
+        assert_eq!(aida_core::work_binding::shell_quote(name), "'release(v2)'");
+        write_row(name, "agent-launcher", 4, "");
+        let json: Value = serde_json::from_slice(&list(&all)).unwrap();
+        assert_eq!(json["agents"].as_array().unwrap().len(), 3);
+        assert_eq!(json["agents"][2]["id"], name);
+        for index in 5..1003 {
+            write_row(&format!("launch-{index}"), "agent-launcher", index, "");
+        }
+        let json: Value = serde_json::from_slice(&list(&all)).unwrap();
+        let rows = json["agents"].as_array().unwrap();
+        assert_eq!(rows.len(), 1001);
+        assert!(rows.iter().all(|row| row["live"] == false));
+    }
+}
+
+#[test]
+fn story_4483_agent_ls_dispatch() {
+    use aida_term::output_format::OutputFormat::{Human, Toon};
+
+    for (ended, pin, env, terminal, expected) in [
+        (false, None, None, true, true),
+        (false, Some(Toon), None, true, false),
+        (false, None, Some("1"), true, false),
+        (false, Some(Human), None, true, true),
+        (false, None, None, false, false),
+        (false, Some(Human), None, false, false),
+        (true, None, None, true, false),
+    ] {
+        assert_eq!(
+            use_agent_table(ended, pin, env, terminal),
+            expected,
+            "ended={ended} pin={pin:?} env={env:?} terminal={terminal}"
+        );
+    }
+}
+
+#[test]
+fn story_4483_agent_table() {
+    use unicode_width::UnicodeWidthStr;
+    let rows = [
+        "Ada 101 pts/1 process advisor (none) repo busy (1m) 4s - Planning demo-alpha",
+        "Bo 102 pts/2 process product (none) repo idle (2m) 3s - Review demo-beta",
+        "Cy 103 pts/3 process advisor (none) repo busy (4m) 2s - Testing demo-gamma",
+    ]
+    .map(|s| s.split_whitespace().map(String::from).collect());
+    let table = |w| agent_table(&rows, Warnings::new(), w);
+    assert_eq!(
+        table(160).join("\n"),
+        "╭────────┬─────┬───────┬─────────┬───────┬────────┬──────┬─────┬──────────┬────────────╮
+│ HANDLE │ PID │ TTY   │ ROLE    │ SCOPE │ STATUS │ AGE  │ CPU │ DESC     │ WORKTREE   │
+├────────┼─────┼───────┼─────────┼───────┼────────┼──────┼─────┼──────────┼────────────┤
+│ Ada    │ 101 │ pts/1 │ advisor │ repo  │ busy   │ (1m) │ 4s  │ Planning │ demo-alpha │
+│ Bo     │ 102 │ pts/2 │ product │ repo  │ idle   │ (2m) │ 3s  │ Review   │ demo-beta  │
+│ Cy     │ 103 │ pts/3 │ advisor │ repo  │ busy   │ (4m) │ 2s  │ Testing  │ demo-gamma │
+╰────────┴─────┴───────┴─────────┴───────┴────────┴──────┴─────┴──────────┴────────────╯"
+    );
+    assert_eq!(
+        table(80).join("\n"),
+        "╭────────┬─────┬─────────┬───────┬────────┬──────┬─────┬──────────┬────────────╮
+│ HANDLE │ PID │ ROLE    │ SCOPE │ STATUS │ AGE  │ CPU │ DESC     │ WORKTREE   │
+├────────┼─────┼─────────┼───────┼────────┼──────┼─────┼──────────┼────────────┤
+│ Ada    │ 101 │ advisor │ repo  │ busy   │ (1m) │ 4s  │ Planning │ demo-alpha │
+│ Bo     │ 102 │ product │ repo  │ idle   │ (2m) │ 3s  │ Review   │ demo-beta  │
+│ Cy     │ 103 │ advisor │ repo  │ busy   │ (4m) │ 2s  │ Testing  │ demo-gamma │
+╰────────┴─────┴─────────┴───────┴────────┴──────┴─────┴──────────┴────────────╯"
+    );
+    for width in 0..=200 {
+        let lines = table(width);
+        assert!(lines.iter().all(|line| line.width() <= width));
+        assert_eq!(lines[0].starts_with('╭'), width >= 28, "width {width}");
+    }
+    let full = [vec!["abcdefgh".to_string(); 13]];
+    let drops = "TTY WORKTREE CPU SCOPE DESC KIND WAKE SPEC AGE";
+    for (i, title) in drops.split_whitespace().enumerate() {
+        let lines = agent_table(&full, Warnings::new(), 1 + (12 - i) * 11);
+        assert!(!lines[1].contains(title));
+        assert_eq!(lines[1].matches('│').count(), 13 - i);
+    }
+    let mut notes = Warnings::new();
+    for handle in ["Ada", "Bo"] {
+        add_note(&mut notes, "  ⚠ advisor unreachable: timeout", handle);
+    }
+    let lines = agent_table(&rows, notes, 100);
+    assert_eq!(lines[..7], table(160));
+    assert_eq!(table(27)[0], "HANDLE: Ada");
+    assert_eq!(lines[7..], ["⚠ advisor unreachable: timeout: Ada, Bo"]);
+    assert_eq!(pipe_row(&TITLES, ""), "HANDLE                         PID        TTY                  KIND     ROLE        SPEC         SCOPE              STATUS AGE      CPU      WAKE           DESC                     WORKTREE");
+    assert_eq!(pipe_row(&rows[0], "  seat:advisor"), "Ada                            101        pts/1                process  advisor     (none)       repo               busy   (1m)     4s       -              Planning                 demo-alpha  seat:advisor");
+}

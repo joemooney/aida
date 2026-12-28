@@ -41,6 +41,8 @@ def read_terminal(master, prompt=None):
 
 @contextmanager
 def confirming(args, cwd, env, prompt):
+    # The text to type is bold in a colour terminal; these cases wait for it plain.
+    env = {k: v for k, v in env.items() if k != "CLICOLOR_FORCE"} | {"NO_COLOR": "1"}
     master, slave = pty.openpty()
     proc = subprocess.Popen(args, stdin=slave, stderr=slave, stdout=slave, cwd=cwd, env=env)
     os.close(slave)

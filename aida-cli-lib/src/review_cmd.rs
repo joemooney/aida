@@ -121,7 +121,7 @@ fn run_review(
                 Ok(crate::cmdkit::Flow::Continue)
             }
             // Standalone Git repositories without `.aida-store` can also run
-            // `aida review propose-fixes`, `aida review waivers`, and `aida review sync` directly.
+            // `aida review propose-fixes` and `aida review waivers` directly.
             // trace:STORY-3120 | ai:antigravity
             Some(crate::ReviewCommand::ProposeFixes(propose_args)) => {
                 crate::review_prepare::handle_review_propose_fixes(propose_args)?;
@@ -133,10 +133,6 @@ fn run_review(
             }
             Some(crate::ReviewCommand::Comments(args)) => {
                 crate::review_comments::handle(args, std::io::stdout().lock())?;
-                Ok(crate::cmdkit::Flow::Return)
-            }
-            Some(crate::ReviewCommand::Sync(sync_args)) => {
-                crate::review_hub::handle_review_sync(sync_args)?;
                 Ok(crate::cmdkit::Flow::Return)
             }
             _ => Ok(crate::cmdkit::Flow::Continue),
@@ -295,8 +291,6 @@ pub(crate) fn handle_review_command(
         ReviewCommand::Comments(args) => {
             crate::review_comments::handle(args, std::io::stdout().lock())
         }
-        // trace:STORY-b6b1278890774ef993d2ebc327862470-886 | ai:antigravity
-        ReviewCommand::Sync(args) => crate::review_hub::handle_review_sync(args),
         // trace:BUG-775 | ai:claude
         ReviewCommand::Record {
             no_carry,

@@ -183,6 +183,8 @@ fn typing_within(cmd: &mut Command, reply: &str, limit: Duration) -> (bool, std:
     let (stdout, stderr) = (dir.path().join("out"), dir.path().join("err"));
     let mut child = cmd
         .env("AIDA_AGENT_OUTPUT", "0")
+        .env("NO_COLOR", "1") // the prompts are compared as plain text
+        .env_remove("CLICOLOR_FORCE")
         .stdin(slave)
         .stdout(std::fs::File::create(&stdout).unwrap())
         .stderr(std::fs::File::create(&stderr).unwrap())
@@ -325,6 +327,44 @@ fn role_delete_non_interactive_without_yes_fails_loudly_naming_override() {
         list_out.contains("scratch"),
         "the role must still exist after the refused delete:\n{list_out}"
     );
+}
+
+// trace:BUG-3029.ac6d2dec | ai:codex
+#[test]
+fn init_with_terminal_input_and_file_output_uses_node_defaults() {
+    let (base, _, home) = init_repo();
+    git(base.path(), &["clone", "--bare", "repo", "origin"]);
+    git(base.path(), &["clone", "-q", "origin", "clone"]);
+    let clone = base.path().join("clone");
+    test_git::enroll_synthetic_home(&clone);
+    let out = typing(aida(&clone, &home).args(["init", "--no-roles"]), "");
+    assert!(out.status.success(), "{out:?}");
+    assert!(!String::from_utf8_lossy(&out.stdout).contains("Node name ["));
+    git(&clone, &["diff", "--exit-code", "origin/main", "HEAD"]);
+    let path = clone.join(".aida-store/registry/nodes.toml");
+    let registry = aida_core::node::NodeRegistry::load(&path).unwrap();
+    assert_eq!(registry.nodes.len(), 2);
+    let node = &registry.nodes[1];
+    let user = node.user.as_deref().unwrap();
+    let default = aida_core::node::default_node_name(&node.hostname, user, &node.id);
+    assert_eq!(node.name.as_ref(), Some(&default));
+}
+
+// `aida init --force` on a store with requirements: another answer keeps it.
+// trace:STORY-4482 | ai:claude
+#[test]
+fn story_4482_the_reset_prompt_shows_reset_alone_and_no_keeps_the_store() {
+    let (_base, repo, home) = init_repo();
+    let run = |args: &[&str], reply: &str| typing(aida(&repo, &home).args(args), reply);
+    assert!(run(&["add", "Kept"], "").status.success());
+    let init = "init --force --no-skills --no-hooks --no-agent-config --no-roles";
+    let init: Vec<&str> = init.split(' ').collect();
+    let to = "To confirm the destructive reset (anything else cancels), type exactly:";
+    let note =
+        "  Note: see your settings with `aida config show`; change them in .aida/config.toml.\n";
+    let want = format!("{to}\n\n    reset\n\n> Cancelled. Store untouched.\n{note}");
+    assert_eq!(from_prompt(&run(&init, "no\n")), want);
+    assert!(String::from_utf8_lossy(&run(&["list"], "").stdout).contains("Kept"));
 }
 
 // trace:STORY-4482 | ai:claude

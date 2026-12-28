@@ -838,10 +838,7 @@ fn history_cache_rebuilds_on_non_ancestor_tip() {
     fx.put(&s);
     fx.commit("add STORY-13");
     assert_parity(&fx, &opts(), "after rewrite");
-    assert_eq!(
-        test_support::meta(&fx.db, "last_reset_reason").as_deref(),
-        Some("store history was rewritten")
-    );
+    assert_eq!(test_support::meta(&fx.db, "last_reset_reason"), None);
     let expected = fx.git(&["rev-list", "--count", "HEAD"]).trim().to_string();
     assert_eq!(
         test_support::commit_count(&fx.db).to_string(),
@@ -1888,16 +1885,13 @@ fn task_1507_stale_or_diverged_reader_falls_back_without_reset() {
     assert_parity(&fx, &opts(), "main checkout after stale readers");
     unchanged("main served");
 
-    // A real rewrite (no checkout has the indexed tip any more) resets.
+    // A rewrite with no live checkout can now roll back the suffix.
     fx.git(&["reset", "-q", "--hard", "HEAD~2"]);
     let s = Spec::new("STORY-31", "Story", "After a rewrite");
     fx.put(&s);
     fx.commit("add STORY-31");
     assert_parity(&fx, &opts(), "after rewrite");
-    assert_eq!(
-        test_support::meta(&fx.db, "last_reset_reason").as_deref(),
-        Some("store history was rewritten")
-    );
+    assert_eq!(test_support::meta(&fx.db, "last_reset_reason"), None);
 }
 
 #[test]
@@ -2434,10 +2428,7 @@ fn task_1507_stale_remote_tracking_ref_does_not_block_reset() {
     fx.git(&["reset", "-q", "--hard", "HEAD~2"]);
     fx.commit("rewritten");
     assert_parity(&fx, &opts(), "after a rewrite with a stale remote ref");
-    assert_eq!(
-        test_support::meta(&fx.db, "last_reset_reason").as_deref(),
-        Some("store history was rewritten")
-    );
+    assert_eq!(test_support::meta(&fx.db, "last_reset_reason"), None);
 }
 
 #[test]
@@ -2451,10 +2442,7 @@ fn task_1507_pre_squash_backup_branch_never_keeps_a_rewritten_tip_live() {
     fx.git(&["reset", "-q", "--hard", "HEAD~2"]);
     fx.commit("rewritten");
     assert_parity(&fx, &opts(), "after a rewrite with a backup branch");
-    assert_eq!(
-        test_support::meta(&fx.db, "last_reset_reason").as_deref(),
-        Some("store history was rewritten")
-    );
+    assert_eq!(test_support::meta(&fx.db, "last_reset_reason"), None);
 }
 
 // ---------------------------------------------------------------------------
@@ -4506,6 +4494,592 @@ mod bug_1923 {
             assert!(test_support::meta(&fx.db, "last_reset_reason")
                 .unwrap()
                 .contains("root commit changed"));
+        }
+    }
+}
+
+// trace:BUG-3052 | ai:codex
+mod bug_3052 {
+    use super::*;
+    use rusqlite::{types::Value, Connection};
+
+    fn refresh(fx: &Fixture) {
+        test_support::index(&fx.store, &fx.db, Budget::unbounded()).unwrap();
+    }
+
+    fn tick(fx: &Fixture) -> Option<(usize, usize)> {
+        let _lock = test_support::hold_lock(&fx.db);
+        history_cache::catch_up_background_at(&fx.store, &fx.db, Budget::unbounded()).unwrap()
+    }
+
+    fn assert_reset(fx: &Fixture) {
+        refresh(fx);
+        assert_eq!(
+            test_support::meta(&fx.db, "last_reset_reason").as_deref(),
+            Some("store history was rewritten")
+        );
+        assert_eq!(
+            test_support::meta(&fx.db, "backfill_anchor"),
+            Some(fx.head())
+        );
+        assert_eq!(test_support::meta(&fx.db, "complete").as_deref(), Some("1"));
+    }
+
+    // Backfill counts down from zero, catch-up counts up. Compare all data
+    // and relative positions, including orphan rows, ignoring SQLite row IDs.
+    fn rows(db: &Path, table: &str, key: &str) -> Vec<Vec<Value>> {
+        let conn = Connection::open(db).unwrap();
+        let mut stmt = conn
+            .prepare(&format!("SELECT * FROM {table} ORDER BY {key}, 1"))
+            .unwrap();
+        let columns = stmt.column_count();
+        let first = conn
+            .query_row("SELECT min(seq) FROM commits", [], |r| r.get::<_, i64>(0))
+            .unwrap();
+        let mut result = Vec::new();
+        let mut rows = stmt.query([]).unwrap();
+        while let Some(row) = rows.next().unwrap() {
+            let mut values = (0..columns)
+                .map(|i| row.get::<_, Value>(i).unwrap())
+                .collect::<Vec<_>>();
+            if table == "events" {
+                values.remove(0);
+            }
+            if matches!(table, "commits" | "events" | "touches") {
+                values[usize::from(table == "touches")] =
+                    Value::Integer(row.get::<_, i64>(key).unwrap() - first);
+            }
+            result.push(values);
+        }
+        result
+    }
+
+    // trace:BUG-3060 | ai:codex
+    fn compare_builds(fx: &Fixture) -> PathBuf {
+        let clean = fx.tmp.path().join("clean.db");
+        test_support::index(&fx.store, &clean, Budget::unbounded()).unwrap();
+        for (table, key) in [
+            ("commits", "seq"),
+            ("touches", "commit_seq"),
+            ("events", "commit_seq"),
+            ("skew", "child_sha, parent_sha"),
+            ("merge_region_ts", "ts"),
+        ] {
+            assert_eq!(
+                rows(&fx.db, table, key),
+                rows(&clean, table, key),
+                "{table}"
+            );
+        }
+        clean
+    }
+
+    #[test]
+    fn real_rebase_matches_clean_build_and_reads_only_new_commits() {
+        let mut fx = Fixture::new();
+        build_linear(&mut fx);
+        let base = fx.head();
+        fx.git(&["branch", "upstream"]);
+        let mut local = Spec::new("TASK-42", "Task", "Local work");
+        fx.put(&local);
+        fx.commit("local creation");
+        local.status = "Approved".into();
+        fx.put(&local);
+        let old = fx.commit("local approval");
+        refresh(&fx);
+        let count = test_support::commit_count(&fx.db);
+        let conn = Connection::open(&fx.db).unwrap();
+        // Count actual inserts even if the same rows are later deleted.
+        conn.execute_batch(
+            "CREATE TABLE writes (sha TEXT);
+            CREATE TRIGGER count_writes AFTER INSERT ON commits
+            BEGIN INSERT INTO writes VALUES (new.sha); END;",
+        )
+        .unwrap();
+        fx.git(&["checkout", "-q", "upstream"]);
+        for i in 0..35 {
+            let mut remote = Spec::new("BUG-77", "Bug", "Remote work");
+            remote.description = format!("revision {i}");
+            fx.put(&remote);
+            fx.commit("remote change");
+        }
+        fx.git(&["checkout", "-q", "aida-store"]);
+        fx.clock += 60;
+        fx.git(&["rebase", "upstream"]);
+        assert_ne!(fx.head(), old);
+        assert_eq!(tick(&fx), Some((37, 0)));
+        assert_eq!(test_support::commit_count(&fx.db), count + 35);
+        assert_eq!(test_support::meta(&fx.db, "last_reset_reason"), None);
+        let appended = test_support::meta(&fx.db, "last_append_at");
+        assert_eq!(tick(&fx), Some((0, 0)));
+        refresh(&fx);
+        assert_eq!(test_support::meta(&fx.db, "last_append_at"), appended);
+        assert_eq!(
+            conn.query_row("SELECT count(*) FROM writes", [], |r| r.get::<_, i64>(0))
+                .unwrap(),
+            37
+        );
+        let clean = compare_builds(&fx);
+        for query in [
+            opts(),
+            HistoryOpts {
+                since: Some(rfc3339(fx.commit_ts(&base))),
+                until: Some(rfc3339(fx.clock)),
+                ..opts()
+            },
+            HistoryOpts {
+                id_filter: Some("TASK-42".into()),
+                ..opts()
+            },
+            HistoryOpts {
+                id_filter: Some("BUG-77".into()),
+                max_commits: 3,
+                ..opts()
+            },
+            HistoryOpts {
+                status_changes_only: true,
+                to_status: Some("Approved".into()),
+                ..opts()
+            },
+        ] {
+            let answer = |db: &Path| {
+                test_support::query_only(&fx.store, db, &query)
+                    .unwrap()
+                    .unwrap()
+            };
+            let (actual, expected) = (answer(&fx.db), answer(&clean));
+            assert_eq!(actual.events, expected.events);
+            assert_eq!(actual.window_exhausted, expected.window_exhausted);
+            assert_eq!(actual.hidden_archived, expected.hidden_archived);
+            assert_parity(&fx, &query, "rebased");
+        }
+    }
+
+    #[test]
+    fn interrupted_append_leaves_base_and_no_orphan_rows() {
+        let mut fx = Fixture::new();
+        let base = fx.commit("base");
+        fx.put(&Spec::new("TASK-42", "Task", "discarded"));
+        let old = fx.commit("old");
+        refresh(&fx);
+        assert!(test_support::meta(&fx.db, "last_event_at").is_some());
+        fx.git(&["reset", "-q", "--hard", &base]);
+        assert_eq!(tick(&fx), None);
+        assert_eq!(test_support::meta(&fx.db, "tip_sha"), Some(old));
+        fx.commit("replacement");
+        history_cache::fail_next_catch_up();
+        assert!(test_support::index(&fx.store, &fx.db, Budget::unbounded()).is_err());
+        assert_eq!(test_support::meta(&fx.db, "tip_sha"), Some(base.clone()));
+        assert_eq!(
+            test_support::meta(&fx.db, "tip_commit_ts"),
+            Some(fx.commit_ts(&base).to_string())
+        );
+        assert_eq!(test_support::meta(&fx.db, "last_event_at"), None);
+        assert_eq!(test_support::indexed_shas(&fx.db), [base]);
+        for table in ["touches", "events"] {
+            assert!(rows(&fx.db, table, "commit_seq").is_empty(), "{table}");
+        }
+        assert_eq!(tick(&fx), Some((1, 0)));
+        assert_eq!(test_support::meta(&fx.db, "tip_sha"), Some(fx.head()));
+    }
+
+    #[test]
+    fn retained_event_after_rollback() {
+        let mut fx = Fixture::new();
+        fx.commit("root");
+        fx.put(&Spec::new("TASK-42", "Task", "retained"));
+        let base = fx.commit_at(fx.clock, "base");
+        refresh(&fx);
+        let last = test_support::meta(&fx.db, "last_event_at").unwrap();
+        fx.put(&Spec::new("TASK-43", "Task", "discarded"));
+        fx.commit("old");
+        refresh(&fx);
+        assert_ne!(
+            test_support::meta(&fx.db, "last_event_at"),
+            Some(last.clone())
+        );
+        fx.git(&["reset", "-q", "--hard", &base]);
+        fx.commit("replacement");
+        history_cache::fail_next_catch_up();
+        assert!(test_support::index(&fx.store, &fx.db, Budget::unbounded()).is_err());
+        assert_eq!(
+            test_support::meta(&fx.db, "last_event_at"),
+            Some(last.clone())
+        );
+        refresh(&fx);
+        assert_eq!(test_support::meta(&fx.db, "last_event_at"), Some(last));
+        assert_eq!(test_support::meta(&fx.db, "last_reset_reason"), None);
+        assert_parity(&fx, &opts(), "retained event");
+    }
+
+    // trace:BUG-3060 | ai:codex
+    fn root() -> Fixture {
+        let mut fx = Fixture::new();
+        fx.db = history_cache::history_db_path(&fx.store);
+        fx.put(&Spec::new("TASK-42", "Task", "Flow"));
+        fx.commit("root");
+        fx
+    }
+
+    fn replace(fx: &mut Fixture, base: &str, time: i64) {
+        fx.git(&["reset", "-q", "--hard", base]);
+        let mut spec = Spec::new("TASK-42", "Task", "Flow");
+        spec.status = "Approved".into();
+        fx.put(&spec);
+        fx.commit_at(time, "replacement");
+    }
+
+    fn flow() -> HistoryOpts {
+        HistoryOpts {
+            status_changes_only: true,
+            ..opts()
+        }
+    }
+
+    fn compare_answers(fx: &Fixture, retained_skew: bool) {
+        let clean = compare_builds(fx);
+        history_cache::set_test_serve_enabled(true);
+        let actual = history_cache::serve_flow(&fx.store, &flow());
+        history_cache::set_test_serve_enabled(false);
+        for query in [
+            opts(),
+            flow(),
+            HistoryOpts {
+                id_filter: Some("TASK-42".into()),
+                max_commits: 1,
+                ..opts()
+            },
+        ] {
+            let answer = |db: &Path| {
+                test_support::query_only(&fx.store, db, &query)
+                    .unwrap()
+                    .map(|a| (a.events, a.hidden_archived, a.window_exhausted, a.tip))
+            };
+            assert_eq!(answer(&fx.db), answer(&clean));
+        }
+        let expected = test_support::query_only(&fx.store, &clean, &flow()).unwrap();
+        if retained_skew {
+            assert!(expected.is_none());
+            assert!(matches!(actual, Err(history_cache::IndexMiss::Unprovable)));
+        } else {
+            let expected = expected.unwrap();
+            assert_eq!(
+                status_pairs(&expected.events),
+                [("TASK-42".into(), "Draft".into(), "Approved".into())]
+            );
+            assert_eq!(actual.unwrap().events, expected.events);
+        }
+    }
+
+    #[test]
+    fn bug_3060_discarded_skew_and_retained_edge() {
+        for retained in [false, true] {
+            let mut fx = root();
+            if retained {
+                fx.commit_at(fx.clock - 60, "retained skew");
+                fx.commit("base");
+            }
+            let base = fx.head();
+            let time = fx.clock;
+            fx.commit_at(time - 60, "discarded skew");
+            refresh(&fx);
+            assert_eq!(
+                rows(&fx.db, "skew", "child_sha").len(),
+                1 + usize::from(retained)
+            );
+            replace(&mut fx, &base, time + 60);
+            assert_eq!(tick(&fx), Some((1, 0)));
+            compare_answers(&fx, retained);
+        }
+    }
+
+    #[test]
+    fn bug_3060_partial_backfill_keeps_unindexed_child_edge() {
+        let mut fx = root();
+        let child = fx.commit_at(fx.clock - 60, "older child");
+        let base = fx.commit("base");
+        let time = fx.clock;
+        test_support::partial_build(&fx.store, &fx.db, 1, 1).unwrap();
+        assert!(!test_support::indexed_shas(&fx.db).contains(&child));
+        let edges = rows(&fx.db, "skew", "child_sha");
+        assert_eq!(edges[0][0], Value::Text(child));
+        fx.commit_at(time - 60, "old");
+        test_support::index(&fx.store, &fx.db, Budget::for_duration(Duration::ZERO)).unwrap();
+        replace(&mut fx, &base, time + 60);
+        // The replacement and the two commits still missing from backfill.
+        assert_eq!(tick(&fx), Some((3, 0)));
+        assert_eq!(rows(&fx.db, "skew", "child_sha"), edges);
+        compare_answers(&fx, true);
+    }
+
+    #[test]
+    fn bug_3060_removed_merge_resets_shared_timestamp() {
+        let mut fx = root();
+        let base = fx.head();
+        let time = fx.clock;
+        fx.git(&["checkout", "-q", "-b", "side"]);
+        fx.commit("side");
+        fx.git(&["checkout", "-q", "aida-store"]);
+        fx.commit("main");
+        fx.merge_at(fx.clock + 60, "side", &[]);
+        fx.git(&["branch", "-D", "side"]);
+        refresh(&fx);
+        assert!(rows(&fx.db, "merge_region_ts", "ts").contains(&vec![Value::Integer(time)]));
+        replace(&mut fx, &base, time);
+        assert_eq!(tick(&fx), Some((2, 0)));
+        assert_eq!(
+            test_support::meta(&fx.db, "last_reset_reason").as_deref(),
+            Some("store history was rewritten")
+        );
+        compare_answers(&fx, false);
+    }
+
+    fn stalled_rewrite() -> Fixture {
+        let mut fx = root();
+        let base = fx.head();
+        fx.commit("old");
+        refresh(&fx);
+        test_support::set_meta(&fx.db, "catch_up_failures", "3");
+        test_support::set_meta(
+            &fx.db,
+            "catch_up_stalled_at",
+            &chrono::Utc::now().to_rfc3339(),
+        );
+        let time = fx.clock + 60;
+        replace(&mut fx, &base, time);
+        fx
+    }
+
+    fn bounded_tick(fx: &Fixture, duration: Duration) -> anyhow::Result<Option<(usize, usize)>> {
+        let _lock = test_support::hold_lock(&fx.db);
+        history_cache::catch_up_background_at(&fx.store, &fx.db, Budget::for_duration(duration))
+    }
+
+    fn assert_unstalled(fx: &Fixture, failures: Option<&str>) {
+        assert_eq!(
+            test_support::meta(&fx.db, "catch_up_failures").as_deref(),
+            failures
+        );
+        assert_eq!(test_support::meta(&fx.db, "catch_up_stalled_at"), None);
+    }
+
+    #[test]
+    fn bug_3060_background_ignores_stall_and_never_counts_failure() {
+        for fail in [false, true] {
+            let fx = stalled_rewrite();
+            if fail {
+                history_cache::fail_next_catch_up();
+                assert!(bounded_tick(&fx, GENEROUS).is_err());
+                assert_unstalled(&fx, None);
+                assert_eq!(
+                    test_support::meta(&fx.db, "tip_sha"),
+                    Some(fx.git(&["rev-parse", "HEAD~1"]).trim().into())
+                );
+            }
+            assert_eq!(bounded_tick(&fx, GENEROUS).unwrap(), Some((1, 0)));
+            assert_unstalled(&fx, None);
+            compare_answers(&fx, false);
+        }
+    }
+
+    #[test]
+    fn bug_3060_foreground_restarts_stall_counter() {
+        for fail in [false, true] {
+            let fx = stalled_rewrite();
+            let query = || test_support::serve_locked(&fx.store, &fx.db, &flow(), GENEROUS);
+            if fail {
+                history_cache::fail_next_catch_up();
+                assert!(query().is_err());
+                assert_unstalled(&fx, Some("1"));
+            }
+            assert_eq!(query().unwrap().unwrap().events.len(), 1);
+            assert_unstalled(&fx, None);
+            compare_answers(&fx, false);
+        }
+    }
+
+    #[test]
+    fn bug_3060_zero_budget_stops_at_base_then_resumes() {
+        let fx = stalled_rewrite();
+        let base = fx.git(&["rev-parse", "HEAD~1"]).trim().to_owned();
+        assert_eq!(bounded_tick(&fx, Duration::ZERO).unwrap(), Some((0, 1)));
+        assert_eq!(test_support::indexed_shas(&fx.db), [base.clone()]);
+        assert_eq!(test_support::meta(&fx.db, "tip_sha"), Some(base));
+        assert_unstalled(&fx, None);
+        assert!(test_support::query_only(&fx.store, &fx.db, &flow())
+            .unwrap()
+            .is_none());
+        assert_eq!(bounded_tick(&fx, GENEROUS).unwrap(), Some((1, 0)));
+        compare_answers(&fx, false);
+    }
+
+    #[test]
+    fn bug_3060_git_diagnostic_quotes_whole_range() {
+        let fx = root();
+        let error =
+            history_cache::git_lines(&fx.store, &["rev-list", "release(v2)..HEAD"]).unwrap_err();
+        assert!(error
+            .to_string()
+            .starts_with("git rev-list 'release(v2)..HEAD' failed:"));
+    }
+
+    #[test]
+    fn failed_delete_rolls_back_whole_transaction() {
+        let mut fx = Fixture::new();
+        fx.commit("base");
+        fx.put(&Spec::new("TASK-42", "Task", "discarded"));
+        let old = fx.commit("old");
+        refresh(&fx);
+        let conn = Connection::open(&fx.db).unwrap();
+        conn.execute_batch(
+            "CREATE TRIGGER fail_delete BEFORE DELETE ON commits
+            BEGIN SELECT RAISE(ABORT, 'interrupted'); END;",
+        )
+        .unwrap();
+        fx.git(&["reset", "-q", "--hard", "HEAD~1"]);
+        fx.commit("replacement");
+        assert!(test_support::index(&fx.store, &fx.db, Budget::unbounded()).is_err());
+        assert_eq!(test_support::meta(&fx.db, "tip_sha"), Some(old));
+        for table in ["touches", "events"] {
+            assert!(!rows(&fx.db, table, "commit_seq").is_empty());
+        }
+        conn.execute_batch("DROP TRIGGER fail_delete").unwrap();
+        assert_eq!(tick(&fx), Some((1, 0)));
+    }
+
+    #[test]
+    fn missing_base_and_unsafe_anchor_reset_independently() {
+        let mut fx = Fixture::new();
+        fx.commit("root");
+        let base = fx.commit("base");
+        fx.commit("old");
+        test_support::partial_build(&fx.store, &fx.db, 2, 1).unwrap();
+        assert!(test_support::indexed_shas(&fx.db).contains(&base));
+        fx.git(&["reset", "-q", "--hard", &base]);
+        fx.commit("replacement");
+        assert_reset(&fx);
+
+        // Keep the complete flag and the exact suffix, but lose the base row.
+        fx.git(&["reset", "-q", "--hard", &base]);
+        fx.commit("new tip");
+        let conn = Connection::open(&fx.db).unwrap();
+        conn.execute("DELETE FROM commits WHERE sha = ?1", [&base])
+            .unwrap();
+        assert_reset(&fx);
+    }
+
+    #[test]
+    fn equal_length_different_hashes_reset() {
+        let mut fx = Fixture::new();
+        let base = fx.commit("root");
+        let old = fx.commit("old");
+        refresh(&fx);
+        fx.git(&["reset", "-q", "--hard", &base]);
+        let replacement = fx.commit("replacement");
+        let conn = Connection::open(&fx.db).unwrap();
+        conn.execute(
+            "UPDATE commits SET sha = ?1 WHERE sha = ?2",
+            [&replacement, &old],
+        )
+        .unwrap();
+        assert_reset(&fx);
+    }
+
+    #[test]
+    fn partial_anchor_at_or_below_base_survives() {
+        for advance in [false, true] {
+            let mut fx = Fixture::new();
+            fx.commit("root");
+            let anchor = fx.commit("anchor");
+            test_support::partial_build(&fx.store, &fx.db, 1, 1).unwrap();
+            if advance {
+                fx.commit("base");
+            }
+            let base = fx.head();
+            fx.commit("old");
+            let budget = Budget::for_duration(Duration::ZERO);
+            test_support::index(&fx.store, &fx.db, budget).unwrap();
+            fx.git(&["reset", "-q", "--hard", &base]);
+            fx.commit("replacement");
+            test_support::index(&fx.store, &fx.db, Budget::for_duration(Duration::ZERO)).unwrap();
+            assert_eq!(test_support::meta(&fx.db, "backfill_anchor"), Some(anchor));
+            assert_eq!(test_support::meta(&fx.db, "complete").as_deref(), Some("0"));
+            assert_eq!(test_support::meta(&fx.db, "tip_sha"), Some(fx.head()));
+            assert_eq!(tick(&fx), Some((1, 0)));
+            assert_eq!(test_support::meta(&fx.db, "complete").as_deref(), Some("1"));
+        }
+    }
+
+    #[test]
+    fn merge_interleaves_the_discarded_side_with_base_ancestry() {
+        let mut fx = Fixture::new();
+        fx.commit("root");
+        fx.git(&["checkout", "-q", "-b", "side"]);
+        let side = fx.commit("side");
+        fx.git(&["checkout", "-q", "aida-store"]);
+        let base = fx.commit("base");
+        fx.git(&["reset", "-q", "--hard", &side]);
+        fx.merge_at(fx.clock + 60, &base, &[]);
+        refresh(&fx);
+        let indexed = test_support::indexed_shas(&fx.db);
+        assert_eq!(indexed[1..3], [base.clone(), side]);
+        fx.git(&["reset", "-q", "--hard", &base]);
+        fx.commit("replacement");
+        assert_reset(&fx);
+    }
+
+    #[test]
+    fn criss_cross_has_two_merge_bases() {
+        let mut fx = Fixture::new();
+        fx.commit("root");
+        fx.git(&["checkout", "-q", "-b", "side"]);
+        let side = fx.commit("side");
+        fx.git(&["checkout", "-q", "aida-store"]);
+        let main = fx.commit("main");
+        let old = fx.merge_at(fx.clock + 60, "side", &[]);
+        refresh(&fx);
+        fx.git(&["reset", "-q", "--hard", &side]);
+        let head = fx.merge_at(fx.clock + 60, &main, &[]);
+        assert_eq!(
+            fx.git(&["merge-base", "--all", &old, &head])
+                .lines()
+                .count(),
+            2
+        );
+        assert_reset(&fx);
+    }
+
+    #[test]
+    fn rollback_limit_is_inclusive() {
+        use std::io::Write;
+        for n in [1000, 1001] {
+            let mut fx = Fixture::new();
+            let base = fx.commit("base");
+            let mut import = fixture_git(&fx.store, fx.clock)
+                .args(["fast-import", "--quiet"])
+                .stdin(std::process::Stdio::piped())
+                .spawn()
+                .unwrap();
+            let mut input = import.stdin.take().unwrap();
+            for i in 0..n {
+                writeln!(input, "commit refs/heads/aida-store\ncommitter Fixture <fixture@example.com> {} +0000\ndata 1\nx", fx.clock + i + 1).unwrap();
+                if i == 0 {
+                    writeln!(input, "from {base}").unwrap();
+                }
+                writeln!(input).unwrap();
+            }
+            drop(input);
+            assert!(import.wait().unwrap().success());
+            refresh(&fx);
+            assert_eq!(test_support::commit_count(&fx.db), n + 1);
+            fx.git(&["reset", "-q", "--hard", &base]);
+            fx.commit("replacement");
+            if n == 1000 {
+                assert_eq!(tick(&fx), Some((1, 0)));
+                assert_eq!(test_support::meta(&fx.db, "last_reset_reason"), None);
+            } else {
+                assert_reset(&fx);
+            }
         }
     }
 }

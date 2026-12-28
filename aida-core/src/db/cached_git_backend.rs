@@ -123,11 +123,16 @@ impl CachedGitBackend {
     /// when the cache is cold, behind, or another refresher is failing.
     // trace:BUG-2466 | ai:codex
     pub fn with_inner_stale_snapshot(inner: GitBackend, cache_path: &Path) -> Result<Self> {
+        Self::with_stale_cache(inner, cache_path, true)
+    }
+
+    // trace:BUG-3045 | ai:codex
+    fn with_stale_cache(inner: GitBackend, cache_path: &Path, allow_empty: bool) -> Result<Self> {
         // Reserve time for explicit linkage (1.2 s) and rendering within the
         // 5 s ceiling; opening the snapshot also consumes this shared allowance.
         let deadline = std::time::Instant::now()
             + super::cache::read_fallback_scan_budget().min(std::time::Duration::from_secs(3));
-        let cache = Cache::open_stale_snapshot(cache_path)?;
+        let cache = Cache::open_stale_snapshot(cache_path, allow_empty)?;
         Ok(Self {
             inner,
             cache,
@@ -502,15 +507,27 @@ impl CachedGitBackend {
         Ok(pick.and_then(|uuid| found.into_iter().find(|r| r.id == uuid)))
     }
 
+    /// History reads its rows from Git and current objects. The auxiliary ID
+    /// projection must not label the entire answer as a cached list response.
+    // trace:BUG-3045 | ai:codex
+    pub fn snapshot_id_collisions(root: &Path) -> Result<Vec<crate::id_collisions::IdCollision>> {
+        let path =
+            Self::cache_path_with_roots(root, &crate::store_locate::real_temp_roots(), false);
+        let snapshot = Self::with_stale_cache(GitBackend::open_existing(root)?, &path, false)?;
+        Self::collision_projection(&snapshot.cache)
+    }
+
+    fn collision_projection(cache: &Cache) -> Result<Vec<crate::id_collisions::IdCollision>> {
+        let rows = cache.id_rows_all()?;
+        Ok(crate::id_collisions::find_id_collisions(rows.iter()))
+    }
+
     /// Every ambiguous id in the store, from the cache (one full-table read,
     /// grouped in Rust — no YAML load). Backs the `aida list` relabel.
     // trace:BUG-1535 | ai:claude
     pub fn id_collisions(&self) -> Result<Vec<crate::id_collisions::IdCollision>> {
         self.with_cache_schema_retry("scan id collisions", || {
-            self.tolerant_read(|cache| {
-                let rows = cache.id_rows_all()?;
-                Ok(crate::id_collisions::find_id_collisions(rows.iter()))
-            })
+            self.tolerant_read(Self::collision_projection)
         })
     }
 
@@ -4358,7 +4375,7 @@ mod tests {
         assert_eq!(cached_status(&backend, late_id), "Draft");
     }
 
-    /// BUG-1612: the aida-server pattern: one store loaded once and saved
+    /// BUG-1612: the aida-web pattern: one store loaded once and saved
     /// after every mutation through a boxed backend. Every mutation lands on
     /// disk and in the cache.
     // trace:BUG-1612 | ai:claude

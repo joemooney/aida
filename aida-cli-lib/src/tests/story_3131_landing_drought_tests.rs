@@ -770,3 +770,340 @@ fn task_3931_scheduled_job_reports_every_cause_through_scan() {
         Some("3 landing-drought findings to investigate")
     );
 }
+
+// trace:STORY-HOME-1188 | ai:codex
+mod story_home_1188 {
+    use super::*;
+    use aida_core::exec_context::{Environment, ExecContext, SystemClock, ToolPaths};
+    use aida_core::{
+        Relationship, RelationshipType, Requirement, RequirementStatus, RequirementType,
+        RequirementsStore,
+    };
+    use std::fs;
+
+    const ID: &str = "STORY-b6b1278890774ef993d2ebc327862470-7";
+
+    fn approved(id: &str, modified: DateTime<Utc>) -> Requirement {
+        let mut spec = Requirement::new("Waiting".into(), String::new());
+        spec.status = RequirementStatus::Approved;
+        spec.req_type = RequirementType::Story;
+        spec.spec_id = Some(id.into());
+        spec.modified_at = modified;
+        spec
+    }
+
+    fn check(
+        root: &Path,
+        store: &RequirementsStore,
+        now: DateTime<Utc>,
+    ) -> Result<Vec<DoctorFinding>> {
+        waiting_specs(
+            root,
+            "release(v2)",
+            store,
+            &Policy::read(None)?,
+            now,
+            Some(now - TimeDelta::minutes(61)),
+        )
+    }
+
+    #[test]
+    fn story_home_1188_thresholds_and_missing_date() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let now = Utc::now();
+        let mut store = RequirementsStore::new();
+        assert!(check(root, &store, now).unwrap().is_empty());
+        store
+            .requirements
+            .push(approved(ID, now - TimeDelta::minutes(1)));
+        assert!(check(root, &store, now).unwrap().is_empty());
+        assert_eq!(
+            check(root, &store, now + TimeDelta::minutes(29))
+                .unwrap()
+                .len(),
+            1
+        );
+        assert_eq!(
+            check(root, &store, now + TimeDelta::minutes(30))
+                .unwrap()
+                .len(),
+            1
+        );
+        let policy = Policy::read(None).unwrap();
+        let scan = |date| {
+            waiting_specs(
+                root,
+                "main",
+                &store,
+                &policy,
+                now + TimeDelta::minutes(30),
+                date,
+            )
+        };
+        assert!(scan(Some(now - TimeDelta::minutes(30))).unwrap().is_empty());
+        assert!(scan(None)
+            .unwrap_err()
+            .to_string()
+            .contains("no readable landing date on main"));
+    }
+
+    #[test]
+    fn story_home_1188_only_pickable_implementation_work() {
+        let tmp = tempfile::tempdir().unwrap();
+        let now = Utc::now();
+        let mut store = RequirementsStore::new();
+        let mut spec = approved(ID, now - TimeDelta::minutes(31));
+        for kind in [
+            RequirementType::Epic,
+            RequirementType::Sprint,
+            RequirementType::Folder,
+            RequirementType::Decision,
+        ] {
+            spec.req_type = kind;
+            store.requirements = vec![spec.clone()];
+            assert!(check(tmp.path(), &store, now).unwrap().is_empty());
+        }
+        spec.req_type = RequirementType::Story;
+        let mut blocker = approved("STORY-2", spec.modified_at);
+        blocker.status = RequirementStatus::InProgress;
+        spec.relationships.push(Relationship {
+            rel_type: RelationshipType::BlockedBy,
+            target_id: blocker.id,
+            created_at: None,
+            created_by: None,
+        });
+        store.requirements = vec![spec, blocker];
+        assert!(check(tmp.path(), &store, now).unwrap().is_empty());
+        store.requirements[1].status = RequirementStatus::Completed;
+        assert_eq!(check(tmp.path(), &store, now).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn story_home_1188_counts_all_and_quotes_first() {
+        let tmp = tempfile::tempdir().unwrap();
+        let now = Utc::now();
+        let mut store = RequirementsStore::new();
+        for count in [1, 2, 3, 4, 1000] {
+            store.requirements = (1..=count)
+                .map(|n| approved(&format!("STORY-{n}"), now))
+                .collect();
+            store.requirements[0].spec_id = Some("release(v2)".into());
+            store.requirements.last_mut().unwrap().modified_at = now - TimeDelta::minutes(31);
+            let findings = check(tmp.path(), &store, now).unwrap();
+            assert_eq!(findings.len(), 1);
+            let f = &findings[0];
+            assert_eq!(f.category, "landing-drought");
+            assert_eq!(f.id, "release(v2)");
+            assert!(!f.safe_heal);
+            assert_eq!(f.action, "aida queue work 'release(v2)'");
+            let ids = match count {
+                1 => "release(v2)",
+                2 => "release(v2), STORY-2",
+                3 => "release(v2), STORY-2, STORY-3",
+                4 => "release(v2), STORY-2, STORY-3 and 1 more",
+                _ => "release(v2), STORY-2, STORY-3 and 997 more",
+            };
+            let noun = if count == 1 { "spec" } else { "specs" };
+            assert_eq!(f.summary, format!("release(v2): 61 minutes since the last landing as last fetched here, {count} {noun} waiting: {ids}"));
+        }
+    }
+
+    #[test]
+    fn story_home_1188_strict_live_lanes() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let now = Utc::now();
+        let mut store = RequirementsStore::new();
+        store
+            .requirements
+            .push(approved(ID, now - TimeDelta::minutes(31)));
+        let path = crate::leases::lease_path(root, "fixture");
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, "broken = [").unwrap();
+        assert!(check(root, &store, now)
+            .unwrap_err()
+            .to_string()
+            .contains("fixture.toml"));
+        assert!(waiting_specs(
+            root,
+            "main",
+            &store,
+            &Policy::read(None).unwrap(),
+            now,
+            Some(now)
+        )
+        .unwrap()
+        .is_empty());
+        for (role, pid, expected) in [
+            (Some("advisor"), std::process::id(), 1),
+            (Some("product"), std::process::id(), 1),
+            (Some("other"), std::process::id(), 1),
+            (Some("implementer"), std::process::id(), 0),
+            (Some("reviewer"), std::process::id(), 0),
+            (None, std::process::id(), 0),
+            (Some("implementer"), 2147483647, 1),
+        ] {
+            let mut lease = serde_json::json!({
+                "id": "fixture", "scope": ID, "slug": "fixture", "owner": "tester",
+                "worktree_path": root, "branch": "fixture", "started_at": now,
+                "hostname": "fixture", "active_pid": pid
+            });
+            if let Some(role) = role {
+                lease["role"] = role.into();
+            }
+            fs::write(&path, toml::to_string(&lease).unwrap()).unwrap();
+            assert_eq!(
+                check(root, &store, now).unwrap().len(),
+                expected,
+                "{role:?} {pid}"
+            );
+        }
+    }
+
+    fn git(root: &Path, args: &[&str]) {
+        let out = crate::test_git::git_command()
+            .current_dir(root)
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+    }
+
+    fn commit(root: &Path, date: DateTime<Utc>) {
+        let out = crate::test_git::git_command()
+            .current_dir(root)
+            .args([
+                "-c",
+                "user.name=fixture",
+                "-c",
+                "user.email=fixture@localhost",
+                "commit",
+                "--allow-empty",
+                "-m",
+                "landing",
+            ])
+            .env("GIT_COMMITTER_DATE", date.to_rfc3339())
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+    }
+
+    fn project(root: &Path) -> std::path::PathBuf {
+        git(root, &["init", "-q", "-b", "main"]);
+        git(
+            root,
+            &[
+                "remote",
+                "add",
+                "origin",
+                "git@gitlab.com:group/project.git",
+            ],
+        );
+        let now = Utc::now();
+        commit(root, now - TimeDelta::minutes(120));
+        fs::create_dir_all(root.join(".aida")).unwrap();
+        let file = root
+            .join(".aida-store/objects/STORY/000")
+            .join(format!("{}.yaml", ID.to_uppercase()));
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(root.join(".aida-store/metadata.yaml"), "{}").unwrap();
+        fs::write(
+            &file,
+            serde_yaml::to_string(&approved(ID, now - TimeDelta::minutes(31))).unwrap(),
+        )
+        .unwrap();
+        file
+    }
+
+    #[test]
+    fn story_home_1188_listing_errors_and_strict_store() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let file = project(root);
+        let exec = ExecContext::new(
+            Environment::default(),
+            None,
+            root.into(),
+            root.into(),
+            ToolPaths::default(),
+            std::sync::Arc::new(SystemClock::default()),
+        );
+        let err = scan_listing(&exec, |_| bail!("listing failed")).unwrap_err();
+        assert_eq!(err.to_string(), "listing failed");
+        let unsupported = |_: &Path| {
+            Err(anyhow::Error::new(crate::stalled_reviews::UnsupportedForge).context("listing"))
+        };
+        let (_, findings) = scan_listing(&exec, unsupported).unwrap();
+        assert_eq!(findings.len(), 1);
+        assert_eq!(
+            findings[0].action,
+            format!("aida queue work {}", approved(ID, Utc::now()).friendly_id())
+        );
+        fs::write(file, "broken: [").unwrap();
+        assert!(scan_listing(&exec, unsupported)
+            .unwrap_err()
+            .to_string()
+            .contains("Failed to parse"));
+        git(root, &["branch", "-m", "other"]);
+        assert!(scan_listing(&exec, unsupported)
+            .unwrap_err()
+            .to_string()
+            .contains("default branch"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn story_home_1188_cli_gitlab_without_forge() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        project(root);
+        for tool in ["gh", "glab", "ssh"] {
+            crate::test_exec::write_executable(
+                &root.join(tool),
+                "#!/bin/sh\ntouch called\nexit 1\n",
+            );
+        }
+        let run = || {
+            let out = crate::test_exec::output(std::process::Command::new("sh")
+                .current_dir(root)
+                .env_clear()
+                .env("HOME", root)
+                .env("PATH", "/usr/bin:/bin")
+                .args(["-c", "PATH=\"$PWD:$PATH\" exec \"$1\" doctor check landing-drought --json --fail-on-findings", "sh"])
+                .arg(crate::test_exec::matching_aida_cli())).unwrap();
+            assert!(!root.join("called").exists(), "{out:?}");
+            let report: serde_json::Value =
+                serde_json::from_slice(&out.stdout).unwrap_or_else(|_| panic!("{out:?}"));
+            (out.status, report)
+        };
+        let (status, report) = run();
+        assert!(!status.success(), "{report}");
+        assert_eq!(report["total"], 1);
+        let finding = &report["findings"][0];
+        assert_eq!(finding["category"], "landing-drought");
+        assert_eq!(finding["id"], "main");
+        assert!(finding["summary"]
+            .as_str()
+            .unwrap()
+            .contains("as last fetched here, 1 spec waiting:"));
+        assert!(finding["action"]
+            .as_str()
+            .unwrap()
+            .starts_with("aida queue work STORY-"));
+        let cfg = root.join(".aida/config.toml");
+        fs::write(&cfg, "[landing_watchdog]\naction = \"report\"\n").unwrap();
+        let (status, report) = run();
+        assert!(status.success(), "{report}");
+        assert_eq!(report["total"], 1);
+        fs::write(&cfg, "[landing_watchdog]\nenabled = false\n").unwrap();
+        let (status, report) = run();
+        assert!(status.success(), "{report}");
+        assert_eq!(report["total"], 0);
+        fs::remove_file(cfg).unwrap();
+        commit(root, Utc::now());
+        let (status, report) = run();
+        assert!(status.success(), "{report}");
+        assert_eq!(report["total"], 0);
+    }
+}

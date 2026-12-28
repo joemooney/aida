@@ -1130,6 +1130,8 @@ impl PhaseDriver for MockPhaseDriver {
         HintContext {
             spec: "TASK-247".to_string(),
             branch: Some("task-247".to_string()),
+            base_branch: None,
+            default_branch: None,
             pr_number: self.pr_number,
             implementer_session: Some("019e2f423e7c".to_string()),
             ci_run_id: Some("9988776655".to_string()),
@@ -4274,10 +4276,190 @@ fn ctx() -> HintContext {
     HintContext {
         spec: "TASK-247".to_string(),
         branch: Some("task-247".to_string()),
+        base_branch: None,
+        default_branch: None,
         pr_number: Some(46),
         implementer_session: Some("019e2f423e7c".to_string()),
         ci_run_id: Some("9988776655".to_string()),
         forge: crate::forge::ForgeKind::GitHub,
+    }
+}
+
+// trace:BUG-3056 | ai:codex
+#[cfg(unix)]
+fn assert_hint_word(hint: &str, prefix: &str, expected: &str) {
+    let arg = hint
+        .split_once(prefix)
+        .unwrap()
+        .1
+        .split('`')
+        .next()
+        .unwrap();
+    let output = std::process::Command::new("sh")
+        .args(["-c", &format!("printf '%s\\n' {arg}")])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{hint}");
+    assert_eq!(output.stdout, format!("{expected}\n").as_bytes(), "{hint}");
+}
+
+#[cfg(unix)]
+#[test]
+fn bug_3056_shell_words() {
+    for (base, head) in [
+        ("release(v2)", "feature"),
+        ("main", "release(v2)"),
+        ("release(v2)", "release(v2)"),
+        ("main", "a b'c[1]"),
+    ] {
+        let mut context = ctx();
+        context.base_branch = Some(base.into());
+        context.branch = Some(head.into());
+        context.ci_run_id = None;
+        let review = recovery_hint(Phase::Reviewer, FailureKind::ReviewerWrote, &context);
+        assert!(review.contains(&format!("pushed to `{head}`")));
+        let range = format!("origin/{base}..origin/{head}");
+        assert_hint_word(&review, "git log ", &range);
+        if range.contains('(') {
+            assert!(review.contains(&format!("git log '{range}'`")));
+        }
+        let red = recovery_hint(Phase::Ci, FailureKind::CiRed, &context);
+        let timeout = recovery_hint(Phase::Ci, FailureKind::CiTimeout, &context);
+        let checks =
+            crate::phase_gates::ci_red_recovery_hint(context.forge, &context.spec, head, &[]);
+        for hint in [&red, &timeout, &checks] {
+            assert_hint_word(hint, "gh run list --branch ", head);
+        }
+        for hint in [&red, &checks] {
+            assert_hint_word(hint, "aida queue work TASK-247 --branch ", head);
+        }
+    }
+}
+
+#[test]
+fn bug_3056_plain_commands_and_placeholders() {
+    let mut context = ctx();
+    context.ci_run_id = None;
+    for branch in [Some("task-247"), None] {
+        context.branch = branch.map(String::from);
+        let head = branch.unwrap_or("<branch>");
+        assert_eq!(
+            recovery_hint(Phase::Reviewer, FailureKind::ReviewerWrote, &context),
+            format!(
+                "The reviewer pushed to `{head}` during the review — inspect the extra commits \
+                     (`git log origin/main..origin/{head}`), drop or keep them deliberately, then \
+                     re-run the review: `aida queue work PR-46`"
+            )
+        );
+        assert_eq!(
+            recovery_hint(Phase::Ci, FailureKind::CiRed, &context),
+            format!("CI failed — view it: `gh run list --branch {head}`. Push fixups to the same branch: \
+                     `aida queue work TASK-247 --branch {head}`")
+        );
+        assert_eq!(
+            recovery_hint(Phase::Ci, FailureKind::CiTimeout, &context),
+            format!("CI never reached a terminal state in the wait window — it may be queued or \
+                     a runner is slow, CI is not red. Check progress with `gh run list --branch {head}`, then re-run \
+                     auto-complete once CI settles.")
+        );
+    }
+    assert_eq!(
+        crate::phase_gates::ci_red_recovery_hint(context.forge, &context.spec, "task-247", &[]),
+        "CI failed — inspect `gh run list --branch task-247`. Push fixups to the same branch: \
+         `aida queue work TASK-247 --branch task-247`"
+    );
+}
+
+#[test]
+fn bug_3056_train_requires_known_different_base_to_change_advice() {
+    let mut context = ctx();
+    for (base, default) in [
+        (None, Some("develop")),
+        (Some(""), Some("develop")),
+        (Some("main"), Some("main")),
+        (Some("main"), None),
+    ] {
+        context.base_branch = base.map(String::from);
+        context.default_branch = default.map(String::from);
+        assert_eq!(
+            recovery_hint(Phase::Merge, FailureKind::BehindBase, &context),
+            "PR-46 is approved and green, but its head is behind main, so the drain will \
+             not merge it. Land it through the merge train, which tests it on the current \
+             main first: `aida pr train 46`."
+        );
+    }
+    context.base_branch = Some("release(v2)".into());
+    let hint = recovery_hint(Phase::Merge, FailureKind::BehindBase, &context);
+    assert!(hint.ends_with("release(v2) first: `aida pr train 46`."));
+    context.default_branch = Some("main".into());
+    context.forge = crate::forge::ForgeKind::GitLab;
+    assert_eq!(
+        recovery_hint(Phase::Merge, FailureKind::BehindBase, &context),
+        "PR-46 is behind release(v2). Merge release(v2) into the branch, wait for green, and ship again."
+    );
+}
+
+#[test]
+fn bug_3056_stacked_base_advice() {
+    let mut context = ctx();
+    for (base, default, arg) in [
+        ("main", "develop", "develop"),
+        ("release(v2)", "main", "main"),
+        ("main", "release(v2)", "'release(v2)'"),
+    ] {
+        context.base_branch = Some(base.into());
+        context.default_branch = Some(default.into());
+        let hint = recovery_hint(Phase::Merge, FailureKind::BehindBase, &context);
+        assert!(!hint.contains("pr train") && !hint.contains("gh pr merge"));
+        assert_eq!(hint, format!(
+            "PR-46 is approved and green, but its head is behind {base}. The merge train takes only \
+             pull requests to {default}. If `{base}`'s own PR has merged, retarget this one first: \
+             gh pr edit 46 --base {arg} (then push a commit so CI runs against `{default}`). \
+             To merge into `{base}` on purpose, merge {base} into the branch, wait for green, \
+             and ship with `aida pr ship 46 --allow-stacked-base`."
+        ));
+    }
+}
+
+// trace:BUG-3050 | ai:codex
+#[test]
+fn bug_3050_behind_base_hint_preserves_main_and_unknown_text() {
+    use crate::forge::ForgeKind;
+    let mut context = ctx();
+    for base in [Some("main"), None, Some("")] {
+        context.base_branch = base.map(String::from);
+        context.forge = ForgeKind::GitHub;
+        assert_eq!(
+            recovery_hint(Phase::Merge, FailureKind::BehindBase, &context),
+            "PR-46 is approved and green, but its head is behind main, so the drain will \
+             not merge it. Land it through the merge train, which tests it on the current \
+             main first: `aida pr train 46`."
+        );
+        context.forge = ForgeKind::GitLab;
+        assert_eq!(
+            recovery_hint(Phase::Merge, FailureKind::BehindBase, &context),
+            "PR-46 is behind main. Merge main into the branch, wait for green, and ship again."
+        );
+    }
+}
+
+// trace:BUG-3046 | ai:codex
+#[test]
+fn bug_3046_drain_hint_uses_the_project_forge() {
+    use crate::forge::ForgeKind;
+    let mut context = ctx();
+    let hint = |ctx: &HintContext| recovery_hint(Phase::Merge, FailureKind::BehindBase, ctx);
+    assert_eq!(
+        hint(&context),
+        "PR-46 is approved and green, but its head is behind main, so the drain will \
+        not merge it. Land it through the merge train, which tests it on the current \
+        main first: `aida pr train 46`."
+    );
+    for forge in [ForgeKind::GitLab, ForgeKind::None] {
+        context.forge = forge;
+        let message = hint(&context);
+        assert!(message.contains("Merge main into the branch, wait for green, and ship again."));
+        assert!(!message.contains("pr train"), "{message}");
     }
 }
 
@@ -7857,6 +8039,8 @@ impl PhaseDriver for ScenarioDriver {
         HintContext {
             spec: "TASK-247".to_string(),
             branch: Some("task-247".to_string()),
+            base_branch: None,
+            default_branch: None,
             pr_number: Some(46),
             implementer_session: Some("019e2f423e7c".to_string()),
             ci_run_id: Some("9988776655".to_string()),

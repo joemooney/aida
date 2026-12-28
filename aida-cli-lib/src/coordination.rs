@@ -1103,9 +1103,12 @@ fn refusal_claim_location<'a>(holder: &Claim, path: &'a Path) -> std::path::Disp
 // no lease binding at all; bound claims name the lease they were minted for.
 // trace:BUG-2586 | ai:codex
 pub(crate) fn implementer_next_step(holder: &Claim) -> String {
+    next_step_at(holder, Utc::now())
+}
+
+fn next_step_at(holder: &Claim, now: DateTime<Utc>) -> String {
     // Prescribe the heal only when the heal path would accept it.
     // trace:BUG-2773 | ai:claude
-    let now = Utc::now();
     match shared_heal_id(holder, now) {
         Some(id) => format!(
             "release this expired exited holder with \
@@ -1120,10 +1123,32 @@ pub(crate) fn implementer_next_step(holder: &Claim) -> String {
             unbound_claim_blocker(holder, now)
                 .unwrap_or_else(|| "its state changed during the check".into())
         ),
-        None => "the holder is not eligible for `aida doctor heal stale-leases` \
-                 (it needs an expired heartbeat and a dead creator)"
-            .to_string(),
+        None => heal_wait(holder, now).unwrap_or_else(|| NOT_ELIGIBLE.into()),
     }
+}
+
+const NOT_ELIGIBLE: &str = "the holder is not eligible for `aida doctor heal stale-leases` \
+                            (it needs an expired heartbeat and a dead creator)";
+
+/// When the heal takes the claim (age above `ttl_secs`), rounded up, while ahead.
+// trace:BUG-3000 | ai:claude
+fn heal_wait(holder: &Claim, now: DateTime<Utc>) -> Option<String> {
+    use chrono::{DurationRound, TimeDelta};
+    let heartbeat = DateTime::parse_from_rfc3339(&holder.heartbeat_at).ok()?;
+    let ttl = TimeDelta::try_seconds(i64::try_from(holder.ttl_secs).ok()?.checked_add(1)?)?;
+    let release = heartbeat.to_utc().checked_add_signed(ttl)?;
+    (release > now).then_some(())?;
+    let (minute, before) = (TimeDelta::minutes(1), release - TimeDelta::nanoseconds(1));
+    let floor = before.duration_trunc(minute).ok()?;
+    let shown = floor.checked_add_signed(minute)?;
+    let left = shown - now;
+    let n = left.num_minutes() + i64::from(left > TimeDelta::minutes(left.num_minutes()));
+    let at = shown.with_timezone(&chrono::Local).format("%H:%M");
+    Some(format!(
+        "{NOT_ELIGIBLE}; its heartbeat expires at {at} (in {} min), run `aida doctor check leases` \
+         after that: it lists the claim if it can be released then",
+        n.max(1)
+    ))
 }
 
 fn implementer_refusal(scope: &str, holder: &Claim, path: &Path) -> String {
@@ -1928,6 +1953,7 @@ thread_local! {
     static AFTER_PRUNE_SALVAGE: std::cell::Cell<Option<Box<dyn FnOnce(&Claim)>>> = const { std::cell::Cell::new(None) };
     static AFTER_PRUNE_FETCH: std::cell::Cell<Option<Box<dyn FnOnce()>>> = const { std::cell::Cell::new(None) };
     static AFTER_PRUNE_REFRESH: std::cell::Cell<Option<Box<dyn FnOnce()>>> = const { std::cell::Cell::new(None) };
+    static AFTER_PRUNE_PROBE: std::cell::Cell<Option<Box<dyn FnOnce()>>> = const { std::cell::Cell::new(None) };
 }
 
 /// The store checkout a release works on. The fetch and each later step run
@@ -2023,6 +2049,10 @@ pub(crate) fn release_stale_foreign_claim(
     if probe_session_liveness(expected, &hostname()) {
         return Ok(StaleClaim::Changed);
     }
+    #[cfg(test)]
+    if let Some(after_probe) = AFTER_PRUNE_PROBE.take() {
+        after_probe();
+    }
     let rel = format!("{LEASES_SUBDIR}/{}.toml", sanitize_scope(scope));
     if claim_entry_at_tip(store_root, &tip, &rel)?.is_empty() {
         if !expected.review_verb {
@@ -2050,6 +2080,9 @@ pub(crate) fn release_stale_foreign_claim(
     }
     // trace:BUG-2902 | ai:claude
     let hub = git::store_pull_remote(store_root, "origin", &branch);
+    if expected.review_verb && reviewer_still_live(expected)? {
+        return Ok(StaleClaim::Changed);
+    }
     match git::push_exact_outcome(store_root, "origin", &commit, &branch) {
         Ok(PushOutcome::Pushed) => Ok(StaleClaim::Released(hub)),
         other => Err(unreleased_claim_error(other)),
@@ -2127,6 +2160,9 @@ fn remove_local_only_claim_with(
         );
         let bytes = std::fs::read(path)?;
         let mode = std::fs::metadata(path)?.permissions();
+        if reviewer_still_live(expected)? {
+            return Ok(StaleClaim::Changed);
+        }
         std::fs::remove_file(path)?;
         let msg = format!(
             "chore(coordination): remove unpublished stale lease {} (BUG-2902)",
@@ -2138,6 +2174,19 @@ fn remove_local_only_claim_with(
         }
         Ok(StaleClaim::RemovedHere)
     })
+}
+
+// trace:BUG-2989 | ai:codex
+fn reviewer_still_live(claim: &Claim) -> Result<bool> {
+    let host = hostname();
+    let local = !host.is_empty() && claim.host == host;
+    if local && !claim.process_backed && !claim.clone_path.is_empty() {
+        let root = Path::new(&claim.clone_path);
+        crate::leases::list_leases_strict(root, &[&claim.scope]).map_err(|why| {
+            anyhow::anyhow!("the claim was not removed because its sessions cannot be read: {why}")
+        })?;
+    }
+    Ok(probe_session_liveness(claim, &host))
 }
 
 /// Recreate the removed claim file only if nothing took its place: a claim
@@ -4315,6 +4364,56 @@ mod tests {
         assert!(!claim_path(&store, &holder.scope).exists());
     }
 
+    // trace:BUG-3000 | ai:claude
+    #[test]
+    fn bug_3000_refusal_says_when_the_claim_expires() {
+        let dir = tempfile::tempdir().unwrap();
+        let (_, dead) = bug2697_never_spawned_fixture(dir.path());
+        let at = |t: &str| format!("2026-11-15T{t}Z").parse::<DateTime<Utc>>().unwrap();
+        let hm = |t: &str| format!("{}", at(t).with_timezone(&chrono::Local).format("%H:%M"));
+        let back = |t: &str| (at(t) - chrono::TimeDelta::seconds(1801)).to_rfc3339();
+        let (id, mut h) = (dead.claim_id.clone().unwrap(), dead.clone());
+        h.process_backed = true;
+        let marker = "gen; echo MARKER; #".to_string();
+        let mut live = dead.clone();
+        live.pid = std::process::id();
+        live.pid_start_time = crate::process_probe::process_start_identity(live.pid);
+        assert!(!exited_holder_is_dead(&live, at("19:30:00")));
+        for (release, now, id, want) in [
+            ("19:29:11", "19:00:20", Some(&id), Some(("19:30:00", 30))),
+            (
+                "19:29:11",
+                "19:00:59.500",
+                Some(&id),
+                Some(("19:30:00", 30)),
+            ),
+            ("19:00:06", "19:00:00", Some(&id), Some(("19:01:00", 1))),
+            ("19:00:06", "19:00:00", None, Some(("19:01:00", 1))),
+            ("19:00:06", "19:00:00", Some(&marker), Some(("19:01:00", 1))),
+            ("19:29:11", "19:29:11", Some(&id), None),
+            ("19:29:11", "19:30:00", Some(&id), None),
+        ] {
+            (h.heartbeat_at, h.claim_id) = (back(release), id.cloned());
+            let want = want.map_or(NOT_ELIGIBLE.into(), |(t, n)| format!("{NOT_ELIGIBLE}; its heartbeat expires at {} (in {n} min), run `aida doctor check leases` after that: it lists the claim if it can be released then", hm(t)));
+            assert_eq!(next_step_at(&h, at(now)), want, "{release} {now}");
+            live.heartbeat_at = h.heartbeat_at.clone();
+            assert_eq!(next_step_at(&live, at(now)), want, "live {release} {now}");
+        }
+        h.heartbeat_at = "?".into();
+        assert_eq!(next_step_at(&h, at("19:00:00")), NOT_ELIGIBLE);
+        (h.heartbeat_at, h.ttl_secs) = (back("19:29:11"), u64::MAX);
+        assert_eq!(next_step_at(&h, at("19:00:00")), NOT_ELIGIBLE);
+        let mut h = dead;
+        h.heartbeat_at = back("19:25:11");
+        assert!(next_step_at(&h, at("19:00:00")).contains(&format!("at {} (", hm("19:26:00"))));
+        assert!(next_step_at(&h, at("19:26:00")).starts_with("release this expired exited holder"));
+        h.lease_id = None;
+        let unbound = next_step_at(&h, at("19:00:00"));
+        assert!(unbound.starts_with(&NOT_ELIGIBLE[..62]) && unbound.contains("because"));
+        h.host = "elsewhere".into();
+        assert!(next_step_at(&h, at("19:00:00")).starts_with("on host elsewhere, heal"));
+    }
+
     // An unbound claim is retained, with the reason named, whenever any
     // release condition fails: a heartbeat inside the 24-hour floor, a
     // session lease for its scope in its clone (here a dormant one: worktree
@@ -6135,6 +6234,52 @@ ttl_secs = 1800
         AFTER_PRUNE_REFRESH.set(Some(Box::new(move || bug_2989_lease(&code, "REVIEW-9"))));
         let outcome = release_stale_foreign_claim(&store, &review).unwrap();
         assert!(matches!(outcome, StaleClaim::Changed) && path.exists());
+    }
+
+    fn bug_2989_second_look(published: bool, inject: fn(&Path, &str)) -> Result<StaleClaim> {
+        let (dir, store, mut review) = bug_2902_fixture();
+        (review.scope, review.review_verb) = ("REVIEW-9".into(), true);
+        let path = claim_path(&store, &review.scope);
+        if published {
+            bug_2902_seed(&store, &review);
+        } else {
+            std::fs::write(&path, toml::to_string(&review).unwrap()).unwrap();
+            bug_2902_git(&store, &["add", LEASES_SUBDIR]);
+            bug_2902_git(&store, &["commit", "-m", "review claim"]);
+        }
+        let rel = path.strip_prefix(&store).unwrap().to_str().unwrap();
+        let before = bug_2902_claim_state(dir.path(), &store, &path, rel);
+        let code = PathBuf::from(&review.clone_path);
+        AFTER_PRUNE_PROBE.set(Some(Box::new(move || inject(&code, "REVIEW-9"))));
+        let result = release_stale_foreign_claim(&store, &review);
+        assert!(path.is_file());
+        let after = bug_2902_claim_state(dir.path(), &store, &path, rel);
+        assert_eq!(after, before);
+        result
+    }
+
+    #[test]
+    fn bug_2989_second_look_local() {
+        let outcome = bug_2989_second_look(false, bug_2989_lease).unwrap();
+        assert_eq!(outcome, StaleClaim::Changed);
+    }
+
+    #[test]
+    fn bug_2989_second_look_published() {
+        let outcome = bug_2989_second_look(true, bug_2989_lease).unwrap();
+        assert_eq!(outcome, StaleClaim::Changed);
+    }
+
+    #[test]
+    fn bug_2989_second_look_unreadable() {
+        let error = bug_2989_second_look(false, |root, scope| {
+            let dir = crate::leases::leases_dir(root);
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join("broken.toml"), format!("scope = \"{scope}\"\n[")).unwrap();
+        })
+        .unwrap_err()
+        .to_string();
+        assert!(error.contains("claim was not removed") && error.contains("does not parse"));
     }
 
     /// `partition_claims` is the single entry point every reporting surface

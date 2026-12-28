@@ -1113,22 +1113,16 @@ review queue to see.
 Run:
 
 ```bash
-aida awaiting
+aida gc
 ```
 
-Look for **Unshipped work** rows. Each row names the spec, branch, commit count,
-age, and one recovery command. The same detector is included in:
-
-```bash
-aida awaiting --notice
-aida session reap
-```
-
-The notice path is local/cache-only and skips the forge check, so it reports a
-compact `unshipped:N` count when it sees branch-shaped work. The full
-`aida awaiting` path checks for open PRs and suppresses branches that already
-have one. `aida session reap` reports the same set before cleanup and never
-removes a worktree/branch that still carries unshipped work.
+Look for `unshipped <spec> on <branch>` lines. `aida gc` only reports; it
+removes nothing. For the commit count, age and one recovery command per row, run
+`aida session reap --dry-run`; `aida session reap` reports the same set before
+cleanup and never removes a worktree/branch that still carries unshipped work.
+The session hygiene job runs the same search. `aida session end` checks only the
+branch of the lease it ends. `aida awaiting` and `aida status` no longer run
+this search: it cost about 10 s per run.
 
 Typical recovery:
 

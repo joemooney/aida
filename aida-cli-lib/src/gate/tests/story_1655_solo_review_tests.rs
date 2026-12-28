@@ -417,6 +417,18 @@ fn s2_piped_answer_is_refused() {
     assert!(err.to_string().contains("piped or scripted"), "{err}");
 }
 
+// The answer to type is shown alone on its line. trace:STORY-4482 | ai:claude
+#[test]
+fn story_4482_the_answer_to_type_stands_alone_on_its_line() {
+    let mut shown = Vec::new();
+    let answer = std::io::Cursor::new(b"STORY-91655 4242\n".to_vec());
+    run_challenge_with(true, Some((answer, &mut shown)), SPEC, PR).unwrap();
+    let shown = String::from_utf8(shown).unwrap();
+    assert!(shown.starts_with("Solo-human self-approval: you are approving work your own"));
+    let alone = crate::output_policy::type_exactly("confirm", &expected_answer(SPEC, PR));
+    assert!(shown.ends_with(&format!("claimed.\n{alone}")), "{shown}");
+}
+
 #[test]
 fn s2_challenge_needs_a_controlling_terminal_and_the_exact_answer() {
     let none: Option<(std::io::Cursor<Vec<u8>>, Vec<u8>)> = None;

@@ -1665,7 +1665,8 @@ pub(crate) fn seed_lane_target_with(lane: &LaneJobs, unshare: &str) -> SeedNote 
     };
     #[cfg(unix)]
     {
-        match overlay_for(lane, main_target, &target, unshare) {
+        let mut report = String::new();
+        let mut seed = match overlay_for(lane, main_target, &target, unshare, &mut report) {
             Ok(overlay) => {
                 let mut note = SeedNote::new(
                     Some(&target),
@@ -1676,7 +1677,9 @@ pub(crate) fn seed_lane_target_with(lane: &LaneJobs, unshare: &str) -> SeedNote 
                 note
             }
             Err(why) => SeedNote::cold(Some(&target), &format!("{reflink_why}; overlay: {why}")),
-        }
+        };
+        seed.note.push_str(&report);
+        seed
     }
     #[cfg(not(unix))]
     {
@@ -1694,13 +1697,15 @@ fn overlay_for(
     main_target: &Path,
     target: &Path,
     unshare: &str,
+    report: &mut String,
 ) -> std::result::Result<crate::seat_target_overlay::LaneOverlay, String> {
     use crate::seat_target_overlay as ov;
     use crate::seat_target_seed::{LOCK_WAIT, SEED_PROFILES};
     let profile = SEED_PROFILES[0];
     let generation = ov::snapshot(main_target, profile, &lane.lease_id, LOCK_WAIT)?;
-    if let Some(main_root) = lane_main_root(lane) {
-        ov::gc(main_target, main_root, Some(&generation.dir), LOCK_WAIT);
+    if let Some(root) = lane_main_root(lane) {
+        let keep = Some(generation.dir.as_path());
+        ov::gc(main_target, root, keep, LOCK_WAIT, ov::GC_LIMIT, report);
     }
     let overlay = ov::prepare_lane(main_target, target, profile, &lane.lease_id, &generation)?;
     ov::probe(unshare, &overlay)?;
@@ -1905,6 +1910,28 @@ fn run_one_timed(
     run_one_authorized(lane, id, job, stop, tally, seed, timeout, false, None).1
 }
 
+/// Every path a job is given: the seat, its program, absolute arguments, writable
+/// and allowed paths, and each absolute part of every environment value.
+// trace:BUG-3004 | ai:claude
+pub(crate) fn job_given_paths(
+    seat: &Path,
+    program: &str,
+    args: &[String],
+    rw: &[PathBuf],
+    allow: &[String],
+    env: &BTreeMap<String, String>,
+) -> Vec<PathBuf> {
+    let mut given: Vec<PathBuf> = vec![seat.into(), program.into()];
+    given.extend(args.iter().map(PathBuf::from).filter(|p| p.is_absolute()));
+    given.extend(rw.iter().cloned().chain(allow.iter().map(PathBuf::from)));
+    given.extend(
+        env.values()
+            .flat_map(std::env::split_paths)
+            .filter(|p| p.is_absolute()),
+    );
+    given
+}
+
 // Only the host calls this with a trusted command; seat submissions retain validate().
 // trace:BUG-2512 | ai:codex
 #[allow(clippy::too_many_arguments)]
@@ -1987,15 +2014,22 @@ fn run_one_authorized(
     let (program, args, how_wrapped) = match lane.sandbox {
         // trace:BUG-2434 | ai:claude
         Sandbox::Bwrap | Sandbox::BwrapDefaultOn => {
+            let rw = lane.sandbox_rw_paths(&env);
+            let root = crate::find_project_root_from(&lane.seat).unwrap_or(lane.seat.clone());
+            let allow = crate::session::contained_read_allowlist(&root);
+            let given = job_given_paths(&lane.seat, &job_program, &args, &rw, &allow, &env);
             match crate::session::lane_job_wrapped_program_and_args(
                 &lane.seat,
                 lane.sandbox == Sandbox::BwrapDefaultOn
                     || crate::session::os_wrap_enabled(&lane.seat),
-                &lane.sandbox_rw_paths(&env),
+                &rw,
                 &job_program,
                 args,
             ) {
                 Ok((program, mut args)) => {
+                    // trace:BUG-3004 | ai:claude — before every other edit of the arguments.
+                    let given: Vec<&Path> = given.iter().map(PathBuf::as_path).collect();
+                    crate::session::mount_private_folder(&mut args, Path::new("/var/tmp"), &given);
                     // trace:STORY-2640 | ai:codex — Cargo's offline flag alone
                     // cannot keep a Makefile's arbitrary children offline.
                     if fast_gate_job(&job) {

@@ -541,6 +541,7 @@ fn sample() -> WhoamiView {
             path: "/home/joe/ai/aida".into(),
             branch: Some("main".into()),
         },
+        launch: None,
     }
 }
 
@@ -961,4 +962,133 @@ fn story_4484_observed_delegates_come_from_this_sessions_grant() {
         let json = serde_json::to_value(&view).unwrap()["grant"]["delegates"].clone();
         (view.grant_text(), json) == quick
     }));
+}
+
+// STORY-4484: a read delivered in time is shown, also once the view's budget is spent.
+// trace:STORY-4484 | ai:claude
+#[test]
+fn story_4484_a_delivered_read_is_taken_without_time_left() {
+    use std::sync::mpsc::RecvTimeoutError::Timeout;
+    let (tx, rx) = std::sync::mpsc::channel();
+    tx.send(1).unwrap();
+    assert_eq!(take_in_time(&rx, None), Ok(1));
+    let start = std::time::Instant::now();
+    assert_eq!(take_in_time(&rx, None), Err(Timeout));
+    assert!(start.elapsed() < std::time::Duration::from_millis(100));
+    tx.send(2).unwrap();
+    assert_eq!(
+        take_in_time(&rx, Some(std::time::Duration::from_secs(5))),
+        Ok(2)
+    );
+}
+
+// trace:STORY-4484 | ai:claude — the launch's own order; an unreadable file: unknown
+#[test]
+fn story_4484_launch_line_states_the_settings_in_the_launch_order() {
+    let (dir, _store) = project();
+    let home = tempdir().unwrap();
+    let mut env = clean_env();
+    env.set_key("AIDA_HOME", home.path());
+    let facts = crate::mailbox_view::observed_unbound_facts();
+    let view = |user: &str, project: &str| {
+        for (root, body) in [(home.path(), user), (dir.path(), project)] {
+            std::fs::create_dir_all(root.join(".aida")).unwrap();
+            std::fs::write(root.join(".aida/agents.toml"), body).unwrap();
+        }
+        let at = "2026-12-21T00:00:00Z".parse().unwrap();
+        collect_with(dir.path(), dir.path(), &facts, quiet_inputs(), at)
+    };
+    let toml = |setting: &str| setting.replacen("] ", "]\n", 1) + "\n";
+    let c = "[agents] contained = true";
+    let b = "[agents] bypass = true";
+    let r = "[agents.roles.implementer] contained = false";
+    let (tc, tb, tr) = (toml(c), toml(b), toml(r));
+    let both = format!("{tc}bypass = true\n");
+    let (both_r, c_r) = (format!("{both}{tr}"), format!("{tc}{tr}"));
+    let keep = tr.replace("false", "true");
+    let out = format!("uncontained · {r} (not for --spec or --bg)");
+    let in_c = format!("contained · {c}");
+    let by = format!("permissions bypassed · {b}");
+    let k = "conflict · [agents] bypass and contained are both true";
+    let rows: [(&str, &str, &str, Option<&str>, &str); 7] = [
+        ("", "", "native", None, "the agent's own settings"),
+        (&tc, "", "contained", Some(c), &in_c),
+        (&tb, "", "bypass", Some(b), &by),
+        (&tr, "", "uncontained", Some(r), &out),
+        (&both, "", "conflict", Some("[agents]"), k),
+        (&both_r, "", "uncontained", Some(r), &out),
+        (&c_r, &keep, "contained", Some(c), &in_c),
+    ];
+    for (user, project, state, source, text) in rows {
+        let view = view(user, project);
+        let error = (state == "conflict").then_some(POSTURE_CONFLICT);
+        let json = serde_json::json!({"state": state, "source": source, "error": error});
+        let (got, toon) = (serde_json::to_value(&view).unwrap(), view.render_toon());
+        assert_eq!(got["launch"], json, "{user}");
+        let line = format!("\ngrant: none\nlaunch: {text}\n");
+        assert!(toon.contains(&line), "{toon}");
+        let human = format!("\nlaunch:   {text} · details: aida config permissions show\n");
+        assert!(view.render_human().contains(&human), "{user}");
+    }
+    let human = view("[agents\n", "").render_human();
+    let got = serde_json::to_value(view("[agents\n", "")).unwrap()["launch"].clone();
+    assert!(got["source"].is_null() && got["state"] == "unknown");
+    assert!(human.contains("\nlaunch:   unknown · ") && human.contains("\nworktree: "));
+    assert!(include_str!("../launch_defaults.rs").contains(POSTURE_CONFLICT));
+}
+
+// trace:STORY-4484 | ai:claude — `[contained] enable` named when it decided; each file read once.
+#[test]
+fn story_4484_the_launch_line_names_the_setting_that_decided() {
+    let (dir, _store) = project();
+    let home = tempdir().unwrap();
+    let mut env = clean_env();
+    env.set_key("AIDA_HOME", home.path());
+    let facts = crate::mailbox_view::observed_unbound_facts();
+    let at = "2026-12-21T00:00:00Z".parse().unwrap();
+    let line = || {
+        let view = collect_with(dir.path(), dir.path(), &facts, quiet_inputs(), at);
+        let json = serde_json::to_value(&view).unwrap();
+        (view.render_toon(), json["launch"]["source"].clone())
+    };
+    let write = |path: &std::path::Path, text: &str| std::fs::write(path, text).unwrap();
+    let agents = dir.path().join(".aida/agents.toml");
+    let config = dir.path().join(".aida/config.toml");
+    for d in [dir.path(), home.path()] {
+        std::fs::create_dir_all(d.join(".aida")).unwrap();
+    }
+    let on = "[contained] enable = true in .aida/config.toml";
+    let both = "[agents] bypass and [contained] enable";
+    let (c, k) = (
+        format!("contained · {on}"),
+        format!("conflict · {both} are both true"),
+    );
+    let own = "the agent's own settings";
+    for (file, enable, source, text) in [
+        ("", true, Some(on), &c),
+        ("contained = false", true, Some(on), &c),
+        ("contained = true", false, None, &own.to_string()),
+        ("bypass = true", true, Some(both), &k),
+    ] {
+        write(&agents, &format!("[agents]\n{file}\n"));
+        write(&config, &format!("[contained]\nenable = {enable}\n"));
+        let contained = crate::agent_config::load_agents_contained(dir.path());
+        assert_eq!(contained.unwrap(), enable, "{file}");
+        let (toon, json) = line();
+        assert_eq!(json.as_str(), source, "{toon}");
+        assert!(toon.contains(&format!("\nlaunch: {text}\n")), "{toon}");
+    }
+    let user = home.path().join(".aida/agents.toml");
+    write(&agents, "");
+    write(&config, "");
+    write(&user, "[agents]\ncontained = true\n");
+    let (rewrite, both) = (user.clone(), "[agents]\ncontained = true\nbypass = true\n");
+    let then = move || std::fs::write(rewrite, both).unwrap();
+    crate::agent_config::AFTER_READING.set(Some((user, Box::new(then))));
+    let (toon, _) = line();
+    assert!(
+        toon.contains("\nlaunch: contained · [agents] contained = true\n"),
+        "{toon}"
+    );
+    assert!(crate::agent_config::AFTER_READING.take().is_none());
 }

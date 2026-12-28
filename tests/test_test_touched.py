@@ -273,10 +273,6 @@ def real_packages():
             (["lib"], "aida_cli_lib", "src/lib.rs"),
             (["custom-build"], "build-script-build", "build.rs"),
         ]),
-        ("aida-server", "aida-server", [
-            (["bin"], "aida-server", "src/main.rs"),
-            (["custom-build"], "build-script-build", "build.rs"),
-        ]),
     ]))
 
 
@@ -412,13 +408,6 @@ class RealRepoTest(unittest.TestCase):
         self.assertIn("regression_tests::story_255_discipline_pack_tests", cli[0])
         self.assertIn("scaffold_refresh", cli[0])  # reaches scaffold_refresh::tests
         self.assertIn("--", cli[0])
-
-    def test_proto_runs_both_generated_client_packages(self):
-        p = self.run_plan(["proto/aida.proto"], allow_full=True)
-        self.assertEqual(p.commands, [
-            BASE + ["-p", "aida-cli-lib", "--lib"],
-            BASE + ["-p", "aida-server", "--bins"],
-        ])
 
     def test_build_scripts_and_manifests_run_unfiltered(self):
         p = self.run_plan(["aida-cli-lib/build.rs", "aida-core/Cargo.toml"], allow_full=True)

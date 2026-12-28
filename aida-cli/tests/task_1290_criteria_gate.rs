@@ -170,6 +170,27 @@ impl Project {
     }
 }
 
+#[test]
+fn criteria_reports_the_whole_filename_line() {
+    // trace:BUG-3031 | ai:codex
+    let p = Project::new();
+    let spec = p.add_with_description(
+        "task",
+        "Filename criterion",
+        "## Acceptance\n- [ ] README.md has the sentence: Hello.",
+    );
+    let out = aida(&p.repo, &p.home)
+        .args(["criteria", &spec])
+        .output()
+        .expect("run aida criteria");
+    assert!(out.status.success(), "{}", text(&out));
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        stdout.contains("README.md has the sentence: Hello."),
+        "{stdout}"
+    );
+}
+
 const UNTRACED_DESCRIPTION: &str =
     "## Acceptance\n- AC1: the widget renders\n- AC2: the widget saves\n";
 

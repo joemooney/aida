@@ -14,7 +14,6 @@ const CRATES: &[&str] = &[
     "aida-core",
     "aida-cli-lib",
     "aida-cli",
-    "aida-server",
     "aida-tui",
 ];
 

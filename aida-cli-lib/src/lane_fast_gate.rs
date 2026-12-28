@@ -654,6 +654,45 @@ fn disk_exhausted(output: &str) -> bool {
     output.contains("no space left on device") || output.contains("os error 28")
 }
 
+// trace:BUG-3019 | ai:codex
+pub(crate) struct LastMessage<'a> {
+    pub log: &'a Path,
+    pub quote: &'a dyn Fn() -> Option<String>,
+}
+
+impl<'a> LastMessage<'a> {
+    pub(crate) fn uncaptured(log: &'a Path) -> Self {
+        Self {
+            log,
+            quote: &|| None,
+        }
+    }
+}
+
+pub(crate) fn last_message_line(log: &Path, pattern: &str, quote: Option<String>) -> String {
+    let message = quote.as_deref().unwrap_or("not captured");
+    let path = log.with_file_name(pattern);
+    let newest = path.display();
+    format!("Last message of the lane: {message} (newest log: {newest})")
+}
+
+// trace:BUG-3019 | ai:codex
+fn emit_last_message(line: String) {
+    eprintln!("{line}");
+    #[cfg(test)]
+    LAST_MESSAGES.with(|lines| lines.borrow_mut().push(line));
+}
+
+#[cfg(test)]
+thread_local! {
+    static LAST_MESSAGES: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+#[cfg(test)]
+pub(crate) fn take_last_messages() -> Vec<String> {
+    LAST_MESSAGES.with(|lines| std::mem::take(&mut *lines.borrow_mut()))
+}
+
 /// Host-published lanes commit locally, gate, resume once on red, and gate
 /// the repaired commit before any publication. Signals remain publication vetoes.
 #[allow(clippy::too_many_arguments)]
@@ -664,9 +703,10 @@ pub(crate) fn native(
     lease: &str,
     branch: &str,
     clean: bool,
+    last: &LastMessage<'_>,
     mut repair: impl FnMut(&str) -> Result<bool>,
 ) -> Result<bool> {
-    let result = match native_inner(main, tree, spec, lease, branch, clean, &mut repair) {
+    let result = match native_inner(main, tree, spec, lease, branch, clean, last, &mut repair) {
         Ok(ready) => Ok(ready),
         Err(error) if error.is::<NativeCommitError>() => {
             publication_result(main, branch, Err(error))
@@ -738,6 +778,7 @@ fn native_inner(
     lease: &str,
     branch: &str,
     clean: bool,
+    last: &LastMessage<'_>,
     mut repair: impl FnMut(&str) -> Result<bool>,
 ) -> Result<bool> {
     if crate::ship_from_seat::report_publication_veto(main, tree, spec)? {
@@ -752,6 +793,7 @@ fn native_inner(
         return Ok(false);
     }
     let clean_exit = std::cell::Cell::new(clean);
+    let declared = std::cell::Cell::new(false);
     let publishable = std::cell::Cell::new(true);
     native_rounds(
         main,
@@ -769,6 +811,13 @@ fn native_inner(
                 publishable.set(false);
                 return Ok(None);
             }
+            if !gate_after_commit(main, tree, spec, &declared, last, || {
+                crate::ship_from_seat::clean_lane_has_work(crate::seat_clone::probe(main, tree))
+            })
+            .map_err(|e| NativeCommitError(format!("{e:#}")))?
+            {
+                return Ok(None);
+            }
             attempt(main, tree, lease, branch).map(Some)
         },
         |prompt| {
@@ -777,6 +826,73 @@ fn native_inner(
         },
     )?;
     Ok(publishable.get())
+}
+
+/// Only a move out of Needs Attention clears the punt signal, and only a spec
+/// in progress can get there. A spec that the punt did not move does both first.
+// trace:BUG-3017 | ai:claude
+pub(crate) fn way_out(spec: &str, tree: &Path, punted: bool) -> String {
+    let first = ["in-progress", "needs-attention"]
+        .map(|status| format!("`aida edit {spec} --status {status}`, then "))
+        .concat();
+    format!(
+        "To publish it: run {}`aida edit {spec} --status approved`, then `aida ship --from-seat {}`.",
+        if punted { "" } else { &first },
+        crate::cast_recording::shell_quote(&tree.to_string_lossy())
+    )
+}
+
+// trace:BUG-3017 | ai:codex
+pub(crate) fn gate_after_commit(
+    main: &Path,
+    tree: &Path,
+    spec: &str,
+    declared: &std::cell::Cell<bool>,
+    last: &LastMessage<'_>,
+    has_work: impl FnOnce() -> Result<bool>,
+) -> Result<bool> {
+    let scope = crate::native_publication::resolve_scope(main, spec)?;
+    // A repair resume clears the declaration file, but retains this launch's intent.
+    if crate::native_publication::read(main, tree, &scope)?.is_some() {
+        declared.set(true);
+    }
+    if declared.get() || !has_work()? {
+        return Ok(true);
+    }
+    let stem = last.log.file_stem().unwrap_or_default().to_string_lossy();
+    let pattern = format!("{stem}*.jsonl");
+    let signal = crate::punt::PuntSignal {
+        spec: spec.into(),
+        category: aida_core::PuntCategory::Other,
+        detail: format!(
+            "the lane ended without declaring its work for publication; the work is committed in {}; \
+             the lane's last message is in the newest log named {pattern} on the machine that ran the lane",
+            tree.display()
+        ),
+        lean: None,
+    };
+    crate::punt::write_signal(&crate::punt::signal_path(main, spec), &signal)?;
+    let record = || {
+        let store = crate::detect_distributed_store_from(main).context("host store unavailable")?;
+        let cache = aida_core::CachedGitBackend::default_cache_path(&store);
+        let backend = aida_core::CachedGitBackend::open(&store, &cache)?;
+        crate::punt_done::handle_punt_command(
+            spec,
+            "other",
+            &signal.detail,
+            None,
+            &backend,
+            &store,
+            Some(main),
+        )
+    };
+    let recorded = record();
+    if let Err(e) = &recorded {
+        eprintln!("Warning: could not record punt for {spec}: {e:#}");
+    }
+    eprintln!("{}", way_out(spec, tree, recorded.is_ok()));
+    emit_last_message(last_message_line(last.log, &pattern, (last.quote)()));
+    Ok(false)
 }
 
 // Native seat Git itself requires bubblewrap: no commit or publication can
@@ -856,7 +972,9 @@ fn repair_prompt(output: &str, host_published: bool) -> String {
     }
     let output = &output[start..];
     let finish = if host_published {
-        "Leave your edits uncommitted: the host commits and publishes them after you exit"
+        "Leave your edits uncommitted: the host commits them after you exit. It publishes them \
+         only if the work is declared with `aida ship -m` (a declaration from the first round \
+         counts) and holds undeclared work for triage"
     } else {
         // The queued repair may be picked up by any lane; only a native seat
         // (its Git read-only) defers the commit to the host.
@@ -1242,6 +1360,7 @@ mod tests {
                 "lane",
                 "branch",
                 clean,
+                &super::LastMessage::uncaptured(tree.path()),
                 |_| panic!("veto must precede all gate effects")
             )
             .unwrap());
@@ -1266,6 +1385,7 @@ mod tests {
             "lane",
             "branch",
             false,
+            &super::LastMessage::uncaptured(tree.path()),
             |_| panic!("failed exit must not start repair or publication")
         )
         .unwrap());
@@ -1290,6 +1410,8 @@ mod tests {
     fn fast_gate_repair_prompt_tells_only_host_published_lanes_to_leave_edits_uncommitted() {
         let native = repair_prompt("red", true);
         assert!(native.contains("Leave your edits uncommitted"), "{native}");
+        // trace:BUG-3017 | ai:claude
+        assert!(native.contains("only if the work is declared"), "{native}");
         let pushed = repair_prompt("red", false);
         assert!(!pushed.contains("Leave your edits uncommitted"), "{pushed}");
         assert!(pushed.contains("Commit your fix"), "{pushed}");
@@ -1620,6 +1742,7 @@ mod tests {
                         "lease",
                         "lane",
                         true,
+                        &LastMessage::uncaptured(tmp.path()),
                         |_| panic!("commit failure must not start a repair"),
                     )
                 },

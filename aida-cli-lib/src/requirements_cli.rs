@@ -25,13 +25,13 @@ use crate::{
     queue_memberships_for, read_id_format_policy, read_list_show_hidden_hints, record_edit_changes,
     record_role_activity, rel_type_label, relationship_phrase, remove_blocked_by_edge,
     render_completion_crescendo, render_list_fields_table, render_search_fields, render_spec_card,
-    render_tree, resolve_human_only, resolve_list_user_filter, resolve_pr_to_spec, role,
-    roleless_recovery_sentence, run, short_sha, status_advance_requires_advisor_authority,
-    status_display, status_requires_advisor_authority, suspicious_title_signal,
-    team_role_refusal_clause, toon_list_cell, toon_list_fields, tree_group_header,
-    update_manifest_for_status, validate_priority_input, validate_status_input,
-    validate_status_input_for_type, verify_cmd, warn_pending_briefs_for_running_agent, worktree,
-    CardDensity, CardRel, EditCompletionRender, HashSet, QueueAtFilingRefusal,
+    render_tree, resolve_human_only, resolve_list_user_filter, resolve_pr_to_spec, role, run,
+    short_sha, status_advance_requires_advisor_authority, status_display,
+    status_requires_advisor_authority, suspicious_title_signal, team_role_refusal_clause,
+    toon_list_cell, toon_list_fields, tree_group_header, update_manifest_for_status,
+    validate_priority_input, validate_status_input, validate_status_input_for_type, verify_cmd,
+    warn_pending_briefs_for_running_agent, worktree, CardDensity, CardRel, EditCompletionRender,
+    HashSet, QueueAtFilingRefusal,
 };
 
 #[cfg(test)]
@@ -3152,7 +3152,10 @@ fn run_add(
                     if let Some(m) = mode {
                         if !crate::gate::role_authority::has_advisor_authority() {
                             anyhow::bail!(
-                            "--mode sets the advisor's routing classification and needs advisor authority"
+                            "--mode sets the advisor's routing classification and needs advisor \
+                             authority. Enter the advisor role with `{}`.{}",
+                            crate::role::enter_command("advisor"), // trace:BUG-3024 | ai:claude
+                            crate::role::advisor_recovery_sentence()
                         );
                         }
                         req.execution_mode = Some(
@@ -3941,10 +3944,12 @@ fn run_add(
                                 match reason {
                                 QueueAtFilingRefusal::Downgraded => anyhow::bail!(
                                     "{} was filed but NOT queued: queuing work for execution needs \
-                                     advisor authority (advisor role or an interactive session). \
-                                     The spec landed as a draft for advisor triage. Re-run as the \
-                                     advisor, or have the advisor approve + groom it.",
-                                    did
+                                     advisor authority. Enter the advisor role at an interactive \
+                                     TTY with `{}`, or leave it for advisor \
+                                     triage: the spec landed as a draft.{}",
+                                    did,
+                                    crate::role::enter_command("advisor"),
+                                    crate::role::advisor_recovery_sentence()
                                 ),
                                 QueueAtFilingRefusal::NotApproved => anyhow::bail!(
                                     "{} is `{}`, not Approved — `--queue` only enqueues Approved work \
@@ -4569,6 +4574,19 @@ pub(crate) fn retain_launch_ready(
 #[cfg(test)]
 #[path = "tests/story_2862_launch_ready_tests.rs"]
 mod story_2862_launch_ready_tests;
+
+// trace:STORY-3962 | ai:codex
+fn list_reads_parents(tree: bool, json: bool) -> bool {
+    !tree || json
+}
+
+#[test]
+fn story_3962_list_reads_parents_except_grouped_tree() {
+    assert!(list_reads_parents(false, false));
+    assert!(list_reads_parents(false, true));
+    assert!(!list_reads_parents(true, false));
+    assert!(list_reads_parents(true, true));
+}
 
 fn run_list(
     matches: &clap::ArgMatches,
@@ -5695,7 +5713,11 @@ fn run_list(
                     // construction rather than by three copies of it.
                     // trace:BUG-1520 | ai:claude
                     let selected_fields = toon_list_fields(fields.as_deref())?;
-                    let parents = crate::list_render::parents_for(backend, &selected_fields)?;
+                    let parents = if list_reads_parents(*tree, effective_json) {
+                        crate::list_render::parents_for(backend, &selected_fields)?
+                    } else {
+                        Default::default()
+                    };
 
                     // STORY-244: internal JSON output for the TUI launcher's
                     // Backlog / History panes. Hidden from --help; schema is
@@ -7294,9 +7316,14 @@ fn run_show(
                                     if let Some(root) = store_path.parent() {
                                         let ids = crate::shipped_linkage::spec_lookup_ids(&req);
                                         let _phase = crate::usage::phase("linkage");
-                                        lines.push(crate::shipped_linkage::toon_show_linkage_line(
-                                            root, &ids,
-                                        ));
+                                        lines.push(
+                                            crate::shipped_linkage::toon_show_linkage_for_status(
+                                                root,
+                                                &ids,
+                                                crate::shipped_linkage::label_form(&req).as_deref(),
+                                                req.status == RequirementStatus::Completed,
+                                            ),
+                                        );
                                     }
                                 }
                                 println!("{}", lines.join("\n"));
@@ -8882,9 +8909,11 @@ fn run_edit(
                         if !crate::gate::role_authority::has_advisor_authority() {
                             anyhow::bail!(
                             "--mode sets the advisor's routing classification and needs advisor \
-                             authority (advisor role or an interactive session). Leave it for \
-                             advisor grooming, or run as the advisor.{}",
-                            team_role_refusal_clause()
+                             authority. Enter the advisor role at an interactive TTY with \
+                             `{}`, or leave it for advisor grooming.{}{}",
+                            crate::role::enter_command("advisor"),
+                            team_role_refusal_clause(),
+                            crate::role::advisor_recovery_sentence()
                         );
                         }
                         let mode_before = req.execution_mode.map(|m| m.to_string());
@@ -9038,13 +9067,14 @@ fn run_edit(
                             }
                             if !crate::gate::role_authority::has_advisor_authority() {
                                 anyhow::bail!(
-                                "promoting a {} spec to {} needs advisor authority (advisor role or \
-                                 an interactive session). Leave it for advisor triage, or run as \
-                                 the advisor.{}{}",
+                                "promoting a {} spec to {} needs advisor authority. Enter the advisor role at an \
+                                 interactive TTY with `{}`, or leave it for \
+                                 advisor triage.{}{}",
                                 req.status,
                                 canonical,
+                                crate::role::enter_command("advisor"),
                                 team_role_refusal_clause(),
-                                roleless_recovery_sentence()
+                                crate::role::advisor_recovery_sentence() // trace:BUG-3003 | ai:claude
                             );
                             }
                             // BUG-498: a gated promotion that went through is advisor
@@ -9408,6 +9438,7 @@ fn run_edit(
                                 }
                             }
                             crate::requeue::emit_requeued(root, label, ctx, outcome);
+                            crate::requeue::consume_returned_punt(root, &req, ctx, outcome);
                         }
                         // TASK-1450: a disposition (status) or execution_mode change
                         // made through `aida edit` is a coordination-seat decision —

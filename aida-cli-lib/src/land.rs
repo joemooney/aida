@@ -981,6 +981,7 @@ struct Live {
     gitlab: bool,
     repo: crate::review_watch::forge::Repository,
     github_checks: GitHubChecks,
+    gitlab_ci: MemoCell<Ci>,
     leases: std::cell::OnceCell<std::result::Result<Vec<crate::leases::SessionLease>, String>>,
     /// Live claims from other clones and hosts, read once per pass from the
     /// synced store: never a process probe of another machine.
@@ -1247,6 +1248,23 @@ impl Evidence for Live {
             let (_, base) = self.pinned(pr)?;
             return ci_base::observe(&self.root, &self.repo, rollup, pr, base);
         }
+        // trace:BUG-3018 | ai:codex
+        if self.gitlab {
+            use crate::gate::dispatch_types::CiState;
+            return memo(&self.gitlab_ci, pr.id, || {
+                match self
+                    .repo
+                    .pipeline(&self.root, &pr.head)
+                    .map_err(|e| format!("{e:#}"))?
+                {
+                    None => Ok(Ci::None),
+                    Some(CiState::Success) => Ok(Ci::Green),
+                    Some(CiState::Failed) => Ok(Ci::Red("pipeline".into())),
+                    Some(CiState::Running | CiState::Pending) => Ok(Ci::Pending),
+                    Some(CiState::None) => Err("unknown GitLab pipeline status".into()),
+                }
+            });
+        }
         pr.ci
             .clone()
             .ok_or_else(|| "discovery did not report checks".to_string())
@@ -1256,10 +1274,7 @@ impl Evidence for Live {
     fn head_red(&self, pr: &Pr) -> std::result::Result<Option<String>, String> {
         let ci = match self.github_checks.get(&pr.id) {
             Some(rollup) => ci_base::head_ci(&self.root, &self.repo, rollup, pr)?,
-            None => pr
-                .ci
-                .clone()
-                .ok_or_else(|| "discovery did not report checks".to_string())?,
+            None => self.ci(pr)?,
         };
         Ok(match ci {
             Ci::Red(names) => Some(names),
@@ -1680,9 +1695,7 @@ fn summarize_github_rollup(
     Ok((ci, kept))
 }
 
-/// A change from the watcher's discovery, which reports no checks. That is
-/// "no check has reported", the same as a GitHub change with an empty
-/// rollup: unknown CI would make every change on such a forge UNKNOWN.
+/// The watcher's discovery leaves CI unread for the per-change evidence pass.
 pub(crate) fn plain_change(change: crate::review_watch::forge::Change, title: String) -> Pr {
     Pr {
         id: change.id,
@@ -1692,7 +1705,7 @@ pub(crate) fn plain_change(change: crate::review_watch::forge::Change, title: St
         title,
         updated_at: None,
         hold_label: None,
-        ci: Some(Ci::None),
+        ci: None,
     }
 }
 
@@ -1857,6 +1870,7 @@ pub(crate) fn live_pass_with<T>(
         gitlab,
         repo,
         github_checks,
+        gitlab_ci: Default::default(),
         root: root.clone(),
         leases: std::cell::OnceCell::new(),
         claims,

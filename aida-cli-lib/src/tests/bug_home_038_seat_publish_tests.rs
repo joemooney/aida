@@ -6633,6 +6633,246 @@ fn prepare_leased_rework_merge(
     prepare_rework_merge_fixture(main, tree, branch, resume, pr, lane)
 }
 
+/// The real lane end: host commit and base probe in the sandbox, no stand-ins.
+// trace:BUG-3017 | ai:claude
+#[test]
+fn bug_3017_undeclared_end_through_native() {
+    check_native_exit(false, Some(PRIVATE_WORDS));
+    check_native_exit(true, Some(PRIVATE_WORDS)); // trace:BUG-3017 | ai:codex
+}
+
+const LANE_LOG: &str = "/some/folder/lane-x.jsonl";
+const PRIVATE_WORDS: &str = "private words";
+
+#[test]
+fn bug_3019_private_message_and_declared_end() {
+    check_native_exit(false, Some(PRIVATE_WORDS));
+    check_native_exit(false, None);
+    check_native_cases(&["ship"]);
+}
+
+#[test]
+fn bug_3019_stderr() {
+    use crate::lane_fast_gate::last_message_line;
+    let log = Path::new(LANE_LOG);
+    for quote in [Some(PRIVATE_WORDS), None] {
+        let line = last_message_line(log, "lane-x*.jsonl", quote.map(String::from));
+        let message = quote.unwrap_or("not captured");
+        assert_eq!(
+            line,
+            format!("Last message of the lane: {message} (newest log: /some/folder/lane-x*.jsonl)")
+        );
+    }
+}
+
+// trace:BUG-3019 | ai:codex
+fn check_native_exit(resume: bool, message: Option<&str>) {
+    use crate::{lane_fast_gate as gate, punt};
+    if !bwrap_live_or_skip() {
+        return;
+    }
+    let fx = fixture();
+    let (main, spec, branch) = (&fx.main, "BUG-1", "work");
+    let tree = &seat_with_publication_pending(&fx, branch, REFUSED_LEASE, branch);
+    seed_lane_spec(&fx, aida_core::RequirementStatus::InProgress);
+    let _seat = crate::test_env::AmbientGuard::hermetic_with_seat(main, "advisor", &[]);
+    let repair = |_: &str| panic!("nothing to repair");
+    let log = Path::new(LANE_LOG);
+    let quote = || message.map(String::from);
+    let last = &gate::LastMessage { log, quote: &quote };
+    gate::take_last_messages();
+    if resume {
+        self_push(tree, branch, "prior (BUG-1)");
+        let tip = git_ok(tree, &["rev-parse", "origin/work"]);
+        assert_ne!(crate::seat_clone::pinned_base(main, tree).unwrap(), tip);
+        assert_eq!(git_ok(tree, &["rev-parse", "HEAD"]), tip);
+        let _reservation = gate::reserve(main, branch).unwrap();
+        assert!(gate::native(main, tree, spec, REFUSED_LEASE, branch, true, last, repair).unwrap());
+        assert!(gate::take_last_messages().is_empty());
+        assert!(!punt::signal_path(main, spec).exists());
+        assert!(punt::read_ledger(main).is_empty());
+        assert_ne!(gate::marker(main, branch), "skipped(pending)");
+        assert!(lane_bug_1_status(&fx) == aida_core::RequirementStatus::InProgress);
+        std::fs::write(tree.join("work.txt"), "pending").unwrap();
+    }
+    let _reservation = gate::reserve(main, branch).unwrap();
+    assert!(gate::native(main, tree, spec, REFUSED_LEASE, branch, true, last, repair).unwrap());
+    let text = message.unwrap_or("not captured");
+    let expected =
+        format!("Last message of the lane: {text} (newest log: /some/folder/lane-x*.jsonl)");
+    assert_eq!(gate::take_last_messages(), [expected]);
+    let signal = punt::read_signal(&punt::signal_path(main, spec)).unwrap();
+    assert!(signal.detail.contains("without declaring"));
+    assert!(signal.detail.contains("lane-x*.jsonl"));
+    assert!(!signal.detail.contains("/some/folder"));
+    assert!(!signal.detail.contains(PRIVATE_WORDS));
+    let ledger = serde_json::to_string(&punt::read_ledger(main)).unwrap();
+    assert!(ledger.contains("lane-x*.jsonl"));
+    assert!(!ledger.contains(PRIVATE_WORDS));
+    let row =
+        aida_core::object_store::read_object(&main.join(".aida-store/objects"), spec).unwrap();
+    assert!(!serde_json::to_string(&row).unwrap().contains(PRIVATE_WORDS));
+    let reason = row.attention_reason.unwrap();
+    assert!(reason.detail.contains("lane-x*.jsonl"));
+    let needs_attention = aida_core::RequirementStatus::NeedsAttention;
+    assert_eq!(lane_bug_1_status(&fx), needs_attention);
+    assert_eq!(git_ok(tree, &["show", "HEAD:work.txt"]), "pending");
+    assert_eq!(gate::marker(main, branch), "skipped(pending)");
+    assert_eq!(ref_exists(&fx.origin, "refs/heads/work"), resume);
+}
+
+// trace:BUG-3017 | ai:codex
+#[test]
+fn bug_3017_native_exit() {
+    check_native_cases(&["punt", "ship", "empty", "idle", "bad", "repair"]);
+}
+
+fn check_native_cases(cases: &[&str]) {
+    use crate::{lane_fast_gate as gate, native_publication as intent, punt};
+    use crate::{ship_from_seat::*, standalone_implementer::*};
+    use aida_core::{PuntCategory::Other, RequirementStatus::*};
+    use clap::Parser;
+    for &case in cases {
+        let status = if case == "idle" { Approved } else { InProgress };
+        let fx = fixture();
+        let (main, spec, branch) = (&fx.main, "BUG-1", "work");
+        let tree = &seat_with_publication_pending(&fx, branch, REFUSED_LEASE, branch);
+        if case == "empty" {
+            std::fs::remove_file(tree.join("work.txt")).unwrap();
+        }
+        seed_lane_spec(&fx, status.clone());
+        let _seat = crate::test_env::AmbientGuard::hermetic_with_seat(main, "advisor", &[]);
+        let remote = || ref_exists(&fx.origin, "refs/heads/work");
+        let declared = std::cell::Cell::new(false);
+        intent::prepare(main, tree).unwrap();
+        if matches!(case, "ship" | "repair") {
+            intent::declare(tree, None, "fix: work (BUG-1)", false, false).unwrap();
+        }
+        let commit = post_exit_commit(main, tree, spec, REFUSED_LEASE, true, &test_commit);
+        assert_eq!(commit == PostExitCommit::Clean, case == "empty");
+        if case == "bad" {
+            std::fs::write(tree.join(".aida/native-publication.json"), "{").unwrap();
+        }
+        let tip = git_ok(tree, &["rev-parse", "HEAD"]);
+        let work = || Ok(tip != pinned_base(main, tree).unwrap());
+        let red = std::cell::Cell::new(case == "repair");
+        let _reservation = gate::reserve(main, branch).unwrap();
+        let comment = aida_core::Comment::new("advisor".into(), "concurrent".into());
+        crate::punt_done::COMMENT_BEFORE_PUNT.set((case == "punt").then_some(comment));
+        let result = gate::native_rounds(
+            main,
+            branch,
+            || {
+                let quote = || {
+                    assert_ne!(case, "ship", "declared end read the quote");
+                    None
+                };
+                let log = Path::new(LANE_LOG);
+                let last = &gate::LastMessage { log, quote: &quote };
+                gate::take_last_messages();
+                if !gate::gate_after_commit(main, tree, spec, &declared, last, work)? {
+                    return Ok(None);
+                }
+                assert!(gate::take_last_messages().is_empty());
+                let marker = if red.replace(false) { "fail" } else { "pass" };
+                Ok(Some((tip.clone(), marker.into(), String::new())))
+            },
+            |_| intent::prepare(main, tree),
+        );
+        let signal = punt::read_signal(&punt::signal_path(main, spec));
+        assert!(!punt::signal_path(tree, spec).exists());
+        assert!(!remote());
+        assert_eq!(result.is_err(), case == "bad", "{case}");
+        let parked = case == "punt";
+        let expected = if parked { NeedsAttention } else { status };
+        assert_eq!(lane_bug_1_status(&fx), expected, "{case}");
+        assert_eq!(punt::read_ledger(main).len(), usize::from(parked));
+        if case == "bad" {
+            assert!(signal.is_none());
+            continue;
+        }
+        result.unwrap();
+        let outcome = classify(native_punt(main, tree, spec).unwrap(), None, || None);
+        if parked || case == "idle" {
+            assert_eq!(gate::marker(main, branch), "skipped(pending)");
+            assert_eq!(signal.map(|s| s.category), Some(Other), "{case}");
+            assert!(matches!(outcome, Outcome::Punted { .. }));
+            assert_eq!(git_ok(tree, &["show", "HEAD:work.txt"]), "pending");
+            publish_queue_exit(main, tree, spec, REFUSED_LEASE, true).unwrap();
+            assert!(!remote());
+            // Walk the printed steps. trace:BUG-3017 | ai:claude
+            if parked {
+                let objects = main.join(".aida-store/objects");
+                let row = aida_core::object_store::read_object(&objects, spec).unwrap();
+                assert!(row.comments.iter().any(|c| c.content == "concurrent"));
+            }
+            let text = gate::way_out(spec, Path::new("/srv/Team Work"), parked);
+            assert!(text.contains("`aida ship --from-seat '/srv/Team Work'`"));
+            let steps: Vec<_> = text.split('`').filter(|s| s.contains(" edit ")).collect();
+            let to = |s| format!("aida edit BUG-1 --status {s}");
+            let all = ["in-progress", "needs-attention", "approved"].map(to);
+            assert_eq!(steps, all[if parked { 2 } else { 0 }..]);
+            for step in steps {
+                let cli = crate::TEST_CLI.try_parse_from(step.split(' ')).unwrap();
+                let edit = crate::git_backend_cmd::handle_git_backend_command;
+                edit(&main.join(".aida-store"), &cli.command).unwrap();
+            }
+            refuse_publication_veto(main, tree, spec).unwrap();
+            continue;
+        }
+        assert!(signal.is_none(), "{case}");
+        if case == "empty" {
+            let end = classify_no_change(outcome, true, work).unwrap();
+            assert_eq!(end, Outcome::NoChange);
+            continue;
+        }
+        assert_eq!(gate::marker(main, branch), "pass");
+        publish_staged_status(&fx, tree, false, &test_bundle).unwrap();
+        assert!(remote());
+    }
+}
+
+#[test]
+fn bug_3000_edit_publishes_committed_seat() {
+    use crate::ship_from_seat::*;
+    use clap::Parser;
+    // trace:BUG-3000 | ai:claude — the edit also runs from a linked worktree.
+    for (status, linked) in [("approved", 0), ("in-progress", 0), ("approved", 1)] {
+        let fx = fixture();
+        let main = &fx.main;
+        let clone = seat_with_publication_pending(&fx, "return", "c0ffee300001", "work");
+        let tip = test_commit(main, &clone, "work", "fix: change (BUG-1)").unwrap();
+        seed_lane_spec(&fx, aida_core::RequirementStatus::NeedsAttention);
+        let _seat = crate::test_env::AmbientGuard::hermetic_with_seat(main, "advisor", &[]);
+        test_punt(main, "BUG-1", "BUG-1");
+        test_punt(&clone, "BUG-1", "BUG-1");
+        let deps = crate::ship_from_seat::Deps {
+            bundle: &test_bundle,
+            commit: &no_commit,
+            forge: &|_| Box::new(crate::forge::fake::RecordingForge::new()),
+            after_open: &|_, _| {},
+        };
+        let ship = || run_from(main, opts(&clone, false, true), &deps);
+        assert!(ship().unwrap_err().to_string().contains("PUBLISH SKIPPED"));
+        let cli = crate::TEST_CLI
+            .try_parse_from(["aida", "edit", "BUG-1", "--status", status])
+            .unwrap();
+        let edit = crate::git_backend_cmd::handle_git_backend_command;
+        let tree = main.parent().unwrap().join("linked-bug-3000");
+        if linked == 1 {
+            let path = tree.to_string_lossy();
+            git_ok(main, &["worktree", "add", "-q", "-b", "linked", &path]);
+            crate::worktree_gc::link_worktree_runtime_state(main, &tree).unwrap();
+        }
+        edit(&[main, &tree][linked].join(".aida-store"), &cli.command).unwrap();
+        ship().unwrap();
+        let remote = git_ok(&fx.origin, &["rev-parse", "refs/heads/work"]);
+        assert_eq!(remote, tip.unwrap());
+        let gone = |root: &Path| !crate::punt::signal_path(root, "BUG-1").exists();
+        assert!(gone(main) && gone(&clone), "{linked}");
+    }
+}
+
 // trace:BUG-2648 | ai:codex
 #[test]
 fn bug_2648_wrapper_cannot_publish_or_commit_after_punt() {

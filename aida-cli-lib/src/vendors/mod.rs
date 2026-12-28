@@ -30,16 +30,22 @@ impl AgentNewCommand {
             | Self::Antigravity { common, .. } => common,
         }
     }
+
+    // trace:STORY-HOME-1158 | ai:claude
+    pub(crate) fn launch_vendor(&self) -> aida_core::vendors::LaunchVendor {
+        use aida_core::vendors::LaunchVendor;
+        match self {
+            Self::Claude { .. } => LaunchVendor::Claude,
+            Self::Codex { .. } => LaunchVendor::Codex,
+            Self::Antigravity { .. } => LaunchVendor::Agy,
+        }
+    }
 }
 
 // trace:BUG-2838 | ai:codex
 pub(crate) fn validate_agent_new_options(command: &AgentNewCommand) -> anyhow::Result<()> {
     use aida_core::vendors::{profile, LaunchVendor};
-    let vendor = match command {
-        AgentNewCommand::Claude { .. } => LaunchVendor::Claude,
-        AgentNewCommand::Codex { .. } => LaunchVendor::Codex,
-        AgentNewCommand::Antigravity { .. } => LaunchVendor::Agy,
-    };
+    let vendor = command.launch_vendor();
     let options = command.options();
     let name = vendor.as_str();
     // trace:STORY-B6B1278890774EF993D2EBC327862470-985 | ai:codex
@@ -532,7 +538,8 @@ pub(crate) fn review_pickup_cmd(
 // trace:BUG-2513 | ai:codex
 pub(crate) mod native_setup {
     pub const KEY: &str = "codex";
-    pub const PROMPT: &str = "  Opt Codex into its native sandbox? This is weaker than AIDA containment (native sandbox, not AIDA-contained). Write and commit [contained.vendors] codex = \"native\"? [y/N]: ";
+    // trace:BUG-3053 | ai:codex
+    pub const PROMPT: &str = "  Opt Codex into its native sandbox? This is weaker than AIDA containment (native sandbox, not AIDA-contained). Write and commit [contained.vendors] codex = \"native\"? If you say no, AIDA leaves this setting unset and refuses to start Codex in this project's contained sessions and lanes, but you can decide later with `aida init --agent codex`. [y/N]: ";
     pub const WRITTEN: &str = "Codex native sandbox opt-in written. Codex uses its native sandbox, not AIDA containment, once .aida/config.toml is committed on the trusted default branch.";
     pub const FIX: &str = "aida init --agent codex (interactive opt-in for missing policy), or edit .aida/config.toml to set and commit [contained.vendors] codex = \"native\" on the trusted default branch and publish it if the project has a remote";
     // Diagnostic only. The caller has already observed a missing trusted policy.

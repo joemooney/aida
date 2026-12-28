@@ -344,8 +344,12 @@ fn init_interactive_selection_survives_conflicting_saved_settings() {
         // This is the same explicit allow-list passed by run_init into
         // every storage handler, so scaffolding cannot prompt again.
         let allow_list = selection.names().join(",");
-        let scaffold_selection =
-            resolve_init_agent_selection_for_root(dir.path(), Some(&allow_list)).unwrap();
+        let scaffold_selection = resolve_init_agent_selection_for_root(
+            dir.path(),
+            Some(&allow_list),
+            VERSION_PROBE_TIMEOUT,
+        )
+        .unwrap();
         write_enabled_agent_selection(dir.path(), scaffold_selection).unwrap();
         assert_eq!(selection, scaffold_selection);
         assert_eq!(selection.codex, chosen == "codex");
@@ -373,7 +377,8 @@ fn codex_vendor_config_selects_codex_skill_surface() {
     )
     .unwrap();
 
-    let selection = resolve_init_agent_selection_for_root(dir.path(), None).unwrap();
+    let selection =
+        resolve_init_agent_selection_for_root(dir.path(), None, VERSION_PROBE_TIMEOUT).unwrap();
     assert!(
         selection.codex,
         "codex-vendor init must select the Codex skill pack"
@@ -700,7 +705,7 @@ fn the_branch_name_is_never_assumed_to_be_main() {
 
 #[test]
 fn auto_vs_prompt_decision() {
-    // (--commit, TTY, AIDA_INIT_COMMIT_SCAFFOLD) → commit / never / ask.
+    // (--commit, can ask, AIDA_INIT_COMMIT_SCAFFOLD) → commit / never / ask.
     // trace:TASK-3952 | ai:claude
     let cases: &[(bool, bool, Option<&str>, Option<bool>)] = &[
         // No flag, no env: never commit without a TTY; ask at a TTY.

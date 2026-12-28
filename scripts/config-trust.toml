@@ -39,9 +39,10 @@ sites = 1
 channels = ["worktree"]
 sites = 1
 
+# STORY-4484: the second site is the launch line's message naming `[contained] enable`; no access.
 [readers."aida-cli-lib/src/agent_config.rs"]
-channels = ["home", "write", "worktree", "trusted"]
-sites = 1
+channels = ["home", "write", "worktree", "trusted", "prose"]
+sites = 2
 
 [readers."aida-cli-lib/src/agent_registry.rs"]
 channels = ["worktree"]
@@ -107,11 +108,11 @@ sites = 1
 channels = ["worktree"]
 sites = 1
 
-# The config editor/display surface: builds paths for every scope it shows,
+# The config command: builds paths for every scope it shows,
 # names them in prose, and routes edits through the registered writers.
 [readers."aida-cli-lib/src/config_cmd.rs"]
 channels = ["worktree", "home", "write", "other-file", "prose"]
-sites = 34 # Includes the approved-small menu guidance. trace:STORY-3038 | ai:codex
+sites = 22
 
 # Settles a config edit by staging and committing exactly `.aida/config.toml`;
 # it reads no keys from the file. trace:BUG-1938 | ai:claude
@@ -201,9 +202,10 @@ channels = ["worktree"]
 sites = 2
 
 # 12 since BUG-HOME-046: write_ids_widths writes the [ids] widths.
+# BUG-3042: the thirteenth site probes Git for an untracked, non-ignored config.
 [readers."aida-cli-lib/src/init_cmd.rs"]
 channels = ["worktree", "write", "probe", "prose"]
-sites = 12
+sites = 13
 
 [readers."aida-cli-lib/src/intake.rs"]
 channels = ["worktree"]

@@ -348,7 +348,6 @@ config glyph theme --user	Configuration	false	false	false
 config glyph unset --user TASK-1	Configuration	false	false	false
 config glyph unset TASK-1	Configuration	false	false	false
 config hints	Configuration	false	false	false
-config menu	Configuration	false	false	false
 config migrate	Configuration	true	false	false
 config migrate --yes	Configuration	true	false	false
 config numbering TASK-1	Configuration	true	false	false
@@ -1641,13 +1640,6 @@ search --short TASK-1	Read	false	false	false
 search --status TASK-1 TASK-1	Read	false	false	false
 search --sync TASK-1	Read	false	false	false
 search TASK-1	Read	false	false	false
-server get TASK-1	Write	false	false	false
-server list	Write	false	false	false
-server list --feature TASK-1	Write	false	false	false
-server list --limit 1	Write	false	false	false
-server list --status TASK-1	Write	false	false	false
-server ping	Write	false	false	false
-server status	Write	false	false	false
 session conversations	Session	false	false	true
 session conversations --all	Session	false	false	true
 session conversations --limit 1	Session	false	false	true

@@ -3,6 +3,7 @@
 // trace:TASK-2705 | ai:codex
 use super::IsolationReason;
 use anyhow::{Context, Result};
+use libc::{EACCES, ESRCH};
 use std::io::Read;
 use std::os::fd::{AsRawFd, FromRawFd};
 use std::os::unix::fs::PermissionsExt;
@@ -886,18 +887,28 @@ pub(super) fn channel_limit_fixture() -> bool {
 }
 
 fn require_namespace_gone(path: &str, identity: &std::path::Path) -> Result<()> {
-    let deadline = Instant::now() + Duration::from_secs(1);
+    let read = || std::fs::read_link(path);
+    namespace_gone(read, identity, Duration::from_secs(1))
+}
+
+// trace:BUG-3005 | ai:codex
+pub(super) fn namespace_gone(
+    mut read: impl FnMut() -> std::io::Result<std::path::PathBuf>,
+    identity: &std::path::Path,
+    limit: Duration,
+) -> Result<()> {
+    let deadline = Instant::now() + limit;
     loop {
-        match std::fs::read_link(path) {
+        let answer = read();
+        let expired = Instant::now() >= deadline;
+        match answer {
             Ok(current) if current.as_path() != identity => return Ok(()),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(error) if !expired && matches!(error.raw_os_error(), Some(EACCES | ESRCH)) => {}
             Err(error) => return Err(error).context("verify owned namespace teardown"),
             _ => {}
         }
-        anyhow::ensure!(
-            Instant::now() < deadline,
-            "namespace init survived owned teardown"
-        );
+        anyhow::ensure!(!expired, "namespace init survived owned teardown");
         std::thread::sleep(Duration::from_millis(10));
     }
 }

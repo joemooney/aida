@@ -3047,6 +3047,16 @@ pub(crate) fn validate_verdict_needs(
     }
 }
 
+// trace:BUG-2993 | ai:codex
+fn review_record_label(spec: &str, forge: forge::ForgeKind) -> std::borrow::Cow<'_, str> {
+    use crate::gate::ledger::{ChangeForge, ChangeKey};
+    if let Some(change) = ChangeKey::parse(spec) {
+        if forge == crate::forge::ForgeKind::GitLab && change.forge == ChangeForge::Pr {
+            return format!("MR-{}", change.number).into();
+        }
+    }
+    spec.into()
+}
 /// [`handle_review_record_context_at`] under a caller-held policy snapshot
 /// (`None` reads it here, once). `findings` are the raw reviewer findings:
 /// the snapshot is applied to them exactly once, below.
@@ -3086,12 +3096,15 @@ fn handle_review_record_context_with_policy_at(
     let recorder_identity = launch_context
         .map(|c| c.identity())
         .unwrap_or_else(|| crate::gate::review_authority::RecorderIdentity::current(&leases));
+    let open_change_forge_kind = crate::forge::resolve_open_change_forge_kind(&project_root);
+    let converted = review_record_label(spec, open_change_forge_kind);
+    let spec = &*converted;
     let change = review_record_change(
         &leases,
         &recorder_identity.tokens,
         spec,
         pr,
-        crate::forge::resolve_open_change_forge_kind(&project_root),
+        open_change_forge_kind,
     )?;
     let pr = change.map(|c| c.number);
     let key = change

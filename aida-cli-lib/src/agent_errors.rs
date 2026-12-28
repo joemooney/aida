@@ -17,6 +17,17 @@ impl std::fmt::Display for ErrorWithExplicitHelp {
 
 impl std::error::Error for ErrorWithExplicitHelp {}
 
+/// First line the error, every other line advice: an agent gets all of it.
+// trace:TASK-4406 | ai:claude
+#[derive(Debug)]
+pub(crate) struct ErrorWithAdviceLines(pub(crate) String);
+impl std::fmt::Display for ErrorWithAdviceLines {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+impl std::error::Error for ErrorWithAdviceLines {}
+
 /// Render the agent-mode (TOON) error block for `err`, whose Debug-formatted
 /// text is `msg`. A typed error that carries its own help list renders every
 /// item. Explicit-help errors use typed guidance. Other errors keep the TASK-972
@@ -28,6 +39,13 @@ pub(crate) fn agent_error_block(err: &anyhow::Error, msg: &str) -> String {
         .find_map(|e| e.downcast_ref::<aida_core::NoProjectFound>())
     {
         return toon::error_block_with_help_list(no_project.summary(), &no_project.help_lines());
+    }
+    // trace:TASK-4406 | ai:claude
+    if let Some(ErrorWithAdviceLines(text)) = err.downcast_ref::<ErrorWithAdviceLines>() {
+        let mut lines = text.lines().map(str::trim).filter(|line| !line.is_empty());
+        let summary = lines.next().unwrap_or_default();
+        let help: Vec<String> = lines.map(String::from).collect();
+        return toon::error_block_with_help_list(summary, &help);
     }
     // trace:BUG-2966 | ai:codex
     if let Some(guided) = err.downcast_ref::<ErrorWithExplicitHelp>() {

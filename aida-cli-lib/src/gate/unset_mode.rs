@@ -473,7 +473,6 @@ const STRICT_PATHS: &[&str] = &[
     "aida-core/src",
     "aida-core/templates/hooks",
     "aida-mcp/src",
-    "aida-server/src/web_auth.rs",
 ];
 
 /// Where an effective gating mode came from.

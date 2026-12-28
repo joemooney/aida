@@ -969,6 +969,9 @@ pub(crate) struct MailChannel {
     /// direct mail for the seat, so it never reads as `shared` noise.
     // trace:BUG-B6B1278890774EF993D2EBC327862470-040 | ai:claude
     pub role_unread: usize,
+    /// Deliveries waiting for this session, including role and seat mail.
+    // trace:BUG-3038 | ai:codex
+    pub queued: usize,
     /// The role `role_unread` counts, e.g. `advisor`.
     pub role: Option<String>,
     /// How many of `urgent` are role mail.
@@ -984,7 +987,18 @@ pub(crate) struct MailChannel {
     pub stale_automated: usize,
 }
 
+// trace:BUG-3038 | ai:codex
+const QUEUED_MAIL_CMD: &str = "aida mailbox inbox";
+
 impl MailChannel {
+    fn queued_line(&self) -> Option<String> {
+        let n = self.queued;
+        (n > 0).then(|| {
+            let count = pluralize(n, "mail waits", "mails wait");
+            format!("{count} for you — `{QUEUED_MAIL_CMD}`")
+        })
+    }
+
     /// The urgent mail in the session's own inbox, apart from its role's.
     // trace:BUG-B6B1278890774EF993D2EBC327862470-040 | ai:claude
     pub(crate) fn own_urgent(&self) -> usize {
@@ -1216,6 +1230,7 @@ pub(crate) fn split_mail_scopes_for_role(
         shared_scope: (!shared_mail.is_empty()).then(|| shared_ids.join(" + ")),
         partial: false,
         role_unread: role_mail.len(),
+        queued: 0,
         role_urgent: role_mail.iter().filter(|m| m.urgent).count(),
         role: role.filter(|_| !role_mail.is_empty()).map(str::to_string),
         previews,
@@ -1825,12 +1840,12 @@ pub(crate) struct UnshippedWorkItem {
 }
 
 /// BUG-1288: honesty flag for the `unshipped_work` scan itself, distinct from
-/// the items it found. `aida awaiting --json` / `aida status --full` bound
-/// the underlying branch probe to a wall-clock budget (see
+/// the items it found. The session hygiene job bounds the underlying branch
+/// probe to a wall-clock budget (see
 /// `collect_unshipped_work_items_bounded` in `lib.rs`) so a repository with a
 /// large candidate-branch population cannot block a machine-readable poll for
-/// tens of seconds. `None` on the report means the scan never ran at all (the
-/// `--notice` fast path, which has always skipped this channel). `Some` means
+/// tens of seconds. `None` on the report means the scan never ran at all;
+/// since BUG-3025 awaiting and status never run it (`aida gc` does). `Some` means
 /// it ran; `complete: false` means the wall-clock budget was exhausted before
 /// every candidate branch was probed, so `unshipped_work` is a LOWER BOUND —
 /// real unshipped work cannot be missing from what IS reported, but more may
@@ -1935,6 +1950,7 @@ impl AwaitingReport {
             // trace:BUG-B6B1278890774EF993D2EBC327862470-040 | ai:claude —
             // role mail is the seat's direct mail; overdue requests are items.
             ("mail_role_unread", usize::from(self.mail.role_unread > 0)),
+            ("mail_queued", usize::from(self.mail.queued > 0)),
             ("mail_overdue_requests", self.mail.overdue_requests.len()),
             // trace:BUG-767 | ai:claude — the shared-inbox line is its own row.
             (
@@ -2035,6 +2051,10 @@ impl AwaitingReport {
         // trace:BUG-767 | ai:claude
         // trace:BUG-B6B1278890774EF993D2EBC327862470-040 | ai:claude
         let _ = writeln!(out, "mail_role_unread: {}", self.mail.role_unread);
+        if self.mail.queued > 0 {
+            let _ = writeln!(out, "mail_queued: {}", self.mail.queued);
+            let _ = writeln!(out, "mail_queued_cmd: {QUEUED_MAIL_CMD}");
+        }
         let _ = writeln!(
             out,
             "mail_role: {}",
@@ -2068,18 +2088,13 @@ impl AwaitingReport {
         // BOUND, not the whole answer — the `+` suffix says so instead of
         // letting an agent read a bare number as exhaustive. PRIN-5.
         // trace:BUG-1288 | ai:claude
-        let unshipped_suffix = self
-            .unshipped_work_scan
-            .as_ref()
-            .filter(|scan| !scan.complete)
-            .map(|_| "+")
-            .unwrap_or("");
-        let _ = writeln!(
-            out,
-            "unshipped: {}{}",
-            self.unshipped_work.len(),
-            unshipped_suffix
-        );
+        // BUG-3025: `-` when the search did not run, as for nightly_red.
+        let unshipped = match &self.unshipped_work_scan {
+            None => "-".to_string(),
+            Some(scan) if !scan.complete => format!("{}+", self.unshipped_work.len()),
+            Some(_) => self.unshipped_work.len().to_string(),
+        };
+        let _ = writeln!(out, "unshipped: {unshipped}");
         let _ = writeln!(
             out,
             "nightly_red: {}",
@@ -2460,6 +2475,10 @@ impl AwaitingReport {
             )?;
         }
         let mut budget = cap;
+        if let Some(line) = self.mail.queued_line() {
+            writeln!(w, "  {line}")?;
+            budget -= 1;
+        }
         let mut overflow = 0usize;
         // BUG-1530: scope the seat-owned channels (findings/shelved/reviewer)
         // to the reading seat. `hidden_other_seat` accumulates the count of
@@ -3238,7 +3257,7 @@ impl AwaitingReport {
     /// Machine-readable JSON shape for `--json` consumers. Stable contract:
     /// adding a field is non-breaking; renaming or removing is breaking.
     pub fn to_json(&self) -> serde_json::Value {
-        serde_json::json!({
+        let mut report = serde_json::json!({
             "total": self.total(),
             "completion_withheld": self.completion_withheld,
             "idle_eligible": self.idle_eligible,
@@ -3306,8 +3325,8 @@ impl AwaitingReport {
                 "pushed": i.pushed,
                 "recovery": i.recovery,
             })).collect::<Vec<_>>(),
-            // BUG-1288: `null` means the scan never ran (the `--notice` fast
-            // path); otherwise `complete` says whether every eligible
+            // BUG-1288: `null` means the scan never ran (awaiting and status
+            // no longer run it, BUG-3025); otherwise `complete` says whether every eligible
             // candidate branch was probed before the wall-clock budget
             // expired, so a consumer can tell "no unshipped work" apart from
             // "ran out of time before finishing the check" instead of the
@@ -3405,7 +3424,12 @@ impl AwaitingReport {
                 "reason": j.reason,
                 "log": j.output,
             })).collect::<Vec<_>>(),
-        })
+        });
+        if self.mail.queued > 0 {
+            report["mail"]["queued"] = self.mail.queued.into();
+            report["mail"]["queued_cmd"] = QUEUED_MAIL_CMD.into();
+        }
+        report
     }
 
     /// The lines the per-turn notice prints under [`Self::compact_line`]:
@@ -3566,6 +3590,9 @@ impl AwaitingReport {
                 self.mail.role.as_deref().unwrap_or("your role"),
                 urgent_suffix(self.mail.role_urgent)
             ));
+        }
+        if let Some(line) = self.mail.queued_line() {
+            parts.push(line);
         }
         // trace:BUG-767 | ai:claude
         if self.mail.shared_unread > 0 {

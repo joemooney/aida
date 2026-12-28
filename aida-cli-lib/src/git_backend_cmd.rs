@@ -417,11 +417,10 @@ where
         .map(|l| l.chars().count() + 3)
         .max()
         .unwrap_or(0);
-    let status_w = 13 + drv_w;
     // trace:BUG-B6B1278890774EF993D2EBC327862470-046 | ai:claude — the ID
     // column fits the widest RENDERED id (labels and `[ids]` widths
     // applied), never narrower than the historical column.
-    let display_ids: Vec<String> = reqs
+    let mut display_ids: Vec<String> = reqs
         .iter()
         .map(|req| {
             // trace:STORY-B6B1278890774EF993D2EBC327862470-105 | ai:claude —
@@ -448,23 +447,64 @@ where
         .max()
         .unwrap_or(0);
     let mut id_w = widest_id.max(if options.show_origin { 12 } else { 14 });
+    let fixed = flow_width + 1 + 13 + 1 + if options.show_origin { 15 } else { 11 };
+    let reserve = MIN_TERMINAL_TITLE + if options.show_tags { 5 } else { 0 };
+    // trace:STORY-4483 | ai:codex
+    let mut status_w = 13;
+    let mut statuses = Vec::with_capacity(reqs.len());
+    for r in reqs {
+        let mut label = status_display::display_status_for_type(&r.req_type, &r.status);
+        let tags = &r.tags;
+        if tags.iter().any(|t| t.eq_ignore_ascii_case("operator-held")) {
+            label = "Held";
+        }
+        // trace:STORY-1653 | ai:claude
+        let driver = options.drivers.get(&r.id);
+        let mut suffix = driver.map(|l| format!(" · {l}")).unwrap_or_default();
+        let mut label_w = if suffix.is_empty() {
+            13
+        } else {
+            label.chars().count() + if options.no_glyph { 0 } else { 2 }
+        };
+        let width = options.terminal_width.map_or(label_w, |_| 0);
+        let cell = if options.no_glyph {
+            status_display::status_cell_no_glyph(label, width)
+        } else {
+            status_display::status_cell(label, width.saturating_sub(2))
+        };
+        if let Some(total) = options.terminal_width {
+            label_w = strip_ansi_color(&cell).chars().count();
+            let room = total.saturating_sub(fixed + id_w + reserve + label_w);
+            if room < 8 {
+                suffix.clear();
+            } else if suffix.chars().count() > room {
+                suffix = truncate(&suffix, room);
+            }
+            status_w = status_w.max(label_w + suffix.chars().count());
+        }
+        statuses.push((cell, suffix, label_w));
+    }
+    let status_w = options.terminal_width.map_or(13 + drv_w, |_| status_w);
     // trace:TASK-3667 | ai:claude — on a terminal, a long node-local ID must
     // not starve the title: shrink the ID column (never below the historical
     // width) so the title keeps MIN_TERMINAL_TITLE columns, and shorten the
     // over-wide IDs in the middle, keeping the type prefix and sequence.
     let display_ids = match options.terminal_width {
         Some(total) => {
-            let rest = flow_width
-                + 1
-                + if options.show_origin {
-                    15 + 13 + status_w + 1
-                } else {
-                    13 + status_w + 1 + 11
-                };
-            let reserve = MIN_TERMINAL_TITLE + if options.show_tags { 5 } else { 0 };
             id_w = id_w
-                .min(total.saturating_sub(rest + reserve))
+                .min(total.saturating_sub(fixed + status_w + reserve))
                 .max(if options.show_origin { 12 } else { 14 });
+            // trace:STORY-4483 | ai:codex
+            if !options.show_origin && id_w < widest_id {
+                for (req, cell) in reqs.iter().zip(&mut display_ids) {
+                    let agreed = req.agreed_id.as_deref().map(str::trim);
+                    if let Some(id) = agreed.filter(|s| !s.is_empty()) {
+                        *cell = aida_core::node_alias::display_spec_id(id);
+                    }
+                }
+                let widths = display_ids.iter().map(|d| d.chars().count());
+                id_w = widths.max().unwrap_or(0).clamp(14, id_w);
+            }
             display_ids
                 .into_iter()
                 .map(|d| shorten_id_cell(&d, id_w))
@@ -523,40 +563,6 @@ where
             + id_extra
     });
 
-    let render_status = |r: &aida_core::RequirementSummary| -> String {
-        let held = r
-            .tags
-            .iter()
-            .any(|tag| tag.eq_ignore_ascii_case("operator-held"));
-        let label = if held {
-            "Held".to_string()
-        } else {
-            status_display::display_status_for_type(&r.req_type, &r.status).to_string()
-        };
-        // trace:STORY-1653 | ai:claude — `◐ InProgress · relay:lib-split`:
-        // the label is padded AFTER the driver suffix so the two read as one
-        // phrase, and the column stays `13 + drv_w` wide.
-        let suffix = options
-            .drivers
-            .get(&r.id)
-            .map(|l| format!(" · {l}"))
-            .unwrap_or_default();
-        let label_w = if suffix.is_empty() {
-            13
-        } else {
-            label.chars().count() + if options.no_glyph { 0 } else { 2 }
-        };
-        let cell = if options.no_glyph {
-            status_display::status_cell_no_glyph(&label, label_w)
-        } else {
-            status_display::status_cell(&label, label_w.saturating_sub(2))
-        };
-        if drv_w == 0 {
-            return cell;
-        }
-        let pad = (13 + drv_w).saturating_sub(label_w + suffix.chars().count());
-        format!("{cell}{}{}", suffix.dimmed(), " ".repeat(pad))
-    };
     let flow_prefix = |r: &aida_core::RequirementSummary| -> String {
         if flow_width == 0 {
             return String::new();
@@ -603,10 +609,18 @@ where
     }
     lines.push("─".repeat(table_width));
 
-    for (req, display_id) in reqs.iter().zip(&display_ids) {
+    for ((req, display_id), parts) in reqs.iter().zip(&display_ids).zip(statuses) {
         // trace:STORY-B6B1278890774EF993D2EBC327862470-078 | ai:claude
         let display_id = display_id.as_str();
-        let status = render_status(req);
+        let (mut status, suffix, label_w) = parts;
+        if options.terminal_width.is_some() || drv_w != 0 {
+            let pad = status_w.saturating_sub(label_w + suffix.chars().count());
+            // trace:STORY-4483 | ai:codex
+            if !suffix.is_empty() {
+                status.push_str(&suffix.dimmed().to_string());
+            }
+            status.push_str(&" ".repeat(pad));
+        }
         let prefix = if options.show_origin {
             let origin = req.spec_id.as_deref().unwrap_or("-");
             let origin_padded = format!("{:<14}", origin);
@@ -699,6 +713,164 @@ mod list_title_width_tests {
 
     fn visible_width(line: &str) -> usize {
         strip_ansi_color(line).chars().count()
+    }
+
+    fn attention_table(width: Option<usize>, no_glyph: bool) -> Vec<String> {
+        let lines = raw_attention_table(width, no_glyph);
+        lines.iter().map(|line| strip_ansi_color(line)).collect()
+    }
+
+    fn raw_attention_table(width: Option<usize>, no_glyph: bool) -> Vec<String> {
+        let _glyphs = crate::test_env::EnvVarsGuard::apply(&[("AIDA_GLYPHS", Some("unicode"))]);
+        let mut attention = summary();
+        attention.agreed_id = Some("BUG-2447".into());
+        attention.spec_id = Some("BUG-HOME-213".into());
+        attention.status = "NeedsAttention".into();
+        let mut approved = summary();
+        approved.id = Uuid::from_u128(1);
+        approved.status = "Approved".into();
+        let options = ListTableOptions {
+            show_origin: false,
+            show_tags: false,
+            no_glyph,
+            flow_header: "  ".into(),
+            terminal_width: width,
+            drivers: [(attention.id, "last activity 14d ago".into())].into(),
+        };
+        render_list_table(&[attention, approved], &options, |_| (false, false, false))
+    }
+
+    fn short_id_table(width: Option<usize>, local_only: bool) -> Vec<String> {
+        let _glyphs = crate::test_env::EnvVarsGuard::apply(&[("AIDA_GLYPHS", Some("unicode"))]);
+        let mut task = summary();
+        task.req_type = "task".into();
+        task.status = "NeedsAttention".into();
+        task.agreed_id = Some("TASK-3048".into());
+        task.spec_id = Some("TASK-HOME-786".into());
+        let mut story = task.clone();
+        story.req_type = "story".into();
+        story.agreed_id = Some("STORY-4198".into());
+        story.spec_id = Some("STORY-HOME-1071".into());
+        if local_only {
+            task.agreed_id = None;
+            task.spec_id = Some("TASK-10D80FB9BDD94E83A14E570A311AC5A5-001".into());
+        }
+        let options = ListTableOptions {
+            show_origin: false,
+            show_tags: false,
+            no_glyph: false,
+            flow_header: String::new(),
+            terminal_width: width,
+            drivers: Default::default(),
+        };
+        render_list_table(&[task, story], &options, |_| (false, false, false))
+            .iter()
+            .map(|line| strip_ansi_color(line))
+            .collect()
+    }
+
+    #[test]
+    fn short_ids_at_80_columns() {
+        let lines = short_id_table(Some(80), false);
+        let header = &lines[0];
+        let column = |line: &str, word: &str| visible_width(line.split_once(word).unwrap().0);
+        assert_eq!(column(header, "Type"), 15);
+        assert!(lines.iter().all(|line| visible_width(line) <= 80));
+        let expected = [("TASK-3048", "task"), ("STORY-4198", "story")];
+        for (row, (id, ty)) in lines[2..].iter().zip(expected) {
+            assert_eq!(row.split_once(ty).unwrap().0.trim_end(), id);
+            for (label, cell) in [
+                ("Type", ty),
+                ("Status", "⚠"),
+                ("Priority", "medium"),
+                ("Title", "A deliberately"),
+            ] {
+                assert_eq!(column(row, cell), column(header, label));
+            }
+            assert!(visible_width(row) - column(row, "A deliberately") >= 24);
+        }
+    }
+
+    #[test]
+    fn short_ids_at_160_columns() {
+        let lines = short_id_table(Some(160), false);
+        assert!(lines[2].starts_with("TASK-3048 (TASK-HOME-786) "));
+        assert!(lines[3].starts_with("STORY-4198 (STORY-HOME-1071) "));
+    }
+
+    #[test]
+    fn short_ids_with_long_local_id() {
+        let lines = short_id_table(Some(80), true);
+        assert!(lines[3].starts_with("STORY-4198 "));
+        assert!(lines[2].starts_with("TASK-10D8…-001 "), "{}", lines[2]);
+    }
+
+    #[test]
+    fn short_ids_piped() {
+        let lines = short_id_table(None, false);
+        assert_eq!(lines[2], "TASK-3048 (TASK-HOME-786)    task         ⚠ NeedsAttention medium     A deliberately very long title that must be clipped before it can wrap the human table");
+        assert_eq!(lines[3], "STORY-4198 (STORY-HOME-1071) story        ⚠ NeedsAttention medium     A deliberately very long title that must be clipped before it can wrap the human table");
+    }
+
+    #[test]
+    fn attention_suffix_colors() {
+        let module = module_path!().split_once("::").unwrap().1;
+        let child = format!("{module}::attention_suffix_colors_child");
+        let exe = crate::aida_bin::current_executable_path().unwrap();
+        let mut cmd = std::process::Command::new(exe);
+        let output = cmd.args(["--ignored", "--exact", &child]).output().unwrap();
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        assert!(output.status.success(), "{stdout}");
+        assert!(stdout.contains("1 passed"), "{stdout}");
+    }
+    #[test]
+    #[ignore]
+    fn attention_suffix_colors_child() {
+        colored::control::set_override(true);
+        for width in [Some(120), None] {
+            let lines = raw_attention_table(width, false);
+            assert!(lines[2].contains("\x1b[2m · last activity"));
+            assert!(lines.iter().all(|line| !line.contains("\x1b[2m\x1b[0m")));
+        }
+    }
+
+    #[test]
+    fn attention_columns_align() {
+        let expected = [
+            "  ID                      Type         Status                                Priority   Title",
+            "────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+            "  BUG-2447 (BUG-HOME-213) bug          ⚠ NeedsAttention · last activity 14d ago medium     A deliberately very long title that must be clipped before it can wrap the human table",
+            "  BUG-1207                bug          ▸ Approved                            medium     A deliberately very long title that must be clipped before it can wrap the human table",
+        ];
+        assert_eq!(attention_table(None, false), expected);
+        let column = |line: &str, word: &str| line.split_once(word).unwrap().0.chars().count();
+        for no_glyph in [false, true] {
+            for width in [80, 98, 99, 120, 160] {
+                let lines = attention_table(Some(width), no_glyph);
+                assert!(lines.iter().all(|line| visible_width(line) <= width));
+                if !no_glyph && matches!(width, 98 | 99) {
+                    let (status, title) = lines[2].split_once("medium     ").unwrap();
+                    assert!(visible_width(title) >= 24);
+                    let labels = ["NeedsAttention", "NeedsAttention · last…"];
+                    assert!(status.trim_end().ends_with(labels[width - 98]));
+                }
+                for row in &lines[2..] {
+                    assert_eq!(column(row, "medium"), column(&lines[0], "Priority"));
+                    assert_eq!(column(row, "A deliberately"), column(&lines[0], "Title"));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn attention_title_and_suffix_fit() {
+        for no_glyph in [false, true] {
+            let narrow = &attention_table(Some(80), no_glyph)[2];
+            assert!(narrow.contains("NeedsAttention"));
+            assert!(narrow.contains("A deliberately very "), "{narrow}");
+            let wide = &attention_table(Some(120), no_glyph)[2];
+            assert!(wide.contains("NeedsAttention · last activity 14d ago"));
+        }
     }
 
     #[test]

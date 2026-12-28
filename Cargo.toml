@@ -11,8 +11,6 @@ members = [
     "aida-cli-lib",
     "aida-mcp",
     "aida-crate",
-    "aida-server",
-    "aida-generate-types",
     "aida-tui",
 ]
 
@@ -63,15 +61,6 @@ vt100 = "0.16"
 # SIGINT/CTRL_C; `termination` adds SIGTERM + CTRL_BREAK. (BUG-110)
 ctrlc = { version = "3.4", features = ["termination"] }
 
-# gRPC/Protocol Buffers dependencies
-tonic = "0.12"
-tonic-build = "0.12"
-tonic-web = "0.12"
-prost = "0.13"
-prost-types = "0.13"
-# protox: pure-Rust protobuf compiler — lets build.rs skip the external `protoc`
-# binary (tonic-build still does the Rust codegen via compile_fds). trace:FR-0227
-protox = "0.7"
 tokio = { version = "1.0", features = ["full"] }
 tokio-stream = "0.1"
 

@@ -112,12 +112,15 @@ class InstallDownloadFailure(unittest.TestCase):
     def test_offline_archive_installs_without_the_network(self):
         archive = self.root / 'aida-linux-x86_64.tar.gz'
         with tarfile.open(archive, 'w:gz') as tar:
-            for name in ('aida', 'aida-server'):
+            for name in ('aida', 'aida-porcelain'):
                 body = ('#!/bin/sh\necho ' + name + '\n').encode()
                 info = tarfile.TarInfo(name)
                 info.size, info.mode = len(body), 0o755
                 tar.addfile(info, io.BytesIO(body))
         self.stub_curl(FAILING_CURL)
+        # trace:STORY-3962 | ai:codex
+        self.prefix.mkdir()
+        (self.prefix / 'aida-server').symlink_to('missing')
         for host in ('github', 'gitlab'):
             with self.subTest(host=host):
                 result = subprocess.run(['bash', str(INSTALL), '--host', host, '--prefix',
@@ -126,7 +129,10 @@ class InstallDownloadFailure(unittest.TestCase):
                                         text=True)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertNotIn('CONNECT tunnel failed', result.stderr)
-                self.assertTrue((self.prefix / 'aida-server').is_file())
+                self.assertTrue((self.prefix / 'aida-porcelain').is_file())
+                self.assertEqual(os.readlink(self.prefix / 'aida-server'), 'missing')
+                self.assertEqual(result.stdout.splitlines().count(
+                    f"aida-server is no longer part of AIDA; the web pages and server are the separate project aida-web. The old file at {self.prefix / 'aida-server'} was left in place."), 1)
 
     def test_missing_offline_archive_is_refused(self):
         result = self.run_installer('--archive', 'missing.tar.gz')

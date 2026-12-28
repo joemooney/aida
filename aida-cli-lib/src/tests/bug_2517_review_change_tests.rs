@@ -317,3 +317,69 @@ fn bug_2517_contained_mr_handshake_collects_only_into_its_mr_ledger() {
     assert!(rv::read_recorded_verdict(launcher, "MR-3764").is_some());
     assert!(!ledger::store::ledger_file(launcher, ChangeKey::pr(3764)).exists());
 }
+
+// trace:BUG-2993 | ai:codex
+#[test]
+fn bug_2993_project_labels() {
+    use forge::ForgeKind::*;
+    assert_eq!(crate::review_record_label("PR-13", GitLab), "MR-13");
+    assert_eq!(crate::review_record_label("BUG-7", GitLab), "BUG-7");
+    for kind in [GitLab, GitHub, None] {
+        assert_eq!(crate::review_record_label("MR-13", kind), "MR-13");
+    }
+    for kind in [GitHub, None] {
+        assert_eq!(crate::review_record_label("PR-13", kind), "PR-13");
+    }
+}
+
+#[test]
+fn bug_2993_lease_and_explicit_number() {
+    let kind = forge::ForgeKind::GitLab;
+    let tokens = ["lease:251725172517".to_string()];
+    let resolve = |leases: &[SessionLease], label, pr| {
+        let spec = crate::review_record_label(label, kind);
+        review_record_change(leases, &tokens, &spec, pr, kind)
+    };
+    let leases = [lease("MR-13")];
+    let mr = ChangeKey::parse("MR-13");
+    assert_eq!(resolve(&leases, "PR-13", None).unwrap(), mr);
+    assert_eq!(resolve(&[], "PR-13", None).unwrap(), mr);
+    assert_eq!(resolve(&[], "PR-13", Some(13)).unwrap(), mr);
+    assert!(resolve(&leases, "PR-14", None).is_err());
+    assert!(resolve(&leases, "PR-13", Some(14)).is_err());
+    assert!(resolve(&[lease("PR-13")], "PR-13", None).is_err());
+}
+
+#[test]
+fn bug_2993_gitlab_record() {
+    let record = |label| {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        crate::test_env::write_project_config_fixture(root, "[forge]\nprovider = \"gitlab\"\n");
+        let env = [
+            ("AIDA_CONTAINED", Some("1")),
+            ("AIDA_PROJECT_ROOT", root.to_str()),
+            ("AIDA_REVIEW_VERDICT_FILE", None),
+        ];
+        let _ambient = crate::test_env::AmbientGuard::hermetic_and(root, None, &env);
+        let check = Box::new(|_: &std::path::Path, spec: &str| assert_eq!(spec, "MR-13"));
+        crate::AFTER_SPEC_RECORD_HOOK.with(|hook| hook.replace(Some(check)));
+        let head = |_: &std::path::Path, change: ChangeKey| {
+            assert_eq!(change.as_key(), "MR-13");
+            Ok("1".repeat(40))
+        };
+        #[rustfmt::skip]
+        handle_review_record_with_head_at(
+            root.to_path_buf(), label, "request-changes",
+            None, None, None, &["missing bounds check".into()], &[], None, false, head,
+        ).unwrap();
+        crate::AFTER_SPEC_RECORD_HOOK.with(|hook| hook.take());
+        assert!(!rv::verdict_path(root, "PR-13").exists());
+        let body = std::fs::read(rv::verdict_path(root, "MR-13")).unwrap();
+        let mut value: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        value["recorded_at"] = json!(null);
+        value["rounds"][0]["recorded_at"] = json!(null);
+        value
+    };
+    assert_eq!(record("PR-13"), record("MR-13"));
+}

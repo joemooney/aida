@@ -583,6 +583,25 @@ struct Entry {
     // what `aida awaiting` lists. Display only. trace:BUG-2426 | ai:claude
     #[serde(default, skip_serializing_if = "Option::is_none")]
     skipped: Option<Reported>,
+    // The exact mailbox ID of every notice this entry delivered, saved when
+    // its receipt is marked sent and kept after the receipt is replaced, so
+    // the notices can be archived when the change closes. A value of another
+    // type loads as empty; nesting beyond the JSON reader's limit does not.
+    // trace:BUG-2986 | ai:claude
+    #[serde(
+        default,
+        skip_serializing_if = "BTreeSet::is_empty",
+        deserialize_with = "readable_ids"
+    )]
+    sent_ids: BTreeSet<String>,
+}
+// trace:BUG-2986 | ai:claude
+fn readable_ids<'de, D: serde::Deserializer<'de>>(d: D) -> Result<BTreeSet<String>, D::Error> {
+    let raw = serde_json::Value::deserialize(d)?;
+    let ids = raw.as_array().into_iter().flatten();
+    Ok(ids
+        .filter_map(|id| id.as_str().map(str::to_owned))
+        .collect())
 }
 impl Entry {
     fn is_empty(&self) -> bool {
@@ -594,6 +613,8 @@ impl Entry {
             && self.readiness.is_none()
             && self.update.is_none()
             && self.skipped.is_none()
+            // trace:BUG-2986 | ai:claude
+            && self.sent_ids.is_empty()
     }
 }
 /// One readiness report: the head it judged, the verdict line, and when.
@@ -4592,6 +4613,22 @@ fn watch_change(
     .map(|_| ())
 }
 
+/// Marks the stale-head notice at `head` sent and saves its ID, in one
+/// transaction.
+// trace:BUG-2986 | ai:claude
+fn mark_notice_sent(store: &Store, key: &str, head: &str, id: &str) -> Result<()> {
+    store.transaction(key, |state| {
+        let entry = state.entries.get_mut(key);
+        let entry = entry.context("notification receipt disappeared")?;
+        let pending = entry.notices.get_mut(head);
+        let pending = pending.context("notification receipt disappeared")?;
+        anyhow::ensure!(pending.message.id == id, "notification receipt changed");
+        pending.sent = true;
+        entry.sent_ids.insert(id.to_owned());
+        Ok(())
+    })
+}
+
 /// What the newest relevant CI run at a reviewed head says.
 // trace:BUG-2766 | ai:claude
 #[derive(Debug, PartialEq)]
@@ -5520,19 +5557,7 @@ fn admit_change(
         }
         Action::Notify(notice) => {
             deliver(root, &notice)?;
-            store.transaction(&key, |state| {
-                let pending = state
-                    .entries
-                    .get_mut(&key)
-                    .and_then(|e| e.notices.get_mut(&change.head))
-                    .context("notification receipt disappeared")?;
-                anyhow::ensure!(
-                    pending.message.id == notice.message.id,
-                    "notification receipt changed"
-                );
-                pending.sent = true;
-                Ok(())
-            })?;
+            mark_notice_sent(store, &key, &change.head, &notice.message.id)?;
             eprintln!(
                 "{key}: merge-base notice delivered to {}",
                 match &notice.message.to {
@@ -5865,16 +5890,14 @@ fn report(
     );
     crate::events::emit_recorded(root, &event).map_err(|e| anyhow::anyhow!(e))?;
     store.transaction(&key, |state| {
-        let pending = state
-            .entries
-            .get_mut(&key)
-            .and_then(|e| {
-                e.wakes
-                    .values_mut()
-                    .find(|w| w.message.id == wake.message.id)
-            })
-            .context("ready wake receipt disappeared")?;
-        pending.sent = true;
+        let entry = state.entries.get_mut(&key);
+        let entry = entry.context("ready wake receipt disappeared")?;
+        let pending = entry
+            .wakes
+            .values_mut()
+            .find(|w| w.message.id == wake.message.id);
+        pending.context("ready wake receipt disappeared")?.sent = true;
+        entry.sent_ids.insert(wake.message.id.clone()); // trace:BUG-2986 | ai:claude
         Ok(())
     })?;
     eprintln!("{key}: ready wake delivered to the advisor");

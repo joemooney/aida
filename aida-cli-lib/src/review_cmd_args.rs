@@ -124,12 +124,6 @@ pub enum ReviewCommand {
     #[command(long_about = crate::review_prepare::WAIVERS_LONG_HELP)]
     Waivers(crate::review_prepare::ReviewWaiversArgs),
 
-    /// Sync team review runs and feedback logs over a conflict-free Git ref
-    /// (`refs/aida/reviews` or orphan branch) without touching `main` or PR branches.
-    // trace:STORY-b6b1278890774ef993d2ebc327862470-886 | ai:antigravity
-    #[command(long_about = crate::review_hub::SYNC_LONG_HELP)]
-    Sync(crate::review_hub::ReviewSyncArgs),
-
     /// Record a review verdict for a spec as first-class state.
     ///
     /// A verdict written only as prose (a comment saying "changes

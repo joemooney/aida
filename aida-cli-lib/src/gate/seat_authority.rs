@@ -468,14 +468,19 @@ impl std::fmt::Display for RosterStoreError {
                 // by the refusal note, never read from the environment here.
                 Ok(())
             }
-            Self::NoRoster { store } => write!(
-                f,
-                "the AIDA store at `{}` has no team roster (`{}` is missing); an interactive human can create it with `aida team allow-seat`",
-                store.display(),
-                roster_path(store).display()
-            ),
+            Self::NoRoster { store } => {
+                f.write_str(&no_roster_text(store, "aida team allow-seat <USER> <SEAT>"))
+            }
         }
     }
+}
+
+fn no_roster_text(store: &Path, command: &str) -> String {
+    format!(
+        "the AIDA store at `{}` has no team roster (`{}` is missing); an interactive human can create it with `{command}`",
+        store.display(),
+        roster_path(store).display()
+    )
 }
 
 /// Each missed store path with why it did not resolve, joined by "or".
@@ -553,11 +558,13 @@ pub(crate) enum RosterRefusal {
     Unreachable {
         why: RosterStoreError,
         note: Option<String>,
+        command: String,
     },
     /// The roster at `roster` was read and does not list the seat.
     Denied {
         roster: PathBuf,
         note: Option<String>,
+        command: String,
     },
 }
 
@@ -566,14 +573,21 @@ impl RosterRefusal {
     /// (unused for an unreachable roster, which explains itself).
     pub(crate) fn describe(&self, denied: &str) -> String {
         let (mut msg, note) = match self {
-            Self::Unreachable { why, note } => (why.to_string(), note),
-            Self::Denied { roster, note } => (
+            Self::Unreachable { why, note, command } => match why {
+                RosterStoreError::NoRoster { store } => (no_roster_text(store, command), note),
+                other => (other.to_string(), note),
+            },
+            Self::Denied { roster, note, .. } => (
                 format!("{denied} by the team roster (`{}`)", roster.display()),
                 note,
             ),
         };
         if let Some(note) = note {
             msg.push_str(&format!(" ({note})"));
+        }
+        if let Self::Denied { command, .. } = self {
+            msg.push_str("; an interactive human must update the roster with ");
+            msg.push_str(&format!("`{command}`"));
         }
         msg
     }
@@ -622,7 +636,8 @@ pub(crate) fn roster_check_with_override(
                     }
                 }),
             };
-            return Err(RosterRefusal::Unreachable { why, note });
+            let command = allow_seat_command(principal, seat);
+            return Err(RosterRefusal::Unreachable { why, note, command });
         }
     };
     if store_allows(&store, principal, seat) {
@@ -631,6 +646,7 @@ pub(crate) fn roster_check_with_override(
     Err(RosterRefusal::Denied {
         roster: roster_path(&store),
         note: divergence(&store, aida_store),
+        command: allow_seat_command(principal, seat),
     })
 }
 
@@ -973,7 +989,14 @@ fn check_roster_membership(project_root: &Path, grant: &SeatGrant) -> Result<(),
     }
 }
 
-fn read_grant_checked(id: &str) -> Result<SeatGrant, GrantRejection> {
+#[cfg(test)]
+thread_local! {
+    static GRANT_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+fn read_grant_checked(id: &str) -> GrantRead {
+    #[cfg(test)]
+    GRANT_READS.set(GRANT_READS.get() + 1);
     if Uuid::parse_str(id).is_err() {
         return Err(GrantRejection::BadHandle);
     }
@@ -1405,6 +1428,7 @@ pub(crate) fn ended_only(
         Utc::now(),
         false,
         Lifetime::Ignored,
+        read_grant_checked,
     ) {
         GrantCheck::Valid(_) => Ok(()),
         GrantCheck::Rejected { reason, .. } => Err(reason),
@@ -1420,7 +1444,15 @@ fn grant_check_identity_at(
     now: DateTime<Utc>,
     principal: bool,
 ) -> GrantCheck {
-    grant_chain_at(project_root, id, caller, now, principal, Lifetime::Checked)
+    grant_chain_at(
+        project_root,
+        id,
+        caller,
+        now,
+        principal,
+        Lifetime::Checked,
+        read_grant_checked,
+    )
 }
 
 /// Only [`ended_only`] may ignore the lifetime.
@@ -1428,6 +1460,8 @@ enum Lifetime {
     Checked,
     Ignored,
 }
+
+type GrantRead = Result<SeatGrant, GrantRejection>;
 
 /// The one traversal behind every grant verdict.
 fn grant_chain_at(
@@ -1437,6 +1471,7 @@ fn grant_chain_at(
     now: DateTime<Utc>,
     principal: bool,
     lifetime: Lifetime,
+    mut read: impl FnMut(&str) -> GrantRead,
 ) -> GrantCheck {
     let check_lifetime = |grant: &SeatGrant| match lifetime {
         Lifetime::Checked => check_lifetime(grant, now),
@@ -1447,7 +1482,7 @@ fn grant_chain_at(
         seat,
         reason,
     };
-    let grant = match read_grant_checked(id) {
+    let grant = match read(id) {
         Ok(grant) => grant,
         Err(reason) => return rejected(None, reason),
     };
@@ -1484,7 +1519,7 @@ fn grant_chain_at(
                 GrantRejection::Parent(Box::new(GrantRejection::Unreadable)),
             );
         }
-        let parent = read_grant_checked(parent_id)
+        let parent = read(parent_id)
             .and_then(|parent| check_lifetime(&parent).map(|()| parent))
             .map_err(|reason| GrantRejection::Parent(Box::new(reason)))
             .and_then(|parent| {
@@ -2057,7 +2092,9 @@ fn read_terminal_confirmation(word: &str, timeout_ms: i32) -> Option<String> {
             {
                 return None;
             }
-            write!(&mut input, "Type {word} to confirm: ").ok()?;
+            // trace:STORY-4482 | ai:claude — the word to type alone on its line, as ask_to_type.
+            let word = colored::Colorize::bold(word);
+            write!(&mut input, "To confirm, type exactly:\n\n    {word}\n\n> ").ok()?;
             if unsafe { libc::poll(&mut poll, 1, timeout_ms) } != 1
                 || poll.revents != libc::POLLIN
                 || unsafe { libc::tcgetpgrp(fd) != libc::getpgrp() }
@@ -2524,10 +2561,22 @@ fn issuance_roster_store(project_root: &Path, principal: &str, seat: &str) -> Re
             unreachable.describe("")
         ),
         denied => anyhow::anyhow!(
-            "{}; an interactive human must update the roster with `aida team allow-seat`",
             denied.describe(&format!("seat `{seat}` for `{principal}` is not allowed"))
         ),
     })
+}
+
+/// The roster command that allows `principal` the `seat`, complete as typed.
+// trace:BUG-3027 | ai:claude
+fn allow_seat_command(principal: &str, seat: &str) -> String {
+    let quote = aida_core::work_binding::shell_quote;
+    let (user, seat) = (quote(principal), quote(seat));
+    // A name that starts with a dash would be read as an option.
+    if principal.starts_with('-') {
+        format!("aida team allow-seat -- {user} {seat}")
+    } else {
+        format!("aida team allow-seat {user} {seat}")
+    }
 }
 
 /// BUG-1934 (SKETCH v2): a directly issued grant plus, unless it was bound
@@ -2935,8 +2984,9 @@ fn probe_bind_target(pid: u32) -> Option<BindTarget> {
     use sysinfo::{ProcessRefreshKind, System, UpdateKind};
     let spid = sysinfo::Pid::from_u32(pid);
     let mut sys = System::new();
-    sys.refresh_pids_specifics(
-        &[spid],
+    // trace:STORY-4484 | ai:claude — reads /proc/<pid> only; the plural walks all of /proc.
+    sys.refresh_process_specifics(
+        spid,
         ProcessRefreshKind::new()
             .with_cmd(UpdateKind::Always)
             .with_user(UpdateKind::Always),
@@ -4336,7 +4386,7 @@ impl GrantInventory {
         }
         if omitted > 0 {
             out.push_str(&format!(
-                "  Omitted {omitted} from text. See all with `aida mandate status --json`.\n"
+                "  Omitted {omitted} from text. See all with `aida mandate status --json --all`.\n"
             ));
         }
         if !groups.is_empty() {
@@ -4348,6 +4398,17 @@ impl GrantInventory {
             out.push_str(&format!("  diagnostic: {diagnostic}\n"));
         }
         out
+    }
+}
+
+impl GrantInventory {
+    /// Leaves out the grants the text leaves out, never a valid one, and
+    /// returns how many. `diagnostics` stay complete.
+    // trace:STORY-4458 | ai:claude
+    pub(crate) fn drop_older(&mut self) -> usize {
+        let before = self.grants.len();
+        self.grants.retain(|g| g.valid || !g.omit_from_text);
+        before - self.grants.len()
     }
 }
 
@@ -4386,15 +4447,15 @@ pub(crate) fn operator_grant_inventory(
     policy_root: &Path,
     now: DateTime<Utc>,
 ) -> GrantInventory {
-    grant_inventory(root, policy_root, &inventory_principal(), now)
+    grant_inventory(root, policy_root, None, now)
 }
 
 /// The principal whose grants the operator inventory and renewal cover.
 // trace:TASK-3816 | ai:codex
 // trace:TASK-3820 | ai:claude — shared by the S2b renewal.
-fn inventory_principal() -> String {
+fn inventory_principal(mut read: impl FnMut(&str) -> GrantRead) -> String {
     current_grant_id()
-        .and_then(|id| read_grant_checked(&id).ok())
+        .and_then(|id| read(&id).ok())
         .map(|g| g.principal)
         .unwrap_or_else(|| crate::gate::kernel_deps::current_user_id(None))
 }
@@ -4425,7 +4486,7 @@ fn scan_grant_ids() -> Result<Vec<String>> {
 /// Stops at the first parent that cannot be read; `complete` says whether the
 /// walk reached a root.
 // trace:TASK-3820 | ai:claude
-fn ancestors(g: &SeatGrant) -> (Vec<SeatGrant>, bool) {
+fn ancestors(g: &SeatGrant, mut read: impl FnMut(&str) -> GrantRead) -> (Vec<SeatGrant>, bool) {
     let mut chain = Vec::new();
     let mut at = g.clone();
     let mut seen = std::collections::HashSet::from([g.id.clone()]);
@@ -4433,7 +4494,7 @@ fn ancestors(g: &SeatGrant) -> (Vec<SeatGrant>, bool) {
         if seen.len() >= 64 || !seen.insert(parent.clone()) {
             return (chain, false);
         }
-        match read_grant_checked(&parent) {
+        match read(&parent) {
             Ok(p) => {
                 chain.push(p.clone());
                 at = p;
@@ -4448,16 +4509,25 @@ fn ancestors(g: &SeatGrant) -> (Vec<SeatGrant>, bool) {
 /// operator's role-enter coverage.
 // trace:TASK-3816 | ai:codex
 fn inline_rooted(g: &SeatGrant) -> bool {
-    let (chain, complete) = ancestors(g);
+    let (chain, complete) = ancestors(g, read_grant_checked);
     complete && chain.last().unwrap_or(g).origin.as_deref() == Some(INLINE_ORIGIN)
 }
 
 fn grant_inventory(
     root: &Path,
     policy_root: &Path,
-    principal: &str,
+    principal: Option<&str>,
     now: DateTime<Utc>,
 ) -> GrantInventory {
+    // trace:BUG-3035 | ai:codex — one report uses the first read, including failures.
+    let mut reads = std::collections::HashMap::new();
+    let mut read = |id: &str| {
+        reads
+            .entry(id.to_owned())
+            .or_insert_with(|| read_grant_checked(id))
+            .clone()
+    };
+    let principal = principal.map_or_else(|| inventory_principal(&mut read), str::to_owned);
     let mut report = GrantInventory {
         grants: Vec::new(),
         diagnostics: Vec::new(),
@@ -4474,7 +4544,7 @@ fn grant_inventory(
     // trace:TASK-3816 | ai:claude — the cap role enter enforces here.
     let cap = resolve_hour_cap(Some(policy_root), MAX_GRANT_KEY, DEFAULT_MAX_GRANT_HOURS);
     for id in ids {
-        let g = match read_grant_checked(&id) {
+        let g = match read(&id) {
             Ok(g) => g,
             Err(e) => {
                 report.diagnostics.push(format!("grant {id}: {e}"));
@@ -4486,7 +4556,15 @@ fn grant_inventory(
         }
         // Use the shared chain/roster verdict without requiring this reader to
         // possess another terminal's grant. Broken chains remain visible.
-        let mut rejection = match grant_check_identity_at(root, &id, principal, now, true) {
+        let mut rejection = match grant_chain_at(
+            root,
+            &id,
+            &principal,
+            now,
+            true,
+            Lifetime::Checked,
+            &mut read,
+        ) {
             GrantCheck::Valid(_) => None,
             GrantCheck::Rejected { reason, .. } => Some(reason.to_string()),
             GrantCheck::Absent => Some("grant absent".into()),
@@ -4497,7 +4575,7 @@ fn grant_inventory(
         };
         let own_retired = retired(&g);
         // Inline agent-new parents are outside the operator role-enter scope.
-        let (chain, complete) = ancestors(&g);
+        let (chain, complete) = ancestors(&g, &mut read);
         if complete && chain.last().unwrap_or(&g).origin.as_deref() == Some(INLINE_ORIGIN) {
             continue;
         }
@@ -4666,7 +4744,7 @@ pub(crate) fn extend_operator_grants_as_human(
     extend_grants(
         root,
         policy_root,
-        &inventory_principal(),
+        &inventory_principal(read_grant_checked),
         target,
         Utc::now(),
     )
@@ -4735,7 +4813,7 @@ fn extend_grants(
         if inline_rooted(&g) {
             continue;
         }
-        let (chain, complete) = ancestors(&g);
+        let (chain, complete) = ancestors(&g, read_grant_checked);
         candidates.push((chain.len(), g, chain, complete));
     }
     candidates.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.id.cmp(&b.1.id)));

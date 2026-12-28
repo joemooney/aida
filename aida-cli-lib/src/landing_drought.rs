@@ -566,6 +566,58 @@ fn train_lock(root: &Path, now: DateTime<Utc>) -> Result<Option<crate::pr_train:
     crate::pr_train::lock_driver(&crate::main_worktree_root_from(root), now)
 }
 
+// trace:STORY-HOME-1188 | ai:codex
+fn waiting_specs(
+    root: &Path,
+    base: &str,
+    store: &aida_core::RequirementsStore,
+    policy: &Policy,
+    now: DateTime<Utc>,
+    landing: Option<DateTime<Utc>>,
+) -> Result<Vec<DoctorFinding>> {
+    use aida_core::pickability::{pickability, Pickability};
+    use aida_core::{RequirementStatus, RequirementType};
+    let age = now - landing.with_context(|| format!("no readable landing date on {base}"))?;
+    if age <= TimeDelta::try_minutes(policy.drought_minutes).context("invalid drought_minutes")? {
+        return Ok(Vec::new());
+    }
+    let waiting: Vec<_> = store
+        .requirements
+        .iter()
+        .filter(|r| r.status == RequirementStatus::Approved)
+        .filter(|r| !matches!(r.req_type, RequirementType::Epic | RequirementType::Sprint))
+        .filter(|r| crate::questions::is_implementable_type(&r.req_type))
+        .filter(|r| matches!(pickability(r, store), Pickability::Pickable))
+        .collect();
+    let dwell = TimeDelta::try_minutes(policy.ready_dwell_minutes)
+        .context("invalid ready_dwell_minutes")?;
+    let running = crate::status_prs::live_owned_leases_strict(root)
+        .map_err(anyhow::Error::msg)?
+        .iter()
+        .any(|l| matches!(l.role.as_deref(), None | Some("implementer" | "reviewer")));
+    if running || !waiting.iter().any(|r| now - r.modified_at >= dwell) {
+        return Ok(Vec::new());
+    }
+    let ids: Vec<_> = waiting.iter().take(3).map(|r| r.friendly_id()).collect();
+    let more = waiting.len().saturating_sub(ids.len());
+    let suffix = if more == 0 {
+        "".into()
+    } else {
+        format!(" and {more} more")
+    };
+    let noun = if waiting.len() == 1 { "spec" } else { "specs" };
+    Ok(vec![DoctorFinding {
+        category: CATEGORY.into(),
+        id: base.into(),
+        summary: format!(
+            "{base}: {} minutes since the last landing as last fetched here, {} {noun} waiting: {}{suffix}",
+            age.num_minutes(), waiting.len(), ids.join(", ")
+        ),
+        action: format!("aida queue work {}", aida_core::work_binding::shell_quote(&ids[0])),
+        safe_heal: false,
+    }])
+}
+
 pub(crate) fn scan(
     exec: &aida_core::exec_context::ExecContext,
 ) -> Result<(Policy, Vec<DoctorFinding>)> {
@@ -585,12 +637,31 @@ fn scan_listing(
     }
     use aida_core::DatabaseBackend;
     let storage = aida_core::GitBackend::open_existing(&root.join(".aida-store"))?;
+    // One clock for all ages. trace:STORY-3131 | ai:claude
+    let now = DateTime::<Utc>::from(exec.clock().wall_now());
+    use crate::stalled_reviews::UnsupportedForge;
+    let listing = match list(root) {
+        Err(e) if e.downcast_ref::<UnsupportedForge>().is_some() => {
+            use aida_core::object_store;
+            let base = crate::trusted_config::local_default_branch_name(root)
+                .context("cannot read the local default branch")?;
+            let landing = last_landing(root, &base)?;
+            // The ordinary loader warns and skips unreadable objects.
+            let mut store = storage.load_metadata_only()?;
+            store.requirements =
+                object_store::list_objects_strict(&root.join(".aida-store/objects"))?
+                    .into_iter()
+                    .map(|(_, path)| object_store::read_object_from_path(&path))
+                    .collect::<Result<_>>()?;
+            let findings = waiting_specs(root, &base, &store, &policy, now, landing)?;
+            return Ok((policy, findings));
+        }
+        other => other?,
+    };
     let store = storage.load_for_read()?;
     let ownership = crate::ownership::reader::LeaseReader::with_store(root, &store);
     let lanes =
         crate::stalled_reviews::ReworkLanes::load(root, &storage, |l| ownership.retained(l))?;
-    // One clock for PR ages and the lock's age. trace:STORY-3131 | ai:claude
-    let now = DateTime::<Utc>::from(exec.clock().wall_now());
     // The base the train lands on, resolved as the landing gate does.
     let base = crate::trusted_config::local_default_branch_name(root)
         .unwrap_or_else(|| crate::forge::default_branch_of(root));
@@ -619,7 +690,7 @@ fn scan_listing(
         train: &|number, head| train_state(&train_root, number, head),
     };
     let mut ready = Vec::new();
-    for pr in list(root)? {
+    for pr in listing {
         ready.extend(ready_of(&pr, &lookups)?);
     }
     let lock = train_lock(&train_root, now)?.map(|e| {

@@ -768,7 +768,7 @@ fn run_db(
                             // arrived (possibly via a separate `git pull`)
                             // and bump matching Done specs. `db sync --pull`
                             // is decoupled from `git pull`, so we don't know
-                            // a pre_sha here — fall back to HEAD~50. The
+                            // a pre_sha here — read the newest commits. The
                             // `status == Done` guard inside the helper keeps
                             // this idempotent. trace:STORY-86 | ai:claude
                             // BUG-2565: skip the wide rescan when neither HEAD moved

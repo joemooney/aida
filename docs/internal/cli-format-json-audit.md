@@ -167,7 +167,7 @@ hermetic audit. `JSON not honoured` means unsupported and explicitly rejected.
 | `aida mailbox inbox` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida mailbox notice` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida mailbox hello` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
-| `aida mailbox list` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+| `aida mailbox list` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
 | `aida mailbox read` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
 | `aida mailbox retract` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida mailbox delete` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
@@ -592,7 +592,6 @@ hermetic audit. `JSON not honoured` means unsupported and explicitly rejected.
 | `aida config permissions probe` | JSON honoured | config permissions probe --vendor unregistered-audit-fixture (structured refusal; nonzero exit) |
 | `aida config permissions show` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
 | `aida config permissions set` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
-| `aida config menu` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida type` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida type list` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida type add` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
@@ -604,11 +603,6 @@ hermetic audit. `JSON not honoured` means unsupported and explicitly rejected.
 | `aida export` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida import` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida user-guide` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
-| `aida server` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
-| `aida server status` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
-| `aida server list` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
-| `aida server get` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
-| `aida server ping` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida trace` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida trace add` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida trace list` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
@@ -639,7 +633,6 @@ hermetic audit. `JSON not honoured` means unsupported and explicitly rejected.
 | `aida review propose-fixes` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
 | `aida review ui` | JSON not honoured | Retired command exits 2 with a Workbench redirect on stderr |
 | `aida review waivers` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
-| `aida review sync` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
 | `aida review record` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida review claim` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida review verdict` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |

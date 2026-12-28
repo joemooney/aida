@@ -284,6 +284,7 @@ fn view(role: &str, goal: Option<crate::whoami_view::GoalLine>) -> crate::whoami
             path: "/w".into(),
             branch: None,
         },
+        launch: None, // trace:STORY-4484 | ai:claude
     }
 }
 

@@ -48,11 +48,6 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
-      # protoc is required by tonic-build (aida-server's gRPC build script).
-      - name: Install protoc (Windows)
-        if: runner.os == 'Windows'
-        run: choco install protoc -y
-
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
 

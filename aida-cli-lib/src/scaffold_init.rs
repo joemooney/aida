@@ -2,9 +2,7 @@
 // trace:STORY-1488 | ai:claude
 
 use crate::resolve_spec_from_markdown;
-use crate::{
-    aida_home_dir, config_cmd, current_user_id, detect_obe_aida_scaffold_files, prompt_yes_no,
-};
+use crate::{aida_home_dir, current_user_id, detect_obe_aida_scaffold_files, prompt_yes_no};
 use aida_core::Storage;
 use anyhow::{Context, Result};
 use colored::Colorize;
@@ -128,10 +126,8 @@ pub(crate) fn confirm_destructive_reset(
         "aida scaffold apply --force".cyan()
     );
     eprintln!();
-    eprintln!(
-        "Type `{}` (literally) to confirm the destructive reset, or anything else to cancel:",
-        "reset".bold()
-    );
+    let action = "confirm the destructive reset (anything else cancels)"; // trace:STORY-4482 | ai:claude
+    crate::output_policy::ask_to_type(action, "reset");
     let mut answer = String::new();
     if std::io::BufRead::read_line(&mut std::io::stdin().lock(), &mut answer).is_err() {
         eprintln!("Cancelled.");
@@ -789,22 +785,13 @@ pub(crate) fn maybe_offer_user_aida_instructions() -> Result<()> {
     Ok(())
 }
 
-/// TASK-859: after the core scaffold, prompt for a small curated set of
-/// high-value config knobs that would otherwise sit at silent defaults, then
-/// offer to open `aida config menu` for the full surface.
-///
-/// Deliberately tasteful — one knob (telemetry opt-out) plus the config-menu
-/// offer, not an interrogation. The point is *discoverability* of config, not
-/// friction. Mirrors `maybe_prompt_agent_posture`: TTY-gated (non-interactive
-/// init writes nothing and keeps every default) and idempotent (a knob already
-/// present in `.aida/config.toml` is detected and skipped, so re-running
-/// `aida init --force` never re-prompts settled choices). Skips re-prompting
-/// the things init already prompted for (agent posture, node name).
+/// TASK-859: ask about telemetry once, only at a terminal.
 /// trace:TASK-859 | ai:claude
 pub(crate) fn maybe_prompt_init_config(project_root: &std::path::Path) -> Result<()> {
-    // TTY-gated: non-interactive init (--yes, CI, the test suite) writes
-    // nothing and keeps the current defaults. This is the critical regression
-    // guard — every default must survive a headless init untouched.
+    // trace:STORY-3962 | ai:codex
+    eprintln!(
+        "  Note: see your settings with `aida config show`; change them in .aida/config.toml."
+    );
     if !std::io::stdin().is_terminal() || !std::io::stdout().is_terminal() {
         return Ok(());
     }
@@ -841,24 +828,6 @@ pub(crate) fn maybe_prompt_init_config(project_root: &std::path::Path) -> Result
         }
     }
 
-    // Offer the full config surface via the new TUI (STORY-661). Declining (or
-    // a build without the TUI feature) just prints the pointer and moves on.
-    eprintln!();
-    let configure_more = prompt_yes_no(
-        "  Configure more settings now (opens the config menu)? [y/N]: ",
-        false,
-    )?;
-    if configure_more {
-        // `handle_config_menu_command` is itself TTY-gated and reads the cwd,
-        // so it degrades gracefully if the terminal is gone by now.
-        config_cmd::handle_config_menu_command()?;
-    } else {
-        eprintln!(
-            "  {} run {} anytime to review or change settings.",
-            "Note:".dimmed(),
-            "aida config menu".cyan()
-        );
-    }
     Ok(())
 }
 

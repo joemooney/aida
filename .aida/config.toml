@@ -174,10 +174,13 @@ command = "cache refresh --history --if-behind"
 every = "15m"
 enabled = true
 
+# Once a day on purpose: the check judges the calls of the last 24 hours, so a
+# shorter interval reports the same slow call again and again. Change the
+# interval and that window together. trace:TASK-HOME-2204 | ai:claude
 [[schedule.jobs]]
 name = "performance-guard"
 command = "doctor check performance --fail-on-findings"
-every = "6h"
+every = "1d"
 enabled = true
 
 [[schedule.jobs]]
@@ -248,6 +251,14 @@ name = "red-main-watch-route"
 seats = ["advisor"]
 on = ["CronJobFailed:red-main-watch"]
 prompt = "The red-main-watch job failed. Inspect the routed trip diagnostic for the failed land watch step and consult .aida/schedule.log for its command output."
+enabled = true
+
+# trace:TASK-4413 | ai:codex
+[[schedule.jobs]]
+name = "weekly-linux-result"
+seats = ["advisor"]
+every = "7d"
+prompt = "Look at the last run of the workflow Weekly Linux checks (gh run list --workflow weekly-linux.yml). If it is red, file or fix the cause."
 enabled = true
 
 # trace:STORY-3095 | ai:codex
@@ -378,9 +389,9 @@ enabled = true
 # crossing. A budget-cut or unreadable run is shown as degraded/unknown
 # evidence and does not page. Zero model tokens.
 #
-# No [watchdog] section: the built-in defaults were calibrated against this
-# repo's own transcripts (2026-09-17..23 backtest; the numbers are in the
-# runaway_seats.rs module doc). On 2026-09-23 an ordinary lead seat peaked at
+# [watchdog] below raises only the compaction limit; the other built-in
+# defaults were calibrated against this repo's own transcripts
+# (2026-09-17..23 backtest; the numbers are in the runaway_seats.rs module doc). On 2026-09-23 an ordinary lead seat peaked at
 # 229M tokens/h, 34 wakes/h and 19 repeats/h, 7 of 9 sessions passed 300k
 # context and the day spent 2.25B. The defaults (500M tokens/h, 120 wakes/h,
 # 60 repeats/h, a 6B daily budget alerting at 90%) are silent on that day and
@@ -390,6 +401,12 @@ enabled = true
 # crossing for cheaper calls. Re-derive from a backtest, not by tuning until
 # the gate goes quiet.
 # trace:STORY-1462 | ai:claude
+# Since the 400k context ceiling a seat compacts at ~366k tokens instead of
+# ~967k (factor 2.6), so the ordinary peak of 3 compactions a day becomes ~8
+# and the September storm's 6-7 become 16-18; 14 lies between them.
+[watchdog]
+max_compactions_per_day = 14
+
 [[schedule.jobs]]
 name = "watchdog"
 command = "doctor check runaway-seats --fail-on-findings"
@@ -798,3 +815,8 @@ name = "seat-health-guard"
 command = "notify check"
 every = "5m"
 enabled = true
+
+# Mail stays on this machine: the store branch is on a public repository.
+# trace:TASK-b6b1278890774ef993d2ebc327862470-2197
+[mailbox]
+autosync = false

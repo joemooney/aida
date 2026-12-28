@@ -1955,7 +1955,7 @@ pub(super) fn handle_queue_command(
                 {
                     // trace:TASK-3420 | ai:codex
                     let mut stale_base_rows: Vec<(String, String, String)> = Vec::new();
-                    let reader = crate::ownership::reader::LeaseReader::new(&root);
+                    let reader = lease_reader_for(&root, storage.path(), &store);
                     for l in list_leases(&root) {
                         if l.branch.is_empty() || l.branch == "main" {
                             continue;
@@ -2178,3 +2178,22 @@ pub(super) fn handle_queue_command(
     }
     Ok(())
 }
+
+/// The stale-base section's lease reader: the loaded store when it is the
+/// project's own (with `-p` naming another, it reads the own one, as before).
+// trace:BUG-3006 | ai:claude
+pub(crate) fn lease_reader_for<'a>(
+    root: &'a std::path::Path,
+    store_path: &std::path::Path,
+    store: &'a aida_core::RequirementsStore,
+) -> crate::ownership::reader::LeaseReader<'a> {
+    if crate::store_lookup::is_lookup_store(root, store_path) {
+        crate::ownership::reader::LeaseReader::with_store(root, store)
+    } else {
+        crate::ownership::reader::LeaseReader::new(root)
+    }
+}
+
+#[cfg(test)]
+#[path = "../tests/bug_3006_load_once_tests.rs"]
+mod bug_3006_load_once_tests;

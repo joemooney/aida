@@ -68,6 +68,10 @@ pub(crate) struct DoctorReport {
     // trace:BUG-2672 | ai:codex
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(super) remote_drift_info: Vec<String>,
+    /// BUG-2998: the check cannot run on this forge; shown instead of the drift line.
+    // trace:BUG-2998 | ai:claude
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) unsupported: Option<String>,
 }
 
 // trace:BUG-1749 | ai:codex
@@ -438,6 +442,9 @@ pub(crate) fn render_doctor_report_toon(report: &DoctorReport) -> String {
             }),
         ));
     }
+    if let Some(v) = &report.unsupported {
+        blocks.push(scalar("unsupported", v));
+    }
     if let Some(v) = &report.error {
         blocks.push(error_block(v, None));
     }
@@ -475,6 +482,17 @@ pub(super) fn emit_doctor_report(
     }
 }
 
+/// The one line printed instead of findings, if any.
+// trace:BUG-2998 | ai:claude
+pub(super) fn quiet_line(report: &DoctorReport) -> Option<String> {
+    let check = crate::glyph(crate::glyphs::Glyph::Check).green();
+    let clean = report.findings.is_empty() && report.hidden_completed_without_commit == 0;
+    report
+        .unsupported
+        .clone()
+        .or_else(|| clean.then(|| format!("{check} no multi-agent state drift detected")))
+}
+
 pub(super) fn render_doctor_report(report: &DoctorReport, healed: bool) -> Result<()> {
     println!("{}", "─── AIDA doctor ───".bold());
     // trace:TASK-2631 | ai:codex
@@ -499,11 +517,8 @@ pub(super) fn render_doctor_report(report: &DoctorReport, healed: bool) -> Resul
     for binary in &report.vendor_binaries {
         println!("  {binary}");
     }
-    if report.findings.is_empty() && report.hidden_completed_without_commit == 0 {
-        println!(
-            "  {} no multi-agent state drift detected",
-            crate::glyph(crate::glyphs::Glyph::Check).green()
-        );
+    if let Some(line) = quiet_line(report) {
+        println!("  {line}");
     } else {
         let mut current = "";
         for finding in &report.findings {
@@ -705,6 +720,7 @@ impl DoctorReport {
             vendor_binaries: Vec::new(),
             landing_health_unknown: Vec::new(),
             remote_drift_info: Vec::new(),
+            unsupported: None,
         }
     }
 }

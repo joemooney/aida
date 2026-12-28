@@ -533,7 +533,7 @@ For contributors, reviewers of architecture sketches, and anyone choosing what A
 1. **The intent store (the data plane).** The git-canonical requirement graph: YAML objects on the orphan `aida-store` branch, stable IDs, typed relationships, comments, the rebuildable cache, and the intent layer that makes the store worth keeping — acceptance criteria, `// trace:` comments, reconstitution, contradiction and gap detection. This is what "requirements management" names, and it is the product.
 2. **The control plane (the corpus-integrity layer).** The layer that decides whether work may advance and reports the state of work in flight: the queue, the drain, the orchestrator and its phases, seats, leases, worktree assignment, review verdicts, merge-holds, `BlockedBy` gating, required-check rollups, the event feed, and the surfaces that report on all of it (`aida ps`, drain status, awaiting, doctor). It exists to keep the store true while unreliable agent workers change the code; that is why it takes about half the engineering without being the product. Its two sub-facets have industry names — admission / merge gating (a merge queue) and state reconciliation (actual vs reported vs desired) — and its characteristic defect is a surface asserting a state that is not true: false-green, false-empty, stale reading as current.
 3. **The execution layer.** Isolated worktrees and sessions in which agents (Claude Code, Codex CLI, Antigravity, any harness with a shell) do the work, one spec per worktree, with role-pure seats and deterministic handoffs.
-4. **The surfaces.** CLI, MCP, TUI and web. They display store and control-plane state; none of them is the control plane and none of them is the product's face.
+4. **The surfaces.** CLI, MCP and TUI. They display store and control-plane state; none of them is the control plane and none of them is the product's face.
 
 ### Storage (EPIC-1-001) — git-canonical by default
 
@@ -736,10 +736,10 @@ constituent commit trailers still participate in the landing scan.
 
 - **CLI (`aida`)** — primary work surface. Embeds the MCP server (`aida mcp-serve`).
 - **MCP server** — exposes requirements as native Claude Code tools over JSON-RPC 2.0 stdio: the **typed, structural** surface for MCP-native clients. (AIDA's own agent-surface benchmark found the token-efficient CLI path — `AIDA_AGENT_OUTPUT`/TOON — costs roughly **half** of MCP for identical agent tasks, so the CLI is the primary agent surface and MCP is the typed option, not the cost-winner. See `bench/agent-surface/`.)
-- **REST + gRPC server (`aida-server`, port 8080)** — backs the React dashboard and provides a public API.
-- **React dashboard (`aida-web-react/`, port 5173 dev)** — kanban / sprint / queue / chat UI; Vite proxies `/api` to the server.
 
-The native desktop and WASM clients (egui-based) were extracted to a separate repo on 2026-05-02. The React dashboard's keyboard navigation (`j/k`, `g+key` chords, quick pickers) covers the vi-feel use case.
+The native desktop and WASM clients (egui-based) were extracted to a separate repo on 2026-05-02.
+
+The separate `aida-web` project provides the web pages and server.
 
 ### Canonical gate ledger
 
@@ -903,11 +903,7 @@ aida/
 ├── aida-core/             Engine — models, storage, cache, dispenser, HLC, conflict
 ├── aida-cli/              `aida` binary + MCP server
 ├── aida-crate/            Published `aida` crate metadata
-├── aida-server/           REST + gRPC server (port 8080)
-├── aida-generate-types/   Rust → TypeScript types (ts-rs)
 ├── aida-tui/              `aida tui` terminal shell — a view onto the control plane (EPIC-26)
-├── aida-web-react/        React 19 + Vite + Tailwind dashboard (port 5173 dev)
-├── proto/                 Protocol Buffers definitions
 ├── docs/                  Markdown docs (incl. plans/ archive)
 ├── tests/                 Integration test scripts
 └── (orphan branch:        aida-store — canonical YAML store)
@@ -1139,9 +1135,7 @@ oracle pass rate and the restricted score as diagnostic numbers. Oracle executio
 still runs so those diagnostics are available. Expected generated stubs skip
 completeness. Completeness status is attached after raw control validation;
 incomplete reference controls cannot validate later trials. R1/R2 retain their
-own evidence and parent cleanliness reflects both. The statusline/digest reader
-skips incomplete trials (and invalid completeness metadata), selecting the latest
-eligible scored ordinary R1.
+own evidence and parent cleanliness reflects both.
 
 Harness continuation/re-invocation is separate launcher work; these checks do
 not launch or continue regenerators.
@@ -1248,19 +1242,9 @@ For details on any of these see the [CLI reference](docs/cli/README.md).
 - **Integrator**: bare `aida integrate` shows Done-with-PR work as a merge queue with positions; `aida integrate --run` drains that queue through one serialized rebase/review/merge/pull loop so finished PRs do not stale-base race each other.
 - **Statusline**: `aida statusline` is sub-50ms and suitable for `~/.claude/settings.json`'s `statusLine.command`
 
-### Web dashboard highlights
-
-- Kanban + list + sprint planning with drag-and-drop (@dnd-kit)
-- Advanced query builder (`react-querybuilder` with json-logic), URL-persisted via `?aq=`
-- Markdown rendering with auto-linked spec ids, `::color[text]` syntax, and Prism syntax highlighting
-- Personal work queue (drag-to-reorder, dashboard widget, cross-user assignment via `added_by`)
-- Skills browser — view/edit skills, run executable ones (e.g., compiler-warnings) with SSE streaming output
-- AI Evaluate — one-click quality evaluation per requirement (Sparkles button) using the META-002 prompt
-- Chat — Claude-powered Q&A with full requirements context (`ANTHROPIC_API_KEY` or runtime key via Admin)
-
 ### GitLab integration
 
-Bidirectional sync with GitLab issues: configurable type/priority/status label mappings, content-hash-based drift detection (`aida gitlab status --diverged`), background polling, dashboard status indicators. See the GitLab use case in the user guide.
+Bidirectional sync with GitLab issues: configurable type/priority/status label mappings, content-hash-based drift detection (`aida gitlab status --diverged`), background polling. See the GitLab use case in the user guide.
 
 ---
 

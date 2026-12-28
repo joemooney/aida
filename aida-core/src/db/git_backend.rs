@@ -6583,7 +6583,7 @@ mod tests {
         );
     }
 
-    /// One loaded store saved repeatedly (the aida-server pattern): every
+    /// One loaded store saved repeatedly (the aida-web pattern): every
     /// save lands, including repeated edits of one spec, a spec created in
     /// the session and then edited, and one created and then deleted.
     // trace:BUG-1612 | ai:claude

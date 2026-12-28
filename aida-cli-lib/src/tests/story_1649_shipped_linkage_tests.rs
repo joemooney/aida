@@ -368,6 +368,18 @@ fn spec_lookup_ids_include_agreed_and_origin_ids_once() {
     assert_eq!(spec_lookup_ids(&req), vec!["BUG-7", "TASK-1"]);
     let plain = task("TASK-2");
     assert_eq!(spec_lookup_ids(&plain), vec!["TASK-2"]);
+    use aida_core::node_alias::install_for_thread_with_literals;
+    let _map = install_for_thread_with_literals(label_map(), |_| panic!("store read"));
+    req.spec_id = Some(format!("TASK-{NODE}-7"));
+    use aida_core::id_identity::{install_widths_for_thread, IdWidths};
+    let widths = IdWidths::from_config_toml("[ids]\nnode_seq_width = 5");
+    let old = install_widths_for_thread(Some(widths));
+    assert_eq!(label_form(&req).as_deref(), Some("TASK-HOME-00007"));
+    install_widths_for_thread(old);
+    let wanted = HashSet::from(["TASK-HOME-1158".into()]);
+    let group = "(Refs TASK-HOME-7 TASK-HOME-1158)";
+    assert_eq!(landing_line_matches(group, &wanted), Some(false));
+    assert_eq!(landing_line_matches("(TASK-HOME-7)", &wanted), None);
 }
 
 #[test]
@@ -413,7 +425,7 @@ fn bug_2954_landing_subjects_and_list_items() {
         commit(&root, "a", message, message);
         let sha = git(&root, &["rev-parse", "--short", "HEAD"]);
         commit(&root, "b", message, "other (#11)\n\nTASK-1 stays open");
-        let line = toon_show_linkage_line(&root, &["TASK-1".into()]);
+        let line = toon_show_linkage_for_status(&root, &["TASK-1".into()], None, true);
         let prefix = format!("linkage: shipped=true shipped_pr={pr} commit={sha} ");
         assert!(line.starts_with(&prefix), "{line}");
     }
@@ -451,14 +463,196 @@ fn bug_2954_trailing_groups() {
         let wanted = HashSet::from([id.into()]);
         let body = format!("promote\n\n* {line}");
         for (subject, message) in [(line, line), ("promote", body.as_str())] {
-            if !lands_spec(subject, message, &wanted) {
+            if lands_spec(subject, message, &wanted).is_none() {
                 failures.push(format!("{id} should land in {message:?}"));
             }
         }
     }
     let mention = "promote\n\n* deferred work (Refs TASK-1) (discussion only)";
-    if lands_spec("promote", mention, &HashSet::from(["TASK-1".into()])) {
+    if lands_spec("promote", mention, &HashSet::from(["TASK-1".into()])).is_some() {
         failures.push(format!("{mention:?} should only mention TASK-1"));
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+// trace:BUG-3011 | ai:codex
+#[test]
+fn bug_3011_parts() {
+    let (_tmp, root) = init_repo();
+    let ids = ["TASK-1".into()];
+    for count in 1..=2 {
+        commit(&root, "a", &count.to_string(), "work (Refs TASK-1) (#53)");
+        let sha = git(&root, &["rev-parse", "--short", "HEAD"]);
+        let tail = format!("shipped_pr=53 commit={sha} commits={count} files=0 on=main");
+        assert_eq!(
+            toon_show_linkage_for_status(&root, &ids, None, false),
+            format!("linkage: shipped=partial {tail}")
+        );
+        assert_eq!(
+            toon_show_linkage_for_status(&root, &ids, None, true),
+            format!("linkage: shipped=true {tail}")
+        );
+        // The mandate gate, the doctor and the completion warning still count
+        // a part-only landing; only the display tells it apart.
+        assert!(has_shipped_commit_on_default_branch(&root, &ids));
+        assert_eq!(completion_linkage_warning(&root, &task("TASK-1")), None);
+    }
+    let mut scan = scan_default_branch_linkage(&root, &ids);
+    scan.scan_incomplete = true;
+    assert!(render_toon_linkage_for_status(&scan, false).starts_with("shipped=true "));
+}
+
+#[test]
+fn bug_3011_completion() {
+    let part = "work (Refs TASK-1)";
+    let full = "work (TASK-1)";
+    let ids = ["TASK-1".into()];
+    for messages in [
+        &[full][..],
+        &[full, part],
+        &[part, full],
+        &["work (TASK-1) (Ref TASK-1)"],
+        &["work (Refs TASK-1)\n\n- work (TASK-1)"],
+    ] {
+        let (_tmp, root) = init_repo();
+        for message in messages {
+            commit(&root, "a", message, message);
+        }
+        let line = toon_show_linkage_for_status(&root, &ids, None, false);
+        assert!(
+            line.starts_with("linkage: shipped=true "),
+            "{messages:?}: {line}"
+        );
+    }
+}
+
+// trace:BUG-3010 | ai:codex
+const NODE: &str = "0123456789abcdef0123456789abcdef";
+
+#[test]
+fn bug_3022_long_id_linkage() {
+    let upper = NODE.to_ascii_uppercase();
+    let id = format!("TASK-{upper}-001");
+    let ids = std::slice::from_ref(&id);
+    let req = task(&id);
+    let mut store = aida_core::models::RequirementsStore::new();
+    store.requirements.push(req.clone());
+    for spelling in [id.clone(), format!("TASK-{NODE}-001")] {
+        let (_tmp, root) = init_repo();
+        let show = || toon_show_linkage_for_status(&root, ids, None, false);
+        let shipped = || has_shipped_commit_on_default_branch(&root, ids);
+        let warned = || completion_linkage_warning(&root, &req).is_some();
+        for subject in [
+            format!("update {spelling}"),
+            format!("docs(plan): ({spelling})"),
+            format!("work ({spelling}0)"),
+            format!("work (TASK-A{upper}-001)"),
+            format!("work (TASK-{}-001)", "B".repeat(32)),
+            format!("work (TASK-{upper}-12)"),
+            "work (BUG-12-foo-3)".into(),
+        ] {
+            commit(&root, "a", &subject, &subject);
+            assert!(!shipped(), "{subject}");
+        }
+        assert!(show().contains("commits=0 files=0 "), "{}", show());
+        assert!(warned());
+        assert_eq!(scan_completed_without_commit(&root, &store, None).len(), 1);
+        let has = |id: String| has_shipped_commit_on_default_branch(&root, &[id]);
+        assert!(!has(format!("TASK-{upper}-1")));
+        assert!(has("BUG-12".into()));
+        commit(&root, "a", "code", &format!("feat: login ({spelling})"));
+        assert!(show().contains("commits=1 files=0 "), "{}", show());
+        assert!(shipped());
+        assert!(!warned());
+        assert!(scan_completed_without_commit(&root, &store, None).is_empty());
+        let (_tmp, root) = init_repo();
+        commit(&root, "a", &format!("// trace:{spelling}"), "login");
+        let line = toon_show_linkage_for_status(&root, ids, None, false);
+        assert!(line.contains("commits=0 files=1 "), "{line}");
+        commit(&root, "a", "code", &format!("work ({spelling} BUG-12)"));
+        let line = toon_show_linkage_line(&root, &[id.clone(), "BUG-12".into()]);
+        assert!(line.contains("commits=1 files=0 "), "{line}");
+    }
+}
+
+fn label_map() -> aida_core::node_alias::NodeAliasMap {
+    let mut map = aida_core::node_alias::NodeAliasMap::default();
+    map.set("HOME", NODE).unwrap();
+    map
+}
+
+#[test]
+fn bug_3010_labels() {
+    let _map = aida_core::node_alias::install_for_thread(label_map());
+    let mut req = task(&format!("TASK-{NODE}-1158"));
+    req.agreed_id = Some("TASK-4549".into());
+    let ids = spec_lookup_ids(&req);
+    let label = label_form(&req);
+    for (prefix, state) in [("Refs ", "partial"), ("", "true")] {
+        let (_tmp, root) = init_repo();
+        let show = || toon_show_linkage_for_status(&root, &ids, label.as_deref(), false);
+        let near = "TASK-HOME-11580 X-TASK-HOME-1158 TASK-HOME-1158-2";
+        commit(&root, "a", near, near);
+        // Bookkeeping refuses the whole message, whichever ID it names.
+        for id in [
+            "update TASK-4549",
+            "Update TASK-HOME-1158",
+            "update  TASK-HOME-1158",
+        ] {
+            let message = format!("{id}\n\n* work (TASK-HOME-1158)");
+            commit(&root, "a", id, &message);
+            assert!(show().contains("shipped=false commits=0 "), "{message}");
+            assert!(completion_linkage_warning(&root, &req).is_some());
+        }
+        commit(&root, "a", "plan", "docs(plan): TASK-HOME-1158");
+        assert!(show().contains("shipped=false commits=0 "));
+        commit(&root, "a", "text", "see TASK-HOME-1158 here");
+        assert!(show().contains("commits=0 files=0 mentions=1 "));
+        let subject = format!("work ({prefix}TASK-HOME-1158)");
+        commit(&root, "a", "work", &subject);
+        let line = show();
+        assert!(line.contains(&format!("shipped={state} ")), "{line}");
+        assert!(line.contains("commits=1 "), "{line}");
+        assert_eq!(completion_linkage_warning(&root, &req), None);
+        assert!(!has_shipped_commit_on_default_branch(&root, &ids));
+        commit(
+            &root,
+            "a",
+            "body",
+            "update command-registry\n\n* work (TASK-HOME-1158)",
+        );
+        assert!(show().contains("commits=2 "), "{}", show());
+        commit(&root, "a", "agreed", "work (TASK-4549)");
+        assert!(has_shipped_commit_on_default_branch(&root, &ids));
+    }
+}
+
+#[test]
+fn bug_3010_git_calls() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let (_tmp, root) = init_repo();
+    let script = "#!/bin/sh\ncd \"$2\" && shift 2 && echo \"$@\" >> calls";
+    crate::test_exec::write_executable(&root.join("git"), script);
+    let _path = crate::test_env::EnvVarGuard::prepend_path(&root);
+    let ids = HashSet::from(["TASK-1".into()]);
+    let deadline = Instant::now() + SHIPPED_SCAN_BUDGET;
+    for label in [None, Some("TASK-HOME-1")] {
+        read_ref(&root, "main", &ids, label, deadline, false);
+    }
+    let calls = std::fs::read_to_string(root.join("calls")).unwrap();
+    let log = "log main -F --pretty=format:%h%x1f%s%x1f%B%x1e --grep TASK-1";
+    let grep = "grep -I -F -z -e trace:TASK-1 main --";
+    let expected = format!("{log} --\n{grep}\n{log} --grep TASK-HOME-1 --\n{grep}\n");
+    assert_eq!(calls, expected);
+    let upper = format!("TASK-{}-001", NODE.to_ascii_uppercase());
+    let lower = format!("TASK-{NODE}-001");
+    let ids = HashSet::from([upper.clone()]);
+    read_ref(&root, "main", &ids, None, deadline, false);
+    let calls = std::fs::read_to_string(root.join("calls")).unwrap();
+    assert_eq!(calls, format!(
+        "{expected}log main -F --pretty=format:%h%x1f%s%x1f%B%x1e --grep {upper} --grep {lower} --\n\
+         grep -I -F -z -e trace:{upper} -e trace:{lower} main --\n"
+    ));
 }

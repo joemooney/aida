@@ -594,7 +594,14 @@ pub(crate) fn wait_for_ship_ci(
             CheckRegistration::NotYet => "checks have not registered".to_string(),
             CheckRegistration::Registered => {
                 let rows = forge.check_rows(change);
-                if rows.is_ok() || forge.kind() == ForgeKind::GitHub {
+                // Without a job row of the head's pipeline, GitLab is judged by
+                // the pipeline itself. A job row carries its pipeline's ID, the
+                // row for a missing pipeline has none. trace:BUG-3018 | ai:claude
+                let judge_rows = rows.as_ref().is_ok_and(|rows| {
+                    let job = |row: &CheckRow| row.run_id.is_some();
+                    forge.kind() != ForgeKind::GitLab || rows.iter().any(job)
+                });
+                if judge_rows || forge.kind() == ForgeKind::GitHub {
                     let rows = rows?;
                     let required = forge.required_check_names(change);
                     if polled && timeout.is_some_and(|budget| started.elapsed() >= budget) {

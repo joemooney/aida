@@ -2,6 +2,34 @@
 // trace:TASK-2705 | ai:codex
 use super::*;
 
+#[test]
+fn bug_3005_namespace_teardown() {
+    use std::{io::Error, time::Duration};
+    let owned = Path::new("pid:[1]");
+    let limit = Duration::from_millis(50);
+    let mut answers = [libc::EACCES, libc::ESRCH, libc::ENOENT].into_iter();
+    let read = || Err(Error::from_raw_os_error(answers.next().unwrap()));
+    supervisor::namespace_gone(read, owned, limit).unwrap();
+
+    for code in [libc::EACCES, libc::ESRCH, libc::EPERM, libc::EIO] {
+        let mut reads = 0;
+        let read = || {
+            reads += 1;
+            Err(Error::from_raw_os_error(code))
+        };
+        let error = supervisor::namespace_gone(read, owned, limit).unwrap_err();
+        assert_eq!(error.to_string(), "verify owned namespace teardown");
+        assert!(format!("{error:#}").contains(&Error::from_raw_os_error(code).to_string()));
+        if matches!(code, libc::EPERM | libc::EIO) {
+            assert_eq!(reads, 1);
+        } else {
+            assert!(reads > 1);
+        }
+    }
+    let error = supervisor::namespace_gone(|| Ok(owned.into()), owned, limit).unwrap_err();
+    assert_eq!(error.to_string(), "namespace init survived owned teardown");
+    supervisor::namespace_gone(|| Ok("pid:[2]".into()), owned, limit).unwrap();
+}
 /// Deliberately no skip/optional-live branch: this slice's regression requires
 /// the real kernel path. Unsupported userns/seccomp/Landlock hosts must refuse,
 /// and cannot produce successful acceptance evidence.

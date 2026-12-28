@@ -70,6 +70,31 @@ fn a_stale_or_foreign_handoff_never_relaunches() {
     assert_eq!(decide(Some("s1"), 600, &r), RotationDecision::Exit);
 }
 
+// A resumed conversation keeps its id: its handoff from before this
+// generation's start is not fresh (a), the newer one is (b), and one written
+// at the start's very second counts (c). trace:STORY-HOME-1158 | ai:claude
+#[test]
+fn a_handoff_from_before_the_start_never_counts_even_with_the_same_id() {
+    let before = record(-5, "advisor", "claude-advisor-08", Some("s1"), false);
+    assert_eq!(
+        decide(Some("s1"), 600, &[before.clone()]),
+        RotationDecision::Exit
+    );
+    let after = record(30, "advisor", "claude-advisor-08", Some("s1"), false);
+    assert_eq!(
+        decide(Some("s1"), 600, &[before, after]),
+        RotationDecision::Relaunch {
+            handoff: PathBuf::from(".aida/handoff/advisor/30.md"),
+            stamp: at(30),
+        }
+    );
+    let at_start = [record(0, "advisor", "claude-advisor-08", Some("s1"), false)];
+    assert!(matches!(
+        decide(Some("s1"), 600, &at_start),
+        RotationDecision::Relaunch { .. }
+    ));
+}
+
 #[test]
 fn without_a_seeded_session_id_freshness_falls_back_to_the_spawn_time() {
     let stale = [record(-5, "advisor", "claude-advisor-08", None, false)];
@@ -657,14 +682,6 @@ fn codex_freshness_uses_the_thread_once_known_else_the_spawn_time() {
     let unknown = run(None);
     assert!(fresh_handoff(&other, &unknown).is_some());
     assert!(fresh_handoff(&before_spawn, &unknown).is_none());
-}
-
-// trace:STORY-B6B1278890774EF993D2EBC327862470-101 | ai:claude
-#[test]
-fn an_explicit_rotate_refuses_a_resume_and_the_default_is_off_for_it() {
-    let err = refuse_rotating_resume(true).unwrap_err();
-    assert!(err.contains("cannot supervise a resumed session"), "{err}");
-    assert!(refuse_rotating_resume(false).is_ok());
 }
 
 // trace:STORY-B6B1278890774EF993D2EBC327862470-101 | ai:claude

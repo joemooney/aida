@@ -2353,13 +2353,16 @@ pub(crate) fn referenced_spec_ids_from_messages<'a>(
     // prefers over a missed reference. Anchored to UPPERCASE 2+-letter prefixes
     // so lowercase prose ("step-1") doesn't pollute; coincidental tokens like
     // `UTF-8` are harmless (no spec collides). trace:BUG-606 | ai:claude
-    let re =
-        regex::Regex::new(r"\b[A-Z]{2,}-[0-9]+(?:-[0-9]+)?\b").expect("valid spec-id token regex");
+    // trace:BUG-3022 | ai:codex
+    let re = regex::Regex::new(r"\b[A-Z]{2,}-(?:[0-9A-Fa-f]{32}-[0-9]+|[0-9]+(?:-[0-9]+)?)\b")
+        .expect("valid spec-id token regex");
     // A bare `update SPEC-ID` subject is the `aida edit` orphan-store
     // bookkeeping commit — it exists for EVERY edited spec, so counting it as
     // corroboration would mask every violation (STORY-462). trace:BUG-606
-    let bookkeeping_re = regex::Regex::new(r"(?i)^update\s+[A-Za-z]+-[0-9]+(?:-[0-9]+)?$")
-        .expect("valid bookkeeping-subject regex");
+    let bookkeeping_re = regex::Regex::new(
+        r"(?i)^update\s+[A-Za-z]+-(?:[0-9A-Fa-f]{32}-[0-9]+|[0-9]+(?:-[0-9]+)?)$",
+    )
+    .expect("valid bookkeeping-subject regex");
     let mut referenced = std::collections::HashSet::new();
     for message in messages {
         let subject = message

@@ -839,11 +839,12 @@ pub fn touch_mcp_agent(
         entry.pid_namespace = Some(current_identity.pidns_inode);
     }
     entry.last_active_at = now;
-    entry.role = env_nonempty("AIDA_SESSION_ROLE").or(entry.role);
-    entry.current_spec = env_nonempty("AIDA_SESSION_SCOPE")
-        .filter(|s| looks_like_spec_id(s))
-        .or(entry.current_spec);
+    // trace:BUG-3051 | ai:codex
     if entry.source != "agent-launcher" {
+        entry.role = env_nonempty("AIDA_SESSION_ROLE").or(entry.role);
+        entry.current_spec = env_nonempty("AIDA_SESSION_SCOPE")
+            .filter(|s| looks_like_spec_id(s))
+            .or(entry.current_spec);
         entry.worktree_path = project_root.to_path_buf();
         entry.source = "mcp".to_string();
     }
@@ -2130,7 +2131,7 @@ pub(crate) fn load_entries(project_root: &Path) -> Vec<(PathBuf, AgentRegistryEn
 }
 
 type RegistryRows = Vec<(PathBuf, AgentRegistryEntry)>;
-fn load_entries_counted(dir: &Path, errors: &mut usize) -> RegistryRows {
+pub(crate) fn load_entries_counted(dir: &Path, errors: &mut usize) -> RegistryRows {
     let mut out = load_entries_in(dir, errors, true);
     let mut ids: std::collections::HashSet<_> = out.iter().map(|(_, e)| e.id.clone()).collect();
     out.extend(
@@ -2150,7 +2151,13 @@ pub(crate) fn load_active_entries(project_root: &Path) -> Vec<(PathBuf, AgentReg
 fn load_entries_in(dir: &Path, errors: &mut usize, required: bool) -> RegistryRows {
     let mut out = Vec::new();
     if let Ok(entries) = std::fs::read_dir(dir).inspect_err(|err| {
-        *errors += usize::from(required || err.kind() != std::io::ErrorKind::NotFound);
+        // trace:BUG-3014 | ai:codex
+        let absent = err.kind() == std::io::ErrorKind::NotFound
+            && (!required
+                || (std::fs::symlink_metadata(dir)
+                    .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+                    && dir.parent().is_some_and(|p| std::fs::read_dir(p).is_ok())));
+        *errors += usize::from(!absent);
     }) {
         for entry in entries {
             let Ok(entry) = entry.inspect_err(|_| *errors += 1) else {
@@ -2510,14 +2517,25 @@ pub(crate) fn ended_resumable_agent_views(
     project_root: &Path,
     ctx: &AgentClassifyContext,
 ) -> Vec<AgentRegistryView> {
-    agent_views_for_list(project_root, ctx, true, false).0
+    agent_views_for_scope(project_root, ctx, true, false, false).0
 }
 
+#[cfg(test)]
 pub(crate) fn agent_views_for_list(
     project_root: &Path,
     ctx: &AgentClassifyContext,
     ended: bool,
     prune_dead: bool,
+) -> (Vec<AgentRegistryView>, usize) {
+    agent_views_for_scope(project_root, ctx, ended, prune_dead, false)
+}
+
+pub(crate) fn agent_views_for_scope(
+    project_root: &Path,
+    ctx: &AgentClassifyContext,
+    ended: bool,
+    prune_dead: bool,
+    show_all: bool,
 ) -> (Vec<AgentRegistryView>, usize) {
     let mut errors = 0;
     let dir = agents_dir(project_root);
@@ -2527,7 +2545,9 @@ pub(crate) fn agent_views_for_list(
         .filter_map(|(path, entry)| {
             let view = view_for(project_root, entry, ctx);
             let dead = view.liveness.is_process() && view.status == AgentStatus::Stale;
+            // trace:BUG-3059 | ai:codex
             let retain = view.native_session_id.is_some()
+                || (show_all && view.source == "agent-launcher")
                 || keep_ended_launcher(&view.source, view.ended_at);
             (!prune_dead || !dead || retain || path.parent() != Some(dir.as_path())).then_some(view)
         })
@@ -3219,14 +3239,24 @@ pub(crate) fn detect_agent_type() -> String {
     detect_agent_type_from_env(std::env::vars())
 }
 
+// trace:BUG-3034 | ai:codex
+// Claude Code sets these session markers itself, while shell profiles can export settings.
+const CLAUDE_SESSION_MARKERS: &[&str] = &[
+    "CLAUDECODE",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_EXECPATH",
+];
+
 /// Pure agent-type detection over an explicit env snapshot.
 ///
 /// Precedence (strongest signal wins):
 /// 1. explicit override: a non-empty `AIDA_AGENT_TYPE`;
 /// 2. live session/tool markers set by the running tool itself:
-///    `CODEX_*`, then `ANTIGRAVITY_*`, then `CLAUDECODE` / `CLAUDE_CODE_*`;
+///    `CODEX_*`, then `ANTIGRAVITY_*`, then the five `CLAUDE_SESSION_MARKERS`;
 /// 3. weak vendor prefixes that may be stale shell config: `GEMINI_*`, then
-///    `CLAUDE*`;
+///    `CLAUDE*` outside the `CLAUDE_CODE_*` namespace;
 /// 4. otherwise `"other"`.
 ///
 /// Credential variable names (`*_KEY`, `*_TOKEN`, e.g. `GEMINI_API_KEY`) are
@@ -3267,16 +3297,16 @@ where
     if any_name(&names, |k| k.starts_with("ANTIGRAVITY_")) {
         return "antigravity".to_string();
     }
-    if any_name(&names, |k| {
-        k == "CLAUDECODE" || k.starts_with("CLAUDE_CODE_")
-    }) {
+    if any_name(&names, |k| CLAUDE_SESSION_MARKERS.contains(&k)) {
         return "claude".to_string();
     }
     // Tier 3: weak vendor prefixes.
     if any_name(&names, |k| k.starts_with("GEMINI_")) {
         return "antigravity".to_string();
     }
-    if any_name(&names, |k| k.starts_with("CLAUDE")) {
+    if any_name(&names, |k| {
+        k.starts_with("CLAUDE") && !k.starts_with("CLAUDE_CODE_")
+    }) {
         return "claude".to_string();
     }
     "other".to_string()

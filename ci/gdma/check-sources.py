@@ -4,7 +4,6 @@
 trace:STORY-2606 | ai:codex
 """
 
-import json
 import os
 from pathlib import Path
 import subprocess
@@ -33,12 +32,11 @@ def registry(url):
     return parsed
 
 
-def check_registry(url, approved, *, artifact=False):
+def check_registry(url, approved):
     actual, expected = registry(url), registry(approved)
     root = expected.path.rstrip("/")
     if (actual.netloc != expected.netloc or
-            (not artifact and actual.path.rstrip("/") != root) or
-            (artifact and not actual.path.startswith(root + "/"))):
+            actual.path.rstrip("/") != root):
         raise ValueError("Package source must use the configured registry")
 
 
@@ -56,20 +54,10 @@ def check_cargo(config, lock, host, approved):
             check_registry(source.removeprefix("registry+"), approved)
 
 
-def check_npm(lock, host, approved):
-    for package in lock.get("packages", {}).values():
-        source = package.get("resolved", "")
-        if source.startswith("git+"):
-            check_remote(source.removeprefix("git+"), host)
-        elif source and not source.startswith("file:"):
-            check_registry(source, approved, artifact=True)
-
-
 def main():
     try:
         host = os.environ["GDMA_GITLAB_HOST"]
         cargo_registry = os.environ["GDMA_CARGO_REGISTRY"]
-        npm_registry = os.environ["GDMA_NPM_REGISTRY"]
         remote = subprocess.check_output(["git", "remote", "get-url", "origin"],
                                          text=True, stderr=subprocess.DEVNULL).strip()
         check_remote(remote, host)
@@ -77,9 +65,6 @@ def main():
             config = tomllib.load(source)
         with Path("Cargo.lock").open("rb") as source:
             check_cargo(config, tomllib.load(source), host, cargo_registry)
-        check_registry(os.environ.get("NPM_CONFIG_REGISTRY", ""), npm_registry)
-        with Path("aida-web-react/package-lock.json").open() as source:
-            check_npm(json.load(source), host, npm_registry)
     except (ValueError, KeyError, OSError, subprocess.CalledProcessError):
         # Source URLs may contain credentials; never echo input or exceptions.
         print("CI source validation failed; check the deployment source policy", file=sys.stderr)

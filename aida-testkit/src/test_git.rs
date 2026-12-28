@@ -57,6 +57,32 @@ pub fn commit_fixture(dir: &std::path::Path) -> String {
     run(&["rev-parse", "HEAD"])
 }
 
+/// Put `count` commits without changes on `main`, in one git process.
+// trace:BUG-3008 | ai:claude
+pub fn add_filler_commits(repo: &std::path::Path, count: usize) {
+    use std::io::Write;
+    let mut stream = String::new();
+    for i in 0..count {
+        let from = if i == 0 {
+            "from refs/heads/main^0\n"
+        } else {
+            ""
+        };
+        stream += "commit refs/heads/main\ncommitter f <f@localhost> 1700000000 +0000\n";
+        stream += &format!("data 6\nfiller\n{from}\n");
+    }
+    let mut import = git_command();
+    import.arg("-C").arg(repo).args(["fast-import", "--quiet"]);
+    let mut child = import
+        .stdin(std::process::Stdio::piped())
+        .spawn()
+        .expect("run git");
+    let mut stdin = child.stdin.take().unwrap();
+    stdin.write_all(stream.as_bytes()).unwrap();
+    drop(stdin);
+    assert!(child.wait().unwrap().success(), "git fast-import");
+}
+
 /// The template's `config`: automatic maintenance off, for both the local
 /// side and a bare remote's `receive-pack`.
 #[allow(dead_code)]

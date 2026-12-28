@@ -1227,10 +1227,30 @@ fn bug2892_mailbox_read_profiles() {
     let explicit = ReadLimits::explicit_read();
     assert!(explicit.deadline <= Instant::now() + Duration::from_secs(2));
     for limits in [explicit, ReadLimits::with_deadline(Instant::now())] {
-        assert_eq!(limits.max_entries, 16_384);
+        assert_eq!(limits.max_entries, 65_536);
         assert_eq!(limits.max_retained_entries, None);
         assert_eq!(limits.max_roots, 512);
         assert_eq!(limits.receipt_reserve_bytes, 0);
+    }
+}
+
+/// A short read once stopped at 16,384 entries and then showed no mail of the
+/// folder. The entries here are no mails, so only their number counts.
+// trace:BUG-3047 | ai:claude
+#[test]
+fn bug_3047_short_read_shows_mail_among_more_than_16384_entries() {
+    let r = repo();
+    let mailbox = r.main.join(".aida/mailbox");
+    put(&r.main, &message("new", "t", "advisor", 1));
+    let mut made = 0;
+    for count in [0, 2, 16_400] {
+        while made < count {
+            std::fs::File::create(mailbox.join(format!("{made}.tmp"))).unwrap();
+            made += 1;
+        }
+        let snapshot = snap(&r.main, Some(&r.store), Query::Inbox);
+        assert_eq!(snapshot.unread_ids(), ["new"], "with {count} more entries");
+        assert!(snapshot.complete(), "with {count} more entries");
     }
 }
 
@@ -1412,6 +1432,30 @@ fn task3851_inspection_expires_on_the_final_retained_probe() {
     assert_eq!((&*issues[0].id, issues[0].reason), ("last", "UNEXAMINED"));
 }
 
+// trace:BUG-3032 | ai:claude
+#[test]
+fn bug_3032_only_an_absent_ascii_name_is_ruled_out() {
+    let names = |names: &[&str]| lower_case_names(names.iter().map(|n| n.to_string()).collect());
+    let listed = names(&["G1", "g2"]);
+    for (id, needed) in [("g1", true), ("G2", true), ("g3", false), ("é", true)] {
+        assert_eq!(may_be_retained(listed.as_ref(), id), needed, "{id}");
+    }
+    for (file, stem) in [
+        ("G1.JSON", Some("G1")),
+        ("g1.json", Some("g1")),
+        ("g1", None),
+    ] {
+        assert_eq!(
+            record_stem(file.as_bytes()),
+            stem.map(str::as_bytes),
+            "{file}"
+        );
+    }
+    // The Kelvin sign is a `k` to a folder that ignores case.
+    assert!(may_be_retained(names(&["\u{212a}1"]).as_ref(), "k1"));
+    assert!(may_be_retained(None, "g3"), "no complete listing");
+}
+
 // trace:TASK-3851 | ai:codex
 #[test]
 fn task3851_oversized_retained_sidecar_isolates_ack_and_relay_evidence() {
@@ -1448,6 +1492,13 @@ fn task3851_oversized_retained_sidecar_isolates_ack_and_relay_evidence() {
     assert!(!snapshot.complete());
     assert_eq!(snapshot.inspection_unknown_ids, ["bad"]);
     assert_eq!(ids(&snapshot), ["good"]);
+    // A listing past its allowance leaves the note to the failed lookup.
+    // trace:BUG-3032 | ai:claude
+    let mut short = limits;
+    short.max_retained_entries = Some(2); // the folders `k` and `g`
+    let audience = relay_run_audience(label, &run).unwrap();
+    let partial = logical_snapshot(&ctx, &audience, &Query::Inbox, &short);
+    assert_eq!(partial.retained_limit, Some(ReadLimit::Bytes));
     assert!(snapshot.record_ack_complete(&snapshot.records[0]));
     let relay = relay_run_unread_deliveries(&ctx, label, &run, &limits);
     assert!(!relay.complete);
@@ -1467,4 +1518,19 @@ fn task3851_oversized_retained_sidecar_isolates_ack_and_relay_evidence() {
         AckPlan::prepare(&failed, Some(&common), &audience, &[&failed.records[0]]),
         Err(AckError::Partial)
     ));
+}
+
+// A retained folder whose names cannot be listed leaves the list partial.
+// trace:BUG-2986 | ai:claude
+#[test]
+fn bug2986_an_unlistable_retained_folder_is_partial() {
+    let r = repo();
+    let folder = r.main.join(".git/aida/mail-lifecycle/retained/k/g/data");
+    std::fs::create_dir_all(folder.join(DELIVERIES_DIR)).unwrap();
+    let ctx = MailboxContext::resolve(&r.main, Some(&r.store)).unwrap();
+    let limits = ReadLimits::explicit_read();
+    let list = || seat_list_reads(&ctx, [("old", "advisor")].into(), &limits);
+    assert!(!list().1, "listed");
+    FAIL_RETAINED_LISTING.set(true);
+    assert!(list().1, "d) a listing that failed");
 }

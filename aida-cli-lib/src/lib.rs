@@ -89,8 +89,6 @@ pub mod claim;
 mod claim_record;
 mod claude_agents;
 mod cli;
-#[cfg(feature = "remote")]
-mod client;
 // trace:TASK-3425 | ai:codex
 // Direct framework imports are also used by the MCP transport crate.
 // trace:TASK-3448 | ai:codex
@@ -194,6 +192,7 @@ mod gitlab_mirror_link;
 mod graph_cmd;
 mod help;
 mod human;
+mod human_table;
 mod kernel;
 // trace:STORY-1645 | ai:claude
 mod faq_topics;
@@ -350,10 +349,8 @@ mod review_prepare;
 // trace:TASK-4385 | ai:codex
 mod review_diff_rows;
 // trace:STORY-3283 | ai:antigravity
-mod review_report;
-// trace:STORY-b6b1278890774ef993d2ebc327862470-886 | ai:antigravity
-mod review_hub;
 mod review_line_comments;
+mod review_report;
 mod review_waiting;
 // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
 mod review_work_items;
@@ -817,10 +814,12 @@ mod seat_target_seed;
 mod seat_target_overlay;
 // trace:STORY-B6B1278890774EF993D2EBC327862470-101 | ai:claude
 mod agent_rotation;
+// trace:STORY-HOME-1158 | ai:claude
+mod agent_restore_proof;
+mod rotation_settings;
 // trace:BUG-2585 | ai:claude
 mod relay_grant;
 mod seats;
-mod server_cmd;
 mod session;
 // trace:STORY-993 | ai:claude
 mod session_liveness;

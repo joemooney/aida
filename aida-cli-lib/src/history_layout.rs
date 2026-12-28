@@ -474,6 +474,7 @@ mod tests {
             timestamp: "2026-09-26T12:34:56Z".into(),
             author: "joe".into(),
             spec_id: "TASK-1".into(),
+            short_id: "TASK-1".into(),
             req_type: "Task".into(),
             kind,
         })

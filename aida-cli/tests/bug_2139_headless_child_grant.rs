@@ -384,6 +384,25 @@ fn contained_fresh_headless_child_gets_its_own_implementer_grant() {
     );
 }
 
+/// The real pickup hands its brief to the seat. The seat here is a linked
+/// worktree, where the copy is refused: the warning shows the call.
+// trace:BUG-3019 | ai:claude
+#[test]
+fn bug_3019_a_fresh_pickup_tries_to_copy_its_brief() {
+    let fx = fixture();
+    let brief = fx.base.join("brief.md");
+    std::fs::write(&brief, "patch\n").unwrap();
+    let mut cmd = as_advisor(&fx);
+    cmd.args(["queue", "work", &fx.spec, "--role", "implementer"]);
+    cmd.args(["--no-human", "--fresh", "--no-pull", "--brief"]);
+    let out = cmd.arg(&brief).output();
+    let out = out.unwrap();
+    let log = text(&out);
+    assert_eq!(out.status.code(), Some(97), "launch reached: {log}");
+    let warning = "cannot copy pickup brief to .aida/pickup-brief-";
+    assert_eq!(log.matches(warning).count(), 1, "{log}");
+}
+
 // trace:BUG-2652 | ai:codex
 #[test]
 fn bug_2652_queue_work_names_preflight_refusal_and_never_runs_work_child() {

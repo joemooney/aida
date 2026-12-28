@@ -45,7 +45,7 @@ AIDA bridges the gap between product intent and code reality. Requirements link 
 
 You started with one developer and Claude Code. Now you're three, or five, or ten. The CLAUDE.md file that worked for one person is a bottleneck. People are duplicating work, building inconsistent features, and losing track of decisions.
 
-AIDA provides the shared context layer that scales. A SQLite or PostgreSQL-backed requirements database with a REST API, web dashboard, concurrent access with optimistic locking, and multi-project support. The same tool that helped one developer stay organized now helps a team stay aligned.
+AIDA provides the shared context layer that scales. A SQLite or PostgreSQL-backed requirements database with concurrent access with optimistic locking, and multi-project support. The same tool that helped one developer stay organized now helps a team stay aligned.
 
 ---
 
@@ -97,8 +97,7 @@ This isn't about adding process for its own sake. It's about making the AI *bett
 AIDA isn't just a CLI bolted onto a YAML file. It's a complete system:
 
 - **CLI** for quick operations and scripting
-- **React dashboard** with kanban, list, sprint planning, timeline, search, and AI chat
-- **REST + gRPC APIs** for integration
+- The separate `aida-web` project provides the dashboard and server.
 - **Three storage backends** (YAML, SQLite, PostgreSQL) with migration between them
 - **GitLab integration** with bidirectional sync
 - **MCP server** for native Claude Code tool integration
@@ -226,7 +225,7 @@ This is a meaningful architectural difference, not a marketing claim. It's the d
 
 2. **Developer-first design.** CLI, file-based storage, git-friendly. It doesn't feel like enterprise software forced onto a developer workflow.
 
-3. **Full vertical stack.** From YAML files to PostgreSQL, from CLI to web dashboard, from solo to team. You can grow without switching tools.
+3. **Full vertical stack.** From YAML files to PostgreSQL, from CLI to MCP, from solo to team. You can grow without switching tools.
 
 4. **Requirement-to-code traceability.** Trace comments + commit messages + spec IDs create a bidirectional link that most teams don't have at any price point.
 

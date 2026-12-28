@@ -249,6 +249,12 @@ pub enum MailboxCommand {
         // trace:TASK-1211 | ai:codex
         #[clap(long, default_value_t = 5)]
         recent_read_tail: usize,
+
+        /// Show every unread message. Without this one call shows the 50
+        /// newest, marks only those seen and says how many it left out.
+        // trace:BUG-3040 | ai:claude
+        #[clap(long, conflicts_with_all = ["all", "archived"])]
+        no_limit: bool,
     },
 
     // trace:STORY-585
@@ -289,6 +295,9 @@ pub enum MailboxCommand {
         // trace:BUG-679
         #[clap(long)]
         stranded: bool,
+        /// Print all recipients and unread IDs as JSON.
+        #[clap(long, conflicts_with = "stranded")]
+        json: bool,
     },
 
     /// Read one message by id or unique id prefix without changing unread state.
@@ -368,7 +377,13 @@ pub enum MailboxCommand {
 
     /// Digest the local layer into the git-canonical store (durable, replayable,
     /// shareable across clones) and commit it on the orphan branch. Idempotent.
-    Sync,
+    Sync {
+        /// Copy all local mail into the store branch although `[mailbox] autosync`
+        /// is off; the next push publishes it.
+        // trace:BUG-3033 | ai:claude
+        #[clap(long)]
+        all_local_mail: bool,
+    },
 }
 
 /// `aida mailbox retention` subcommands.

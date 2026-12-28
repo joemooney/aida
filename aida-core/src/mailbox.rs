@@ -705,10 +705,12 @@ pub struct AgentMailSummary {
     pub agent: String,
     /// Total messages in this agent's inbox (direct + broadcast).
     pub total: usize,
-    /// Messages newer than the agent's read-watermark.
+    /// Messages still unread by this recipient.
     pub unread: usize,
     /// Of the unread, how many are flagged urgent.
     pub urgent_unread: usize,
+    pub unread_ids: Vec<String>,
+    pub urgent_ids: Vec<String>,
     /// Timestamp of the most recent message in the inbox (for sort + display).
     pub latest_ts: i64,
 }
@@ -856,14 +858,23 @@ where
             continue; // only list agents that actually have mail waiting
         }
         let latest_ts = inbox.iter().map(|m| m.timestamp).max().unwrap_or(0);
-        let unread_mail: Vec<&&Message> = inbox.iter().filter(|m| !is_read(&agent, m)).collect();
-        let unread = unread_mail.len();
-        let urgent_unread = unread_mail.iter().filter(|m| m.urgent).count();
+        // inbox_for orders by timestamp, then ID. trace:STORY-4555 | ai:codex
+        let unread_mail = inbox.iter().filter(|m| !is_read(&agent, m));
+        let mut unread_ids = Vec::new();
+        let mut urgent_ids = Vec::new();
+        for m in unread_mail {
+            unread_ids.push(m.id.clone());
+            if m.urgent {
+                urgent_ids.push(m.id.clone());
+            }
+        }
         out.push(AgentMailSummary {
             agent,
             total: inbox.len(),
-            unread,
-            urgent_unread,
+            unread: unread_ids.len(),
+            urgent_unread: urgent_ids.len(),
+            unread_ids,
+            urgent_ids,
             latest_ts,
         });
     }
@@ -1172,11 +1183,11 @@ where
 //
 // The hybrid mailbox's LOCAL layer is one JSON file per message under
 // `<project_root>/.aida/mailbox/`. The CLI (`aida-cli::mailbox_store`) and the
-// REST server (`aida-server`) are both writers of this layer — e.g. an
+// REST server (`aida-web`) are both writers of this layer — e.g. an
 // assignment notification fires from `aida assign` AND from
-// `PUT /api/v2/requirements/:id/assignee`. Hosting the file-write side here in
-// aida-core keeps the two surfaces from drifting (the recurring STORY-82
-// hazard). trace:STORY-650 | ai:claude
+// `PUT /api/v2/requirements/:id/assignee`. `aida-web` has its own copy
+// of this crate. Only the on-disk formats are shared, so changes here do
+// not automatically reach the web server. trace:STORY-650 | ai:claude
 
 /// The local mailbox directory: `<project_root>/.aida/mailbox/`.
 pub fn local_mailbox_dir(project_root: &Path) -> PathBuf {

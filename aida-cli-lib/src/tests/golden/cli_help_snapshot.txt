@@ -452,8 +452,7 @@ Options:
           Project name to use from central registry
 
   -s, --server <SERVER>
-          Connect to a remote AIDA server (e.g., "localhost:50051" or "grpc://host:port") Can also
-          be set via AIDA_SERVER environment variable
+          No longer used by AIDA; accepted so that old scripts do not fail.
 
       --asciinema
           Record this invocation with asciinema when running in a terminal
@@ -5886,6 +5885,10 @@ Options:
           
           [default: 5]
 
+      --no-limit
+          Show every unread message. Without this one call shows the 50 newest, marks only those
+          seen and says how many it left out
+
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -5974,6 +5977,9 @@ Options:
           Dead-letter view: only recipients that have UNREAD mail but match no known role or
           registered agent — misaddressed handoffs (a typo'd agent name, a wrong role) that no live
           identity will ever read
+
+      --json
+          Print all recipients and unread IDs as JSON
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -6178,6 +6184,10 @@ and commit it on the orphan branch. Idempotent
 Usage: aida mailbox sync [OPTIONS]
 
 Options:
+      --all-local-mail
+          Copy all local mail into the store branch although `[mailbox] autosync` is off; the next
+          push publishes it
+
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -7643,6 +7653,9 @@ Usage: aida mandate status [OPTIONS]
 Options:
       --json
           Print JSON
+
+      --all
+          With --json, list every grant ever issued
 
       --line
           Print one line while a mandate is active, nothing otherwise
@@ -12641,7 +12654,7 @@ Commands:
                (newest SHA-matched of debug vs release, re-picked on every activate)
   build        Build, smoke-test and promote the live dev binary. The one build command: an
                incremental `--profile agent` workspace build, then a smoke test of the new `aida` /
-               `aida-server`, then an atomic promote into the live directory (default
+               `aida-porcelain`, then an atomic promote into the live directory (default
                `~/.local/share/aida/live`, outside target/), keeping the previous pair in
                `live/prev/`. Promotes only from a clean `main` in the primary checkout that matches
                `origin/main`, or a clean `integration` in any checkout that matches
@@ -12739,12 +12752,12 @@ Options:
           Print help (see a summary with '-h')
 ===== aida dev build
 Build, smoke-test and promote the live dev binary. The one build command: an incremental `--profile
-agent` workspace build, then a smoke test of the new `aida` / `aida-server`, then an atomic promote
-into the live directory (default `~/.local/share/aida/live`, outside target/), keeping the previous
-pair in `live/prev/`. Promotes only from a clean `main` in the primary checkout that matches
-`origin/main`, or a clean `integration` in any checkout that matches `origin/integration` (local
-remote-tracking refs; it does not fetch, so run `git fetch` first); in any other worktree it builds
-and smoke-tests only
+agent` workspace build, then a smoke test of the new `aida` / `aida-porcelain`, then an atomic
+promote into the live directory (default `~/.local/share/aida/live`, outside target/), keeping the
+previous pair in `live/prev/`. Promotes only from a clean `main` in the primary checkout that
+matches `origin/main`, or a clean `integration` in any checkout that matches `origin/integration`
+(local remote-tracking refs; it does not fetch, so run `git fetch` first); in any other worktree it
+builds and smoke-tests only
 
 Usage: aida dev build [OPTIONS]
 
@@ -12765,7 +12778,7 @@ Options:
           branch (`aida dev status` then shows the dirty SHA)
 
       --install-links
-          Point `~/.local/bin/aida` and `~/.local/bin/aida-server` at the live directory, showing
+          Point `~/.local/bin/aida` and `~/.local/bin/aida-porcelain` at the live directory, showing
           anything it replaces first
 
       --yes
@@ -17202,8 +17215,8 @@ Options:
 
       --override-stale-check
           Retired: ship now refuses any PR whose head is behind its base branch, CI-definition
-          change or not, and this flag does not override that. Land a behind PR with `aida pr train
-          N`, or merge the base into the branch and wait for green
+          change or not, and this flag does not override that. On GitHub, use `aida pr train N`.
+          Otherwise merge the base into the branch, wait for green, and ship again
 
       --override-stale-approval
           Ship even when the PR's newest recorded approval does not cover its current head — the
@@ -17251,7 +17264,7 @@ default branch, no merge hold, an approval recorded at its head (or carried over
 main), a clear verdict corpus, no live drive owning it, and no spec tagged `review:draft-only`. A
 spec whose execution mode needs supervision merges only for a human at a terminal who named that PR,
 or under an active mandate (always for one found by --all-ready). Drafts are refused with a reason,
-since CI does not run Build on them. GitHub only for now.
+since CI does not run Build on them. The merge train supports GitHub only.
 
 The train is main plus one squash commit per PR, each written with the subject `aida pr ship` would
 use and checked to carry exactly the PR's approved diff (by patch-id). A PR that conflicts, or whose
@@ -18720,7 +18733,13 @@ Options:
           Claude permission mode. Other vendors warn and ignore it
 
       --rotate
-          Relaunch Claude or Codex after a fresh seat handoff
+          Relaunch Claude or Codex after a fresh seat handoff.
+          
+          With `--resume <handle|latest>`, restore a crashed seat (claude and codex only): its
+          conversation resumes in its own directory under its handle and role; later generations
+          start fresh from the handoff. Run `aida role enter <role>` first: the seat gets that
+          grant, not the old one, and no background task of the old process. Unread mail to its
+          handle is kept.
 
       --role <ROLE>
           Role propagated to the spawned agent as AIDA_SESSION_ROLE
@@ -18891,7 +18910,13 @@ Options:
           Claude permission mode. Other vendors warn and ignore it
 
       --rotate
-          Relaunch Claude or Codex after a fresh seat handoff
+          Relaunch Claude or Codex after a fresh seat handoff.
+          
+          With `--resume <handle|latest>`, restore a crashed seat (claude and codex only): its
+          conversation resumes in its own directory under its handle and role; later generations
+          start fresh from the handoff. Run `aida role enter <role>` first: the seat gets that
+          grant, not the old one, and no background task of the old process. Unread mail to its
+          handle is kept.
 
       --role <ROLE>
           Role propagated to the spawned agent as AIDA_SESSION_ROLE
@@ -19055,7 +19080,13 @@ Options:
           Claude permission mode. Other vendors warn and ignore it
 
       --rotate
-          Relaunch Claude or Codex after a fresh seat handoff
+          Relaunch Claude or Codex after a fresh seat handoff.
+          
+          With `--resume <handle|latest>`, restore a crashed seat (claude and codex only): its
+          conversation resumes in its own directory under its handle and role; later generations
+          start fresh from the handoff. Run `aida role enter <role>` first: the seat gets that
+          grant, not the old one, and no background task of the old process. Unread mail to its
+          handle is kept.
 
       --role <ROLE>
           Role propagated to the spawned agent as AIDA_SESSION_ROLE
@@ -20810,11 +20841,6 @@ Commands:
                override an individual glyph. Writes to `.aida/config.toml` (or `~/.aida/config.toml`
                with `--user`), preserving the rest of the file
   permissions  Inspect the effective launch permission posture for managed agents
-  menu         Browse every configurable item in a navigable TUI: per row the knob's name, current
-               value, built-in default, where it was set (scope), and a one-line explanation. The
-               visual companion to `config show` — same resolved surface, one screen, arrow-key
-               navigation. Safe knobs can be edited in place; integrity-floor knobs stay read-only
-               or subcommand-only. Needs a TTY; without one it points you at `config show`
   help         Print this message or the help of the given subcommand(s)
 
 Options:
@@ -21569,41 +21595,18 @@ Arguments:
   <TIER>
           Permission posture to write
           
-          [possible values: contained, native, bypass]
+          [possible values: contained, native, bypass, uncontained]
 
 Options:
+      --role <ROLE>
+          Set only this role in ~/.aida/agents.toml. Uncontained requires terminal confirmation
+
       --user
           Write user-global files under `~/.aida` and `~/.codex`
 
       --local
           Write project-local files under `.aida` and `.codex` (default)
 
-      --format <FORMAT>
-          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
-          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
-          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
-
-          Possible values:
-          - human: Human-readable tables / emoji (the interactive default at a TTY)
-          - toon:  Token-efficient TOON — the compact agent default when piped/captured
-          - json:  Machine JSON, for commands that support a JSON projection
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
-
-  -h, --help
-          Print help (see a summary with '-h')
-===== aida config menu
-Browse every configurable item in a navigable TUI: per row the knob's name, current value, built-in
-default, where it was set (scope), and a one-line explanation. The visual companion to `config show`
-— same resolved surface, one screen, arrow-key navigation. Safe knobs can be edited in place;
-integrity-floor knobs stay read-only or subcommand-only. Needs a TTY; without one it points you at
-`config show`
-
-Usage: aida config menu [OPTIONS]
-
-Options:
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -21957,139 +21960,6 @@ Options:
       --dark
           Open in dark mode
 
-      --format <FORMAT>
-          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
-          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
-          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
-
-          Possible values:
-          - human: Human-readable tables / emoji (the interactive default at a TTY)
-          - toon:  Token-efficient TOON — the compact agent default when piped/captured
-          - json:  Machine JSON, for commands that support a JSON projection
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
-
-  -h, --help
-          Print help (see a summary with '-h')
-===== aida server
-Server management commands (requires --server or AIDA_SERVER)
-
-Usage: aida server [OPTIONS] <COMMAND>
-
-Commands:
-  status  Check server status
-  list    List requirements from server
-  get     Get a requirement from server
-  ping    Ping server to check connectivity
-  help    Print this message or the help of the given subcommand(s)
-
-Options:
-      --format <FORMAT>
-          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
-          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
-          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
-
-          Possible values:
-          - human: Human-readable tables / emoji (the interactive default at a TTY)
-          - toon:  Token-efficient TOON — the compact agent default when piped/captured
-          - json:  Machine JSON, for commands that support a JSON projection
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
-
-  -h, --help
-          Print help (see a summary with '-h')
-===== aida server status
-Check server status
-
-Usage: aida server status [OPTIONS]
-
-Options:
-      --format <FORMAT>
-          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
-          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
-          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
-
-          Possible values:
-          - human: Human-readable tables / emoji (the interactive default at a TTY)
-          - toon:  Token-efficient TOON — the compact agent default when piped/captured
-          - json:  Machine JSON, for commands that support a JSON projection
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
-
-  -h, --help
-          Print help (see a summary with '-h')
-===== aida server list
-List requirements from server
-
-Usage: aida server list [OPTIONS]
-
-Options:
-      --status <STATUS>
-          Filter by status (exact match on a single stored status; the server-side filter accepts no
-          comma sets, aliases, or lenses)
-
-      --feature <FEATURE>
-          Filter by feature
-
-      --limit <LIMIT>
-          Limit results
-          
-          [default: 100]
-
-      --format <FORMAT>
-          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
-          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
-          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
-
-          Possible values:
-          - human: Human-readable tables / emoji (the interactive default at a TTY)
-          - toon:  Token-efficient TOON — the compact agent default when piped/captured
-          - json:  Machine JSON, for commands that support a JSON projection
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
-
-  -h, --help
-          Print help (see a summary with '-h')
-===== aida server get
-Get a requirement from server
-
-Usage: aida server get [OPTIONS] <ID>
-
-Arguments:
-  <ID>
-          Requirement ID (UUID or SPEC-ID)
-
-Options:
-      --format <FORMAT>
-          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
-          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
-          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
-
-          Possible values:
-          - human: Human-readable tables / emoji (the interactive default at a TTY)
-          - toon:  Token-efficient TOON — the compact agent default when piped/captured
-          - json:  Machine JSON, for commands that support a JSON projection
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
-
-  -h, --help
-          Print help (see a summary with '-h')
-===== aida server ping
-Ping server to check connectivity
-
-Usage: aida server ping [OPTIONS]
-
-Options:
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -22482,8 +22352,6 @@ Commands:
                   2.1.0 review file
   waivers         Audit all in-code `aida-review:allow(<category>) -- <reason>` waivers across
                   tracked source files and flag malformed or newly added waivers
-  sync            Sync team review runs and feedback logs over a conflict-free Git ref
-                  (`refs/aida/reviews` or orphan branch) without touching `main` or PR branches
   record          Record a review verdict for a spec as first-class state
   claim           Mark a pull request as under review, so nothing merges it before your verdict
                   lands
@@ -23358,66 +23226,6 @@ Options:
 
   -h, --help
           Print help (see a summary with '-h')
-===== aida review sync
-Sync team code-review runs and feedback logs over Git without touching `main`
-or feature PR branches.
-
-Artifacts are stored as immutable, uniquely named files under a dedicated Git
-ref (`refs/aida/reviews` by default; pass `--ref aida/reviews` to use an orphan
-branch `refs/heads/aida/reviews`):
-
-  reviews/<scope>/runs/<head12>-<run_id>.sarif
-  reviews/<scope>/feedback/<ts>-<author>-<rand>.jsonl
-
-Because every run and feedback batch writes to a unique path, concurrent pushes
-union-merge automatically with zero merge conflicts.
-
-Usage: aida review sync [OPTIONS]
-
-Options:
-      --pull
-          Fetch and union-merge team reviews and feedback from the remote ref
-
-      --push
-          Publish local review runs and feedback logs to the remote ref with automatic conflict-free
-          union-merge retries
-
-      --status
-          Inspect local synced scopes, runs, and feedback counts without network I/O
-
-      --remote <REMOTE>
-          Git remote to sync with (default: `origin`)
-          
-          [default: origin]
-
-      --ref <REF>
-          Target Git ref for review metadata (default: `refs/aida/reviews`). Shorthand names without
-          `refs/` expand to orphan branch `refs/heads/<name>`
-          
-          [default: refs/aida/reviews]
-
-      --scope <SCOPE>
-          Scope label when publishing local `.aida/reviews/` files (defaults to current branch)
-
-      --json
-          Emit machine-readable JSON output
-
-      --format <FORMAT>
-          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
-          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
-          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
-
-          Possible values:
-          - human: Human-readable tables / emoji (the interactive default at a TTY)
-          - toon:  Token-efficient TOON — the compact agent default when piped/captured
-          - json:  Machine JSON, for commands that support a JSON projection
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
-
-  -h, --help
-          Print help (see a summary with '-h')
 ===== aida review record
 Record a review verdict for a spec as first-class state.
 
@@ -23954,7 +23762,8 @@ Arguments:
 
 Options:
       --checkout <CHECKOUT>
-          The checkout a run would be given, an absolute folder: it may not hold the program either
+          The `checkout` a run would name, an absolute folder: the vendor program may not lie in it.
+          It is not read
 
       --json
           Use the discovery schema with can_run and reason
@@ -23981,11 +23790,16 @@ Run one prompt: a JSON request on stdin, a JSON answer on stdout
 Request, at most 16 MiB; an unknown field is refused:
   schema (1), vendor, pass (a short label), prompt, deadline_ms
   optional: checkout, stdout_max, stderr_max, model, effort
+The vendor is given only `prompt`. It starts in an empty folder and gets no
+files, no checkout and no commands that reach the project, so put everything
+it needs into the prompt. How strictly a vendor is held to that is in `list`:
+sandboxed, confinement_verified.
 Limits can only be tightened: at most 900000 ms, counted from the start
 of this command, 4194304 bytes of output and 1048576 of error output. A
 larger or zero value is refused.
-The vendor program may not lie in the repository this command is started
-in, nor in `checkout`, an absolute folder.
+`checkout`, an absolute folder, is not given to the vendor. It names a folder
+under review: the vendor program may not lie in it, nor in the repository
+this command is started in.
 
 Answer, exactly one object unless the run was cancelled:
   schema, outcome, text, redacted, vendor, program, detail, stream,
@@ -26453,9 +26267,8 @@ Commands:
   advance    Walk the queue and advance each item to its next step — drain the autonomous, dispatch
              the human-required (review / --zen / decision) interactively. Processes to a
              resolution, never hides work
-  done       Mark a requirement as done AND remove it from your queue in one atomic step.
-             Convenience for the implementer's done-then-pickup-next loop. Equivalent to: `aida edit
-             <id> --status done && aida queue remove <id>`
+  done       Set the spec to Done, then remove it from your queue. If removal fails, the spec stays
+             Done
   work       Pick up a queued item (or scope-cluster of queued items) and launch claude in a fresh
              session worktree, with the role + skill routed from the item's metadata. Collapses the
              5-7 manual steps (pull, session start, cd, role enter, claude /aida-pickup) into one
@@ -26819,8 +26632,8 @@ in the queue family — there is no undo short of re-adding each entry with `aid
 
 Sibling verbs (use one of these instead when the scope is narrower): • `aida queue remove <id>`
 — remove ONE specific entry • `aida queue prune --orphaned` — remove entries whose backing spec was
-deleted (the "??? (deleted)" ghosts) • `aida queue done <id>`       — atomic "mark complete +
-remove"
+deleted (the "??? (deleted)" ghosts) • `aida queue done <id>` — sets the spec to Done, then removes
+it from your queue. If removal fails, the spec stays Done.
 
 Usage: aida queue clear [OPTIONS]
 
@@ -27029,9 +26842,7 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 ===== aida queue done
-Mark a requirement as done AND remove it from your queue in one atomic step. Convenience for the
-implementer's done-then-pickup-next loop. Equivalent to: `aida edit <id> --status done && aida queue
-remove <id>`
+Set the spec to Done, then remove it from your queue. If removal fails, the spec stays Done
 
 Usage: aida queue done [OPTIONS] <ID>
 
@@ -27663,8 +27474,8 @@ that status is only valid when `--work` establishes the lease behind it.
   Superseded       no flip              no flip
 
   (advisor) — promoting an un-triaged Draft or a punted
-    NeedsAttention spec is an advisor act; run as advisor or from an
-    interactive terminal, exactly as with `aida edit` and `queue add`.
+    NeedsAttention spec is an advisor act; run as advisor (`aida role
+    enter advisor`), exactly as with `aida edit` and `queue add`.
   Completed and Rejected additionally require `--force`, since
     re-opening closed work is usually a mistake.
   Reworking an already-InProgress spec WARNS and proceeds; `--force`
@@ -34445,7 +34256,6 @@ Reporting
   manual         Print a command's CLI-manual rationale section
   alias          List AIDA's built-in shortcuts
 Integrations & servers
-  server         Connect to or manage a remote AIDA server
   mcp-serve      Start MCP server over stdio (for Claude Code)
   github         GitHub Issues integration
   gitlab         GitLab Issues integration
@@ -39993,6 +39803,11 @@ Working on aida itself
         "help": "Print help (see more with '--help')"
       },
       {
+        "name": "no-limit",
+        "takes_value": false,
+        "help": "Show every unread message. Without this one call shows the 50 newest, marks only those seen and says how many it left out"
+      },
+      {
         "name": "peek",
         "takes_value": false,
         "help": "Show the inbox WITHOUT marking it seen (writes no read receipt). Lets a hook or a glance surface mail without consuming the unread flag — reading/acking stays an explicit act (a plain `aida mailbox inbox`)"
@@ -40094,6 +39909,11 @@ Working on aida itself
         "name": "help",
         "takes_value": false,
         "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "json",
+        "takes_value": false,
+        "help": "Print all recipients and unread IDs as JSON"
       },
       {
         "name": "stranded",
@@ -40302,6 +40122,11 @@ Working on aida itself
     ],
     "about": "Digest the local layer into the git-canonical store (durable, replayable, shareable across clones) and commit it on the orphan branch. Idempotent",
     "flags": [
+      {
+        "name": "all-local-mail",
+        "takes_value": false,
+        "help": "Copy all local mail into the store branch although `[mailbox] autosync` is off; the next push publishes it"
+      },
       {
         "name": "canonical-ids",
         "takes_value": false,
@@ -41703,6 +41528,11 @@ Working on aida itself
     ],
     "about": "Show the current mandate, if any",
     "flags": [
+      {
+        "name": "all",
+        "takes_value": false,
+        "help": "With --json, list every grant ever issued"
+      },
       {
         "name": "canonical-ids",
         "takes_value": false,
@@ -46813,7 +46643,7 @@ Working on aida itself
       "dev",
       "build"
     ],
-    "about": "Build, smoke-test and promote the live dev binary. The one build command: an incremental `--profile agent` workspace build, then a smoke test of the new `aida` / `aida-server`, then an atomic promote into the live directory (default `~/.local/share/aida/live`, outside target/), keeping the previous pair in `live/prev/`. Promotes only from a clean `main` in the primary checkout that matches `origin/main`, or a clean `integration` in any checkout that matches `origin/integration` (local remote-tracking refs; it does not fetch, so run `git fetch` first); in any other worktree it builds and smoke-tests only",
+    "about": "Build, smoke-test and promote the live dev binary. The one build command: an incremental `--profile agent` workspace build, then a smoke test of the new `aida` / `aida-porcelain`, then an atomic promote into the live directory (default `~/.local/share/aida/live`, outside target/), keeping the previous pair in `live/prev/`. Promotes only from a clean `main` in the primary checkout that matches `origin/main`, or a clean `integration` in any checkout that matches `origin/integration` (local remote-tracking refs; it does not fetch, so run `git fetch` first); in any other worktree it builds and smoke-tests only",
     "flags": [
       {
         "name": "after-wave",
@@ -46858,7 +46688,7 @@ Working on aida itself
       {
         "name": "install-links",
         "takes_value": false,
-        "help": "Point `~/.local/bin/aida` and `~/.local/bin/aida-server` at the live directory, showing anything it replaces first"
+        "help": "Point `~/.local/bin/aida` and `~/.local/bin/aida-porcelain` at the live directory, showing anything it replaces first"
       },
       {
         "name": "no-promote",
@@ -51362,7 +51192,7 @@ Working on aida itself
       {
         "name": "override-stale-check",
         "takes_value": false,
-        "help": "Retired: ship now refuses any PR whose head is behind its base branch, CI-definition change or not, and this flag does not override that. Land a behind PR with `aida pr train N`, or merge the base into the branch and wait for green"
+        "help": "Retired: ship now refuses any PR whose head is behind its base branch, CI-definition change or not, and this flag does not override that. On GitHub, use `aida pr train N`. Otherwise merge the base into the branch, wait for green, and ship again"
       },
       {
         "name": "rebase",
@@ -55928,35 +55758,14 @@ Working on aida itself
         "help": "Write project-local files under `.aida` and `.codex` (default)"
       },
       {
+        "name": "role",
+        "takes_value": true,
+        "help": "Set only this role in ~/.aida/agents.toml. Uncontained requires terminal confirmation"
+      },
+      {
         "name": "user",
         "takes_value": false,
         "help": "Write user-global files under `~/.aida` and `~/.codex`"
-      }
-    ],
-    "hidden": true
-  },
-  {
-    "path": [
-      "aida",
-      "config",
-      "menu"
-    ],
-    "about": "Browse every configurable item in a navigable TUI: per row the knob's name, current value, built-in default, where it was set (scope), and a one-line explanation. The visual companion to `config show` — same resolved surface, one screen, arrow-key navigation. Safe knobs can be edited in place; integrity-floor knobs stay read-only or subcommand-only. Needs a TTY; without one it points you at `config show`",
-    "flags": [
-      {
-        "name": "canonical-ids",
-        "takes_value": false,
-        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
-      },
-      {
-        "name": "format",
-        "takes_value": true,
-        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
-      },
-      {
-        "name": "help",
-        "takes_value": false,
-        "help": "Print help (see more with '--help')"
       }
     ],
     "hidden": true
@@ -56337,150 +56146,6 @@ Working on aida itself
         "name": "dark",
         "takes_value": false,
         "help": "Open in dark mode"
-      },
-      {
-        "name": "format",
-        "takes_value": true,
-        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
-      },
-      {
-        "name": "help",
-        "takes_value": false,
-        "help": "Print help (see more with '--help')"
-      }
-    ],
-    "hidden": true
-  },
-  {
-    "path": [
-      "aida",
-      "server"
-    ],
-    "about": "Server management commands (requires --server or AIDA_SERVER)",
-    "flags": [
-      {
-        "name": "canonical-ids",
-        "takes_value": false,
-        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
-      },
-      {
-        "name": "format",
-        "takes_value": true,
-        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
-      },
-      {
-        "name": "help",
-        "takes_value": false,
-        "help": "Print help (see more with '--help')"
-      }
-    ],
-    "hidden": true
-  },
-  {
-    "path": [
-      "aida",
-      "server",
-      "status"
-    ],
-    "about": "Check server status",
-    "flags": [
-      {
-        "name": "canonical-ids",
-        "takes_value": false,
-        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
-      },
-      {
-        "name": "format",
-        "takes_value": true,
-        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
-      },
-      {
-        "name": "help",
-        "takes_value": false,
-        "help": "Print help (see more with '--help')"
-      }
-    ],
-    "hidden": true
-  },
-  {
-    "path": [
-      "aida",
-      "server",
-      "list"
-    ],
-    "about": "List requirements from server",
-    "flags": [
-      {
-        "name": "canonical-ids",
-        "takes_value": false,
-        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
-      },
-      {
-        "name": "feature",
-        "takes_value": true,
-        "help": "Filter by feature"
-      },
-      {
-        "name": "format",
-        "takes_value": true,
-        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
-      },
-      {
-        "name": "help",
-        "takes_value": false,
-        "help": "Print help (see more with '--help')"
-      },
-      {
-        "name": "limit",
-        "takes_value": true,
-        "help": "Limit results"
-      },
-      {
-        "name": "status",
-        "takes_value": true,
-        "help": "Filter by status (exact match on a single stored status; the server-side filter accepts no comma sets, aliases, or lenses)"
-      }
-    ],
-    "hidden": true
-  },
-  {
-    "path": [
-      "aida",
-      "server",
-      "get"
-    ],
-    "about": "Get a requirement from server",
-    "flags": [
-      {
-        "name": "canonical-ids",
-        "takes_value": false,
-        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
-      },
-      {
-        "name": "format",
-        "takes_value": true,
-        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
-      },
-      {
-        "name": "help",
-        "takes_value": false,
-        "help": "Print help (see more with '--help')"
-      }
-    ],
-    "hidden": true
-  },
-  {
-    "path": [
-      "aida",
-      "server",
-      "ping"
-    ],
-    "about": "Ping server to check connectivity",
-    "flags": [
-      {
-        "name": "canonical-ids",
-        "takes_value": false,
-        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
       },
       {
         "name": "format",
@@ -57841,67 +57506,6 @@ Working on aida itself
     "path": [
       "aida",
       "review",
-      "sync"
-    ],
-    "about": "Sync team review runs and feedback logs over a conflict-free Git ref (`refs/aida/reviews` or orphan branch) without touching `main` or PR branches",
-    "flags": [
-      {
-        "name": "canonical-ids",
-        "takes_value": false,
-        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
-      },
-      {
-        "name": "format",
-        "takes_value": true,
-        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
-      },
-      {
-        "name": "help",
-        "takes_value": false,
-        "help": "Print help (see more with '--help')"
-      },
-      {
-        "name": "json",
-        "takes_value": false,
-        "help": "Emit machine-readable JSON output"
-      },
-      {
-        "name": "pull",
-        "takes_value": false,
-        "help": "Fetch and union-merge team reviews and feedback from the remote ref"
-      },
-      {
-        "name": "push",
-        "takes_value": false,
-        "help": "Publish local review runs and feedback logs to the remote ref with automatic conflict-free union-merge retries"
-      },
-      {
-        "name": "ref",
-        "takes_value": true,
-        "help": "Target Git ref for review metadata (default: `refs/aida/reviews`). Shorthand names without `refs/` expand to orphan branch `refs/heads/<name>`"
-      },
-      {
-        "name": "remote",
-        "takes_value": true,
-        "help": "Git remote to sync with (default: `origin`)"
-      },
-      {
-        "name": "scope",
-        "takes_value": true,
-        "help": "Scope label when publishing local `.aida/reviews/` files (defaults to current branch)"
-      },
-      {
-        "name": "status",
-        "takes_value": false,
-        "help": "Inspect local synced scopes, runs, and feedback counts without network I/O"
-      }
-    ],
-    "hidden": false
-  },
-  {
-    "path": [
-      "aida",
-      "review",
       "record"
     ],
     "about": "Record a review verdict for a spec as first-class state",
@@ -58436,7 +58040,7 @@ Working on aida itself
       {
         "name": "checkout",
         "takes_value": true,
-        "help": "The checkout a run would be given, an absolute folder: it may not hold the program either"
+        "help": "The `checkout` a run would name, an absolute folder: the vendor program may not lie in it. It is not read"
       },
       {
         "name": "format",
@@ -61607,7 +61211,7 @@ Working on aida itself
       "queue",
       "done"
     ],
-    "about": "Mark a requirement as done AND remove it from your queue in one atomic step. Convenience for the implementer's done-then-pickup-next loop. Equivalent to: `aida edit <id> --status done && aida queue remove <id>`",
+    "about": "Set the spec to Done, then remove it from your queue. If removal fails, the spec stays Done",
     "flags": [
       {
         "name": "canonical-ids",

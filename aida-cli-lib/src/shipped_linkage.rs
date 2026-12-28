@@ -16,7 +16,8 @@
 //! the spec (plan commits and `update SPEC` bookkeeping excluded, via the same
 //! `referenced_spec_ids_from_messages` the scan uses), OR a tracked file at
 //! that ref carrying a `trace:SPEC-ID` comment. Sharing the message filter is
-//! what keeps the completion warning and `aida doctor` from disagreeing (AC5).
+//! the baseline for both reads. The `aida show` line and the completion warning
+//! also find the label form of an ID; the doctor does not.
 //!
 //! Advisor amendment A1: `gh pr merge` lands on the remote first; the local
 //! default branch is often stale when the agent runs `--status completed`.
@@ -70,6 +71,8 @@ pub(crate) struct DefaultBranchLinkage {
     pub(crate) found_on: Option<String>,
     /// `(short_sha, subject)` of the landing commits on `found_on`, newest first.
     pub(crate) commits: Vec<(String, String)>,
+    // trace:BUG-3011 | ai:codex
+    pub(crate) has_completion: bool,
     /// Short SHAs of commits on `found_on` that only mention the spec, newest first.
     pub(crate) mentions: Vec<String>,
     /// Distinct tracked files at `found_on` carrying a `trace:SPEC-ID` comment.
@@ -250,16 +253,31 @@ fn trace_tokens(line: &str) -> Vec<String> {
         .collect()
 }
 
+// trace:BUG-3022 | ai:codex
+pub(crate) fn spellings(id: &str) -> impl Iterator<Item = std::borrow::Cow<'_, str>> {
+    let other = aida_core::id_identity::IdKey::parse(id)
+        .filter(|key| key.is_node_local())
+        .and_then(|_| id.split_once('-'))
+        .map(|(prefix, rest)| format!("{prefix}-{}", rest.to_ascii_lowercase()))
+        .map(|lower| match lower == id {
+            true => id.to_ascii_uppercase(),
+            false => lower,
+        })
+        .filter(|alternate| alternate != id);
+    std::iter::once(std::borrow::Cow::Borrowed(id)).chain(other.map(std::borrow::Cow::Owned))
+}
+
 /// Referencing commits on `git_ref` — (short SHA, subject, message), newest first —
 /// by the doctor's message rule. The `-F --grep` is only a prefilter (it
 /// also matches `TASK-10` for `TASK-1`); every candidate message is then run
 /// through `referenced_spec_ids_from_messages`, which applies the exact-token
 /// match and the plan-commit / bookkeeping exclusions the scan applies.
 // trace:STORY-1649 | ai:claude
-fn referencing_commits_on_ref(
+fn referencing_commits(
     project_root: &std::path::Path,
     git_ref: &str,
     wanted: &HashSet<String>,
+    label: Option<&str>,
     deadline: std::time::Instant,
     strict: bool,
 ) -> Result<Commits, ScanTimedOut> {
@@ -271,10 +289,12 @@ fn referencing_commits_on_ref(
     } else {
         args.push("--pretty=format:%h%x1f%s%x1f%B%x1e");
     }
-    for id in wanted {
+    let patterns: Vec<_> = wanted.iter().flat_map(|id| spellings(id)).collect();
+    for id in &patterns {
         args.push("--grep");
-        args.push(id.as_str());
+        args.push(id.as_ref());
     }
+    args.extend(label.into_iter().flat_map(|id| ["--grep", id]));
     // BUG-1958: `--` ends the revision list, so a tracked path named like
     // the branch (`main`, `origin/main`) cannot make git reject the ref as
     // ambiguous — a swallowed error here would read as "nothing shipped".
@@ -283,8 +303,21 @@ fn referencing_commits_on_ref(
     let Some(log) = git_out_until(project_root, &args, deadline, strict)? else {
         return Ok(Vec::new());
     };
+    // "update <ID>", any form of ID: refuses the whole message, body included.
+    static BOOKKEEPING: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"(?i)^update\s+[a-z][a-z0-9]*(?:-[a-z0-9]+)*-[0-9]+$").unwrap()
+    });
     let reference = |sha: &str, subject: &str, message: &str| {
-        (!wanted.is_disjoint(&referenced_spec_ids_from_messages([message])))
+        // trace:BUG-3010 | ai:codex
+        let labeled = label.is_some_and(|id| {
+            !subject.is_empty()
+                && !crate::zen_drive_root::is_plan_commit_subject(subject)
+                && !BOOKKEEPING.is_match(subject.trim())
+                && message
+                    .split(|c: char| !c.is_alphanumeric() && c != '-')
+                    .any(|token| token == id)
+        });
+        (labeled || !wanted.is_disjoint(&referenced_spec_ids_from_messages([message])))
             .then(|| (sha.to_string(), subject.to_string(), message.to_string()))
     };
     // trace:BUG-2402 | ai:codex
@@ -328,7 +361,7 @@ fn trace_files_on_ref(
     // itself contains ':' parses intact, and `--` keeps a path named like the
     // branch from making the ref ambiguous. trace:BUG-1958 | ai:claude
     let mut args: Vec<String> = vec!["grep".into(), "-I".into(), "-F".into(), "-z".into()];
-    for id in wanted {
+    for id in wanted.iter().flat_map(|id| spellings(id)) {
         args.push("-e".into());
         args.push(format!("trace:{id}"));
     }
@@ -429,6 +462,7 @@ pub(crate) fn refs_worth_scanning(
 /// first one that corroborates any of `ids`. BUG-1993: the whole scan shares
 /// one [`SHIPPED_SCAN_BUDGET`]; running out sets `scan_incomplete`.
 // trace:STORY-1649 | ai:claude
+#[cfg(test)]
 pub(crate) fn scan_default_branch_linkage(
     project_root: &std::path::Path,
     ids: &[String],
@@ -467,54 +501,39 @@ pub(crate) fn has_shipped_commit_on_default_branch(
     let Some(git_ref) = branch_refs.remote.or(branch_refs.local) else {
         return false;
     };
-    let Ok(commits) = referencing_commits_on_ref(project_root, &git_ref, &wanted, deadline, false)
+    let Ok(commits) = referencing_commits(project_root, &git_ref, &wanted, None, deadline, false)
     else {
         return false;
     };
     !commits.is_empty()
 }
 
-/// [`scan_default_branch_linkage`] with an explicit budget. Default-branch
-/// resolution stays unbounded: this serves the completion warning, not only
-/// `aida show`.
 // trace:BUG-1993 | ai:claude
+#[cfg(test)]
 pub(crate) fn scan_default_branch_linkage_within(
     project_root: &std::path::Path,
     ids: &[String],
     budget: std::time::Duration,
 ) -> DefaultBranchLinkage {
     let deadline = std::time::Instant::now() + budget;
-    // trace:BUG-1958 | ai:claude
-    let refs = refs_worth_scanning(project_root, &default_branch_refs(project_root), deadline);
-    scan_refs_until(project_root, ids, refs, deadline, false)
+    scan_refs_until(project_root, ids, None, deadline, false)
 }
 
-/// The `aida show` scan: default-branch resolution is bounded by `deadline`
-/// too, and a resolution it cuts short reads as an incomplete scan
-/// ("unknown"), never as "no default branch found".
-// trace:BUG-1993 | ai:claude
+#[cfg(test)]
 pub(crate) fn scan_default_branch_linkage_until(
     project_root: &std::path::Path,
     ids: &[String],
     deadline: std::time::Instant,
 ) -> DefaultBranchLinkage {
-    // trace:BUG-1993 | ai:antigravity
-    let Ok(branch_refs) = default_branch_refs_until(project_root, deadline) else {
-        return DefaultBranchLinkage {
-            scan_incomplete: ids.iter().any(|id| !id.trim().is_empty()),
-            ..Default::default()
-        };
-    };
-    // trace:BUG-1958 | ai:claude
-    let refs = refs_worth_scanning(project_root, &branch_refs, deadline);
-    scan_refs_until(project_root, ids, refs, deadline, true)
+    scan_refs_until(project_root, ids, None, deadline, true)
 }
 
 // trace:BUG-2402 | ai:codex
 type Commits = Vec<(String, String, String)>;
 
-// trace:BUG-2954 | ai:codex
-fn lands_spec(subject: &str, message: &str, wanted: &HashSet<String>) -> bool {
+/// None for a mention, Some(false) for parts only, Some(true) for completion.
+// trace:BUG-2954 BUG-3011 | ai:codex
+fn lands_spec(subject: &str, message: &str, wanted: &HashSet<String>) -> Option<bool> {
     let body_items = message
         .lines()
         .skip_while(|line| line.trim_ascii().is_empty())
@@ -522,33 +541,45 @@ fn lands_spec(subject: &str, message: &str, wanted: &HashSet<String>) -> bool {
         .filter_map(|line| line.strip_prefix("* ").or_else(|| line.strip_prefix("- ")));
     std::iter::once(subject)
         .chain(body_items)
-        .any(|line| landing_line_matches(line, wanted))
+        .filter_map(|line| landing_line_matches(line, wanted))
+        .max()
 }
 
 // trace:BUG-2954 | ai:codex
-fn landing_line_matches(mut tail: &str, wanted: &HashSet<String>) -> bool {
+fn landing_line_matches(mut tail: &str, wanted: &HashSet<String>) -> Option<bool> {
     use crate::pr_lookup::{claim_group_tokens, looks_like_spec_id};
-    use aida_core::node_alias::expand_or_keep;
+    use aida_core::node_alias::{expand_or_keep, expand_spec_id};
     use std::sync::LazyLock;
 
     static SUFFIX: LazyLock<regex::Regex> = LazyLock::new(|| {
         regex::Regex::new(r" \[promotion [0-9]+\]$|\(#[0-9]+\)$|\(([^()]*)\)$").unwrap()
     });
+    let mut part = None;
     while let Some(suffix) = SUFFIX.captures(tail.trim_end()) {
         tail = &tail[..suffix.get(0).unwrap().start()];
         let Some(group) = suffix.get(1) else { continue };
         let tokens = || claim_group_tokens(group.as_str());
         let lead = tokens().next().unwrap_or_default().to_ascii_lowercase();
-        if !looks_like_spec_id(&lead) && lead != "ref" && lead != "refs" {
+        let is_ref = matches!(lead.as_str(), "ref" | "refs");
+        if !is_ref && !looks_like_spec_id(&lead) {
             break;
         }
         if tokens().any(|id| {
-            looks_like_spec_id(id) && wanted.contains(&expand_or_keep(&id.to_ascii_uppercase()))
+            // Match as written first on purpose. A literal stored ID colliding
+            // with a label is rare, and checking literals can scan the whole store.
+            let id = id.to_ascii_uppercase();
+            looks_like_spec_id(&id)
+                && (wanted.contains(&id)
+                    || (expand_spec_id(&id).is_some_and(|expanded| wanted.contains(&expanded))
+                        && wanted.contains(&expand_or_keep(&id))))
         }) {
-            return true;
+            if !is_ref {
+                return Some(true);
+            }
+            part = Some(false);
         }
     }
-    false
+    part
 }
 
 #[derive(Default)]
@@ -583,6 +614,7 @@ fn read_ref(
     root: &Path,
     git_ref: &str,
     wanted: &HashSet<String>,
+    label: Option<&str>,
     deadline: Instant,
     overlap: bool,
 ) -> RefEvidence {
@@ -598,7 +630,7 @@ fn read_ref(
     };
     let revision = pin.as_deref().unwrap_or(git_ref);
     let history =
-        || referencing_commits_on_ref(root, revision, wanted, deadline, pin.is_some()).ok();
+        || referencing_commits(root, revision, wanted, label, deadline, pin.is_some()).ok();
     let trace = || trace_files_on_ref(root, revision, wanted, deadline, pin.is_some()).ok();
     let serial = || {
         let commits = history();
@@ -631,7 +663,7 @@ fn read_ref(
 fn scan_refs_until(
     project_root: &std::path::Path,
     ids: &[String],
-    refs: Vec<String>,
+    label: Option<&str>,
     deadline: Instant,
     overlap: bool,
 ) -> DefaultBranchLinkage {
@@ -640,6 +672,19 @@ fn scan_refs_until(
         .map(|id| id.trim().to_ascii_uppercase())
         .filter(|id| !id.is_empty())
         .collect();
+    // Only TOON bounds default-branch resolution. trace:BUG-1993 | ai:codex
+    let branches = if overlap {
+        default_branch_refs_until(project_root, deadline)
+    } else {
+        Ok(default_branch_refs(project_root))
+    };
+    let Ok(branches) = branches else {
+        return DefaultBranchLinkage {
+            scan_incomplete: !wanted.is_empty(),
+            ..Default::default()
+        };
+    };
+    let refs = refs_worth_scanning(project_root, &branches, deadline);
     let mut out = DefaultBranchLinkage {
         scanned_refs: refs.clone(),
         ..Default::default()
@@ -647,10 +692,12 @@ fn scan_refs_until(
     if wanted.is_empty() {
         return out;
     }
+    let mut landing_ids = wanted.clone();
+    landing_ids.extend(label.map(str::to_owned));
     let mut first_mention = None;
     for git_ref in refs {
         // trace:BUG-2402 | ai:codex
-        let evidence = read_ref(project_root, &git_ref, &wanted, deadline, overlap);
+        let evidence = read_ref(project_root, &git_ref, &wanted, label, deadline, overlap);
         let incomplete = evidence.commits.is_none() || evidence.trace_files.is_none();
         let trace_files = evidence.trace_files.unwrap_or_default();
         let commits = evidence.commits.unwrap_or_default();
@@ -659,7 +706,8 @@ fn scan_refs_until(
             continue;
         }
         for (short, subject, message) in commits {
-            if lands_spec(&subject, &message, &wanted) {
+            if let Some(completing) = lands_spec(&subject, &message, &landing_ids) {
+                out.has_completion |= completing;
                 out.shipped_pr = out.shipped_pr.or_else(|| parse_squash_pr_number(&subject));
                 out.commits.push((short, subject));
             } else {
@@ -699,11 +747,18 @@ pub(crate) fn spec_lookup_ids(req: &aida_core::Requirement) -> Vec<String> {
     ids
 }
 
+// trace:BUG-3010 | ai:codex
+pub(crate) fn label_form(req: &aida_core::Requirement) -> Option<String> {
+    let rendered = aida_core::id_identity::render_id(req.spec_id.as_deref()?);
+    let label = aida_core::node_alias::installed().display(&rendered, false);
+    (label != rendered.to_ascii_uppercase()).then_some(label)
+}
+
 /// Render the one-line TOON `linkage` value. Bare tokens only (no colon or
 /// comma) so `toon::scalar` emits it unquoted and an agent can split on
 /// whitespace.
 // trace:STORY-1649 | ai:claude
-pub(crate) fn render_toon_linkage(linkage: &DefaultBranchLinkage) -> String {
+fn render_toon_linkage_for_status(linkage: &DefaultBranchLinkage, completed: bool) -> String {
     if linkage.scanned_refs.is_empty() && !linkage.scan_incomplete {
         return "unknown (no default branch found)".to_string();
     }
@@ -718,7 +773,14 @@ pub(crate) fn render_toon_linkage(linkage: &DefaultBranchLinkage) -> String {
             );
         }
     }
-    let shipped = if shipped_evidence {
+    // trace:BUG-3011 | ai:codex
+    let shipped = if !linkage.commits.is_empty()
+        && !linkage.has_completion
+        && !linkage.scan_incomplete
+        && !completed
+    {
+        "partial"
+    } else if shipped_evidence {
         "true"
     } else if linkage.scan_incomplete {
         "unknown"
@@ -765,13 +827,28 @@ pub(crate) fn render_toon_linkage(linkage: &DefaultBranchLinkage) -> String {
 /// whole TOON linkage phase, so its [`SHIPPED_SCAN_BUDGET`] deadline (inside
 /// [`crate::SHOW_LINKAGE_DEADLINE`]) covers default-branch resolution too.
 // trace:STORY-1649 trace:BUG-1993 | ai:claude
-pub(crate) fn toon_show_linkage_line(project_root: &std::path::Path, ids: &[String]) -> String {
-    let linkage = scan_default_branch_linkage_until(
-        project_root,
-        ids,
-        std::time::Instant::now() + SHIPPED_SCAN_BUDGET,
-    );
-    crate::toon::scalar("linkage", &render_toon_linkage(&linkage))
+pub(crate) fn toon_show_linkage_for_status(
+    project_root: &Path,
+    ids: &[String],
+    label: Option<&str>,
+    completed: bool,
+) -> String {
+    let deadline = Instant::now() + SHIPPED_SCAN_BUDGET;
+    let linkage = scan_refs_until(project_root, ids, label, deadline, true);
+    crate::toon::scalar(
+        "linkage",
+        &render_toon_linkage_for_status(&linkage, completed),
+    )
+}
+
+#[cfg(test)]
+pub(crate) fn render_toon_linkage(linkage: &DefaultBranchLinkage) -> String {
+    render_toon_linkage_for_status(linkage, false)
+}
+
+#[cfg(test)]
+pub(crate) fn toon_show_linkage_line(project_root: &Path, ids: &[String]) -> String {
+    toon_show_linkage_for_status(project_root, ids, None, false)
 }
 
 /// The tag that opts a Completed spec out of the completed-without-commit
@@ -799,7 +876,9 @@ pub(crate) fn completion_linkage_warning(
         return None;
     }
     let ids = spec_lookup_ids(req);
-    let linkage = scan_default_branch_linkage(project_root, &ids);
+    let label = label_form(req);
+    let deadline = Instant::now() + SHIPPED_SCAN_BUDGET;
+    let linkage = scan_refs_until(project_root, &ids, label.as_deref(), deadline, false);
     if !linkage_warrants_warning(&linkage) {
         return None;
     }
@@ -844,7 +923,7 @@ pub(crate) fn format_completion_linkage_warning(
          run `git fetch` and check `aida show {spec_id}`. If the work legitimately \
          landed outside this repo, opt out with `aida edit {spec_id} --add-tag \
          {COMPLETED_NO_CODE_OPT_OUT_TAG}`. `aida doctor --category \
-         completed-without-commit` applies the same rule."
+         completed-without-commit` checks all specs, but not node labels in IDs."
     );
     if shallow {
         text.push_str(
@@ -881,6 +960,17 @@ pub(crate) fn warn_if_completed_without_shipped_commit(
         eprintln!("{} {text}", "Warning:".yellow().bold());
     }
     warning
+}
+
+#[cfg(test)]
+fn referencing_commits_on_ref(
+    root: &Path,
+    git_ref: &str,
+    wanted: &HashSet<String>,
+    deadline: Instant,
+    strict: bool,
+) -> Result<Commits, ScanTimedOut> {
+    referencing_commits(root, git_ref, wanted, None, deadline, strict)
 }
 
 #[cfg(test)]

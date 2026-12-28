@@ -39,7 +39,7 @@ The "Values" notes call out which idiom each variable uses.
 | **dev** | Set by the `aida dev` shell helpers or exported manually during AIDA development. |
 | **test** | Read only by the test harness / unit tests. Not a product knob. |
 | **build** | A compile-time stamp injected by `build.rs` via `cargo:rustc-env`, baked into the binary — not read from the runtime environment. |
-| **ops** | Set by whoever deploys `aida-server` (the REST/gRPC service). |
+| **ops** | Set by the operator. |
 
 **"Scope" legend:** *process env* = read from the current process environment
 (propagates to children); *shell session* = an export that persists for the
@@ -128,7 +128,7 @@ close.
 | `AIDA_AUTO_BUMP` | Auto-promotes `done → completed` on `aida pull` when a referencing commit lands on main. | enabled. Opt-out with `false`/`0`/`no`/`off`. | user | process env |
 | `AIDA_AUTO_MERGE_GATE` | Runs the merge-gate (short-ID assignment) after a pull. | enabled. Opt-out with `false`/`0`/`no`/`off`. | user | process env |
 | `AIDA_AUTO_ARCHIVE` | Auto-sweeps old completed/rejected specs on `aida pull` (gated on `[archive] auto_after_days`). | enabled when the config gate is set. Opt-out with `false`/`0`/`no`/`off`. | user | process env |
-| `AIDA_MAILBOX_AUTOSYNC` | Auto-publishes the local mailbox into the canonical store on the `aida pull` / `aida push` store legs so messages flow between users without a manual `aida mailbox sync` (STORY-643). Best-effort: a mailbox failure never breaks pull/push. Env wins over `[mailbox] autosync`. | enabled. Opt-out with `false`/`0`/`no`/`off`. | user | process env |
+| `AIDA_MAILBOX_AUTOSYNC` | Auto-publishes the local mailbox into the canonical store on the `aida pull` / `aida push` store legs so messages flow between users without a manual `aida mailbox sync` (STORY-643). Best-effort: a mailbox failure never breaks pull/push. The main checkout's `[mailbox] autosync` holds for all its worktrees; the variable can only switch copying off. | enabled. Opt-out with `false`/`0`/`no`/`off`. | user | process env |
 | `AIDA_CAPTURE_INTERFACE_CHANGES` | Captures interface-change notes at the close checkpoint. | enabled. Opt-out with `0`/`false`/`no`. | user | process env |
 | `AIDA_AUTO_TEST_PLAN_CAPTURE` | Prompts at `aida queue done` (interactive TTY) for the verification steps the builder ran, stored in `implementation_info.test_coverage_notes` and surfaced in the PR body (STORY-698). | enabled. Opt-out with `0`/`false`/`no`. | user | process env |
 | `AIDA_PR_SHIP_ALLOW_IN_DRIVE` | Lets `aida pr ship` merge while a drive is live, bypassing the drive-seat and drive-owned-PR guards (a deliberate in-drive direct publish). It does **not** bypass a merge-hold: a held PR still needs a human at a terminal, and a rework/recusal/untyped hold still has to be cleared with `aida merge-hold clear <PR>` first. | unset = guards active. Opt-in (`1`). | user | process env |
@@ -251,7 +251,7 @@ missing, the human-terminal checks refuse it.
 | `AIDA_FETCH_FRESHNESS_SECS` | Staleness threshold (seconds) for rendering `cache:fresh\|behind` in status. | `300`. | user / test | process env |
 | `AIDA_SCHEDULE_CHILD` | Set to `1` on every `aida` subprocess the scheduler (`aida schedule tick` / `run`) spawns for a substrate job, so a scheduled child can be told apart from an interactive invocation (e.g. to stay quiet / skip prompts). Read-only marker; never set it by hand. | unset. | launch-path (`aida schedule`) | process env |
 | `AIDA_SCHEDULE_INVOKER` | Set on the `schedule tick` invocation itself (not on jobs it spawns — see `AIDA_SCHEDULE_CHILD` above) to tag which driver is calling it: `cron` on the line `aida schedule install-cron` generates, `systemd` in the unit `aida schedule install-systemd` writes. Recorded as `schedule_source` in local usage telemetry (`~/.aida/usage.jsonl`) so a config error is traceable to its driver. The per-turn hook doesn't need it — its own `--hook` flag is already self-identifying; unset with no `--hook` reads back as `manual`. Read-only marker; never set it by hand. <!-- trace:BUG-1600 | ai:claude --> | unset. | launch-path (`aida schedule install-cron` / `install-systemd` / `aida init`) | process env |
-| `AIDA_SERVER` | Remote gRPC server address for distributed mode. Overrides the `--server` flag when the flag is absent. | unset = `None`. Values: `host:port` or `grpc://host:port`. | user | process env |
+| `AIDA_SERVER` | No longer used by AIDA; accepted so that old scripts do not fail. | unset = `None`. | user | process env |
 | `AIDA_MCP_PROFILE` | MCP tool access tier. Resolution: CLI flag → env → config → default. | `full`. Values: `read-only` / `core` / `full`. | user | process env |
 | `AIDA_GH_VERIFY_RETRIES` | Retry count for GitHub PR-verification during pull/merge. | `3`. | user | process env |
 | `AIDA_SKIP_XPLAT_CHECK` | Ignored (kept for compatibility): releases are Linux-only and `scripts/release.sh` has no cross-platform gate. | no effect. | launch-path (`aida release --dev`) / user | process env |
@@ -394,18 +394,10 @@ changes those two surfaces and nothing else.
 
 ---
 
-## AI provider & models (`aida-server`)
-
-Read by `aida-server`'s LLM layer (chat, evaluate). Defaults target the latest
-Claude models; set these only when pointing at a proxy or a non-default model.
+## Intent model
 
 | Variable | What it does | Default | Who sets it | Scope |
 | --- | --- | --- | --- | --- |
-| `AIDA_AI_PROVIDER` | LLM provider selection. | `anthropic`. Also: `openai`/`codex`/`gpt`. | ops / dev | process env |
-| `AIDA_CHAT_MODEL` | Model ID for chat operations. | provider-dependent (Anthropic: `claude-sonnet-4-6`). | ops | process env |
-| `AIDA_EVAL_MODEL` | Model ID for evaluation operations. | provider-dependent. | ops | process env |
-| `AIDA_ANTHROPIC_BASE_URL` | Anthropic API base URL. | `https://api.anthropic.com`. | ops / dev | process env |
-| `AIDA_OPENAI_BASE_URL` | OpenAI API base URL. | `https://api.openai.com`. | ops / dev | process env |
 | `AIDA_INTENT_MODEL` | Fallback model label stamped on a generated `aida intent` comprehension when the `/aida-intent` skill's sidecar omits its own model id. | `claude`. | dev | process env |
 
 ---
@@ -432,44 +424,7 @@ ships inside the `aida` binary, and `aida wiki serve` binds `127.0.0.1` only.
 
 ---
 
-## Web server: auth & sessions (`aida-server`)
-
-Read by `aida-server`'s web-auth layer. All optional — the server runs
-unauthenticated with in-memory sessions by default.
-
-| Variable | What it does | Default | Who sets it | Scope |
-| --- | --- | --- | --- | --- |
-| `AIDA_WEB_AUTH_MODE` | Web-UI authentication method. | `none`. Also: `pin`, `oidc`, `both`. | ops | process env |
-| `AIDA_WEB_DEFAULT_ROLE` | Role for authenticated users not in a role list. | `editor`. Also: `admin`, `viewer`. | ops | process env |
-| `AIDA_WEB_ADMIN_USERS` | CSV of handles granted admin. | empty. | ops | process env |
-| `AIDA_WEB_EDITOR_USERS` | CSV of handles granted editor. | empty. | ops | process env |
-| `AIDA_WEB_VIEWER_USERS` | CSV of handles granted viewer. | empty. | ops | process env |
-| `AIDA_WEB_SESSION_STORE` | Session-storage backend. | `memory`. Also: `sqlite`/`persistent`. | ops | process env |
-| `AIDA_WEB_SESSION_SQLITE_PATH` | SQLite session DB path (when store = `sqlite`). | `/tmp/aida-web-sessions.sqlite3`. | ops | process env |
-| `AIDA_WEB_SESSION_TTL_HOURS` | Session expiry (hours). | `24` (min 1). | ops | process env |
-| `AIDA_SERVER_API_KEY` | API key protecting general server endpoints. | unset = no auth required. | ops | process env |
-| `AIDA_ADMIN_API_KEY` | API key protecting admin-only endpoints. | unset = falls back to `AIDA_SERVER_API_KEY`. | ops | process env |
-| `AIDA_DATABASE_URL` | Database URL/path for single-project/legacy server mode. | unset = `determine_requirements_path(None)`. | ops / launch-path | process env |
-| `AIDA_DEV_MODE` | Enables the server's admin/rebuild endpoints. | unset = disabled. Set `1`/`true`. | dev | process env |
-
-### OIDC (`AIDA_WEB_AUTH_MODE=oidc`)
-
-Required to enable OIDC: `AIDA_OIDC_CLIENT_ID` and `AIDA_OIDC_REDIRECT_URL`. The
-auth/token/userinfo endpoints are derived from `AIDA_OIDC_ISSUER_URL` if not set
-explicitly.
-
-| Variable | What it does | Default | Who sets it | Scope |
-| --- | --- | --- | --- | --- |
-| `AIDA_OIDC_CLIENT_ID` | OAuth client ID (required for OIDC). | unset = OIDC disabled. | ops | process env |
-| `AIDA_OIDC_REDIRECT_URL` | OAuth callback URI (required for OIDC). | unset = OIDC disabled. | ops | process env |
-| `AIDA_OIDC_CLIENT_SECRET` | OAuth client secret for token exchange. | unset = secret-less flow. | ops | process env |
-| `AIDA_OIDC_ISSUER_URL` | Discovery endpoint; derives the URLs below. | unset. | ops | process env |
-| `AIDA_OIDC_AUTH_URL` | Authorization endpoint. | derived from issuer (`…/protocol/openid-connect/auth`). | ops | process env |
-| `AIDA_OIDC_TOKEN_URL` | Token endpoint. | derived from issuer (`…/token`). | ops | process env |
-| `AIDA_OIDC_USERINFO_URL` | Userinfo endpoint. | derived from issuer (`…/userinfo`). | ops | process env |
-| `AIDA_OIDC_SCOPES` | Space-separated scopes requested. | `openid profile email`. | ops | process env |
-
----
+The separate `aida-web` project documents its own server configuration.
 
 ## Dev shell & build
 
@@ -490,7 +445,7 @@ with `aida dev shell-init --install`; the rest is automatic.
 | `AIDA_DEV_LIVE_DIR` | Live directory `aida dev build` promotes into and `aida dev rollback` swaps within (previous pair in `prev/`). | `~/.local/share/aida/live`. | dev / tests | process env |
 | `AIDA_AUTOBUILD_LOG` | Path of the autobuild cron's log (`scripts/aida-autobuild.sh`); `aida doctor --lane-host` and the stale-binary refusal read its trailing `skip:` lines to say why the autobuild is not promoting. Read only. | `~/.aida/autobuild.log`. | dev (cron) | process env |
 | `AIDA_AUTOBUILD_MIN_FREE_GB` | Available memory in whole GiB required by the autobuild cron (`scripts/aida-autobuild.sh`). Accepts decimal digits for 0 to 9999, with leading zeros allowed. It waits up to about ten minutes, then logs a `skip:` line and leaves the build to the next run. | `0` (no check), also when unset or empty. | dev (cron) | process env |
-| `AIDA_DEV_LINK_DIR` | Where `aida dev build --install-links` puts the `aida` / `aida-server` links to the live directory. | `~/.local/bin`. | dev / tests | process env |
+| `AIDA_DEV_LINK_DIR` | Where `aida dev build --install-links` puts the `aida` / `aida-porcelain` links to the live directory. | `~/.local/bin`. | dev / tests | process env |
 | `AIDA_DEV_PREV_PATH` | Saved `PATH` for restore on deactivate. | set by activate. | launch-path (shell code) | process env |
 | `AIDA_DEV_PS1_PREFIX` | The PS1 prefix activate splices in (stripped exactly on deactivate). | set by activate. | launch-path (shell code) | process env |
 | `AIDA_WT_PS1_PREFIX` | The ambient `(wt:<FOCUS>) ` PS1 segment `aida worktree enter` splices in so a shell inside a scoped worktree is always visibly marked. Stripped + unset by `aida worktree exit`, which keys on this (and `AIDA_SESSION_ID`) rather than on cwd — a shell that carries the marker can clear it from anywhere. | set by worktree enter. | launch-path (shell code emitted by `worktree enter`/`exit`) | process env |
@@ -532,7 +487,6 @@ hits.
 | `AIDA_TEST_TASK_63_APPLIED` | Fixture for the `apply_session_env_to_process` test. |
 | `AIDA_TEST_NOTICE_DEADLINE_MS` | Test-only override for `aida awaiting --notice`'s fail-open watchdog (BUG-1239). A positive value sets the deadline in milliseconds; `0` disables the watchdog so lifecycle/content tests can wait for command completion without racing scheduler or filesystem load (BUG-1567). Production callers leave it unset and use the 750 ms product deadline. Read at `aida-cli-lib/src/lib.rs`. trace:TASK-1274 trace:BUG-1567 |
 | `AIDA_TEST_CACHE_LOCK_WAIT_MS` | Test-only cap, in milliseconds, on how long a corrupt-cache auto-heal (2 s) or `aida cache rebuild` (10 s) waits for the cache refresh lock before refusing. It can only shorten those bounds. Binary-driving tests that hold the lock for the whole wait set it so the refusal arrives without the full production wait (TASK-1959). Read at `aida-core/src/db/cache_refresh.rs`. trace:TASK-1959 |
-| `AIDA_TEST_UNSHIPPED_SCAN_BUDGET_MS` | Test-only override for the wall-clock budget `collect_unshipped_work_items_bounded` (and the `gh` probe it drives) may spend probing candidate branches for `aida awaiting --json` / `aida status --full` (BUG-1288). Production callers leave it unset and use the 2000 ms product budget. Read at `aida-cli-lib/src/lib.rs`. trace:BUG-1288 |
 
 ---
 

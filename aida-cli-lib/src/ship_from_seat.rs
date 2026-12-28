@@ -955,6 +955,19 @@ fn bug_2488_failed_unchanged_exit_retains_advisor_notice() {
     assert!(!skip_unchanged_notice(true, || Ok(false)).unwrap());
 }
 
+// trace:BUG-3017 | ai:codex
+pub(crate) fn clean_lane_has_work(probe: crate::seat_clone::Probe) -> Result<bool> {
+    use crate::seat_clone::Probe::*;
+    match probe {
+        Known(facts) if facts.unpushed > 0 => Ok(true),
+        Known(facts) if facts.dirty.is_empty() => Ok(false),
+        Known(_) => anyhow::bail!("clean lane still has pending file changes"),
+        Unknown(why) | HasSubmodules(why) => {
+            anyhow::bail!("could not inspect clean lane for pending publication: {why}")
+        }
+    }
+}
+
 // These effects are injected at the publication boundary so tests exercise
 // the same veto, probe and dispatch as all three lane exit paths.
 // trace:STORY-2475 | ai:codex
@@ -972,16 +985,8 @@ pub(crate) fn publish_queue_exit_with(
     }
     let no_change = std::cell::Cell::new(false);
     finish_queue_exit(commit(), &publish, || {
-        match probe() {
-            crate::seat_clone::Probe::Known(facts) if facts.unpushed > 0 => return publish(),
-            crate::seat_clone::Probe::Unknown(why)
-            | crate::seat_clone::Probe::HasSubmodules(why) => {
-                anyhow::bail!("could not inspect clean lane for pending publication: {why}")
-            }
-            crate::seat_clone::Probe::Known(facts) if !facts.dirty.is_empty() => {
-                anyhow::bail!("clean lane still has pending file changes")
-            }
-            _ => {}
+        if clean_lane_has_work(probe())? {
+            return publish();
         }
         notify()?;
         no_change.set(true);
@@ -995,8 +1000,28 @@ pub(crate) fn publish_queue_exit_with(
 }
 
 // trace:BUG-2648 | ai:codex
-fn punt_message(signal: crate::punt::PuntSignal) -> String {
-    format!("PUBLISH SKIPPED: implementer punted ({})", signal.detail)
+// trace:BUG-3000 | ai:codex
+fn punt_message(spec: &str, signal: crate::punt::PuntSignal) -> String {
+    let safe = |b: u8| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_');
+    let action = if !spec.is_empty() && spec.bytes().all(safe) {
+        format!("run `aida edit {spec} --status approved`")
+    } else {
+        "return the spec to approved".into()
+    };
+    format!("PUBLISH SKIPPED: implementer punted ({}). Once the question is answered, {action} on this machine.", signal.detail)
+}
+
+#[cfg(test)]
+pub(crate) fn test_punt(root: &Path, id: &str, spec: &str) -> std::path::PathBuf {
+    let path = crate::punt::signal_path(root, id);
+    let signal = crate::punt::PuntSignal {
+        spec: spec.into(),
+        category: aida_core::PuntCategory::DesignFork,
+        detail: "question".into(),
+        lean: None,
+    };
+    crate::punt::write_signal(&path, &signal).unwrap();
+    path
 }
 
 fn hold_message(signal: crate::punt::HoldSignal) -> String {
@@ -1008,7 +1033,7 @@ fn hold_message(signal: crate::punt::HoldSignal) -> String {
 
 fn host_veto_message(main: &Path, spec: &str) -> Option<String> {
     crate::punt::read_signal(&crate::punt::signal_path(main, spec))
-        .map(punt_message)
+        .map(|signal| punt_message(spec, signal))
         .or_else(|| {
             crate::punt::read_hold_signal(&crate::punt::hold_signal_path(main, spec))
                 .map(hold_message)
@@ -1020,7 +1045,7 @@ fn publication_veto_message(main: &Path, tree: &Path, spec: &str) -> Result<Opti
     let punt = crate::punt::read_seat_signal(tree, spec)?;
     let hold = crate::punt::read_seat_hold_signal(tree, spec)?;
     Ok(host_veto_message(main, spec)
-        .or_else(|| punt.map(punt_message))
+        .or_else(|| punt.map(|signal| punt_message(spec, signal)))
         .or_else(|| hold.map(hold_message)))
 }
 
@@ -1285,6 +1310,21 @@ mod queue_exit_tests {
         assert!(pin_remote_branch(&main, "main").is_err());
     }
 
+    #[test]
+    fn bug_3000_refusal_uses_lookup_id() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (main, tree) = (tmp.path(), &tmp.path().join("seat"));
+        for root in [main, tree] {
+            for spec in ["BUG-2", "x; touch y"] {
+                let path = test_punt(root, "BUG-1", spec);
+                assert_eq!(publication_veto_message(main, tree, "BUG-1").unwrap().unwrap(), "PUBLISH SKIPPED: implementer punted (question). Once the question is answered, run `aida edit BUG-1 --status approved` on this machine.");
+                std::fs::remove_file(path).unwrap();
+            }
+        }
+        test_punt(main, "x; touch y", "BUG-1");
+        assert_eq!(host_veto_message(main, "x; touch y").unwrap(), "PUBLISH SKIPPED: implementer punted (question). Once the question is answered, return the spec to approved on this machine.");
+    }
+
     // trace:STORY-2475 | ai:codex
     #[test]
     fn story_2475_punt_and_hold_veto_every_publication_effect() {
@@ -1363,13 +1403,12 @@ mod queue_exit_tests {
                     .unwrap();
                 }
                 let err = refuse_publication_veto(main.path(), tree.path(), spec).unwrap_err();
-                assert_eq!(
-                    err.to_string(),
-                    format!(
-                        "PUBLISH SKIPPED: implementer {} (do not publish)",
-                        if hold { "held" } else { "punted" }
-                    )
-                );
+                let expected = if hold {
+                    "PUBLISH SKIPPED: implementer held (do not publish)"
+                } else {
+                    "PUBLISH SKIPPED: implementer punted (do not publish). Once the question is answered, run `aida edit BUG-2648 --status approved` on this machine."
+                };
+                assert_eq!(err.to_string(), expected);
                 for clean in [false, true] {
                     publish_queue_exit(main.path(), tree.path(), spec, "lane", clean).unwrap();
                 }

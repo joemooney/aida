@@ -165,6 +165,8 @@ aida init --centralized
 
 ## Comparison Matrix
 
+The separate `aida-web` project provides the dashboard and server.
+
 | Feature | Git Worktree | Git Sibling | PostgreSQL | Legacy SQLite | Legacy YAML |
 |---------|------|--------|------------|-------------|-------------|
 | **Default in `aida init`** | ✅ | --sibling | (opt-in build) | --centralized | (no longer offered) |
@@ -174,7 +176,7 @@ aida init --centralized
 | **Cache-accelerated queries** | ✅ | ✅ | (postgres is its own index) | ❌ | ❌ |
 | **Git history per object** | ✅ | ✅ | ❌ | ❌ | ❌ |
 | **Merge conflicts** | Rare (per-file) | Rare (per-file) | N/A | N/A | Frequent (monolithic file) |
-| **Web dashboard** | Via aida-server | Via aida-server | Via aida-server | Via aida-server | Via aida-server |
+| **Web dashboard** | Separate `aida-web` | Separate `aida-web` | Separate `aida-web` | Separate `aida-web` | Separate `aida-web` |
 | **Multi-repo workspace** | ❌ | ✅ | ✅ | ❌ | ❌ |
 | **Node-namespaced IDs** | ✅ (`FR-<node-uuid>-001`) | ✅ (`FR-<node-uuid>-001`) | ❌ | ❌ | ❌ |
 | **Agreed short IDs (merge gate)** | Enrolled HOME only | Enrolled HOME only | ❌ | ❌ | ❌ |

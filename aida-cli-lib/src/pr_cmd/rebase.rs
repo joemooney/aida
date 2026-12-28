@@ -870,8 +870,11 @@ pub(crate) fn preflight_stale_base_check_with_forge(
     project_root: &std::path::Path,
     n: u64,
     forge_kind: crate::forge::ForgeKind,
+    base_branch: &mut Option<String>,
 ) -> Result<pr_rebase::StaleBaseOutcome> {
+    *base_branch = None;
     let info = fetch_change_info_via_resolved_forge(project_root, n, forge_kind)?;
+    *base_branch = Some(info.base_ref.clone());
     preflight_stale_base_check_with_info(project_root, n, info)
 }
 

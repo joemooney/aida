@@ -2265,6 +2265,7 @@ fn contribution_fixtures() -> Vec<ContributionFixture> {
         ("findings", |r| r.findings_total = 2),
         ("mail_unread", |r| r.mail.unread = 1),
         ("mail_role_unread", |r| r.mail.role_unread = 1),
+        ("mail_queued", |r| r.mail.queued = 1),
         ("mail_overdue_requests", |r| {
             r.mail.overdue_requests.push(MailPreview {
                 from: "codex".into(),
@@ -2477,6 +2478,41 @@ fn agent_view_renders_every_contribution() {
     }
 }
 
+// trace:BUG-3038 | ai:codex
+#[test]
+fn bug_3038_queued_mail_is_one_row_at_any_positive_count() {
+    let mut report = AwaitingReport::default();
+    let mut human = Vec::new();
+    assert!(!report.render(false, &mut human).unwrap());
+    assert!(human.is_empty());
+    assert!(report.compact_line().is_none());
+    assert!(!report.render_agent_view().contains("mail_queued"));
+    let quiet = report.to_json();
+    assert!(quiet["mail"].get("queued").is_none());
+    assert!(quiet["mail"].get("queued_cmd").is_none());
+    for (count, words) in [
+        (1, "1 mail waits"),
+        (2, "2 mails wait"),
+        (1000, "1000 mails wait"),
+    ] {
+        report.mail.queued = count;
+        assert_eq!(report.total(), 1);
+        human.clear();
+        assert!(report.render(false, &mut human).unwrap());
+        let line = format!("{words} for you — `aida mailbox inbox`");
+        let text = std::str::from_utf8(&human).unwrap();
+        assert_eq!(
+            text.trim_end().lines().skip(1).collect::<Vec<_>>(),
+            [format!("  {line}")]
+        );
+        assert_eq!(report.compact_line().unwrap().matches(&line).count(), 1);
+        assert!(report.render_agent_view().contains(&format!(
+            "mail_queued: {count}\nmail_queued_cmd: aida mailbox inbox\n"
+        )));
+        assert_eq!(report.to_json()["mail"]["queued"], count);
+    }
+}
+
 /// AC3: absence is SHOWN, not inferred — every list-shaped contributor
 /// prints its `[0]` table on a quiet report, exactly like `prs[0]` did
 /// before this bug. An agent must be able to learn the whole contributor
@@ -2488,6 +2524,11 @@ fn agent_view_prints_every_key_even_when_quiet() {
         // The incomplete-scan row is the `+` suffix on `unshipped:`, and
         // `reviewer_actionable` is a scalar summary; both are asserted by
         // their own tests rather than by key presence.
+        // BUG-3038 omits the queued scalar at zero.
+        if key == "mail_queued" {
+            assert!(!rendered.contains(key));
+            continue;
+        }
         if key == "unshipped_scan_incomplete" {
             continue;
         }

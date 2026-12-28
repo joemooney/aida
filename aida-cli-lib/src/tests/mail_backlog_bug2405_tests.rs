@@ -106,6 +106,7 @@ fn inbox(r: &MailRepo, peek: bool) {
             peek,
             unread: false,
             recent_read_tail: 0,
+            no_limit: false,
         },
         &r.store,
     )

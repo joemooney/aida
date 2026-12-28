@@ -277,15 +277,14 @@ pub(super) fn follow_up(
     if let Some(route) = outcome.route.as_ref().filter(|r| !r.sent) {
         deliver(root, route)?;
         store.transaction(&key, |state| {
-            if let Some(update) = state
-                .entries
-                .get_mut(&key)
-                .and_then(|e| e.update.as_mut())
-                .filter(|u| u.head == head)
-            {
-                if let Some(route) = update.route.as_mut() {
-                    route.sent = true;
-                }
+            let Some(entry) = state.entries.get_mut(&key) else {
+                return Ok(());
+            };
+            let update = entry.update.as_mut().filter(|u| u.head == head);
+            if let Some(route) = update.and_then(|u| u.route.as_mut()) {
+                route.sent = true;
+                // trace:BUG-2986 | ai:claude
+                entry.sent_ids.insert(route.message.id.clone());
             }
             Ok(())
         })?;

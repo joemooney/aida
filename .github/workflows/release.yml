@@ -30,14 +30,10 @@ jobs:
         with:
           targets: ${{ matrix.target }}
 
-      - name: Install protobuf compiler
-        if: runner.os == 'Linux'
-        run: sudo apt-get install -y protobuf-compiler
-
       - name: Build
         shell: bash
         run: |
-          cargo build --release --target ${{ matrix.target }} -p aida-cli -p aida-server -p aida-porcelain
+          cargo build --release --target ${{ matrix.target }} -p aida-cli -p aida-porcelain
 
       - name: Package Unix release tarball
         shell: bash
@@ -47,11 +43,13 @@ jobs:
           # scripts/install.sh and `aida upgrade` look for these names.
           mkdir -p stage/${{ matrix.name }}
           cp target/${{ matrix.target }}/release/aida        stage/${{ matrix.name }}/aida
-          cp target/${{ matrix.target }}/release/aida-server stage/${{ matrix.name }}/aida-server
           cp target/${{ matrix.target }}/release/aida-porcelain stage/${{ matrix.name }}/aida-porcelain
           ln -s aida-porcelain stage/${{ matrix.name }}/aida-flow
-          chmod +x stage/${{ matrix.name }}/aida stage/${{ matrix.name }}/aida-server stage/${{ matrix.name }}/aida-porcelain
-          tar czf ${{ matrix.name }}.tar.gz -C stage/${{ matrix.name }} aida aida-server aida-porcelain aida-flow
+          chmod +x stage/${{ matrix.name }}/aida stage/${{ matrix.name }}/aida-porcelain
+          # Placeholder only because the 0.17.0 upgrader demands the name. trace:BUG-3058 | ai:claude
+          printf '%s\n' '#!/bin/sh' 'echo "aida-server is no longer part of AIDA; the web pages and server are the separate project aida-web." >&2' 'exit 1' > stage/${{ matrix.name }}/aida-server
+          chmod 755 stage/${{ matrix.name }}/aida-server
+          tar czf ${{ matrix.name }}.tar.gz -C stage/${{ matrix.name }} aida aida-porcelain aida-flow aida-server
 
       - name: Upload Unix artifact
         uses: actions/upload-artifact@v5

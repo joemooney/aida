@@ -690,6 +690,7 @@ pub(crate) fn handle_mailbox_command<'a>(
             peek,
             unread,
             recent_read_tail,
+            no_limit,
         } => {
             // trace:BUG-2892 | ai:codex
             let finish = |incomplete| {
@@ -759,6 +760,7 @@ pub(crate) fn handle_mailbox_command<'a>(
                             *archived,
                             *unread,
                             *recent_read_tail,
+                            *no_limit,
                             project_root,
                         )
                     }
@@ -776,7 +778,16 @@ pub(crate) fn handle_mailbox_command<'a>(
             if let Some(note) = view.missing_sidecar_note() {
                 eprintln!("{note}");
             }
-            let inbox = select_inbox_rows(view.records(), *archived, *unread, *recent_read_tail);
+            let mut inbox =
+                select_inbox_rows(view.records(), *archived, *unread, *recent_read_tail);
+            // Rows left out here are neither printed nor marked seen below.
+            // trace:BUG-3040 | ai:claude
+            let left_out = keep_newest_unread(
+                &mut inbox,
+                *archived || *no_limit,
+                |r| crate::mailbox_view::ReadState::of(r) == crate::mailbox_view::ReadState::Unread,
+                |r| r.message.timestamp,
+            );
             // Display separately from the rows used to plan and finish the read.
             // trace:BUG-2892 | ai:codex
             let unchecked = if !archived && matches!(caller, MailboxCaller::Cli) {
@@ -888,6 +899,7 @@ pub(crate) fn handle_mailbox_command<'a>(
                 };
                 print_mailbox_line_tagged(&record.message, tag);
             }
+            print_left_out(left_out);
             print_unchecked();
             if *peek {
                 println!(
@@ -966,9 +978,21 @@ pub(crate) fn handle_mailbox_command<'a>(
             print!("{}", notice_text(&view, &identities, cap));
             Ok(())
         }
-        MailboxCommand::List { stranded } => {
-            let local = mailbox_store::read_local_messages(project_root)?;
-            let canonical = mailbox_store::read_canonical_messages(store_root)?;
+        MailboxCommand::List { stranded, json } => {
+            let (local, canonical, unreadable) =
+                mailbox_store::read_messages_for_list(project_root, store_root)?;
+            // trace:BUG-3015 | ai:codex
+            if unreadable > 0 {
+                let warning = if unreadable == 1 {
+                    "1 message file could not be read and is not listed".to_string()
+                } else {
+                    format!("{unreadable} message files could not be read and are not listed")
+                };
+                eprintln!(
+                    "{} {warning}",
+                    crate::glyph(crate::glyphs::Glyph::Warning).yellow()
+                );
+            }
             let merged = merge_dedup(&local, &canonical);
             // trace:STORY-1843 | ai:claude — receipts are reads too.
             let evidence = mailbox_store::ReadEvidence::load(project_root)?;
@@ -1018,19 +1042,17 @@ pub(crate) fn handle_mailbox_command<'a>(
                 .into_iter()
                 .map(|role| role.name)
                 .collect();
-            let (reads, partial) = mailbox_store::seat_reads(project_root, store_root, &merged);
-            // The other rows get their full reading time. trace:BUG-2986 | ai:claude
-            let evidence = mailbox_store::ReadEvidence::load(project_root)?;
-            let summaries = aida_core::mailbox::agent_summaries_read_by(
-                &merged,
-                &evidence.watermarks,
-                known_agents.iter().map(String::as_str),
-                |agent, m| evidence.list_read_by(agent, m, &reads),
-            );
+            let (summaries, partial, evidence) =
+                list_summaries(project_root, store_root, &merged, &known_agents)?;
             if partial {
                 eprintln!("{}", mailbox_store::PARTIAL_EVIDENCE_NOTE);
             } else {
                 warn_partial_evidence(&evidence);
+            }
+            if *json {
+                let incomplete = partial || evidence.partial() || unreadable > 0;
+                println!("{}", list_json(&summaries, incomplete));
+                return Ok(());
             }
             if summaries.is_empty() {
                 println!(
@@ -1039,8 +1061,24 @@ pub(crate) fn handle_mailbox_command<'a>(
                 );
                 return Ok(());
             }
+            // trace:BUG-2986 | ai:claude
+            let env = aida_core::exec_context::Environment::capture();
+            let pin = aida_term::output_format::output_format_override();
+            let terminal = crate::authority_stdout_is_terminal();
+            let table =
+                crate::human_table::use_table(pin, env.var("AIDA_AGENT_OUTPUT").ok(), terminal);
+            let (rows, more) = if table {
+                let live = live_agents(project_root);
+                let own = crate::mailbox_view::own_audience_in(project_root);
+                let operator = own.keys().map(crate::mail_key).collect();
+                let now = chrono::Utc::now();
+                let roles = protected_roles(&known_agents);
+                short_list(&summaries, &roles, live.as_ref(), &operator, now)
+            } else {
+                (summaries.iter().collect(), None)
+            };
             println!("{}", "Mailbox overview".bold());
-            for s in &summaries {
+            for s in rows {
                 let when = chrono::DateTime::from_timestamp_millis(s.latest_ts)
                     .filter(|_| aida_core::mailbox::timestamp_is_known(s.latest_ts))
                     .map(|dt| humanize_relative(dt.with_timezone(&chrono::Utc)))
@@ -1072,6 +1110,9 @@ pub(crate) fn handle_mailbox_command<'a>(
                     urgent,
                     when.dimmed()
                 );
+            }
+            if let Some(more) = more {
+                println!("  {}", more.dimmed());
             }
             Ok(())
         }
@@ -1257,7 +1298,19 @@ pub(crate) fn handle_mailbox_command<'a>(
             }
             Ok(())
         }
-        MailboxCommand::Sync => {
+        MailboxCommand::Sync { all_local_mail } => {
+            // BUG-3033: with automatic copying off, the mail stays here unless the
+            // person asks for it by name. trace:BUG-3033 | ai:claude
+            // trace:BUG-3033 | ai:codex
+            if !all_local_mail {
+                if let Some(setting) = crate::mailbox_autosync_opt_out(project_root) {
+                    anyhow::bail!(
+                        "Automatic mail copying is off ({setting}), so copying all local mail \
+                         into the store branch for publication on the next push requires \
+                         `aida mailbox sync --all-local-mail`."
+                    );
+                }
+            }
             // Digest the local layer into the git-canonical layer (orphan
             // store), then stage + commit it. Append-only/id-keyed, so this is
             // idempotent. The orphan branch is pushed by the normal store-sync
@@ -1801,6 +1854,132 @@ fn archive_mailbox_older_than(
     Ok(())
 }
 
+/// The `mailbox list` overview as it is counted: seat reads first, then
+/// each agent's summary. Prints nothing.
+// trace:BUG-2986 | ai:claude
+pub(crate) fn list_summaries(
+    project_root: &std::path::Path,
+    store_root: &std::path::Path,
+    merged: &[aida_core::mailbox::Message],
+    known_agents: &[String],
+) -> Result<(
+    Vec<aida_core::mailbox::AgentMailSummary>,
+    bool,
+    mailbox_store::ReadEvidence,
+)> {
+    let roles = protected_roles(known_agents);
+    let (mut reads, mut partial) =
+        mailbox_store::seat_reads(project_root, store_root, merged, &roles);
+    // The other rows get their full reading time. trace:BUG-2986 | ai:claude
+    let evidence = mailbox_store::ReadEvidence::load(project_root)?;
+    partial |= evidence.add_handle_reads(project_root, merged, &mut reads);
+    let summaries = aida_core::mailbox::agent_summaries_read_by(
+        merged,
+        &evidence.watermarks,
+        known_agents.iter().map(String::as_str),
+        |agent, m| evidence.list_read_by(agent, m, &reads),
+    );
+    Ok((summaries, partial, evidence))
+}
+
+use aida_core::mailbox::AgentMailSummary as Summary;
+
+// trace:STORY-4555 | ai:codex
+pub(crate) fn list_json(summaries: &[Summary], incomplete: bool) -> String {
+    #[derive(serde::Serialize)]
+    struct List<'a> {
+        schema: u8,
+        incomplete: bool,
+        recipients: Vec<Row<'a>>,
+    }
+    #[derive(serde::Serialize)]
+    struct Row<'a> {
+        recipient: &'a str,
+        total: usize,
+        unread: usize,
+        urgent: usize,
+        latest: Option<i64>,
+        unread_ids: &'a [String],
+        urgent_ids: &'a [String],
+    }
+    let recipients = summaries
+        .iter()
+        .map(|s| Row {
+            recipient: &s.agent,
+            total: s.total,
+            unread: s.unread,
+            urgent: s.urgent_unread,
+            latest: aida_core::mailbox::timestamp_is_known(s.latest_ts).then_some(s.latest_ts),
+            unread_ids: &s.unread_ids,
+            urgent_ids: &s.urgent_ids,
+        })
+        .collect();
+    serde_json::to_string(&List {
+        schema: 1,
+        incomplete,
+        recipients,
+    })
+    .expect("mailbox summaries serialize to JSON")
+}
+
+/// The mail keys of the live registered agents; `None` when the registry
+/// folder cannot be read, so the list cannot be complete.
+// trace:BUG-2986 | ai:claude
+fn live_agents(root: &std::path::Path) -> Option<std::collections::HashSet<String>> {
+    std::fs::read_dir(crate::agent_registry::agents_dir(root)).ok()?;
+    let rows = crate::agent_registry::load_live_identity_entries(root).into_iter();
+    Some(
+        rows.filter_map(|e| e.name.as_deref().map(crate::mail_key))
+            .collect(),
+    )
+}
+
+/// The roles the short list never hides: the role files and the built-in
+/// roles, as mail keys.
+// trace:BUG-2986 | ai:claude
+fn protected_roles(names: &[String]) -> std::collections::HashSet<String> {
+    let mut keys: std::collections::HashSet<_> = names.iter().map(|n| crate::mail_key(n)).collect();
+    keys.extend(crate::AGENT_ROLES.iter().map(|r| crate::mail_key(r)));
+    keys
+}
+
+/// At a terminal the list leaves out recipients whose newest mail has a known
+/// time a week old or older and who are no role, seat, person, operator or
+/// live agent, and counts them in one line. `live: None` leaves out nothing.
+// trace:BUG-2986 | ai:claude
+fn short_list<'a>(
+    rows: &'a [Summary],
+    roles: &std::collections::HashSet<String>,
+    live: Option<&std::collections::HashSet<String>>,
+    operator: &std::collections::HashSet<String>,
+    now: chrono::DateTime<chrono::Utc>,
+) -> (Vec<&'a Summary>, Option<String>) {
+    let Some(live) = live else {
+        return (rows.iter().collect(), None);
+    };
+    let week = (now - chrono::Duration::days(7)).timestamp_millis();
+    let (left, shown): (Vec<_>, Vec<_>) = rows.iter().partition(|s| {
+        let key = crate::mail_key(&s.agent);
+        aida_core::mailbox::timestamp_is_known(s.latest_ts)
+            && s.latest_ts <= week
+            && !roles.contains(&key)
+            && !key.starts_with("seat:")
+            && !key.starts_with("person:")
+            && !operator.contains(&key)
+            && !live.contains(&key)
+    });
+    let line = (!left.is_empty()).then(|| {
+        let unread: usize = left.iter().map(|s| s.unread).sum();
+        let urgent: usize = left.iter().map(|s| s.urgent_unread).sum();
+        format!(
+            "{} more recipients without new mail for 7 days ({unread} unread, {urgent} urgent). \
+             All of them: aida mailbox list | less",
+            left.len()
+        )
+    });
+    (shown, line)
+}
+
 /// Say on stderr when an inspection's read evidence is partial, so a count
 /// that may include read mail is never shown as exact.
 // trace:STORY-1843 | ai:claude
@@ -1956,6 +2135,7 @@ fn inspect_inbox(
     archived: bool,
     unread: bool,
     recent_read_tail: usize,
+    no_limit: bool,
     project_root: &std::path::Path,
 ) -> Result<()> {
     use aida_core::mailbox::{default_inbox_view_read_by, inbox_for, Message};
@@ -1981,6 +2161,12 @@ fn inspect_inbox(
     if archived {
         rows.sort_by(|a, b| b.timestamp.cmp(&a.timestamp).then_with(|| a.id.cmp(&b.id)));
     }
+    let left_out = keep_newest_unread(
+        &mut rows,
+        archived || no_limit,
+        |m| !evidence.read_by(who, m),
+        |m| m.timestamp,
+    );
     warn_partial_evidence(&evidence);
     println!(
         "{} {}",
@@ -1994,7 +2180,39 @@ fn inspect_inbox(
     for m in rows {
         print_mailbox_line(m);
     }
+    print_left_out(left_out);
     Ok(())
+}
+
+/// How many unread messages one inbox call shows: a session keeps only part
+/// of a long output, and what it did not see must not count as read.
+// trace:BUG-3040 | ai:claude
+const UNREAD_PER_CALL: usize = 50;
+
+/// Drop all but the newest [`UNREAD_PER_CALL`] unread rows, keeping the order
+/// of the view and its read rows. Returns how many were dropped.
+// trace:BUG-3040 | ai:claude
+fn keep_newest_unread<T>(
+    rows: &mut Vec<T>,
+    no_limit: bool,
+    unread: impl Fn(&T) -> bool,
+    sent_at: impl Fn(&T) -> i64,
+) -> usize {
+    if no_limit {
+        return 0;
+    }
+    let mut new: Vec<usize> = (0..rows.len()).filter(|&i| unread(&rows[i])).collect();
+    new.sort_by_key(|&i| std::cmp::Reverse(sent_at(&rows[i])));
+    let dropped: std::collections::HashSet<_> = new.into_iter().skip(UNREAD_PER_CALL).collect();
+    let mut index = 0..;
+    rows.retain(|_| !dropped.contains(&index.next().unwrap()));
+    dropped.len()
+}
+
+fn print_left_out(count: usize) {
+    if count > 0 {
+        println!("  {count} older unread not shown; `--no-limit` shows all");
+    }
 }
 
 /// The recipient a reply without `--to` goes to. A parent sent from a named
@@ -2062,6 +2280,187 @@ mod tests {
     use crate::cli::{Cli, Command, MailboxCommand};
     use aida_core::mailbox::Recipient;
     use clap::Parser;
+
+    // trace:STORY-4555 | ai:codex
+    #[test]
+    fn story4555_json_command_is_read_only() {
+        use crate::mailbox_view::tests::{mail, mail_repo};
+        use std::path::{Path, PathBuf};
+        fn files(dir: &Path) -> std::collections::BTreeMap<PathBuf, Vec<u8>> {
+            let mut out = std::collections::BTreeMap::new();
+            for entry in std::fs::read_dir(dir).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    out.extend(files(&path));
+                } else {
+                    out.insert(path.clone(), std::fs::read(path).unwrap());
+                }
+            }
+            out
+        }
+        let r = mail_repo();
+        std::fs::create_dir_all(r.store.join("objects")).unwrap();
+        let msg = mail("a", "lane-x", 1700000000000, true);
+        mailbox_store::write_message(&r.main, &msg).unwrap();
+        mailbox_store::record_seen(&r.main, "lane-x", &["other"]).unwrap();
+        let dir = mailbox_store::mailbox_dir(&r.main);
+        let before = files(&dir);
+        for flags in [&["--json"][..], &["--format", "json"]] {
+            let output = std::process::Command::new(crate::test_exec::matching_aida_cli())
+                .current_dir(&r.main)
+                .env_clear()
+                .args(["mailbox", "list"])
+                .args(flags)
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{output:?}");
+            let stdout = String::from_utf8(output.stdout).unwrap();
+            assert_eq!(stdout.lines().count(), 1);
+            serde_json::from_str::<serde_json::Value>(&stdout).unwrap();
+            let partial =
+                String::from_utf8_lossy(&output.stderr).contains("partial read evidence:");
+            assert_eq!(
+                stdout.trim_end(),
+                concat!(
+                    r#"{"schema":1,"incomplete":false,"recipients":[{"recipient":"lane-x","#,
+                    r#""total":1,"unread":1,"urgent":1,"latest":1700000000000,"unread_ids":["a"],"urgent_ids":["a"]}]}"#
+                ).replace("false", &partial.to_string())
+            );
+            assert_eq!(files(&dir), before);
+        }
+        assert!(crate::TEST_CLI
+            .try_parse_from(["aida", "mailbox", "list", "--json", "--stranded"])
+            .is_err());
+    }
+
+    // trace:BUG-3015 | ai:codex
+    #[test]
+    fn bug3015_list_reports_unreadable_messages() {
+        use crate::mailbox_view::tests::{mail, mail_repo};
+        use std::fs;
+
+        for (case, local_bad, canonical_bad, count) in [
+            ("clean", false, None, 0),
+            ("gone", false, None, 0),
+            ("canonical", false, Some("bad.json"), 1),
+            ("local", true, None, 1),
+            ("directory", false, None, 1),
+            ("duplicate", true, Some("bad.json"), 1),
+            ("distinct", true, Some("other.json"), 2),
+        ] {
+            let r = mail_repo();
+            fs::create_dir_all(r.store.join("objects")).unwrap();
+            mailbox_store::write_message(&r.main, &mail("a", "lane-x", 10, true)).unwrap();
+            let local = mailbox_store::mailbox_dir(&r.main);
+            let canonical = mailbox_store::canonical_dir(&r.store);
+            fs::create_dir_all(&canonical).unwrap();
+            let bad = local.join("bad.json");
+            if local_bad {
+                fs::write(&bad, "{").unwrap();
+            }
+            if let Some(name) = canonical_bad {
+                fs::write(canonical.join(name), "{").unwrap();
+            }
+            match case {
+                "gone" => std::os::unix::fs::symlink("missing", bad).unwrap(),
+                "directory" => fs::create_dir(bad).unwrap(),
+                _ => (),
+            }
+            let snapshot = || {
+                [&local, &canonical]
+                    .into_iter()
+                    .flat_map(|dir| fs::read_dir(dir).unwrap())
+                    .map(|entry| {
+                        let path = entry.unwrap().path();
+                        (path.clone(), fs::read(&path).ok(), fs::read_link(path).ok())
+                    })
+                    .collect::<std::collections::BTreeSet<_>>()
+            };
+            let before = snapshot();
+            for flags in [&["--json"][..], &[], &["--stranded"]] {
+                let output = std::process::Command::new(crate::test_exec::matching_aida_cli())
+                    .current_dir(&r.main)
+                    .env_clear()
+                    .envs([
+                        ("PATH", "/usr/bin:/bin".as_ref()),
+                        ("HOME", r.main.as_os_str()),
+                    ])
+                    .args(["mailbox", "list"])
+                    .args(flags)
+                    .output()
+                    .unwrap();
+                assert!(output.status.success(), "{output:?}");
+                let stderr = String::from_utf8(output.stderr).unwrap();
+                let expected = match count {
+                    0 => vec![],
+                    1 => vec!["1 message file could not be read and is not listed"],
+                    _ => vec!["2 message files could not be read and are not listed"],
+                };
+                let warnings = stderr.lines().filter(|l| l.contains("message file"));
+                let actual: Vec<_> = warnings.map(|l| l.split_once(' ').unwrap().1).collect();
+                assert_eq!(actual, expected, "{case} {flags:?} {stderr}");
+                let stdout = String::from_utf8(output.stdout).unwrap();
+                assert!(stdout.contains("lane-x"), "{case} {stdout}");
+                if flags == ["--json"] {
+                    let json: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+                    assert_eq!(json["incomplete"], count > 0, "{case} {stderr}");
+                    assert_eq!(json["recipients"][0]["unread_ids"][0], "a");
+                }
+                assert_eq!(snapshot(), before, "{case}");
+            }
+        }
+    }
+
+    // Old lane agents go into one line; each exception alone, a time short of
+    // a week and an unknown time stay; unreadable live agents leave out
+    // nothing. trace:BUG-2986 | ai:claude
+    #[test]
+    fn bug2986_short_list_leaves_out_only_old_lane_agents() {
+        let now = chrono::Utc::now();
+        let ago = |h: i64| (now - chrono::Duration::hours(h)).timestamp_millis();
+        let row = |agent: &str, latest_ts| Summary {
+            agent: agent.into(),
+            total: 3,
+            unread: 2,
+            urgent_unread: 1,
+            unread_ids: vec!["a".into(), "b".into()],
+            urgent_ids: vec!["b".into()],
+            latest_ts,
+        };
+        let week = 7 * 24;
+        let kept = ["advisor", "seat:advisor", "person:joe", "joe", "lane-live"];
+        let kept = [&kept[..], &["BuildQA", "reviewer"]].concat();
+        let mut rows: Vec<_> = kept.iter().map(|a| row(a, ago(week))).collect();
+        rows.extend([
+            row("recent", ago(week - 1)),
+            row("unknown", 0),
+            row("lane-x", ago(week)),
+        ]);
+        let (live, operator) = (["lane-live".into()].into(), ["joe".into()].into());
+        // A role file with capitals, and the built-in `reviewer` given by no file.
+        let roles = protected_roles(&["advisor".to_string(), "BuildQA".to_string()]);
+        let run = |rows: &[Summary], live| {
+            let (shown, line) = short_list(rows, &roles, live, &operator, now);
+            let names: Vec<_> = shown.iter().map(|s| s.agent.clone()).collect();
+            (names, line)
+        };
+        let (shown, line) = run(&rows, Some(&live));
+        assert!(list_json(&rows, false).contains(r#""recipient":"lane-x""#));
+        let empty = r#"{"schema":1,"incomplete":false,"recipients":[]}"#;
+        assert_eq!(list_json(&[], false), empty);
+        assert_eq!(shown, [&kept[..], &["recent", "unknown"]].concat());
+        let want = "1 more recipients without new mail for 7 days (2 unread, 1 urgent). \
+                    All of them: aida mailbox list | less";
+        assert_eq!(line.as_deref(), Some(want));
+        assert_eq!(run(&rows[..kept.len() + 2], Some(&live)), (shown, None));
+        let tmp = tempfile::tempdir().unwrap();
+        let registry = crate::agent_registry::agents_dir(tmp.path());
+        std::fs::create_dir_all(registry.parent().unwrap()).unwrap();
+        std::fs::write(&registry, "not a folder").unwrap();
+        let unreadable = live_agents(tmp.path());
+        assert_eq!(run(&rows, unreadable.as_ref()).0.len(), rows.len());
+        assert_eq!(run(&rows, unreadable.as_ref()).1, None);
+    }
 
     /// Recording the activation is for a human at a terminal: a caller whose
     /// stdin is not a TTY (an agent) is refused before anything is scanned or
@@ -2187,6 +2586,7 @@ mod tests {
             peek: false,
             unread: true,
             recent_read_tail: 0,
+            no_limit: false,
         };
         const BODY: &str = "You were mentioned on a private fixture";
         const ID: &str = "private-message";
@@ -2910,6 +3310,7 @@ mod tests {
                     peek: false,
                     unread: false,
                     recent_read_tail: 5,
+                    no_limit: false,
                 },
                 &store,
             );
@@ -3291,6 +3692,7 @@ mod tests {
                 peek: false,
                 unread: false,
                 recent_read_tail: 5,
+                no_limit: false,
             },
             &store,
         )

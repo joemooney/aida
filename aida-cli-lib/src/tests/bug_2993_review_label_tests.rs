@@ -19,6 +19,31 @@ fn project(args: &[&str], config: &str) -> tempfile::TempDir {
     dir
 }
 
+// trace:BUG-3020 | ai:codex
+#[test]
+fn bug_3020_hold_key_follows_the_record_label() {
+    use crate::gate::{merge_hold_core::read_hold_record, review_verdict as rv};
+    for (config, change) in [
+        ("[forge]\nprovider = \"gitlab\"\n", "MR-13"),
+        ("[forge]\nprovider = \"github\"\n", "PR-13"),
+    ] {
+        for spec in [None, Some("STORY-77")] {
+            let dir = project(&[], config);
+            let collected = rv::CollectedVerdict {
+                verdict: rv::parse_recorded_verdict(r#"{"verdict":"request-changes"}"#).unwrap(),
+                spec_records: spec.into_iter().map(String::from).collect(),
+                collected_from_worktree: true,
+            };
+            assert!(
+                crate::merge_hold::place_collected_refusal(dir.path(), 13, &collected).unwrap()
+            );
+            let hold = read_hold_record(dir.path(), 13).unwrap();
+            let key = hold.verdict_ref.unwrap().key;
+            assert_eq!(key, spec.unwrap_or(change), "{change}");
+        }
+    }
+}
+
 #[test]
 fn a_gitlab_project_records_the_mr_label() {
     let dir = project(&[], "[forge]\nprovider = \"gitlab\"\n");

@@ -217,8 +217,10 @@ the host binding. The host validates scope and declaration before any commit or
 forge probe; stale, mismatched or invalid declarations refuse. Clean exits retain
 the declared subject, but completing trailers downgrade to Refs when the existing
 PR title is Refs or the forge lookup cannot establish completion eligibility.
-This guard also applies with no declaration. Failed exits always use Refs. Punt
-and hold signals veto publication before declaration validation and report that
+On a clean native exit with work and no declaration, the host commits the work
+in the seat, stops publication and punts the In Progress spec to Needs Attention.
+A declaration from the first round also covers its repair. Failed exits always
+use Refs. Existing punt and hold signals veto publication before validation and report that
 pending work remains uncommitted. Post-exit trailers use the store's canonical
 display ID, never a friendly node alias.
 <!-- trace:TASK-2902 | ai:codex -->
@@ -871,7 +873,7 @@ returns an error; a verdict anchor alone does not finish that protection.
 
 **Mental model.** When review says "changes needed," the spec has to go *backward* — out of Done, back to active work, re-queued, with the reason captured. `aida rework <ID>` does that whole sequence in one verb (a top-level alias for `aida queue rework`): it flips the status to the smart target, re-queues to the routing role, and optionally relaunches the session.
 
-**Reach for it when** — a reviewer (or you) requested changes on a Done spec and it needs another implementer pass. Also for any "this shipped wrong, reopen it" recovery. It is also the one-keystroke **requeue** for a spec parked in Needs Attention (a punt, a drain shelve, or an advisor escalation): once you have triaged it, `aida rework <ID>` moves it to Approved, clears the parking markers the drain left, records on the spec why it came back, and puts it back on the queue, so the next drain picks it up. `aida findings list` and `aida awaiting` print this command next to each parked spec. Run `aida rework` with no ID at a terminal to walk every parked spec: each one shows the status it would land in, its queue, and any dependency it still waits on, then takes one key (`[r]` requeue, `[s]` skip, `[o]` show, `[d]` decide when a decision is open, `[q]` quit). Without a terminal it prints the requeue commands instead, and flags such as `--work` or `--status` need an ID. Returning a parked spec is an advisor decision, so it needs the advisor role or an interactive terminal, the same as `aida edit <ID> --status approved`. An advisor's `needs-human` escalation tag is cleared only when a human runs the command at an interactive terminal; an agent or drain phase gets the status change but the spec stays parked, with a warning saying so. A spec with an unanswered decision stays parked until that decision is answered (`aida questions`).
+**Reach for it when** — a reviewer (or you) requested changes on a Done spec and it needs another implementer pass. Also for any "this shipped wrong, reopen it" recovery. It is also the one-keystroke **requeue** for a spec parked in Needs Attention (a punt, a drain shelve, or an advisor escalation): once you have triaged it, `aida rework <ID>` moves it to Approved, clears the parking markers the drain left, records on the spec why it came back, and puts it back on the queue, so the next drain picks it up. `aida findings list` and `aida awaiting` print this command next to each parked spec. Run `aida rework` with no ID at a terminal to walk every parked spec: each one shows the status it would land in, its queue, and any dependency it still waits on, then takes one key (`[r]` requeue, `[s]` skip, `[o]` show, `[d]` decide when a decision is open, `[q]` quit). Without a terminal it prints the requeue commands instead, and flags such as `--work` or `--status` need an ID. Returning a parked spec is an advisor decision, so it needs advisor authority (`aida role enter advisor` at a terminal), the same as `aida edit <ID> --status approved`. An advisor's `needs-human` escalation tag is cleared only when a human runs the command at an interactive terminal; an agent or drain phase gets the status change but the spec stays parked, with a warning saying so. A spec with an unanswered decision stays parked until that decision is answered (`aida questions`).
 
 **Don't reach for it when** — the spec is genuinely fine and you just want a comment (use `aida comment add`). And mind the terminal-status guard: rework refuses on already-terminal specs unless you pass `--force` — that guard is there to stop you accidentally reopening Completed work.
 
@@ -1334,7 +1336,9 @@ readable record meets either condition. Inline agent-new roots are outside this
 inventory. This read-only report does
 not renew grants or establish that the reader may present them. JSON carries
 these rows under `grant_inventory`, plus `mandate_diagnostics` with the effective
-mandate cap, its origin and rejected-record warnings. Lowering a mandate cap
+mandate cap, its origin and rejected-record warnings. The JSON leaves out the
+same grants as the text, never a valid one, and counts them in
+`grant_inventory.older_omitted`; `--json --all` lists every grant. Lowering a mandate cap
 continues to reject records whose lifetime exceeds it; status does not
 grandfather them.
 

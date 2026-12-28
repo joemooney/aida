@@ -1,5 +1,4 @@
-//! Generic section-preserving TOML writer for `aida config menu` in-place edits
-//! (STORY-669). Sets `[section] key = value` while preserving every other key,
+//! Generic section-preserving TOML writer. Sets `[section] key = value` while preserving every other key,
 //! section, comment, and the file's ordering — the same `toml_edit` machinery
 //! `glyph_config` uses for `[glyphs]`, generalized to an arbitrary section/key.
 //!

@@ -9,8 +9,7 @@
 //!      / relationship-type arguments.
 //!
 //! DERIVATION (substrate-as-bouncer): the Requirement field set and the enum
-//! variant sets are **derived from the `ts-rs` type reflection** that
-//! already backs `aida-generate-types` — never hand-maintained here. We parse
+//! variant sets are **derived from the `ts-rs` type reflection**. We parse
 //! the `TS::decl()` output of `Requirement` (the field table) and of the four
 //! enums (the variant lists). The wire token for each variant is the
 //! kebab-case of its PascalCase reflected name — exactly the canonical form

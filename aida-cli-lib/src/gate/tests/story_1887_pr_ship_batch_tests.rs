@@ -35,6 +35,7 @@ struct Fake {
     hold_reads: u32,
     ship_refuses: Vec<u64>,
     answers: VecDeque<String>,
+    asked: Vec<String>,
     clock: u64,
     forge_calls: u32,
     updates: Vec<(u64, String)>,
@@ -146,7 +147,8 @@ impl BatchPorts for Fake {
     fn completion_preview(&mut self, _pr: u64, _view: &PrView) -> Option<String> {
         None
     }
-    fn ask(&mut self, _prompt: &str) -> Option<String> {
+    fn ask(&mut self, prompt: &str) -> Option<String> {
+        self.asked.push(prompt.to_string());
         self.answers.pop_front()
     }
     fn release_merge_hold(&mut self, pr: u64) -> Result<()> {
@@ -414,6 +416,25 @@ fn q2_hold_cleared_only_with_confirmation_and_clear() {
     assert!(f.cleared.is_empty() && f.shipped.is_empty());
     let (_, f) = held(&["go", "no", "clear"]);
     assert!(f.cleared.is_empty() && f.shipped.is_empty());
+}
+
+// The three prompts, plain whatever the colour policy is. trace:STORY-4482 | ai:claude
+#[test]
+fn story_4482_the_batch_asks_with_the_text_alone_on_its_line() {
+    let mut f = ready(Fake::human(), 9, "999999999999a").answers(&["go", "9", "clear"]);
+    f.holds.insert(9, "supervised".to_string());
+    let out = run_batch(&mut f, &[9], OPTS).unwrap();
+    assert_eq!(out[0].1, PrOutcome::Shipped);
+    let asked = f
+        .asked
+        .join("|")
+        .replace("\u{1b}[1m", "")
+        .replace("\u{1b}[0m", "");
+    let (t, e) = (", type exactly:\n\n    ", "\n\n> ");
+    let ship = "To ship PR #9 (anything else stops the batch)";
+    let hold = "PR #9 has a merge-hold.\nTo clear it and ship (anything else stops)";
+    let want = format!("To start{t}go{e}|{ship}{t}9{e}|{hold}{t}clear{e}");
+    assert_eq!(asked, want);
 }
 
 // T5: the ship is always made with both overrides false.

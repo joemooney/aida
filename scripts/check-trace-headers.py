@@ -110,7 +110,6 @@ SCAN_GLOBS = (
     "aida-cli/src/**/*.rs",
     "aida-core/src/**/*.rs",
     "aida-tui/src/**/*.rs",
-    "aida-server/src/**/*.rs",
 )
 
 

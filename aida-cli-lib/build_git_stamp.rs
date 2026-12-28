@@ -1,6 +1,4 @@
-// Shared by the aida-cli-lib and aida-server build scripts (`include!`d), so
-// both binaries built from one checkout stamp the same git SHA: the mail
-// retention activation record is bound to it (STORY-1843).
+// The mail retention activation record binds to the source stamp (STORY-1843).
 // trace:STORY-1843 | ai:claude
 
 /// Stamp `AIDA_BUILD_GIT_SHA` / `AIDA_BUILD_GIT_DIRTY` and emit the rerun

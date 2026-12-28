@@ -6,7 +6,7 @@ use crate::{
     agent_registry, all_queued_requirement_ids, auto_complete, awaiting_you, burndown,
     change_lookup_for_branch, clarify_default_specs, classify_human_review_bucket,
     classify_review_surface, cli, collect_decision_requests, collect_findings_by_spec,
-    collect_git_linkage_opts, collect_open_facts, collect_open_prs, contains_any,
+    collect_git_linkage_prefetched, collect_open_facts, collect_open_prs, contains_any,
     copy_to_clipboard, extract_referenced_spec_ids_from_commit, extract_spec_ids_from_commit,
     extract_trace_line_spec_ids, find_project_root, findings, glyph, human_audit,
     human_routed_spec_ids, in_flight_lease_role_map, in_flight_lease_scopes, is_implementable_type,
@@ -16,6 +16,7 @@ use crate::{
 };
 use aida_core::DatabaseBackend;
 use aida_core::RequirementStatus;
+use aida_core::RequirementsStore as Store;
 use anyhow::Result;
 use colored::Colorize;
 use std::collections::HashSet;
@@ -481,6 +482,20 @@ pub(crate) fn specs_with_unmerged_commits(
     out
 }
 
+/// The specs `reviews_awaiting_human` probes: not archived, completed or rejected.
+// trace:BUG-3006 | ai:claude
+pub(crate) fn review_candidates(
+    store: &aida_core::RequirementsStore,
+) -> impl Iterator<Item = &aida_core::Requirement> {
+    store.requirements.iter().filter(|r| {
+        !r.archived
+            && !matches!(
+                r.status,
+                aida_core::RequirementStatus::Completed | aida_core::RequirementStatus::Rejected
+            )
+    })
+}
+
 /// STORY-611: enumerate the specs that have a code-review surface awaiting the
 /// human — branch / open-PR specs not yet merged, the SAME surface `aida
 /// review <SPEC>` locates. Candidate set (BUG-550) = every non-archived spec
@@ -496,7 +511,7 @@ pub(crate) fn specs_with_unmerged_commits(
 /// trace:STORY-611 trace:BUG-550 | ai:claude
 pub(crate) fn reviews_awaiting_human(
     project_root: &std::path::Path,
-    backend: &aida_core::CachedGitBackend,
+    store: &aida_core::RequirementsStore,
 ) -> Vec<ReviewAwaiting> {
     // BUG-550: the candidate set is "specs that could have an OPEN review
     // surface", NOT "specs someone remembered to mark Done". Gating on
@@ -515,26 +530,30 @@ pub(crate) fn reviews_awaiting_human(
     // To keep this hot, offline command fast even with the wider set, a single
     // `git log` (`specs_with_unmerged_commits`) names the specs that actually
     // have unmerged commits; the per-spec linkage probe — and its skip of the
-    // source-tree walk via `collect_git_linkage_opts(.., false)` — then runs
+    // source-tree walk via `collect_git_linkage_prefetched` — then runs
     // ONLY for those. Active specs with nothing in flight cost nothing beyond
     // the one shared log pass. trace:BUG-550 | ai:claude
-    let candidates: Vec<aida_core::Requirement> = match backend.list_requirements(false) {
-        Ok(reqs) => reqs
-            .into_iter()
-            .filter(|r| {
-                !r.archived
-                    && !matches!(
-                        r.status,
-                        aida_core::RequirementStatus::Completed
-                            | aida_core::RequirementStatus::Rejected
-                    )
-            })
-            .collect(),
-        Err(_) => return Vec::new(),
-    };
+    let candidates: Vec<&aida_core::Requirement> = review_candidates(store).collect();
     let unmerged = specs_with_unmerged_commits(project_root);
     let open_prs = collect_open_prs(project_root);
     let mut out = Vec::new();
+    // One commit search for every spec that needs a linkage; each spec reads
+    // its own records in the search's order. A failed search: each spec runs
+    // its own. trace:BUG-3006 | ai:claude
+    let wanted: Vec<String> = (candidates.iter())
+        .filter_map(|r| r.spec_id.clone().or_else(|| r.agreed_id.clone()))
+        .filter(|id| unmerged.contains(&id.to_ascii_uppercase()))
+        .collect();
+    let combined = crate::combined_commit_log(project_root, &wanted);
+    // The linkage and change lookup of each spec, two at a time (four timed out
+    // a commit scan at load 10), in the order of `wanted`. trace:BUG-3006 | ai:claude
+    let mut pairs = crate::status_prs::ordered_lookups(&wanted, 2, |spec_id| {
+        let raw = (combined.as_deref()).map(|log| crate::records_for(log, spec_id));
+        let linkage = collect_git_linkage_prefetched(project_root, &[spec_id.clone()], raw);
+        let change = (linkage.branch.as_deref()).map(|b| change_lookup_for_branch(project_root, b));
+        (linkage, change)
+    })
+    .into_iter();
     for req in &candidates {
         let Some(spec_id) = req.spec_id.clone().or_else(|| req.agreed_id.clone()) else {
             continue;
@@ -546,12 +565,9 @@ pub(crate) fn reviews_awaiting_human(
         if !unmerged.contains(&spec_id.to_ascii_uppercase()) {
             continue;
         }
-        let ids = vec![spec_id.clone()];
-        let linkage = collect_git_linkage_opts(project_root, &ids, false);
-        let change = linkage
-            .branch
-            .as_deref()
-            .map(|b| change_lookup_for_branch(project_root, b));
+        let Some((linkage, change)) = pairs.next() else {
+            break;
+        };
         let surface = classify_review_surface(&linkage, change);
         // BUG-582: the load-bearing invariant — a Completed/Rejected spec, or a
         // merged/never-pushed surface, is NEVER reviews-awaiting. This is the
@@ -637,10 +653,28 @@ pub(crate) fn reviews_awaiting_human(
     out
 }
 
+/// The store `aida human` loaded, and the backend's own when that is another
+/// store (`-p`), judged by where the load read.
+// trace:BUG-3006 | ai:claude
+pub(crate) fn human_stores(
+    project_root: &std::path::Path,
+    backend: &aida_core::CachedGitBackend,
+) -> Option<(Store, Option<Store>)> {
+    let (store, source) =
+        crate::gate::dispatch_deps::load_store_for_lookup_with_path(project_root)?;
+    #[cfg(test)]
+    AFTER_LOAD.with(|hook| hook.take().map(|hook| hook(project_root)));
+    let real = backend.path().canonicalize();
+    let same = source.distributed && matches!((&source.real_path, real), (Ok(a), Ok(b)) if *a == b);
+    Some((store, (!same).then(|| backend.load().unwrap_or_default())))
+}
+#[cfg(test)]
+thread_local!(pub(crate) static AFTER_LOAD: std::cell::Cell<Option<fn(&std::path::Path)>> = const { std::cell::Cell::new(None) });
+
 pub(crate) fn handle_list_human(short: bool, backend: &aida_core::CachedGitBackend) -> Result<()> {
     let project_root =
         find_project_root().unwrap_or_else(|_| std::env::current_dir().unwrap_or_default());
-    let store = load_store_for_lookup(&project_root).ok_or_else(|| {
+    let (store, other) = human_stores(&project_root, backend).ok_or_else(|| {
         anyhow::anyhow!(
             "no requirement store reachable from {} — run where the store is attached \
              (`aida cache rebuild` / fresh-clone auto-attach).",
@@ -754,10 +788,14 @@ pub(crate) fn handle_list_human(short: bool, backend: &aida_core::CachedGitBacke
     //  1. Decisions awaiting you  → `aida questions answer <spec> <choice>`
     //  2. Reviews awaiting you    → `aida review <SPEC>` (the must-have)
     //  3. Triage (findings)       → `aida findings list`
-    let pending_decisions = collect_decision_requests(backend)
-        .map(|(pending, _)| pending)
-        .unwrap_or_default();
-    let reviews_all = reviews_awaiting_human(&project_root, backend);
+    // One store for every section when the backend reads the store `store`
+    // came from; with `-p` naming another one, they read the backend's.
+    // trace:BUG-3006 | ai:claude
+    let pending_decisions = match &other {
+        None => crate::partition_decision_requests(store.requirements.clone()).0,
+        Some(_) => collect_decision_requests(backend).map_or_else(|_| Vec::new(), |(p, _)| p),
+    };
+    let reviews_all = reviews_awaiting_human(&project_root, other.as_ref().unwrap_or(&store));
     // BUG-722: loose draft WIP branches (a `Draft` spec on a pushed branch with
     // no PR) are visible but NOT a review gate — split them out first so they
     // never masquerade as reviews-awaiting. trace:BUG-722

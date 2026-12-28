@@ -3,6 +3,72 @@
 // trace:STORY-1889 | ai:claude
 use super::*;
 
+#[test]
+fn merge_hold_batches() {
+    use crate::forge::ForgeKind;
+    use serde_json::json;
+    let gh = pin(ForgeKind::GitHub, "https://ghe.example.com/o/r.git");
+    let calls = std::cell::Cell::new(0);
+    let read = |_: &Path, cli: &str, args: &[String]| {
+        assert_eq!(cli, "gh");
+        assert_eq!(&args[..3], ["api", "graphql", "-f"]);
+        assert_eq!(&args[4..], ["--hostname", "ghe.example.com"]);
+        assert!(args[3].contains(r#"repository(owner: "o", name: "r")"#));
+        assert!(args[3].contains("labels(first: 100)"));
+        calls.set(calls.get() + 1);
+        if calls.get() == 5 {
+            return Err("offline".into());
+        }
+        let mut repo = json!({});
+        for pr in 1..=250 {
+            if !args[3].contains(&format!("p{pr}: pullRequest(number: {pr})")) {
+                continue;
+            }
+            let state = ["OPEN", "MERGED", "CLOSED"][pr as usize % 3];
+            let nodes = json!([{"name": if pr % 2 == 0 { HOLD_LABEL } else { "bug" }}]);
+            repo[format!("p{pr}")] = json!({"number":pr,"url":format!("https://ghe.example.com/o/r/pull/{pr}"),
+                "state":state,"headRefOid":"abc","labels":{"nodes":nodes,"pageInfo":{"hasNextPage":false}}});
+        }
+        if calls.get() == 4 {
+            repo["p1"] = json!(null);
+            repo["p2"]["url"] = json!("https://ghe.example.com/other/r/pull/2");
+            repo["p3"]["labels"]["pageInfo"]["hasNextPage"] = json!(true);
+            repo.as_object_mut().unwrap().remove("p4");
+            repo["p5"]["state"] = json!("INVALID");
+        }
+        Ok((
+            calls.get() != 4,
+            json!({"data":{"repository":repo}}).to_string(),
+        ))
+    };
+    let prs: Vec<_> = (1..=250).collect();
+    let root = Path::new(".");
+    let fetch = || {
+        let pin = Ok(Some(gh.clone()));
+        fetch_pinned_changes_with(root, pin, &prs, read, |_| unreachable!())
+    };
+    let facts = fetch();
+    assert_eq!(calls.get(), 3);
+    let partial = fetch();
+    assert_eq!(calls.get(), 6);
+    let states = [
+        ChangeState::Open,
+        ChangeState::Merged,
+        ChangeState::ClosedUnmerged,
+    ];
+    for pr in prs {
+        if pr <= 5 || (101..=200).contains(&pr) {
+            assert!(partial[&pr].is_err(), "PR {pr}");
+        } else {
+            assert_eq!(partial[&pr], facts[&pr]);
+        }
+        let change = facts[&pr].as_ref().unwrap().as_ref().unwrap();
+        assert_eq!(change.state, states[pr as usize % 3]);
+        assert_eq!(change.hold_label, pr % 2 == 0);
+        assert_eq!(change.head_sha.as_deref(), Some("abc"));
+    }
+}
+
 #[cfg(unix)]
 fn shell_args(script: String) -> Vec<String> {
     vec!["-c".into(), script]
@@ -575,17 +641,28 @@ fn pinned_change_refuses_an_answer_from_a_mismatched_repo() {
     assert!(err.contains("<no url>"), "{err}");
 
     let gl = pin(ForgeKind::GitLab, "https://gitlab.com/g/p.git");
-    let merged = fetch_pinned_change_with(dir.path(), &gl, 3, |_: &Path, cli: &str, args: &[String]| {
+    let calls = std::cell::Cell::new(2);
+    let read = |_: &Path, cli: &str, args: &[String]| {
         assert_eq!(cli, "glab");
-        assert!(args.contains(&"projects/g%2Fp/merge_requests/3".to_string()), "{args:?}");
+        let pr = calls.get() + 1;
+        calls.set(pr);
+        assert_eq!(&args[..3], ["api", "--hostname", "gitlab.com"]);
+        assert_eq!(args[3], format!("projects/g%2Fp/merge_requests/{pr}"));
         Ok((
             true,
-            r#"{"web_url":"https://gitlab.com/g/p/-/merge_requests/3","state":"merged","sha":"d1","labels":["bug"]}"#
-                .to_string(),
+            format!(
+                r#"{{"web_url":"https://gitlab.com/g/p/-/merge_requests/{pr}","state":"merged","sha":"d1","labels":["bug"]}}"#
+            ),
         ))
-    })
-    .unwrap();
-    assert!(merged.merged && !merged.hold_label);
+    };
+    let facts = fetch_pinned_changes_with(dir.path(), Ok(None), &[3, 4], read, |pr| {
+        fetch_pinned_change_with(dir.path(), &gl, pr, read).map(Some)
+    });
+    assert_eq!(calls.get(), 4);
+    for pr in [3, 4] {
+        let merged = facts[&pr].as_ref().unwrap().as_ref().unwrap();
+        assert!(merged.merged && !merged.hold_label);
+    }
 }
 
 // TASK-1455: a label sync on a repo that cannot be pinned refuses AND

@@ -207,7 +207,6 @@ pub(crate) fn command_groups() -> &'static [(&'static str, &'static [(&'static s
         (
             "Integrations & servers",
             &[
-                ("server", "Connect to or manage a remote AIDA server"),
                 ("mcp-serve", "Start MCP server over stdio (for Claude Code)"),
                 ("github", "GitHub Issues integration"),
                 ("gitlab", "GitLab Issues integration"),

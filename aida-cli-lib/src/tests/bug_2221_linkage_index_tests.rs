@@ -515,3 +515,31 @@ fn parser_version_ratchet() {
         "the linkage resolver changed: bump PARSER_VERSION and re-pin this hash"
     );
 }
+
+/// BUG-3006: a spec's share of one combined search equals its own search: merged,
+/// open (child older than its merged parent), never committed, an ID prefix.
+// trace:BUG-3006 | ai:claude
+#[test]
+fn bug_3006_combined_search_matches_the_original() {
+    let tmp = tempfile::TempDir::new().unwrap();
+    let repo = init_repo(tmp.path());
+    commit_at(&repo, T, "fix: merged (TASK-1)");
+    commit_at(&repo, T + 1, "fix: other (TASK-12)");
+    commit_at(&repo, T + 3, "fix: first (TASK-2)");
+    git(&repo, &["checkout", "-q", "-b", "task-2-work"]);
+    commit_at(&repo, T + 2, "fix: follow-up (TASK-2)");
+    git(&repo, &["checkout", "-q", "main"]);
+    let all = ids(&["TASK-1", "TASK-12", "TASK-2", "TASK-3"]);
+    let log = crate::combined_commit_log(&repo, &all).expect("one search");
+    for id in &all {
+        let raw = Some(crate::records_for(&log, id));
+        let got = crate::collect_git_linkage_prefetched(&repo, &ids(&[id.as_str()]), raw);
+        let want = crate::collect_git_linkage_opts(&repo, &ids(&[id.as_str()]), false);
+        assert!(!want.commits.is_empty() || id == "TASK-3", "{id}: fixture");
+        assert_eq!(
+            (got.commits, got.branch, got.shipped, got.shipped_pr),
+            (want.commits, want.branch, want.shipped, want.shipped_pr),
+            "{id}"
+        );
+    }
+}
