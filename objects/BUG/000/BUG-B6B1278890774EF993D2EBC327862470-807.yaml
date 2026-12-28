@@ -16,12 +16,12 @@ description: |-
   2. The count takes its limits from the caller. The status line gives `passive_limits()` as today; tests that assert mail which must be there give a wide limit. Every one of the 18 places above is looked at, and the PR text says for each group: changed, or why not.
   3. One test keeps the short deadline on purpose: an expired read gives None and does not block.
   4. No longer deadline in the product, no retry in a test, no change of what the status line shows.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:04:49.450125059Z
-modified_at: 2026-12-28T23:05:44.455249940Z
+modified_at: 2026-12-28T23:22:11.393194793Z
 req_type: Bug
 history:
 - id: 01a2bee7-1307-7c70-88a9-cc8efd1e845a
@@ -33,6 +33,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2bef6-2241-7912-bb6e-bdfec9efe5fb
+  author: aida-session-start
+  timestamp: 2026-12-28T23:22:11.393192218Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: f883abcd11f7aa8f56c7f5fc946353c370cc01c6
   branch: main
