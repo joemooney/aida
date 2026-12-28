@@ -629,7 +629,28 @@ fn load_config(project_root: &Path) -> Result<Option<LoadedScheduleConfig>> {
 // trace:STORY-1226 | ai:claude
 fn load_global_config(home: &Path, project_root: &Path) -> Result<Option<LoadedScheduleConfig>> {
     let path = home.join(".aida").join(GLOBAL_SCHEDULE_FILE);
-    let Ok(body) = std::fs::read_to_string(&path) else {
+    // The file is the permission, so it passes the program's own check first;
+    // if not, its extension jobs stay off and its other jobs run. It counts as
+    // personal only if found by an absolute home and, resolved, outside every
+    // checkout of this project. Then the resolved file is read: a link that
+    // names another file by now brings in nothing.
+    // trace:STORY-4615 | ai:claude
+    let (file, why) = match check_safe_file("schedule file", &path) {
+        Ok((real, _)) if !home.is_absolute() || inside_checkout(&real, project_root) => {
+            (real, Some(NOT_PERSONAL.to_string()))
+        }
+        Ok((real, _)) => (real, None),
+        Err(_) if !home.is_absolute() => (path.clone(), Some(NOT_PERSONAL.to_string())),
+        Err((_, err)) => (
+            path.clone(),
+            Some(printable(&format!("not started: {err:#}"))),
+        ),
+    };
+    #[cfg(test)]
+    if let Some(hook) = AFTER_FILE_CHECK.take() {
+        hook();
+    }
+    let Ok(body) = std::fs::read_to_string(&file) else {
         return Ok(None);
     };
     // Advisor review round 1 (#1946): fall back to the bare ScheduleConfig
@@ -648,17 +669,6 @@ fn load_global_config(home: &Path, project_root: &Path) -> Result<Option<LoadedS
         toml::from_str(&body).with_context(|| format!("failed to parse {}", path.display()))?
     };
     let mut config = build_config(raw, JobSource::Global)?;
-    // The file is the permission, so it passes the program's own check;
-    // if not, its extension jobs stay off and its other jobs run.
-    // It counts as personal only if found by an absolute home and, resolved,
-    // outside every checkout of this project.
-    // trace:STORY-4615 | ai:claude
-    let why = match check_safe_file("schedule file", &path) {
-        _ if !home.is_absolute() => Some(NOT_PERSONAL.to_string()),
-        Err((_, err)) => Some(printable(&format!("not started: {err:#}"))),
-        Ok((real, _)) if inside_checkout(&real, project_root) => Some(NOT_PERSONAL.to_string()),
-        Ok(_) => None,
-    };
     if let Some(why) = why {
         for task in config.iter_mut().flat_map(|c| c.tasks.iter_mut()) {
             if task.extension.is_some() && task.problem.is_none() {
@@ -673,25 +683,34 @@ fn load_global_config(home: &Path, project_root: &Path) -> Result<Option<LoadedS
 const NOT_PERSONAL: &str = "not started: the schedule file was found by a relative home folder \
                             or lies in this project's checkout, so it is not the person's own";
 
+#[cfg(test)]
+thread_local! {
+    /// Runs once between the check of the schedule file and its reading.
+    static AFTER_FILE_CHECK: std::cell::Cell<Option<Box<dyn FnOnce()>>> =
+        const { std::cell::Cell::new(None) };
+}
+
 /// Does the resolved `file` lie in this project's main checkout or in one of
-/// its linked worktrees, wherever the call comes from? The command itself
-/// always hands in the main checkout. Found from files, no git process.
+/// its linked worktrees, wherever the call comes from? They share one git
+/// folder, found from files only. Every folder above the file is asked: a
+/// repository inside a worktree does not take the file out of the project. A
+/// `.git` that leads nowhere is no proof of another repository.
 // trace:STORY-4615 | ai:claude
 fn inside_checkout(file: &Path, project_root: &Path) -> bool {
+    use aida_core::allocation_authority::common_dir;
     let root = project_root
         .canonicalize()
         .unwrap_or_else(|_| project_root.to_path_buf());
-    let main_of =
-        |dir: &Path| crate::now::primary_root_from_files(dir).and_then(|m| m.canonicalize().ok());
-    let main = main_of(&root).unwrap_or_else(|| root.clone());
-    // Every folder above the file: a repository inside a worktree of the
-    // project does not take the file out of the project.
-    file.starts_with(&root)
-        || file.starts_with(&main)
-        || file
-            .ancestors()
-            .skip(1)
-            .any(|dir| main_of(dir).as_ref() == Some(&main))
+    let has_git = |dir: &Path| dir.join(".git").symlink_metadata().is_ok();
+    let project = has_git(&root).then(|| common_dir(&root));
+    if file.starts_with(&root) || matches!(project, Some(Err(_))) {
+        return true;
+    }
+    let project = project.and_then(Result::ok);
+    file.ancestors()
+        .skip(1)
+        .filter(|dir| has_git(dir))
+        .any(|dir| common_dir(dir).map_or(true, |git| Some(git) == project))
 }
 
 /// `path` resolved, a regular file, its owner the person or root, never

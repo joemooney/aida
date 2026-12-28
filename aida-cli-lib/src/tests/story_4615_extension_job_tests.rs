@@ -671,29 +671,100 @@ fn story_4615_linked_worktree_and_main_checkout_are_both_refused() {
     }
 }
 
-// The typed command sees only the main checkout: a file in a linked worktree,
-// also inside another repository there, still starts nothing.
+/// How the linked worktree of the next test points to the project.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Pointer {
+    Absolute,
+    /// `.git` and `commondir` relative, as newer git versions write them.
+    Relative,
+    /// The project's git folder lies beside the checkout.
+    SeparateGitFolder,
+    /// The worktree's `.git` holds nonsense.
+    Broken,
+    /// The file lies in another repository inside the worktree.
+    Nested,
+}
+
+// The typed command sees only the main checkout: a file in a linked worktree
+// still starts nothing, however the worktree points to the project.
 #[test]
 fn story_4615_command_refuses_a_file_in_a_linked_worktree() {
-    for nested in [false, true] {
+    use Pointer::*;
+    for pointer in [Absolute, Relative, SeparateGitFolder, Broken, Nested] {
         let mut fx = fx();
         let _aida = fx.fake_aida();
         crate::test_git::commit_fixture(&fx.root);
+        if pointer == SeparateGitFolder {
+            let git = fx.root.with_file_name("project-git");
+            std::fs::rename(fx.root.join(".git"), &git).unwrap();
+            std::fs::write(fx.root.join(".git"), "gitdir: ../project-git\n").unwrap();
+        }
         let wt = fx.linked_worktree();
-        let home = if nested { wt.join("inner") } else { wt };
+        let text = match pointer {
+            Relative => Some("gitdir: ../project/.git/worktrees/wt\n"),
+            Broken => Some("nonsense\n"),
+            _ => None,
+        };
+        if let Some(text) = text {
+            std::fs::write(wt.join(".git"), text).unwrap();
+        }
+        let home = if pointer == Nested {
+            wt.join("inner")
+        } else {
+            wt
+        };
         fx.personal_in(&home, &fx.root);
-        if nested {
+        if pointer == Nested {
             std::fs::create_dir(home.join(".git")).unwrap();
         }
         chmod(&home, 0o755);
         chmod(&home.join(".aida"), 0o755);
         fx._env.set_key("AIDA_HOME", &home);
         fx.command(&["tick"]).unwrap();
-        assert!(!fx.ran("aida-ext"), "nested: {nested}");
-        assert_eq!(fx.calls(), vec!["doctor"], "nested: {nested}");
+        assert!(!fx.ran("aida-ext"), "{pointer:?}");
+        assert_eq!(fx.calls(), vec!["doctor"], "{pointer:?}");
         let rows = fx.rows(&fx.root);
         assert_eq!(row(&rows, "ext").problem.as_deref(), Some(NOT_PERSONAL));
     }
+}
+
+// What was checked is what is read: a link that is turned to a file of the
+// project between the check and the reading brings in none of its jobs.
+#[test]
+fn story_4615_link_turned_after_the_check_brings_in_nothing() {
+    let fx = fx();
+    let _aida = fx.fake_aida();
+    let link = fx.home.join(".aida").join(GLOBAL_SCHEDULE_FILE);
+    let own = fx.home.join("own.toml");
+    let own_program = fx.program(&fx.bin, "aida-ext");
+    std::fs::write(&own, fx.job("ext", &own_program, &fx.root)).unwrap();
+    chmod(&own, 0o644);
+    let in_repo = fx.root.join("schedule.toml");
+    let other = fx.program(&fx.bin, "aida-other");
+    std::fs::write(&in_repo, fx.job("other", &other, &fx.root)).unwrap();
+    chmod(&in_repo, 0o644);
+    let turn_to = |target: &Path| {
+        let (link, target) = (link.clone(), target.to_path_buf());
+        move || {
+            let _ = std::fs::remove_file(&link);
+            std::os::unix::fs::symlink(&target, &link).unwrap();
+        }
+    };
+    let load = || {
+        turn_to(&own)();
+        AFTER_FILE_CHECK.set(Some(Box::new(turn_to(&in_repo))));
+    };
+    load();
+    let config = load_global_config(&fx.home, &fx.root).unwrap().unwrap();
+    let jobs: Vec<_> = config
+        .tasks
+        .iter()
+        .map(|t| (t.name.as_str(), t.enabled, t.problem.as_deref()))
+        .collect();
+    assert_eq!(jobs, [("ext", true, None)]);
+    load();
+    fx.command(&["tick"]).unwrap();
+    assert!(!fx.ran("aida-other"));
 }
 
 // A home folder kept in a repository of its own is the person's own.
