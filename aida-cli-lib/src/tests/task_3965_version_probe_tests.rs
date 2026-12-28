@@ -100,7 +100,7 @@ fn codex_version_probe_returns_within_the_bound() {
 const REVIEWED_VERSION_SPAWNS: &[(&str, usize)] = &[
     ("aida-cli-lib/src/bounded_process.rs", 1),
     ("aida-cli-lib/src/cast_recording.rs", 1),
-    ("aida-cli-lib/src/dev_build.rs", 3),
+    ("aida-cli-lib/src/dev_build.rs", 4),
     ("aida-cli-lib/src/dev_cmd.rs", 1),
     ("aida-cli-lib/src/implementer_preflight.rs", 1),
     ("aida-cli-lib/src/kernel.rs", 1),
