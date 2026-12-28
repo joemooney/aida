@@ -26,12 +26,12 @@ description: |
   - A running lane is a live session of an implementer or a reviewer, or one without a role. The seats' own sessions do not count.
   - The last landing is the one this clone has fetched; the check fetches nothing itself, and its text says so.
   - "No work left" is no finding here. A job with `when = "queue.project_work_idle == true"` covers it, outside the core.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:25:10.627611309Z
-modified_at: 2026-12-28T00:34:15.166308739Z
+modified_at: 2026-12-28T00:51:34.430001005Z
 req_type: Story
 comments:
 - id: 01a2ba0f-b2e1-7931-a29b-f0ddcaf6d7db
@@ -161,6 +161,13 @@ history:
       - A running lane is a live session of an implementer or a reviewer, or one without a role. The seats' own sessions do not count.
       - The last landing is the one this clone has fetched; the check fetches nothing itself, and its text says so.
       - "No work left" is no finding here. A job with `when = "queue.project_work_idle == true"` covers it, outside the core.
+- id: 01a2ba21-9b9d-7d81-9857-f9e4e4212705
+  author: aida-session-start
+  timestamp: 2026-12-28T00:51:34.429997994Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: c0115f481c60c3d05138672670be4d9af53ecee6
   branch: main
