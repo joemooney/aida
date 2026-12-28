@@ -17,7 +17,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-27T12:53:40.844404253Z
-modified_at: 2026-12-27T13:19:25.679905015Z
+modified_at: 2026-12-28T06:01:28.298398442Z
 req_type: Story
 comments:
 - id: 01a2b7a6-c591-7240-8584-12e374524292
@@ -92,6 +92,17 @@ comments:
   content: 'Condition 1 checked by reading (2026-12-27): a contained lane cannot write ~/.aida/schedule.toml or ~/.aida/extensions. Codex and contained Claude lanes get the same write set (contained_write_set): store, cache, mailbox, inbox of the deputy and the build folder of the project; three running codex lanes on the lane host had exactly these --add-dir values, and writable_roots is empty there and here. Not tried by writing. Exception: a project whose main folder is the home folder itself. Seats without containment can write the file, like every file of the person.'
   created_at: 2026-12-27T13:19:25.679905015Z
   modified_at: 2026-12-27T13:19:25.679905015Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2bb3d-562e-7a63-b113-4d808651b7fd
+  author: joe
+  content: |
+    CONDITION 1 ANSWERED (agent, 2026-12-27 23:04): a contained lane can NOT write the person's ~/.aida/schedule.toml or ~/.aida/extensions.
+    Code: `contained_write_set_with` (aida-cli-lib/src/session/containment.rs ~938) allows only: the lane's worktree, <main>/.aida-store, the cache folder, <main>/.aida/mailbox (`contained_mailbox_write_paths`, contained_boundary.rs ~730), <main>/.aida/deputy/incoming (~777) and the build folder of a seat (`seat_extra_write_paths`, seat_clone.rs ~1085). All of them are below the project, none is below the person's ~/.aida; a symbolic link at these places is refused.
+    Seen on the running system, not only read: the writable mounts of all sandbox processes of the three lanes now running (two codex, one Claude) are exactly these, plus the slots and cache of the compiler and temporary folders. The codex lanes have the same four --add-dir values.
+    Not tried by writing. Exceptions as noted at 06:19: a project whose main folder is the home folder itself, and seats that run without a sandbox (they can write every file of the person).
+  created_at: 2026-12-28T06:01:28.298398442Z
+  modified_at: 2026-12-28T06:01:28.298398442Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
