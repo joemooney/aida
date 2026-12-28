@@ -139,13 +139,13 @@ pub(crate) fn stale_image(
 /// The live runner's [`Reexec`].
 // trace:TASK-3919 | ai:claude
 pub(crate) fn live_reexec() -> Result<Reexec> {
-    let live = crate::dev_build::default_live_dir()?.join("aida");
+    let live = crate::live_binary::default_live_dir()?.join("aida");
     Ok(Reexec {
         probe: Arc::new(move || {
             stale_image(
                 Path::new("/proc/self/exe"),
                 &live,
-                crate::dev_build::binary_sha_label,
+                crate::live_binary::binary_sha_label,
             )
         }),
         exec: Arc::new(|stale, grant_id| {

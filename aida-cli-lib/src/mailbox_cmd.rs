@@ -4180,7 +4180,11 @@ fn mailbox_cli_policy(matches: &clap::ArgMatches) -> crate::cmdkit::CmdPolicy {
                     | MailboxCommand::WakeService { .. }
                     | MailboxCommand::Thread { .. }
                     | MailboxCommand::Migrate { .. }
-                    | MailboxCommand::Purge(Purge { archive: false, .. })
+                    | MailboxCommand::Purge(Purge {
+                        archive: false,
+                        restore: None,
+                        ..
+                    })
                     | MailboxCommand::Retention {
                         command: RetentionCommand::Activate { .. }
                             | RetentionCommand::Prune { dry_run: true, .. }

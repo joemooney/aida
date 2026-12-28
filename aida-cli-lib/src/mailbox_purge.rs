@@ -10,9 +10,9 @@ use chrono::Utc;
 use flate2::{bufread::GzDecoder, write::GzEncoder, Compression};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{BufRead, BufReader, Read, Seek, Write};
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
@@ -299,9 +299,32 @@ fn record(dir: &Path, path: &Path) -> Result<Value> {
 /// `live`, every line must also equal the mailbox file now. The header, or
 /// null when `id` is given and the archive does not hold it.
 fn inspect(path: &Path, identity: &str, id: Option<&str>, live: Option<&Path>) -> Result<Value> {
+    read_archive(&mut open_archive(path)?, identity, id, live, &mut |_, _| {
+        Ok(())
+    })
+}
+
+// trace:STORY-4595 | ai:claude
+/// An archive opened once: an owned, private regular file within the limit.
+fn open_archive(path: &Path) -> Result<fs::File> {
     let (file, meta) = open(path)?;
     let private = meta.mode() & 0o777 == 0o600 && meta.len() <= limit();
     ensure!(private, "not a private file");
+    Ok(file)
+}
+
+// trace:STORY-4595 | ai:claude
+/// [`inspect`] of an open archive from its start; `each` gets every line
+/// once it is checked, with the bytes it holds.
+type Each<'a> = &'a mut dyn FnMut(&Value, &[u8]) -> Result<()>;
+fn read_archive(
+    file: &mut fs::File,
+    identity: &str,
+    id: Option<&str>,
+    live: Option<&Path>,
+    each: Each,
+) -> Result<Value> {
+    file.rewind()?;
     let mut gzip = GzDecoder::new(BufReader::new(file));
     let mut lines = BufReader::new(gzip.by_ref().take(limit() + 1));
     let mut line = String::new();
@@ -343,11 +366,12 @@ fn inspect(path: &Path, identity: &str, id: Option<&str>, live: Option<&Path>) -
         let sized = numbers && row["size"] == bytes.len();
         ensure!(sized, "{name}: wrong size, or no mode or time");
         total += bytes.len();
-        let hash = format!("{:x}", Sha256::digest(bytes));
+        let hash = format!("{:x}", Sha256::digest(&bytes));
         ensure!(row["sha256"] == hash, "wrong hash");
         let now = live.map(|dir| record(dir, &dir.join(name)).ok());
         let same = now.is_none_or(|n| n.as_ref() == Some(&row));
         ensure!(same, "{name} changed");
+        each(&row, &bytes)?;
     }
     let small = lines.into_inner().limit() > 0;
     let rest = gzip.into_inner().fill_buf()?.is_empty();
@@ -496,6 +520,15 @@ pub(super) fn run(root: &Path, store: &Path, args: &Purge) -> Result<String> {
         }
         return Ok(show(json!(rows), list_text));
     }
+    if let Some(path) = &args.restore {
+        return restore(
+            root,
+            &folder(&main, &project, false)?,
+            &identity,
+            path,
+            args,
+        );
+    }
     let now = Utc::now();
     let age =
         crate::queue_cmd::parse_lookback_at(&args.older_than, "--older-than", now, &chrono::Local)?;
@@ -577,6 +610,122 @@ pub(super) fn run(root: &Path, store: &Path, args: &Purge) -> Result<String> {
     let (n, path) = (&report["mails"], final_path.display());
     let done = format!("{n} mails archived in {path}.");
     Ok(done + " Nothing was deleted.")
+}
+
+// trace:STORY-4595 | ai:claude
+/// The ID a mailbox file belongs to, by the names [`belonging`] knows.
+fn owner(name: &str) -> Option<&str> {
+    match name.split('/').collect::<Vec<_>>()[..] {
+        [file] | [".deliveries", file] => file.strip_suffix(".json"),
+        [".read-receipts", _, file] => file.strip_suffix(".txt"),
+        [".deliveries", "handover", file] => Some(file.strip_suffix(".json")?.rsplit_once('.')?.0),
+        _ => None,
+    }
+}
+
+// trace:STORY-4595 | ai:claude
+/// Write one archived file back in its place, never over another: 0 when
+/// written, 1 when the same bytes are there, 2 when something else stays.
+fn put(dir: &Path, row: &Value, bytes: &[u8], written: &mut BTreeSet<PathBuf>) -> Result<usize> {
+    let target = dir.join(row["path"].as_str().context("path")?);
+    let parent = target.parent().context("no folder")?;
+    let folders: Vec<_> = parent
+        .ancestors()
+        .take_while(|a| a.starts_with(dir))
+        .collect();
+    for folder in folders.into_iter().rev() {
+        // One that is there, or could not be made, is checked below.
+        let _ = fs::DirBuilder::new().mode(0o700).create(folder);
+        let meta = folder.symlink_metadata()?;
+        let ours = meta.is_dir() && crate::show_negative::owned(&meta);
+        ensure!(ours, "{} is a link or not your folder", folder.display());
+    }
+    // Bytes as archived; never writable by others, always by the owner.
+    let mut tmp = tempfile::NamedTempFile::new_in(parent)?;
+    tmp.write_all(bytes)?;
+    let mode = row["mode"].as_u64().context("mode")? as u32 & 0o644 | 0o600;
+    tmp.as_file()
+        .set_permissions(fs::Permissions::from_mode(mode))?;
+    let time = std::time::Duration::from_secs(row["mtime"].as_u64().context("time")?);
+    tmp.as_file().set_modified(std::time::UNIX_EPOCH + time)?;
+    tmp.as_file().sync_all()?;
+    match tmp.persist_noclobber(&target) {
+        Ok(_) => {
+            written.insert(parent.to_path_buf());
+            Ok(0)
+        }
+        Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists => {
+            let now = read_owned_regular_file(&target, CAP, |m| m.nlink() == 1);
+            Ok([2, 1][usize::from(now.is_ok_and(|b| b == bytes))])
+        }
+        Err(e) => Err(e.error.into()),
+    }
+}
+
+// trace:STORY-4595 | ai:claude
+/// Bring back from a verified archive of `home` what is not in the mailbox:
+/// side files first, then the mail, so no mail shows before its receipt.
+fn restore(root: &Path, home: &Path, identity: &str, path: &Path, args: &Purge) -> Result<String> {
+    let shown = path.to_string_lossy().escape_debug().to_string();
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    let here = path.parent() == Some(home);
+    ensure!(here, "{shown} does not lie in {}", home.display());
+    let unverified = name.ends_with(".unverified.jsonl.gz");
+    ensure!(!unverified, "{shown} was never verified; archive again");
+    ensure!(!root.join(".aida").is_symlink(), "linked mailbox parent");
+    let mut file = open_archive(path).with_context(|| format!("cannot open {shown}"))?;
+    let id = args.id.as_deref();
+    let header = read_archive(&mut file, identity, id, None, &mut |_, _| Ok(()));
+    let header = header.with_context(|| format!("{shown} is damaged; nothing was written"))?;
+    let asked = id.unwrap_or_default().escape_debug();
+    let held = !header.is_null();
+    ensure!(held, "{shown} does not hold {asked}; nothing was written");
+    let need = 2 * (header["bytes"].as_u64().unwrap() + 4096 * header["files"].as_u64().unwrap());
+    let room = fs2::available_space(root)? >= need;
+    ensure!(room, "less free space than {need} bytes");
+    #[cfg(test)]
+    tests::hook("restore");
+    let coverage = aida_core::mailbox_lifecycle::cover_local_write(root)?;
+    let dir = mailbox_dir(root);
+    // Files written, already there, other there; mails written.
+    let (mut counts, mut differ, mut written) = ([0; 4], Vec::new(), BTreeSet::new());
+    for mails in [false, true] {
+        read_archive(&mut file, identity, None, None, &mut |row, bytes| {
+            let name = row["path"].as_str().unwrap_or_default();
+            if name.contains('/') == mails || id.is_some_and(|id| owner(name) != Some(id)) {
+                return Ok(());
+            }
+            let state = put(&dir, row, bytes, &mut written)?;
+            counts[state] += 1;
+            counts[3] += usize::from(mails && state == 0);
+            // A receipt or record that differs is newer than the archive.
+            if mails && state == 2 {
+                differ.push(name.escape_debug().to_string());
+            }
+            Ok(())
+        })?;
+        #[cfg(test)]
+        tests::hook("mails");
+    }
+    for folder in written {
+        fs::File::open(folder)?.sync_all()?;
+    }
+    // Every file is in place; a row left behind is reaped later.
+    if let aida_core::mailbox_lifecycle::AdmissionCoverage::Admitted(permit) = coverage {
+        let _ = permit.complete();
+    }
+    let [files, there, other, mails] = counts;
+    let (s, they) = [("", "they are"), ("s", "it is")][usize::from(other == 1)];
+    let mut out = format!("{mails} mails restored ({files} files); {there} files were already there; {other} differ{s} and stay{s} as {they}.");
+    if mails > 0 {
+        out += "\nMail that nobody had read counts as unread again, and its seat can be reminded of it.";
+    }
+    let differ = differ.join(", ");
+    ensure!(
+        differ.is_empty(),
+        "{out}\nThis mail differs from its archive and stays: {differ}"
+    );
+    Ok(out)
 }
 
 #[cfg(test)]
