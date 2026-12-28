@@ -37,7 +37,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-28T00:15:17.936303052Z
+modified_at: 2026-12-28T00:15:21.650518242Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ff55cd4
@@ -403,6 +403,15 @@ comments:
     Why: the reviewer reads the spec, not the brief; a limit missing there is reported as an unmet criterion.
   created_at: 2026-12-27T22:21:04.285568843Z
   modified_at: 2026-12-27T22:21:04.285568843Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ba00-7584-7912-866d-83323db9540e
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-27 17:15): one criterion is worded so that it no longer contradicts the limits below it; what is to be built stays the same.
+    Why: the reviewer checks every criterion as written, and a contradiction inside the spec costs a round.
+  created_at: 2026-12-28T00:15:21.650518242Z
+  modified_at: 2026-12-28T00:15:21.650518242Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
