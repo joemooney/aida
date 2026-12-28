@@ -5,4 +5,10 @@ last_by:
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-note: one stale notice for 6679 (landed), read
+note: 'advisor: unread [request] from schedule, 49m old: Scheduled check failed: disk-headroom-guard'
+due_since: 2026-12-28T21:51:00.398137354Z
+due_reason: on CronJobFired:mail-backlog-guard-route-advisor
+due_failure:
+  trip_id: mail-backlog-guard-route-advisor@2026-12-28T21:51:00Z
+  job: mail-backlog
+  error: 'advisor: unread [request] from schedule, 49m old: Scheduled check failed: disk-headroom-guard'
