@@ -1,14 +1,8 @@
 job: mail-backlog-guard-route-advisor
-last_run: 2026-12-27T23:05:16.132111837Z
+last_run: 2026-12-28T02:55:16.481505483Z
 last_by:
   seat: advisor
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-note: 'advisor: unread [handoff] from peer:aida-extensions:advisor, 77m old: [handoff from aida-extensions:advisor] A finding, no order, not proven to the en…; advisor: unread [request] from review-watch, 75m old: PR-6650: ready to ship after its branch is updated'
-due_since: 2026-12-28T02:54:26.363721436Z
-due_reason: on CronJobFired:mail-backlog-guard-route-advisor
-due_failure:
-  trip_id: mail-backlog-guard-route-advisor@2026-12-28T02:54:26Z
-  job: mail-backlog
-  error: 'advisor: unread [handoff] from peer:aida-extensions:advisor, 77m old: [handoff from aida-extensions:advisor] A finding, no order, not proven to the en…; advisor: unread [request] from review-watch, 75m old: PR-6650: ready to ship after its branch is updated'
+note: both named messages were handled at 18:39 and 18:38; inbox marked read
