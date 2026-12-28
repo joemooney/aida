@@ -42,7 +42,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-28T05:29:38.012999053Z
+modified_at: 2026-12-28T07:10:32.788931843Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022763cf
@@ -65,6 +65,7 @@ tags:
 - deferred-comment:finding-hash:e14c6ee0
 - deferred-comment:finding-hash:ee6b4410
 - deferred-comment:finding-hash:f6dfbd22
+- deferred-comment:finding-hash:f9935805
 comments:
 - id: 01a2b7d8-88b4-7f11-a6f6-9d5daf1850bf
   author: joe
@@ -516,6 +517,18 @@ comments:
   created_at: 2026-12-28T05:26:16.170032434Z
   modified_at: 2026-12-28T05:26:16.170032434Z
   session_id: 01a2bb16716e
+- id: 01a2bb7c-9154-7422-b72a-12d4d51956ad
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f9935805
+
+    from-review:PR-6662
+    Reviewed sha: 9a9a16aa87ddad82914a2dd6cb3334afe24e39af
+
+    Deferred follow-up for BUG-3054 Part 1 AC1, “Every SIGTERM or SIGKILL sent by the senders listed in the PR leaves one line in a log on the host, whenever that log can be written”. Leave one byte below RLIMIT_FSIZE in signals.log, then let another runner with a higher limit append a signal record. Linux can write just the first timestamp digit of the first record. signal_log.rs:35 ignores the short count and :58–59 supplies only a trailing newline. The next writable append produces a fused timestamp instead of an intact record. The fixture in bug_2383_lane_job_tests.rs starts exactly at the limit. Preserve a record boundary after a short write and exercise the next successful append.
+  created_at: 2026-12-28T07:10:32.788927841Z
+  modified_at: 2026-12-28T07:10:32.788927841Z
+  session_id: 01a2bb741473
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
   author: joe
