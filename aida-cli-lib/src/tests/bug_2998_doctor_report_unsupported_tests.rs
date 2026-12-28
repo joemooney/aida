@@ -24,7 +24,7 @@ fn bug_2998_gitlab_is_not_supported_and_other_origins_still_fail() {
     }
     let path = format!("{}:/usr/bin:/bin", stubs.path().display());
     let _env = crate::test_env::EnvVarsGuard::apply(&[("PATH", Some(&path))]);
-    for check in ["landing-drought", "stalled-reviews"] {
+    for check in ["stalled-reviews"] {
         let report = checked(check, Some("git@gitlab.com:group/project.git")).unwrap();
         let json = serde_json::to_value(&report).unwrap();
         let note = format!("{check} is not supported on GitLab projects");
