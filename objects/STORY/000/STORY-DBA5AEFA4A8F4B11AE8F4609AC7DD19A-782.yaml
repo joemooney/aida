@@ -1,0 +1,34 @@
+id: 01a2ba9c-5240-7d81-806d-594148ac32c4
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-782
+title: 'Review PR-6655: [AI:claude] feat(mailbox): report and archive old mail with purge (Refs STORY-4595)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a2b9ff`) for branch `story-4595-mail-archive`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6655>
+  - Branch: `story-4595-mail-archive` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-4595
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6655` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-28T03:05:36.576739518Z
+modified_at: 2026-12-28T03:05:36.576739518Z
+req_type: Story
+filed_at:
+  code_sha: 74b7375239191729b2aaa5071bc604c56d5d87a8
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 74b73752391
+  session: 01a2b9ff2f68
