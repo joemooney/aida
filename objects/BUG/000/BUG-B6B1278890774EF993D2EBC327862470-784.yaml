@@ -21,12 +21,12 @@ description: |
 
   ## Not part of it
   Whether an advisor may ship a change with a new image under a mandate. Today that stays with a human: a file that cannot be checked completely is refused on purpose. Changing it would widen what a mandate allows and is the operator's decision.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T18:02:49.918302804Z
-modified_at: 2026-12-28T12:30:10.985656904Z
+modified_at: 2026-12-28T12:36:33.917405433Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1399a9fa
@@ -88,6 +88,12 @@ comments:
   created_at: 2026-12-28T11:44:16.345283203Z
   modified_at: 2026-12-28T11:44:16.345283203Z
   session_id: 01a2bbcfec8c
+- id: 01a2bca7-0e00-7442-8ca4-feb91251d8e2
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-28T12:36:34.432627178Z
+  modified_at: 2026-12-28T12:36:34.432627178Z
+  session_id: 01a2bca40e24
 history:
 - id: 01a2b8ac-3904-7fc3-bd28-98de2124c4ff
   author: joe
@@ -190,6 +196,14 @@ history:
   - field_name: status
     old_value: Done
     new_value: InProgress
+- id: 01a2bca7-0e00-7442-8ca4-feae152c6812
+  author: aida-orchestrator
+  timestamp: 2026-12-28T12:36:34.432620345Z
+  session_id: 01a2bca40e24
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 8e89eee9aa7b3126d8370ab5397ba2bf93756156
   branch: main
@@ -201,3 +215,16 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: ec10417e65d0a98f5ed060aa2c9665cd3107479d
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    BUG-3061. Reviewed the landed tree 4bc60e010d078f882274045174ad4759f6907f72 against main ec10417e65d0a98f5ed060aa2c9665cd3107479d. The head is ten commits behind. The intervening event-log changes concern other event types and do not affect the refusal path. CI pending at review time. Source review and reported test evidence only.
+
+    PASS — The supervised hold uses the shared refusal note once, retains the GitHub wording with no mandate and returns before the later refusal site. PASS — GitLab uses glab mr merge with squash and source-branch removal. PASS — The binary fixture starts at argv, parses and dispatches the command, checks the named file and asserts zero merges. PASS — The immediate ship diagnostic cleans LF and ESC at all three call sites. PASS — The existing admission decisions, review refusal and covering-mandate merge path remain intact.
+
+    Blocking security regression — The new refused action exposes the same hostile filename in aida mandate status. The status renderer prints the raw reason after JSON decoding. The pinned base produced no such action for this supervised refusal. The reported six focused tests and 58 gate-path tests cover the ship path, while the hostile filename test checks only stderr and stored evidence.
+  recovery_hint: address the review findings, move BUG-3061 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-28T12:36:33.917405433Z
