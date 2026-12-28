@@ -25,12 +25,12 @@ description: |
   ## Limits of part 2 (the question), chosen on purpose
   - The question is asked also when the person allows the native sandbox elsewhere on this machine. Only the project's own setting on its default branch counts; aida reads no personal file for it.
   - `aida init --report-allowlists --write` stays as it is.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T13:55:44.037187947Z
-modified_at: 2026-12-28T02:49:45.723421499Z
+modified_at: 2026-12-28T02:49:56.027220002Z
 req_type: Bug
 comments:
 - id: 01a2b97b-7d24-79c2-ad50-4e097b9dca82
@@ -469,6 +469,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2ba8d-f83b-74d3-b704-6102589234cf
+  author: joe
+  timestamp: 2026-12-28T02:49:56.027211475Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 filed_at:
   code_sha: ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0
   branch: main
@@ -477,3 +485,6 @@ filed_at:
   aida_build_sha: 891a91659d3
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-28T02:49:55.643466298Z
