@@ -30,12 +30,12 @@ description: |
   The detached refresh worker (`run_refresh_worker` in aida-core/src/db/refresh_worker.rs) asks `cache().is_stale(HEAD)`, which compares only the commit. After a repair without a commit it clears the request and rebuilds nothing, so a reader that is not a terminal keeps the old list, and each read asks for a worker again.
   - [x] The worker asks the same question as the readers (also: has a skipped file changed) before it clears the request, before and after its refresh.
   - [x] A test with the real detached worker beside aida-cli/tests/task_1527_refresh_worker.rs: repair a file without a commit, list without a terminal, wait for the worker, list again: the spec is there and no further worker is asked for.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T19:35:08.600594874Z
-modified_at: 2026-12-28T14:47:44.424989333Z
+modified_at: 2026-12-28T15:09:40.222855098Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:216ba677
@@ -653,6 +653,14 @@ history:
       The detached refresh worker (`run_refresh_worker` in aida-core/src/db/refresh_worker.rs) asks `cache().is_stale(HEAD)`, which compares only the commit. After a repair without a commit it clears the request and rebuilds nothing, so a reader that is not a terminal keeps the old list, and each read asks for a worker again.
       - [x] The worker asks the same question as the readers (also: has a skipped file changed) before it clears the request, before and after its refresh.
       - [x] A test with the real detached worker beside aida-cli/tests/task_1527_refresh_worker.rs: repair a file without a commit, list without a terminal, wait for the worker, list again: the spec is there and no further worker is asked for.
+- id: 01a2bd33-37fe-76f2-a2ae-685664eaaac1
+  author: joe
+  timestamp: 2026-12-28T15:09:40.222851613Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
 filed_at:
   code_sha: 17b5e7b1f775c43969bcbff0b590ffe059d928e3
   branch: main
@@ -661,3 +669,6 @@ filed_at:
   aida_build_sha: 17b5e7b1f77
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-28T15:09:40.053755705Z
