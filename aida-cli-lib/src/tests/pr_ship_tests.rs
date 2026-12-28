@@ -1631,3 +1631,22 @@ fn bug_046_padded_ids_dedup_numerically() {
     )
     .is_ok());
 }
+
+/// BUG-3061: the merge a person runs after review follows the forge.
+// trace:BUG-3061 | ai:claude
+#[test]
+fn bug_3061_the_merge_hint_follows_the_forge() {
+    use crate::forge::ForgeKind;
+    let hint = |f| crate::pr_cmd::supervised_merge_hint(f, 47);
+    assert_eq!(
+        hint(ForgeKind::GitHub),
+        "merge it explicitly: `gh pr merge 47 --squash; aida pull`"
+    );
+    let gitlab = hint(ForgeKind::GitLab);
+    assert_eq!(
+        gitlab,
+        "merge it explicitly: `glab mr merge 47 --squash --remove-source-branch; aida pull`"
+    );
+    assert!(!gitlab.contains("gh "));
+    assert_eq!(hint(ForgeKind::None), "merge it by hand");
+}

@@ -1051,6 +1051,10 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
         holds
     };
     if !supervised.is_empty() {
+        // BUG-3061: why the mandate does not cover it. Called ONCE: the note
+        // also records the gate-held event and the refused row, and this
+        // block returns, so no later call adds a second. trace:BUG-3061 | ai:claude
+        let note = mandate_refusal_note(&mandate_cover);
         for (id, label) in &supervised {
             // trace:STORY-B6B1278890774EF993D2EBC327862470-078 | ai:claude
             eprintln!(
@@ -1060,19 +1064,22 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
                 aida_core::node_alias::display_spec_id(id),
             );
         }
+        if !note.is_empty() {
+            eprintln!("{} {}", "⏸".yellow().bold(), note.trim_start());
+        }
         eprintln!(
             "{} PR-{} left OPEN — mergeable, awaiting human/advisor review. Once \
-             reviewed, merge it explicitly: `gh pr merge {} --squash; aida pull`.",
+             reviewed, {}.",
             "⏸".yellow().bold(),
             pr_number,
-            pr_number,
+            supervised_merge_hint(forge_kind, pr_number),
         );
         log_ship_activity(
             &main_worktree,
             Some(pr_number),
             &pr_ship::ShipStep::Merge { delete_branch },
             &pr_ship::StepOutcome::Skipped(format!(
-                "{} — execution mode holds the merge for human/advisor review",
+                "{} — execution mode holds the merge for human/advisor review{note}",
                 supervised
                     .iter()
                     .map(|(id, label)| format!("{id} marked {label}"))
@@ -2682,6 +2689,19 @@ impl pr_ship::StackRetargetPorts for ForgeStackRetargetPorts {
 
     fn say(&mut self, line: &str) {
         eprintln!("{line}");
+    }
+}
+
+/// The merge a person runs once a supervised change is reviewed, on this
+/// project's forge (GitHub keeps its historical text).
+// trace:BUG-3061 | ai:claude
+pub(crate) fn supervised_merge_hint(forge: forge::ForgeKind, pr: u64) -> String {
+    match forge.merge_cmd(&pr.to_string()) {
+        Some(_) if forge == forge::ForgeKind::GitHub => {
+            format!("merge it explicitly: `gh pr merge {pr} --squash; aida pull`")
+        }
+        Some(cmd) => format!("merge it explicitly: `{cmd}; aida pull`"),
+        None => "merge it by hand".to_string(),
     }
 }
 
