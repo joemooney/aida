@@ -9,9 +9,9 @@ description: |
   A lane job starts its own compile cache server (sccache, socket /tmp/aida-lane-sccache.sock inside the lane's sandbox). When the lane is stopped, that server goes on running, idle and without children, with the worktree of the lane as its working folder. `aida session end <lease> --force` then refuses: "worktree ... is in use by 1 live process". The lease stays, and the next lane of the same spec can not start until somebody finds the process and ends it by hand.
 
   ## Acceptance Criteria
-  - [ ] When the job of a lane ends or is killed, its own compile cache server ends with it, so `aida session end <lease> --force` is no longer refused because of it. Servers left over from before this change end by their idle time.
-  - [ ] Only the server that this job started is stopped: never one of another lane or of the person.
-  - [ ] Any other live process in the worktree refuses the end as today.
+  - [x] When the job of a lane ends or is killed, its own compile cache server ends with it, so `aida session end <lease> --force` is no longer refused because of it. Servers left over from before this change end by their idle time.
+  - [x] Only the server that this job started is stopped: never one of another lane or of the person.
+  - [x] Any other live process in the worktree refuses the end as today.
 
   ## Hint
   Preferred: end the server together with the job or the lane that started it (aida-cli-lib/src/lane_job.rs, about line 272), so that nothing is left over. Not checked yet: whether a normal end of a lane leaves it behind as well, or only a stop by signal.
@@ -139,6 +139,38 @@ history:
       - [ ] When the job of a lane ends or is killed, its own compile cache server ends with it, so `aida session end <lease> --force` is no longer refused because of it. Servers left over from before this change end by their idle time.
       - [ ] Only the server that this job started is stopped: never one of another lane or of the person.
       - [ ] Any other live process in the worktree refuses the end as today.
+
+      ## Hint
+      Preferred: end the server together with the job or the lane that started it (aida-cli-lib/src/lane_job.rs, about line 272), so that nothing is left over. Not checked yet: whether a normal end of a lane leaves it behind as well, or only a stop by signal.
+- id: 01a2bd92-b2cd-7ad2-85d2-80221d7e5b71
+  author: joe
+  timestamp: 2026-12-28T16:53:57.581042909Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-28 05:32): seen twice on the lane host while ending stopped lanes by hand.
+
+      ## What happens
+      A lane job starts its own compile cache server (sccache, socket /tmp/aida-lane-sccache.sock inside the lane's sandbox). When the lane is stopped, that server goes on running, idle and without children, with the worktree of the lane as its working folder. `aida session end <lease> --force` then refuses: "worktree ... is in use by 1 live process". The lease stays, and the next lane of the same spec can not start until somebody finds the process and ends it by hand.
+
+      ## Acceptance Criteria
+      - [ ] When the job of a lane ends or is killed, its own compile cache server ends with it, so `aida session end <lease> --force` is no longer refused because of it. Servers left over from before this change end by their idle time.
+      - [ ] Only the server that this job started is stopped: never one of another lane or of the person.
+      - [ ] Any other live process in the worktree refuses the end as today.
+
+      ## Hint
+      Preferred: end the server together with the job or the lane that started it (aida-cli-lib/src/lane_job.rs, about line 272), so that nothing is left over. Not checked yet: whether a normal end of a lane leaves it behind as well, or only a stop by signal.
+    new_value: |
+      ORIGIN (agent, 2026-12-28 05:32): seen twice on the lane host while ending stopped lanes by hand.
+
+      ## What happens
+      A lane job starts its own compile cache server (sccache, socket /tmp/aida-lane-sccache.sock inside the lane's sandbox). When the lane is stopped, that server goes on running, idle and without children, with the worktree of the lane as its working folder. `aida session end <lease> --force` then refuses: "worktree ... is in use by 1 live process". The lease stays, and the next lane of the same spec can not start until somebody finds the process and ends it by hand.
+
+      ## Acceptance Criteria
+      - [x] When the job of a lane ends or is killed, its own compile cache server ends with it, so `aida session end <lease> --force` is no longer refused because of it. Servers left over from before this change end by their idle time.
+      - [x] Only the server that this job started is stopped: never one of another lane or of the person.
+      - [x] Any other live process in the worktree refuses the end as today.
 
       ## Hint
       Preferred: end the server together with the job or the lane that started it (aida-cli-lib/src/lane_job.rs, about line 272), so that nothing is left over. Not checked yet: whether a normal end of a lane leaves it behind as well, or only a stop by signal.
