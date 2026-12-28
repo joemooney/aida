@@ -1,0 +1,33 @@
+id: 01a2bd4a-c97e-76d0-a958-e410edd1b663
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-797
+agreed_id: BUG-3074
+title: The remote drift job fails because of one store commit that is not pushed yet
+description: |
+  ORIGIN (agent, 2026-12-28 08:35): the scheduled job `hub-drift-guard` failed in its last six runs. Its report of 06:02 names one finding only: "orphan store is 1 commit ahead of origin (1 unpushed)". Repeated by hand at 08:38: same finding, both remotes level.
+
+  ## What happens
+  `scan_remote_drift` (doctor/remote.rs, id `orphan-store-ahead-of-origin`) reports every unpushed store commit at once. On a clone where specs and comments are written all day there is nearly always a commit younger than the next push, so the job with `--fail-on-findings` is red on most runs. The time window for normal lag between two remotes (BUG-2672, BUG-3066) does not cover this finding.
+
+  ## Acceptance Criteria
+  - [ ] Unpushed store commits whose oldest one is younger than the window appear as an information line with number and age, not as a finding.
+  - [ ] Older than the window: the finding as today, with the age added.
+  - [ ] The window is `[doctor.remote_drift] store_lag_minutes` if set, otherwise 120 minutes. No new setting.
+  - [ ] An age that can not be read (no commit date, damaged tracking ref) gives the finding, never silence.
+  - [ ] The age comes from the committer date of the oldest commit that origin does not have.
+  - [ ] Same behaviour with one remote and with two.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-28T15:35:24.798011652Z
+modified_at: 2026-12-28T15:35:24.798011652Z
+req_type: Bug
+filed_at:
+  code_sha: eb71c6102d4c0a68fab73a220e211ae0ac6511bc
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 8eaf138f89d
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
