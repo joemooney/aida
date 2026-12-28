@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-B6B1278890774EF993D2EBC327862470-777",
+  "publishes": [
+    {
+      "at": "2026-12-28T14:49:11.967998231Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-27T14:12:25.809275433Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-777",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-27T16:29:32.419227419Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-777",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-27T21:43:25.645989903Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-777",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-28T13:50:07.659848867Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-777",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Done",
+        "after": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-28T14:20:53.439209888Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-777",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-28T14:20:53.460137685Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-777",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-28T14:49:11.705678253Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-777",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-28T14:49:11.707576641Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-777",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
