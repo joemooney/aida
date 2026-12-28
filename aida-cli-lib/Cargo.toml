@@ -49,6 +49,7 @@ chrono = { workspace = true }
 glob = "0.3"
 regex = { workspace = true }
 sha2 = "0.10"
+flate2 = "1.1.9"
 # Decode bounded JWT expiry claims from pinned host credentials. trace:STORY-2593 | ai:codex
 base64 = "0.22"
 # Relay run capabilities. trace:STORY-1843 | ai:claude

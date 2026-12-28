@@ -101,7 +101,7 @@ impl Snapshot {
     }
 }
 
-fn directory_entries(path: &Path) -> Result<Vec<PathBuf>> {
+pub(crate) fn directory_entries(path: &Path) -> Result<Vec<PathBuf>> {
     match std::fs::symlink_metadata(path) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(e) => return Err(e).with_context(|| format!("inspecting {}", path.display())),
