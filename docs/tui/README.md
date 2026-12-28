@@ -1,6 +1,29 @@
-# AIDA TUI (`aida tui`)
+# AIDA TUI (`aida-tui`)
 
-`aida tui` is a keyboard-driven **cockpit over your requirement graph**. It is
+> **Not part of the installed product.** Since the end of December 2026 the
+> core has no `aida tui` command and no release or installer ships the TUI;
+> `aida tui` answers like any unknown command. The TUI had not been used for
+> months; whether it holds something worth keeping is to be looked at later.
+> The code stays in this repository as the `aida-tui` crate and still starts
+> from source: run `cargo build -p aida-cli` first (the TUI starts only the
+> `aida` that lies beside its own program, never one on `PATH`), then
+> `cargo run -p aida-tui -- --version`, or without arguments inside an AIDA
+> project. The work that shipped it as its own program and carried it in the
+> dev live folder is kept on the branches `story-3962-tui-a1` and
+> `story-3962-tui-a2`, the place to start if it is wanted again.
+>
+> Known rough edges:
+> - nothing installs it, and `aida dev build` does not carry it;
+> - it needs a built `aida` in the same folder (`target/debug/` after the
+>   two commands above) and refuses to start otherwise;
+> - the `aida-tui` shell function from `aida dev shell-init` is gone; a shell
+>   opened before keeps the old function until it is started again;
+> - the legacy PTY-host mode (`AIDA_TUI_REDESIGN=0`) and the launcher mode
+>   have not been exercised since; expect breakage.
+> - actions that need a session grant, such as Approve, are refused;
+> - its GitHub calls are not counted in the call budget.
+
+`aida-tui` is a keyboard-driven **cockpit over your requirement graph**. It is
 built on one idea (EPIC-54):
 
 > **Pick a verb. Pick the targets. Run it.**
@@ -12,15 +35,14 @@ to wire up, no hosted shell to drive. Two stacked lists and a status line; you
 drill, multi-select, and act.
 
 It is intentionally shallow on first sight. The depth — the graph, queue
-routing, lifecycle, role gating — surfaces through use. See `OVERVIEW.md` →
-"Public face: the TUI is the product."
+routing, lifecycle, role gating — surfaces through use.
 
 ## Launching
 
 ```bash
-aida tui                        # the cockpit, opened on the Backlog scope
-aida tui EPIC-54                # launch focused on an epic + its children
-AIDA_TUI_REDESIGN=0 aida tui    # opt out to the legacy PTY-host TUI (below)
+cargo run -p aida-tui                          # the cockpit, on the Backlog scope
+cargo run -p aida-tui -- EPIC-54               # focused on an epic + its children
+AIDA_TUI_REDESIGN=0 cargo run -p aida-tui      # the legacy PTY-host TUI (below)
 ```
 
 The TUI must run inside an AIDA project (a git repo with `.aida/`). It opens
@@ -61,7 +83,7 @@ a poll cadence.
 ├──────────────────────────────────────────────────────────────────────────────────────┤
 │ Targets (BOTTOM panel — the items the verb would hit)                                │
 │ ▸[x] STORY-672  Story   ◐ in-progress   Fleet-wide queue view …                      │
-│   [ ] BUG-619   Bug     ○ approved      aida tui lags navigating to PRs …            │
+│   [ ] BUG-619   Bug     ○ approved      aida-tui lags navigating to PRs …            │
 │   [x] STORY-689 Story   ○ approved      render preview as markdown …                 │
 └ ↵ run · Tab items · Esc back · / find · ? help · q quit ─────────────────────────────┘
 ```
@@ -249,7 +271,7 @@ in `.aida/config.toml` and write the same value to
 that epic plus its transitive children, and the status line shows
 `focus: EPIC-54 — 6 done · 2 draft`. The pick is saved to `.aida/tui-focus`, so
 relaunching the worktree re-focuses automatically. Launch focused with
-`aida tui EPIC-54` or `AIDA_TUI_EPIC=EPIC-54`; the launch precedence is
+`aida-tui EPIC-54` or `AIDA_TUI_EPIC=EPIC-54`; the launch precedence is
 `AIDA_TUI_EPIC` env → `.aida/tui-focus` marker → inference from the current
 branch's commit trailers. `C` clears it.
 
@@ -299,7 +321,7 @@ The redesign lives in `aida-tui/src/redesign/`:
 - `list_row.rs` — the CLI-style columnar row renderer (id · type · status glyph
   · priority · title), so the cockpit and `aida list` share one color map.
 
-Gate: `redesign::enabled()` (mirrored by the `aida tui` dispatch in
+Gate: `redesign::enabled()` (mirrored by the `aida-tui` dispatch in
 `aida-cli/src/main.rs`). Design + slice plan:
 `docs/plans/2026-06-25-tui-action-target-redesign.md`. The legacy PTY-host
 implementation (EPIC-26) is documented in [`legacy.md`](legacy.md).

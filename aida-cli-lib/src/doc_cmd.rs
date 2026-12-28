@@ -607,7 +607,7 @@ fn run_docs(
 // trace:STORY-1728 | ai:claude
 pub(crate) static DOCS: crate::cmdkit::CommandReg = crate::cmdkit::CommandReg {
     name: "docs",
-    help_after: "tui",
+    help_after: "mcp",
     command: <DocsArgs as clap::CommandFactory>::command,
     policy: |_| crate::cmdkit::CmdPolicy {
         stakeholder: crate::stakeholder_role::StakeholderAction::Write,

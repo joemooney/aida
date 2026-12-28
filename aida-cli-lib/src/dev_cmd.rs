@@ -1863,16 +1863,6 @@ AIDA_WRAPPER_OUTPUT
             fi
             return 0
             ;;
-        "tui"|"tui "*)
-            # STORY-681: `aida tui` is now self-sufficient — it dispatches
-            # the launcher's chosen command IN-PROCESS and re-enters in a
-            # loop, with no fd-3 pipe and no shell wrapper. So this case just
-            # passes through. (BUG-612 used to route `aida tui` through the
-            # `aida-tui` function to set up fd 3; that detour is no longer
-            # needed. The `aida-tui` function below stays as an opt-in
-            # power-user/legacy hook over the STORY-244 fd-3 protocol.)
-            command aida "$@"
-            ;;
         *)
             command aida "$@"
             ;;
@@ -1951,68 +1941,6 @@ else
         *) PROMPT_COMMAND="_aida_wt_prompt_marker${PROMPT_COMMAND:+;$PROMPT_COMMAND}" ;;
     esac
 fi
-
-# STORY-244 launcher wrapper. LEGACY / power-user hook: as of STORY-681
-# bare `aida tui` dispatches IN-PROCESS and re-enters on its own, so this
-# function is no longer required for `aida tui` to work. It is kept for
-# scripts/users that want the fd-3 wire protocol — it explicitly passes
-# `--intent-fd 3` to opt into the single-shot emit mode, captures the
-# intent line on fd 3, dispatches it, and re-enters. One line per run:
-#
-#   quit                     stop the loop
-#   launch:<command>         eval <command> (typically `aida queue work …`)
-#   resume:<session-id>      aida session resume <session-id>
-#   shell:<command>          eval <command> (e.g. `gh pr view 42`)
-#
-# Pass `--once` to disable the re-entry loop (debug / scripting). All
-# other args are forwarded to `aida tui --launcher`.
-aida-tui() {
-    local _once=0
-    local -a _args=()
-    while [ $# -gt 0 ]; do
-        case "$1" in
-            --once) _once=1; shift ;;
-            *) _args+=("$1"); shift ;;
-        esac
-    done
-    local _intent _cmd _rc
-    while true; do
-        # The launcher paints the real terminal (stdout/stderr) and writes
-        # its single intent line to fd 3 — the redirection here moves fd 3
-        # into our captured pipe and points the launcher's stdout/stderr
-        # at /dev/tty so it can draw without contaminating the capture.
-        _intent="$(command aida tui --launcher --intent-fd 3 "${_args[@]}" 3>&1 1>/dev/tty 2>/dev/tty)"
-        case "$_intent" in
-            ""|quit)
-                break
-                ;;
-            launch:*)
-                _cmd="${_intent#launch:}"
-                eval "$_cmd"
-                _rc=$?
-                # Defensive terminal reset between Claude and the next
-                # launcher entry — if the dispatched command crashed and
-                # left raw mode on, this prevents the new launcher from
-                # painting over garbage. trace:STORY-244 risk #3
-                [ $_rc -ne 0 ] && command -v tput >/dev/null && tput reset 2>/dev/null
-                ;;
-            resume:*)
-                # BUG-2386: resume on the vendor that recorded the session.
-                command aida session resume "${_intent#resume:}"
-                _rc=$?
-                [ $_rc -ne 0 ] && command -v tput >/dev/null && tput reset 2>/dev/null
-                ;;
-            shell:*)
-                eval "${_intent#shell:}"
-                ;;
-            *)
-                printf 'aida-tui: unrecognized intent line: %s\n' "$_intent" >&2
-                break
-                ;;
-        esac
-        [ $_once -eq 1 ] && break
-    done
-}
 "#;
 
 /// TASK-294: the `aida-worker` autonomous-drain loop, emitted alongside the

@@ -279,6 +279,69 @@ fn unknown_name_without_extension_keeps_error_and_exit_code() {
     assert!(!stdout(&out).contains("arg="), "{}", text(&out));
 }
 
+// The core has no `aida tui`: even with an `aida-tui` program beside `aida`
+// and another first on PATH, it is an unknown command, nothing starts, and no
+// help surface names it.
+// trace:STORY-3962 | ai:claude
+#[test]
+fn story_3962_tui_is_an_unknown_command() {
+    const TUI_STUB: &str = "#!/bin/sh\ntouch \"$0.ran\"\necho STUB-RAN\n";
+    let fx = fixture(&[("aida-tui", TUI_STUB)]);
+    let first = fx.outside.join("first");
+    std::fs::create_dir_all(&first).unwrap();
+    write_exec(&first.join("aida-tui"), TUI_STUB);
+    let path = format!("{}:{}", first.display(), fx.bin_dir.display());
+    let markers = [fx.bin_dir.join("aida-tui.ran"), first.join("aida-tui.ran")];
+    for (args, role) in [
+        (&["tui"][..], None),
+        (&["tui", "--version"][..], None),
+        (&["tui"][..], Some("guest")),
+        (&["tui"][..], Some("requester")),
+    ] {
+        let mut env = vec![("PATH", path.as_str())];
+        env.extend(role.map(|role| ("AIDA_SESSION_ROLE", role)));
+        let out = aida(&fx, &fx.outside, args, &env);
+        assert_eq!(
+            out.status.code(),
+            Some(2),
+            "{args:?} {role:?}: {}",
+            text(&out)
+        );
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            err.contains("unrecognized subcommand 'tui'"),
+            "{args:?} {role:?}: {}",
+            text(&out)
+        );
+        assert!(
+            !text(&out).contains("STUB-RAN"),
+            "{args:?} {role:?}: {}",
+            text(&out)
+        );
+    }
+    for args in [&["--help"][..], &["help"][..], &["help", "--all"][..]] {
+        let out = aida(&fx, &fx.outside, args, &[("PATH", path.as_str())]);
+        assert!(out.status.success(), "{args:?}: {}", text(&out));
+        let named = stdout(&out)
+            .lines()
+            .any(|line| line.trim_start().split_whitespace().next() == Some("tui"));
+        assert!(!named, "{args:?} names tui: {}", text(&out));
+        assert!(
+            !stdout(&out).contains("aida tui"),
+            "{args:?}: {}",
+            text(&out)
+        );
+        assert!(
+            !stdout(&out).contains("aida-tui"),
+            "{args:?}: {}",
+            text(&out)
+        );
+    }
+    for marker in markers {
+        assert!(!marker.exists(), "{} ran", marker.display());
+    }
+}
+
 // trace:STORY-1641 | ai:claude
 #[test]
 fn help_and_alias_list_show_externals() {

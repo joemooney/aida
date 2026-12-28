@@ -702,7 +702,6 @@ hermetic audit. `JSON not honoured` means unsupported and explicitly rejected.
 | `aida mcp skill` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida mcp skill render` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida mcp skill lint` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
-| `aida tui` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida docs` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida docs build` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida docs check` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |

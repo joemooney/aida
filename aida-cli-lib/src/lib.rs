@@ -412,7 +412,6 @@ mod trace;
 // trace:TASK-1783 | ai:claude — region rule shared by lint constants and tree coverage.
 mod trace_regions;
 mod trace_tree_coverage;
-mod tui_entry;
 mod upgrade_release;
 mod usage_mcp_helpers;
 mod worktree_gc;
@@ -484,7 +483,6 @@ use statusline_root::*;
 use store_push_pull::*;
 use store_sync::*;
 use trace::*;
-use tui_entry::*;
 use upgrade_release::*;
 use usage_mcp_helpers::*;
 use worktree_gc::*;

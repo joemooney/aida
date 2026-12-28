@@ -19,7 +19,6 @@
 | **The full CLI reference** — when and why to use every command | [cli/](cli/README.md) (12 chapters; the deepest day-to-day reference) |
 | What each requirement type is for | [requirement-types.md](requirement-types.md) |
 | The spec lifecycle (Draft → … → Released) | [lifecycle.md](lifecycle.md) |
-| The terminal shell (`aida tui`) | [tui/README.md](tui/README.md) |
 | Project administration & configuration | [admin-guide.md](advanced/admin-guide.md) |
 | Every `AIDA_*` environment variable | [environment-variables.md](environment-variables.md) |
 

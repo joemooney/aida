@@ -1916,10 +1916,6 @@ triage release --scope TASK-1	Write	false	false	false
 triage release --user TASK-1	Write	false	false	false
 triage status	Write	false	false	false
 triage status --json	Write	false	false	false
-tui	Write	false	false	false
-tui --intent-fd 1	Write	false	false	false
-tui --launcher	Write	false	false	false
-tui --no-recover	Write	false	false	false
 type add --name TASK-1 --prefix TASK-1	Type	true	false	false
 type add --name TASK-1 --prefix TASK-1 --description TASK-1	Type	true	false	false
 type list	Type	true	false	false

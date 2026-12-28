@@ -171,7 +171,6 @@ pub(crate) static REGISTRY: &[&CommandReg] = &[
     &crate::terminal_cmd::TERMINAL,
     &crate::trace_cmd::TRACE,
     &crate::triage_cmd::TRIAGE,
-    &crate::tui_entry::TUI,
     &crate::type_cmd::TYPE,
     &crate::ultraplan_cmd::ULTRAPLAN,
     &crate::archive_cmd::UNARCHIVE,
