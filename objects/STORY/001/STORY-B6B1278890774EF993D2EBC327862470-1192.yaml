@@ -30,12 +30,12 @@ description: |
   - For such an entry the block policy is not asked at all, also under `blocks-only`: it spends no number, so there is nothing to refuse.
 
   - In agent lists the `local_id` cell of a review entry without a global number is empty on purpose: the entry has one ID, and it stands in `id`. So "without a gap" in the criteria means the `id`, not this cell. `show` says "review entry, no global number".
-status: InProgress
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T15:36:04.039003614Z
-modified_at: 2026-12-28T19:02:11.057347220Z
+modified_at: 2026-12-28T19:55:41.576728779Z
 req_type: Story
 comments:
 - id: 01a2bd4e-a948-7ff3-a8cc-14e468660bfb
@@ -121,6 +121,13 @@ comments:
   created_at: 2026-12-28T19:02:11.057343611Z
   modified_at: 2026-12-28T19:02:11.057343611Z
   session_id: 01a2bd96d2ad
+- id: 01a2be39-1488-76d2-a822-034be2eae57a
+  author: lane-recovery
+  content: Reference merge `ed4191f0c2cd86db1f6401f3074d9c7aaf96a653` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-28T19:55:41.576718774Z
+  modified_at: 2026-12-28T19:55:41.576718774Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bd4d-550e-7be1-8d74-e64ced2fd554
   author: joe
@@ -244,6 +251,15 @@ history:
       - For such an entry the block policy is not asked at all, also under `blocks-only`: it spends no number, so there is nothing to refuse.
 
       - In agent lists the `local_id` cell of a review entry without a global number is empty on purpose: the entry has one ID, and it stands in `id`. So "without a gap" in the criteria means the `id`, not this cell. `show` says "review entry, no global number".
+- id: 01a2be39-1488-76d2-a822-035faaf7da2c
+  author: lane-recovery
+  timestamp: 2026-12-28T19:55:41.576726797Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: eb71c6102d4c0a68fab73a220e211ae0ac6511bc
   branch: main
