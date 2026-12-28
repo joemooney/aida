@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T17:33:22.416095160Z
-modified_at: 2026-12-28T00:14:01.901383826Z
+modified_at: 2026-12-28T00:14:04.936702344Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:19a2b89a
@@ -164,6 +164,15 @@ comments:
   content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1, BUG-3059 (BUG-b6b1278890774ef993d2ebc327862470-782). CI pending at review time. Reviewed the entire landed diff from 4a95033d07c4564e0e1de7288b882ef67438b183 to 7907c718a7d1f2697f2ef3b66c40e6427fecc5a1 and checked attribution against merge base cc9692af56c. The three intervening base commits do not touch either changed file. No finding depends on those commits. Source review and the author''s reported CLI test results only.. No triage reason was given.'
   created_at: 2026-12-28T00:14:01.901376247Z
   modified_at: 2026-12-28T00:14:01.901376247Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2b9ff-4971-7e33-9f0a-4cc55a8da991
+  author: joe
+  content: |-
+    DECISION (agent, 2026-12-27 17:16): the row ID is wanted in the JSON answer only; the text list names the row by its handle, as before.
+    Why: the criterion and the limit contradicted each other. The report was about callers that read JSON, and the limit already left the text list alone.
+    Source: round 1 of the review of PR 6649.
+  created_at: 2026-12-28T00:14:04.936702344Z
+  modified_at: 2026-12-28T00:14:04.936702344Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b890-c2da-7392-a3a8-e3314d042738
