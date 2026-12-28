@@ -1,0 +1,34 @@
+id: 01a2bcd1-a1ce-7110-b42d-69a8f0dd1aef
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-795
+title: 'Review PR-6681: [AI:codex] feat(ids): claim a new block when the old one is used up (Refs STORY-4648)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2bc75`) for branch `story-4648-refill`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6681>
+  - Branch: `story-4648-refill` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-4648
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6681` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-28T13:23:04.782620670Z
+modified_at: 2026-12-28T13:23:04.782620670Z
+req_type: Story
+filed_at:
+  code_sha: ec10417e65d0a98f5ed060aa2c9665cd3107479d
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ec10417e65d
+  session: 01a2bc750ed3
