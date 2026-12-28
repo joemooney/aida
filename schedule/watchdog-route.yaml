@@ -1,14 +1,8 @@
 job: watchdog-route
-last_run: 2026-12-28T13:00:54.895544527Z
+last_run: 2026-12-28T13:42:38.932867896Z
 last_by:
   seat: advisor
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-note: same two seats; both handoffs current, switch at a quiet moment
-due_since: 2026-12-28T13:42:09.756635798Z
-due_reason: on CronJobFailed:watchdog
-due_failure:
-  trip_id: watchdog@2026-12-28T13:39:01.018562624Z
-  job: watchdog
-  error: 'exit 1: '
+note: same two seats, handoffs current
