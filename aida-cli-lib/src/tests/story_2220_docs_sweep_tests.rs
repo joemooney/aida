@@ -137,7 +137,7 @@ fn bug_3073_report_only_discovers_extensions_without_running_them() {
     let tmp = tempfile::tempdir().unwrap();
     let root = project(tmp.path(), false);
     let readme =
-        "```text\n`aida zzhello` and `aida schedule zzextra`\n```\n`aida zzgone`\n`aida desl`\n";
+        "```text\n`aida zzhello` and `aida schedule zzextra` and `aida schedule-zzextra`\n```\n`aida zzgone`\n`aida desl`\n";
     commit_files(&root, &[("README.md", readme)], "commands");
     let bin = tmp.path().join("bin");
     std::fs::create_dir(&bin).unwrap();

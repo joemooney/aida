@@ -1332,6 +1332,7 @@ pub(crate) fn sweep(
     let mut reported_terms = BTreeSet::new();
     let installed = crate::external_cmd::discover_invocations()
         .into_iter()
+        .chain(crate::external_cmd::discover())
         .map(|entry| entry.name)
         .collect();
     for file in &scope {
