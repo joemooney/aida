@@ -23,7 +23,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:27:08.684626451Z
-modified_at: 2026-12-28T06:36:45.999182333Z
+modified_at: 2026-12-28T07:06:41.708491461Z
 req_type: Story
 comments:
 - id: 01a2bb5d-d7b6-7ec0-a96e-dc3ac424af6b
@@ -44,6 +44,12 @@ comments:
   modified_at: 2026-12-28T06:36:45.999182333Z
   session_id: 01a2bb19ee34
   harness_version: codex-cli 0.167.0
+- id: 01a2bb79-0aac-73c0-8fe6-6ed3f7862709
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-home-1189-watch-seat` at head `0560cd762590edcdc96a3292aeab7e36cc75b2b9`.'
+  created_at: 2026-12-28T07:06:41.708488124Z
+  modified_at: 2026-12-28T07:06:41.708488124Z
+  session_id: 01a2bb19ee34
 history:
 - id: 01a2ba10-82ac-7943-9e8b-2d8e9e9ca367
   author: joe
