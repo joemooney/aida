@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T01:12:30.426760387Z
+modified_at: 2026-12-28T01:25:20.218219864Z
 req_type: Story
 tags:
 - architecture
@@ -2198,6 +2198,12 @@ comments:
   modified_at: 2026-12-28T01:12:30.426760387Z
   session_id: 01a2b9f338b2
   harness_version: codex-cli 0.167.0
+- id: 01a2ba40-84da-73f0-9f70-fcfc484f241b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-3962-tui-program` at head `fb361abcd9bb34f470fceed934544fc9ea27b817`.'
+  created_at: 2026-12-28T01:25:20.218215639Z
+  modified_at: 2026-12-28T01:25:20.218215639Z
+  session_id: 01a2b9f338b2
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
