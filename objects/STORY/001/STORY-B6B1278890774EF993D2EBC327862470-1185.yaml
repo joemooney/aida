@@ -12,7 +12,7 @@ description: |-
   - [x] Existing jobs are unchanged.
 
   Sketch and advisor signature before code; strict.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -125,6 +125,12 @@ comments:
   modified_at: 2026-12-28T11:27:33.430613977Z
   session_id: 01a2bbe8a11a
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2bc6f-c9f1-7061-a375-d34346e89c57
+  author: aida-publication-done
+  content: Implementer push c055b218bd64 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-28T11:36:12.529130057Z
+  modified_at: 2026-12-28T11:36:12.529130057Z
+  session_id: 01a2bbe8a11a
 history:
 - id: 01a2b79b-1fae-71e1-90b1-29c47d85f823
   author: joe
@@ -192,6 +198,14 @@ history:
       - [x] Existing jobs are unchanged.
 
       Sketch and advisor signature before code; strict.
+- id: 01a2bc6f-c9f1-7061-a375-d333be83d7d2
+  author: aida-publication-done
+  timestamp: 2026-12-28T11:36:12.529128258Z
+  session_id: 01a2bbe8a11a
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: e8a03cddce503c7a84b7bd6c7a5e9b3726364188
   branch: main
