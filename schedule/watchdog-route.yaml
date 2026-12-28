@@ -1,8 +1,8 @@
 job: watchdog-route
-last_run: 2026-12-28T12:07:30.558776600Z
+last_run: 2026-12-28T12:52:03.880478532Z
 last_by:
   seat: advisor
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-note: same trip as 04:53
+note: checked 05:53
