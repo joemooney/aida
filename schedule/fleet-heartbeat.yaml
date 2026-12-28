@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-28T16:14:38.763974396Z
+last_run: 2026-12-28T17:21:24.312272784Z
 last_by:
   seat: advisor
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-note: 3 lanes alive, no failed services, main CI green to 462fec31
-due_since: 2026-12-28T16:12:55.786499852Z
-due_reason: every 1h
+note: 4 lanes on dell1 alive (25 GB free memory), main CI green to d165cc53, no failed AIDA services
