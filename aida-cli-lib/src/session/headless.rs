@@ -2562,9 +2562,30 @@ fn reviewer_status_with_handle_guard(
     cmd: &mut std::process::Command,
     guard: &mut Option<crate::agent_handle::LaunchReservationGuard>,
 ) -> std::io::Result<std::process::ExitStatus> {
-    crate::review_watch::reviewer_status_on_spawn(cmd, || {
+    crate::review_watch::reviewer_status_on_spawn(cmd, |_| {
         if let Some(guard) = guard {
             guard.disarm();
+        }
+    })
+}
+
+// The start line of a resumed implementer, as at its first run.
+// trace:BUG-3054 | ai:claude
+fn resumed_status(
+    cmd: &mut std::process::Command,
+    guard: &mut Option<crate::agent_handle::LaunchReservationGuard>,
+    (host_main, cwd, seat): (Option<&Path>, &Path, &str),
+) -> std::io::Result<std::process::ExitStatus> {
+    let logged = crate::canonical_role_name(seat) == "implementer";
+    if logged {
+        host_main.map_or_else(|| crate::signal_log::init_from(cwd), crate::signal_log::init);
+    }
+    crate::review_watch::reviewer_status_on_spawn(cmd, |pid| {
+        if let Some(guard) = guard {
+            guard.disarm();
+        }
+        if logged {
+            crate::signal_log::start(pid);
         }
     })
 }
@@ -3399,7 +3420,7 @@ pub(crate) fn spawn_claude_headless_resume_granted(
         return Err(error);
     }
     // A watch-launched reviewer is recorded before the wait. trace:TASK-1993 | ai:claude
-    let status = reviewer_status_with_handle_guard(cmd.stdout(Stdio::from(log)), &mut handle_guard)
+    let status = resumed_status(cmd.stdout(Stdio::from(log)), &mut handle_guard, (host_main, cwd, seat))
         .context("failed to spawn claude")?;
     tee.stop();
     // trace:BUG-B6B1278890774EF993D2EBC327862470-151 | ai:claude
@@ -3609,7 +3630,7 @@ pub(crate) fn spawn_vendor_headless_resume_granted(
             return Err(error);
         }
     }
-    let status = reviewer_status_with_handle_guard(cmd.stdout(Stdio::from(log)), &mut handle_guard)
+    let status = resumed_status(cmd.stdout(Stdio::from(log)), &mut handle_guard, (host_main, cwd, seat))
         .context("failed to spawn codex")?;
     tee.stop();
     record_headless_session_end(cwd, target.session_id);
