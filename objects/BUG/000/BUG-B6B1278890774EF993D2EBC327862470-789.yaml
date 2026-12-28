@@ -30,12 +30,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:54:45.946398814Z
-modified_at: 2026-12-28T06:19:17.494553636Z
+modified_at: 2026-12-28T06:22:21.492601303Z
 req_type: Bug
 tags:
 - alert-noise
 - deferred-comment:finding-hash:09b6801d
 - deferred-comment:finding-hash:5eb81b03
+- deferred-comment:finding-hash:bb80e87e
 - hubs
 - scheduler
 comments:
@@ -116,6 +117,18 @@ comments:
   created_at: 2026-12-28T05:37:01.176023011Z
   modified_at: 2026-12-28T05:37:01.176023011Z
   session_id: 01a2bb235852
+- id: 01a2bb50-7334-7bd0-8023-1ff37b86e4f9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bb80e87e
+
+    from-review:BUG-3066
+    Reviewed sha: 3f84479e091437ebeecf8194de01c9f2be7de892
+
+    Deferred follow-up for BUG-3066. docs/advanced/multi-hub-sync.md:257–260 still says only bridge clones get grace and a clone without a bridge reports lag immediately. With the hourly mirror job and a one-hour origin lead, doctor/remote.rs:343–368 and :787–815 now report informational lag for a configured mirror even without a bridge. Update the escalation paragraph to cover this schedule and its eligibility limits.
+  created_at: 2026-12-28T06:22:21.492596749Z
+  modified_at: 2026-12-28T06:22:21.492596749Z
+  session_id: 01a2bb4e2cd4
 history:
 - id: 01a2ba25-8b45-7383-b61e-c916b4d8cb38
   author: joe
