@@ -1,8 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-28T15:10:54.049111037Z
+last_run: 2026-12-28T16:14:38.763974396Z
 last_by:
   seat: advisor
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-note: 3 lanes alive, no failed services, main CI green to 8eaf138f, 3 runs going
+note: 3 lanes alive, no failed services, main CI green to 462fec31
