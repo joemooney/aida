@@ -21,12 +21,12 @@ description: |
   ## Limits
   - A wrong type in an old field (such as `every = 1`) still fails the whole file, as before.
   - A program that the person may not execute (for example mode 0700 of root) is shown as due and fails at the start.
-status: NeedsAttention
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T12:53:40.844404253Z
-modified_at: 2026-12-28T15:46:51.547304897Z
+modified_at: 2026-12-28T15:47:10.107970890Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:198e2d2e
@@ -382,6 +382,12 @@ comments:
   created_at: 2026-12-28T15:46:51.910077825Z
   modified_at: 2026-12-28T15:46:51.910077825Z
   session_id: 01a2bd524a5c
+- id: 01a2bd55-8c9b-7a52-bdfa-be7438ffdca7
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: STORY-4615 round 3: REQUEST CHANGES for three missing refusal tests; no wrong behaviour found in the code. Source review only, no cargo run. Reviewed 9737aaa06334b394099f8d084e18a94cbc11742f as landed in 42b87047744f on 462fec314c88, 7 commits behind; the base''s change to maintenance_schedule.rs (project idle check, BUG-3069) does not touch these paths and no finding depends on it. ROUND 2 BLOCKERS: both fixed. Identity now compares the common Git directory, resolved against the checkout and the admin folder, with tests for relative pointers, separate git folder, broken .git, nested repository and subfolder project. The schedule file is checked first and the resolved file is read, with a deterministic test of a link turned in between. CRITERIA: AC1 (personal file only, absolute path, one project; repository entry starts nothing and is shown not allowed): tick and status verified by story_4615_repository_file_never_starts_a_program, _project_scopes_the_job, _repository_entry_without_cadence_is_not_allowed, _command_refuses_a_file_in_a_linked_worktree; behaviour by named run verified by reading only, see findings 1 to 3. AC2 (no shell, argument list, time limit, lock): verified by _runs_in_the_project_with_exact_arguments, _hanging_program_is_killed_with_its_child, _named_run_takes_the_tick_lock. AC3 (missing or not allowed is reported and runs nothing): verified by _unsafe_programs_start_nothing and aida-cli story_4615_status_shows_the_extension_quoted, within the limit written on the spec for a program the person may not execute. AC4 (existing jobs unchanged): verified by _old_jobs_ignore_args_and_project and the maintenance_schedule tests. The four criteria listed as untraced have these tests by name, without a criterion trace. WHY IT BLOCKS: the function decides which program may start (authority code, story marked strict), and ADR-76 lets an untested path or surviving mutation block there. The survivors are derived by reading, not by running mutations. All three can be fixed with tests only. PREVIOUS HEAD 3e69acb64856: findings 1 and 2 existed there (yes), finding 3 did not (no, new code). Title and subjects complete the spec; no claimed criterion was found unmet, so that is acceptable once the tests are in. Spec status is in-progress. Earlier deferred follow-ups (unbounded output capture, disabled shown instead of invalid) stay recorded on the spec. CI pending at review time: cli-0, cli-1, contracts, rest and fast gates pass; lib-0, lib-1, gates and fast compile are still running, no failure.. No triage reason was given.'
+  created_at: 2026-12-28T15:47:10.107964977Z
+  modified_at: 2026-12-28T15:47:10.107964977Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b79b-1fae-71e1-90b1-29c47d85f823
   author: joe
@@ -649,6 +655,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2bd55-8c9b-7a52-bdfa-be6a097f0d48
+  author: joe
+  timestamp: 2026-12-28T15:47:10.107947604Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 filed_at:
   code_sha: e8a03cddce503c7a84b7bd6c7a5e9b3726364188
   branch: main
@@ -657,11 +671,3 @@ filed_at:
   aida_build_sha: e8a03cddce5
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'STORY-4615 round 3: REQUEST CHANGES for three missing refusal tests; no wrong behaviour found in the code. Source review only, no cargo run. Reviewed 9737aaa06334b394099f8d084e18a94cbc11742f as landed in 42b87047744f on 462fec314c88, 7 commits behind; the base''s change to maintenance_schedule.rs (project idle check, BUG-3069) does not touch these paths and no finding depends on it. ROUND 2 BLOCKERS: both fixed. Identity now compares the common Git directory, resolved against the checkout and the admin folder, with tests for relative pointers, separate git folder, broken .git, nested repository and subfolder project. The schedule file is checked first and the resolved file is read, with a deterministic test of a link turned in between. CRITERIA: AC1 (personal file only, absolute path, one project; repository entry starts nothing and is shown not allowed): tick and status verified by story_4615_repository_file_never_starts_a_program, _project_scopes_the_job, _repository_entry_without_cadence_is_not_allowed, _command_refuses_a_file_in_a_linked_worktree; behaviour by named run verified by reading only, see findings 1 to 3. AC2 (no shell, argument list, time limit, lock): verified by _runs_in_the_project_with_exact_arguments, _hanging_program_is_killed_with_its_child, _named_run_takes_the_tick_lock. AC3 (missing or not allowed is reported and runs nothing): verified by _unsafe_programs_start_nothing and aida-cli story_4615_status_shows_the_extension_quoted, within the limit written on the spec for a program the person may not execute. AC4 (existing jobs unchanged): verified by _old_jobs_ignore_args_and_project and the maintenance_schedule tests. The four criteria listed as untraced have these tests by name, without a criterion trace. WHY IT BLOCKS: the function decides which program may start (authority code, story marked strict), and ADR-76 lets an untested path or surviving mutation block there. The survivors are derived by reading, not by running mutations. All three can be fixed with tests only. PREVIOUS HEAD 3e69acb64856: findings 1 and 2 existed there (yes), finding 3 did not (no, new code). Title and subjects complete the spec; no claimed criterion was found unmet, so that is acceptable once the tests are in. Spec status is in-progress. Earlier deferred follow-ups (unbounded output capture, disabled shown instead of invalid) stay recorded on the spec. CI pending at review time: cli-0, cli-1, contracts, rest and fast gates pass; lib-0, lib-1, gates and fast compile are still running, no failure.'
-  recovery_hint: address the review findings, move STORY-4615 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-28T15:46:51.547304897Z
