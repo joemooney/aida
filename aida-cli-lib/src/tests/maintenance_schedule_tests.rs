@@ -28,7 +28,7 @@ fn story_2220_status_shows_the_docs_sweep_detail_line() {
         let _guard = crate::test_env::EnvVarGuard::set("AIDA_HOME", home.path());
         all_tasks(tmp.path()).unwrap()
     };
-    let before = status_rows(tmp.path(), &tasks, at(12)).unwrap();
+    let before = status_rows(tmp.path(), &tasks, at(12), None).unwrap();
     assert!(before.iter().all(|r| r.detail.is_none()), "no sweep yet");
     assert_eq!(detail_lines(&before), "");
 
@@ -43,7 +43,7 @@ fn story_2220_status_shows_the_docs_sweep_detail_line() {
         },
     )
     .unwrap();
-    let rows = status_rows(tmp.path(), &tasks, at(12)).unwrap();
+    let rows = status_rows(tmp.path(), &tasks, at(12), None).unwrap();
     let sweep = rows.iter().find(|r| r.name == "docs-sweep").unwrap();
     let detail = sweep.detail.as_deref().expect("docs-sweep detail");
     assert!(detail.contains("2 findings · mode report"), "{detail}");
@@ -1232,7 +1232,7 @@ fn watch_host_requires_agreement_and_a_known_node() {
     fn check(root: &Path, skip: Option<&str>) {
         let registry = load_registry(root).unwrap().unwrap();
         assert_eq!(registry.tasks.iter().any(is_land_watch), skip.is_none());
-        let rows = status_rows(root, &all_tasks(root).unwrap(), at(12)).unwrap();
+        let rows = status_rows(root, &all_tasks(root).unwrap(), at(12), None).unwrap();
         let row = rows.iter().find(|r| r.name == "renamed-watch").unwrap();
         assert_eq!(row.enabled, skip.is_none());
         if let Some(host) = skip {
@@ -2344,9 +2344,15 @@ fn seat_job_never_executes() {
     let ledger = schedule_ledger::load(&store, "mailbox-triage").unwrap();
     assert!(ledger.due_since.is_none());
     let t = seat_task("mailbox-triage", &["advisor"], Some("30m"), &[]);
-    assert!(due_reason(&t, Some(&ledger), None, at(13)).is_none());
+    assert!(
+        due_reason(&t, Some(&ledger), None, at(13), |_| unreachable!())
+            .unwrap()
+            .is_none()
+    );
     assert_eq!(
-        due_reason(&t, Some(&ledger), None, at(14)).as_deref(),
+        due_reason(&t, Some(&ledger), None, at(14), |_| unreachable!())
+            .unwrap()
+            .as_deref(),
         Some("every 30m")
     );
 }
@@ -3283,7 +3289,14 @@ enabled = true
     assert!(by_name(&cfg, "watchdog").enabled);
     assert!(by_name(&cfg, "watchdog-route").enabled);
 
-    let row = status_row(Path::new("/"), &bad, None, None, at(12));
+    let row = status_row(
+        Path::new("/"),
+        &bad,
+        None,
+        None,
+        at(12),
+        &|_| unreachable!(),
+    );
     assert_eq!(row.status, "invalid");
     assert_eq!(row.problem.as_deref(), Some(problem.as_str()));
 
@@ -3560,7 +3573,7 @@ fn bug_2142_unknown_command_loads_as_an_invalid_job_not_a_registry_error() {
         vec!["history-index-tick (`aida cache refresh --history --from-the-future`)"]
     );
 
-    let row = status_row(Path::new("/"), bad, None, None, at(12));
+    let row = status_row(Path::new("/"), bad, None, None, at(12), &|_| unreachable!());
     assert_eq!(row.status, "invalid");
     assert!(row.problem.unwrap().contains("does not support"));
     assert!(row.command.contains("(unsupported)"));
@@ -4044,7 +4057,7 @@ fn landing_health_tick_routes_to_live_codex_advisor_or_product() {
                 .find(|t| t.name == "landing-health-guard-route")
                 .unwrap();
             assert_eq!(route.seats, [seat]);
-            let rows = status_rows(root, &all_tasks(root).unwrap(), at(12)).unwrap();
+            let rows = status_rows(root, &all_tasks(root).unwrap(), at(12), None).unwrap();
             for name in ["landing-health-guard", "landing-health-guard-route"] {
                 assert!(rows.iter().any(|r| r.name == name));
             }
@@ -4332,4 +4345,369 @@ fn story_3131_landing_drought_timeout_alerts_the_advisor() {
         .expect("the advisor route must receive the guard timeout");
     assert!(error.contains("timed out"), "{error}");
     assert!(error.contains(command), "{error}");
+}
+
+// trace:BUG-3076 | ai:codex
+fn bug_3076_project(root: &Path, jobs: &[(&str, &str, &str)]) {
+    crate::test_git::commit_fixture(root);
+    git(root, &["checkout", "-q", "--orphan", "aida-store"]);
+    let out = crate::test_git::git_command()
+        .current_dir(root)
+        .args([
+            "-c",
+            "user.name=fixture",
+            "-c",
+            "user.email=fixture@localhost",
+            "commit",
+            "--allow-empty",
+            "-qm",
+            "store",
+        ])
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+    git(root, &["checkout", "-q", "main"]);
+    git(
+        root,
+        &["worktree", "add", "-q", ".aida-store", "aida-store"],
+    );
+    let mut body = "[store]\nmode = 'distributed'\nstore_path = '.aida-store'\n".to_owned();
+    for (name, seat, condition) in jobs {
+        body.push_str(&format!(
+            "[[schedule.jobs]]\nname = '{name}'\nseats = ['{seat}']\nprompt = 'check'\nevery = '1h'\nenabled = true\nwhile = '{condition}'\n"
+        ));
+    }
+    crate::test_env::write_project_config_fixture(root, &body);
+}
+
+fn bug_3076_cli(root: &Path, args: &[&str]) -> String {
+    let mut cmd = ProcessCommand::new(crate::test_exec::matching_aida_cli());
+    cmd.current_dir(root)
+        .env_clear()
+        .env("HOME", crate::home_dir().unwrap())
+        .env("USER", "fixture")
+        .env("PATH", "/usr/bin:/bin")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("AIDA_TELEMETRY", "0")
+        .args(["schedule"])
+        .args(args);
+    let out = cmd.output().unwrap();
+    assert!(out.status.success(), "{out:?}");
+    String::from_utf8(out.stdout).unwrap()
+}
+
+#[test]
+fn bug_3076_dispatch_delivery_and_listings() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    use crate::gate::mandate;
+    let _operator = crate::test_env::EnvVarGuard::set("USER", "fixture");
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let cond = "mandate.dispatch_active == true";
+    bug_3076_project(
+        root,
+        &[
+            ("dispatch-watch", "advisor", cond),
+            ("operator-watch", "operator", cond),
+        ],
+    );
+    let check = |open: bool| {
+        let due = due_seat_jobs(root, Some("advisor"));
+        assert_eq!(due.len(), usize::from(open));
+        if open {
+            assert_eq!(due[0].reason, "every 1h");
+        }
+        let launch =
+            crate::agent_launch::render_launch_due_jobs_section(root, Some("advisor"), "codex");
+        let prompt = crate::queue_cmd::prepend_due_jobs(
+            "pickup".into(),
+            &render_due_jobs_block(&due, "advisor"),
+        );
+        let awaiting = awaiting_seat_jobs(root, Some("advisor"), false);
+        assert_eq!(launch.contains("dispatch-watch"), open);
+        assert_eq!(prompt.contains("dispatch-watch"), open);
+        for job in ["dispatch-watch", "operator-watch"] {
+            assert_eq!(awaiting.iter().any(|j| j.name == job), open);
+        }
+        let cli = bug_3076_cli(root, &["due", "--seat", "advisor"]);
+        assert_eq!(cli.contains("dispatch-watch"), open, "{cli}");
+        let note = format!("waits: its condition `{cond}` is false");
+        for command in ["status", "list"] {
+            let rows: serde_json::Value =
+                serde_json::from_str(&bug_3076_cli(root, &[command, "--json"])).unwrap();
+            let row = rows
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|r| r["name"] == "dispatch-watch")
+                .unwrap();
+            assert_eq!(row["status"], if open { "due" } else { "pending" });
+            assert_eq!(row["next_due"], "now");
+            if open {
+                assert_eq!(row["due_reason"], "every 1h");
+            } else {
+                assert_eq!(row["note"], note);
+                assert!(bug_3076_cli(root, &[command]).contains(&note));
+            }
+        }
+    };
+    check(false);
+    let dir = mandate::mandate_dir().unwrap();
+    std::fs::create_dir_all(&dir).unwrap();
+    mandate::start_with_scopes(
+        &dir,
+        &|| Ok(()),
+        &mandate::operator_principal(),
+        Duration::hours(4),
+        Some("fixture".into()),
+        false,
+        false,
+        BTreeSet::from([mandate::Scope::Dispatch]),
+        Utc::now(),
+    )
+    .unwrap();
+    check(true);
+}
+
+#[test]
+fn bug_3076_idle_store_and_queued_work() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    bug_3076_project(
+        root,
+        &[("idle", "advisor", "queue.project_work_idle == true")],
+    );
+    let due = || due_seat_jobs(root, Some("advisor"));
+    assert_eq!(due()[0].reason, "every 1h");
+    let store = store_root(root);
+    let backend = crate::test_env::home_fixture_backend(&store).unwrap();
+    let mut req = aida_core::Requirement::new("queued".into(), "work".into());
+    req.status = aida_core::RequirementStatus::Approved;
+    req.spec_id = Some("STORY-b6b1278890774ef993d2ebc327862470-7".into());
+    let req = backend.add_requirement(req).unwrap();
+    let queues = store.join("registry/queues");
+    std::fs::create_dir_all(&queues).unwrap();
+    let row = aida_core::QueueEntry {
+        user_id: "peer".into(),
+        requirement_id: req.id,
+        position: 0,
+        added_by: "peer".into(),
+        note: None,
+        added_at: Utc::now(),
+        for_role: Some("implementer".into()),
+        for_scope: None,
+        for_session: None,
+        added_by_machine: None,
+        advisor_scope_stamp: None,
+    };
+    std::fs::write(
+        queues.join("peer.yaml"),
+        serde_yaml::to_string(&vec![row]).unwrap(),
+    )
+    .unwrap();
+    assert!(due().is_empty());
+    assert!(!bug_3076_cli(root, &["due", "--seat", "advisor"]).contains("idle"));
+    let status = bug_3076_cli(root, &["status", "--json"]);
+    assert!(
+        status.contains("queue.project_work_idle == true` is false"),
+        "{status}"
+    );
+}
+
+#[test]
+fn bug_3076_unavailable_cache_is_unknown() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let jobs = [
+        ("idle", "advisor", "queue.project_work_idle == true"),
+        ("findings", "advisor", "findings.open == 0"),
+        ("ready", "advisor", "queue.drain_mode_ready == 0"),
+        ("escalations", "advisor", "escalations.open == 0"),
+        ("local", "advisor", "mandate.dispatch_active == false"),
+    ];
+    bug_3076_project(root, &jobs);
+    let cache = aida_core::CachedGitBackend::default_cache_path(&store_root(root));
+    std::fs::create_dir_all(&cache).unwrap();
+    let fallback = root.join("fallback-is-a-file");
+    std::fs::write(&fallback, "block fallback").unwrap();
+    let _fallback = crate::test_env::EnvVarGuard::set("AIDA_CACHE_FALLBACK_DIR", &fallback);
+    let due = due_seat_jobs(root, Some("advisor"));
+    assert_eq!(
+        due.iter().map(|j| j.name.as_str()).collect::<Vec<_>>(),
+        ["local"]
+    );
+    let mut tasks = all_tasks(root).unwrap();
+    tasks[0].note = Some("earlier".into());
+    let rows = status_rows(root, &tasks, at(12), None).unwrap();
+    for (name, _, condition) in &jobs[..4] {
+        let row = rows.iter().find(|r| r.name == *name).unwrap();
+        assert_eq!(row.status, "pending");
+        let note = row.note.as_deref().unwrap();
+        assert!(
+            note.contains(&format!(
+                "waits: its condition `{condition}` cannot be evaluated: "
+            )),
+            "{note}"
+        );
+        assert!(note.contains("cache"), "{note}");
+    }
+    assert!(rows[0]
+        .note
+        .as_deref()
+        .unwrap()
+        .starts_with("earlier; waits: "));
+}
+
+#[test]
+fn bug_3076_flagged_until_done() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let cond = "mandate.dispatch_active == true";
+    bug_3076_project(
+        root,
+        &[("interval", "advisor", cond), ("event", "advisor", cond)],
+    );
+    let mut tasks = all_tasks(root).unwrap();
+    tasks[1].on = vec![EventTrigger::parse("event", "PrMerged").unwrap()];
+    let mut state = ScheduleState::default();
+    state
+        .tasks
+        .entry("event".into())
+        .or_default()
+        .last_seen_event_ts = Some(at(10));
+    let event = Event {
+        ts: at(11),
+        spec: None,
+        run_uuid: String::new(),
+        seat: None,
+        kind: EventKind::PrMerged { pr: 1 },
+    };
+    let mut gate = Snapshot {
+        mandate_dispatch_active: true,
+        ..Default::default()
+    };
+    for (task, events) in [
+        (&tasks[0], &[][..]),
+        (&tasks[1], std::slice::from_ref(&event)),
+    ] {
+        tick_core(
+            root,
+            config(vec![task.clone()]),
+            &mut state,
+            at(12),
+            false,
+            |_, _| unreachable!(),
+            |_| gate.clone(),
+            events,
+        )
+        .unwrap();
+        gate.mandate_dispatch_active = false;
+    }
+    let due = due_seat_jobs(root, Some("advisor"));
+    assert_eq!(due.len(), 2);
+    assert_eq!(due[0].reason, "every 1h");
+    assert!(due[1].reason.contains("PrMerged"), "{:?}", due[1].reason);
+    for job in &due {
+        done_as(root, &job.name, None, Ok(Some("advisor")), false).unwrap();
+    }
+    assert!(due_seat_jobs(root, Some("advisor")).is_empty());
+}
+
+#[test]
+fn bug_3076_tick_reports_unknown() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut job = seat_task("idle", &["advisor"], Some("1h"), &[]);
+    job.while_ = Some(schedule_predicate::parse("queue.project_work_idle == true").unwrap());
+    let lines = tick_with_executor(
+        tmp.path(),
+        config(vec![job]),
+        &mut ScheduleState::default(),
+        at(12),
+        false,
+        |_, _| unreachable!(),
+    )
+    .unwrap();
+    assert_eq!(lines, ["schedule tick: idle `while` predicate error: project feature-work queue evidence is unknown"]);
+    assert!(schedule_ledger::load(&store_root(tmp.path()), "idle").is_none());
+}
+
+#[test]
+fn bug_3076_single_snapshot_after_interval() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut tasks = Vec::new();
+    for (name, expr) in [
+        ("dispatch", "mandate.dispatch_active == true"),
+        ("idle", "queue.project_work_idle == true"),
+        ("disabled", "mail.unread == 0"),
+        ("quiet", "findings.open == 0"),
+        ("flagged", "queue.depth == 0"),
+    ] {
+        let mut job = seat_task(name, &["advisor"], Some("1h"), &[]);
+        job.while_ = Some(schedule_predicate::parse(expr).unwrap());
+        job.while_raw = Some(expr.into());
+        tasks.push(job);
+    }
+    tasks[2].enabled = false;
+    tasks[3].quiet_hours = Some(parse_quiet_hours("00:00-23:59").unwrap());
+    let mut ledger = JobLedger::new("flagged");
+    ledger.due_since = Some(at(10));
+    let ledgers = BTreeMap::from([("flagged".to_string(), ledger)]);
+    let mut state = ScheduleState::default();
+    for name in ["dispatch", "idle"] {
+        state.tasks.entry(name.into()).or_default().last_run_at = Some(at(12));
+    }
+    let reads = RefCell::new(Vec::new());
+    let list = |tasks: &[Task], now| {
+        let gate = listing_gate(tasks, &state, &ledgers, now, |fields| {
+            reads.borrow_mut().push(fields.clone());
+            (Snapshot::default(), None)
+        });
+        tasks
+            .iter()
+            .map(|t| {
+                status_row(
+                    tmp.path(),
+                    t,
+                    ledgers.get(&t.name),
+                    state.tasks.get(&t.name),
+                    now,
+                    &gate,
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    let plain = seat_task("plain", &["advisor"], Some("1h"), &[]);
+    assert_eq!(list(&[plain], at(12))[0].status, "due");
+    let rows = list(&tasks, at(12));
+    assert_eq!(rows[0].next_due, at(13).to_rfc3339());
+    assert!(rows[0].note.is_none());
+    assert_eq!(rows[4].status, "due");
+    assert!(reads.borrow().is_empty());
+    let rows = list(&tasks, at(13));
+    assert_eq!(rows[0].status, "pending");
+    assert_eq!(rows[1].status, "pending");
+    assert_eq!(rows[1].next_due, at(13).to_rfc3339());
+    assert!(rows[1]
+        .note
+        .as_deref()
+        .unwrap()
+        .contains("evidence is unknown"));
+    assert_eq!(
+        *reads.borrow(),
+        [BTreeSet::from([
+            Field::MandateDispatchActive,
+            Field::ProjectWorkIdle
+        ])]
+    );
 }

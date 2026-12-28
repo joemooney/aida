@@ -38,7 +38,7 @@
 //! trace:STORY-1047 | ai:codex
 //! trace:STORY-1226 | ai:claude
 
-use aida_core::DatabaseBackend;
+use aida_core::{CachedGitBackend, DatabaseBackend};
 use anyhow::{Context, Result};
 use chrono::{DateTime, Duration, Local, NaiveTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -57,6 +57,8 @@ use crate::events::{self, Event, EventKind};
 use crate::schedule_ledger::{self, EpisodeTransition, JobLedger, LastBy};
 use crate::schedule_predicate::{self, Expr, Field, Snapshot};
 use crate::schedule_report;
+
+type Backend<'a> = Option<&'a CachedGitBackend>;
 
 const DEFAULT_MIN_GAP: &str = "60s";
 
@@ -572,12 +574,12 @@ pub(crate) fn handle_schedule_command(
                 println!("{}", outcome.join("\n"));
             }
         }
-        MaintenanceScheduleCommand::Status { json } => status(project_root, *json)?,
+        MaintenanceScheduleCommand::Status { json } => status(project_root, *json, backend)?,
         MaintenanceScheduleCommand::List { seat, json } => {
-            list(project_root, seat.as_deref(), *json)?
+            list(project_root, seat.as_deref(), *json, backend)?
         }
         MaintenanceScheduleCommand::Due { seat, json } => {
-            due(project_root, seat.as_deref(), *json)?
+            due(project_root, seat.as_deref(), *json, backend)?
         }
         MaintenanceScheduleCommand::Done { job, note } => done(project_root, job, note.as_deref())?,
         MaintenanceScheduleCommand::EmitCron => {
@@ -1650,6 +1652,14 @@ pub(crate) fn tick_with_backend_for_test(
     )
 }
 
+// trace:BUG-3076 | ai:codex
+fn while_open(expr: Option<&Expr>, snap: Option<&Snapshot>) -> Result<bool> {
+    match expr {
+        None => Ok(true),
+        Some(expr) => snap.map_or(Ok(false), |s| schedule_predicate::eval(expr, s)),
+    }
+}
+
 /// The tick: evaluate every enabled job's triggers (`every`, `on`, `when`),
 /// run substrate jobs through `exec`, and mark seat jobs due — never running
 /// them. Pure over its inputs except for the ledger + local-state writes.
@@ -1724,20 +1734,13 @@ where
             // A `while` gate holds the cadence back while it is false; an
             // unevaluable gate is false (and reported), never a free run.
             // trace:STORY-1917 | ai:claude
-            let gate_open = match (&task.while_, snap.as_ref()) {
-                (None, _) => true,
-                (Some(expr), Some(snap)) => match schedule_predicate::eval(expr, snap) {
-                    Ok(v) => v,
-                    Err(e) => {
-                        lines.push(format!(
-                            "schedule tick: {} `while` predicate error: {e}",
-                            task.name
-                        ));
-                        false
-                    }
-                },
-                (Some(_), None) => false,
-            };
+            let gate_open = while_open(task.while_.as_ref(), snap.as_ref()).unwrap_or_else(|e| {
+                lines.push(format!(
+                    "schedule tick: {} `while` predicate error: {e}",
+                    task.name
+                ));
+                false
+            });
             if gate_open && interval_due(last_run, interval, now) {
                 triggers.push(Trigger::Every(interval));
             }
@@ -2476,25 +2479,64 @@ fn interval_due(last_run: Option<DateTime<Utc>>, interval: Duration, now: DateTi
     }
 }
 
-/// Is a job due at `now`, and why? Pure over the ledger + local mirror:
-/// `every` is derived from the last run; `on` / `when` show as due once the
-/// tick flagged them (`due_since`) until the seat reports done.
+// trace:BUG-3076 | ai:codex
+fn listing_gate<'a>(
+    tasks: &'a [Task],
+    state: &'a ScheduleState,
+    ledgers: &'a BTreeMap<String, JobLedger>,
+    now: DateTime<Utc>,
+    collect: impl Fn(&BTreeSet<Field>) -> (Snapshot, Option<String>) + 'a,
+) -> impl Fn(&Expr) -> Result<bool> + 'a {
+    let snapshot = std::cell::OnceCell::new();
+    move |expr| {
+        let (snap, error) = snapshot.get_or_init(|| {
+            let mut fields = BTreeSet::new();
+            for t in tasks.iter().filter(|t| t.while_.is_some()) {
+                let ledger = ledgers.get(&t.name);
+                let local = state.tasks.get(&t.name);
+                // Discover the fields at the same point as a real evaluation.
+                let _ = due_reason(t, ledger, local, now, |expr| {
+                    fields.extend(expr.fields());
+                    Ok(false)
+                });
+            }
+            collect(&fields)
+        });
+        if let Some(error) = error {
+            if expr.fields().iter().any(needs_backend) {
+                anyhow::bail!("{error}");
+            }
+        }
+        while_open(Some(expr), Some(snap))
+    }
+}
+
 // trace:STORY-1226 | ai:claude
 fn due_reason(
     task: &Task,
     ledger: Option<&JobLedger>,
     local: Option<&TaskState>,
     now: DateTime<Utc>,
-) -> Option<String> {
+    gate: impl FnOnce(&Expr) -> Result<bool>,
+) -> Result<Option<String>, String> {
     if !task.enabled || task.watch_skip.is_some() {
-        return None;
+        return Ok(None);
     }
     if let Some(reason) = ledger.and_then(|l| l.due_since.map(|_| l.due_reason.clone())) {
-        return Some(reason.unwrap_or_else(|| "due".to_string()));
+        return Ok(Some(reason.unwrap_or_else(|| "due".to_string())));
     }
-    let interval = task.interval?;
-    interval_due(effective_last_run(ledger, local), interval, now)
-        .then(|| Trigger::Every(interval).label())
+    let Some(interval) = task
+        .interval
+        .filter(|i| interval_due(effective_last_run(ledger, local), *i, now))
+    else {
+        return Ok(None);
+    };
+    if let Some(expr) = task.while_.as_ref().filter(|_| !quiet_now(task)) {
+        if !gate(expr).map_err(|e| format!("cannot be evaluated: {e}"))? {
+            return Err("is false".into());
+        }
+    }
+    Ok(Some(Trigger::Every(interval).label()))
 }
 
 fn status_row(
@@ -2503,6 +2545,7 @@ fn status_row(
     ledger: Option<&JobLedger>,
     local: Option<&TaskState>,
     now: DateTime<Utc>,
+    gate: &impl Fn(&Expr) -> Result<bool>,
 ) -> StatusRow {
     // The same check as before a start. trace:STORY-4615 | ai:claude
     let refused = task
@@ -2516,7 +2559,13 @@ fn status_row(
         (Some(last), Some(i)) => Some(last + i),
         _ => None,
     };
-    let reason = due_reason(task, ledger, local, now);
+    let mut note = task.note.clone();
+    let reason = due_reason(task, ledger, local, now, gate).unwrap_or_else(|why| {
+        let text = task.while_raw.as_deref().unwrap_or_default();
+        let wait = format!("waits: its condition `{text}` {why}");
+        note = Some(note.take().map_or(wait.clone(), |n| format!("{n}; {wait}")));
+        None
+    });
     // trace:BUG-2142 | ai:claude
     let problem = task.problem.clone().or(refused).or_else(|| {
         task.invalid_command.as_ref().map(|bad| {
@@ -2581,7 +2630,7 @@ fn status_row(
                 .into_owned(),
             args: ext.args.clone(),
         }),
-        note: task.note.clone(),
+        note,
     }
 }
 
@@ -2597,9 +2646,17 @@ fn with_detail(mut row: StatusRow, project_root: &Path) -> StatusRow {
 /// The `status` / `list` rows: each task's schedule state plus its own
 /// last-run detail.
 // trace:STORY-2220 | ai:claude
-fn status_rows(project_root: &Path, tasks: &[Task], now: DateTime<Utc>) -> Result<Vec<StatusRow>> {
+fn status_rows(
+    project_root: &Path,
+    tasks: &[Task],
+    now: DateTime<Utc>,
+    backend: Backend<'_>,
+) -> Result<Vec<StatusRow>> {
     let state = load_state(project_root)?;
     let ledgers = schedule_ledger::load_all(&store_root(project_root));
+    let gate = listing_gate(tasks, &state, &ledgers, now, |fields| {
+        listing_snapshot(project_root, fields, backend)
+    });
     Ok(tasks
         .iter()
         .map(|t| {
@@ -2610,6 +2667,7 @@ fn status_rows(project_root: &Path, tasks: &[Task], now: DateTime<Utc>) -> Resul
                     ledgers.get(&t.name),
                     state.tasks.get(&t.name),
                     now,
+                    &gate,
                 ),
                 project_root,
             )
@@ -2772,7 +2830,7 @@ fn schedule_table(rows: &[StatusRow], list: bool, width: usize) -> Vec<String> {
     lines
 }
 
-fn status(project_root: &Path, json: bool) -> Result<()> {
+fn status(project_root: &Path, json: bool, backend: Backend<'_>) -> Result<()> {
     let tasks = all_tasks(project_root)?;
     if tasks.is_empty() {
         if json {
@@ -2782,7 +2840,7 @@ fn status(project_root: &Path, json: bool) -> Result<()> {
         }
         return Ok(());
     }
-    let rows = status_rows(project_root, &tasks, Utc::now())?;
+    let rows = status_rows(project_root, &tasks, Utc::now(), backend)?;
     if json {
         println!("{}", serde_json::to_string_pretty(&rows)?);
         return Ok(());
@@ -2821,11 +2879,11 @@ fn schedule_notes(rows: &[StatusRow], status: bool) -> Result<()> {
         );
     }
     // trace:STORY-4615 | ai:claude
-    for row in rows.iter().filter(|r| status && r.note.is_some()) {
+    for row in rows.iter().filter(|r| r.note.is_some()) {
         println!(
             "\nnote: {} {}",
             row.name,
-            row.note.as_deref().unwrap_or_default()
+            printable(row.note.as_deref().unwrap_or_default())
         );
     }
     if rows.iter().any(|r| r.kind == "fires_task") {
@@ -2840,7 +2898,7 @@ fn schedule_notes(rows: &[StatusRow], status: bool) -> Result<()> {
 /// `aida schedule list [--seat <role>] [--json]`: the registry as configured,
 /// with source layer, kind, and the last reporter.
 // trace:STORY-1226 | ai:claude
-fn list(project_root: &Path, seat: Option<&str>, json: bool) -> Result<()> {
+fn list(project_root: &Path, seat: Option<&str>, json: bool, backend: Backend<'_>) -> Result<()> {
     // trace:BUG-1289 | ai:claude
     let json = json || crate::output_format_is_json();
     let tasks: Vec<Task> = all_tasks(project_root)?
@@ -2855,7 +2913,7 @@ fn list(project_root: &Path, seat: Option<&str>, json: bool) -> Result<()> {
         }
         return Ok(());
     }
-    let rows = status_rows(project_root, &tasks, Utc::now())?;
+    let rows = status_rows(project_root, &tasks, Utc::now(), backend)?;
     if json {
         println!("{}", serde_json::to_string_pretty(&rows)?);
         return Ok(());
@@ -3025,11 +3083,15 @@ fn builtin_routed_seat_task(store: &Path, name: &str) -> Option<Task> {
     })
 }
 
-/// Due jobs, file-only (config parse + ledger/state reads; no git, no
-/// network). Seat jobs are filtered to `seat` when given; substrate jobs are
+/// Seat jobs are filtered to `seat` when given; substrate jobs are
 /// included only when no seat filter is given (`include_substrate`).
 // trace:STORY-1226 | ai:claude
-fn scheduled_due(project_root: &Path, seat: Option<&str>, include_substrate: bool) -> Vec<DueJob> {
+fn scheduled_due(
+    project_root: &Path,
+    seat: Option<&str>,
+    include_substrate: bool,
+    backend: Backend<'_>,
+) -> Vec<DueJob> {
     let Ok(config) = load_registry(project_root) else {
         return Vec::new();
     };
@@ -3069,27 +3131,22 @@ fn scheduled_due(project_root: &Path, seat: Option<&str>, include_substrate: boo
     }
     let state = load_state(project_root).unwrap_or_default();
     let now = Utc::now();
+    tasks.retain(|task| match task.kind {
+        JobKind::Seat => seat.is_none_or(|s| task.applies_to_seat(s)),
+        JobKind::Substrate => include_substrate,
+        JobKind::FiresTask => false,
+    });
+    let gate = listing_gate(&tasks, &state, &ledgers, now, |fields| {
+        listing_snapshot(project_root, fields, backend)
+    });
     let mut out = Vec::new();
     for task in &tasks {
-        match task.kind {
-            JobKind::Seat => {
-                if seat.is_some_and(|s| !task.applies_to_seat(s)) {
-                    continue;
-                }
-            }
-            JobKind::Substrate => {
-                if !include_substrate {
-                    continue;
-                }
-            }
-            JobKind::FiresTask => continue,
-        }
         if quiet_now(task) {
             continue;
         }
         let ledger = ledgers.get(&task.name);
         let local = state.tasks.get(&task.name);
-        let Some(reason) = due_reason(task, ledger, local, now) else {
+        let Ok(Some(reason)) = due_reason(task, ledger, local, now, &gate) else {
             continue;
         };
         let failure = ledger.and_then(|l| l.due_failure.clone());
@@ -3116,15 +3173,20 @@ fn scheduled_due(project_root: &Path, seat: Option<&str>, include_substrate: boo
 
 /// Due SEAT jobs for `seat` (every seat when `None`). The one read every
 /// delivery surface shares: awaiting `--notice`, the pickup prompt, the
-/// launch context. File-only and fail-open (no registry → empty).
+/// launch context. A missing registry gives no jobs.
 // trace:STORY-1226 | ai:claude
 pub(crate) fn due_seat_jobs(project_root: &Path, seat: Option<&str>) -> Vec<DueJob> {
-    collect_due(project_root, seat, false)
+    collect_due(project_root, seat, false, None)
 }
 
 // trace:STORY-2346 | ai:codex
-fn collect_due(project_root: &Path, seat: Option<&str>, include_substrate: bool) -> Vec<DueJob> {
-    let mut due = scheduled_due(project_root, seat, include_substrate);
+fn collect_due(
+    project_root: &Path,
+    seat: Option<&str>,
+    include_substrate: bool,
+    backend: Backend<'_>,
+) -> Vec<DueJob> {
+    let mut due = scheduled_due(project_root, seat, include_substrate, backend);
     // trace:STORY-2346 | ai:codex
     let now = Utc::now();
     let state = crate::gate::mandate::current_state();
@@ -3214,8 +3276,8 @@ pub(crate) fn render_due_jobs_block(due: &[DueJob], seat: &str) -> String {
 
 /// `aida schedule due [--seat <role>] [--json]`.
 // trace:STORY-1226 | ai:claude
-fn due(project_root: &Path, seat: Option<&str>, json: bool) -> Result<()> {
-    let due = collect_due(project_root, seat, seat.is_none());
+fn due(project_root: &Path, seat: Option<&str>, json: bool, backend: Backend<'_>) -> Result<()> {
+    let due = collect_due(project_root, seat, seat.is_none(), backend);
     if json {
         println!("{}", serde_json::to_string_pretty(&due)?);
         return Ok(());
@@ -4343,6 +4405,34 @@ fn project_work_idle(
         }
     }
     Ok(!busy)
+}
+
+fn needs_backend(field: &Field) -> bool {
+    matches!(
+        field,
+        Field::ProjectWorkIdle
+            | Field::QueueDrainModeReady
+            | Field::FindingsOpen
+            | Field::EscalationsOpen
+    )
+}
+
+fn listing_snapshot(
+    root: &Path,
+    fields: &BTreeSet<Field>,
+    backend: Backend<'_>,
+) -> (Snapshot, Option<String>) {
+    if backend.is_some() || !fields.iter().any(needs_backend) {
+        return (collect_snapshot(root, fields, backend), None);
+    }
+    let cache = crate::store_sync::detect_distributed_store_from(root)
+        .context("no distributed store found")
+        .and_then(|store| crate::queue_cmd::advance_backend(&store));
+    let snap = collect_snapshot(root, fields, cache.as_ref().ok());
+    let error = cache
+        .err()
+        .map(|e| format!("cannot open project cache: {e}"));
+    (snap, error)
 }
 
 /// Build the predicate snapshot, computing only the `fields` some job
