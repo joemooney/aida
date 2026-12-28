@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:54:45.946398814Z
-modified_at: 2026-12-28T03:21:14.656865408Z
+modified_at: 2026-12-28T03:27:14.838837779Z
 req_type: Bug
 tags:
 - alert-noise
@@ -58,6 +58,12 @@ comments:
   created_at: 2026-12-28T03:21:14.656858917Z
   modified_at: 2026-12-28T03:21:14.656858917Z
   session_id: 01a2ba66c1b7
+- id: 01a2bab0-22d0-78a2-9b80-414e98c35949
+  author: joe
+  content: 'Follow-up, before this bug is completed: during the scratch fetch git names local, unpublished commit IDs to the hub (as every ordinary git fetch does). Remedy: write core.alternateRefsPrefixes into the config of the scratch repository, value exactly the remote-tracking refs of the checked branch for the two compared remotes: ''refs/remotes/<left>/<branch> refs/remotes/<right>/<branch>''. Not all of refs/remotes: that would name commits of a third, perhaps private remote. If neither ref exists, the full fetch as before. Test: local fixture with an unpublished topic commit, GIT_TRACE_PACKET shows its ID in no ''have'' line, and the object count of the existing test stays 1.'
+  created_at: 2026-12-28T03:27:14.838837779Z
+  modified_at: 2026-12-28T03:27:14.838837779Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2ba25-8b45-7383-b61e-c916b4d8cb38
   author: joe
