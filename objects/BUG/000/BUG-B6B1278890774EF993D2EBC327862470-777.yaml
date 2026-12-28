@@ -39,12 +39,12 @@ description: |
   - Two lanes that start at the same moment, both seeing a log over 1 MiB, can replace the archive: the older records are then lost. No lock for this.
   - An append that hits a file size limit (RLIMIT_FSIZE) is skipped like any other failed write; it does not end the program.
   - "Main checkout" is what aida itself takes for it when the lane starts, including its existing fallback to the current checkout when git gives no answer.
-status: InProgress
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-28T14:26:41.394604995Z
+modified_at: 2026-12-28T14:49:08.479757022Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022763cf
@@ -1464,6 +1464,14 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: InProgress
+- id: 01a2bd20-6c7f-7f71-b60d-241e6ed6b47c
+  author: joe
+  timestamp: 2026-12-28T14:49:08.479751600Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 filed_at:
   code_sha: ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0
   branch: main
@@ -1475,4 +1483,5 @@ filed_at:
   harness_version: 2.1.358 (Claude Code)
 implementation_info:
   implemented: false
+  completed_at: 2026-12-28T14:49:08.332565932Z
   reopened_at_sha: ec10417e65d0a98f5ed060aa2c9665cd3107479d
