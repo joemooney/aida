@@ -5,7 +5,9 @@ title: 'queue.drain_mode_ready is always 0: the count reads a key that queue row
 description: |-
   ORIGIN (agent, 2026-12-28 15:40): named by the review of PR 6695 (BUG-3076); checked in the code and against the queue files of this store.
 
-  `queue.drain_mode_ready` is always 0. `drain_mode_ready_count` (maintenance_schedule.rs) takes `spec_id` from each row of the queue file, but the queue writes `requirement_id` (a UUID; `QueueEntry`). In this store 245 of 245 rows have `requirement_id` and none has `spec_id`. So the shipped default job with `when = "drain.lock_free == true && queue.drain_mode_ready > 0"` can never fire, and a job on `queue.drain_mode_ready == 0` runs although work is ready.
+  `queue.drain_mode_ready` is always 0. `drain_mode_ready_count` (maintenance_schedule.rs) takes `spec_id` from each row of the queue file, but the queue writes `requirement_id` (a UUID; `QueueEntry`). In this store 245 of 245 rows have `requirement_id` and none has `spec_id`. So a condition `queue.drain_mode_ready > 0` is never true, and a job on `queue.drain_mode_ready == 0` runs although work is ready.
+
+  The shipped default job `product-wave-relaunch` (seat product, on by default, a prompt and no command) has `when = "drain.lock_free == true && queue.drain_mode_ready > 0"` and also `every = "5m"`. The two are separate triggers, so today it is flagged every 5 minutes with or without ready work; its prompt says that work is queued. (Correction of 2026-12-28 15:45: the first text said that this job can never fire. That was wrong.)
 
   The same readers also count what they can not read as 0: `queue.depth` for a broken queue file and `mail.unread` for an unreadable mailbox folder.
 
@@ -13,13 +15,13 @@ description: |-
   - A spec queued with `aida queue add`, Approved, execution mode drain: `queue.drain_mode_ready` is 1. In progress, or another mode: 0. The test queues through the command, not by a file written by hand.
   - The rows are read as `QueueEntry`, not by a key in text.
   - A broken queue file or an unreadable mailbox folder makes `queue.depth`, `mail.unread` and `mail.oldest_unread_age` unknown (the reason names the file), in the tick and in the listings.
-  - Before it lands: say what the shipped default job on this field does once the count is right.
+  - Gate before the brief (advisor): the effect of a right count on `product-wave-relaunch` is on this spec, and the advisor has decided whether its `when` becomes a `while`, so that it comes only with ready work.
 status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T22:35:09.636882204Z
-modified_at: 2026-12-28T22:38:58.380572563Z
+modified_at: 2026-12-28T22:43:22.846491096Z
 req_type: Bug
 history:
 - id: 01a2bece-914c-71d2-b63f-de1a0696cf30
@@ -31,6 +33,39 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2bed2-9a5e-7873-9515-ff444adf0a28
+  author: joe
+  timestamp: 2026-12-28T22:43:22.846489940Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |-
+      ORIGIN (agent, 2026-12-28 15:40): named by the review of PR 6695 (BUG-3076); checked in the code and against the queue files of this store.
+
+      `queue.drain_mode_ready` is always 0. `drain_mode_ready_count` (maintenance_schedule.rs) takes `spec_id` from each row of the queue file, but the queue writes `requirement_id` (a UUID; `QueueEntry`). In this store 245 of 245 rows have `requirement_id` and none has `spec_id`. So the shipped default job with `when = "drain.lock_free == true && queue.drain_mode_ready > 0"` can never fire, and a job on `queue.drain_mode_ready == 0` runs although work is ready.
+
+      The same readers also count what they can not read as 0: `queue.depth` for a broken queue file and `mail.unread` for an unreadable mailbox folder.
+
+      Acceptance:
+      - A spec queued with `aida queue add`, Approved, execution mode drain: `queue.drain_mode_ready` is 1. In progress, or another mode: 0. The test queues through the command, not by a file written by hand.
+      - The rows are read as `QueueEntry`, not by a key in text.
+      - A broken queue file or an unreadable mailbox folder makes `queue.depth`, `mail.unread` and `mail.oldest_unread_age` unknown (the reason names the file), in the tick and in the listings.
+      - Before it lands: say what the shipped default job on this field does once the count is right.
+    new_value: |-
+      ORIGIN (agent, 2026-12-28 15:40): named by the review of PR 6695 (BUG-3076); checked in the code and against the queue files of this store.
+
+      `queue.drain_mode_ready` is always 0. `drain_mode_ready_count` (maintenance_schedule.rs) takes `spec_id` from each row of the queue file, but the queue writes `requirement_id` (a UUID; `QueueEntry`). In this store 245 of 245 rows have `requirement_id` and none has `spec_id`. So a condition `queue.drain_mode_ready > 0` is never true, and a job on `queue.drain_mode_ready == 0` runs although work is ready.
+
+      The shipped default job `product-wave-relaunch` (seat product, on by default, a prompt and no command) has `when = "drain.lock_free == true && queue.drain_mode_ready > 0"` and also `every = "5m"`. The two are separate triggers, so today it is flagged every 5 minutes with or without ready work; its prompt says that work is queued. (Correction of 2026-12-28 15:45: the first text said that this job can never fire. That was wrong.)
+
+      The same readers also count what they can not read as 0: `queue.depth` for a broken queue file and `mail.unread` for an unreadable mailbox folder.
+
+      Acceptance:
+      - A spec queued with `aida queue add`, Approved, execution mode drain: `queue.drain_mode_ready` is 1. In progress, or another mode: 0. The test queues through the command, not by a file written by hand.
+      - The rows are read as `QueueEntry`, not by a key in text.
+      - A broken queue file or an unreadable mailbox folder makes `queue.depth`, `mail.unread` and `mail.oldest_unread_age` unknown (the reason names the file), in the tick and in the listings.
+      - Gate before the brief (advisor): the effect of a right count on `product-wave-relaunch` is on this spec, and the advisor has decided whether its `when` becomes a `while`, so that it comes only with ready work.
 filed_at:
   code_sha: f883abcd11f7aa8f56c7f5fc946353c370cc01c6
   branch: main
