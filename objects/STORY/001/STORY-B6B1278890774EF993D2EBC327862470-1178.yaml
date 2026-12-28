@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-28T16:55:07.524100293Z
+modified_at: 2026-12-28T16:55:56.568894668Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0c723fbd
@@ -765,6 +765,30 @@ comments:
   modified_at: 2026-12-28T16:55:07.524100293Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2bd94-888a-7fa0-899b-70799dd17669
+  author: joe
+  content: |
+    SIGNED (advisor, 2026-12-28 10:00): the sketch for the deletion, D1 and D2, with these answers and conditions.
+
+    ANSWERS. (1) Condition 18: yes, the mail stays; another folder's mail is not ours to delete. Counted today by file names only: 13,338 mails in the main folder, 148 work folders, 6 mails in two of them, none with a name that the main folder has. So the rule holds back nothing today. (2) Typing the number: yes. (3) D1 may start now; whoever lands second merges main.
+
+    CONDITIONS FOR D1
+    a. The scan of the work folders reads names only and has a limit like the other listings; a folder that is gone (stale entry of the worktree list) is not "can not be listed".
+    b. The first ten names of unsafe files go through escape_debug; the public store never gets them.
+
+    CONDITIONS FOR D2
+    c. Before the FIRST rename the archive file and its folder are flushed to disk, and its full check has run on the flushed file.
+    d. Compare and remove act on the same file: the moved file is opened once, compared from that handle, and removed by name relative to the opened folder only if name and handle are still the same file.
+    e. `.purge/` must be invisible for EVERY reader of the mailbox folder: list each place that lists it (also sync, archive, count and size limits, extensions that read the folder), with a test that a full `.purge` folder changes no output of inbox, list, show, thread and awaiting.
+    f. `--delete` refuses an age below 7 days, with one sentence. A typing error must not reach the mail of this week.
+    g. The refusal of the person check says which of its conditions failed and what the person can do (for example: open a plain terminal outside a seat).
+    h. The brief contains the exact protocol for the FIRST real run: after landing and installation, one full run on a copy in a throwaway project by a person or, for report and archive only, by a seat; then restore and compare; then, by the person only, a first small step on the real mailbox (highest age that finds something), restore of one mail with --id, and only then the rest. No seat runs --delete on a real mailbox, ever.
+    i. Help and docs say in the first sentence that this deletes mail for good and that the archive is the only way back.
+
+    Strict: both land only on a clean independent approval. The D2 brief comes to the advisor when C and D1 have landed.
+  created_at: 2026-12-28T16:55:56.568894668Z
+  modified_at: 2026-12-28T16:55:56.568894668Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
