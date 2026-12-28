@@ -334,6 +334,18 @@ comments:
   modified_at: 2026-12-28T15:45:16.373257454Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2bd6f-1818-7672-a920-f40d08ac3e1f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f0c0d55ccf1454f46c647cf6145a10aeb7d47406 (slice 3, Refs only; AC1-4 of the spec stay deferred to slice 4).
+    Evidence: [evidence: behavioral-test] for each of the three points. Hub claim seed: story_164_single_hub.rs story_4648_floor_hub_claim_reserves_a_type_nobody_used. Custom-prefix seed: bug_1921 story_4648_floor_backfill_reserves_the_custom_prefix, through the real doctor command. Counters loader: node.rs story_4648_floor_counters_loader, git_ops.rs story_4648_floor_gate_refuses_damaged_counters, and bug_1921 story_4648_floor_damaged_counters_refuse_claim_and_backfill / ..._add_with_numbers_left_ignores_damaged_counters. All five mutations were run and each turned its test red.
+    Probes: (1) case. The loader, read_agreed_counter and the gate all take the highest of keys in any case; type_floors upper-cases. (2) TOML. Comments, quoted keys and an empty file are handled by the toml parser; a conflict marker, a negative number and a text value refuse. (3) Multiplicity. Two pending specs with the same custom prefix get two numbers; with nothing pending the gate reads nothing. (4) The store path in the hint goes through shell_quote (tested with release(v2)). (5) No authority or gate code was touched. The new refusals fail closed before any write, and no test was weakened.
+    Residual risks: a threshold refill in aida add with a damaged counters file refuses the add, as it does for an unreachable hub (BUG-372); there is no dedicated test for it. A root claim under Rooted/Delegated authority does not clear a used shared block for a new type (named in the PR text, not changed). Test b is not reachable through a real store (reason in the PR text).
+  created_at: 2026-12-28T16:15:04.215977239Z
+  modified_at: 2026-12-28T16:15:04.215977239Z
+  session_id: 01a2bd1b4231
+  harness_version: 2.1.337 (Claude Code)
 - id: 01a2bd72-04c9-74e0-9028-20dd89411f12
   author: joe
   content: |
