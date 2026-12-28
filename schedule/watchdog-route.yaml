@@ -1,14 +1,8 @@
 job: watchdog-route
-last_run: 2026-12-28T15:20:21.864442599Z
+last_run: 2026-12-28T16:36:40.452460482Z
 last_by:
   seat: advisor
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-note: advisor seat 15 compactions/24h (threshold 14); rotates with a fresh handoff once 6676 and 6685 are landed
-due_since: 2026-12-28T16:36:02.387674382Z
-due_reason: on CronJobFailed:watchdog
-due_failure:
-  trip_id: watchdog@2026-12-28T16:30:27.140562014Z
-  job: watchdog
-  error: 'exit 1: '
+note: advisor seat over compaction limit; rules file written, rotates after 6688/6676
