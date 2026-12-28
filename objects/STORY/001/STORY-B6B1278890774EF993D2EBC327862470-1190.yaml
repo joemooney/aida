@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T05:43:16.811920Z
-modified_at: 2026-12-28T08:39:47.069505387Z
+modified_at: 2026-12-28T09:32:55.393509961Z
 req_type: Story
 tags:
 - ids
@@ -120,6 +120,15 @@ comments:
     Why: a store that numbers globally has shared blocks only, and there a fresh one is the next to be used. Dormant ones exist only in stores that went over to typed blocks. A chosen limit: a fresh shared block beside typed ones does not count; on one machine the next `aida add` skips a number that is in use.
   created_at: 2026-12-28T08:39:47.069505387Z
   modified_at: 2026-12-28T08:39:47.069505387Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bbfe-eccd-7c11-aa16-00d6aa9b7857
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-28 02:32): the highest number AIDA gives out is 4294967294, one below the largest value the counter can hold. A claim or a backfill that would go beyond it is refused before anything is written; it is neither clamped nor wrapped.
+    Why: a spent block points one past its end. At the largest value that pointer cannot move on, the block would look unspent and give the same number twice.
+    Known limit unless slice 1 closes it with the same constant: the merge gate itself may give out 4294967295 as its very last number and refuses from then on; nothing repeats.
+  created_at: 2026-12-28T09:32:55.393509961Z
+  modified_at: 2026-12-28T09:32:55.393509961Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2bb2d-04e1-7363-a0f1-fa62900de743
