@@ -19,6 +19,9 @@ use std::path::Path;
 /// Largest mailbox file and archive line read; largest archive unpacked.
 const CAP: u64 = 1 << 20;
 const LIMIT: u64 = 256 << 20;
+/// Most bytes of a mail beside its body; real mail has under 1 KiB. The
+/// choice holds these several times in memory, so a mail with more stays.
+const HEADER: usize = 16 << 10;
 
 // trace:STORY-4595 | ai:claude
 /// The watermark inputs before the shared reader opens them: the mailbox
@@ -58,8 +61,12 @@ fn select(root: &Path, store: &Path, cutoff: i64) -> Result<(Value, Vec<Value>)>
         };
         // Typed first: it refuses a field written twice, which a Value keeps.
         let content = row["content"].as_str().unwrap();
-        match serde_json::from_str::<Message>(content) {
-            Ok(mut m) if m.timestamp > 0 && path.file_stem() == Some(m.id.as_ref()) => {
+        let parsed = serde_json::from_str::<Message>(content);
+        // A body with needless escapes looks smaller than it is: that mail stays.
+        let body = |m: &Message| serde_json::to_string(&m.body).map_or(0, |b| b.len());
+        let large = (parsed.as_ref()).is_ok_and(|m| content.len() > body(m) + HEADER);
+        match parsed {
+            Ok(mut m) if !large && m.timestamp > 0 && path.file_stem() == Some(m.id.as_ref()) => {
                 m.timestamp = normalize_timestamp(Some(m.timestamp), None);
                 if m.timestamp >= cutoff {
                     recent.insert(m.thread_id.clone());
@@ -69,10 +76,13 @@ fn select(root: &Path, store: &Path, cutoff: i64) -> Result<(Value, Vec<Value>)>
                 mail.push((m, row));
             }
             _ => {
-                // An undated mail may be new: its thread stays whole.
+                // An undated mail may be new: its thread stays whole. All mail
+                // with a larger thread ID is too large itself, and stays.
                 let raw = serde_json::from_str::<Value>(content).unwrap_or_default();
-                recent.extend(raw["thread_id"].as_str().map(str::to_owned));
-                *stay.entry("cannot_be_parsed").or_insert(0) += 1;
+                let thread = raw["thread_id"].as_str().filter(|t| t.len() <= HEADER);
+                recent.extend(thread.map(str::to_owned));
+                let reasons = ["cannot_be_parsed", "header_too_large"];
+                *stay.entry(reasons[usize::from(large)]).or_insert(0) += 1;
             }
         }
     }

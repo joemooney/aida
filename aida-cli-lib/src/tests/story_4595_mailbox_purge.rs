@@ -902,12 +902,70 @@ fn story_4595_plain_report_escapes_a_senders_controls() {
     assert_eq!(output(root, &["--json"])["senders"][sender], 1);
 }
 
+/// A mail with more than 16 KiB beside its body stays, and its thread too.
+#[test]
+fn story_4595_a_mail_with_a_large_header_stays() {
+    let tmp = fixture();
+    let root = tmp.path();
+    for n in 0..110 {
+        let sender = format!("{n}{}", "s".repeat(900_000));
+        mail(root, &format!("m{n}"), json!({"from":sender}));
+    }
+    // The size of the body does not count.
+    mail(root, "body", json!({"body":"\"\n".repeat(200_000)}));
+    let report = output(root, &["--json"]);
+    assert_eq!(report["reasons"], json!({"header_too_large":110}));
+    assert_eq!(report["mails"], 1);
+    assert_eq!(report["senders"], json!({"seat:one":1}));
+    let text = command(root, &[]).unwrap();
+    assert!(text.contains("110: header too large"), "{text}");
+}
+
+#[test]
+fn story_4595_the_header_limit_and_its_threads() {
+    let tmp = fixture();
+    let root = tmp.path();
+    // `fill` brings everything beside the body to exactly `size` bytes.
+    let sized = |id: &str, size: usize, fields: Value| {
+        let with = |fill: usize| {
+            let mut all = fields.clone();
+            all["from"] = json!("s".repeat(fill));
+            mail(root, id, all)
+        };
+        let path = with(1);
+        let body = serde_json::to_string("hello").unwrap().len();
+        let now = fs::read(&path).unwrap().len() - body;
+        with(1 + size - now);
+        assert_eq!(fs::read(path).unwrap().len() - body, size);
+    };
+    sized("below", 16 << 10, json!({}));
+    sized("above", (16 << 10) + 1, json!({}));
+    let report = output(root, &["--json"]);
+    assert_eq!(report["reasons"], json!({"header_too_large":1}));
+    assert_eq!(report["mails"], 1);
+    // An ordinary old mail stays with a too large one in its thread.
+    mail(root, "answer", json!({"thread_id":"above"}));
+    let stay = json!({"header_too_large":1,"newer_mail_in_its_thread":1});
+    assert_eq!(reasons(root), stay);
+    // And a too large one in the thread of a fresh mail is still counted once.
+    let now = Utc::now().timestamp_millis();
+    mail(root, "fresh", json!({"timestamp":now}));
+    sized("late", 20 << 10, json!({"thread_id":"fresh"}));
+    let stay = json!({"header_too_large":2,"newer_mail_in_its_thread":2});
+    assert_eq!(reasons(root), stay);
+    // Two mails that share a giant thread ID are both too large.
+    let giant = "t".repeat(20 << 10);
+    mail(root, "g1", json!({"thread_id":giant}));
+    mail(root, "g2", json!({"thread_id":giant}));
+    assert_eq!(reasons(root)["header_too_large"], 4);
+}
+
 #[test]
 fn story_4595_archive_header_holds_no_senders() {
     let tmp = fixture();
     let root = tmp.path();
     for n in 0..9 {
-        let sender = format!("{n}{}", "s".repeat(900_000));
+        let sender = format!("{n}{}", "s".repeat(15_000));
         mail(root, &format!("m{n}"), json!({"from":sender}));
     }
     let path = archive(root);
