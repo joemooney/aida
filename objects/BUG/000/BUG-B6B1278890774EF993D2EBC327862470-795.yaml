@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T13:14:00.877811610Z
-modified_at: 2026-12-28T15:58:06.990820897Z
+modified_at: 2026-12-28T15:58:21.649496860Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -62,6 +62,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3072-plain-events` at head `fb337530939f297d5c26116a02de95cf4136d842`.'
   created_at: 2026-12-28T15:57:26.716708045Z
   modified_at: 2026-12-28T15:57:26.716708045Z
+  session_id: 01a2bd10b160
+- id: 01a2bd5f-cbd1-72b0-a403-334be20ad91d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3072-plain-events` at head `unavailable`.'
+  created_at: 2026-12-28T15:58:21.649490361Z
+  modified_at: 2026-12-28T15:58:21.649490361Z
   session_id: 01a2bd10b160
 history:
 - id: 01a2bd10-fca9-7193-9417-279a4544808b
