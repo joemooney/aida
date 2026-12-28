@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-28T20:43:07.124855059Z
+modified_at: 2026-12-28T20:44:03.937825676Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0c723fbd
@@ -849,6 +849,19 @@ comments:
   created_at: 2026-12-28T20:43:07.124851192Z
   modified_at: 2026-12-28T20:43:07.124851192Z
   session_id: 01a2be627a42
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2be65-5ff7-77e3-a1c3-4447326f22ae
+  author: joe
+  content: |-
+    CONDITION BEFORE ANY DELETION (advisor, 2026-12-28): the review of slice C (#6694, approved at 722d9cf4) left two follow-ups. Both are fixed in one small PR of their own (slice C2, strict path) that lands BEFORE slice D2 (`--delete`); it comes after D1, because both change mailbox_purge.rs.
+
+    C2.1 Restore when the whole `.aida/mailbox` folder is missing. Today restore asks for its write permit before the folder exists, so it writes without the permit, and it makes the folder with a plain mkdir, without the `.source-id` that the message writer gives a new folder. In a checkout where that file was already in use, later mail writes then run without retention cover until a person moves the mailbox aside. Do as the message writer does (`mailbox_dir_guard`, `ensure_local_mailbox_dir`) before `cover_local_write`. Test: a mailbox made by the message writer, the folder removed, restored: the permit is admitted, `.source-id` is there, and a message sent afterwards is covered.
+    C2.2 No restore that stops half way without a word. A negative mode or file time is refused by the FIRST pass, before anything is written; `--archive` never writes such a row unnoticed. An error during the write passes says how many files were already written, and that the same command can be run again.
+
+    Until C2 has landed nobody runs `--restore` on a real mailbox whose folder is missing.
+  created_at: 2026-12-28T20:44:03.937825676Z
+  modified_at: 2026-12-28T20:44:03.937825676Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
