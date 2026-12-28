@@ -651,7 +651,7 @@ fn load_global_config(home: &Path, project_root: &Path) -> Result<Option<LoadedS
     // The file is the permission, so it passes the program's own check;
     // if not, its extension jobs stay off and its other jobs run.
     // It counts as personal only if found by an absolute home and, resolved,
-    // outside this project's main checkout and the worktree of the call.
+    // outside every checkout of this project.
     // trace:STORY-4615 | ai:claude
     let why = match check_safe_file("schedule file", &path) {
         _ if !home.is_absolute() => Some(NOT_PERSONAL.to_string()),
@@ -673,17 +673,25 @@ fn load_global_config(home: &Path, project_root: &Path) -> Result<Option<LoadedS
 const NOT_PERSONAL: &str = "not started: the schedule file was found by a relative home folder \
                             or lies in this project's checkout, so it is not the person's own";
 
-/// Does the resolved `file` lie in this project's main checkout (found from
-/// files, no git process) or in the worktree of the call? Path components.
+/// Does the resolved `file` lie in this project's main checkout or in one of
+/// its linked worktrees, wherever the call comes from? The command itself
+/// always hands in the main checkout. Found from files, no git process.
 // trace:STORY-4615 | ai:claude
 fn inside_checkout(file: &Path, project_root: &Path) -> bool {
     let root = project_root
         .canonicalize()
         .unwrap_or_else(|_| project_root.to_path_buf());
-    let main = crate::now::primary_root_from_files(&root).and_then(|m| m.canonicalize().ok());
-    std::iter::once(root)
-        .chain(main)
-        .any(|dir| file.starts_with(dir))
+    let main_of =
+        |dir: &Path| crate::now::primary_root_from_files(dir).and_then(|m| m.canonicalize().ok());
+    let main = main_of(&root).unwrap_or_else(|| root.clone());
+    // Every folder above the file: a repository inside a worktree of the
+    // project does not take the file out of the project.
+    file.starts_with(&root)
+        || file.starts_with(&main)
+        || file
+            .ancestors()
+            .skip(1)
+            .any(|dir| main_of(dir).as_ref() == Some(&main))
 }
 
 /// `path` resolved, a regular file, its owner the person or root, never

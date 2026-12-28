@@ -571,6 +571,32 @@ impl Fx {
         chmod(&path, 0o644);
     }
 
+    /// A linked worktree of the project, beside it.
+    fn linked_worktree(&self) -> PathBuf {
+        let wt = self.root.with_file_name("wt");
+        let out = crate::test_git::git_command()
+            .arg("-C")
+            .arg(&self.root)
+            .args(["worktree", "add", "-q", "-b", "wt"])
+            .arg(&wt)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+        std::fs::create_dir_all(wt.join(".aida")).unwrap();
+        chmod(&wt, 0o755);
+        wt
+    }
+
+    /// The typed `aida schedule <args>`: the command always gets the store of
+    /// the main checkout, also when it is called from a linked worktree.
+    fn command(&self, args: &[&str]) -> Result<()> {
+        let cli = crate::TEST_CLI
+            .try_parse_from(["aida", "schedule"].iter().chain(args))
+            .unwrap();
+        let inner = &cli.command.registered::<ScheduleArgs>().inner;
+        handle_schedule_command(inner, &self.root.join(".aida-store"), None)
+    }
+
     /// Through a real tick from `root`: the extension stays off with the
     /// reason, the doctor job of the same file runs.
     fn assert_not_personal(&self, root: &Path) {
@@ -632,17 +658,7 @@ fn story_4615_linked_worktree_and_main_checkout_are_both_refused() {
         let mut fx = fx();
         let _aida = fx.fake_aida();
         crate::test_git::commit_fixture(&fx.root);
-        let wt = fx.root.parent().unwrap().join("wt");
-        let out = crate::test_git::git_command()
-            .arg("-C")
-            .arg(&fx.root)
-            .args(["worktree", "add", "-q", "-b", "wt"])
-            .arg(&wt)
-            .output()
-            .unwrap();
-        assert!(out.status.success(), "{out:?}");
-        std::fs::create_dir_all(wt.join(".aida")).unwrap();
-        chmod(&wt, 0o755);
+        let wt = fx.linked_worktree();
         let home = if file_in_main {
             fx.root.clone()
         } else {
@@ -653,6 +669,44 @@ fn story_4615_linked_worktree_and_main_checkout_are_both_refused() {
         fx._env.set_key("AIDA_HOME", &home);
         fx.assert_not_personal(&wt);
     }
+}
+
+// The typed command sees only the main checkout: a file in a linked worktree,
+// also inside another repository there, still starts nothing.
+#[test]
+fn story_4615_command_refuses_a_file_in_a_linked_worktree() {
+    for nested in [false, true] {
+        let mut fx = fx();
+        let _aida = fx.fake_aida();
+        crate::test_git::commit_fixture(&fx.root);
+        let wt = fx.linked_worktree();
+        let home = if nested { wt.join("inner") } else { wt };
+        fx.personal_in(&home, &fx.root);
+        if nested {
+            std::fs::create_dir(home.join(".git")).unwrap();
+        }
+        chmod(&home, 0o755);
+        chmod(&home.join(".aida"), 0o755);
+        fx._env.set_key("AIDA_HOME", &home);
+        fx.command(&["tick"]).unwrap();
+        assert!(!fx.ran("aida-ext"), "nested: {nested}");
+        assert_eq!(fx.calls(), vec!["doctor"], "nested: {nested}");
+        let rows = fx.rows(&fx.root);
+        assert_eq!(row(&rows, "ext").problem.as_deref(), Some(NOT_PERSONAL));
+    }
+}
+
+// A home folder kept in a repository of its own is the person's own.
+#[test]
+fn story_4615_home_that_is_another_repository_runs() {
+    let fx = fx();
+    let _aida = fx.fake_aida();
+    crate::test_git::commit_fixture(&fx.root);
+    crate::test_git::commit_fixture(&fx.home);
+    chmod(&fx.home, 0o755);
+    fx.personal_in(&fx.home, &fx.root);
+    fx.command(&["tick"]).unwrap();
+    assert!(fx.ran("aida-ext"));
 }
 
 // d) A home beside the project whose name starts the same: allowed.
@@ -694,13 +748,7 @@ fn story_4615_named_run_takes_the_tick_lock() {
     let fx = fx();
     let _aida = fx.fake_aida();
     fx.personal_in(&fx.home, &fx.root);
-    let run = |job: &str| {
-        let cli = crate::TEST_CLI
-            .try_parse_from(["aida", "schedule", "run", job])
-            .unwrap();
-        let inner = &cli.command.registered::<ScheduleArgs>().inner;
-        handle_schedule_command(inner, &fx.root.join(".aida-store"), None)
-    };
+    let run = |job: &str| fx.command(&["run", job]);
     let lock = try_tick_lock(&fx.root).unwrap().unwrap();
     // Unreadable on purpose: the lock comes first, so it is never read.
     std::fs::write(state_path(&fx.root), "not json").unwrap();
