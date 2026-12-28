@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T04:48:59.998737639Z
-modified_at: 2026-12-28T07:53:57.071196269Z
+modified_at: 2026-12-28T12:41:48.159069217Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:48b4942e
@@ -80,6 +80,13 @@ comments:
   created_at: 2026-12-28T07:19:39.039292133Z
   modified_at: 2026-12-28T07:19:39.039292133Z
   session_id: 01a2bb80885a
+- id: 01a2bcab-daab-7871-9aab-9814388a19ee
+  author: joe
+  content: |
+    Measured after the fix was installed, always at a machine load above 20: `aida add` 21.8 s (04:00, 82 taken ids skipped), later three holds of the store write lock of 20, 12 and 26 s (04:44), and 84 s in all with two holds of 19 and 18 s by the same process (05:39). To be measured again at a load below 8 before deciding whether a further change is needed.
+  created_at: 2026-12-28T12:41:48.159069217Z
+  modified_at: 2026-12-28T12:41:48.159069217Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2bafd-c0ad-7d30-8eb2-edb06261f5ee
   author: joe
