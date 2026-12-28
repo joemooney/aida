@@ -27,12 +27,12 @@ description: |
   - [x] No test and no output shows any other content of the Codex configuration.
 
   ORIGIN (agent, 2026-12-27 18:36): finding of the aida-extensions advisor while counting trust entries per project.
-status: NeedsAttention
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T01:37:45.600515573Z
-modified_at: 2026-12-28T08:32:12.088952663Z
+modified_at: 2026-12-28T08:32:56.232916300Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7bccfc78
@@ -115,6 +115,12 @@ comments:
     Why: the file is opened without waiting and read up to a fixed limit, so that nothing in its place can hold up the doctor. Real files are a few kilobytes. A chosen limit, not a defect.
   created_at: 2026-12-28T08:32:12.088952663Z
   modified_at: 2026-12-28T08:32:12.088952663Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bbc7-ffa8-7493-b9ba-4a7b3f08fb41
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 · BUG-3067 PARTIAL. Reviewed the full landing diff on main 7515e6545dcbfd13cc92c40bbc183ad484352af7, tree 7202975deaee1e4b36fe55d3cd2b563962641717. The intervening commit touches requirements and storage code only. The merge-base diff attributes the size regression to this head. CI pending at review time. Source review only. The author reports five focused passes. BUG-3067 bug protocol “the PR touches at least one test file” met by aida-cli-lib/src/tests/doctor_cmd_bug_3067_tests.rs.. No triage reason was given.'
+  created_at: 2026-12-28T08:32:56.232910521Z
+  modified_at: 2026-12-28T08:32:56.232910521Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2bb2f-8afb-71b2-9bbe-1db3eed768b5
@@ -322,6 +328,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2bbc7-ffa8-7493-b9ba-4a61a2acd053
+  author: joe
+  timestamp: 2026-12-28T08:32:56.232890763Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 filed_at:
   code_sha: 199ff5c865c969a8971d80d64046a9ab0b7a5d7a
   branch: main
@@ -330,16 +344,3 @@ filed_at:
   aida_build_sha: 97ddf217070
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 · BUG-3067 PARTIAL. Reviewed the full landing diff on main 7515e6545dcbfd13cc92c40bbc183ad484352af7, tree 7202975deaee1e4b36fe55d3cd2b563962641717. The intervening commit touches requirements and storage code only. The merge-base diff attributes the size regression to this head. CI pending at review time. Source review only. The author reports five focused passes. BUG-3067 bug protocol “the PR touches at least one test file” met by aida-cli-lib/src/tests/doctor_cmd_bug_3067_tests.rs.
-    BUG-b6b1278890774ef993d2ebc327862470-790.accb8f7d — unverified. The new sibling assertion in bug_3067_only_matching_file_keys_suppress_notice covers the prior prefix collision. The inherited CLI test checks one /hooks line and equal exit codes, but readable TOML over 4 MiB loses the notice.
-    BUG-b6b1278890774ef993d2ebc327862470-790.ac15e084 — verified by the new linked config and FIFO test plus existing matching-key, missing-hooks, missing-config, directory and malformed-TOML assertions in cargo test -p aida-cli-lib bug_3067.
-    BUG-b6b1278890774ef993d2ebc327862470-790.ac6252ec — verified by source inspection of the fixed NOTICE, discarded errors, and the inherited CLI stdout/stderr fake-secret assertions. The diff lacks a disclosure test for the changed read path.
-    The supplied untraced list covers all three rows. The first two have changed test coverage. The third has the test gap listed below. The completing title and sole subject need correction if the regression remains.
-  recovery_hint: address the review findings, move BUG-3067 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-28T08:31:46.997029153Z
