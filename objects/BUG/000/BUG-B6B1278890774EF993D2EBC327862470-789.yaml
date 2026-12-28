@@ -19,17 +19,27 @@ description: |
   ## Limits, chosen on purpose
   - The 30 second limit stays as it is.
   - Only this check; the mirror itself and its times do not change.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T00:54:45.946398814Z
-modified_at: 2026-12-28T00:54:45.946398814Z
+modified_at: 2026-12-28T00:55:52.389416293Z
 req_type: Bug
 tags:
 - alert-noise
 - hubs
 - scheduler
+history:
+- id: 01a2ba25-8b45-7383-b61e-c916b4d8cb38
+  author: joe
+  timestamp: 2026-12-28T00:55:52.389408117Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drain
 filed_at:
   code_sha: 4a95033d07c4564e0e1de7288b882ef67438b183
   branch: main
