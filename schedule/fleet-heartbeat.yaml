@@ -1,8 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-28T09:57:52.454841177Z
+last_run: 2026-12-28T10:59:04.735559319Z
 last_by:
   seat: advisor
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-note: dell1 lanes alive, both seats answering
+note: 4 lanes on dell1 with fresh logs, both seats answer, disk 99G/205G, no failed services
