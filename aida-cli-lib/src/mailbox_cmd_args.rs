@@ -347,7 +347,7 @@ pub enum MailboxCommand {
         agent: Option<String>,
     },
 
-    /// Alias for `archive --older-than ... --read-only` that only hides mail and keeps the files.
+    /// Hide old read mail and keep the files, like `archive --older-than ... --read-only`; --phantoms also writes readdressed copies.
     // trace:TASK-1211 | ai:codex
     Gc {
         /// Sweep read mail older than this point (default: 30d). Same forms
