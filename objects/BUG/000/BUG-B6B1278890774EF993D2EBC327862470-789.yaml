@@ -24,12 +24,28 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:54:45.946398814Z
-modified_at: 2026-12-28T02:08:13.207500177Z
+modified_at: 2026-12-28T02:35:53.126245514Z
 req_type: Bug
 tags:
 - alert-noise
 - hubs
 - scheduler
+comments:
+- id: 01a2ba81-1e01-7ae3-a847-a6560214ec8f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: cc9709146949c5451c851c39801c3b89469ce899 plus native worktree diff. The base and HEAD match. Three tracked paths changed and no untracked additions.
+    AC1: [evidence: behavioral-test] remote.rs:541 and task_1544_light_doctor_tests.rs:493. A linked checkout with 1,000 filler commits and a second-level alternate downloaded 1, 100 and 102 missing objects. Removing lending or using --git-dir caused 2,005 objects on the first fetch pair.
+    AC2: [evidence: behavioral-test] task_1544_light_doctor_tests.rs:493,536,554. Correct behind and divergence counts, age text, SHA-256 and unrelated roots. The built CLI accepted a fresh one-commit lag with exit 0.
+    AC3: [evidence: manual-inspection] remote.rs:653,669,742. Fetch errors still yield None and the existing unverifiable-history finding for distinct advertised tips. A failed advertisement retains prior handling. No change to transport forwarding or the 30-second timeout.
+    AC4: [evidence: behavioral-test] task_1544_light_doctor_tests.rs:471. Refs and object counts stayed equal and FETCH_HEAD stayed absent. Redirecting fetch to the checkout changed its object count from 0 to 1.
+    AC5: [evidence: behavioral-test] task_1544_light_doctor_tests.rs:493,518. Local-only fixture remotes have independent new tips. Shallow, promisor and partialClone configurations each downloaded the full seven objects. Removing any of those exclusions failed the corresponding assertion.
+    Probes covered case-normalized Git keys, absolute common paths with CR/LF rejected, empty and shared histories, multiple remote tips, and linked worktree layouts. The writer inventory covers the private scratch file. No authority or contract changes. Remaining limit is Git's existing history budget if lending is unavailable or the lender loses objects during the fetch. Full CI remains pending host publication.
+  created_at: 2026-12-28T02:35:53.126245514Z
+  modified_at: 2026-12-28T02:35:53.126245514Z
+  session_id: 01a2ba66c1b7
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2ba25-8b45-7383-b61e-c916b4d8cb38
   author: joe
