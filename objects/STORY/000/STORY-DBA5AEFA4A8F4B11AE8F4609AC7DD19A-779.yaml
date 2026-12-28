@@ -1,5 +1,6 @@
 id: 01a2ba1c-952f-7861-96c7-c87e87b761fc
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-779
+agreed_id: STORY-4640
 title: 'Review PR-6650: [AI:codex] fix(init): explain declining the Codex native sandbox (Refs BUG-3053)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b9e7`) for branch `bug-3053-sandbox-question`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-28T00:46:17.316795606Z
   session_id: 01a2b9e73df9
+  changes: []
+- id: 01a2ba1f-84a2-70e0-8469-ee90166815a4
+  author: joe
+  timestamp: 2026-12-28T00:49:17.474976602Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
   code_sha: 4a95033d07c4564e0e1de7288b882ef67438b183
