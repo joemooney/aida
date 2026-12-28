@@ -252,6 +252,8 @@ pub(crate) fn plan(
     let mut pending: Vec<(String, u64, String, Uuid)> = reqs
         .iter()
         .filter(|r| r.agreed_id.as_deref().is_none_or(|a| a.trim().is_empty()))
+        // A review entry gets no global number. trace:STORY-4655 | ai:claude
+        .filter(|r| !aida_core::models::is_review_entry(r))
         .filter_map(|r| {
             let local = r.spec_id.as_deref()?.trim();
             let (typ, n) = local_parts(local, nodes)?;

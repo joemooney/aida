@@ -272,6 +272,125 @@ fn store_head(f: &Fixture) -> String {
     f.git(&["rev-parse", "aida-store"])
 }
 
+/// The flags the review hook passes to `aida add` for a "Review PR-<n>"
+/// entry (pr_lookup.rs `aida_subcmd_add_review_story`).
+// trace:STORY-4655 | ai:claude
+fn file_review_entry(f: &Fixture, title: &str) -> Output {
+    f.aida(&[
+        "add",
+        "--type",
+        "story",
+        "--status",
+        "approved",
+        "--priority",
+        "medium",
+        "--title",
+        title,
+        "--description",
+        "Auto-filed by the review hook.",
+        "--tags",
+        "review-entry",
+        "--canonical-ids",
+    ])
+}
+
+/// A bound root clone holding a STORY block whose next number is 3350;
+/// returns the bound node.
+fn root_with_story_block(f: &Fixture) -> String {
+    assert!(f.add("pending").status.success());
+    f.aida_ok(&["node", "enroll-root"]);
+    let node = aida_core::work_binding::load(&f.store)
+        .unwrap()
+        .unwrap()
+        .node_id;
+    let registry = f.store.join("registry");
+    fs::create_dir_all(&registry).unwrap();
+    fs::write(registry.join("agreed_counters.toml"), "STORY = 3300").unwrap();
+    fs::write(registry.join("blocks.yaml"), format!(
+        "blocks:\n- node_id: '{node}'\n  owner: o\n  hostname: h\n  type_prefix: STORY\n  range_start: 3283\n  range_end: 3382\n  next: 3350\n  allocated_at: 2026-01-01T00:00:00Z\n"
+    )).unwrap();
+    node
+}
+
+/// On the root clone a review entry keeps its local ID and leaves the block
+/// alone; the story filed right after takes the block's next number.
+// trace:STORY-4655 | ai:claude
+#[test]
+fn story_4655_root_review_entry_keeps_its_local_id_and_the_block() {
+    let f = Fixture::new();
+    let node = root_with_story_block(&f);
+    let blocks = f.store.join("registry/blocks.yaml");
+    let before = fs::read(&blocks).unwrap();
+    let out = file_review_entry(&f, "Review PR-7: release(v2)");
+    assert!(out.status.success(), "{out:?}");
+    let entry = f.by_title("Review PR-7: release(v2)");
+    assert_eq!(entry.agreed_id, None, "{entry:?}");
+    let local = entry.spec_id.unwrap().to_ascii_uppercase();
+    assert!(local.contains(&node.to_ascii_uppercase()), "{local}");
+    assert_eq!(fs::read(&blocks).unwrap(), before, "block untouched");
+    assert!(f.add("after the entry").status.success());
+    assert_eq!(
+        f.by_title("after the entry").agreed_id.as_deref(),
+        Some("STORY-3350")
+    );
+}
+
+/// `blocks-only` on a bound clone with no block: the review entry is filed
+/// with its local ID, an ordinary story is refused as before.
+// trace:STORY-4655 | ai:claude
+#[test]
+fn story_4655_blocks_only_files_a_review_entry_and_refuses_a_story() {
+    let f = Fixture::new();
+    assert!(f.add("binds the clone").status.success());
+    assert!(aida_core::work_binding::load(&f.store).unwrap().is_some());
+    fs::write(
+        f.root.join(".aida/config.toml"),
+        "[store]\nmode='distributed'\nstore_path='.aida-store'\n[id_format]\npolicy='blocks-only'\n",
+    )
+    .unwrap();
+    let out = file_review_entry(&f, "Review PR-8: two");
+    assert!(out.status.success(), "{out:?}");
+    assert_eq!(f.by_title("Review PR-8: two").agreed_id, None);
+    let out = f.add("ordinary story");
+    assert!(!out.status.success(), "{out:?}");
+    let said = format!("{out:?}");
+    assert!(said.contains("blocks-only"), "{said}");
+    assert!(f.objects().iter().all(|r| r.title != "ordinary story"));
+}
+
+/// At the push the gate leaves a review entry out; an entry whose tags are
+/// replaced by `aida edit --tags` loses the mark and is numbered.
+// trace:STORY-4655 | ai:claude
+#[test]
+fn story_4655_gate_numbers_an_entry_only_once_its_mark_is_gone() {
+    let f = Fixture::new();
+    root_with_story_block(&f);
+    for title in ["Review PR-9: kept", "Review PR-10: edited"] {
+        let out = file_review_entry(&f, title);
+        assert!(out.status.success(), "{out:?}");
+    }
+    let edited = f.by_title("Review PR-10: edited").spec_id.unwrap();
+    f.aida_ok(&["edit", &edited, "--tags", "other"]);
+    let after_edit = f.by_title("Review PR-10: edited");
+    assert_eq!(
+        after_edit.tags.iter().collect::<Vec<_>>(),
+        ["other"],
+        "{after_edit:?}"
+    );
+    let grant = support::ensure_seat_for(&f.home, &f.root, "t105", "advisor", &[]).unwrap();
+    let out = f
+        .command(false, &["db", "merge-gate"])
+        .env("AIDA_USER", "t105")
+        .env("AIDA_SESSION_GRANT", &grant)
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+    assert_eq!(f.by_title("Review PR-9: kept").agreed_id, None);
+    let numbered = f.by_title("Review PR-10: edited");
+    assert!(numbered.agreed_id.is_some(), "{numbered:?}");
+    assert_eq!(numbered.spec_id.as_deref(), Some(edited.as_str()));
+}
+
 // trace:STORY-B6B1278890774EF993D2EBC327862470-105.ac6be633 | ai:claude
 // trace:STORY-B6B1278890774EF993D2EBC327862470-105.acdb02e1 | ai:claude
 // trace:STORY-B6B1278890774EF993D2EBC327862470-105.ac5e9c08 | ai:claude

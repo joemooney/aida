@@ -5265,6 +5265,17 @@ pub const META_PREFIX_VIEW: &str = "$VIEW";
 pub const META_PREFIX_FEATURE: &str = "$FEAT";
 pub const META_PREFIX_TEAM: &str = "$TEAM";
 
+/// The tag the review hook files a "Review PR-<n>" entry with. Such an entry
+/// keeps its node-local ID and is never given a global number.
+/// trace:STORY-4655 | ai:claude
+pub const REVIEW_ENTRY_TAG: &str = "review-entry";
+
+/// A review entry: a Story carrying [`REVIEW_ENTRY_TAG`]. The title is never
+/// asked, since a person can write such a title. trace:STORY-4655 | ai:claude
+pub fn is_review_entry(req: &Requirement) -> bool {
+    req.req_type == RequirementType::Story && req.tags.contains(REVIEW_ENTRY_TAG)
+}
+
 /// Per-requirement ID-generation snapshot: `(index, prefix, feature, spec_id)`.
 /// Collected before mutation to avoid borrow conflicts during ID assignment.
 type ReqIdData = Vec<(usize, Option<String>, Option<String>, Option<String>)>;

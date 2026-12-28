@@ -2046,6 +2046,9 @@ pub(crate) fn aida_subcmd_add_review_story(
             title,
             "--description",
             description,
+            // The mark that keeps a global number off it. trace:STORY-4655 | ai:claude
+            "--tags",
+            aida_core::models::REVIEW_ENTRY_TAG,
             // Print node-local IDs canonically, not as the node's friendly
             // label. trace:BUG-2404 | ai:claude
             "--canonical-ids",
