@@ -17,12 +17,12 @@ description: |
 
   ## Limit
   On a machine without the extension the call is still reported.
-status: Done
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T14:40:56.580416688Z
-modified_at: 2026-12-28T18:30:02.100210269Z
+modified_at: 2026-12-28T18:30:20.017373015Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2c12c11b
@@ -90,6 +90,12 @@ comments:
   created_at: 2026-12-28T18:30:02.100206880Z
   modified_at: 2026-12-28T18:30:02.100206880Z
   session_id: 01a2bde75e32
+- id: 01a2bdea-efdb-7c00-9134-1a90cc78ed89
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-28T18:30:20.379554279Z
+  modified_at: 2026-12-28T18:30:20.379554279Z
+  session_id: 01a2bde75e32
 history:
 - id: 01a2bd6d-e799-78e1-b38a-eb4daa15a64c
   author: aida-session-start
@@ -154,6 +160,14 @@ history:
 
       ## Limit
       On a machine without the extension the call is still reported.
+- id: 01a2bdea-efdb-7c00-9134-1a870ba3f796
+  author: aida-orchestrator
+  timestamp: 2026-12-28T18:30:20.379551879Z
+  session_id: 01a2bde75e32
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 1024bdc77ea2bc3551ce15a60055864359beef6b
   branch: main
@@ -162,3 +176,17 @@ filed_at:
   aida_build_sha: 1024bdc77ea
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 · BUG-3073 PARTIAL · request changes. Reviewed the entire landed diff from main ec1a76f981488694d77c19668fb7337774d28776 to tree 909fdf20c64bae4e0ee028591f5720cdcfe8e144 for head 50bb4de7afe78ecb71e3b49c2df90e94c615d05a. The head is six commits behind. The findings use the same dispatch, sweep and schedule argument behavior on both bases. CI pending at review time. Source review and author-reported evidence only.
+    BUG-3073 bug protocol met. The PR touches a test file, aida-cli-lib/src/tests/story_2220_docs_sweep_tests.rs. All three criteria flagged as untraced in the launch prompt have tests in the diff. The author reported five passing cases with cargo test --profile agent -p aida-cli-lib --lib -- bug_3073.
+    BUG-b6b1278890774ef993d2ebc327862470-796.acaf47ec — unverified. The report-only fixture covers zzhello and schedule zzextra without executing either. The literal schedule-zzextra spelling still produces a false finding by source inspection.
+    BUG-b6b1278890774ef993d2ebc327862470-796.acb7ef63 — verified by the missing and non-executable command cases, schedule statsu and list --sinse assertions, and the unchanged unknown-command and flag branches.
+    BUG-b6b1278890774ef993d2ebc327862470-796.aceabe4a — verified by the desl proposal test, describe returning no edit and apply_edits leaving the README intact.
+    The completing title and commit require correction for partial delivery. BUG-3073 is Done. A Refs landing can still complete it under BUG-2696, so the advisor should restore in-progress before partial landing.
+  recovery_hint: address the review findings, move BUG-3073 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-28T18:30:20.017373015Z
