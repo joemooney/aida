@@ -550,7 +550,10 @@ fn pooled_session(root: &Path, id: &str) -> (PathBuf, PathBuf) {
     (tree, file)
 }
 
+// No other process of the machine decides how it ends.
+// trace:TASK-4419 | ai:claude
 fn end_returning(id: &str) -> anyhow::Result<()> {
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
     crate::session_end::session_end(
         Some(id),
         None,
@@ -949,7 +952,10 @@ fn agent_gc_reap_keeps_a_collision_suffixed_leftover_marker() {
     assert!(kept.is_file() && !gone.exists());
 }
 
+// No other process of the machine decides how it ends.
+// trace:TASK-4419 | ai:claude
 fn end_removing(id: &str, force: bool) -> anyhow::Result<()> {
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
     crate::session_end::session_end(
         Some(id),
         None,
