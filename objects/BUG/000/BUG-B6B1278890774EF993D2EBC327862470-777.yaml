@@ -37,7 +37,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-28T00:15:21.650518242Z
+modified_at: 2026-12-28T02:30:41.259538712Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ff55cd4
@@ -414,6 +414,11 @@ comments:
   modified_at: 2026-12-28T00:15:21.650518242Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2ba7c-596b-7912-aa47-b80ab0b40a53
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-3054-signals` at head `be3bd624f39c20de2c886f3063e7671a3111d14d`.'
+  created_at: 2026-12-28T02:30:41.259524988Z
+  modified_at: 2026-12-28T02:30:41.259524988Z
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
   author: joe
