@@ -27,13 +27,21 @@ description: |
   - [ ] No test and no output shows any other content of the Codex configuration.
 
   ORIGIN (agent, 2026-12-27 18:36): finding of the aida-extensions advisor while counting trust entries per project.
-status: Approved
+status: InProgress
 priority: Low
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T01:37:45.600515573Z
-modified_at: 2026-12-28T01:37:45.600515573Z
+modified_at: 2026-12-28T05:46:24.891371123Z
 req_type: Bug
+history:
+- id: 01a2bb2f-8afb-71b2-9bbe-1db3eed768b5
+  author: aida-session-start
+  timestamp: 2026-12-28T05:46:24.891370141Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 199ff5c865c969a8971d80d64046a9ab0b7a5d7a
   branch: main
