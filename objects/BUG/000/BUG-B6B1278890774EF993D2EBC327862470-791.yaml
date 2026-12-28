@@ -18,12 +18,12 @@ description: |
   - No repair of old blocks by hand.
   - One exception to the first limit: with the policy `blocks-only`, an add after the block has run out is refused, as the setting demands. Today it files a node-local ID although the setting forbids that.
   - An object file that can not be parsed counts as taken by its file name. If the objects can not be listed at all, the add stops with that error.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T04:48:59.998737639Z
-modified_at: 2026-12-28T07:19:39.039307433Z
+modified_at: 2026-12-28T07:53:57.071196269Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:48b4942e
@@ -168,6 +168,14 @@ history:
       - No repair of old blocks by hand.
       - One exception to the first limit: with the policy `blocks-only`, an add after the block has run out is refused, as the setting demands. Today it files a node-local ID although the setting forbids that.
       - An object file that can not be parsed counts as taken by its file name. If the objects can not be listed at all, the add stops with that error.
+- id: 01a2bba4-4e4f-7aa1-b1f0-7a43a8192df9
+  author: joe
+  timestamp: 2026-12-28T07:53:57.071176911Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 filed_at:
   code_sha: 324844f93b2aa2478a7abffbf730476951103d04
   branch: main
@@ -176,3 +184,6 @@ filed_at:
   aida_build_sha: 324844f93b2
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-28T07:53:56.884241275Z
