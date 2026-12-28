@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-28T07:18:57.985686592Z
+modified_at: 2026-12-28T07:19:16.602350474Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0c723fbd
@@ -540,6 +540,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-28T07:18:46.158185113Z
   modified_at: 2026-12-28T07:18:46.158185113Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2bb84-4abf-7a13-b2fb-54243f32d1ff
+  author: joe
+  content: 'PR 6666: round 2: eight findings of the review of b1766cd5'
+  created_at: 2026-12-28T07:18:59.007480060Z
+  modified_at: 2026-12-28T07:18:59.007480060Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
