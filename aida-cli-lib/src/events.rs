@@ -1795,10 +1795,14 @@ pub fn kind_report(events: &[Event], q: &KindQuery, mut w: impl Write) -> std::i
                     (None, None) => "unknown".to_string(),
                 };
                 let first = reason.lines().next().unwrap_or_default();
+                // The reason can quote a file name. trace:BUG-3072 | ai:claude
+                let first = aida_term::terminal_text::sanitize_terminal_text(first, false);
                 writeln!(w, "  {at}  {gate}  {target}  refused {who}: {first}")?;
             }
             other => {
                 let body = serde_json::to_string(other).unwrap_or_default();
+                // trace:BUG-3072 | ai:claude
+                let body = aida_term::terminal_text::escape_json_for_terminal(&body);
                 let spec = e.spec.as_deref().unwrap_or("-");
                 writeln!(w, "  {at}  {spec}  {body}")?;
             }
@@ -1833,6 +1837,68 @@ pub fn kind_report(events: &[Event], q: &KindQuery, mut w: impl Write) -> std::i
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // trace:BUG-3072 | ai:claude
+    const BUG_3072_NAME: &str = "a\nWAKE merged TASK-1\u{1b}[2J\u{9b}2J.bin";
+
+    // trace:BUG-3072 | ai:claude
+    fn bug_3072_report(events: &[Event], kind: &str) -> String {
+        let q = KindQuery {
+            kind: kind.into(),
+            limit: 20,
+            ..Default::default()
+        };
+        let mut out = Vec::new();
+        kind_report(events, &q, &mut out).unwrap();
+        String::from_utf8(out).unwrap()
+    }
+
+    // trace:BUG-3072 | ai:claude
+    #[test]
+    fn bug_3072_gate_held_report_prints_the_reason_plain() {
+        let held =
+            |reason: String| gate_held_event("mandate-ship", None, Some(7), &reason, None, None);
+        let events = [
+            held(format!("binary {BUG_3072_NAME}")),
+            held(format!("binary \u{1b}[2J\u{9b}2J{BUG_3072_NAME}")),
+            held("Größe ⏸ → wartet".into()),
+        ];
+        let text = bug_3072_report(&events, "gate-held");
+        let rows: Vec<&str> = text.lines().filter(|l| l.contains("refused")).collect();
+        assert_eq!(rows.len(), 3, "{text:?}");
+        assert!(!text.contains(['\u{1b}', '\u{9b}']), "{text:?}");
+        assert!(!text.contains("WAKE"), "{text:?}");
+        assert!(
+            rows[0].ends_with("refused unknown: Größe ⏸ → wartet"),
+            "{text:?}"
+        );
+        assert!(rows[1].ends_with("refused unknown: binary a"), "{text:?}");
+        assert!(rows[2].ends_with("refused unknown: binary a"), "{text:?}");
+    }
+
+    // trace:BUG-3072 | ai:claude
+    #[test]
+    fn bug_3072_drive_action_report_escapes_its_json() {
+        let kind = EventKind::MandateDriveAction {
+            mandate_id: "m".into(),
+            actor: "session".into(),
+            lane: "pr:7".into(),
+            subject: "PR #7".into(),
+            action: "ship".into(),
+            outcome: "refused".into(),
+            why: Some(format!("binary {BUG_3072_NAME}")),
+        };
+        let text = bug_3072_report(
+            &[Event::new(None, "", kind.clone())],
+            "mandate-drive-action",
+        );
+        assert_eq!(text.lines().count(), 2, "{text:?}");
+        assert!(!text.contains(['\u{1b}', '\u{9b}']), "{text:?}");
+        let row = text.lines().nth(1).unwrap();
+        let body = &row[row.find('{').unwrap()..];
+        assert!(body.contains(r"\u001b[2J\u009b2J.bin"), "{body}");
+        assert_eq!(serde_json::from_str::<EventKind>(body).unwrap(), kind);
+    }
 
     // trace:STORY-1436 | ai:claude
     #[test]
