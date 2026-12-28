@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T12:53:40.844404253Z
-modified_at: 2026-12-28T14:42:08.694426795Z
+modified_at: 2026-12-28T14:42:33.413918810Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:198e2d2e
@@ -353,6 +353,15 @@ comments:
   content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: STORY-4615 round 2. Request changes. CI pending at review time. Reviewed 3e69acb648564e6a05a7b35df795216cb96f7652 as landed in b900fcf003bb07ae553ef32b9be7e6e24770cb1b on 8eaf138f89de81c0d314dfe8b0505e42d7e13fb3, four commits behind. Compared the merge-base diff from ec10417e65d0. The base''s project-idle and test backend changes in maintenance_schedule.rs do not affect these findings.. No triage reason was given.'
   created_at: 2026-12-28T14:42:08.694422704Z
   modified_at: 2026-12-28T14:42:08.694422704Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bd1a-66cb-7ce0-9a40-4e9c9ba11a16
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-28 07:43): "in no checkout of this project" is decided by the repository identity (the common Git directory), not by folder names, and a `.git` above the schedule file that can not be read refuses. The jobs are read from the very file that was checked.
+    Why: a linked worktree may point to its repository with a relative path; and a link that is changed between reading and checking would lend its approval to other jobs.
+    Deferred: the captured output of a job has no size limit, as on main for built-in commands; the guide says `invalid` where a switched-off job shows `disabled`.
+  created_at: 2026-12-28T14:42:33.413918810Z
+  modified_at: 2026-12-28T14:42:33.413918810Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b79b-1fae-71e1-90b1-29c47d85f823
