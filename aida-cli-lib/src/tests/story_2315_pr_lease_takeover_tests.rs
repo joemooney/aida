@@ -690,6 +690,8 @@ fn bug2450_unsafe_seat_notice_names_lease_and_preserves_work() {
 // trace:BUG-2450 | ai:codex
 #[test]
 fn bug2450_force_session_end_refuses_before_changing_the_lease_or_tree() {
+    // trace:TASK-4419 | ai:claude
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
     let fx = shipped_lane();
     commit(&fx.seat, "only-local.txt", "never pushed");
     let lease = exited_lease(&fx);
@@ -826,6 +828,8 @@ fn bug2450_reviewer_launch_mails_once_and_retains_unsafe_exited_lease() {
 // trace:STORY-2325 | ai:codex
 #[test]
 fn prc_safe_end_retires_dead_pushed_seat_without_force() {
+    // trace:TASK-4419 | ai:claude
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
     let fx = shipped_lane();
     let _ambient = crate::test_env::AmbientGuard::hermetic_and(
         &fx.main,
@@ -883,6 +887,8 @@ fn prc_ship_handoff_resumes_detached_rework() {
 
 // trace:STORY-2325 | ai:codex
 fn ship_handoff_resume_case(detached_rework: bool) {
+    // trace:TASK-4419 | ai:claude
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
     let fx = shipped_lane();
     let lease = {
         let _ambient = crate::test_env::AmbientGuard::hermetic_and(

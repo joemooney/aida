@@ -1192,7 +1192,10 @@ fn bwrap_shim_path(fx: &Fixture, arm: &str) -> String {
     )
 }
 
+// No other process of the machine decides how it ends.
+// trace:TASK-4419 | ai:claude
 fn end_session(id: &str, force: bool) -> anyhow::Result<()> {
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
     crate::session_end::session_end(
         Some(id),
         None,

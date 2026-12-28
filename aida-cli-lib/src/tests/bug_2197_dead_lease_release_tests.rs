@@ -756,6 +756,8 @@ fn dead_reviewer_of_a_merged_pr_is_reaped_and_its_hold_adopted() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
+    // trace:TASK-4419 | ai:claude
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
     // Only this child can hold the disposable review worktree. Keep the
     // namespace opt-in out of concurrently running holder negative controls.
     let _namespace = crate::test_env::EnvVarGuard::set("AIDA_TRUST_PID_NAMESPACE", "1");
