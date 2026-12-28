@@ -28,6 +28,8 @@ description: |
   - A clone without a work binding numbers the entry as before.
   - An older program at the merge gate does not know the mark and gives a number: harmless.
   - For such an entry the block policy is not asked at all, also under `blocks-only`: it spends no number, so there is nothing to refuse.
+
+  - In agent lists the `local_id` cell of a review entry without a global number is empty on purpose: the entry has one ID, and it stands in `id`. So "without a gap" in the criteria means the `id`, not this cell. `show` says "review entry, no global number".
 status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
@@ -181,6 +183,67 @@ history:
       - A clone without a work binding numbers the entry as before.
       - An older program at the merge gate does not know the mark and gives a number: harmless.
       - For such an entry the block policy is not asked at all, also under `blocks-only`: it spends no number, so there is nothing to refuse.
+- id: 01a2be04-4b55-7893-a4d7-3bf0fd89c966
+  author: joe
+  timestamp: 2026-12-28T18:58:02.197917608Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-28 08:35): counted while planning the last slice of STORY-4648. Of 326 specs filed from 2026-12-21 to 12-28, 183 are "Review PR ..." entries.
+
+      Only `aida add` takes a number from a reserved block. Review entries, findings, burndown, reports, docs and init file through the dispenser: they get a local ID now and a global number from the merge gate, so they still have two.
+
+      ## First question
+      Does a review entry need a global number at all? It belongs to one pull request, is closed with it, and is named by that number. Answer this before any code.
+
+      ## Acceptance Criteria
+      - [ ] Decided and written here: which kinds of entries get a global number, and why.
+      - [ ] A kind that gets one takes it from a block at filing, on the root clone, and has only that ID.
+      - [ ] A kind that gets none is never given one by the merge gate, and lists, queue and landing name it without a gap.
+      - [ ] Existing entries keep their numbers.
+
+
+      ## Decision and slices (agent, 2026-12-28)
+      - A review entry ("Review PR-<n>") gets NO global number. The pull request identifies it, and in the counts almost nobody quotes the number (8 times in commits of 3,007 entries). All other kinds keep getting one.
+      - Slice 1 (Refs, the story stays open): the entry carries the tag `review-entry`; filing in a bound clone, the merge gate and the agreed-ID backfill leave it out. Old entries keep their numbers.
+      - Slice 2: how such an entry is shown to people. Until then `show` and `list` say "agreed id pending" and print the long local ID.
+      - Later: the other generated kinds take their number from a block at filing.
+
+      ## Limits chosen on purpose
+      - The mark is the exact tag on a Story; the title is never asked. A person who sets the tag gets no number; who removes it gets one at the next push.
+      - A clone without a work binding numbers the entry as before.
+      - An older program at the merge gate does not know the mark and gives a number: harmless.
+      - For such an entry the block policy is not asked at all, also under `blocks-only`: it spends no number, so there is nothing to refuse.
+    new_value: |
+      ORIGIN (agent, 2026-12-28 08:35): counted while planning the last slice of STORY-4648. Of 326 specs filed from 2026-12-21 to 12-28, 183 are "Review PR ..." entries.
+
+      Only `aida add` takes a number from a reserved block. Review entries, findings, burndown, reports, docs and init file through the dispenser: they get a local ID now and a global number from the merge gate, so they still have two.
+
+      ## First question
+      Does a review entry need a global number at all? It belongs to one pull request, is closed with it, and is named by that number. Answer this before any code.
+
+      ## Acceptance Criteria
+      - [ ] Decided and written here: which kinds of entries get a global number, and why.
+      - [ ] A kind that gets one takes it from a block at filing, on the root clone, and has only that ID.
+      - [ ] A kind that gets none is never given one by the merge gate, and lists, queue and landing name it without a gap.
+      - [ ] Existing entries keep their numbers.
+
+
+      ## Decision and slices (agent, 2026-12-28)
+      - A review entry ("Review PR-<n>") gets NO global number. The pull request identifies it, and in the counts almost nobody quotes the number (8 times in commits of 3,007 entries). All other kinds keep getting one.
+      - Slice 1 (Refs, the story stays open): the entry carries the tag `review-entry`; filing in a bound clone, the merge gate and the agreed-ID backfill leave it out. Old entries keep their numbers.
+      - Slice 2: how such an entry is shown to people. Until then `show` and `list` say "agreed id pending" and print the long local ID.
+      - Later: the other generated kinds take their number from a block at filing.
+
+      ## Limits chosen on purpose
+      - The mark is the exact tag on a Story; the title is never asked. A person who sets the tag gets no number; who removes it gets one at the next push.
+      - A clone without a work binding numbers the entry as before.
+      - An older program at the merge gate does not know the mark and gives a number: harmless.
+      - For such an entry the block policy is not asked at all, also under `blocks-only`: it spends no number, so there is nothing to refuse.
+
+      - In agent lists the `local_id` cell of a review entry without a global number is empty on purpose: the entry has one ID, and it stands in `id`. So "without a gap" in the criteria means the `id`, not this cell. `show` says "review entry, no global number".
 filed_at:
   code_sha: eb71c6102d4c0a68fab73a220e211ae0ac6511bc
   branch: main
