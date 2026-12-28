@@ -1,5 +1,6 @@
 id: 01a2ba09-70e3-7650-af75-aabf91820efb
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1188
+agreed_id: STORY-4639
 title: 'landing-drought on GitLab projects: notice when approved work waits and nothing lands'
 description: |
   ORIGIN (agent, 2026-12-27 17:21): asked for by aida-desk (ho-6fc9325b) and aida-extensions (ho-8006c005, ho-27967a7d), for projects whose code lies on GitLab.
@@ -92,6 +93,12 @@ history:
       - A running lane is a live session of an implementer or a reviewer, or one without a role. The seats' own sessions do not count.
       - The last landing is the one this clone has fetched; the check fetches nothing itself, and its text says so.
       - "No work left" is no finding here. A job with `when = "queue.project_work_idle == true"` covers it, outside the core.
+- id: 01a2ba10-8432-7fc0-a501-d97dcc40278d
+  author: joe
+  timestamp: 2026-12-28T00:32:54.322560141Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c0115f481c60c3d05138672670be4d9af53ecee6
   branch: main

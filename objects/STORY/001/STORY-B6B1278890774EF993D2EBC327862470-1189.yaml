@@ -1,5 +1,6 @@
 id: 01a2ba0b-3e0c-7ea2-8e94-5f4fefb4557f
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1189
+agreed_id: STORY-4638
 title: 'aida watch --seat: wake lines for one seat only'
 description: |
   ORIGIN (agent, 2026-12-27 17:25): asked for by aida-extensions (ho-4c34eb13). In one project a regular mail job woke two seats about 50 times each in 24 hours, one of them for a job of the other seat.
@@ -24,6 +25,13 @@ feature: Uncategorized
 created_at: 2026-12-28T00:27:08.684626451Z
 modified_at: 2026-12-28T00:27:08.684626451Z
 req_type: Story
+history:
+- id: 01a2ba10-82ac-7943-9e8b-2d8e9e9ca367
+  author: joe
+  timestamp: 2026-12-28T00:32:53.932482786Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c0115f481c60c3d05138672670be4d9af53ecee6
   branch: main
