@@ -1,5 +1,6 @@
 id: 01a2bc76-7e97-75e1-8983-f9dc7f07f898
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-793
+agreed_id: STORY-5150
 title: 'Review PR-6677: [AI:claude] fix(ship): say why the mandate does not cover a supervised change (BUG-3061)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2bbcf`) for branch `bug-3061-ship-says-why`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-28T11:43:45.791685171Z
   session_id: 01a2bbcfec8c
+  changes: []
+- id: 01a2bc79-a41d-72f2-a543-8a873a535856
+  author: joe
+  timestamp: 2026-12-28T11:46:58.205538629Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
   code_sha: a825dba8299eb1336f703c8771c2eb3ec6aa53ac
