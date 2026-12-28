@@ -2703,11 +2703,26 @@ fn bug_3054_hard_linked_log_is_refused_and_the_signal_arrives() {
     let src = include_str!("../lane_job.rs");
     assert!(src.contains("SIGTERM) };\n        note.sent(libc::SIGTERM);"));
     assert!(src.contains("SIGKILL) };\n        note.sent(libc::SIGKILL);"));
-    for mode in ["ok", "hard", "sym", "dir", "readonly"] {
+    // The log stands at the file size limit of this (isolated) test process.
+    let full = 1 << 20;
+    let limit = |soft: Option<u64>| {
+        // SAFETY: both calls take a valid local struct.
+        unsafe {
+            let mut now = std::mem::zeroed::<libc::rlimit>();
+            assert_eq!(libc::getrlimit(libc::RLIMIT_FSIZE, &mut now), 0);
+            now.rlim_cur = soft.unwrap_or(now.rlim_max);
+            assert_eq!(libc::setrlimit(libc::RLIMIT_FSIZE, &now), 0);
+        }
+    };
+    for mode in ["ok", "hard", "sym", "dir", "full", "readonly"] {
         match mode {
             "hard" => std::fs::hard_link(&other, &log).unwrap(),
             "sym" => std::os::unix::fs::symlink(&other, &log).unwrap(),
             "dir" => std::fs::create_dir(&log).unwrap(),
+            "full" => {
+                std::fs::File::create(&log).unwrap().set_len(full).unwrap();
+                limit(Some(full));
+            }
             "readonly" => chmod(0o500),
             _ => (),
         }
@@ -2728,6 +2743,10 @@ fn bug_3054_hard_linked_log_is_refused_and_the_signal_arrives() {
             for (line, sig) in body.lines().zip([15, 9]) {
                 assert!(line.contains(&format!(" {sig} -{pid} a_b� lane-job ")));
             }
+        }
+        if mode == "full" {
+            limit(None);
+            assert_eq!(std::fs::metadata(&log).unwrap().len(), full);
         }
         assert_eq!(std::fs::read(&other).unwrap(), b"keep me\n");
         if mode == "dir" {

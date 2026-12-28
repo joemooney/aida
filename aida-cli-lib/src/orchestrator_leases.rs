@@ -1691,6 +1691,7 @@ impl RealPhaseDriver {
         let wd_dyn: Option<&mut dyn FnMut() -> Option<String>> = wd_closure
             .as_mut()
             .map(|c| c as &mut dyn FnMut() -> Option<String>);
+        crate::signal_log::init(&crate::main_worktree_root_from(&self.project_root));
         let outcome = exit_signal::spawn_and_wait_watched(
             cmd,
             &sentinel,
