@@ -17,12 +17,22 @@ else
         # Older releases still carry built-in flow; preserve pinned upgrades.
         members=aida
     fi
+    if [ -f "$src/aida-tui" ]; then members="$members aida-tui"; fi
 fi
 # Match Cargo bundle ownership: absence or our exact relative alias only.
 # Preflight before publishing any member. trace:STORY-2704 | ai:codex
 if [ -f "$src/aida-porcelain" ] && { [ -e "$dest/aida-flow" ] || [ -L "$dest/aida-flow" ]; }; then
     if [ ! -L "$dest/aida-flow" ] || [ "$(readlink "$dest/aida-flow")" != aida-porcelain ]; then
         echo "refusing to replace unrelated $dest/aida-flow" >&2
+        exit 1
+    fi
+fi
+# Check the existing TUI by content without running it. trace:STORY-3962
+if [ -f "$src/aida-tui" ] && { [ -e "$dest/aida-tui" ] || [ -L "$dest/aida-tui" ]; }; then
+    if [ ! -f "$dest/aida-tui" ] ||
+        [ "$(od -An -tx1 -N4 "$dest/aida-tui" | tr -d ' \n')" != 7f454c46 ] ||
+        ! grep -aFq 'aida-tui' "$dest/aida-tui"; then
+        echo "refusing to replace unrelated $dest/aida-tui" >&2
         exit 1
     fi
 fi

@@ -1,5 +1,7 @@
 # AIDA TUI (`aida tui`)
 
+In a shell set up by `aida dev shell-init`, `aida-tui` is a shell function. Use `command aida-tui` there to start the program. It needs an executable `aida` in the same directory.
+
 `aida tui` is a keyboard-driven **cockpit over your requirement graph**. It is
 built on one idea (EPIC-54):
 
@@ -36,11 +38,12 @@ stays explicit:
 1. **Reads go in-process through `aida-core`.** Poll-cadence reads — scope
    lists, liveness, queue rows, mailbox rows, status-line counts, and refresh
    — must not shell out to a fresh `aida` subprocess per poll.
-2. **Mutations go through the `aida` CLI subprocess via `current_exe()`.** The
+2. **Mutations go through the resolved `aida` CLI subprocess.** Built-in
+   `aida tui` uses the program itself. Standalone `aida-tui` uses its neighbour. The
    CLI remains the one write path for role gates, merge holds, proxy ledgers,
    hooks, telemetry, and drain locks, so the TUI cannot do something the CLI
    cannot.
-3. **The compile-time edge is one-way.** `aida-tui` may depend on `aida-core`
+3. **The compile-time edge is one-way.** `aida-tui` may depend on `aida-core` and `aida-cmdkit`
    and must never depend on `aida-cli-lib`; the CLI calling into the TUI is
    fine.
 

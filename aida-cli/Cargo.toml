@@ -26,6 +26,7 @@ default = ["tui"]
 tui = ["aida-cli-lib/tui"]
 
 [dev-dependencies]
+aida-cmdkit = { version = "0.17", path = "../aida-cmdkit" }
 # Black-box integration tests under tests/ spawn the built binary
 # (CARGO_BIN_EXE_aida) in throwaway project dirs.
 tempfile = "3.8"

@@ -9,6 +9,18 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# `cargo install --path <pkg> --force --root <root>` copying the fixture bundle.
+CARGO_STUB = ('#!/bin/sh\n[ "$1 $2" = "install --path" ] || exit 2\n'
+              'case $3 in aida-cli) name=aida;; *) name=$3;; esac\n'
+              'mkdir -p "$6/bin"\ninstall -m 755 "$FIXTURE_BUNDLE/$name" "$6/bin/$name"\n')
+
+
+def snapshot(directory):
+    return {str(p.relative_to(directory)):
+            ('link', os.readlink(p)) if p.is_symlink() else
+            ('dir',) if p.is_dir() else ('file', p.read_bytes(), p.stat().st_mode)
+            for p in directory.rglob('*')}
+
 
 class ReleaseInstall(unittest.TestCase):
     def setUp(self):
@@ -22,7 +34,7 @@ class ReleaseInstall(unittest.TestCase):
         self.dest = self.root / 'installed'
         self.src.mkdir()
         self.dest.mkdir()
-        for name in ('aida', 'aida-porcelain'):
+        for name in ('aida', 'aida-porcelain', 'aida-tui'):
             path = self.src / name
             path.write_text('#!/bin/sh\necho new-' + name + '\n')
             path.chmod(0o755)
@@ -100,18 +112,9 @@ class ReleaseInstall(unittest.TestCase):
         stubs.mkdir()
         (stubs / 'curl').write_text(
             '#!/bin/sh\n[ "$1 $2" = "-fSL -o" ] || exit 2\ncp "$FIXTURE_ARCHIVE" "$3"\n')
-        (stubs / 'cargo').write_text(
-            '#!/bin/sh\n[ "$1 $2" = "install --path" ] || exit 2\n'
-            'case $3 in aida-cli) name=aida;; *) name=$3;; esac\n'
-            'mkdir -p "$6/bin"\ninstall -m 755 "$FIXTURE_BUNDLE/$name" "$6/bin/$name"\n')
+        (stubs / 'cargo').write_text(CARGO_STUB)
         for stub in stubs.iterdir():
             stub.chmod(0o755)
-
-        def snapshot(directory):
-            return {str(p.relative_to(directory)):
-                    ('link', os.readlink(p)) if p.is_symlink() else
-                    ('dir',) if p.is_dir() else ('file', p.read_bytes(), p.stat().st_mode)
-                    for p in directory.rglob('*')}
 
         for runner in ('upgrade', 'install.sh', 'install', 'install-cli'):
             for alias in ('absent', 'owned', 'owned-dangling', 'directory', 'file', 'foreign-link', 'dangling-link'):
@@ -169,7 +172,7 @@ class ReleaseInstall(unittest.TestCase):
             '${{ matrix.target }}', 'fixture-target')
         release = self.root / 'target/fixture-target/release'
         release.mkdir(parents=True)
-        for name in ('aida', 'aida-porcelain'):
+        for name in ('aida', 'aida-porcelain', 'aida-tui'):
             (release / name).write_bytes((self.src / name).read_bytes())
         subprocess.run(['bash', '-eu', '-c', script], cwd=self.root, env=self.env, check=True)
         return self.root / 'fixture.tar.gz'
@@ -206,11 +209,65 @@ class ReleaseInstall(unittest.TestCase):
                              '--prefix', str(self.dest)], env=self.env, capture_output=True)
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assert_bundle()
+                    self.assertTrue((self.dest / 'aida-tui').is_file())
                     server = self.dest / 'aida-server'
                     if old_server:
                         self.assertEqual(server.read_bytes(), b'old server\n')
                     else:
                         self.assertFalse(server.exists() or server.is_symlink())
+
+    def test_story_3962_tui_ownership_before_replacement(self):
+        archive = self.build_release_archive()
+        self.src = self.unpack_release(archive)
+        stubs = self.root / 'stubs'
+        stubs.mkdir()
+        (stubs / 'cargo').write_text(CARGO_STUB)
+        (stubs / 'cargo').chmod(0o755)
+        # trace:STORY-3962 | ai:claude
+        for runner in ('upgrade', 'install.sh', 'install', 'install-cli'):
+            for existing in ('script', 'dangling', 'foreign-elf', 'owned', 'owned-link'):
+                with self.subTest(runner=runner, existing=existing):
+                    case = self.root / f'{runner}-{existing}'
+                    self.dest = case / 'bin' if runner in ('install', 'install-cli') else case
+                    self.dest.mkdir(parents=True)
+                    for name in ('aida', 'aida-porcelain'):
+                        (self.dest / name).write_bytes(b'old-' + name.encode())
+                    (self.dest / 'aida-flow').symlink_to('aida-porcelain')
+                    tui = self.dest / 'aida-tui'
+                    if existing == 'dangling':
+                        tui.symlink_to('missing')
+                    elif existing == 'script':
+                        tui.write_bytes(b'#!/bin/sh\ntouch "$HOME/ran-aida-tui"\n')
+                        tui.chmod(0o755)
+                    elif existing == 'foreign-elf':
+                        tui.write_bytes(b'\x7fELF\x00unrelated')
+                    else:
+                        if existing == 'owned-link':
+                            tui.symlink_to('previous')
+                        tui.write_bytes(b'\x7fELF\x00old aida-tui\x00')
+                    before = snapshot(self.dest)
+                    if runner == 'upgrade':
+                        result = self.run_upgrade()
+                    elif runner == 'install.sh':
+                        result = subprocess.run(
+                            ['bash', str(ROOT / 'scripts/install.sh'), '--archive', str(archive),
+                             '--prefix', str(self.dest)], env=self.env, capture_output=True)
+                    else:
+                        env = dict(self.env, PATH=str(stubs) + ':' + self.env['PATH'],
+                                   FIXTURE_BUNDLE=str(self.src), CARGO_INSTALL_ROOT=str(case))
+                        result = subprocess.run(['make', '-o', 'build-release', runner],
+                                                cwd=ROOT, env=env, capture_output=True)
+                    self.assertFalse((self.root / 'ran-aida-tui').exists())
+                    if existing in ('owned', 'owned-link'):
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        self.assert_bundle()
+                        self.assertEqual(tui.read_bytes(), (self.src / 'aida-tui').read_bytes())
+                    else:
+                        # make reports a failed recipe with exit status 2.
+                        self.assertEqual(result.returncode, 1 if runner in ('upgrade', 'install.sh') else 2,
+                                         result.stderr)
+                        self.assertIn(f'refusing to replace unrelated {tui}'.encode(), result.stderr)
+                        self.assertEqual(snapshot(self.dest), before)
 
     def test_release_members_match_the_gitlab_mirror(self):
         ci = (ROOT / '.gitlab-ci.yml').read_text()
@@ -223,7 +280,7 @@ class ReleaseInstall(unittest.TestCase):
     def test_release_archive_contains_multicall_link(self):
         with tarfile.open(self.build_release_archive()) as tar:
             self.assertEqual(set(tar.getnames()),
-                             {'aida', 'aida-porcelain', 'aida-flow', 'aida-server'})
+                             {'aida', 'aida-porcelain', 'aida-flow', 'aida-server', 'aida-tui'})
             self.assertTrue(tar.getmember('aida-flow').issym())
             self.assertEqual(tar.getmember('aida-flow').linkname, 'aida-porcelain')
 
@@ -251,7 +308,7 @@ class ReleaseInstall(unittest.TestCase):
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.dest = root / 'bin'
                     self.assertEqual(os.readlink(self.dest / 'aida-flow'), 'aida-porcelain')
-                    for name in ('aida', 'aida-porcelain', 'aida-flow'):
+                    for name in ('aida', 'aida-porcelain', 'aida-flow', 'aida-tui'):
                         self.assertTrue((self.dest / name).is_file())
                     if target == 'install':
                         self.assert_bundle()
@@ -259,6 +316,8 @@ class ReleaseInstall(unittest.TestCase):
                         self.assertFalse(home.exists())
 
     def test_install_script_temp_prefix(self):
+        (self.src / 'aida-tui').unlink()
+        (self.src / 'aida-server').touch()
         archive = self.root / 'release.tar.gz'
         with tarfile.open(archive, 'w:gz') as tar:
             for path in self.src.iterdir():

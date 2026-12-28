@@ -74,6 +74,7 @@ git clone https://github.com/joemooney/aida.git
 cd aida
 cargo install --path aida-cli
 cargo install --path aida-porcelain
+cargo install --path aida-tui
 ln -sfn aida-porcelain "${CARGO_INSTALL_ROOT:-${CARGO_HOME:-$HOME/.cargo}}/bin/aida-flow"
 ```
 

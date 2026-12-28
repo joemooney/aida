@@ -17,7 +17,7 @@ AIDA separates what work means, how it is dispatched and who may authorize its n
 
 There is no universal precedence ladder for every AIDA setting. Read each feature's contract.
 
-Agent defaults are read from machine `~/.aida/agents.toml` and project `.aida/agents.toml`; individual readers determine merging and overrides. Default-flag lists and scalar permission fields do not necessarily combine the same way. `aida config permissions show` reports the effective launch posture. The interactive configuration menu needs a terminal; command help and read-only inspection remain available to non-TTY agents.
+Agent defaults are read from machine `~/.aida/agents.toml` and project `.aida/agents.toml`; individual readers determine merging and overrides. Default-flag lists and scalar permission fields do not necessarily combine the same way. `aida config permissions show` reports the effective launch posture. Command help and read-only inspection remain available to non-TTY agents.
 
 Spec execution mode and META protocols belong to the requirements graph. Project guidance and policy files live with their documented project scope. Clone-local allocation and transport settings belong to the clone's common Git directory; linked worktrees share that clone state. Machine preferences and grants have their own local scope and trust rules. Copying a project config file does not copy a live grant, and a friendly ID alias does not confer authority.
 

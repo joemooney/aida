@@ -124,10 +124,18 @@ AIDA_INSTALL_ROOT = $(if $(CARGO_INSTALL_ROOT),$(CARGO_INSTALL_ROOT),$(if $(CARG
 
 # Refuse foreign aliases before Cargo replaces any installed member.
 # trace:STORY-2704 | ai:codex
+# An existing aida-tui is read, never run, by install.sh's rule. trace:STORY-3962 | ai:claude
 define AIDA_PREFLIGHT_FLOW_ALIAS
 @if [ -e "$(AIDA_INSTALL_ROOT)/bin/aida-flow" ] || [ -L "$(AIDA_INSTALL_ROOT)/bin/aida-flow" ]; then \
     if [ ! -L "$(AIDA_INSTALL_ROOT)/bin/aida-flow" ] || [ "$$(readlink "$(AIDA_INSTALL_ROOT)/bin/aida-flow")" != aida-porcelain ]; then \
         echo "refusing to replace unrelated $(AIDA_INSTALL_ROOT)/bin/aida-flow" >&2; exit 1; \
+    fi; \
+fi; \
+if [ -e "$(AIDA_INSTALL_ROOT)/bin/aida-tui" ] || [ -L "$(AIDA_INSTALL_ROOT)/bin/aida-tui" ]; then \
+    if [ ! -f "$(AIDA_INSTALL_ROOT)/bin/aida-tui" ] || \
+        [ "$$(od -An -tx1 -N4 "$(AIDA_INSTALL_ROOT)/bin/aida-tui" | tr -d ' \n')" != 7f454c46 ] || \
+        ! grep -aFq 'aida-tui' "$(AIDA_INSTALL_ROOT)/bin/aida-tui"; then \
+        echo "refusing to replace unrelated $(AIDA_INSTALL_ROOT)/bin/aida-tui" >&2; exit 1; \
     fi; \
 fi
 endef
@@ -140,6 +148,7 @@ install: build-release ## Install in-repo dev build to ~/.cargo/bin (developer)
 	cargo install --path aida-cli --force --root "$(AIDA_INSTALL_ROOT)"
 	# trace:STORY-2704 | ai:codex
 	cargo install --path aida-porcelain --force --root "$(AIDA_INSTALL_ROOT)"
+	cargo install --path aida-tui --force --root "$(AIDA_INSTALL_ROOT)"
 	ln -sfnT aida-porcelain "$(AIDA_INSTALL_ROOT)/bin/aida-flow"
 
 install-cli: ## Install CLI and porcelain commands (developer, in-repo build)
@@ -147,6 +156,7 @@ install-cli: ## Install CLI and porcelain commands (developer, in-repo build)
 	cargo install --path aida-cli --force --root "$(AIDA_INSTALL_ROOT)"
 	# trace:STORY-2704 | ai:codex
 	cargo install --path aida-porcelain --force --root "$(AIDA_INSTALL_ROOT)"
+	cargo install --path aida-tui --force --root "$(AIDA_INSTALL_ROOT)"
 	ln -sfnT aida-porcelain "$(AIDA_INSTALL_ROOT)/bin/aida-flow"
 
 # End-user install — fetches the latest released binary, no Rust needed.

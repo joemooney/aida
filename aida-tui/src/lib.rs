@@ -72,6 +72,7 @@ mod welcome;
 pub use app::{App, ExitKind};
 pub use cmd_palette::{enumerate, fuzzy_score, rank, CommandEntry, Scored, COMMON_ACTIONS};
 pub use config::{TuiConfig, TuiMode};
+pub use exe_path::use_sibling_aida;
 pub use launcher::LauncherOptions;
 /// Is the EPIC-54 action→target redesign selected for this `aida tui`?
 /// Default-on (TASK-1051); `AIDA_TUI_REDESIGN=0`/`false`/`no`/`off` opts out to
@@ -118,6 +119,7 @@ pub struct TuiOptions {
 /// intent line for the `aida-tui` bash wrapper to dispatch. Does not
 /// PTY-host Claude — the wrapper does.
 pub fn run_launcher(opts: LauncherOptions) -> Result<()> {
+    exe_path::init()?;
     forge_calls::install(opts.record_forge_call);
     launcher::run(opts)
 }
@@ -126,6 +128,7 @@ pub fn run_launcher(opts: LauncherOptions) -> Result<()> {
 /// so neither a normal exit nor a panic ever strands the terminal in raw
 /// mode.
 pub fn run(opts: TuiOptions) -> Result<()> {
+    exe_path::init()?;
     forge_calls::install(opts.record_forge_call);
     let cwd = std::env::current_dir()?;
     let project_root = ensure_project_context(&cwd)?;

@@ -538,9 +538,9 @@ jobs:
 
       # Cross-binary parity uses the binaries from this checkout.
       # trace:STORY-2704 | ai:codex
-      - name: Build porcelain binary for CLI parity tests
+      - name: Build companion binaries for CLI tests
         if: ${{ startsWith(matrix.shard, 'cli-') && (steps.changes.outputs.full_ci == 'true') }}
-        run: cargo build -p aida-porcelain --bin aida-porcelain
+        run: cargo build -p aida-porcelain -p aida-tui
 
       # Pinned action commit (v2.87.22) and nextest version: a prebuilt
       # binary, no `cargo install`. trace:TASK-1957 | ai:claude

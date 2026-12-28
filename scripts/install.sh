@@ -183,7 +183,7 @@ fi
 # Modern bundles must be complete before installing the first binary.
 # Historical single-binary and two-binary releases retain built-in flow.
 # trace:STORY-2704 | ai:codex
-if [ -f "$tmpdir/aida-porcelain" ]; then
+if [ -f "$tmpdir/aida-porcelain" ] || [ -f "$tmpdir/aida-tui" ]; then
     [ -f "$tmpdir/aida" ] || { echo "error: release bundle missing aida" >&2; exit 1; }
 fi
 
@@ -192,6 +192,16 @@ fi
 if [ -f "$tmpdir/aida-porcelain" ] && { [ -e "$PREFIX/aida-flow" ] || [ -L "$PREFIX/aida-flow" ]; }; then
     if [ ! -L "$PREFIX/aida-flow" ] || [ "$(readlink "$PREFIX/aida-flow")" != aida-porcelain ]; then
         echo "error: refusing to replace unrelated $PREFIX/aida-flow" >&2
+        exit 1
+    fi
+fi
+
+# Check the existing TUI by content without running it. trace:STORY-3962
+if [ -f "$tmpdir/aida-tui" ] && { [ -e "$PREFIX/aida-tui" ] || [ -L "$PREFIX/aida-tui" ]; }; then
+    if [ ! -f "$PREFIX/aida-tui" ] ||
+        [ "$(od -An -tx1 -N4 "$PREFIX/aida-tui" | tr -d ' \n')" != 7f454c46 ] ||
+        ! grep -aFq 'aida-tui' "$PREFIX/aida-tui"; then
+        echo "refusing to replace unrelated $PREFIX/aida-tui" >&2
         exit 1
     fi
 fi
@@ -235,6 +245,10 @@ if [ -f "$tmpdir/aida-porcelain" ]; then
         sudo ln -sfnT aida-porcelain "$PREFIX/aida-flow"
     fi
     echo "  installed $PREFIX/aida-porcelain and aida-flow"
+fi
+if [ -f "$tmpdir/aida-tui" ]; then
+    "${install_cmd[@]}" "$tmpdir/aida-tui" "$PREFIX/aida-tui"
+    echo "  installed $PREFIX/aida-tui"
 fi
 if [ -f "$tmpdir/aida.exe" ]; then
     "${install_cmd[@]}" "$tmpdir/aida.exe" "$PREFIX/aida.exe"
