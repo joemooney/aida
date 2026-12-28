@@ -20,12 +20,12 @@ description: |
   - Existing specs keep their numbers, files and names; old local IDs stay valid as input, because commits, comments and trace lines name them. Nothing is released or converted.
   - Other nodes keep their own reserved blocks.
   - Starts after BUG-3068. The sketch comes first: what else relies on the local number today, and where blocks are claimed.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T05:43:16.811920Z
-modified_at: 2026-12-28T10:04:43.297377955Z
+modified_at: 2026-12-28T11:13:19.525865713Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:976af156
@@ -166,6 +166,11 @@ comments:
   created_at: 2026-12-28T10:04:43.297377955Z
   modified_at: 2026-12-28T10:04:43.297377955Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bc5a-d6a5-71d3-afb5-a3b57e684f05
+  author: lane-recovery
+  content: Reference merge `dcf29f16302c13c0a8f75e7fd74af49b1de7f615` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-28T11:13:19.525858928Z
+  modified_at: 2026-12-28T11:13:19.525858928Z
 history:
 - id: 01a2bb2d-04e1-7363-a0f1-fa62900de743
   author: joe
@@ -307,6 +312,13 @@ history:
   session_id: 01a2bb8561dd
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2bc5a-d6a5-71d3-afb5-a3c16737751d
+  author: lane-recovery
+  timestamp: 2026-12-28T11:13:19.525865561Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 17e59cd04a37904e696578b2661b8319d35035d6
   branch: main

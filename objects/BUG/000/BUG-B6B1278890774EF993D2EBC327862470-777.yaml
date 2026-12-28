@@ -39,12 +39,12 @@ description: |
   - Two lanes that start at the same moment, both seeing a log over 1 MiB, can replace the archive: the older records are then lost. No lock for this.
   - An append that hits a file size limit (RLIMIT_FSIZE) is skipped like any other failed write; it does not end the program.
   - "Main checkout" is what aida itself takes for it when the lane starts, including its existing fallback to the current checkout when git gives no answer.
-status: InProgress
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-28T10:25:35.258352487Z
+modified_at: 2026-12-28T11:13:19.444458415Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022763cf
@@ -583,6 +583,11 @@ comments:
   created_at: 2026-12-28T10:24:49.829277978Z
   modified_at: 2026-12-28T10:24:49.829277978Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bc5a-d654-7ff1-8de5-d631e836f1c0
+  author: lane-recovery
+  content: Reference merge `9c0c3dca718afae76d89086bf7122e3d58b61f22` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-28T11:13:19.444445956Z
+  modified_at: 2026-12-28T11:13:19.444445956Z
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
   author: joe
@@ -1213,6 +1218,13 @@ history:
       - Two lanes that start at the same moment, both seeing a log over 1 MiB, can replace the archive: the older records are then lost. No lock for this.
       - An append that hits a file size limit (RLIMIT_FSIZE) is skipped like any other failed write; it does not end the program.
       - "Main checkout" is what aida itself takes for it when the lane starts, including its existing fallback to the current checkout when git gives no answer.
+- id: 01a2bc5a-d654-7ff1-8de5-d64efc9df207
+  author: lane-recovery
+  timestamp: 2026-12-28T11:13:19.444458262Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: ae0f0ba84ad8f0e6ab1c8e04bf02376b3b5ddad0
   branch: main
