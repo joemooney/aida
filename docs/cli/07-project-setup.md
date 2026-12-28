@@ -29,9 +29,11 @@ It takes the enabled agents from `--agent` or PATH detection, and the forge host
 remote (a `github.com` remote adds its API, asset and archive hosts). For each agent it lists
 the entries, such as Claude's `sandbox.network.allowedDomains`, `[contained] allowed_hosts`, and
 `[contained.vendors] codex = "native"` for Codex. With no remote, no forge hosts are listed.
-`--format json` prints the same report as JSON.
-Add `--write` to apply the report: it shows the entries it will add, then appends them to
-`.claude/settings.json` and `.aida/config.toml`. Entries you already have are kept, a value you
+The CLI currently rejects `--format json` for `aida init` before the report runs.
+Add `--write` to apply the report to `.claude/settings.json` and `.aida/config.toml`.
+Codex's native sandbox requires a separate yes with terminal input and output, even with
+`--write`. Piped writes leave that setting out and report why. You can decide later
+with `aida init --agent codex`. Entries you already have are kept, a value you
 set yourself (such as another Codex posture) is left alone, and running it again changes nothing.
 An interactive run without `--write` asks before writing; other runs only report.
 <!-- trace:STORY-2838 | ai:claude -->
