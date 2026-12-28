@@ -21,12 +21,12 @@ description: |
 
   ## Hint
   Commits 3e482a0b and 9bc9d487 (branch bug-3061-ship-says-why, before its last round) already hold the first three cleanings with tests; missing there is the JSON for people.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T13:14:00.877811610Z
-modified_at: 2026-12-28T15:46:13.090304307Z
+modified_at: 2026-12-28T15:56:06.072002378Z
 req_type: Bug
 comments:
 - id: 01a2bd52-8958-7df3-8a8c-c963e61d76ab
@@ -45,6 +45,12 @@ comments:
   modified_at: 2026-12-28T15:44:12.178951731Z
   session_id: 01a2bd10b160
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2bd5d-ba38-7cc3-8443-b25e264a0b3a
+  author: aida-publication-done
+  content: Implementer push fb337530939f declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-28T15:56:06.072001007Z
+  modified_at: 2026-12-28T15:56:06.072001007Z
+  session_id: 01a2bd10b160
 history:
 - id: 01a2bd10-fca9-7193-9417-279a4544808b
   author: aida-session-start
@@ -97,6 +103,14 @@ history:
 
       ## Hint
       Commits 3e482a0b and 9bc9d487 (branch bug-3061-ship-says-why, before its last round) already hold the first three cleanings with tests; missing there is the JSON for people.
+- id: 01a2bd5d-ba37-73d2-9b85-4cd46fa5c206
+  author: aida-publication-done
+  timestamp: 2026-12-28T15:56:06.071997693Z
+  session_id: 01a2bd10b160
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: ec10417e65d0a98f5ed060aa2c9665cd3107479d
   branch: main
