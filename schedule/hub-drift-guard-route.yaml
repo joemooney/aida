@@ -1,13 +1,8 @@
 job: hub-drift-guard-route
-last_run: 2026-12-27T18:54:26.848320909Z
+last_run: 2026-12-28T00:58:49.666060521Z
 last_by:
   seat: advisor
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-due_since: 2026-12-28T00:55:32.962891177Z
-due_reason: on CronJobFailed:hub-drift-guard
-due_failure:
-  trip_id: hub-drift-guard@2026-12-28T00:51:46.550322262Z
-  job: hub-drift-guard
-  error: 'exit 1: '
+note: 'false alarm, cause found: BUG-3066'
