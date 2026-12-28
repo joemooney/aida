@@ -30,7 +30,7 @@ fn local_parts_accept_hex_and_registered_nodes_only() {
 }
 
 #[test]
-fn floors_take_specs_blocks_spent_shared_blocks_and_counters() {
+fn story_4648_floors_take_specs_blocks_spent_shared_blocks_and_counters() {
     let mut a = Requirement::new("a".into(), String::new());
     a.spec_id = Some("STORY-40".into());
     let mut b = Requirement::new("b".into(), String::new());
@@ -49,7 +49,7 @@ fn floors_take_specs_blocks_spent_shared_blocks_and_counters() {
         pool_id: None,
     };
     blocks.blocks.push(block("BUG", 1, 300, 10));
-    // An unspent shared block reserves nothing; its spent part does.
+    // An unspent shared block reserves nothing; one in use, all of it.
     blocks.blocks.push(block("*", 1001, 2000, 1001));
     let mut counters = aida_core::node::AgreedCounters::default();
     counters.counters.insert("TASK".into(), 9);
@@ -59,7 +59,60 @@ fn floors_take_specs_blocks_spent_shared_blocks_and_counters() {
     assert_eq!(f["TASK"], 9);
     blocks.blocks.push(block("*", 2001, 3000, 2011));
     let f = type_floors(&[a, b], &blocks, &counters);
-    assert_eq!(f["STORY"], 2010);
+    assert_eq!(f["STORY"], 3000);
+    assert_eq!(f["BUG"], 3000);
+    assert_eq!(f["TASK"], 3000);
+}
+
+/// Two specs and one number left: refused, and no file of the store changes.
+/// With one spec the number is given out.
+// trace:STORY-4648 | ai:claude
+#[test]
+fn story_4648_backfill_refuses_when_the_numbers_run_out() {
+    use aida_core::DatabaseBackend;
+    let tmp = tempfile::tempdir().unwrap();
+    let store = tmp.path().join(".aida-store");
+    let backend = crate::test_env::home_fixture_backend(&store).unwrap();
+    backend.save(&aida_core::RequirementsStore::new()).unwrap();
+    let git = |args: &[&str]| {
+        let out = crate::test_git::git_command()
+            .args(["-c", "user.name=Test", "-c", "user.email=test@example.com"])
+            .args(args)
+            .current_dir(&store)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{args:?}: {out:?}");
+        String::from_utf8(out.stdout).unwrap()
+    };
+    git(&["config", "user.name", "Test"]);
+    git(&["config", "user.email", "test@example.com"]);
+    let objects = store.join("objects");
+    plant(&objects, "STORY-4294967293", None);
+    let first = plant(&objects, &format!("STORY-{NODE}-002"), None);
+    let second = plant(&objects, &format!("STORY-{NODE}-003"), None);
+    git(&["add", "-A"]);
+    git(&["commit", "-qm", "fixture"]);
+    let head = git(&["rev-parse", "HEAD"]);
+    let yes = BackfillOptions {
+        dry_run: false,
+        yes: true,
+        mapping: None,
+    };
+    let error = run(&store, &yes).unwrap_err().to_string();
+    let text = format!("no STORY number is left for STORY-{NODE}-003 (floor 4294967293)");
+    assert!(error.contains(&text), "{error}");
+    assert_eq!(git(&["rev-parse", "HEAD"]), head);
+    assert_eq!(git(&["status", "--porcelain"]), "");
+
+    let second =
+        aida_core::object_store::object_path(&objects, second.spec_id.as_deref().unwrap()).unwrap();
+    std::fs::remove_file(second).unwrap();
+    git(&["add", "-A"]);
+    git(&["commit", "-qm", "one left"]);
+    run(&store, &yes).unwrap();
+    let all = aida_core::object_store::load_all_objects(&objects).unwrap();
+    let agreed = all.iter().find(|r| r.id == first.id).unwrap();
+    assert_eq!(agreed.agreed_id.as_deref(), Some("STORY-4294967294"));
 }
 
 // trace:STORY-B6B1278890774EF993D2EBC327862470-105.ace15a08 | ai:claude

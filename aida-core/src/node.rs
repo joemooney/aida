@@ -864,11 +864,45 @@ pub(crate) fn dispense_lock_held() -> bool {
     DISPENSE_LOCK_DEPTH.with(|d| d.get() > 0)
 }
 
+/// The highest agreed number. `next` of a spent block stands one past its
+/// end; at `u32::MAX` it could not, and the block would give that number again.
+// trace:STORY-4648 | ai:claude
+pub const MAX_AGREED_NUMBER: u32 = u32::MAX - 1;
+
 impl BlockRegistry {
+    /// Raise each type to the highest end of its reservations. A shared block
+    /// in use counts up to its end for every type, because its next number can
+    /// go to any of them. One that has given nothing yet counts only in a
+    /// store without typed blocks, which numbers from it; beside typed blocks
+    /// it is a leftover.
+    /// `allocation_conflicts` counts only the dispensed part: it asks whether
+    /// numbers collide, here the question is whether a number may be given.
+    // trace:STORY-4648 | ai:codex
+    pub fn raise_floors(&self, floor: &mut std::collections::BTreeMap<String, u64>) {
+        let mut shared = 0u64;
+        let global = crate::IdCounterScope::GLOBAL_TYPE_PREFIX;
+        let typed = self.blocks.iter().any(|b| b.type_prefix != global);
+        for b in &self.blocks {
+            if b.type_prefix == global {
+                if b.next > b.range_start || !typed {
+                    shared = shared.max(u64::from(b.range_end));
+                }
+            } else {
+                let end = floor.entry(b.type_prefix.to_ascii_uppercase()).or_default();
+                *end = (*end).max(u64::from(b.range_end));
+            }
+        }
+        if shared > 0 {
+            for v in floor.values_mut() {
+                *v = (*v).max(shared);
+            }
+        }
+    }
+
     /// Load from a YAML file. Returns an empty registry if the file does not exist.
     #[cfg(feature = "native")]
     pub fn load(path: &Path) -> anyhow::Result<Self> {
-        if !path.exists() {
+        if !path.try_exists()? {
             return Ok(Self::default());
         }
         // Read through `read_atomic`: a concurrent `aida add` writer may be
@@ -1072,28 +1106,20 @@ impl BlockRegistry {
         self.find_active_block(node_id, IdCounterScope::GLOBAL_TYPE_PREFIX)
     }
 
-    /// Return the next range_start for a new block of the given type prefix.
-    /// This is max(range_end) across all blocks of that type + 1, or 1 if none exist.
-    pub fn next_range_start(&self, type_prefix: &str) -> u32 {
-        let prefix = type_prefix.to_uppercase();
-        self.blocks
-            .iter()
-            .filter(|b| b.type_prefix.to_uppercase() == prefix)
-            .map(|b| b.range_end)
-            .max()
-            .map(|max_end| max_end + 1)
-            .unwrap_or(1)
-    }
-
-    /// Return the next range_start for a new block, accounting for both
-    /// existing blocks AND the agreed-id counter floor. The counter floor
-    /// is the highest already-issued agreed id for this type — a block
-    /// must start strictly above it to avoid colliding with existing reqs
-    /// (e.g., post-merge-gate or post-retire-legacy-ids stores).
+    /// First and last number of a new block of `size`: above every block of
+    /// the type and above `floor`, the highest agreed ID already issued.
+    /// Refused past [`MAX_AGREED_NUMBER`]. Ask before
+    /// [`Self::claim_block_with_floor`].
     /// trace:FR-1-073 | ai:claude
-    pub fn next_range_start_above_counter(&self, type_prefix: &str, counter_floor: u32) -> u32 {
-        let from_blocks = self.next_range_start(type_prefix);
-        from_blocks.max(counter_floor + 1)
+    // trace:STORY-4648 | ai:claude
+    pub fn next_range(&self, typ: &str, size: u32, floor: u32) -> anyhow::Result<(u32, u32)> {
+        let same = |b: &&AgreedIdBlock| b.type_prefix.eq_ignore_ascii_case(typ);
+        let ends = self.blocks.iter().filter(same).map(|b| b.range_end);
+        let highest = ends.fold(floor, u32::max);
+        match highest.checked_add(size) {
+            Some(end) if end <= MAX_AGREED_NUMBER => Ok((highest + 1, end)),
+            _ => anyhow::bail!("no room for {size} {typ} numbers above {highest}"),
+        }
     }
 
     /// Append a new block for the given node. Returns the claimed block.
@@ -1122,8 +1148,9 @@ impl BlockRegistry {
         size: u32,
         counter_floor: u32,
     ) -> AgreedIdBlock {
-        let range_start = self.next_range_start_above_counter(&type_prefix, counter_floor);
-        let range_end = range_start + size - 1;
+        let (range_start, range_end) = self
+            .next_range(&type_prefix, size, counter_floor)
+            .expect("the caller asked next_range");
         let block = AgreedIdBlock {
             node_id,
             owner,
@@ -1958,6 +1985,40 @@ registered = "2026-01-01T00:00:00Z"
         assert_eq!(id2, "FR-2");
     }
 
+    /// The last block ends one below `u32::MAX`, spends its last number once
+    /// and is exhausted; one more is refused, from a block or a floor alike.
+    // trace:STORY-4648 | ai:claude
+    #[test]
+    fn story_4648_ranges_end_below_the_maximum() {
+        let mut registry = BlockRegistry::default();
+        let claim = |r: &mut BlockRegistry, size, floor| {
+            r.claim_block_with_floor(
+                "1".into(),
+                "a".into(),
+                "h".into(),
+                "BUG".into(),
+                size,
+                floor,
+            )
+        };
+        let floor = u32::MAX - 11;
+        let error = registry.next_range("BUG", 11, floor).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "no room for 11 BUG numbers above 4294967284"
+        );
+        let range = registry.next_range("BUG", 10, floor).unwrap();
+        assert_eq!(range, (floor + 1, u32::MAX - 1));
+        let block = claim(&mut registry, 10, floor);
+        assert_eq!((block.range_start, block.range_end), range);
+        registry.blocks[0].next = u32::MAX - 1;
+        let last = registry.dispense("1", "BUG").unwrap().0;
+        assert_eq!(last, "BUG-4294967294");
+        assert!(registry.dispense("1", "BUG").is_none());
+        assert!(registry.next_range("BUG", 1, 0).is_err());
+        assert!(registry.next_range("TASK", 1, u32::MAX).is_err());
+    }
+
     #[test]
     fn test_block_registry_next_range_start() {
         let mut registry = BlockRegistry::default();
@@ -1977,9 +2038,9 @@ registered = "2026-01-01T00:00:00Z"
         );
 
         // home claims 1..100, work claims 101..200, next start should be 201
-        assert_eq!(registry.next_range_start("FR"), 201);
+        assert_eq!(registry.next_range("FR", 100, 0).unwrap(), (201, 300));
         // BUG has no blocks yet
-        assert_eq!(registry.next_range_start("BUG"), 1);
+        assert_eq!(registry.next_range("BUG", 100, 0).unwrap(), (1, 100));
     }
 
     #[test]

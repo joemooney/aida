@@ -48,10 +48,12 @@
 //!
 //! trace:TASK-990 trace:STORY-712 | ai:claude
 
+use std::collections::BTreeSet;
 use std::io::{BufRead, BufReader, Seek, SeekFrom, Write};
 use std::path::Path;
 use std::time::Duration;
 
+use aida_core::mailbox_identity::{canonical_role_name, effective_seat, seat_address};
 use anyhow::Result;
 use chrono::Local;
 
@@ -66,6 +68,7 @@ const FOLLOW_POLL: Duration = Duration::from_millis(250);
 /// Caller-supplied options for `aida watch`.
 #[derive(Debug, Clone, Default)]
 pub struct WatchOpts {
+    pub seat: Option<String>,
     /// Also print the benign (non-actionable) events as an indented debug feed.
     /// Default (`false`) absorbs them silently — the whole point of the lever.
     pub all: bool,
@@ -86,12 +89,63 @@ pub struct WatchOpts {
     pub backlog: bool,
 }
 
-/// The two rendering levers, resolved once and threaded through the follow
+// trace:STORY-4638 | ai:claude
+/// The selected seat and the role catalog of the mail resolver. A bare
+/// address means a role only if it is in the catalog; every other one can be
+/// a vendor group, a person or a session, and is printed.
+#[derive(Debug, PartialEq, Eq)]
+struct SeatFilter {
+    selected: String,
+    roles: BTreeSet<String>,
+}
+
+impl SeatFilter {
+    /// A seat that is no role has a holder with some role, whose mail it
+    /// reads: no role is another one for it.
+    fn is_other_role(&self, name: &str) -> bool {
+        let (name, own) = (
+            canonical_role_name(name),
+            canonical_role_name(&self.selected),
+        );
+        self.roles.contains(&own) && self.roles.contains(&name) && name != own
+    }
+}
+
+fn seat_name(raw: &str) -> Option<String> {
+    seat_address(raw).map(|address| address["seat:".len()..].to_owned())
+}
+
+// The known seats only serve to refuse a misspelled `--seat`.
+fn seat_filter(root: &Path, raw: &str) -> Result<SeatFilter> {
+    use crate::mailbox_resolver::{builtin_roles, listed_roles};
+    let mut roles: BTreeSet<_> = builtin_roles().into_keys().collect();
+    match listed_roles(root) {
+        Ok(listed) => roles.extend(listed.into_keys()),
+        Err(e) => eprintln!("warning: role files unavailable: {e:#}"),
+    }
+    let mut known = crate::seat_rotation::handoff_seats(root);
+    known.extend(roles.iter().cloned());
+    for (_, agent) in crate::agent_registry::load_entries(root) {
+        known.extend(effective_seat(agent.role.as_deref(), agent.seat.as_deref()));
+    }
+    match crate::maintenance_schedule::scheduled_seats(root) {
+        Ok(seats) => known.extend(seats),
+        Err(e) => eprintln!("warning: scheduled seats unavailable: {e:#}"),
+    }
+    let known: BTreeSet<_> = known.iter().filter_map(|name| seat_name(name)).collect();
+    let Some(selected) = seat_name(raw).filter(|name| known.contains(name)) else {
+        let names = known.into_iter().collect::<Vec<_>>().join(", ");
+        anyhow::bail!("unknown seat '{raw}' (known seats: {names})");
+    };
+    Ok(SeatFilter { selected, roles })
+}
+
+/// The rendering levers, resolved once and threaded through the follow
 /// loop so the debug feed and the default wake feed share one code path.
-/// `Copy` (two flags) so it costs nothing to pass by value per line.
 // trace:TASK-994 | ai:claude
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-struct Feed {
+struct Feed<'a> {
+    seat: Option<&'a SeatFilter>,
     /// Surface the benign (non-actionable) events too.
     all: bool,
     json: bool,
@@ -99,13 +153,14 @@ struct Feed {
     verbose: bool,
 }
 
-impl Feed {
+impl<'a> Feed<'a> {
     /// Resolve the caller's flags. `--verbose` **implies** `--all`: a debugging
     /// feed that still swallowed the benign majority would hide exactly the
     /// phase churn you turned it on to watch.
     // trace:TASK-994 | ai:claude
-    fn from_opts(opts: &WatchOpts) -> Self {
+    fn from_opts(opts: &WatchOpts, seat: Option<&'a SeatFilter>) -> Self {
         Self {
+            seat,
             all: opts.all || opts.verbose,
             json: opts.json,
             verbose: opts.verbose,
@@ -118,7 +173,11 @@ impl Feed {
 // trace:TASK-990 | ai:claude
 pub fn handle_watch(project_root: &Path, opts: &WatchOpts) -> Result<()> {
     let path = events::events_path(project_root);
-    let feed = Feed::from_opts(opts);
+    let filter = match &opts.seat {
+        Some(raw) => Some(seat_filter(project_root, raw)?),
+        None => None,
+    };
+    let feed = Feed::from_opts(opts, filter.as_ref());
     let stdout = std::io::stdout();
     let mut out = stdout.lock();
 
@@ -241,6 +300,28 @@ fn render_one(line: &str, feed: Feed) -> Option<String> {
         return None;
     }
     let ev: Event = serde_json::from_str(trimmed).ok()?;
+    match (feed.seat, &ev.kind) {
+        (Some(filter), EventKind::CronJobFired { seat, .. }) if !seat.trim().is_empty() => {
+            let label = seat.to_ascii_lowercase();
+            let seats = label.split(',').map(str::trim);
+            if !crate::maintenance_schedule::applies_to_seat(seats, &filter.selected) {
+                return None;
+            }
+        }
+        (Some(filter), EventKind::MailReceived { to }) => {
+            let address = to.trim().to_ascii_lowercase();
+            let other = match address.split_once(':') {
+                Some(("seat", name)) => seat_name(name).is_some_and(|n| n != filter.selected),
+                Some(("role", name)) => filter.is_other_role(name),
+                Some(_) => false,
+                None => filter.is_other_role(&address),
+            };
+            if other {
+                return None;
+            }
+        }
+        _ => {}
+    }
     if feed.json {
         return Some(trimmed.to_string());
     }
@@ -748,27 +829,335 @@ fn stale_wake_line(status: &DrainStatus) -> Option<String> {
 mod tests {
     use super::*;
 
+    // trace:STORY-HOME-1189 | ai:codex
+    #[test]
+    fn story_home_1189_cli_seat_feed() {
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path();
+        std::fs::create_dir(root.join(".git")).unwrap();
+        let data = root.join(".aida");
+        let events = data.join("events.jsonl");
+        std::fs::create_dir_all(data.join("handoff/archive")).unwrap();
+        let config = data.join("config.toml");
+        std::fs::write(
+            &config,
+            r#"
+[[schedule.jobs]]
+name = "check"
+seats = ["Product", "*"]
+prompt = "Check"
+every = "1h"
+[[schedule.tasks]]
+name = "local"
+seats = ["triage", "dialog", "codex"]
+prompt = "Check"
+every = "1h"
+"#,
+        )
+        .unwrap();
+        let times =
+            "created_at = \"2026-01-01T00:00:00Z\"\nlast_active_at = \"2026-01-01T00:00:00Z\"";
+        let rest = "purpose = \"\"\nworking_directory = \".\"\nglobal = false";
+        let role_file = |name: &str| format!("name = \"{name}\"\n{times}\n{rest}\n");
+        let roles = data.join("roles");
+        std::fs::create_dir(&roles).unwrap();
+        std::fs::write(roles.join("product.toml"), role_file("product")).unwrap();
+        let personal = data.join("schedule.toml");
+        std::fs::write(
+            &personal,
+            r#"
+[[jobs]]
+name = "personal"
+seats = ["private"]
+prompt = "Check"
+every = "1h"
+"#,
+        )
+        .unwrap();
+        let agents = crate::agent_registry::agents_dir(root);
+        std::fs::create_dir_all(&agents).unwrap();
+        let agent = agents.join("old.toml");
+        std::fs::write(
+            &agent,
+            r#"
+id = "old"
+agent_type = "shell"
+pid = 999999
+role = "Dialog"
+started_at = "2025-01-01T00:00:00Z"
+last_active_at = "2025-01-01T00:00:00Z"
+worktree_path = "."
+source = "agent-launcher"
+"#,
+        )
+        .unwrap();
+        // Both Cargo layouts; only the program built beside this test.
+        let runner = crate::test_exec::current_test_runner();
+        let binary = crate::test_exec::test_profile_dir(&runner)
+            .unwrap()
+            .join("aida");
+        assert!(
+            binary.is_file(),
+            "no program at {}: run `cargo build -p aida-cli --bin aida` first",
+            binary.display()
+        );
+        let run = |args: &[&str]| {
+            std::process::Command::new(&binary)
+                .current_dir(root)
+                .env_clear()
+                .env("HOME", root)
+                .args(["watch", "--emit-wakes", "--once"])
+                .args(args)
+                .output()
+                .unwrap()
+        };
+        let output = |args: &[&str]| {
+            let result = run(args);
+            assert!(
+                result.status.success(),
+                "{}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+            String::from_utf8(result.stdout).unwrap()
+        };
+        let product = ["--seat", "product"];
+        assert_eq!(output(&product), "");
+        std::fs::write(&events, "").unwrap();
+        assert_eq!(output(&product), "");
+        assert!(!run(&["--seat", "release(v2)"]).status.success());
+        let unknown = run(&["--seat", "missing", "--verbose"]);
+        assert!(!unknown.status.success());
+        let error = String::from_utf8([unknown.stdout, unknown.stderr].concat()).unwrap();
+        assert!(error.contains("unknown seat 'missing'"), "{error}");
+        assert!(
+            error.contains(
+                "advisor, archive, codex, dialog, implementer, integrator, private, product, reviewer, triage"
+            ),
+            "{error}"
+        );
+        for seat in ["triage", "private", "dialog", "reviewer"] {
+            assert_eq!(output(&["--seat", seat]), "");
+        }
+        assert!(!error.contains("feed:"), "{error}");
+
+        let job = |seat: &str| EventKind::CronJobFired {
+            job: "check".into(),
+            seat: seat.into(),
+        };
+        let mail = |to: &str| EventKind::MailReceived { to: to.into() };
+        let mut kinds = vec![job("Advisor"), job("PRODUCT"), job("*"), job("other")];
+        for to in [
+            "advisor",
+            "seat:Advisor",
+            "ROLE:dialog",
+            "archive",
+            "seat:product",
+            "session-42",
+            "person:jo",
+            "*",
+            "unknown",
+            "advisor,product",
+        ] {
+            kinds.push(mail(to));
+        }
+        kinds.push(EventKind::CronJobFailed {
+            job: "check".into(),
+            seat: "advisor".into(),
+            error: "exit 1".into(),
+            trip_id: None,
+            performance: vec![],
+        });
+        kinds.push(EventKind::SpecRequeued {
+            via: "edit".into(),
+            actor: None,
+            from: "Done".into(),
+            to: "advisor".into(),
+            cleared_tags: vec![],
+            kept_tags: vec![],
+        });
+        kinds.push(EventKind::LandModeChanged {
+            action: "set".into(),
+            from: None,
+            to: "advisor".into(),
+            outcome: "applied".into(),
+            forge_before: vec![],
+            forge_after: None,
+            grant_id: None,
+            mandate: None,
+        });
+        let rows: Vec<_> = kinds
+            .into_iter()
+            .map(|kind| Event::new(None, "run", kind))
+            .collect();
+        fixture(&events, &rows);
+        let raw = std::fs::read_to_string(&events).unwrap();
+        std::fs::write(&events, format!("broken\n{raw}")).unwrap();
+        let expected = |feed| {
+            rows.iter()
+                .enumerate()
+                .filter(|(i, _)| !matches!(*i, 0 | 3..=6))
+                .filter_map(|(_, row)| render(row, feed))
+                .map(|line| format!("{line}\n"))
+                .collect::<String>()
+        };
+        assert_eq!(
+            output(&[]),
+            concat!(
+            "WAKE cron-job-fired — scheduled job check due for seat Advisor\n",
+            "WAKE cron-job-fired — scheduled job check due for seat PRODUCT\n",
+            "WAKE cron-job-fired — scheduled job check due for seat *\n",
+            "WAKE cron-job-fired — scheduled job check due for seat other\n",
+            "WAKE mail-received — mail sent to advisor\n",
+            "WAKE mail-received — mail sent to seat:Advisor\n",
+            "WAKE mail-received — mail sent to ROLE:dialog\n",
+            "WAKE mail-received — mail sent to archive\n",
+            "WAKE mail-received — mail sent to seat:product\n",
+            "WAKE mail-received — mail sent to session-42\n",
+            "WAKE mail-received — mail sent to person:jo\n",
+            "WAKE mail-received — mail sent to *\n",
+            "WAKE mail-received — mail sent to unknown\n",
+            "WAKE mail-received — mail sent to advisor,product\n",
+            "WAKE cron-job-failed — scheduled job check failed: exit 1\n",
+            "WAKE land-mode-changed — land mode set to advisor: applied; forge [] -> [unread]\n",
+        )
+        );
+        assert_eq!(output(&product), expected(WAKES));
+        assert_eq!(output(&["--seat", "Product", "--all"]), expected(ALL));
+        assert_eq!(
+            output(&["--seat", "product", "--verbose"]),
+            expected(VERBOSE)
+        );
+        let json = output(&["--seat", "product", "--all", "--json"]);
+        let kept: Vec<_> = raw
+            .lines()
+            .enumerate()
+            .filter(|(i, _)| !matches!(*i, 0 | 3..=6))
+            .map(|(_, line)| line)
+            .collect();
+        assert_eq!(json, kept.join("\n") + "\n");
+        assert_eq!(
+            output(&["--seat", "advisor"]).lines().next().unwrap(),
+            "WAKE cron-job-fired — scheduled job check due for seat Advisor"
+        );
+        fixture(&events, &vec![Event::new(None, "", job("advisor")); 999]);
+        let mut file = std::fs::OpenOptions::new()
+            .append(true)
+            .open(&events)
+            .unwrap();
+        writeln!(file, "{}", serde_json::to_string(&rows[1]).unwrap()).unwrap();
+        assert_eq!(
+            output(&product),
+            "WAKE cron-job-fired — scheduled job check due for seat PRODUCT\n"
+        );
+
+        let check_feed = |seat: &str, visible: &[usize]| {
+            let raw = std::fs::read_to_string(&events).unwrap();
+            let rows: Vec<Event> = raw
+                .lines()
+                .map(|line| serde_json::from_str(line).unwrap())
+                .collect();
+            let mut args = vec!["--seat", seat];
+            for (flags, feed) in [
+                (&[][..], WAKES),
+                (&["--all"], ALL),
+                (&["--verbose"], VERBOSE),
+                (&["--all", "--json"], ALL),
+            ] {
+                args.truncate(2);
+                args.extend_from_slice(flags);
+                let expected: String = visible
+                    .iter()
+                    .map(|&i| {
+                        let line = if flags.contains(&"--json") {
+                            raw.lines().nth(i).unwrap().to_owned()
+                        } else {
+                            render(&rows[i], feed).unwrap()
+                        };
+                        format!("{line}\n")
+                    })
+                    .collect();
+                assert_eq!(output(&args), expected, "{args:?}");
+            }
+        };
+        let rows = [
+            job("advisor,product"),
+            job("advisor,*"),
+            job("advisor,triage"),
+            job("advisor, Product"),
+            job("product,product"),
+            job(""),
+            job("Dialog"),
+            mail("seat:dialog"),
+            mail("role:dialog"),
+            mail("dialog"),
+            mail("triage"),
+            mail("seat:triage"),
+            mail("role:triage"),
+            mail("seat:integration"),
+            mail("codex"),
+            mail("seat:codex"),
+            job("reviewer"),
+            mail("reviewer"),
+            mail("product"),
+            mail("seat:product"),
+        ]
+        .map(|kind| Event::new(None, "run", kind));
+        fixture(&events, &rows);
+        // Hidden mail: another `seat:`, known or not, and another role. A bare
+        // name that is no role is printed, whatever it means.
+        check_feed("product", &[0, 1, 3, 4, 5, 10, 12, 14, 18, 19]);
+        check_feed("advisor", &[0, 1, 2, 3, 5, 6, 8, 9, 10, 12, 14]);
+        check_feed("dialog", &[0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 14]);
+        check_feed("reviewer", &[1, 5, 10, 12, 14, 16, 17]);
+        // `archive` is a seat but no role: all role mail is printed.
+        check_feed("archive", &[1, 5, 8, 9, 10, 12, 14, 17, 18]);
+        // A role file makes the name a role, also for its bare form.
+        let role = roles.join("triage.toml");
+        std::fs::write(&role, role_file("triage")).unwrap();
+        check_feed("product", &[0, 1, 3, 4, 5, 14, 18, 19]);
+        check_feed("triage", &[1, 2, 5, 10, 11, 12, 14]);
+        std::fs::remove_file(role).unwrap();
+
+        std::fs::remove_file(personal).unwrap();
+        std::fs::remove_file(&config).unwrap();
+        check_feed("advisor", &[0, 1, 2, 3, 5, 6, 8, 9, 10, 12, 14]);
+        check_feed("reviewer", &[1, 5, 10, 12, 14, 16, 17]);
+        std::fs::write(config, "[schedule\n").unwrap();
+        let result = run(&["--seat", "advisor"]);
+        assert!(result.status.success());
+        assert_eq!(
+            String::from_utf8_lossy(&result.stderr)
+                .matches("warning: scheduled seats unavailable")
+                .count(),
+            1
+        );
+    }
+
     /// The default machine feed: wake lines only.
-    const WAKES: Feed = Feed {
+    const WAKES: Feed<'static> = Feed {
+        seat: None,
         all: false,
         json: false,
         verbose: false,
     };
     /// `--all`: benign events surface too, in the terse one-line form.
-    const ALL: Feed = Feed {
+    const ALL: Feed<'static> = Feed {
+        seat: None,
         all: true,
         json: false,
         verbose: false,
     };
     /// `--verbose`: the live-debugging feed (implies `--all`).
     // trace:TASK-994 | ai:claude
-    const VERBOSE: Feed = Feed {
+    const VERBOSE: Feed<'static> = Feed {
+        seat: None,
         all: true,
         json: false,
         verbose: true,
     };
 
-    const JSON: Feed = Feed {
+    const JSON: Feed<'static> = Feed {
+        seat: None,
         all: true,
         json: true,
         verbose: false,
@@ -1084,15 +1473,18 @@ mod tests {
             verbose: true,
             ..Default::default()
         };
-        assert_eq!(Feed::from_opts(&opts), VERBOSE);
+        assert_eq!(Feed::from_opts(&opts, None), VERBOSE);
 
         // ...and the terse feeds are unchanged by it.
-        assert_eq!(Feed::from_opts(&WatchOpts::default()), WAKES);
+        assert_eq!(Feed::from_opts(&WatchOpts::default(), None), WAKES);
         assert_eq!(
-            Feed::from_opts(&WatchOpts {
-                all: true,
-                ..Default::default()
-            }),
+            Feed::from_opts(
+                &WatchOpts {
+                    all: true,
+                    ..Default::default()
+                },
+                None
+            ),
             ALL
         );
     }
@@ -1263,6 +1655,10 @@ pub(crate) struct WatchArgs {
     // trace:TASK-146 | ai:claude
     #[clap(long)]
     pub backlog: bool,
+
+    /// Skip jobs and mail for other seats
+    #[clap(long)]
+    pub seat: Option<String>,
 }
 
 // `aida watch` is a read-only consumer of the slice-1 `.aida/events.jsonl`
@@ -1283,6 +1679,7 @@ fn run_watch(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> a
         verbose,
         once,
         backlog,
+        seat,
     } = &args;
     let project_root =
         find_project_root().unwrap_or_else(|_| std::env::current_dir().unwrap_or_default());
@@ -1296,6 +1693,7 @@ fn run_watch(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> a
             verbose: *verbose,
             once: *once,
             backlog: *backlog,
+            seat: seat.clone(),
         },
     )
     .and_then(|()| notify::passive_check(&project_root));
@@ -1358,6 +1756,7 @@ fn story_home_1053_watch_line_names_the_consent_source() {
         let line = render_one(
             &raw,
             Feed {
+                seat: None,
                 all: true,
                 json: false,
                 verbose: false,

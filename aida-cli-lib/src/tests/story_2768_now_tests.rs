@@ -390,6 +390,48 @@ fn the_screen_shows_the_header_stages_queues_and_attention() {
     );
 }
 
+/// A `.git` that is there but can not be read ends the search at once, also
+/// inside another checkout; a link to the file is followed.
+// trace:BUG-3054 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_3054_an_unreadable_git_entry_never_names_the_outer_checkout() {
+    let dir = tempfile::tempdir().unwrap();
+    let outer = dir.path().join("outer");
+    let inner = outer.join("inner");
+    std::fs::create_dir_all(outer.join(".git")).unwrap();
+    std::fs::create_dir(&inner).unwrap();
+    let ask = |at: &Path| {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let at = at.to_path_buf();
+        std::thread::spawn(move || tx.send(primary_root_from_files(&at)));
+        rx.recv_timeout(std::time::Duration::from_secs(20))
+            .expect("the search waits for a pipe")
+    };
+    assert_eq!(ask(&inner), Some(outer.clone()));
+    let git = inner.join(".git");
+    let status = std::process::Command::new("mkfifo").arg(&git).status();
+    assert!(status.unwrap().success());
+    assert_eq!(ask(&inner), None);
+    assert_eq!(primary_root(&inner), inner);
+    for content in [&b"\xff"[..], &[b' '; 65 * 1024][..]] {
+        std::fs::remove_file(&git).unwrap();
+        std::fs::write(&git, content).unwrap();
+        assert_eq!(ask(&inner), None);
+    }
+    std::fs::remove_file(&git).unwrap();
+    std::os::unix::fs::symlink(dir.path().join("pointer"), &git).unwrap();
+    assert_eq!(ask(&inner), None, "a link to nothing");
+    std::fs::write(
+        dir.path().join("pointer"),
+        "gitdir: /srv/main/.git/worktrees/w\n",
+    )
+    .unwrap();
+    assert_eq!(ask(&inner), Some("/srv/main".into()));
+    std::fs::write(dir.path().join("pointer"), "gitdir: ../elsewhere\n").unwrap();
+    assert_eq!(ask(&inner), Some(inner.clone()));
+}
+
 #[test]
 fn the_snapshot_round_trips_and_the_primary_checkout_is_found_from_files() {
     let dir = tempfile::tempdir().unwrap();

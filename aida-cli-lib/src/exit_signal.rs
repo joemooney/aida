@@ -466,11 +466,13 @@ fn kill_process_group(pgid: u32, signal: libc::c_int) {
     let Some(target) = group_kill_target(pgid) else {
         return;
     };
+    let note = crate::signal_log::note(target, "exit-group");
     // SAFETY: a negative pid directs the signal to the process group; we ignore
     // the result (ESRCH simply means the group already drained).
     unsafe {
         libc::kill(target, signal);
     }
+    note.sent(signal);
 }
 
 /// Which signal [`signal_process_tree`] sends.
@@ -522,9 +524,12 @@ fn signal_process_tree(pids: &[u32], signal: TreeSignal) {
     };
     for &pid in pids {
         if let Some(proc_) = sys.process(Pid::from_u32(pid)) {
+            let note = crate::signal_log::note(pid as i32, "exit-tree");
             if proc_.kill_with(sig).is_none() {
                 proc_.kill();
             }
+            let term = sig == Signal::Term;
+            note.sent(if term { libc::SIGTERM } else { libc::SIGKILL });
         }
     }
 }
@@ -927,4 +932,43 @@ mod tests {
             other => panic!("expected Natural(3), got {other:?}"),
         }
     }
+}
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3054_senders() {
+    use std::os::unix::process::CommandExt;
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let log = tmp.path().join(".aida/signals.log");
+    std::fs::create_dir(log.parent().unwrap()).unwrap();
+    let mut cmd = Command::new("sleep");
+    cmd.arg("30").process_group(0);
+    let mut spawn = || cmd.spawn().unwrap();
+    let mut child = spawn();
+    kill_process_group(child.id(), libc::SIGTERM);
+    child.wait().unwrap();
+    assert!(!log.exists());
+    crate::signal_log::init(tmp.path());
+    let mut child = spawn();
+    kill_process_group(child.id(), libc::SIGTERM);
+    child.wait().unwrap();
+    let mut child = spawn();
+    signal_process_tree(&[child.id()], TreeSignal::Kill);
+    child.wait().unwrap();
+    let mut child = spawn();
+    let live = std::cell::Cell::new(vec![crate::headless_background::MarkedProcess {
+        pid: child.id(),
+        comm: String::new(),
+        exe: String::new(),
+    }]);
+    crate::headless_background::terminate_background_work(|| live.take());
+    child.wait().unwrap();
+    crate::headless_linger::terminate_tree(&mut spawn()).unwrap();
+    let body = std::fs::read_to_string(log).unwrap();
+    for reason in ["exit-group", "exit-tree", "background"] {
+        assert!(body.contains(reason), "{body}");
+    }
+    assert_eq!(body.matches(" linger ").count(), 2);
 }

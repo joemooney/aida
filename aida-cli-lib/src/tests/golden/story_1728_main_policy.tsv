@@ -1593,9 +1593,7 @@ scaffold refresh	Write	false	false	false
 scaffold refresh --dest TASK-1	Write	false	false	false
 scaffold refresh --project-root TASK-1	Write	false	false	false
 scaffold status	Write	false	false	false
-scaffold status --output TASK-1	Write	false	false	false
 scaffold status --project-root TASK-1	Write	false	false	false
-scaffold status --report	Write	false	false	false
 scaffold status --verbose	Write	false	false	false
 scaffold upgrade	Write	false	false	false
 scaffold upgrade --dry-run	Write	false	false	false
@@ -1972,16 +1970,12 @@ watch --all	Write	false	false	false
 watch --backlog	Write	false	false	false
 watch --emit-wakes	Write	false	false	false
 watch --once	Write	false	false	false
+watch --seat TASK-1	Write	false	false	false
 watch --verbose	Write	false	false	false
 whoami	Write	false	false	false
 why --json TASK-1	Read	false	false	false
 why --plain TASK-1	Read	false	false	false
 why TASK-1	Read	false	false	false
-wiki build	Read	false	false	false
-wiki build --out TASK-1	Read	false	false	false
-wiki serve	Read	false	false	false
-wiki serve --dir TASK-1	Read	false	false	false
-wiki serve --port 1	Read	false	false	false
 worker directives	Read	false	false	false
 worker directives --json	Read	false	false	false
 worker gc	Write	false	false	false

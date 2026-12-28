@@ -135,7 +135,6 @@ dependencies = [
  "libc",
  "once_cell",
  "postgres",
- "pulldown-cmark",
  "r2d2",
  "r2d2_postgres",
  "regex",

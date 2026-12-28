@@ -825,11 +825,7 @@ pub(crate) fn handle_backlog(
     json: bool,
     report_format: &str,
 ) -> Result<()> {
-    let format = match (json, report_format) {
-        (true, "html") => anyhow::bail!("--json conflicts with --report-format html"),
-        (true, _) => "json",
-        (false, f) => f,
-    };
+    let format = if json { "json" } else { report_format };
     let root = crate::find_project_root()?;
     let cfg = BacklogConfig::from_project_config(
         crate::kernel::read_project_config_value(&root).as_ref(),
@@ -876,10 +872,7 @@ pub(crate) fn handle_backlog(
             recommendations: recs,
             unavailable: signals.unavailable,
         };
-        match format {
-            "html" => print!("{}", render_html(&report)),
-            _ => println!("{}", serde_json::to_string_pretty(&report)?),
-        }
+        println!("{}", serde_json::to_string_pretty(&report)?);
         return Ok(());
     }
     println!(
@@ -972,158 +965,6 @@ fn print_flow(f: &Flow, stale_days: i64) {
         Some(ids) => println!("  stale claims (>= {stale_days}d): {}", ids.join(", ")),
         None => println!("  stale claims: unknown (leases or open PRs unavailable)"),
     }
-}
-
-/// HTML-escape one cell.
-fn esc(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-        .replace('\'', "&#39;")
-}
-
-fn html_table(out: &mut String, title: &str, head: &[&str], rows: Vec<Vec<String>>) {
-    let cells = |tag: &str, row: Vec<String>| {
-        row.iter()
-            .map(|c| format!("<{tag}>{}</{tag}>", esc(c)))
-            .collect::<String>()
-    };
-    out.push_str(&format!("<h2>{}</h2>\n<table>", esc(title)));
-    out.push_str(&format!(
-        "<tr>{}</tr>",
-        cells("th", head.iter().map(|h| h.to_string()).collect())
-    ));
-    if rows.is_empty() {
-        out.push_str(&format!(
-            "<tr><td colspan=\"{}\">none</td></tr>",
-            head.len()
-        ));
-    }
-    for row in rows {
-        out.push_str(&format!("<tr>{}</tr>", cells("td", row)));
-    }
-    out.push_str("</table>\n");
-}
-
-/// AC1 `--report-format html`: one self-contained page (inline style, no
-/// scripts, links or external assets); every cell is escaped.
-pub(crate) fn render_html(r: &Report) -> String {
-    let opt = |v: Option<f64>| v.map_or("n/a".to_string(), |v| format!("{v:.1}"));
-    let f = &r.flow;
-    let mut out = String::from(
-        "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>AIDA backlog report</title>\n\
-         <style>body{font-family:sans-serif;margin:2em}table{border-collapse:collapse;margin-bottom:1em}\
-         td,th{border:1px solid #999;padding:2px 6px;text-align:left}th{background:#eee}</style>\n\
-         </head><body>\n<h1>Backlog report</h1>\n",
-    );
-    out.push_str(&format!(
-        "<p>Open specs: {} ({} review-finding noise)</p>\n",
-        r.open, r.noise
-    ));
-    let areas = r.areas.iter().map(|a| {
-        let n = [
-            a.open,
-            a.high,
-            a.change_requests_7d,
-            a.open_prs,
-            a.churn_14d,
-        ];
-        let mut row = vec![a.area.clone()];
-        row.extend(n.iter().map(u64::to_string));
-        row.push(format!("{:.1}", a.hotness));
-        row
-    });
-    let head = [
-        "Area",
-        "Open",
-        "High",
-        "CR 7d",
-        "PRs",
-        "Churn 14d",
-        "Hotness",
-    ];
-    html_table(&mut out, "Areas", &head, areas.collect());
-    let stale = match &f.stale_claims {
-        Some(ids) => format!("{} (>= {}d)", ids.join(", "), r.stale_days),
-        None => "unknown (leases or open PRs unavailable)".into(),
-    };
-    let metrics = vec![
-        ("Window (days)", f.window_days.to_string()),
-        (
-            "Landed",
-            format!("{} ({:.1}/day)", f.landed, f.landings_per_day),
-        ),
-        ("Open->landed median h", opt(f.open_to_landed_median_hours)),
-        ("Open->landed p90 h", opt(f.open_to_landed_p90_hours)),
-        (
-            "Landings with no opened time",
-            f.open_to_landed_unmatched.to_string(),
-        ),
-        (
-            "CR rounds before landing (mean)",
-            opt(f.cr_rounds_before_landing_mean),
-        ),
-        (
-            "CR rounds before landing (max)",
-            f.cr_rounds_before_landing_max.to_string(),
-        ),
-        ("Stale claims", stale),
-    ];
-    let metrics = metrics.into_iter().map(|(k, v)| vec![k.to_string(), v]);
-    html_table(&mut out, "Flow", &["Metric", "Value"], metrics.collect());
-    let by_day = f.by_day.iter().map(|(d, n)| vec![d.clone(), n.to_string()]);
-    html_table(
-        &mut out,
-        "Landings per day",
-        &["Day", "Landed"],
-        by_day.collect(),
-    );
-    let rounds = f.cr_rounds_by_spec.iter().map(|x| {
-        vec![
-            x.spec.clone(),
-            x.changes.to_string(),
-            x.change_requests.to_string(),
-        ]
-    });
-    let head = ["Spec", "PRs", "Change requests"];
-    html_table(
-        &mut out,
-        "Change requests by landed spec",
-        &head,
-        rounds.collect(),
-    );
-    let sinks = f.rework_sinks.iter();
-    let sinks = sinks.map(|x| vec![x.spec.clone(), x.change_requests_7d.to_string()]);
-    let head = ["Spec", "Change requests 7d"];
-    html_table(&mut out, "Rework sinks", &head, sinks.collect());
-    let recs = r.recommendations.iter().map(|c| vec![c.clone()]);
-    let head = ["Command (prescribed only; nothing was run)"];
-    html_table(&mut out, "Recommendations", &head, recs.collect());
-    let specs = r.specs.iter().map(|x| {
-        let noise = if x.noise { "yes" } else { "" };
-        let row = [
-            &x.id,
-            &x.area,
-            x.difficulty,
-            &x.priority,
-            &x.status,
-            noise,
-            &x.title,
-        ];
-        row.iter().map(|c| c.to_string()).collect()
-    });
-    let head = ["ID", "Area", "Size", "Priority", "Status", "Noise", "Title"];
-    html_table(&mut out, "Open specs", &head, specs.collect());
-    let notes = r.unavailable.iter().map(|n| vec![n.clone()]);
-    html_table(
-        &mut out,
-        "Unavailable signals",
-        &["Source"],
-        notes.collect(),
-    );
-    out.push_str("</body></html>\n");
-    out
 }
 
 #[cfg(test)]
@@ -1575,66 +1416,5 @@ mod tests {
                 },
             ]
         );
-    }
-
-    // AC1 html: self-contained, every cell escaped.
-    #[test]
-    fn story_3143_html_is_self_contained_and_escaped() {
-        let report = Report {
-            open: 1,
-            specs: vec![SpecRow {
-                id: "BUG-1".into(),
-                title: "<script>alert('x')</script> & \"q\"".into(),
-                area: "<b>gate</b>".into(),
-                difficulty: "S",
-                priority: "high".into(),
-                status: "approved".into(),
-                noise: true,
-            }],
-            areas: vec![AreaStat {
-                area: "lanes".into(),
-                open: 3,
-                high: 1,
-                change_requests_7d: 2,
-                open_prs: 1,
-                churn_14d: 4,
-                hotness: 12.5,
-            }],
-            flow: Flow {
-                stale_claims: Some(vec!["TASK-1".into()]),
-                cr_rounds_by_spec: vec![SpecRounds {
-                    spec: "STORY-9".into(),
-                    changes: 2,
-                    change_requests: 3,
-                }],
-                ..Default::default()
-            },
-            recommendations: vec!["aida defer BUG-1 --reason \"x\"".into()],
-            unavailable: vec!["open PRs: <gh>".into()],
-            ..Default::default()
-        };
-        let html = render_html(&report);
-        assert!(html.starts_with("<!DOCTYPE html>"));
-        for external in [
-            "<script", "<link", "src=", "href=", "http", "@import", "url(",
-        ] {
-            assert!(!html.contains(external), "found {external}");
-        }
-        assert!(
-            html.contains("&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt; &amp; &quot;q&quot;")
-        );
-        assert!(html.contains("<td>&lt;b&gt;gate&lt;/b&gt;</td>"));
-        assert!(html.contains("<td>open PRs: &lt;gh&gt;</td>"));
-        assert!(html.contains("<td>aida defer BUG-1 --reason &quot;x&quot;</td>"));
-        for section in [
-            "Areas",
-            "Flow",
-            "Change requests by landed spec",
-            "Rework sinks",
-            "Recommendations",
-        ] {
-            assert!(html.contains(&format!("<h2>{section}</h2>")));
-        }
-        assert!(html.contains("<td>12.5</td>") && html.contains("<td>TASK-1 (&gt;= 0d)</td>"));
     }
 }

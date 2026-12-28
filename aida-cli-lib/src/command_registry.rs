@@ -185,7 +185,6 @@ pub(crate) static REGISTRY: &[&CommandReg] = &[
     &crate::watch::WATCH,
     &crate::session_misc_cmd::WHOAMI,
     &crate::plan_intent::WHY,
-    &crate::wiki::WIKI,
     &crate::queue_misc::WORKER,
     &crate::worktree_gc::WORKTREE,
     &crate::zen_cmd::ZEN,

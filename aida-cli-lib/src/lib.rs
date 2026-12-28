@@ -513,7 +513,6 @@ pub mod contradictions;
 // trace:EPIC-72 trace:TASK-1435 trace:TASK-1436 trace:TASK-1438 | ai:antigravity
 pub mod exposition;
 // trace:EPIC-72 trace:TASK-1439 | ai:antigravity
-pub mod wiki;
 // trace:STORY-1424 | ai:antigravity
 mod event_wait;
 mod events;
@@ -526,6 +525,7 @@ pub mod findings;
 #[cfg(unix)]
 mod forwarded_signals;
 pub mod graded_review;
+mod signal_log;
 // trace:TASK-4361 | ai:claude
 #[cfg(unix)]
 mod hangup;

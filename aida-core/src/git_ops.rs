@@ -8605,7 +8605,6 @@ fn merge_gate_locked(store_path: &Path) -> Result<MergeGateReport> {
 
     let objects_root = store_path.join("objects");
     let registry_dir = store_path.join("registry");
-    std::fs::create_dir_all(&registry_dir)?;
 
     let counters_path = registry_dir.join("agreed_counters.toml");
 
@@ -8623,7 +8622,8 @@ fn merge_gate_locked(store_path: &Path) -> Result<MergeGateReport> {
 
     // Find all objects without an agreed_id
     let files = object_store::list_objects(&objects_root)?;
-    let mut assignments = Vec::new();
+    let mut pending = Vec::new();
+    let mut floors = std::collections::BTreeMap::new();
 
     // BUG-82: collision guard. Build a set of every short id the store
     // already resolves to — spec_ids that are themselves in global form
@@ -8644,8 +8644,7 @@ fn merge_gate_locked(store_path: &Path) -> Result<MergeGateReport> {
     let (mut taken_short_ids, mut all_read) = collect_taken_short_ids_with_read_status(&files);
 
     for (_spec_id, path) in &files {
-        let Ok(mut req) =
-            object_store::read_object_from_path(path).inspect_err(|_| all_read = false)
+        let Ok(req) = object_store::read_object_from_path(path).inspect_err(|_| all_read = false)
         else {
             continue;
         };
@@ -8668,31 +8667,33 @@ fn merge_gate_locked(store_path: &Path) -> Result<MergeGateReport> {
             continue;
         }
 
-        // Use the requirement's type for the agreed ID prefix (FR, BUG, TASK, etc.)
-        // This gives short, standard prefixes regardless of the original feature-based prefix
-        let type_prefix = match req.req_type {
-            crate::models::RequirementType::Functional => "FR",
-            crate::models::RequirementType::NonFunctional => "NFR",
-            crate::models::RequirementType::System => "SR",
-            crate::models::RequirementType::User => "UR",
-            crate::models::RequirementType::ChangeRequest => "CR",
-            crate::models::RequirementType::Bug => "BUG",
-            crate::models::RequirementType::Epic => "EPIC",
-            crate::models::RequirementType::Story => "STORY",
-            crate::models::RequirementType::Task => "TASK",
-            crate::models::RequirementType::Spike => "SPIKE",
-            crate::models::RequirementType::Sprint => "SPRINT",
-            crate::models::RequirementType::Folder => "FOLDER",
-            crate::models::RequirementType::Meta => "META",
-            // Docs-layer types — short ASCII prefixes that read naturally
-            // in trace comments and refs. trace:FR-1-074 | ai:claude
-            crate::models::RequirementType::Principle => "PRIN",
-            crate::models::RequirementType::Vision => "VIS",
-            crate::models::RequirementType::Constraint => "CON",
-            crate::models::RequirementType::Decision => "ADR",
-            crate::models::RequirementType::Term => "TERM",
-            crate::models::RequirementType::Doc => "DOC",
-            crate::models::RequirementType::Faq => "FAQ",
+        floors
+            .entry(req.req_type.default_prefix().to_owned())
+            .or_default();
+        pending.push((spec_id, req));
+    }
+
+    // trace:STORY-4648 | ai:codex — jump reservations once, before any writes.
+    if !pending.is_empty() {
+        crate::node::BlockRegistry::load(&registry_dir.join("blocks.yaml"))
+            .context("cannot read registry/blocks.yaml")?
+            .raise_floors(&mut floors);
+        crate::allocation_lineage::PoolRegistry::load(store_path)
+            .context("cannot read registry/pools.yaml")?
+            .raise_floors(&mut floors);
+    }
+
+    let mut assignments = Vec::new();
+    for (spec_id, req) in &mut pending {
+        let type_prefix = req.req_type.default_prefix();
+        let counter = counters.counters.entry(type_prefix.to_owned()).or_default();
+        *counter = (*counter).max(u32::try_from(floors[type_prefix])?);
+        let mut next = || {
+            *counter = counter
+                .checked_add(1)
+                .filter(|n| *n <= crate::node::MAX_AGREED_NUMBER)
+                .with_context(|| format!("merge-gate: {type_prefix} ID space exhausted"))?;
+            Ok::<_, anyhow::Error>(AgreedCounters::format_agreed_id(type_prefix, *counter))
         };
 
         // BUG-82: walk past any candidate that already resolves to an
@@ -8700,8 +8701,7 @@ fn merge_gate_locked(store_path: &Path) -> Result<MergeGateReport> {
         // dense counter range can't loop forever; 1000 is far above
         // any real-world collision rate. Log skips to stderr so the
         // gap in the counter sequence is visible. trace:BUG-82 | ai:claude
-        let mut seq = counters.next(type_prefix);
-        let mut agreed = AgreedCounters::format_agreed_id(type_prefix, seq);
+        let mut agreed = next()?;
         let mut skipped: Vec<String> = Vec::new();
         // BUG-1535: bound the walk by the taken-set size, not a fixed 1000.
         // Pigeonhole: at most `taken.len()` consecutive candidates can be
@@ -8714,8 +8714,7 @@ fn merge_gate_locked(store_path: &Path) -> Result<MergeGateReport> {
                 break;
             }
             skipped.push(agreed.clone());
-            seq = counters.next(type_prefix);
-            agreed = AgreedCounters::format_agreed_id(type_prefix, seq);
+            agreed = next()?;
         }
         if taken_short_ids.contains(&crate::id_identity::id_key(&agreed)) {
             anyhow::bail!(
@@ -8751,12 +8750,11 @@ fn merge_gate_locked(store_path: &Path) -> Result<MergeGateReport> {
         let prior = req.clone(); // trace:STORY-1674 | ai:codex
         req.agreed_id = Some(agreed.clone());
         crate::provenance::stamp_write(
-            &mut req,
+            req,
             Some(&prior),
             &crate::provenance::WriteContext::capture(),
         )?;
-        object_store::write_object(&objects_root, &req)?;
-        assignments.push((spec_id, agreed));
+        assignments.push((spec_id.clone(), agreed));
     }
 
     // Save updated counters, stage, and commit — but ONLY when this run
@@ -8770,6 +8768,10 @@ fn merge_gate_locked(store_path: &Path) -> Result<MergeGateReport> {
     // (commit-through, like requirement writes).
     // trace:BUG-762 | ai:claude
     if !assignments.is_empty() {
+        std::fs::create_dir_all(&registry_dir)?;
+        for (_, req) in pending {
+            object_store::write_object(&objects_root, &req)?;
+        }
         let content = toml::to_string_pretty(&counters)?;
         // Atomic write: concurrent `aida add` from parallel sessions tears the
         // counter file; a torn counter double-allocates IDs. trace:TASK-331 | ai:claude
@@ -9983,6 +9985,127 @@ mod tests {
         assert!(err.contains("b6b1278890774ef993d2ebc327862470"), "{err}");
     }
 
+    // trace:STORY-4648 | ai:codex
+    const LOCAL_STORY: &str = "STORY-b6b1278890774ef993d2ebc327862470-7";
+
+    fn story_4648_store(blocks: &str, pools: &str, ids: &[&str]) -> tempfile::TempDir {
+        use crate::models::{Requirement, RequirementType};
+        let dir = tempfile::tempdir().unwrap();
+        let store = dir.path();
+        home_fixture_init(store).unwrap();
+        configure_user(store, "Test", "test@example.com").unwrap();
+        let registry = store.join("registry");
+        std::fs::create_dir_all(&registry).unwrap();
+        std::fs::write(
+            registry.join("agreed_counters.toml"),
+            "STORY=3300\nTASK=9\nBUG=5",
+        )
+        .unwrap();
+        std::fs::write(registry.join("blocks.yaml"), blocks).unwrap();
+        std::fs::write(registry.join("pools.yaml"), pools).unwrap();
+        for id in ids {
+            let mut req = Requirement::new(id.to_string(), String::new());
+            req.spec_id = Some(id.to_string());
+            req.req_type = if id.starts_with("TASK") {
+                RequirementType::Task
+            } else {
+                RequirementType::Story
+            };
+            crate::object_store::write_object(&store.join("objects"), &req).unwrap();
+        }
+        add(store, &["."]).unwrap();
+        commit(store, "seed").unwrap();
+        dir
+    }
+
+    fn story_4648_block(node: &str, typ: &str, start: u32, end: u32, next: u32) -> String {
+        format!("- node_id: '{node}'\n  owner: o\n  hostname: h\n  type_prefix: '{typ}'\n  range_start: {start}\n  range_end: {end}\n  next: {next}\n  allocated_at: 2026-01-01T00:00:00Z\n")
+    }
+
+    #[test]
+    fn story_4648_reserved_ranges() {
+        for (node, typ, next) in [
+            ("b6b1278890774ef993d2ebc327862470", "STORY", 3350),
+            ("b6b1278890774ef993d2ebc327862470", "story", 3350),
+            ("other", "STORY", 3350),
+            ("other", "STORY", 3383),
+        ] {
+            let blocks = format!(
+                "blocks:\n{}{}{}",
+                story_4648_block(node, typ, 3283, 3382, next),
+                story_4648_block("other", "BUG", 3283, 3382, 3383),
+                story_4648_block("earlier", "STORY", 3183, 3282, 3283)
+            );
+            let dir = story_4648_store(
+                &blocks,
+                "pools: []",
+                &[LOCAL_STORY, "STORY-2-008", "TASK-2-001", "STORY-3301"],
+            );
+            let mut ids: Vec<_> = merge_gate(dir.path())
+                .unwrap()
+                .into_iter()
+                .map(|(_, id)| id)
+                .collect();
+            ids.sort();
+            assert_eq!(ids, ["STORY-3383", "STORY-3384", "TASK-10"], "{node} {typ}");
+            let counters =
+                std::fs::read_to_string(dir.path().join("registry/agreed_counters.toml")).unwrap();
+            assert!(counters.lines().any(|line| line == "BUG = 5"));
+            let head = head_sha(dir.path()).unwrap();
+            assert!(merge_gate(dir.path()).unwrap().is_empty());
+            assert_eq!(head_sha(dir.path()).unwrap(), head);
+            assert!(!has_changes(dir.path()).unwrap());
+        }
+    }
+
+    #[test]
+    fn story_4648_grants_and_shared() {
+        let pools = "pools:
+- {pool_id: root, type_prefix: STORY, range_start: 1, range_end: 9000, holder_node: root, home_ref: main}
+- {pool_id: hub, type_prefix: story, range_start: 20000, range_end: 29999, parent_pool_id: root, holder_node: hub, home_ref: hub}";
+        let used = story_4648_block("other", "*", 3283, 6000, 3350);
+        let unused = story_4648_block("third", "*", 9001, 9999, 9001);
+        let bug = story_4648_block("other", "BUG", 1, 99, 7);
+        for (blocks, task) in [
+            (used.clone(), "TASK-6001"),
+            (unused.clone(), "TASK-10000"),
+            (bug.clone() + &unused, "TASK-10"),
+            (used + &unused + &bug, "TASK-6001"),
+        ] {
+            let blocks = format!("blocks:\n{blocks}");
+            let dir = story_4648_store(&blocks, pools, &[LOCAL_STORY, "TASK-2-001"]);
+            let mut ids: Vec<_> = merge_gate(dir.path())
+                .unwrap()
+                .into_iter()
+                .map(|(_, id)| id)
+                .collect();
+            ids.sort();
+            assert_eq!(ids, ["STORY-30000", task]);
+        }
+    }
+
+    #[test]
+    fn story_4648_refuses_before_writes() {
+        let to = |end| {
+            let block = story_4648_block("other", "STORY", 3283, end, 3350);
+            format!("blocks:\n{block}")
+        };
+        let (max, last) = (to(u32::MAX), to(u32::MAX - 1));
+        for (blocks, pools, reason) in [
+            ("blocks: [", "pools: []", "blocks.yaml"),
+            ("blocks: []", "pools: [", "pools.yaml"),
+            (&max, "pools: []", "exhausted"),
+            (&last, "pools: []", "exhausted"),
+        ] {
+            let dir = story_4648_store(blocks, pools, &["TASK-2-001", LOCAL_STORY]);
+            let head = head_sha(dir.path()).unwrap();
+            let error = merge_gate(dir.path()).unwrap_err().to_string();
+            assert!(error.contains(reason), "{error}");
+            assert_eq!(head_sha(dir.path()).unwrap(), head);
+            assert!(!has_changes(dir.path()).unwrap());
+        }
+    }
+
     /// BUG-82: merge_gate must skip agreed-id candidates that already
     /// resolve to an existing requirement. Seed the store with
     /// `TASK-1` in legacy global form (so it counts as a taken short
@@ -10430,7 +10553,7 @@ mod tests {
     ///
     /// This is the single point on which cross-node id uniqueness rests:
     /// only one node's push for a given range can win; the loser recomputes
-    /// `next_range_start` (= max(range_end)+1) after pulling the winner's
+    /// `next_range` (starts at max(range_end)+1) after pulling the winner's
     /// commit, so the ranges never overlap. trace:TASK-889 | ai:claude
     fn cas_claim_block(
         clone: &Path,

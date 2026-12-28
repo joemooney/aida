@@ -2679,3 +2679,103 @@ fn task_4370_a_real_job_is_never_unknown_even_when_its_record_fails() {
     std::fs::remove_file(rc_path(&lane.results, "j-blocked")).unwrap();
     assert_ne!(poll_once(&lane, "j-blocked"), Waited::Unknown);
 }
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3054_hard_linked_log_is_refused_and_the_signal_arrives() {
+    use std::os::unix::fs::PermissionsExt;
+    use std::os::unix::process::{CommandExt, ExitStatusExt};
+    use std::{fs::Permissions, io::Read};
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let main = tmp.path().join("main");
+    let log = main.join(".aida/signals.log");
+    let other = tmp.path().join(".aida");
+    std::fs::write(&other, b"keep me\n").unwrap();
+    crate::signal_log::init(tmp.path());
+    crate::signal_log::init(&main);
+    let lane = fixture_lane(tmp.path());
+    write_fixture_lease(&main, &lane.lease_id, &lane.seat);
+    let runner = Runner::start_published(lane, &main, None);
+    let dir = log.parent().unwrap();
+    let chmod = |mode| std::fs::set_permissions(dir, Permissions::from_mode(mode)).unwrap();
+    let src = include_str!("../lane_job.rs");
+    assert!(src.contains("SIGTERM) };\n        note.sent(libc::SIGTERM);"));
+    assert!(src.contains("SIGKILL) };\n        note.sent(libc::SIGKILL);"));
+    // The log stands at the file size limit of this (isolated) test process.
+    let full = 1 << 20;
+    let limit = |soft: Option<u64>| {
+        // SAFETY: both calls take a valid local struct.
+        unsafe {
+            let mut now = std::mem::zeroed::<libc::rlimit>();
+            assert_eq!(libc::getrlimit(libc::RLIMIT_FSIZE, &mut now), 0);
+            now.rlim_cur = soft.unwrap_or(now.rlim_max);
+            assert_eq!(libc::setrlimit(libc::RLIMIT_FSIZE, &now), 0);
+        }
+    };
+    for mode in ["ok", "hard", "sym", "dir", "full", "near", "readonly"] {
+        // "near": a line starts below the limit and would pass it.
+        let size = if mode == "near" { full - 10 } else { full };
+        match mode {
+            "hard" => std::fs::hard_link(&other, &log).unwrap(),
+            "sym" => std::os::unix::fs::symlink(&other, &log).unwrap(),
+            "dir" => std::fs::create_dir(&log).unwrap(),
+            "full" | "near" => {
+                std::fs::File::create(&log).unwrap().set_len(size).unwrap();
+                limit(Some(full));
+            }
+            "readonly" => chmod(0o500),
+            _ => (),
+        }
+        // The log is opened anew for each signal. Two modes wait out the grace
+        // period to reach the second one; in the others TERM ends the child.
+        let escalates = matches!(mode, "ok" | "hard");
+        let trap = if escalates { "trap '' TERM;" } else { "" };
+        let mut child = std::process::Command::new("sh")
+            .args(["-c", &format!("{trap} printf 'a\\nb\\377' >/proc/self/comm; echo ready; for i in $(seq 60); do sleep 1; done")])
+            .process_group(0)
+            .stdout(std::process::Stdio::piped())
+            // Must not hold the outer test's output open if this process dies.
+            .stderr(std::process::Stdio::null())
+            .spawn().unwrap();
+        child.stdout.take().unwrap().read_exact(&mut [0]).unwrap();
+        let pid = child.id();
+        let start = Instant::now();
+        kill_group(&mut child);
+        let (most, by) = if escalates {
+            (8, libc::SIGKILL)
+        } else {
+            (5, libc::SIGTERM)
+        };
+        assert!(start.elapsed() < Duration::from_secs(most), "{mode}");
+        assert_eq!(child.wait().unwrap().signal(), Some(by), "{mode}");
+        if mode == "ok" {
+            let body = std::fs::read_to_string(&log).unwrap();
+            assert_eq!(body.lines().count(), 2);
+            for (line, sig) in body.lines().zip([15, 9]) {
+                assert!(line.contains(&format!(" {sig} -{pid} a_b� lane-job ")));
+            }
+        }
+        if mode == "full" || mode == "near" {
+            limit(None);
+            assert_eq!(std::fs::metadata(&log).unwrap().len(), size);
+        }
+        assert_eq!(std::fs::read(&other).unwrap(), b"keep me\n");
+        if mode == "dir" {
+            std::fs::remove_dir(&log).unwrap();
+        } else if mode != "readonly" {
+            std::fs::remove_file(&log).unwrap();
+        }
+    }
+    chmod(0o700);
+    runner.stop();
+    // To the last byte a line is written whole; one byte over, not at all.
+    let mut exact = std::fs::File::create(tmp.path().join("exact")).unwrap();
+    limit(Some(9));
+    for (line, len) in [("abcd\n", 5), ("fghi\n", 5), ("fgh\n", 9)] {
+        crate::signal_log::append(&mut exact, line.as_bytes());
+        assert_eq!(exact.metadata().unwrap().len(), len);
+    }
+    limit(None);
+}

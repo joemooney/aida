@@ -363,6 +363,7 @@ fn place_claim(
         return Ok(block);
     }
     let counter_floor = claim_floor(store_path, type_prefix, authority)?;
+    registry.next_range(type_prefix, size, counter_floor)?;
     let mut block = registry.claim_block_with_floor(
         node_id,
         owner,
@@ -2080,6 +2081,7 @@ pub(crate) fn doctor_migrate_counter_scope_in_store(
                 .map(|b| b.range_end)
                 .max()
                 .unwrap_or(0);
+            fresh_registry.next_range("*", new_block_size, fresh_highest_end)?;
             for b in fresh_registry.blocks.iter_mut() {
                 if b.node_id == node_id
                     && !b.is_exhausted()

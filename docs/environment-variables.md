@@ -419,9 +419,6 @@ each command falls back to its offline path.
 | `AIDA_JEV_ENDPOINT` | Override the Jev endpoint URL. | `https://api.typesafe.ai/v1/systemone` | ops / dev | process env |
 | `AIDA_JEV_MODEL` | Override the Jev model id. | `jev-1.13.0` | ops / dev | process env |
 
-`aida wiki` makes no network calls: its pages load a copy of mermaid that
-ships inside the `aida` binary, and `aida wiki serve` binds `127.0.0.1` only.
-
 ---
 
 The separate `aida-web` project documents its own server configuration.

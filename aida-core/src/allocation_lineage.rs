@@ -66,6 +66,17 @@ pub struct PoolRegistry {
 }
 
 impl PoolRegistry {
+    /// Only grants to hubs reserve space within the root pool.
+    // trace:STORY-4648 | ai:codex
+    pub fn raise_floors(&self, floors: &mut BTreeMap<String, u64>) {
+        for p in self.pools.iter().filter(|p| p.parent_pool_id.is_some()) {
+            let e = floors
+                .entry(p.type_prefix.to_ascii_uppercase())
+                .or_insert(0);
+            *e = (*e).max(u64::from(p.range_end));
+        }
+    }
+
     pub fn load(store_root: &Path) -> Result<Self> {
         let path = store_root.join(POOLS_YAML_REL);
         if !path.try_exists()? {

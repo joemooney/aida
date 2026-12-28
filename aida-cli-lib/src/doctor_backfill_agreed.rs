@@ -6,7 +6,7 @@
 //! carries only its local ID. This repair assigns each such spec the next
 //! agreed number of its type, continuing that type's global sequence: one
 //! past the highest number any spec (native or agreed), any block of that
-//! type, any spent part of a shared `*` block, or the merge-gate counter
+//! type, any shared `*` block in use, or the merge-gate counter
 //! already holds. The local `spec_id` is never changed by the backfill, so
 //! existing local IDs, commit trailers and `trace:` comments still resolve;
 //! the agreed ID is an additional name for the same spec.
@@ -192,8 +192,8 @@ fn load_blocks(store_root: &Path) -> Result<aida_core::BlockRegistry> {
 }
 
 /// The highest number each type already uses anywhere: native and agreed IDs
-/// of every spec, every block of the type, the spent part of each shared `*`
-/// block, and the merge-gate counter.
+/// of every spec, every block of the type, each shared `*` block in
+/// use, and the merge-gate counter.
 pub(crate) fn type_floors(
     reqs: &[Requirement],
     blocks: &aida_core::BlockRegistry,
@@ -214,24 +214,10 @@ pub(crate) fn type_floors(
             }
         }
     }
-    let mut shared = 0u64;
-    for b in &blocks.blocks {
-        if b.type_prefix == aida_core::IdCounterScope::GLOBAL_TYPE_PREFIX {
-            if b.next > b.range_start {
-                shared = shared.max(u64::from((b.next - 1).min(b.range_end)));
-            }
-        } else {
-            raise(&b.type_prefix, u64::from(b.range_end));
-        }
-    }
     for (typ, n) in &counters.counters {
         raise(typ, u64::from(*n));
     }
-    if shared > 0 {
-        for v in floor.values_mut() {
-            *v = (*v).max(shared);
-        }
-    }
+    blocks.raise_floors(&mut floor);
     floor
 }
 
@@ -241,7 +227,7 @@ pub(crate) fn plan(
     reqs: &[Requirement],
     nodes: &HashSet<String>,
     floors: &BTreeMap<String, u64>,
-) -> Vec<BackfillRow> {
+) -> Result<Vec<BackfillRow>> {
     let mut pending: Vec<(String, u64, String, Uuid)> = reqs
         .iter()
         .filter(|r| r.agreed_id.as_deref().is_none_or(|a| a.trim().is_empty()))
@@ -261,7 +247,12 @@ pub(crate) fn plan(
             .or_insert_with(|| floors.get(&typ).copied().unwrap_or(0));
         let agreed = loop {
             *cursor += 1;
-            let seq = u32::try_from(*cursor).unwrap_or(u32::MAX);
+            let seq = u32::try_from(*cursor).ok();
+            let seq = seq.filter(|n| *n <= aida_core::node::MAX_AGREED_NUMBER);
+            let seq = seq.with_context(|| {
+                let floor = floors.get(&typ).copied().unwrap_or(0);
+                format!("no {typ} number is left for {local} (floor {floor}); nothing was changed")
+            })?;
             let candidate = aida_core::node::AgreedCounters::format_agreed_id(&typ, seq);
             if !taken.contains(&aida_core::id_identity::id_key(&candidate)) {
                 break candidate;
@@ -273,7 +264,7 @@ pub(crate) fn plan(
             uuid,
         });
     }
-    rows
+    Ok(rows)
 }
 
 fn taken_keys(reqs: &[Requirement]) -> HashSet<String> {
@@ -426,7 +417,7 @@ fn plan_claims(
     node: &str,
     blocks: &aida_core::BlockRegistry,
     floors: &BTreeMap<String, u64>,
-) -> Vec<PlannedClaim> {
+) -> Result<Vec<PlannedClaim>> {
     let mut probe = blocks.clone();
     let mut out = Vec::new();
     for typ in crate::db_block::phase3_auto_alloc_types() {
@@ -434,6 +425,7 @@ fn plan_claims(
             continue;
         }
         let floor = u32::try_from(floors.get(typ).copied().unwrap_or(0)).unwrap_or(u32::MAX);
+        probe.next_range(typ, ROOT_BLOCK_SIZE, floor)?;
         let b = probe.claim_block_with_floor(
             node.to_string(),
             BACKFILL_AUTHOR.to_string(),
@@ -448,7 +440,7 @@ fn plan_claims(
             range_end: b.range_end,
         });
     }
-    out
+    Ok(out)
 }
 
 fn backfill_history(agreed: &str) -> HistoryEntry {
@@ -491,7 +483,7 @@ fn load_plan(store_root: &Path) -> Result<(Vec<Requirement>, Plan)> {
     let nodes = load_nodes(store_root)?;
     let mut floors = type_floors(&reqs, &blocks, &counters);
     raise_for_granted_pools(store_root, &mut floors)?;
-    let agreed = plan(&reqs, &registered_nodes(&nodes), &floors);
+    let agreed = plan(&reqs, &registered_nodes(&nodes), &floors)?;
     for row in &agreed {
         if let Some((typ, n)) = agreed_parts(&row.agreed) {
             let e = floors.entry(typ).or_insert(0);
@@ -521,6 +513,7 @@ fn load_plan(store_root: &Path) -> Result<(Vec<Requirement>, Plan)> {
     let claims = claim_node
         .as_deref()
         .map(|node| plan_claims(node, &blocks, &floors))
+        .transpose()?
         .unwrap_or_default();
     Ok((
         reqs,
@@ -584,8 +577,8 @@ pub(crate) fn refuse_claim_before_backfill(store_root: &Path) -> Result<()> {
 }
 
 /// The floor a single-hub claim of `type_prefix` starts above: the highest
-/// number any spec (native or agreed ID), any block, the spent part of a
-/// shared `*` block, or the merge-gate counter holds for the type, so a hub
+/// number any spec (native or agreed ID), any block, a shared `*`
+/// block in use, or the merge-gate counter holds for the type, so a hub
 /// claim never reissues a number and never starts below one the agreed-ID
 /// backfill could assign later. Every read fails closed.
 // trace:STORY-B6B1278890774EF993D2EBC327862470-164 | ai:claude
@@ -609,12 +602,7 @@ pub(crate) fn hub_claim_floor(store_root: &Path, type_prefix: &str) -> Result<u3
 // trace:STORY-B6B1278890774EF993D2EBC327862470-170 | ai:claude
 fn raise_for_granted_pools(store_root: &Path, floors: &mut BTreeMap<String, u64>) -> Result<()> {
     let pools = aida_core::allocation_lineage::PoolRegistry::load(store_root)?;
-    for p in pools.pools.iter().filter(|p| p.parent_pool_id.is_some()) {
-        let e = floors
-            .entry(p.type_prefix.to_ascii_uppercase())
-            .or_insert(0);
-        *e = (*e).max(u64::from(p.range_end));
-    }
+    pools.raise_floors(floors);
     Ok(())
 }
 

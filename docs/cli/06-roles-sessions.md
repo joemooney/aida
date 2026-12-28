@@ -1744,6 +1744,8 @@ failure is retried without a duplicate mail. The watcher never merges, pushes
 or updates a branch; an active fire-mode mandate consumer acts through the
 ordinary `aida pr ship`.
 
+With `aida watch --emit-wakes --seat product`, every feed skips jobs due for other seats and mail addressed to another known seat, while keeping broadcasts, failed jobs and mail to people or sessions.
+
 ### Review notices
 <!-- trace:TASK-1945 | ai:claude -->
 

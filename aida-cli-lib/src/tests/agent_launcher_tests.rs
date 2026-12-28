@@ -5905,6 +5905,8 @@ fn task_4292_launch_fixture(failure: Option<&str>) {
     if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
         return;
     }
+    // trace:TASK-4419 | ai:claude
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
     let bug = failure.filter(|case| {
         ["bug_2908_", "bug_2953_", "story_home_1053_", "story_4076_"]
             .iter()
