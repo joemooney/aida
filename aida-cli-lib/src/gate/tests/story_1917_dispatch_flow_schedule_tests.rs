@@ -3777,6 +3777,12 @@ fn bug_3061_a_file_name_can_not_forge_a_line() {
     // The records keep the reason as it is.
     let events = std::fs::read_to_string(crate::events::events_path(&s.f.root)).unwrap();
     assert!(events.contains("merged\\u001b[2J.bin"), "{events}");
+    // `aida mandate status`: a heading, "last 2:" and one plain line for each
+    // of the two actions (the routing and the refusal).
+    let status = crate::mandate_drive::ledger_text(&s.f.root, &s.mandate.id).unwrap();
+    assert_eq!(status.lines().count(), 4, "{status:?}");
+    assert!(status.contains("PR-9735 merged.bin"), "{status:?}");
+    assert!(!status.contains('\u{1b}'), "{status:?}");
 }
 
 #[cfg(unix)]
