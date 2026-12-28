@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T01:43:08.382814804Z
+modified_at: 2026-12-28T02:19:48.807614303Z
 req_type: Story
 tags:
 - architecture
@@ -2262,6 +2262,30 @@ comments:
   created_at: 2026-12-28T01:34:13.204970104Z
   modified_at: 2026-12-28T01:34:13.204970104Z
   session_id: 01a2ba40b525
+- id: 01a2ba72-653a-7300-bd83-7d87f1f68fd9
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 0c38f73e06e955b646215d423b2c6d7b6a24cd29 (PR head fb361abcd9bb merged with a8c7057fea1c) and all 13 pending files in the native seat. I reviewed the merge-base diff and the pending diff. No untracked source additions.
+
+    STORY-3962 slice 2a-2 part A covers the standalone TUI. The parent story's architecture rule, other command moves and size accounting are outside this slice.
+
+    - Brief 1 [evidence: behavioral-test] PASS. aida-tui/src/main.rs:50 uses the shared Write policy before the configuration read, matching aida-cli-lib/src/tui_entry.rs:145 and cli_entry.rs:656. story_3962_tui_argv checks both refused roles, help and recovery bytes. Removing the guard produced terminal setup failure instead of the refusal.
+    - Brief 2 [evidence: behavioral-test] PASS. aida-tui/src/exe_path.rs:6,15,57,66 separates explicit standalone selection from built-in resolution. The renamed executable, deleted and non-executable replacements, missing neighbour, PATH decoy and control-program checks passed. The two resolver mutations and the control check mutation failed their respective tests. The control path at redesign/mod.rs:5392 still checks one resolved path.
+    - Brief 3 [evidence: behavioral-test] PASS. scripts/install.sh:200 and scripts/upgrade-release-bundle.sh:31 preflight the destination before installation. tests/test_porcelain_install.py:217 covers both installers, link targets, script text, unrelated ELF, and owned files. Removing both checks failed six subcases. Both scripts replaced a temporary copy of the rebuilt agent binary.
+    - Brief 4 [evidence: behavioral-test] PASS. palette.rs:206 only substitutes the first exact token. The palette regression covers a path with spaces, gh and aida-flow. The launcher_intent.rs:151 child checks inherited environment and argument boundaries. Both mutations went red.
+    - Brief 5 [evidence: behavioral-test] PASS. main.rs:39 checks the opened handle and uses nonblocking open. The FIFO child test at main.rs:88 timed out and was killed with the flag removed.
+    - Brief 6 [evidence: documentation-inspection] PASS. docs/tui/README.md:3,41,46 matches the shell function in dev_cmd.rs:1969 and the resolved paths and dependency in the manifests.
+    - Seam [evidence: configuration-validation] The all-targets check passed. The lockfile closure has no aida-cli-lib edge. The native runner rejected the bash seam script, which remains for host verification.
+
+    I checked the CLI command names, case and token boundaries, the deleted suffix and non-UTF8 path handling, archive membership and optional companions, symlinks, missing files and repeated launches. The role guard uses the shared normalization. Control children pass the selected CLI path to the existing program check. The receiving CLI still validates authority. Existing tests remain active. No weakened contract clause found. The installer identity test is the requested ELF and text heuristic. A concurrent replacement between preflight and installation remains possible. The standalone program skips the presence flip and role-restore prompt. The built-in remains through part B. The original PR's launch_policy.rs:679 comment still describes the sibling case. The fix round leaves that file outside its scope.
+
+    The first clean CLI run used the stale mutated companion. I rebuilt the TUI before retrying. The first fast gate identified two rustfmt wraps in test code. I corrected them and reran the affected checks. The second gate flagged the Linux-only /proc/self/exe watchdog. I scoped the test to Linux and reran the portability check and full TUI suite.
+    Final validation on pending edits: 569 TUI tests, 1 CLI integration test, 58 CI guard tests, 12 installer tests and 50 fast gates passed. Seven Rust mutations and six Python subcases went red. The complete revised PR body is in .aida/pr-6651-body.md for host publication. The seat's diff against origin/main covers 36 files, 599 insertions and 108 deletions. Host publication and the post-commit gate remain pending.
+  created_at: 2026-12-28T02:19:48.807614303Z
+  modified_at: 2026-12-28T02:19:48.807614303Z
+  session_id: 01a2ba507689
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe

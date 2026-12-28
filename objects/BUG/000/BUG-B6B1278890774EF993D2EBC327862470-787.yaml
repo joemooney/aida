@@ -19,12 +19,12 @@ description: |
   ## Limits, chosen on purpose
   - No placeholder text for the old command: it was never released.
   - The same lines in aida-review-workbench are handled there.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T23:33:47.054256674Z
-modified_at: 2026-12-28T00:28:40.478583125Z
+modified_at: 2026-12-28T02:22:08.972269225Z
 req_type: Bug
 comments:
 - id: 01a2b9de-4260-7a90-a50b-a8b7f8782186
@@ -42,6 +42,16 @@ comments:
   created_at: 2026-12-27T23:39:42.028579307Z
   modified_at: 2026-12-27T23:39:42.028579307Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2ba74-5e8b-7881-ba56-bf7251edb329
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD 97ddf217070657435a105a63e86337acaced7af0 and the native working diff. The module, registration and two dispatch arms are gone. The moved Git helpers are identical apart from visibility. The linked checkout and error-path test passed in the 157-test review run. Each required mutation failed independently. The snapshot, 14 format audit tests, 58 CI guards, 83 registry/gate/environment tests, production checks, CLI build and 50 fast gates passed.
+    The new binary regression at aida-cli/tests/story_1741_adoption_cli.rs:143 failed on the first invocation with exit 1 and Requirement not found: sync. ReviewArgs.spec in review_cmd.rs:31 accepts a bare word through spec_arg.rs:13, so the removed command falls through to spec resolution and even auto-attaches the store. With a trailing unknown flag clap can also report that flag first. A generic change to reject bare words before lookup changes the diagnostics for other review operands. A targeted exception would retain the removed name. Neither follows the brief as written. I kept the regression and dropped the experimental CLI preflight. Publication remains blocked.
+  created_at: 2026-12-28T02:21:58.177470692Z
+  modified_at: 2026-12-28T02:21:58.177470692Z
+  session_id: 01a2ba0bf8da
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b9de-30de-7451-8c5b-ae77963815da
   author: joe
@@ -102,6 +112,15 @@ history:
   session_id: 01a2ba0bf8da
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2ba74-88d1-7cc1-85e7-12fb582bf0ea
+  author: dirtlab
+  timestamp: 2026-12-28T02:22:09.105155210Z
+  session_id: 01a2ba0bf8da
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: c0115f481c60c3d05138672670be4d9af53ecee6
   branch: main
@@ -110,3 +129,9 @@ filed_at:
   aida_build_sha: cc9692af56c
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+attention_reason:
+  category: design-fork
+  detail: 'The CLI test at story_1741_adoption_cli.rs:143 returned 1, Requirement not found: sync, and auto-attached the store. ReviewArgs.spec accepts arbitrary words at review_cmd.rs:31 and spec_arg.rs:13. The command can only become an unknown subcommand before store discovery by changing the positional grammar or special-casing the removed word. A generic change also changes other review diagnostics and needs coverage for valid IDs, help, extensions and flags. The required preservation tests and removal already consume the 25 new lines even excluding relocated code. The brief requires the test, forbids a special case, preserves other review behavior and explicitly directs a punt when the tests cannot fit. No publication.'
+  lean: Authorize a review-only CLI boundary for unknown words before store discovery, retaining valid IDs and registered commands, and expand the cap for the accompanying tests.
+  raised_by: implementer
+  raised_at: 2026-12-28T02:22:08.972269225Z
