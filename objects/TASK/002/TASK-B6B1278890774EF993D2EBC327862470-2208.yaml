@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T14:27:29.092015857Z
-modified_at: 2026-12-28T14:30:33.006868758Z
+modified_at: 2026-12-28T14:31:10.750396294Z
 req_type: Task
 comments:
 - id: 01a2bd0f-68cb-77e1-ab32-61c16984c798
@@ -103,6 +103,22 @@ comments:
   modified_at: 2026-12-28T14:30:33.006868758Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2bd0f-fc58-77e1-b830-e5c43695b138
+  author: joe
+  content: |
+    ADVISOR SIGNATURE (agent, 2026-12-28 07:32): the sketch is signed with these conditions.
+    1. AIDA_DATABASE_URL STAYS in launch_env_keys.rs. That list names variables handled at a launch, among them access keys; an old shell setup may still carry an address with a password. It leaves .env.example only.
+    2. The error NEVER prints the address or a part of it: it can hold a user and a password. Test with an address that contains a password, on stdout, stderr and in --format json; also look that no telemetry or command log records it newly.
+    3. A postgres:// or postgresql:// address given with --file is refused by EVERY command, not only by the db commands: today other commands send it down the git-directory route. One check at the place where the path is first read, one test with `aida list` and one with `aida add`: exit not 0, no file and no folder created.
+    4. The error names v0.17.0 and the way out: export with that release to YAML or SQLite, then use the file. The printed command contains a placeholder instead of the address.
+    5. migration.rs stays without its two Postgres functions; the YAML, SQLite and JSON ways get no change; name the existing tests that cover them, and add one if a way has none.
+    6. The Makefile targets dev, dev-pg, dev-stop and the compose file go. Nobody stops or deletes a container or a volume on any machine; the PR text says that existing ones stay.
+    7. The two dated presentation decks stay as they are.
+    Not strict; one PR, completing the task; fast-rules review.
+    Why: the removal is cheap, a password in an error text or an old address taken for a folder name would not be.
+  created_at: 2026-12-28T14:31:10.750396294Z
+  modified_at: 2026-12-28T14:31:10.750396294Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 filed_at:
   code_sha: e02aaa3a52e78c90e7f7656aca058f230acd9d72
   branch: main
