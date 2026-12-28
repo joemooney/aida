@@ -155,6 +155,14 @@ pub fn run(action: QuickAction, aida_exe: &str) -> ActivityEntry {
 /// failed entry rather than taking the TUI down. Split out from [`run`]
 /// so the capture path is testable without a real `QuickAction`.
 pub fn run_argv(label: &str, args: &[String]) -> ActivityEntry {
+    run_argv_with(label, args, &crate::app::aida_exe())
+}
+
+/// [`run_argv`] with the resolved `aida` given: an argv that names it by its
+/// readable text starts the real path, which may hold bytes that are not
+/// UTF-8.
+// trace:STORY-3962 | ai:claude
+fn run_argv_with(label: &str, args: &[String], aida: &std::path::Path) -> ActivityEntry {
     let when = now_hms();
     let label = label.to_string();
     let command = args.join(" ");
@@ -168,7 +176,12 @@ pub fn run_argv(label: &str, args: &[String]) -> ActivityEntry {
         };
     };
 
-    let mut cmd = Command::new(program);
+    let exe = if *program == aida.to_string_lossy() {
+        aida.as_os_str()
+    } else {
+        std::ffi::OsStr::new(program)
+    };
+    let mut cmd = Command::new(exe);
     cmd.args(rest)
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
@@ -272,6 +285,40 @@ mod tests {
                     "drain must not hand-write /goal"
                 );
             }
+        }
+    }
+
+    // The palette's `run aida ...` and a quick action start the resolved
+    // `aida` even when its folder name is not UTF-8.
+    // trace:STORY-3962 | ai:claude
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn story_3962_run_argv_starts_the_resolved_aida_by_its_bytes() {
+        use std::os::unix::ffi::OsStrExt;
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join(std::ffi::OsStr::from_bytes(b"bin-\xff"));
+        std::fs::create_dir(&dir).unwrap();
+        let aida = dir.join("aida");
+        // A link to echo, not a fresh script: no write right before the exec
+        // (ETXTBSY beside parallel tests).
+        std::os::unix::fs::symlink("/bin/echo", &aida).unwrap();
+        let lossy = aida.to_string_lossy().into_owned();
+        assert!(!std::path::Path::new(&lossy).exists());
+        let crate::palette::Dispatched::Run {
+            label,
+            argv: palette,
+        } = crate::palette::dispatch_query("run aida cache status", &lossy)
+        else {
+            panic!("palette refused `run aida cache status`");
+        };
+        for (label, args, printed) in [
+            (label.as_str(), palette, "cache status"),
+            ("queue", argv(QuickAction::QueueNext, &lossy), "queue next"),
+        ] {
+            let entry = run_argv_with(label, &args, &aida);
+            assert!(entry.ok, "{label}: {:?}", entry.lines);
+            assert_eq!(entry.lines, [printed]);
+            assert_eq!(entry.command, args.join(" "));
         }
     }
 

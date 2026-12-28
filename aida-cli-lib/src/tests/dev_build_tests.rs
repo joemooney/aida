@@ -1246,6 +1246,76 @@ fn story_3962_promote_and_rollback_ignore_retired_server() {
     assert!(!l.prev("aida-server").exists());
 }
 
+/// Every entry under `dir`: file bytes, link targets, folders.
+fn tree(dir: &Path) -> Vec<(PathBuf, Vec<u8>)> {
+    let mut out = Vec::new();
+    let mut todo = vec![dir.to_path_buf()];
+    while let Some(d) = todo.pop() {
+        for e in fs::read_dir(&d).unwrap() {
+            let p = e.unwrap().path();
+            let m = p.symlink_metadata().unwrap();
+            let body = if m.file_type().is_symlink() {
+                fs::read_link(&p)
+                    .unwrap()
+                    .into_os_string()
+                    .into_encoded_bytes()
+            } else if m.is_dir() {
+                todo.push(p.clone());
+                b"dir".to_vec()
+            } else {
+                fs::read(&p).unwrap()
+            };
+            out.push((p.strip_prefix(dir).unwrap().to_path_buf(), body));
+        }
+    }
+    out.sort();
+    out
+}
+
+// A promotion replaces an `aida-tui` that no live generation lists only when
+// it is our own program; otherwise live/ stays byte for byte.
+// trace:STORY-3962 | ai:claude
+#[test]
+fn story_3962_promotion_replaces_only_its_own_unlisted_tui() {
+    for case in ["script", "dangling", "alone", "own-elf"] {
+        let f = fixture();
+        let l = &f.layout;
+        for n in LIVE_BINARIES {
+            write(&l.built(n), &format!("NEW-{n}"));
+        }
+        if case != "alone" {
+            put_live(l, "OLD");
+            write(&l.prev("aida"), "PREV-aida");
+            write(&l.live_dir.join(INVENTORY), r#"["aida","aida-porcelain"]"#);
+            write_meta(&l.live_dir, &meta("aaaaaaaaaa", false));
+        }
+        let tui = l.live("aida-tui");
+        let _ = fs::remove_file(&tui);
+        fs::create_dir_all(&l.live_dir).unwrap();
+        match case {
+            "dangling" => std::os::unix::fs::symlink("missing", &tui).unwrap(),
+            "own-elf" => fs::write(&tui, b"\x7fELF\0old aida-tui\0").unwrap(),
+            _ => write(&tui, "#!/bin/sh\necho foreign\n"),
+        }
+        stage_incoming(l).unwrap();
+        let before = tree(&l.live_dir);
+        let result = commit_staged(l, &meta("bbbbbbbbbb", false));
+        if case == "own-elf" {
+            result.unwrap();
+            for n in LIVE_BINARIES {
+                assert_eq!(read(&l.live(n)), format!("NEW-{n}"));
+            }
+            continue;
+        }
+        assert_eq!(
+            result.unwrap_err().to_string(),
+            format!("refusing to replace unrelated {}", tui.display()),
+            "{case}"
+        );
+        assert_eq!(tree(&l.live_dir), before, "{case}");
+    }
+}
+
 #[test]
 fn rollback_swaps_prev_back_and_again_rolls_forward() {
     let f = fixture();

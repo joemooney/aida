@@ -1952,6 +1952,16 @@ pub(crate) fn check_staged_sha(
 pub(crate) fn commit_staged(layout: &DevLayout, meta: &PromotionMeta) -> Result<()> {
     let live = &layout.live_dir;
     let incoming = live.join(".incoming");
+    // An `aida-tui` that no live generation lists (an inventory without it,
+    // or no `aida` beside it) must be our own program before it is
+    // replaced; nothing is written until then.
+    // trace:STORY-3962 | ai:claude
+    let tui = layout.live("aida-tui");
+    let listed = layout.live("aida").is_file()
+        && generation_inventory(live).is_ok_and(|names| names.iter().any(|n| n == "aida-tui"));
+    if tui.symlink_metadata().is_ok() && !listed {
+        crate::upgrade_cmd::ensure_own_tui(&tui)?;
+    }
     // trace:STORY-1646 | ai:claude
     let record = serde_json::to_string_pretty(meta)?;
     std::fs::write(incoming.join(PROMOTED_FILE), record)

@@ -641,7 +641,7 @@ fn install_cargo_bundle(
 /// the rule of the shell installers. The file is read, never run, and opened
 /// only once it is known to be a regular file.
 // trace:STORY-3962 | ai:claude
-fn ensure_own_tui(path: &std::path::Path) -> Result<()> {
+pub(crate) fn ensure_own_tui(path: &std::path::Path) -> Result<()> {
     if matches!(std::fs::symlink_metadata(path), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
     {
         return Ok(());
