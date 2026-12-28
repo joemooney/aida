@@ -108,9 +108,9 @@ fn report_ai_integration_parses_its_report_format() {
             "report",
             "ai-integration",
             "--report-format",
-            "html",
+            "md",
             "--output",
-            "r.html",
+            "r.md",
         ])
         .unwrap();
     assert!(cli.globals.format.is_none());
@@ -120,17 +120,14 @@ fn report_ai_integration_parses_its_report_format() {
         .command
     {
         Some(crate::cli::ReportCommand::AiIntegration { format, output, .. }) => {
-            assert_eq!(format, "html");
-            assert_eq!(output.as_deref(), Some(std::path::Path::new("r.html")));
+            assert_eq!(format, "md");
+            assert_eq!(output.as_deref(), Some(std::path::Path::new("r.md")));
         }
         other => panic!("expected report ai-integration, got {other:?}"),
     }
     for (argv, expected) in [
         (&["aida", "report", "ai-integration"][..], "markdown"),
-        (
-            &["aida", "report", "ai-integration", "-f", "html"][..],
-            "html",
-        ),
+        (&["aida", "report", "ai-integration", "-f", "md"][..], "md"),
     ] {
         match crate::TEST_CLI
             .try_parse_from(argv)
@@ -216,7 +213,7 @@ fn old_format_spelling_is_refused_naming_the_new_option() {
         ),
         (
             &["aida", "report", "ai-integration", "--format", "json"][..],
-            "use --report-format markdown|html (or -f)",
+            "use --report-format markdown (or -f)",
         ),
         (
             &["aida", "config", "format", "two", "--format", "human"][..],
@@ -230,17 +227,38 @@ fn old_format_spelling_is_refused_naming_the_new_option() {
     }
 }
 
+/// The html formats are gone: clap refuses them and names the formats left.
+// trace:STORY-3962 | ai:claude
+#[test]
+fn story_3962_report_html_formats_are_refused() {
+    for (argv, left) in [
+        (
+            &["aida", "report", "ai-integration", "-f", "html"][..],
+            "[possible values: markdown, md]",
+        ),
+        (
+            &["aida", "report", "backlog", "--report-format", "html"][..],
+            "[possible values: table, json]",
+        ),
+    ] {
+        let err = crate::TEST_CLI.try_parse_from(argv).unwrap_err();
+        assert_eq!(err.kind(), clap::error::ErrorKind::InvalidValue, "{argv:?}");
+        let text = err.to_string();
+        assert!(text.contains("invalid value 'html'"), "{argv:?}: {text}");
+        assert!(text.contains(left), "{argv:?}: {text}");
+    }
+    // Only html changed: markdown is still accepted in any case.
+    for value in ["MD", "Markdown"] {
+        let argv = ["aida", "report", "ai-integration", "-f", value];
+        assert!(crate::TEST_CLI.try_parse_from(argv).is_ok(), "{value}");
+    }
+}
+
 #[test]
 fn commands_without_the_global_format_still_dispatch() {
     for argv in [
         &["aida", "export", "-f", "json"][..],
-        &[
-            "aida",
-            "report",
-            "ai-integration",
-            "--report-format",
-            "html",
-        ][..],
+        &["aida", "report", "ai-integration", "--report-format", "md"][..],
         &["aida", "config", "format", "two"][..],
         // Other report/config subcommands keep accepting the global flag.
         &["aida", "--format", "json", "config", "show"][..],
@@ -270,7 +288,7 @@ fn json_gate_names_the_renamed_option_for_the_old_spelling() {
         ),
         (
             &["aida", "--format", "json", "report", "ai-integration"][..],
-            "use --report-format markdown|html (or -f)",
+            "use --report-format markdown (or -f)",
         ),
         (
             &["aida", "config", "format", "two", "--format", "json"][..],

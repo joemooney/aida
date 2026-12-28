@@ -17,7 +17,7 @@ pub(crate) mod backlog_report;
 
 use aida_core::{
     models::{Requirement, RequirementStatus, RequirementType},
-    ReportFormat, ReportGenerator, Storage,
+    ReportGenerator, Storage,
 };
 
 use crate::cli::ReportCommand;
@@ -99,24 +99,12 @@ pub(crate) fn handle_report_command(
             report_format,
         }) => backlog_report::handle_backlog(storage, *json, report_format),
         Some(ReportCommand::AiIntegration {
-            format,
+            format: _,
             output,
             project_root,
             include_scaffold,
         }) => {
             let store = storage.load_for_read()?;
-
-            // Parse format
-            let report_format = match format.to_lowercase().as_str() {
-                "markdown" | "md" => ReportFormat::Markdown,
-                "html" | "htm" => ReportFormat::Html,
-                _ => {
-                    return Err(anyhow::anyhow!(
-                        "Unknown format '{}'. Use 'markdown' or 'html'.",
-                        format
-                    ))
-                }
-            };
 
             // Create report generator
             let mut generator = ReportGenerator::new(store, storage_path.to_string());
@@ -140,11 +128,8 @@ pub(crate) fn handle_report_command(
             // Generate report
             let report = generator.generate();
 
-            // Render based on format
-            let content = match report_format {
-                ReportFormat::Markdown => generator.render_markdown(&report),
-                ReportFormat::Html => generator.render_html(&report),
-            };
+            // Markdown is the one format; clap refuses any other value.
+            let content = generator.render_markdown(&report);
 
             // Output
             if let Some(ref output_path) = output {

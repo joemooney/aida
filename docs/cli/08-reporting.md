@@ -343,14 +343,14 @@ commands, arbitrary field paths, saved filters, or MCP save/remove operations.
 
 **One line** — generate a structured project report (currently: AI-integration status).
 
-**Mental model.** A small family of *generated-document* commands. Today it has one subcommand, `ai-integration`, which renders a report on how AIDA + AI tooling is wired into the project (scaffolding status, integration surface) as markdown or HTML. Think of it as the "produce a document about the project's setup" lens, distinct from the activity lenses (`history`/`digest`) — it reports on *configuration/integration state*, not on *what happened*.
+**Mental model.** A small family of *generated-document* commands. Today it has one subcommand, `ai-integration`, which renders a report on how AIDA + AI tooling is wired into the project (scaffolding status, integration surface) as markdown. Think of it as the "produce a document about the project's setup" lens, distinct from the activity lenses (`history`/`digest`) — it reports on *configuration/integration state*, not on *what happened*.
 
 **Reach for it when** — you want a shareable artifact describing the project's AI-integration posture (for onboarding docs, a status writeup, an audit).
 
 **Don't reach for it when** — you want activity or shipped-work narrative (that's `digest`), or live orientation (`status`). `report` is about the project's integration shape, not its timeline.
 
 **Key options (rationale only).**
-- `--report-format markdown|html` (`-f`) + `--output` — it's a document generator, so the natural knobs are format and where-to-write. HTML for a browsable artifact, markdown to paste into docs.
+- `--report-format markdown` (`-f`) + `--output` — it's a document generator, so the natural knobs are format and where-to-write; markdown pastes into docs.
 - `--include-scaffold` — fold the scaffolding-status check into the report rather than reporting integration alone. Reach for it when the report is meant to answer "is this project fully set up?"
 
 **Gotchas.** `report` is a parent command with subcommands — bare `aida report` prints the subcommand list, not a report. You want `aida report ai-integration`.
@@ -639,26 +639,6 @@ Declare evidence immediately after the criterion label: `AC1: [evidence: behavio
 - `--json` — the sidecar plus `stale`, `human_reviewed`, and the current neighborhood hash.
 
 **Gotchas.** Sidecars are local to each checkout and are not shared: they sit under the gitignored `.aida/` folder, never in the requirement store, so a linked worktree keeps its own set and nothing is synced to other clones. The audit is offline unless `AIDA_JEV_API_KEY` is set. When it is set, `explain` sends the spec text to TypeSafe AI (`api.typesafe.ai`) for an advisory score. That call is network egress, has a 5-second deadline, and a failure is recorded as "unavailable", never as a pass. See the environment-variables chapter.
-
-**Chains with** — `aida wiki build` renders every spec's explanation into a browsable local site.
-
----
-
-### `aida wiki`
-
-<!-- doc-intent: TASK-1470 -->
-
-**One line** — build and browse a local HTML site of every spec with its plain-language explanation and a diagram of its immediate neighbors.
-
-**Mental model.** `aida wiki build` writes static pages to `.aida/wiki` (or `--out`): an index with freshness counts and an epic map, plus one page per spec. `aida wiki serve` serves that folder on `127.0.0.1` only (default port 8420, change it with `--port`; there is no option to bind another address). It builds the site first if needed; point it at another folder with `--dir`.
-
-**Reach for it when** — you want to click around the requirement graph in a browser, or show a stakeholder the project without giving them the CLI.
-
-**Don't reach for it when** — you want to share the site over the network. Copy the static folder somewhere instead. The server is deliberately loopback-only.
-
-**Gotchas.** Diagrams use a copy of mermaid bundled into `aida`, so the pages work offline and load nothing from the internet. Rebuild after the store changes; the pages are a snapshot.
-
-**Chains with** — `aida explain <ID> --audience <role>` to create or refresh the explanation a page shows.
 
 ---
 
