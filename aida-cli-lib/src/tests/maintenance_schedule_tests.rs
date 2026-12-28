@@ -81,6 +81,8 @@ fn task(name: &str, interval: &str, command: &str) -> Task {
         watch_skip: None,
         problem: None,
         invalid_command: None,
+        extension: None,
+        note: None,
     }
 }
 
@@ -106,6 +108,8 @@ fn seat_task(name: &str, seats: &[&str], interval: Option<&str>, on: &[&str]) ->
         watch_skip: None,
         problem: None,
         invalid_command: None,
+        extension: None,
+        note: None,
     }
 }
 
@@ -869,6 +873,8 @@ fn legacy_fires_task_has_no_run_hint() {
         watch_skip: None,
         problem: None,
         invalid_command: None,
+        extension: None,
+        note: None,
     };
     let mut state = ScheduleState::default();
     let lines = run_with_executor(
@@ -1050,6 +1056,9 @@ enabled = true
             enabled: true,
             seats: Vec::new(),
             kind: None,
+            extension: None,
+            args: None,
+            project: None,
         },
         JobSource::Global,
     )
@@ -2409,7 +2418,7 @@ fn load_global_config_surfaces_a_type_error_inside_the_schedule_table() {
         "[schedule]\n[[schedule.jobs]]\nname = 5\nevery = \"30m\"\ncommand = \"doctor\"\n",
     )
     .unwrap();
-    let err = load_global_config(home.path()).unwrap_err();
+    let err = load_global_config(home.path(), Path::new("/nonexistent")).unwrap_err();
     assert!(err.to_string().contains("failed to parse"), "{err}");
     // The bare shape (no `schedule` table) still loads.
     std::fs::write(
@@ -2417,7 +2426,9 @@ fn load_global_config_surfaces_a_type_error_inside_the_schedule_table() {
         "[[jobs]]\nname = \"doctor\"\nevery = \"6h\"\ncommand = \"doctor\"\n",
     )
     .unwrap();
-    let cfg = load_global_config(home.path()).unwrap().unwrap();
+    let cfg = load_global_config(home.path(), Path::new("/nonexistent"))
+        .unwrap()
+        .unwrap();
     assert_eq!(cfg.tasks.len(), 1);
 }
 
@@ -2802,7 +2813,9 @@ enabled = true
 "#,
     )
     .unwrap();
-    let cfg = load_global_config(home.path()).unwrap().unwrap();
+    let cfg = load_global_config(home.path(), Path::new("/nonexistent"))
+        .unwrap()
+        .unwrap();
     assert_eq!(cfg.tasks.len(), 1);
     assert_eq!(cfg.tasks[0].source, JobSource::Global);
     std::fs::write(
@@ -2818,12 +2831,17 @@ enabled = true
 "#,
     )
     .unwrap();
-    let cfg = load_global_config(home.path()).unwrap().unwrap();
+    let cfg = load_global_config(home.path(), Path::new("/nonexistent"))
+        .unwrap()
+        .unwrap();
     assert_eq!(cfg.min_gap, "2m");
     assert_eq!(cfg.tasks.len(), 1);
-    assert!(load_global_config(tempfile::tempdir().unwrap().path())
-        .unwrap()
-        .is_none());
+    assert!(load_global_config(
+        tempfile::tempdir().unwrap().path(),
+        Path::new("/nonexistent")
+    )
+    .unwrap()
+    .is_none());
 }
 
 /// STORY-1423 criterion 3 (THE TRIGGER): a dogfood regression test over
@@ -3265,7 +3283,7 @@ enabled = true
     assert!(by_name(&cfg, "watchdog").enabled);
     assert!(by_name(&cfg, "watchdog-route").enabled);
 
-    let row = status_row(&bad, None, None, at(12));
+    let row = status_row(Path::new("/"), &bad, None, None, at(12));
     assert_eq!(row.status, "invalid");
     assert_eq!(row.problem.as_deref(), Some(problem.as_str()));
 
@@ -3542,7 +3560,7 @@ fn bug_2142_unknown_command_loads_as_an_invalid_job_not_a_registry_error() {
         vec!["history-index-tick (`aida cache refresh --history --from-the-future`)"]
     );
 
-    let row = status_row(bad, None, None, at(12));
+    let row = status_row(Path::new("/"), bad, None, None, at(12));
     assert_eq!(row.status, "invalid");
     assert!(row.problem.unwrap().contains("does not support"));
     assert!(row.command.contains("(unsupported)"));
