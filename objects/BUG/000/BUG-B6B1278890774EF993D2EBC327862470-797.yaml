@@ -24,7 +24,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T15:35:24.798011652Z
-modified_at: 2026-12-28T18:47:20.318434802Z
+modified_at: 2026-12-28T18:49:20.375526383Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ec06343
@@ -166,6 +166,12 @@ comments:
   content: Implementer push 7637065f0029 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-28T18:47:20.318433819Z
   modified_at: 2026-12-28T18:47:20.318433819Z
+  session_id: 01a2bdc53ba1
+- id: 01a2bdfc-54f7-7271-b8ba-7571108b7bca
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3074-fresh-store-commit` at head `7637065f0029d300b8fec852e6945dd8fbc5512e`.'
+  created_at: 2026-12-28T18:49:20.375520253Z
+  modified_at: 2026-12-28T18:49:20.375520253Z
   session_id: 01a2bdc53ba1
 history:
 - id: 01a2bd4d-4323-7170-b1a7-71b001e3de91
