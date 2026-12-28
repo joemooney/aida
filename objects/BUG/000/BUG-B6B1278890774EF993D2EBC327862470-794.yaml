@@ -20,7 +20,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T12:30:50.256826753Z
-modified_at: 2026-12-28T16:53:21.286544324Z
+modified_at: 2026-12-28T16:53:42.862027738Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -62,6 +62,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3071-orphan-cache` at head `76f7ab9f5a8627365c1f6953f242a0c2572bda29`.'
   created_at: 2026-12-28T16:53:21.286539895Z
   modified_at: 2026-12-28T16:53:21.286539895Z
+  session_id: 01a2bd41ac49
+- id: 01a2bd92-794e-7811-a1bd-bf484428ac9a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3071-orphan-cache` at head `unavailable`.'
+  created_at: 2026-12-28T16:53:42.862020742Z
+  modified_at: 2026-12-28T16:53:42.862020742Z
   session_id: 01a2bd41ac49
 history:
 - id: 01a2bcab-bfee-79f2-8469-c8f7e2ecd219
