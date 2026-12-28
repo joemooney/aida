@@ -7,6 +7,12 @@ use crate::config_commit::CONFIG_REL_PATH;
 /// setting holds one value rather than a list.
 pub(crate) type AllowlistSetting = (&'static str, &'static str, Vec<String>, bool);
 
+const NATIVE_KEY: &str = "contained.vendors.codex"; // trace:BUG-3065 | ai:codex
+pub(crate) const LEFT_OUT: &str = "Left out contained.vendors.codex because the native sandbox needs separate consent. Decide with `aida init --agent codex`.";
+pub(crate) fn needs_consent(file: &str, key: &str) -> bool {
+    file == CONFIG_REL_PATH && key == NATIVE_KEY
+}
+
 /// The settings init would tailor for `agent` (an init agent-selection name)
 /// given the detected forge `hosts`. An unknown agent gets none.
 pub(crate) fn allowlist_settings(agent: &str, hosts: &[String]) -> Vec<AllowlistSetting> {
@@ -32,7 +38,7 @@ pub(crate) fn allowlist_settings(agent: &str, hosts: &[String]) -> Vec<Allowlist
             contained(),
             (
                 CONFIG_REL_PATH,
-                "contained.vendors.codex",
+                NATIVE_KEY,
                 vec!["native".to_string()],
                 true,
             ),

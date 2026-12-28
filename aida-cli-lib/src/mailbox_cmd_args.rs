@@ -325,7 +325,7 @@ pub enum MailboxCommand {
         message_id: String,
     },
 
-    /// Archive read mailbox messages from the default inbox while preserving them for audit.
+    /// Hide read mail from the default inbox, keeping the files on disk.
     // trace:TASK-1211 | ai:codex
     Archive {
         /// Message id to archive. Must already be read by the target inbox.
@@ -347,7 +347,7 @@ pub enum MailboxCommand {
         agent: Option<String>,
     },
 
-    /// Maintenance alias for `archive --older-than ... --read-only`.
+    /// Alias for `archive --older-than ... --read-only` that only hides mail and keeps the files.
     // trace:TASK-1211 | ai:codex
     Gc {
         /// Sweep read mail older than this point (default: 30d). Same forms
@@ -368,6 +368,10 @@ pub enum MailboxCommand {
         #[clap(long)]
         phantoms: bool,
     },
+
+    /// Report and archive old mail in a file outside the project.
+    // trace:STORY-4595 | ai:claude
+    Purge(Purge),
 
     /// Show a full conversation thread, oldest-first.
     Thread {
@@ -430,4 +434,21 @@ pub enum DispositionOutcome {
     Acted,
     Declined,
     Deferred,
+}
+
+// trace:STORY-4595 | ai:claude
+#[derive(clap::Args, Debug)]
+pub(crate) struct Purge {
+    /// Mail is old when the time inside it is older than this (forms as archive --older-than).
+    #[clap(long, default_value = "30d", conflicts_with = "list")]
+    pub older_than: String,
+    /// Copy old mail into one compressed archive and read it back; all mail stays in place.
+    #[clap(long, conflicts_with_all = ["list", "json"])]
+    pub archive: bool,
+    /// List the archives, or with a message ID the archives that hold it.
+    #[clap(long, num_args = 0..=1)]
+    pub list: Option<Option<String>>,
+    /// Print the report or list as JSON.
+    #[clap(long)]
+    pub json: bool,
 }

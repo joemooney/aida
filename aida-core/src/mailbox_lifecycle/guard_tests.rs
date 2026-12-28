@@ -94,6 +94,28 @@ fn an_activated_worktree_preserves_its_mail_then_goes() {
 }
 
 #[test]
+fn story_4595_reopen_restores_only_the_retired_checkout() {
+    let (dir, wt) = repo_with_worktree();
+    activate(&wt);
+    seed_mail(&wt);
+    let main = mailbox(dir.path());
+    std::fs::create_dir_all(&main).unwrap();
+    let name = std::fs::read_dir(mailbox(&wt))
+        .unwrap()
+        .map(|e| e.unwrap().file_name())
+        .find(|name| Path::new(name).extension().is_some_and(|ext| ext == "json"))
+        .unwrap();
+    let original = std::fs::read(mailbox(&wt).join(&name)).unwrap();
+    std::fs::write(main.join(&name), &original).unwrap();
+    std::fs::remove_file(main.join(&name)).unwrap();
+    let retired = retire_checkout(&wt, "test").unwrap().unwrap();
+    assert!(!mailbox(&wt).join(&name).exists());
+    retired.reopen().unwrap();
+    assert_eq!(std::fs::read(mailbox(&wt).join(&name)).unwrap(), original);
+    assert!(!main.join(&name).exists());
+}
+
+#[test]
 fn a_failed_destructive_step_reopens_the_source_with_its_mail() {
     let (_dir, wt) = repo_with_worktree();
     activate(&wt);

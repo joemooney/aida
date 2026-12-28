@@ -571,7 +571,8 @@ def process_tree(root_pid: int) -> dict[int, tuple[str, int, str]]:
         if not entry.isdigit():
             continue
         try:
-            stat_text = Path(f"/proc/{entry}/stat").read_text()
+            # Linux process names can contain arbitrary bytes. Keep them visible in stall reports.
+            stat_text = Path(f"/proc/{entry}/stat").read_text(encoding="utf-8", errors="backslashreplace")
         except OSError:
             continue
         comm = stat_text[stat_text.find("(") + 1:stat_text.rfind(")")]
