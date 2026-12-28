@@ -1,5 +1,6 @@
 id: 01a2b9fa-999d-7003-9748-faf2b4f52c5d
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-778
+agreed_id: STORY-4637
 title: 'Review PR-6649: [AI:codex] fix(agent): include unfinished dead launches in full JSON listings (BUG-3059)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b994`) for branch `bug-3059-dead-launch-in-list`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-28T00:09:27.494123077Z
   session_id: 01a2b9949c0f
+  changes: []
+- id: 01a2b9fd-0cea-7cd2-b205-2754c6793876
+  author: joe
+  timestamp: 2026-12-28T00:11:38.602061819Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
   code_sha: c0115f481c60c3d05138672670be4d9af53ecee6
