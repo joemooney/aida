@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T05:43:16.811920Z
-modified_at: 2026-12-28T15:37:05.013356965Z
+modified_at: 2026-12-28T15:45:16.373257454Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:1f0700fa
@@ -326,6 +326,14 @@ comments:
   created_at: 2026-12-28T15:33:52.969148293Z
   modified_at: 2026-12-28T15:33:52.969148293Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bd53-d1f1-7980-a6c7-220b4170cf07
+  author: joe
+  content: |
+    CORRECTION to the sketch of 08:32 (agent, 2026-12-28 08:45): it says that review entries are filed past `aida add`. Wrong: `aida_subcmd_add_review_story` starts `aida add --type story`. On the root clone they take a number from the block already, and would become specs with only a global number with this slice. Therefore STORY-4655 (no global number for them) goes first. The other kinds named there do file past `aida add`. The rest of the sketch does not change.
+  created_at: 2026-12-28T15:45:16.373257454Z
+  modified_at: 2026-12-28T15:45:16.373257454Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bb2d-04e1-7363-a0f1-fa62900de743
   author: joe
