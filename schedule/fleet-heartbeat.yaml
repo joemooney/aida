@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: '19:52: 6651 and 6654 in full CI, landings armed; 3 lanes alive on dell1 (4595, 3066, 3065), none stalled; BUG-3053 and TASK-HOME-2204 completed by hand after landing; nothing waits on a human; next check in 1h'
+due_since: 2026-12-28T03:52:51.034537885Z
+due_reason: every 1h
