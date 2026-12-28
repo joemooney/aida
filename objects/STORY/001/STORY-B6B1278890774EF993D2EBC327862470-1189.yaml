@@ -23,8 +23,13 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:27:08.684626451Z
-modified_at: 2026-12-28T07:07:10.292408271Z
+modified_at: 2026-12-28T07:19:07.382105744Z
 req_type: Story
+tags:
+- deferred-comment:finding-hash:416c9187
+- deferred-comment:finding-hash:4f09f2cb
+- deferred-comment:finding-hash:5df187c0
+- deferred-comment:finding-hash:5e16f0bd
 comments:
 - id: 01a2bb5d-d7b6-7ec0-a96e-dc3ac424af6b
   author: dirtlab
@@ -56,6 +61,54 @@ comments:
   created_at: 2026-12-28T07:07:10.292405293Z
   modified_at: 2026-12-28T07:07:10.292405293Z
   session_id: 01a2bb19ee34
+- id: 01a2bb84-68b4-7e30-819d-2498e2322f6e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5e16f0bd
+
+    from-review:PR-6668
+    Reviewed sha: 0560cd762590edcdc96a3292aeab7e36cc75b2b9
+
+    STORY-4638 AC2 “A line that names no seat, or several seats including this one, is still printed.” With seats = ["advisor", "product"], maintenance_schedule.rs:1500 emits CronJobFired.seat = "advisor,product". For --seat product, watch.rs:287-290 passes the full label to seat_address, which rejects commas, dropping the due wake in every feed. The same happens with "advisor,*" despite Task::applies_to_seat accepting a wildcard in any position. Match individual comma-separated targets and preserve broadcasts. Add CLI fixture rows for both cases and a list excluding product. The current multi-recipient fixture only exercises mail.
+  created_at: 2026-12-28T07:19:06.676949338Z
+  modified_at: 2026-12-28T07:19:06.676949338Z
+  session_id: 01a2bb80487b
+- id: 01a2bb84-699d-7c33-9451-dff8931cb36a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4f09f2cb
+
+    from-review:PR-6668
+    Reviewed sha: 0560cd762590edcdc96a3292aeab7e36cc75b2b9
+
+    STORY-4638 AC3 “Mail to a named session or a person is printed as today; it is not guessed whose it is.” Configure seats = ["product", "triage"] with no role named triage. A named session triage or an enrolled person triage can receive mail under that bare spelling. mailbox_resolver.rs:637-651, 691-700 and 861-890 return bare names, and mailbox_cmd.rs:504-506,659-662 emit them. watch.rs:292-301 suppresses MailReceived.to = "triage" for --seat product solely because triage is in the seat set. Preserve personal and private inboxes on collisions, using recipient kind evidence where available and retaining ambiguous lines. Test the real bare names alongside seat:triage.
+  created_at: 2026-12-28T07:19:06.909816465Z
+  modified_at: 2026-12-28T07:19:06.909816465Z
+  session_id: 01a2bb80487b
+- id: 01a2bb84-6a86-7fa2-93fd-9c12f1ac8f9b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:416c9187
+
+    from-review:PR-6668
+    Reviewed sha: 0560cd762590edcdc96a3292aeab7e36cc75b2b9
+
+    STORY-4638 AC4 “An unknown seat name is refused with the names that are known.” A seat named only in a valid [[schedule.tasks]] project entry or a global ~/.aida/schedule.toml [[jobs]] entry is a scheduler target even before an agent or handoff exists. maintenance_schedule.rs:575-616,875-882 loads both. watch.rs:107-121 only reads project schedule.jobs. With an otherwise empty registry and a job for triage, --seat triage refuses and --seat missing omits triage from the diagnostic. Use the scheduler's supported inventory and cover both sources in the CLI fixture.
+  created_at: 2026-12-28T07:19:07.142875390Z
+  modified_at: 2026-12-28T07:19:07.142875390Z
+  session_id: 01a2bb80487b
+- id: 01a2bb84-6b76-70f1-9881-0e8727490747
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5df187c0
+
+    from-review:PR-6668
+    Reviewed sha: 0560cd762590edcdc96a3292aeab7e36cc75b2b9
+
+    STORY-4638 AC1 “aida watch --emit-wakes --seat <seat> leaves out "job due" lines for other seats and mail sent to other seats.” With explicitly named seats advisor and dialog, mailbox_identity.rs:1107-1116 and mailbox_resolver.rs:487-510 distinguish seat:dialog from seat:advisor. watch.rs:99-101,116-121,292-301 applies the role alias dialog → advisor to explicit seats too. An advisor watcher therefore prints mail sent to seat:dialog. Keep role aliasing for role addresses and preserve distinct explicit seat names. Cover both seat:dialog and role:dialog.
+  created_at: 2026-12-28T07:19:07.382101594Z
+  modified_at: 2026-12-28T07:19:07.382101594Z
+  session_id: 01a2bb80487b
 history:
 - id: 01a2ba10-82ac-7943-9e8b-2d8e9e9ca367
   author: joe
