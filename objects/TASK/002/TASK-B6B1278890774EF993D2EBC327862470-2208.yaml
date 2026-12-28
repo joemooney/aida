@@ -24,8 +24,85 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T14:27:29.092015857Z
-modified_at: 2026-12-28T14:27:29.092015857Z
+modified_at: 2026-12-28T14:30:33.006868758Z
 req_type: Task
+comments:
+- id: 01a2bd0f-68cb-77e1-ab32-61c16984c798
+  author: joe
+  content: |
+    Sketch for TASK-4420 (no code yet). Measured on main f73a3b4f6d2 plus #6683.
+
+    **Result first: no way in is in use.**
+    - iMac usage log, about 3.5M calls since 2026-05-14: the only hit is one `aida search postgres`. There is no `db migrate` with Postgres; the only `db migrate` calls are `migrate-related-edges` (19) and `migrate-defer-conditions` (4).
+    - dell1 usage log: 0 hits.
+    - No config file on this machine names Postgres.
+
+    ## 1. Every way to select Postgres, and what it does today
+
+    | Way in | Today |
+    |---|---|
+    | `aida db migrate --from postgres`/`--to postgres` (also `postgresql`, `pg`) | `db_cmd.rs` calls `aida_core::migrate_to_postgres` / `migrate_from_postgres`; a connection string comes from `--output` or `--file` |
+    | A `postgres://` or `postgresql://` address given to the general opener `aida_core::create_backend` (`db/mod.rs`) | selects `BackendType::Postgres` and opens `PostgresBackend`. Its only callers are `db_cmd.rs`: `db migrate`, `db info` and `db export-git`, each opening the resolved store path. So `aida --file postgres://… db info` or `… db export-git` opens Postgres today. |
+    | The same address with any other command | does not reach Postgres. `cli_entry.rs` sends a path with no extension that does not exist down the git-directory route, and `Storage` (the legacy store) knows only YAML and SQLite. |
+    | Environment | `AIDA_DATABASE_URL` has no reader in the code. It appears only in the launch env-key list (`launch_env_keys.rs:477`), in `.env.example:11` (with a SQLite example) and in two dated plans. No other variable selects Postgres. |
+    | Config (`.aida/config.toml`, registry, project manifest) | no key names a backend or a database URL; a registry entry is a path and reaches Postgres only through the opener above. |
+    | Cargo feature `postgres` in `aida-core` | on in every build, because `aida-cli-lib` asks for it (`Cargo.toml:17`). `aida-core`'s own default leaves it off. |
+    | Development container | `make dev` / `make dev-pg` / `make dev-stop` and `.aida/docker-compose.dev.yml` start a Postgres 15 container (`DEV_PG_URL`); nothing in the code connects to it. |
+
+    ## 2. Callers
+
+    - **`db/postgres_backend.rs`** (1,498 lines): reached only through `create_backend` (`db/mod.rs:146`) and the two functions in `migration.rs`. It is re-exported from `db/mod.rs` and `lib.rs` (`PostgresBackend`), with no user outside `aida-core`. It has no tests of its own.
+    - **`db/migration.rs`** (247 lines) also serves the other formats: `migrate_yaml_to_sqlite`, `migrate_sqlite_to_yaml`, `export_to_json` and `import_from_json`, plus its tests. **It stays**; only `migrate_to_postgres` and `migrate_from_postgres` go (about 55 lines, both behind `cfg(feature = "postgres")`), with their re-exports in `db/mod.rs` and `lib.rs`.
+    - **`BackendType::Postgres`** (`db/traits.rs`): matched in `create_backend` and in `Display`. The variant goes.
+
+    ## 3. What a person gets who still asks for it
+
+    One error and no fallback, raised in the two places a request can arrive:
+    - `aida db migrate --from/--to postgres|postgresql|pg`: the format parser in `db_cmd.rs` answers "PostgreSQL support was removed; v0.17.0 is the last release with it. Export the data with v0.17.0 (for example `aida db migrate --from postgres --to yaml`), then use this release." The exit code is non-zero.
+    - `create_backend` with a `postgres://` or `postgresql://` address (`db info`, `db export-git`, `db migrate` with such a `--file`): the same error. The prefix check stays, so the address is never taken for a YAML file or a git directory. It is checked before the extension and directory inference, as today.
+
+    This keeps the prefix detection (a few lines) and drops the backend. Tests: one for each of the three `db` subcommands with a `postgres://` `--file`, and one for `db migrate --to pg`. Each asserts a non-zero exit, the message naming v0.17.0, and that no file or directory named after the address is created.
+
+    ## 4. Files, lines, Cargo.lock, documents, guards
+
+    **Code**
+    - Delete `aida-core/src/db/postgres_backend.rs` (−1,498).
+    - `migration.rs` loses about 55 lines.
+    - `db/mod.rs`, `lib.rs` and `traits.rs` lose about 25 lines: the feature gates, the re-exports and the variant; the doc lines that list Postgres as a backend are updated.
+    - `db_cmd.rs` loses the Postgres branches (about 50 lines) and gains the refusal.
+    - `db_cmd_args.rs`: the help texts say "yaml" or "sqlite"; the "(archived) …YAML/SQLite/PostgreSQL" summary drops PostgreSQL.
+    - Manifests:
+      - `aida-core/Cargo.toml` loses the `postgres` feature and the 3 optional dependencies;
+      - the workspace `Cargo.toml` loses the 3 workspace dependencies;
+      - `aida-cli-lib/Cargo.toml` drops `"postgres"` from the feature list.
+    - The upgrade fixture `tests/fixtures/upgrade/v0.15.0-Cargo.toml` stays: it is a copy of an old manifest.
+    - Makefile: the targets `dev`, `dev-pg` and `dev-stop`, `DEV_COMPOSE` and `DEV_PG_URL` go, together with `.aida/docker-compose.dev.yml`; also the word `gui` in `.PHONY`. `aida dev` is unaffected; `make dev` was only the container.
+    - `AIDA_DATABASE_URL` leaves `launch_env_keys.rs` and `.env.example`.
+    - Total: about 1,700 lines removed.
+
+    **Cargo.lock:** `postgres`, `r2d2`, `r2d2_postgres` and what only they pull in (`tokio-postgres`, `postgres-protocol`, `postgres-types`, `scheduled-thread-pool` and others). The exact list comes from the lock diff after an offline update; it goes in the PR text.
+
+    **Documents** (current pages only; `docs/archive`, `docs/plans`, `docs/spikes`, dated reports and `CHANGELOG.md` stay):
+    - user pages: `docs/advanced/multi-user-setup.md` (33 mentions), `docs/advanced/storage-modes.md` (18), `docs/WHY-AIDA.md` (5), `docs/advanced/admin-guide.md` (3);
+    - `docs/cli/02-specs.md` and `docs/cli/08-reporting.md` (2 each), `OVERVIEW.md` (1);
+    - the READMEs of `aida-core`, `aida-cli` and `aida-crate`; `docs/internal/api/aida-core.md`; the repository guide (1); `docs/internal/security/store-mutation-writers.md` (1);
+    - the `aida-docs-review` skill template (1), then `make sync-templates`;
+    - `docs/showcase/features.html` (1, the `db migrate` flag help);
+    - the two presentation decks under `docs/internal/presentation`, which are dated; I would leave them, your call;
+    - the CI comment at `ci.yml:1199` ("excludes the remote/postgres features") gets one word changed.
+
+    **Guards**
+    - `scripts/store-writers.toml`: 16 rows go (14 backend writers, 2 migration ones); `--regenerate` confirms.
+    - Help golden: the 8 Postgres lines in `db migrate` change, regenerated by the test.
+    - Showcase: the `db migrate` flag help follows; family and route counts stay the same.
+    - Ratchet set, test-time list, exec-context ledger, JSON-format audit and policy table: no Postgres entry today, so unchanged. Any deleted test name gets checked against `scripts/test-time-budget.toml` and `scripts/ratchet-set.json`; none is planned.
+    - `cargo test -p aida-ci-guards --lib`, because `Cargo.toml` features and env keys change.
+
+    **Plan:** one commit, Refs TASK-4420, on main after #6683. The golden is made once by the test on dell1 (lane-limit, at least 16 GB free). The MCP stdio suite runs against the build before the push, then `check-ci-fast`.
+  created_at: 2026-12-28T14:30:33.006868758Z
+  modified_at: 2026-12-28T14:30:33.006868758Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
 filed_at:
   code_sha: e02aaa3a52e78c90e7f7656aca058f230acd9d72
   branch: main
