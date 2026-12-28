@@ -19,12 +19,12 @@ description: |
   ## Limits, chosen on purpose
   - The other entries (paths, network hosts) keep today's behaviour.
   - No new option to force the entry without a person.
-status: Approved
+status: InProgress
 priority: Low
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:01:23.901321673Z
-modified_at: 2026-12-28T00:02:59.780342468Z
+modified_at: 2026-12-28T02:29:25.773384743Z
 req_type: Bug
 history:
 - id: 01a2b9f5-2244-7c40-b05d-05ee914eef1a
@@ -67,6 +67,13 @@ history:
       ## Limits, chosen on purpose
       - The other entries (paths, network hosts) keep today's behaviour.
       - No new option to force the entry without a person.
+- id: 01a2ba7b-328d-7ba1-ad18-125cb909fee2
+  author: aida-session-start
+  timestamp: 2026-12-28T02:29:25.773383953Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: c0115f481c60c3d05138672670be4d9af53ecee6
   branch: main
