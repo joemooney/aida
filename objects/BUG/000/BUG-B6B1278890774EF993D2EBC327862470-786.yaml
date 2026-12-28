@@ -191,6 +191,11 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3063-skipped-files` at head `c7384a585926d4cee78e16789d0e1c5491852aa0`.'
   created_at: 2026-12-28T12:09:41.639446634Z
   modified_at: 2026-12-28T12:09:41.639446634Z
+- id: 01a2bc8e-b36c-7f23-981e-5bfc455833bf
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-3063-skipped-files` at head `c7384a585926d4cee78e16789d0e1c5491852aa0`.'
+  created_at: 2026-12-28T12:09:58.380376944Z
+  modified_at: 2026-12-28T12:09:58.380376944Z
 - id: 01a2bca1-e7f3-7c81-88f0-82adcb23a614
   author: lane-recovery
   content: Reference merge `26e134441883afe5001ab827dd1aadc3d5828ca4` left unfinished work with no lease or open PR; returned to Approved.
@@ -438,6 +443,13 @@ history:
       The detached refresh worker (`run_refresh_worker` in aida-core/src/db/refresh_worker.rs) asks `cache().is_stale(HEAD)`, which compares only the commit. After a repair without a commit it clears the request and rebuilds nothing, so a reader that is not a terminal keeps the old list, and each read asks for a worker again.
       - [ ] The worker asks the same question as the readers (also: has a skipped file changed) before it clears the request, before and after its refresh.
       - [ ] A test with the real detached worker beside aida-cli/tests/task_1527_refresh_worker.rs: repair a file without a commit, list without a terminal, wait for the worker, list again: the spec is there and no further worker is asked for.
+- id: 01a2bc8e-b36c-7f23-981e-5c077b5bea20
+  author: lane-recovery
+  timestamp: 2026-12-28T12:09:58.380385848Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 - id: 01a2bca1-e7f3-7c81-88f0-82b33b184c18
   author: lane-recovery
   timestamp: 2026-12-28T12:30:57.011056597Z
