@@ -23,7 +23,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:27:08.684626451Z
-modified_at: 2026-12-28T09:50:10.836010487Z
+modified_at: 2026-12-28T09:51:39.072187859Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:416c9187
@@ -150,6 +150,12 @@ comments:
   content: Implementer push facc5250163f declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-28T09:49:41.426434719Z
   modified_at: 2026-12-28T09:49:41.426434719Z
+  session_id: 01a2bbc8291d
+- id: 01a2bc10-1040-7d80-9a07-fcd2601e9aa9
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-home-1189-watch-seat` at head `facc5250163f3e283cc3a557bd7ad03c41fa56ee`.'
+  created_at: 2026-12-28T09:51:39.072182074Z
+  modified_at: 2026-12-28T09:51:39.072182074Z
   session_id: 01a2bbc8291d
 history:
 - id: 01a2ba10-82ac-7943-9e8b-2d8e9e9ca367
