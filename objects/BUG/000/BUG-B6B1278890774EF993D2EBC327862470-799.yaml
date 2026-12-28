@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T18:10:01.834752367Z
-modified_at: 2026-12-28T22:39:25.427088449Z
+modified_at: 2026-12-28T22:40:11.793287391Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:48454f55
@@ -330,6 +330,27 @@ comments:
   content: 'Advisor ruling: PR 6695: ADVISOR RULING, round 3 on the spec; signed brief'
   created_at: 2026-12-28T22:39:24.748622152Z
   modified_at: 2026-12-28T22:39:24.748622152Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2becf-a760-72d0-a350-fb68bf557ab1
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3076):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ece2cb05598a
+    Recorded: 2026-12-28T22:31:26.282395309+00:00
+    Findings:
+    1. BUG-3076 AC3 “When the condition is true, everything stays as today.” On a warm cache, give advisor an unflagged first-run job with every = "1h", while = "mail.unread > 0" and one readable unread message. The tick and full listing see true. Main f883abcd11f7aa8f56c7f5fc946353c370cc01c6 delivers the job through awaiting. The new status_awaiting.rs:1074–1086 chooses Reader::Notice, and maintenance_schedule.rs:4436–4448 marks all mail terms unknown even with readable mail. scheduled_due drops the job at 3147. The notice and meter lose the due count until a tick flags it. The same suppression applies to a true sessions.finished_unreaped predicate. Reuse available evidence or arrange a bounded way to deliver true jobs.
+    2. On a small project with a committed NeedsAttention spec, no failure reason, no scheduled jobs, no lease and a missing cache, the first aida awaiting --notice loses the escalation. Main f883abcd11f7aa8f56c7f5fc946353c370cc01c6 uses list_summaries_with_budget. With a fresh database, cache.rs:1867 sets usable_snapshot false and cached_git_backend.rs:949–953 and 838–842 build the missing projection inline when uncontended. The new status_awaiting.rs:870–877 and 937–942 read the newly created empty tables directly. Subsequent notices also omit the escalation until another command refreshes the cache. Draft findings are affected too. Preserve cold-start delivery for these channels and test a notice with no schedule.
+    3. The new bounded schedule reader can scan every object during a notice. With a current cache, an overdue advisor job gated by escalations.open and a cached NeedsAttention row whose valid spec_id file has been removed in the working tree, maintenance_schedule.rs:4549–4552 calls get_requirement_by_spec_id. cached_git_backend.rs:2240 delegates to git_backend.rs:566–589, which lists and parses the entire store on a missing file. A dangling spec_id in a queue row also reaches this path at maintenance_schedule.rs:4583. Main f883abcd11f7aa8f56c7f5fc946353c370cc01c6 never did predicate lookups in the listing. The new scan can consume the 750 ms watchdog before the notice prints, including unread mail. Use bounded targeted reads or mark the field unknown on a miss.
+    4. BUG-3076 AC4 “A condition that can not be evaluated is treated as the tick treats it, and the status names it.” In the blocked-cache fixture with an overdue queue.project_work_idle job, status should identify that condition as unevaluable. maintenance_schedule.rs:2559–2566 handles this only after dispatch. The new test at maintenance_schedule_tests.rs:4589–4596 explicitly expects schedule status --json to abort with cache.db before any row. git_backend_cmd.rs:1962–1980 is the pre-existing startup limitation on f883abcd11f7aa8f56c7f5fc946353c370cc01c6. Provide a schedule read path that can report the condition without an open backend.
+    5. BUG-3076 AC4 “A condition that can not be evaluated is treated as the tick treats it, and the status names it.” With a malformed own queue and an overdue job gated by queue.depth == 0, statusline_counts.rs:109–111 returns None. The changed snapshot pipeline in maintenance_schedule.rs:4483–4484 still converts that to zero. The new listing evaluates true, offers the job and reports due instead of naming the failed read. An unreadable mailbox directory also becomes an empty input at 4451–4455 for mail.unread == 0. The tick already used these fallbacks on f883abcd11f7aa8f56c7f5fc946353c370cc01c6. Propagate unknown evidence through the shared evaluator.
+    6. Follow-up for the existing queue count reader. A normal queue_add writes QueueEntry with requirement_id, as shown in git_backend.rs:3512–3545 and models.rs:8713. maintenance_schedule.rs:4580 filters for spec_id, so a queued Approved Drain requirement contributes zero and queue.drain_mode_ready == 0 can offer an interval job despite ready work. Main f883abcd11f7aa8f56c7f5fc946353c370cc01c6 already uses the same filter. Resolve the stored UUID and add a positive control with a real queue row.
+    7. Follow-up for bounded readers. The supplied snapshot test covers the shared reader only. statusbar_cmd.rs:306 still opens a refreshing backend and an awaiting notice with a lease still calls protocol_cmd.rs:115–118 through status_awaiting.rs:1878. A cold cache can refresh through that zero-budget call. These paths predate the PR on f883abcd11f7aa8f56c7f5fc946353c370cc01c6. Cover the actual statusbar command and a leased notice before claiming end-to-end no-refresh behavior.
+    8. BUG-3076 is in-progress with AC3 and AC4 unmet. The PR title and 0b78c91daac end in (BUG-3076). The later ece2cb05598 subject uses (Refs BUG-3076) but the title and earlier completing subject still grant completion credit. If shipping partial work, use (Refs BUG-3076) in the title and all applicable commit subjects.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-28T22:40:09.568541389Z
+  modified_at: 2026-12-28T22:40:09.568541389Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
