@@ -1,0 +1,32 @@
+id: 01a2bd59-a51c-79f2-93eb-a28b35d1f98a
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-799
+title: 'Review PR-6687: [AI:codex] fix(session): only opening a change claims its spec, not a later clean-up (BUG-3070)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2bcea`) for branch `bug-3070-session-end`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6687>
+  - Branch: `bug-3070-session-end` → `main`
+
+  ## Covers
+
+  - BUG-3070
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6687` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-28T15:51:38.524833092Z
+modified_at: 2026-12-28T15:51:38.524833092Z
+req_type: Story
+filed_at:
+  code_sha: eb71c6102d4c0a68fab73a220e211ae0ac6511bc
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: eb71c6102d4
+  session: 01a2bcea2fe0
