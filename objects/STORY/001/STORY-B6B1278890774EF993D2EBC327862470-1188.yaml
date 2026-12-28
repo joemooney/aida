@@ -32,12 +32,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:25:10.627611309Z
-modified_at: 2026-12-28T04:57:47.810253898Z
+modified_at: 2026-12-28T05:05:29.522477129Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:38af4bb7
 - deferred-comment:finding-hash:580ad0df
 - deferred-comment:finding-hash:937b2c61
+- deferred-comment:finding-hash:c9284809
 - deferred-comment:finding-hash:de65c10f
 - deferred-comment:finding-hash:e77131a8
 relationships:
@@ -204,6 +205,18 @@ comments:
   created_at: 2026-12-28T04:57:47.810244208Z
   modified_at: 2026-12-28T04:57:47.810244208Z
   session_id: 01a2baa1aa6e
+- id: 01a2bb0a-13b2-7b32-8d94-38b04a79e704
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c9284809
+
+    from-review:STORY-4639
+    Reviewed sha: f993a47cd88eddc0770cde3f03f879a91dab778b
+
+    Advisor follow-up for partial publication. aida show STORY-4639 reports done from PR-6653. Set it back to in-progress before a Refs landing so BUG-2696 reconciliation cannot complete the remaining work.
+  created_at: 2026-12-28T05:05:29.522472153Z
+  modified_at: 2026-12-28T05:05:29.522472153Z
+  session_id: 01a2bb030648
 history:
 - id: 01a2ba0f-8800-7372-aa3e-41dc8f34c96b
   author: joe
