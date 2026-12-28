@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-08T07:14:34.206136840Z
-modified_at: 2026-12-27T22:56:27.014489059Z
+modified_at: 2026-12-28T00:12:39.475772055Z
 req_type: Story
 tags:
 - area:forge
@@ -158,6 +158,19 @@ comments:
   modified_at: 2026-12-27T22:53:05.339356437Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2b9fd-fb24-7072-b37b-e41cfe2edaa2
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 3a93b834fb8e0f7c97a00d1054899f9c0189d5d0 plus the native worktree diff for PR 6645, slice 1.
+    AC1: [evidence: behavioral-test] review_watch_forge.rs:195 and forge.rs:1738–1758 use one pinned URL with the shared config reader only on unknown hosts. The story_3699 tests in story_2906_throughput_guard_tests.rs:2067 onward cover configured GitLab, normalized GH, contradictory and malformed files, missing and pure-git settings, land stalls and per-page checks.
+    AC2 and AC3: outside slice 1. Host and project validation still runs after classification.
+    Cross-reference and format probes: detect_forge_kind retains its host matching rules and the checked parser still handles dotted, inline and table keys. Duplicate keys fail for unknown addresses. Missing, empty and unrelated config preserve the refusal. The two-page probe mutates the file after page one. A recognized origin continues and an unknown one reports the parse error. No authority or contract changes. Residual limits: the config read is synchronous, and the budget reader can query an unknown host configured as GitHub. External workspaces and glab host inventory remain deferred.
+    Four independent mutations failed the expected assertions. Final story_3699 run passed all four tests. Review watch passed 124 tests including the four named CI failures, and both budget fixtures passed. The fast tier passed 51 gates.
+  created_at: 2026-12-28T00:12:39.475772055Z
+  modified_at: 2026-12-28T00:12:39.475772055Z
+  session_id: 01a2b9b7d8e3
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2551a-1ff3-79d0-906d-e57197a5546e
   author: joe
