@@ -25,12 +25,12 @@ description: |
   ## Limits (ruling of 2026-12-28, review of PR 6673)
   - A closed spec with a custom status label whose file is then damaged by hand, without a commit: the report says that the store cache is incomplete and lists nothing, until the file is repaired.
   - Two damaged files, one of them repaired and the other replaced by a pipe: the rebuild reads that pipe and waits, as every full rebuild did before. Only the check before the rebuild never waits.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T19:35:08.600594874Z
-modified_at: 2026-12-28T11:41:05.220623986Z
+modified_at: 2026-12-28T11:41:36.004099014Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:297fd764
@@ -159,6 +159,12 @@ comments:
     BUG-3063 AC1 says “A reader that is not a terminal may get the old list once; it is then labelled as stale and a worker rebuilds (the usual rule for a stale cache).” Rebuild with one damaged TASK, restore its original bytes without a commit, then pipe aida list --format json with normal detachment, a writable cache and no lock contention. Wait for the worker to exit before reading again. The changed cached_git_backend.rs:545 and :1399 detect the repaired path and decline incremental refresh. The nonterminal path at :1023 requests a worker. The detached process redirects stdout and sets AIDA_CACHE_WORKER in refresh_worker.rs:177-186. cache_cmd.rs:594-599 opens the backend through the same tolerant constructor, which tries to spawn again. refresh_worker.rs:127-131 refuses recursion. cached_git_backend.rs:897-907 returns Deferred and :1205-1209 discards that state. run_refresh_worker at refresh_worker.rs:73-77 checks only Cache::is_stale, which compares HEAD alone in cache.rs:2298. It clears the request as AlreadyFresh without reaching the rebuild. The next list can still omit the TASK after the worker exits. Main a825dba8299eb1336f703c8771c2eb3ec6aa53ac also missed this repair because it tracked only HEAD and redo. The same failure was present at c7384a585926d4cee78e16789d0e1c5491852aa0. Use a strict worker entry and check skipped-file freshness before clearing the request. Cover the actual detached path with a regression alongside aida-cli/tests/task_1527_refresh_worker.rs. The new list test sets AIDA_CACHE_NO_DETACH=1.
   created_at: 2026-12-28T11:41:05.220620180Z
   modified_at: 2026-12-28T11:41:05.220620180Z
+  session_id: 01a2bc708f79
+- id: 01a2bc74-baf9-7bb2-bd7d-e4618ecc9b79
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-28T11:41:36.377296899Z
+  modified_at: 2026-12-28T11:41:36.377296899Z
   session_id: 01a2bc708f79
 history:
 - id: 01a2b900-61b3-7262-8ae7-be742bee5737
@@ -322,6 +328,14 @@ history:
       ## Limits (ruling of 2026-12-28, review of PR 6673)
       - A closed spec with a custom status label whose file is then damaged by hand, without a commit: the report says that the store cache is incomplete and lists nothing, until the file is repaired.
       - Two damaged files, one of them repaired and the other replaced by a pipe: the rebuild reads that pipe and waits, as every full rebuild did before. Only the check before the rebuild never waits.
+- id: 01a2bc74-baf9-7bb2-bd7d-e45e22fcc680
+  author: aida-orchestrator
+  timestamp: 2026-12-28T11:41:36.377291510Z
+  session_id: 01a2bc708f79
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 17b5e7b1f775c43969bcbff0b590ffe059d928e3
   branch: main
@@ -330,3 +344,16 @@ filed_at:
   aida_build_sha: 17b5e7b1f77
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    BUG-3063 round 3. Reviewed the entire landed diff for ecefe54bc46007a98c2b74945f89199995983cf2 against main a825dba8299eb1336f703c8771c2eb3ec6aa53ac at tree 07b47cd20016ac59b396adfe5dad7116674da449, with merge base 1fac211dd8d5f6db0daac8d92d6889fc471139f0. The head is three commits behind. Neither finding depends on the intervening changes. CI pending at review time. Source review only.
+
+    AC1 PARTIAL. The revised criterion allows a stale first nonterminal list. The worker then clears the same-HEAD request without rebuilding. The terminal and report paths refresh strictly after detecting the repair. The previous head c7384a585926d4cee78e16789d0e1c5491852aa0 has the same worker failure. The sole subsequent change selects the TASK fixture. AC2 PASS. The pinned read warns once on stderr with escaped stems and a count. AC3 PASS. The query includes custom labels and is_open_work filters by canonical status. AC4 PASS. An absent skipped list requires only a metadata lookup. The 10,000-row test checks zero loader reads. The two limits in the 2026-12-28 ruling are outside these findings.
+
+    The recovery gap is an eligible unmet-claimed-ac follow-up. Request changes for the P1 completion risk. The title and two commit subjects complete BUG-3063 despite partial recovery. Previous head c7384a585926d4cee78e16789d0e1c5491852aa0 already had a completing subject. The spec is in-progress.
+  recovery_hint: address the review findings, move BUG-3063 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-28T11:41:36.004099014Z
