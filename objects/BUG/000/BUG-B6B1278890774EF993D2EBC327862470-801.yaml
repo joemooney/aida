@@ -21,8 +21,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T20:41:30.023582241Z
-modified_at: 2026-12-28T20:41:30.023582241Z
+modified_at: 2026-12-28T21:05:29.546523647Z
 req_type: Bug
+comments:
+- id: 01a2be78-fe68-74b3-8aaf-5c5123e4b461
+  author: joe
+  content: 'RULING (advisor, 2026-12-28), replaces criterion 2: a refusal by the provider''s content filter is recognised only from the last structured event of the vendor''s log and named as such in ''aida review watch status''; the watch does not start the same vendor again on that head, holds the head at once, and tells the advisor seat once (notice and wake event) with a command that starts a review by a named vendor. No automatic change of the vendor, no fallback vendor in this project''s settings.'
+  created_at: 2026-12-28T21:05:29.546523647Z
+  modified_at: 2026-12-28T21:05:29.546523647Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 filed_at:
   code_sha: 7bfa72b4ab5a42b39a915ee175970e0465ecbbae
   branch: main
