@@ -20,8 +20,11 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T15:35:24.798011652Z
-modified_at: 2026-12-28T17:41:05.656727197Z
+modified_at: 2026-12-28T17:44:12.077194089Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:1ec06343
+- deferred-comment:finding-hash:a8276781
 relationships:
 - rel_type:
     custom: implemented-by
@@ -67,6 +70,30 @@ comments:
   created_at: 2026-12-28T17:41:05.656723749Z
   modified_at: 2026-12-28T17:41:05.656723749Z
   session_id: 01a2bd63e0f0
+- id: 01a2bdc0-b197-75b1-b996-5195ad400985
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a8276781
+
+    from-review:BUG-3074
+    Reviewed sha: 08810020b4dffc6d01dd067028a6a00b052ca779
+
+    BUG-b6b1278890774ef993d2ebc327862470-797.ac3cd41b requires “An age that can not be read (no commit date, damaged tracking ref) gives the finding, never silence.” Use the one-remote fixture with a local commit and write broken into .git/refs/remotes/origin/aida-store before calling scan_remote_drift. The expected finding is orphan-store-ahead-of-origin. The initial rev-list fails, orphan_branch_sync_state in upgrade_release.rs:2095 returns None, and the changed scan at remote.rs:761–770 skips report_unpushed and returns an empty scan. Pinned main ec1a76f981488694d77c19668fb7337774d28776 also skips this case. Handle a damaged tracking ref at the initial probe and add a scan-level regression alongside the existing post-count test.
+  created_at: 2026-12-28T17:44:11.927601545Z
+  modified_at: 2026-12-28T17:44:11.927601545Z
+  session_id: 01a2bdbde410
+- id: 01a2bdc0-b22d-7942-8b9f-30f840150ddc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1ec06343
+
+    from-review:BUG-3074
+    Reviewed sha: 08810020b4dffc6d01dd067028a6a00b052ca779
+
+    If the partial slice proceeds with (Refs BUG-3074), the advisor should set BUG-3074 back to In Progress before landing. The current publication marked it Done and BUG-2696 in db_reconcile.rs can complete a Done spec from a Refs commit.
+  created_at: 2026-12-28T17:44:12.077190206Z
+  modified_at: 2026-12-28T17:44:12.077190206Z
+  session_id: 01a2bdbde410
 history:
 - id: 01a2bd4d-4323-7170-b1a7-71b001e3de91
   author: joe
