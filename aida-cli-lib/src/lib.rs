@@ -528,6 +528,7 @@ pub mod findings;
 #[cfg(unix)]
 mod forwarded_signals;
 pub mod graded_review;
+mod signal_log;
 // trace:TASK-4361 | ai:claude
 #[cfg(unix)]
 mod hangup;

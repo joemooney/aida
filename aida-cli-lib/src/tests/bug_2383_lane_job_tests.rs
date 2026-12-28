@@ -2679,3 +2679,63 @@ fn task_4370_a_real_job_is_never_unknown_even_when_its_record_fails() {
     std::fs::remove_file(rc_path(&lane.results, "j-blocked")).unwrap();
     assert_ne!(poll_once(&lane, "j-blocked"), Waited::Unknown);
 }
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3054_hard_linked_log_is_refused_and_the_signal_arrives() {
+    use std::os::unix::fs::PermissionsExt;
+    use std::os::unix::process::{CommandExt, ExitStatusExt};
+    use std::{fs::Permissions, io::Read};
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let main = tmp.path().join("main");
+    let log = main.join(".aida/signals.log");
+    let other = tmp.path().join(".aida");
+    std::fs::write(&other, b"keep me\n").unwrap();
+    crate::signal_log::init(tmp.path());
+    crate::signal_log::init(&main);
+    let lane = fixture_lane(tmp.path());
+    write_fixture_lease(&main, &lane.lease_id, &lane.seat);
+    let runner = Runner::start_published(lane, &main, None);
+    let dir = log.parent().unwrap();
+    let chmod = |mode| std::fs::set_permissions(dir, Permissions::from_mode(mode)).unwrap();
+    let src = include_str!("../lane_job.rs");
+    assert!(src.contains("SIGTERM) };\n        note.sent(libc::SIGTERM);"));
+    assert!(src.contains("SIGKILL) };\n        note.sent(libc::SIGKILL);"));
+    for mode in ["ok", "hard", "sym", "dir", "readonly"] {
+        match mode {
+            "hard" => std::fs::hard_link(&other, &log).unwrap(),
+            "sym" => std::os::unix::fs::symlink(&other, &log).unwrap(),
+            "dir" => std::fs::create_dir(&log).unwrap(),
+            "readonly" => chmod(0o500),
+            _ => (),
+        }
+        let mut child = std::process::Command::new("sh")
+            .args(["-c", "trap '' TERM; printf 'a\\nb\\377' >/proc/self/comm; echo ready; while :; do sleep 1; done"])
+            .process_group(0)
+            .stdout(std::process::Stdio::piped())
+            .spawn().unwrap();
+        child.stdout.take().unwrap().read_exact(&mut [0]).unwrap();
+        let pid = child.id();
+        let start = Instant::now();
+        kill_group(&mut child);
+        assert!(start.elapsed() < Duration::from_secs(8));
+        assert_eq!(child.wait().unwrap().signal(), Some(libc::SIGKILL));
+        if mode == "ok" {
+            let body = std::fs::read_to_string(&log).unwrap();
+            assert_eq!(body.lines().count(), 2);
+            for (line, sig) in body.lines().zip([15, 9]) {
+                assert!(line.contains(&format!(" {sig} -{pid} a_b� lane-job ")));
+            }
+        }
+        assert_eq!(std::fs::read(&other).unwrap(), b"keep me\n");
+        if mode == "dir" {
+            std::fs::remove_dir(&log).unwrap();
+        } else if mode != "readonly" {
+            std::fs::remove_file(&log).unwrap();
+        }
+    }
+    chmod(0o700);
+    runner.stop();
+}

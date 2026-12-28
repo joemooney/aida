@@ -2229,3 +2229,24 @@ fn bug_2868_missing_lease_reports_launch_seat() {
         assert!(!line.contains("Retry with"), "{line}");
     }
 }
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3054_start() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let fx = Fixture::rework("b3054start01");
+    let log = fx.project.join(".aida/signals.log");
+    let stub = "echo '{\"type\":\"result\",\"is_error\":false,\"result\":\"I could not finish.\"}'";
+    let _ = fx.run(stub);
+    let body = std::fs::read_to_string(&log).unwrap();
+    assert!(body.contains(" lane-start "));
+    std::fs::remove_file(&log).unwrap();
+    std::fs::create_dir(&log).unwrap();
+    let _ = fx.run(stub);
+    assert_eq!(fx.invocations(), 2);
+    let source = include_str!("../standalone_implementer.rs");
+    let start = source.find("crate::signal_log::start(pid)").unwrap();
+    assert!(source.find("attempt.started(pid)").unwrap() < start);
+    assert!(source.find("stamp_lease_active_pid_at(").unwrap() < start);
+}
