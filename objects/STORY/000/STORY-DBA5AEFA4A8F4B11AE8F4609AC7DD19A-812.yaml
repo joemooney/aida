@@ -1,0 +1,36 @@
+id: 01a2befc-6d8c-7081-accd-3b9c38919520
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-812
+title: 'Review PR-6701: [AI:codex] refactor(dev): the freshness check of a binary moves to its own core module (Refs STORY-3962)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2bebf`) for branch `story-3962-d2-freshness`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6701>
+  - Branch: `story-3962-d2-freshness` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-3962
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6701` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-28T23:29:03.884457601Z
+modified_at: 2026-12-28T23:29:03.884457601Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: f883abcd11f7aa8f56c7f5fc946353c370cc01c6
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: f883abcd11f
+  session: 01a2bebfb1fb
