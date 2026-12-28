@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T17:33:22.416095160Z
-modified_at: 2026-12-28T00:10:40.303942155Z
+modified_at: 2026-12-28T00:11:05.840679201Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -119,6 +119,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3059-dead-launch-in-list` at head `7dc89df10825da38d9353305d469f88bd1a98112`.'
   created_at: 2026-12-28T00:10:40.303938582Z
   modified_at: 2026-12-28T00:10:40.303938582Z
+  session_id: 01a2b9949c0f
+- id: 01a2b9fc-8cf0-77f2-9617-83eff0c488ba
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3059-dead-launch-in-list` at head `unavailable`.'
+  created_at: 2026-12-28T00:11:05.840673861Z
+  modified_at: 2026-12-28T00:11:05.840673861Z
   session_id: 01a2b9949c0f
 history:
 - id: 01a2b890-c2da-7392-a3a8-e3314d042738
