@@ -42,7 +42,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-28T09:44:08.710298947Z
+modified_at: 2026-12-28T09:45:00.599060830Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022763cf
@@ -564,6 +564,15 @@ comments:
   created_at: 2026-12-28T09:44:08.710294986Z
   modified_at: 2026-12-28T09:44:08.710294986Z
   session_id: 01a2bc05e20e
+- id: 01a2bc09-fce3-7a12-82fb-dfa643aaf416
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-28 02:44): the start line for implementers that a drain launches belongs to part 2; #6662 lands without it.
+    Why: the review of 0572c755 approved part 1 and found that only `signal_log::start` in `standalone_implementer.rs` writes the start line. A drain launches its vendor through `queue_cmd/work.rs` and `session/headless.rs`, where `on_spawn` is empty; the log of such a lane has signals but no start. Until part 2 the criterion "one start line per implementer lane" holds for standalone lanes only and stays unticked.
+    Part 2: a start callback at the place where the drain starts its vendor, checked for number and process group in a drain fixture.
+  created_at: 2026-12-28T09:45:00.599060830Z
+  modified_at: 2026-12-28T09:45:00.599060830Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
   author: joe
