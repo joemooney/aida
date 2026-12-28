@@ -30,12 +30,12 @@ description: |
   The detached refresh worker (`run_refresh_worker` in aida-core/src/db/refresh_worker.rs) asks `cache().is_stale(HEAD)`, which compares only the commit. After a repair without a commit it clears the request and rebuilds nothing, so a reader that is not a terminal keeps the old list, and each read asks for a worker again.
   - [ ] The worker asks the same question as the readers (also: has a skipped file changed) before it clears the request, before and after its refresh.
   - [ ] A test with the real detached worker beside aida-cli/tests/task_1527_refresh_worker.rs: repair a file without a commit, list without a terminal, wait for the worker, list again: the spec is there and no further worker is asked for.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T19:35:08.600594874Z
-modified_at: 2026-12-28T11:43:38.113561149Z
+modified_at: 2026-12-28T12:30:57.011056729Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:297fd764
@@ -186,6 +186,11 @@ comments:
   created_at: 2026-12-28T11:43:38.113561149Z
   modified_at: 2026-12-28T11:43:38.113561149Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bca1-e7f3-7c81-88f0-82adcb23a614
+  author: lane-recovery
+  content: Reference merge `26e134441883afe5001ab827dd1aadc3d5828ca4` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-28T12:30:57.011048212Z
+  modified_at: 2026-12-28T12:30:57.011048212Z
 history:
 - id: 01a2b900-61b3-7262-8ae7-be742bee5737
   author: joe
@@ -421,6 +426,13 @@ history:
       The detached refresh worker (`run_refresh_worker` in aida-core/src/db/refresh_worker.rs) asks `cache().is_stale(HEAD)`, which compares only the commit. After a repair without a commit it clears the request and rebuilds nothing, so a reader that is not a terminal keeps the old list, and each read asks for a worker again.
       - [ ] The worker asks the same question as the readers (also: has a skipped file changed) before it clears the request, before and after its refresh.
       - [ ] A test with the real detached worker beside aida-cli/tests/task_1527_refresh_worker.rs: repair a file without a commit, list without a terminal, wait for the worker, list again: the spec is there and no further worker is asked for.
+- id: 01a2bca1-e7f3-7c81-88f0-82b33b184c18
+  author: lane-recovery
+  timestamp: 2026-12-28T12:30:57.011056597Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 17b5e7b1f775c43969bcbff0b590ffe059d928e3
   branch: main
