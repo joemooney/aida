@@ -1,0 +1,32 @@
+id: 01a2b9fa-999d-7003-9748-faf2b4f52c5d
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-778
+title: 'Review PR-6649: [AI:codex] fix(agent): include unfinished dead launches in full JSON listings (BUG-3059)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2b994`) for branch `bug-3059-dead-launch-in-list`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6649>
+  - Branch: `bug-3059-dead-launch-in-list` → `main`
+
+  ## Covers
+
+  - BUG-3059
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6649` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-28T00:08:58.013905756Z
+modified_at: 2026-12-28T00:08:58.013905756Z
+req_type: Story
+filed_at:
+  code_sha: c0115f481c60c3d05138672670be4d9af53ecee6
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: c0115f481c6
+  session: 01a2b9949c0f
