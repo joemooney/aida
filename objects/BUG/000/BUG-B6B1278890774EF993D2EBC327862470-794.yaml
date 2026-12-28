@@ -15,12 +15,12 @@ description: |
 
   ## Hint
   Preferred: end the server together with the job or the lane that started it (aida-cli-lib/src/lane_job.rs, about line 272), so that nothing is left over. Not checked yet: whether a normal end of a lane leaves it behind as well, or only a stop by signal.
-status: Done
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T12:30:50.256826753Z
-modified_at: 2026-12-28T16:58:19.044011833Z
+modified_at: 2026-12-28T16:58:38.362838542Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:06f281c3
@@ -108,6 +108,12 @@ comments:
     BUG-3071 BUG-b6b1278890774ef993d2ebc327862470-794.ac86951b — The diff has no test of force-end with a separate live worktree occupant. The two-shell test checks the second server in a different directory. Add a regression that checks the worktree after the original server dies, then verifies a surviving unrelated process still prevents teardown with --force. The existing refusal behavior is the same on pinned main d165cc53c752a238cbc5f1e2dc013fa6c805773c.
   created_at: 2026-12-28T16:58:19.044007490Z
   modified_at: 2026-12-28T16:58:19.044007490Z
+  session_id: 01a2bd936dd9
+- id: 01a2bd96-fcbf-7be0-893f-70aca1748365
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-28T16:58:38.655880289Z
+  modified_at: 2026-12-28T16:58:38.655880289Z
   session_id: 01a2bd936dd9
 history:
 - id: 01a2bcab-bfee-79f2-8469-c8f7e2ecd219
@@ -214,6 +220,14 @@ history:
 
       ## Hint
       Preferred: end the server together with the job or the lane that started it (aida-cli-lib/src/lane_job.rs, about line 272), so that nothing is left over. Not checked yet: whether a normal end of a lane leaves it behind as well, or only a stop by signal.
+- id: 01a2bd96-fcbf-7be0-893f-7091b5d311b7
+  author: aida-orchestrator
+  timestamp: 2026-12-28T16:58:38.655877319Z
+  session_id: 01a2bd936dd9
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: ec10417e65d0a98f5ed060aa2c9665cd3107479d
   branch: main
@@ -223,3 +237,17 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 — BUG-3071 PARTIAL. Request changes. Reviewed 76f7ab9f5a8627365c1f6953f242a0c2572bda29 against main d165cc53c752a238cbc5f1e2dc013fa6c805773c using landed tree 1ba6afe9040f727bf1807b80d86c45c340f8df8e and merge base 462fec314c887f3cc24688da881b4d73efaa86f6. Four commits behind. The newer session_end.rs edits affect review queueing. The findings apply on both trees. CI pending at review time. The author reported two focused passes with cargo test --profile agent -p aida-cli-lib --lib -- bug_3071 and six failures in broader runs, five in read-only fixture setup and one in the unwrapped blocked-signals test. Source review only.
+    BUG-3071 bug protocol — the PR touches at least one test file: met by aida-cli-lib/src/tests/bug_2383_lane_job_tests.rs.
+    BUG-b6b1278890774ef993d2ebc327862470-794.ac0c9196 — unverified. The guard covers an active direct child after arming. The normal-stop fixture checks final writes and the 3600-second idle setting. The fallback test only exercises orderly shutdown. The pre-arm window also retains idle expiry.
+    BUG-b6b1278890774ef993d2ebc327862470-794.ac343edc — verified by the two-job PID and start-time checks at bug_2383_lane_job_tests.rs:2556 and the per-job private socket and direct-child signal in lane_job.rs:272–319.
+    BUG-b6b1278890774ef993d2ebc327862470-794.ac86951b — verified by the holder gate in session_end.rs:1432–1477 and the existing BUG-1986 real-process recheck in aida-cli-lib/src/tests/bug_1986* via cargo test -p aida-cli-lib --lib the_real_scan_catches_a_process_started_after_the_first_check. The diff lacks direct coverage of this row.
+    BUG-3071 is done. If the partial change lands with Refs, the advisor should restore in-progress first to prevent BUG-2696 completion.
+  recovery_hint: address the review findings, move BUG-3071 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-28T16:58:38.362838542Z
