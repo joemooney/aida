@@ -25,8 +25,18 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T18:02:49.918302804Z
-modified_at: 2026-12-28T08:42:41.331997370Z
+modified_at: 2026-12-28T11:33:27.590593439Z
 req_type: Bug
+comments:
+- id: 01a2bc6d-45a6-74e0-a892-90fc65896e86
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 99dac902a7d. Acceptance: note printed once on stderr after the per-spec lines and appended to the activity Skipped text; closure (gate-held event + refused row) called once, block returns after; NoMandate output byte-identical (fixed-text test); GitHub hint text unchanged, GitLab uses ForgeKind::merge_cmd + '; aida pull', no forge 'merge it by hand'. Tests bug_3061_* (5) green; mutations of stderr note / activity note / GitLab arm / second call each red. Probe finding fixed: the new helper had captured handle_pr_command's doc comment; moved above it. Residual: GitLab covered by unit test only (no fake glab end-to-end); tests live in story_1917 (only fixture reaching this gate); in-process call instead of clap argv because the gate dependency ratchet refuses new gate-tests -> pr_cmd edges.
+  created_at: 2026-12-28T11:33:27.590593439Z
+  modified_at: 2026-12-28T11:33:27.590593439Z
+  session_id: 01a2bbcfec8c
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2b8ac-3904-7fc3-bd28-98de2124c4ff
   author: joe
