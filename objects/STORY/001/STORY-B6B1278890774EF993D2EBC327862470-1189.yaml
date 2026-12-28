@@ -23,7 +23,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:27:08.684626451Z
-modified_at: 2026-12-28T09:57:06.220399613Z
+modified_at: 2026-12-28T09:57:42.915204503Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:09a47b8e
@@ -233,6 +233,15 @@ comments:
   content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: PARTIAL — STORY-4638 (STORY-b6b1278890774ef993d2ebc327862470-1189). CI pending at review time. The full pinned landing diff and merge-base diff agree on the affected code. Main 1fac211dd8d5f6db0daac8d92d6889fc471139f0 printed every valid wake at watch.rs:241–249. The new filter drops group and private mail in the scenarios below. The other gaps concern new seat-specific behavior. The three intervening base commits affect the two golden files among the touched paths. No finding depends on those edits.. No triage reason was given.'
   created_at: 2026-12-28T09:57:06.220390552Z
   modified_at: 2026-12-28T09:57:06.220390552Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bc15-9f63-7a90-b331-66c36dae88e3
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-28 02:57): mail to a bare name is hidden from a seat's watch only if the name is a role of the role catalog and not the selected one; `seat:<name>` is compared directly. Every other bare name is printed: a vendor group, a person, a session, or a seat that is no role.
+    Why: two reviews found cases where a list of known seats, persons and sessions, read at the start, guessed wrong and lost a wake. The mail resolver lets a role name win over persons and sessions, so for role names nothing is guessed. Bare role names are about half of all mail wakes, so they must be filtered.
+    Limit, on purpose: mail to a bare name that is a seat but no role wakes all seats.
+  created_at: 2026-12-28T09:57:42.915204503Z
+  modified_at: 2026-12-28T09:57:42.915204503Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2ba10-82ac-7943-9e8b-2d8e9e9ca367
