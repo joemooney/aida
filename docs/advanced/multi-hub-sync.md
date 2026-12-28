@@ -254,11 +254,16 @@ aida remote bridge               # show this clone's setting
   guard reports the lag as informational until it outlasts the lag window:
   wait for the bridge. The window defaults to twice the local bridge interval
   (two hours for the default hourly bridge). Override it with a positive integer
-  `[doctor.remote_drift] store_lag_minutes` in project config. Only a clone whose
-  `store-local.toml` entry sets `bridge = true` gets this grace. When the layer is
-  missing, unreadable or sets `bridge = false`, no bridge will close the gap, so
-  lag is a finding on the first observation. The guard uses the
-  oldest missing commit's committer timestamp to measure lag. At or beyond the
+  `[doctor.remote_drift] store_lag_minutes` in project config. A clone gets this
+  grace in two cases. The first is a bridge: its `store-local.toml` entry sets
+  `bridge = true`. The second is a mirror job, for a mirror that is behind `origin`:
+  the lagging hub is listed in `mirror_remotes`, and an enabled `[[schedule.jobs]]`
+  entry in this clone runs exactly `remote mirror-sync` at an interval, without
+  `while` or quiet hours. The window is then twice that interval. It covers
+  `aida-store`, and `main` if that is the default branch. For the store,
+  `store-local.toml` must also be readable, and its `push_hubs`, if set, must list
+  both hubs. In all other cases lag is a finding on the first observation. The guard
+  uses the oldest missing commit's committer timestamp to measure lag. At or beyond the
   window, fast-forward lag is a finding. Check the bridge cron or run
   `aida remote mirror-sync`. Divergence, where both hubs hold commits the other
   lacks, is always a finding: inspect the tips with `aida remote status` and

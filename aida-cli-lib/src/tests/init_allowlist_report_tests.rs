@@ -113,6 +113,7 @@ fn github_remote_with_claude_and_codex_names_github_hosts_per_agent() {
 
     let json = serde_json::to_value(&report).unwrap();
     assert_eq!(json["dry_run"], serde_json::json!(true));
+    assert!(json.get("left_out").is_none());
     assert_eq!(json["agents"][0]["agent"], "claude");
 
     let human = render_allowlist_report(&report);
@@ -219,18 +220,17 @@ fn write_adds_reported_entries_keeps_user_entries_and_is_idempotent() {
         assert!(hosts.iter().any(|h| h.as_str() == Some(host)), "no {host}");
     }
     assert_eq!(hosts.len(), 1 + GITHUB_HOSTS.len(), "no duplicates");
-    assert_eq!(
-        parsed["contained"]["vendors"]["codex"].as_str(),
-        Some("native")
-    );
+    assert!(parsed["contained"].get("vendors").is_none());
 
-    // A second run plans nothing and leaves both files byte-identical.
+    // Only the unconfirmed setting remains. Both files stay byte-identical.
     let (before_cfg, before_json) = (config, read(root, ".claude/settings.json"));
     let report = build_allowlist_report(
         claude_and_codex(),
         forge_hosts_from_remotes(&read_git_remotes(root)),
     );
-    assert!(plan_allowlist_writes(root, &report).unwrap().is_empty());
+    let edits = plan_allowlist_writes(root, &report).unwrap();
+    assert_eq!(edits.len(), 1);
+    assert_eq!(edits[0].key, "contained.vendors.codex");
     run_report_allowlists(root, Some("claude,codex"), false, true).unwrap();
     assert_eq!(read(root, ".aida/config.toml"), before_cfg);
     assert_eq!(read(root, ".claude/settings.json"), before_json);
@@ -448,28 +448,317 @@ fn the_interactive_confirm_writes_on_yes_and_nothing_on_no() {
     let dir = seeded_repo();
     let root = dir.path();
     let mut asked = 0;
-    run_report_allowlists_with(root, Some("claude"), false, false, &mut || {
-        asked += 1;
-        Ok(false)
-    })
+    let mut unexpected = |_: &str, _: bool| panic!("no separate question for this agent");
+    run_report_allowlists_with(
+        root,
+        Some("claude"),
+        false,
+        false,
+        &mut || {
+            asked += 1;
+            Ok(false)
+        },
+        &mut unexpected,
+    )
     .unwrap();
     assert_eq!(asked, 1, "a terminal run asks once");
     assert_eq!(read(root, ".claude/settings.json"), USER_SETTINGS);
     assert_eq!(read(root, ".aida/config.toml"), USER_CONFIG);
 
-    run_report_allowlists_with(root, Some("claude"), true, false, &mut || {
-        panic!("JSON output never prompts")
-    })
+    run_report_allowlists_with(
+        root,
+        Some("claude"),
+        true,
+        false,
+        &mut || panic!("JSON output never prompts"),
+        &mut unexpected,
+    )
     .unwrap();
     assert_eq!(read(root, ".aida/config.toml"), USER_CONFIG);
 
-    run_report_allowlists_with(root, Some("claude"), false, false, &mut || Ok(true)).unwrap();
+    run_report_allowlists_with(
+        root,
+        Some("claude"),
+        false,
+        false,
+        &mut || Ok(true),
+        &mut unexpected,
+    )
+    .unwrap();
     assert!(read(root, ".claude/settings.json").contains("api.github.com"));
     assert!(read(root, ".aida/config.toml").contains("api.github.com"));
 
     // Nothing left to add: no question is asked.
-    run_report_allowlists_with(root, Some("claude"), false, false, &mut || {
-        panic!("nothing to write, so no prompt")
-    })
+    run_report_allowlists_with(
+        root,
+        Some("claude"),
+        false,
+        false,
+        &mut || panic!("nothing to write, so no prompt"),
+        &mut unexpected,
+    )
     .unwrap();
+}
+
+// trace:BUG-3065 | ai:codex
+#[test]
+fn bug_3065_separate_answer_precedes_all_writes() {
+    for (write, general, answer) in [
+        (true, false, "y"),
+        (true, false, "n"),
+        (true, false, ""),
+        (true, false, "error"),
+        (false, true, "n"),
+        (false, false, "unused"),
+    ] {
+        let dir = seeded_repo();
+        let root = dir.path();
+        let mut questions = Vec::new();
+        let result = run_report_allowlists_with(
+            root,
+            Some("claude,codex"),
+            false,
+            write,
+            &mut || {
+                assert!(!write);
+                Ok(general)
+            },
+            &mut |prompt, default| {
+                let own = prompt.strip_suffix(crate::vendors::native_setup::PROMPT);
+                let own = own.expect("the shared question stays word for word");
+                assert!(own.contains("it does not commit"), "{own}");
+                questions.push(prompt.to_owned());
+                match answer {
+                    "error" => anyhow::bail!("prompt failed"),
+                    "" => Ok(default),
+                    _ => Ok(answer == "y"),
+                }
+            },
+        );
+        assert_eq!(questions.len(), usize::from(write || general));
+        let config = read(root, ".aida/config.toml");
+        let settings = read(root, ".claude/settings.json");
+        if answer == "error" {
+            assert_eq!(result.unwrap_err().to_string(), "prompt failed");
+        } else {
+            result.unwrap();
+        }
+        if answer == "error" || !write && !general {
+            assert_eq!(config, USER_CONFIG);
+            assert_eq!(settings, USER_SETTINGS);
+        } else {
+            assert!(config.contains("api.github.com"));
+            assert!(settings.contains("api.github.com"));
+            let parsed: toml::Value = toml::from_str(&config).unwrap();
+            assert_eq!(
+                parsed["contained"]
+                    .get("vendors")
+                    .map(|v| v["codex"].as_str().unwrap()),
+                (answer == "y").then_some("native")
+            );
+        }
+    }
+}
+
+#[test]
+fn bug_3065_existing_values_and_inline_tables() {
+    for value in ["native", "aida"] {
+        let dir = seeded_repo();
+        let root = dir.path();
+        let cfg = format!("{USER_CONFIG}vendors = {{ codex = \"{value}\" }} # keep\n");
+        std::fs::write(root.join(".aida/config.toml"), &cfg).unwrap();
+        run_report_allowlists_with(
+            root,
+            Some("codex"),
+            false,
+            true,
+            &mut || panic!("--write"),
+            &mut |_, _| panic!("already set"),
+        )
+        .unwrap();
+        let config = read(root, ".aida/config.toml");
+        assert!(config.contains("api.github.com"));
+        assert!(config.contains(&format!("vendors = {{ codex = \"{value}\" }} # keep")));
+    }
+    let dir = seeded_repo();
+    let root = dir.path();
+    git(root, &["remote", "remove", "origin"]);
+    let cfg = format!("{USER_CONFIG}vendors = {{ other = \"native\" }}\n");
+    std::fs::write(root.join(".aida/config.toml"), &cfg).unwrap();
+    let err = run_report_allowlists_with(
+        root,
+        Some("codex"),
+        false,
+        true,
+        &mut || panic!("--write"),
+        &mut |_, _| Ok(true),
+    )
+    .unwrap_err();
+    assert!(err.to_string().contains("inline table"));
+    assert_eq!(read(root, ".aida/config.toml"), cfg);
+}
+
+#[test]
+fn bug_3065_identity_uses_both_file_and_key() {
+    let file = ".aida/config.toml";
+    let key = "contained.vendors.codex";
+    assert!(needs_consent(file, key));
+    assert!(!needs_consent("other.toml", key));
+    assert!(!needs_consent(file, "contained.vendors.other"));
+    assert_eq!(
+        crate::cast_recording::shell_quote("release(v2)"),
+        "'release(v2)'"
+    );
+    assert_eq!(crate::cast_recording::shell_quote("release"), "release");
+}
+
+#[test]
+fn bug_3065_json_never_asks_even_when_writing() {
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        let body = &stdout[stdout.find('{').unwrap()..=stdout.rfind('}').unwrap()];
+        let mut reports = serde_json::Deserializer::from_str(body).into_iter::<serde_json::Value>();
+        for repeat in [false, true] {
+            let report = reports.next().unwrap().unwrap();
+            assert_eq!(report["dry_run"], repeat);
+            assert_eq!(
+                report["left_out"],
+                serde_json::json!([{
+                    "file": ".aida/config.toml", "key": "contained.vendors.codex", "reason": LEFT_OUT
+                }])
+            );
+            let agent = &report["agents"][usize::from(!repeat)];
+            assert_eq!(agent["settings"][1]["entries"][0], "native");
+        }
+        assert!(reports.next().is_none());
+        return;
+    }
+    let dir = seeded_repo();
+    let run = |agent| {
+        run_report_allowlists_with(
+            dir.path(),
+            Some(agent),
+            true,
+            true,
+            &mut || panic!("--write"),
+            &mut |_, _| panic!("JSON"),
+        )
+        .unwrap();
+    };
+    run("codex,claude");
+    let config = read(dir.path(), ".aida/config.toml");
+    let settings = read(dir.path(), ".claude/settings.json");
+    assert!(config.contains("api.github.com"));
+    assert!(!config.contains("native"));
+    assert!(settings.contains("api.github.com"));
+    run("codex");
+    assert_eq!(read(dir.path(), ".aida/config.toml"), config);
+    assert_eq!(read(dir.path(), ".claude/settings.json"), settings);
+}
+
+#[test]
+fn bug_3065_terminal_reader_defaults_to_no() {
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        assert!(
+            stdout.contains(crate::vendors::native_setup::PROMPT),
+            "{stdout}"
+        );
+        return;
+    }
+    let dir = seeded_repo();
+    run_report_allowlists_with(
+        dir.path(),
+        Some("codex"),
+        false,
+        true,
+        &mut || panic!("--write"),
+        &mut |prompt, default| ask_at_terminal(true, prompt, default),
+    )
+    .unwrap();
+    let config = read(dir.path(), ".aida/config.toml");
+    assert!(config.contains("api.github.com") && !config.contains("native"));
+}
+
+#[test]
+fn bug_3065_cli_pipes_and_repeat() {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+
+    let binary = crate::test_exec::matching_aida_cli();
+    assert!(LEFT_OUT.contains("aida init --agent codex"));
+    assert!(LEFT_OUT.contains("needs separate consent"));
+    for input in ["", "y\n"] {
+        for json in [false, true] {
+            let dir = seeded_repo();
+            let root = dir.path();
+            let run = |repeat: bool| {
+                let mut command = Command::new(&binary);
+                command
+                    .current_dir(root)
+                    .args(["init", "--report-allowlists", "--write", "--agent"])
+                    .arg(if repeat { "codex" } else { "codex,claude" });
+                if json {
+                    command.args(["--format", "json"]);
+                }
+                let mut child = command
+                    .stdin(Stdio::piped())
+                    .stdout(Stdio::piped())
+                    .stderr(Stdio::piped())
+                    .spawn()
+                    .unwrap();
+                child
+                    .stdin
+                    .take()
+                    .unwrap()
+                    .write_all(input.as_bytes())
+                    .unwrap();
+                let output = child.wait_with_output().unwrap();
+                let stdout = String::from_utf8(output.stdout).unwrap();
+                assert!(!stdout.contains("Opt Codex"), "{stdout}");
+                if json {
+                    // BUG-3065 follow-up: output_policy rejects init before dispatch.
+                    assert!(!output.status.success());
+                    assert!(
+                        stdout.contains("aida init has no JSON projection"),
+                        "{stdout}"
+                    );
+                } else {
+                    assert!(output.status.success(), "{stdout}");
+                    assert!(
+                        stdout.contains("contained.vendors.codex:\n    + native"),
+                        "{stdout}"
+                    );
+                    assert_eq!(
+                        stdout.lines().filter(|line| *line == LEFT_OUT).count(),
+                        1,
+                        "{stdout}"
+                    );
+                    assert!(
+                        !stdout.contains("add --write")
+                            && !stdout.contains("Wrote the entries above."),
+                        "{stdout}"
+                    );
+                    assert_eq!(
+                        stdout.contains("Wrote all other entries above."),
+                        !repeat,
+                        "{stdout}"
+                    );
+                }
+            };
+            run(false);
+            let config = read(root, ".aida/config.toml");
+            let settings = read(root, ".claude/settings.json");
+            if json {
+                assert_eq!(config, USER_CONFIG);
+                assert_eq!(settings, USER_SETTINGS);
+                continue;
+            }
+            assert!(config.contains("api.github.com") && !config.contains("native"));
+            assert!(settings.contains("api.github.com"));
+            run(true);
+            assert_eq!(read(root, ".aida/config.toml"), config);
+            assert_eq!(read(root, ".claude/settings.json"), settings);
+        }
+    }
 }
