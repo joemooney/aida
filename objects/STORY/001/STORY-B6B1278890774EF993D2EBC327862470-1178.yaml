@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-28T08:31:21.437560654Z
+modified_at: 2026-12-28T08:48:44.722421619Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0c723fbd
@@ -557,6 +557,18 @@ comments:
   created_at: 2026-12-28T08:31:21.437560654Z
   modified_at: 2026-12-28T08:31:21.437560654Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bbd6-78b2-7a91-b28c-1424330070d2
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 608a93a42c3d (PR 6666, round 2, slice selection).
+    Acceptance evidence: eight of the nine review findings are repaired, each with a story_4595 test that went red under its own mutation (a:839, b:859, d:897, f:918, g:936/981/1006). The real binary test sends to person:joe and checks that the answers close or keep the question. Final targeted run: rc=0, 71 passed. make check-ci-fast: rc=0, 50 gates. aida-ci-guards: 58 passed. Gate/registry/test-env suites: 83 passed.
+    Probes: (1) case: who counts as a person is decided by lowercase catalog keys, so Joe and joe are one person (tested). (3) multiplicity: the directory loads once per run, five_thousand runs in under 6 s. (4) a bare name that is also a role, a broken team.toml and a missing store all keep the mail (tested).
+    Residual risks: finding 8 (reading the watermarks bounded from the checked handles) is left to the deletion slice. Aliases of a person do not close each other's questions. recognizes_agent_type may know more vendor aliases than resolve_address, so such a name counts as unclear and its mail stays. seat: addresses and session keys never count as a person, because resolve_address routes them before it looks at people. The read closure clones the broadcast reader keys for each mail, which is cheap at the tested scale.
+  created_at: 2026-12-28T08:48:44.722421619Z
+  modified_at: 2026-12-28T08:48:44.722421619Z
+  session_id: 01a2bb8ae259
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
