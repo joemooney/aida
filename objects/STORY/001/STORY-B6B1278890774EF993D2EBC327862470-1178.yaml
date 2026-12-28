@@ -27,12 +27,12 @@ description: |
   - No lock on the mailbox: if mails change during the run beyond what a second reading catches, the archive is reported as not verified, with the advice to run it again.
   - If an old mail can come back from an ended work folder, part 1 names the path and does not repair it.
   - Part 1 has no restore. It comes before anything can be deleted, at the latest in the same pull request.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-28T10:08:32.928451953Z
+modified_at: 2026-12-28T10:36:31.377482396Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0c723fbd
@@ -605,6 +605,11 @@ comments:
   created_at: 2026-12-28T10:08:32.928451953Z
   modified_at: 2026-12-28T10:08:32.928451953Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bc39-2511-7413-8a27-51cea4e054c0
+  author: lane-recovery
+  content: Reference merge `87c3036d1c85d49342455dce74cffd00fa60f3d5` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-28T10:36:31.377475184Z
+  modified_at: 2026-12-28T10:36:31.377475184Z
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
@@ -795,6 +800,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2bc39-2511-7413-8a27-51d5e8e13fc4
+  author: lane-recovery
+  timestamp: 2026-12-28T10:36:31.377482278Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
