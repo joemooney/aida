@@ -143,6 +143,12 @@ comments:
   created_at: 2026-12-28 08:28:36.225243+00:00
   modified_at: 2026-12-28 08:28:36.225243+00:00
   session_id: 01a2bb8561dd
+- id: 01a2bbc4-6b4d-7321-aae0-5aaa61778baa
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-4648-gate-ranges` at head `unavailable`.'
+  created_at: 2026-12-28 08:29:01.645225+00:00
+  modified_at: 2026-12-28 08:29:01.645225+00:00
+  session_id: 01a2bb8561dd
 history:
 - id: 01a2bb2d-04e1-7363-a0f1-fa62900de743
   author: joe
