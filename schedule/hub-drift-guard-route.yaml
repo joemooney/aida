@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'false alarm, cause found: BUG-3066'
+due_since: 2026-12-28T06:59:52.062461478Z
+due_reason: on CronJobFailed:hub-drift-guard
+due_failure:
+  trip_id: hub-drift-guard@2026-12-28T06:55:11.199493965Z
+  job: hub-drift-guard
+  error: 'exit 1: '
