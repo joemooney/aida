@@ -1,3 +1,8 @@
 job: weekly-linux-result
-due_since: 2026-12-28T01:00:10.953573231Z
-due_reason: every 1w
+last_run: 2026-12-28T01:01:04.794446524Z
+last_by:
+  seat: advisor
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  vendor: claude
+result: done
+note: red only by the GitLab smoke job, removed today (#6648); both other jobs green; next run 2027-01-03
