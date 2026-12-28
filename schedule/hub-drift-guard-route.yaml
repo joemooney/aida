@@ -1,8 +1,7 @@
 job: hub-drift-guard-route
-last_run: 2026-12-28T13:08:27.351977185Z
+last_run: 2026-12-28T19:11:32.212739026Z
 last_by:
   seat: advisor
-  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: one unpushed store commit; pushed 06:04
