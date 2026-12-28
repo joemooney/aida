@@ -26,14 +26,18 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T18:10:01.834752367Z
-modified_at: 2026-12-28T22:22:55.387430060Z
+modified_at: 2026-12-28T22:31:57.867720505Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:48454f55
 - deferred-comment:finding-hash:494524ee
+- deferred-comment:finding-hash:6093c839
+- deferred-comment:finding-hash:7b3a06a4
 - deferred-comment:finding-hash:9b956545
 - deferred-comment:finding-hash:cc4459e1
+- deferred-comment:finding-hash:d4bfad4e
 - deferred-comment:finding-hash:e1ec6a14
+- deferred-comment:finding-hash:f93ff1c4
 relationships:
 - rel_type:
     custom: implemented-by
@@ -244,6 +248,54 @@ comments:
   created_at: 2026-12-28T22:22:55.387425400Z
   modified_at: 2026-12-28T22:22:55.387425400Z
   session_id: 01a2be6ec092
+- id: 01a2bec8-1c0e-7902-9cdc-782e31dce648
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f93ff1c4
+
+    from-review:BUG-3076
+    Reviewed sha: ece2cb05598a08974c3d60ea9e30182eaa9c1a18
+
+    BUG-3076 AC4 “A condition that can not be evaluated is treated as the tick treats it, and the status names it.” In the blocked-cache fixture with an overdue queue.project_work_idle job, status should identify that condition as unevaluable. maintenance_schedule.rs:2559–2566 handles this only after dispatch. The new test at maintenance_schedule_tests.rs:4589–4596 explicitly expects schedule status --json to abort with cache.db before any row. git_backend_cmd.rs:1962–1980 is the pre-existing startup limitation on f883abcd11f7aa8f56c7f5fc946353c370cc01c6. Provide a schedule read path that can report the condition without an open backend.
+  created_at: 2026-12-28T22:31:55.150889506Z
+  modified_at: 2026-12-28T22:31:55.150889506Z
+  session_id: 01a2bec2281b
+- id: 01a2bec8-1f5e-7303-bf3d-b578cf40b0c7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d4bfad4e
+
+    from-review:BUG-3076
+    Reviewed sha: ece2cb05598a08974c3d60ea9e30182eaa9c1a18
+
+    BUG-3076 AC4 “A condition that can not be evaluated is treated as the tick treats it, and the status names it.” With a malformed own queue and an overdue job gated by queue.depth == 0, statusline_counts.rs:109–111 returns None. The changed snapshot pipeline in maintenance_schedule.rs:4483–4484 still converts that to zero. The new listing evaluates true, offers the job and reports due instead of naming the failed read. An unreadable mailbox directory also becomes an empty input at 4451–4455 for mail.unread == 0. The tick already used these fallbacks on f883abcd11f7aa8f56c7f5fc946353c370cc01c6. Propagate unknown evidence through the shared evaluator.
+  created_at: 2026-12-28T22:31:55.998640979Z
+  modified_at: 2026-12-28T22:31:55.998640979Z
+  session_id: 01a2bec2281b
+- id: 01a2bec8-2316-78a1-8fa0-c014e28101fe
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6093c839
+
+    from-review:BUG-3076
+    Reviewed sha: ece2cb05598a08974c3d60ea9e30182eaa9c1a18
+
+    Follow-up for the existing queue count reader. A normal queue_add writes QueueEntry with requirement_id, as shown in git_backend.rs:3512–3545 and models.rs:8713. maintenance_schedule.rs:4580 filters for spec_id, so a queued Approved Drain requirement contributes zero and queue.drain_mode_ready == 0 can offer an interval job despite ready work. Main f883abcd11f7aa8f56c7f5fc946353c370cc01c6 already uses the same filter. Resolve the stored UUID and add a positive control with a real queue row.
+  created_at: 2026-12-28T22:31:56.950352913Z
+  modified_at: 2026-12-28T22:31:56.950352913Z
+  session_id: 01a2bec2281b
+- id: 01a2bec8-26ab-7e33-a39d-622c06a2e7e8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7b3a06a4
+
+    from-review:BUG-3076
+    Reviewed sha: ece2cb05598a08974c3d60ea9e30182eaa9c1a18
+
+    Follow-up for bounded readers. The supplied snapshot test covers the shared reader only. statusbar_cmd.rs:306 still opens a refreshing backend and an awaiting notice with a lease still calls protocol_cmd.rs:115–118 through status_awaiting.rs:1878. A cold cache can refresh through that zero-budget call. These paths predate the PR on f883abcd11f7aa8f56c7f5fc946353c370cc01c6. Cover the actual statusbar command and a leased notice before claiming end-to-end no-refresh behavior.
+  created_at: 2026-12-28T22:31:57.867715808Z
+  modified_at: 2026-12-28T22:31:57.867715808Z
+  session_id: 01a2bec2281b
 history:
 - id: 01a2bdd8-9dde-73e1-9c89-2f977b4dffc8
   author: joe
