@@ -23,7 +23,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:27:08.684626451Z
-modified_at: 2026-12-28T08:30:16.058376331Z
+modified_at: 2026-12-28T08:30:21.320645635Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:416c9187
@@ -114,6 +114,13 @@ comments:
   content: 'Advisor ruling: PR 6668: advisor ordered round 2 at 00:22'
   created_at: 2026-12-28T08:30:04.378501843Z
   modified_at: 2026-12-28T08:30:04.378501843Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2bbc5-a135-7bc2-ae30-313bf568ae6d
+  author: joe
+  content: 'PR 6668: round 2: a job for several seats is lost, known seats, seat:dialog, bare names'
+  created_at: 2026-12-28T08:30:20.981287761Z
+  modified_at: 2026-12-28T08:30:20.981287761Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
