@@ -103,9 +103,12 @@ fn select(root: &Path, store: &Path, cutoff: i64) -> Result<(Value, Vec<Value>)>
     let mut everybody = crate::known_mail_keys(root);
     let marks = evidence.watermarks.keys().cloned();
     everybody.extend(local.map(str::to_owned).chain(marks));
+    // A person can also read under the bare name; folders hold it cleaned.
+    let person = |k: &String| clean(k).strip_prefix("person_").map(str::to_owned);
+    let people: HashSet<String> = everybody.iter().filter_map(person).collect();
     everybody.retain(|k| {
-        let k = clean(k);
-        !k.starts_with("person_") && !is_session_key(&k.replacen('_', ":", 1))
+        let person = person(k).is_some() || people.contains(&clean(k)) || maybe_person(k);
+        !person && !is_session_key(&clean(k).replacen('_', ":", 1))
     });
     // A recipient reads under its address as written and its cleaned name;
     // the sender's own mark, under either, never counts.

@@ -584,6 +584,32 @@ fn story_4595_broadcast_needs_a_reader_besides_its_sender() {
     assert_eq!(output(root, &["--json"])["mails"], 1);
 }
 
+/// A person's mark under the bare name, or its cleaned form, is no reader.
+#[test]
+fn story_4595_broadcast_read_by_a_bare_person_stays() {
+    let tmp = fixture();
+    let root = tmp.path();
+    let stays = json!({"urgent_and_unread":1});
+    let roster = "[members]\njoe = [\"advisor\"]\n\"ann b\" = [\"advisor\"]\n";
+    let read_by = |roster: &str, reader: &str| {
+        people(root, roster);
+        let id = reader.replace(' ', "-");
+        let path = mail(root, &id, json!({"urgent":true,"to":{"kind":"broadcast"}}));
+        record_seen(root, reader, &[&id]).unwrap();
+        let reasons = reasons(root);
+        fs::remove_file(path).unwrap();
+        reasons
+    };
+    for person in ["joe", "ann b"] {
+        assert_eq!(read_by(roster, person), stays, "{person}");
+    }
+    assert_eq!(read_by(roster, "lane-old"), json!({}));
+    assert_eq!(read_by(roster, "reviewer"), json!({}));
+    // Without a usable roster an unknown bare name can be a person.
+    assert_eq!(read_by("[members", "lane-old"), stays);
+    assert_eq!(read_by("[members", "reviewer"), json!({}));
+}
+
 #[test]
 fn story_4595_question_to_a_person_closes_only_by_the_person_or_the_asker() {
     let tmp = fixture();
