@@ -12,12 +12,12 @@ description: |
   ## Acceptance Criteria
   - [ ] A worktree with a relative `gitdir:` gives the same main folder as one with an absolute path, from any current folder.
   - [ ] No git process is started, and an unreadable `.git` still ends the search.
-status: Draft
+status: Rejected
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T15:36:30.969945921Z
-modified_at: 2026-12-28T15:38:17.692008452Z
+modified_at: 2026-12-28T15:38:26.389057948Z
 req_type: Bug
 comments:
 - id: 01a2bd4d-6f03-7a22-ab3c-44ae89193659
@@ -28,6 +28,15 @@ comments:
   created_at: 2026-12-28T15:38:17.692008452Z
   modified_at: 2026-12-28T15:38:17.692008452Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+history:
+- id: 01a2bd4d-8ed5-7e32-bf5b-4a4be0bfe330
+  author: joe
+  timestamp: 2026-12-28T15:38:26.389051627Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: eb71c6102d4c0a68fab73a220e211ae0ac6511bc
   branch: main
