@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T02:29:32.947854496Z
+modified_at: 2026-12-28T02:57:23.894086947Z
 req_type: Story
 tags:
 - architecture
@@ -73,6 +73,7 @@ tags:
 - deferred-comment:finding-hash:c75bfe4a
 - deferred-comment:finding-hash:c81ba5ee
 - deferred-comment:finding-hash:ca856d40
+- deferred-comment:finding-hash:dac13408
 - deferred-comment:finding-hash:dc63c3bc
 - deferred-comment:finding-hash:dc9586be
 - deferred-comment:finding-hash:e0d14fb1
@@ -2292,6 +2293,18 @@ comments:
   created_at: 2026-12-28T02:29:32.947850242Z
   modified_at: 2026-12-28T02:29:32.947850242Z
   session_id: 01a2ba507689
+- id: 01a2ba94-cdb6-7783-a20c-ac72b0e71419
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dac13408
+
+    from-review:PR-6651
+    Reviewed sha: 575fcb7712ea1fa8e61d5d7b6dd6db2f094ba99f
+
+    Deferred follow-up for STORY-3962. The PR body says the second promotion brings aida-tui into ~/.local/bin. A plain second aida dev build creates the live binary but leaves a missing PATH link absent. dev_build.rs:1255 calls install_links only with --install-links, and dev_build_tests.rs:1228 explicitly invokes it after the build. Clarify the flag in the promotion note.
+  created_at: 2026-12-28T02:57:23.894082554Z
+  modified_at: 2026-12-28T02:57:23.894082554Z
+  session_id: 01a2ba909b7d
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
