@@ -1,8 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-28T23:33:43.046306103Z
+last_run: 2026-12-28T23:51:33.249888610Z
 last_by:
   seat: advisor
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: known, handled 16:27
+note: 'known: 6696 waits for BUG-3079; 6695/6700 fix rounds'
