@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-28T20:34:08.128516495Z
+modified_at: 2026-12-28T20:43:07.124855059Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0c723fbd
@@ -55,7 +55,9 @@ tags:
 - deferred-comment:finding-hash:71bbef66
 - deferred-comment:finding-hash:741f79ad
 - deferred-comment:finding-hash:76cf6ca5
+- deferred-comment:finding-hash:8b3b3f2f
 - deferred-comment:finding-hash:9d9a0b4b
+- deferred-comment:finding-hash:aad30d53
 - deferred-comment:finding-hash:b446255f
 - deferred-comment:finding-hash:c0f8683b
 - deferred-comment:finding-hash:cbc4d872
@@ -822,6 +824,32 @@ comments:
   created_at: 2026-12-28T20:33:17.235675086Z
   modified_at: 2026-12-28T20:33:17.235675086Z
   session_id: 01a2bd8ce78e
+- id: 01a2be64-7f5d-7e62-a677-07453366ce1f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:aad30d53
+
+    from-review:PR-6694
+    Reviewed sha: 722d9cf41a41b488ecfda3c53af8edc218dba953
+
+    STORY-4595, aida-cli-lib/src/mailbox_purge.rs:688 and :636-642 (restore, put). When .aida/mailbox itself is missing, restore calls cover_local_write before the folder exists, and put then makes it with a plain mkdir. admit_local_write requires the folder to exist, so resolve_source fails on its metadata call and the restore writes uncovered after a warning; the PR text says the permit is held as the message writer takes it. The writer calls mailbox_dir_guard and ensure_local_mailbox_dir first (aida-core/src/mailbox.rs:1334-1335), which gives a new folder its .source-id nonce. In a checkout whose nonce era has begun, the folder made by restore has no nonce, so source_nonce (aida-core/src/mailbox_lifecycle/mod.rs:571) refuses it: every later local write runs uncovered with the retention warning, and retirement refuses, until a person moves the mailbox aside. Call mailbox_dir_guard and ensure_local_mailbox_dir before cover_local_write, and add a test that starts from a mailbox the message writer created, removes the folder, restores, and expects an admitted permit and a .source-id. The present tests build the mailbox with create_dir_all, and the retirement test passes because retire_checkout creates the folder itself. Not a regression: main 7bfa72b4ab5a has no restore.
+  created_at: 2026-12-28T20:43:06.973178873Z
+  modified_at: 2026-12-28T20:43:06.973178873Z
+  session_id: 01a2be627a42
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2be64-7ff4-7681-aa57-7a28a536319c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8b3b3f2f
+
+    from-review:PR-6694
+    Reviewed sha: 722d9cf41a41b488ecfda3c53af8edc218dba953
+
+    STORY-4595, aida-cli-lib/src/mailbox_purge.rs:646,649 against :365. The first pass accepts any signed integer for mode and mtime, but put refuses a negative one. An archive with one file time before 1970 passes the full check and --list as verified, then stops in a write pass after other files were already restored, and the error does not say that some files were written. The PR text names the time limit as open. The same silent partial result follows a linked reader folder found by put (:641). Refuse such rows in the first pass, or restore the time, and add the counts so far to an error raised during the write passes.
+  created_at: 2026-12-28T20:43:07.124851192Z
+  modified_at: 2026-12-28T20:43:07.124851192Z
+  session_id: 01a2be627a42
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
