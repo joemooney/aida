@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-B6B1278890774EF993D2EBC327862470-793",
+  "publishes": [
+    {
+      "at": "2026-12-28T16:20:10.564750071Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-28T16:20:08.423897848Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-793",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Done",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-28T16:20:08.437151401Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-793",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
