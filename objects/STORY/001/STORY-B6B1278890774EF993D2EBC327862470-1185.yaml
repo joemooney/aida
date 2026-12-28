@@ -21,12 +21,12 @@ description: |
   ## Limits
   - A wrong type in an old field (such as `every = 1`) still fails the whole file, as before.
   - A program that the person may not execute (for example mode 0700 of root) is shown as due and fails at the start.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T12:53:40.844404253Z
-modified_at: 2026-12-28T12:47:45.851866911Z
+modified_at: 2026-12-28T12:50:30.434814048Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:57e952d3
@@ -411,6 +411,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2bcb3-cfa2-78a0-b463-c175764517ac
+  author: aida-session-start
+  timestamp: 2026-12-28T12:50:30.434812521Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: e8a03cddce503c7a84b7bd6c7a5e9b3726364188
   branch: main
