@@ -33,14 +33,12 @@ impl Fixture {
 
     fn run(&self, args: &[&str]) -> Output {
         let mut command = Command::new(env!("CARGO_BIN_EXE_aida"));
-        for (key, _) in std::env::vars_os() {
-            if key.to_string_lossy().starts_with("AIDA_")
-                || key.to_string_lossy().starts_with("GIT_")
-            {
-                command.env_remove(key);
-            }
-        }
+        // No inherited AIDA_, GIT_ or registry variable reaches the run.
         command
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .env("GIT_CONFIG_GLOBAL", "/dev/null")
+            .env("GIT_CONFIG_NOSYSTEM", "1")
             .current_dir(self.root())
             .args(args)
             .env("HOME", self.root().join("home"))
