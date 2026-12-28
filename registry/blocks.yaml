@@ -1359,3 +1359,11 @@ blocks:
   range_end: 5148
   next: 4649
   allocated_at: 2026-12-28T05:56:25.337479289Z
+- node_id: b6b1278890774ef993d2ebc327862470
+  owner: joe
+  hostname: imac
+  type_prefix: TASK
+  range_start: 4418
+  range_end: 4917
+  next: 4418
+  allocated_at: 2026-12-28T05:56:31.342212721Z
