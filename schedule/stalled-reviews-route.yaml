@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-28T09:24:25.194843376Z
+last_run: 2026-12-28T09:48:37.360102524Z
 last_by:
   seat: advisor
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-note: '#6668 is a draft on purpose; #6662 waits for a test repair'
-due_since: 2026-12-28T09:28:19.752540264Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-28T09:24:26.775929425Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: drafts on purpose, all in rework
