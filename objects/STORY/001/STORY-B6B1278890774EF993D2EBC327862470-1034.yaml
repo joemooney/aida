@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T19:39:32.626488170Z
+modified_at: 2026-12-28T20:54:30.050165970Z
 req_type: Story
 tags:
 - architecture
@@ -2964,6 +2964,25 @@ comments:
   modified_at: 2026-12-28T19:39:32.626488170Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2be6e-ec0e-79a3-855c-6646f5da5a36
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: ed4191f0c2cd86db1f6401f3074d9c7aaf96a653 and the pending native worktree diff including the new live_binary.rs. D1 only, Refs STORY-3962.
+
+    AC1: [evidence: manual-inspection] Compared each of nine items with HEAD using whitespace-normalized line diffs and Git moved-line highlighting. Only env_path visibility and the marker path differ. live_binary.rs:9–116 owns the shared items. Checked imports and call sites in lib.rs, dev_build.rs, dev_provisional.rs, advisor_loop_service.rs, deputy_shell/runner.rs, doctor_cmd.rs, lane_host.rs, schedule_driver.rs, stale_binary.rs, launch_permission_profile.rs and story_1689_dev_autopromote_tests.rs. Restored the retry trait import needed for dev_build spawning after the first production check. The next check passed.
+
+    AC2: [evidence: behavioral-test] launch_permission_profile.rs:635–690 passed five tests on the original code and after the move. Parent, prev, default-on-error and renamed-file mutations each failed their named test. For the authority change, dev_provisional.rs:21,87,302,350 retains operator checks and refuses changes without an override. Removing the entry failed dev_build_tests.rs:3129. All mutations reverted. Existing tests retained.
+
+    AC3: [evidence: configuration-validation] The exec-context site and one version and launch count moved. The isolated-index scanner matched 1149 sites. The store writer check, 439-test ratchet selection and 58 CI guards passed. The version, launch and process identity tests passed twice.
+
+    Probes in order. Checked exact path spelling, case, whitespace and the literal .promoted name across both dev modules, callers and test inventories. Checked serde defaults, missing required fields, empty and malformed JSON and the preserved +dirty token. Checked absence, one valid record, multiple candidate locations and mixed authority paths. Checked a valid repo with missing sha, non-AIDA and absent paths, and the existing canonical executable lookup. No new grant or bypass. The existing reader follows filesystem links and does not snapshot simultaneous writes. This move preserves that behavior. No changed contract clauses. D2 and D3 remain outside this slice.
+
+    Residual validation: the fast gate ran cargo fmt successfully and direct rustfmt passed across 158 roots. The gate stopped on the untracked file at tests/test_exec_context_ratchet.py:373. With the temporary index including live_binary.rs, all 21 tests and check-exec-context.py --base origin/main passed. The host gate runs after commit. The single requested rerun passed 880 of 883. BUG-1749 lacked expected report text at bug_1749_doctor_toon_tests.rs:113 and :168 after building the matching CLI. The checkout lock test passed first and failed at dev_build.rs:2610 on rerun. Neither failure path calls a moved item. The underlying causes are unconfirmed. Independent review remains required.
+  created_at: 2026-12-28T20:54:30.050165970Z
+  modified_at: 2026-12-28T20:54:30.050165970Z
+  session_id: 01a2be2a9295
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
