@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-28T22:39:03.180874606Z
+last_run: 2026-12-28T23:04:27.201457717Z
 last_by:
   seat: advisor
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: known, handled 15:38
-due_since: 2026-12-28T22:43:46.862018643Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-28T23:02:36.946645382Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 'known: 6695/6700 fix rounds, 6696 waits for BUG-3079'
