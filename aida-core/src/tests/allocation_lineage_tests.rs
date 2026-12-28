@@ -73,6 +73,15 @@ fn tree() -> Vec<PoolRecord> {
 }
 
 #[test]
+fn story_4648_refill_pool_ceiling() {
+    let max = crate::node::MAX_AGREED_NUMBER;
+    let p = pool("p", "BUG", max, u32::MAX, None, ROOT, "origin/aida-store");
+    assert_eq!(carve_block(&p, &[], &[], 100), Some((max, max)));
+    let last = block(LEAF, "BUG", max, max, Some("p"));
+    assert_eq!(carve_block(&p, &[], &[last], 100), None);
+}
+
+#[test]
 fn free_space_is_parent_range_minus_children() {
     let pools = tree();
     let blocks = vec![

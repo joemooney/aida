@@ -978,6 +978,9 @@ pub(crate) enum BlockClaimReason {
     /// `aida add` of that type. Idempotent like `OnAcquire`.
     // trace:BUG-1921 | ai:claude
     OnFirstAdd,
+    /// Replace exhausted blocks unless another add already did so.
+    // trace:STORY-4648 | ai:codex
+    OnUsedUp,
 }
 
 /// Like `auto_allocate_block_for_type` but with an explicit size — used
@@ -1082,14 +1085,18 @@ pub(crate) fn auto_allocate_block_inner(
 
                 BlockRegistry::with_dispense_lock(&blocks_path, || {
                     let mut registry = BlockRegistry::load(&blocks_path)?;
-                    if reason == BlockClaimReason::OnFirstAdd {
+                    if matches!(
+                        reason,
+                        BlockClaimReason::OnFirstAdd | BlockClaimReason::OnUsedUp
+                    ) {
                         if registry
                             .find_active_block_or_global(node_id, type_prefix)
                             .is_some()
-                            || registry.blocks.iter().any(|b| {
-                                b.node_id == node_id
-                                    && b.type_prefix.eq_ignore_ascii_case(type_prefix)
-                            })
+                            || (reason == BlockClaimReason::OnFirstAdd
+                                && registry.blocks.iter().any(|b| {
+                                    b.node_id == node_id
+                                        && b.type_prefix.eq_ignore_ascii_case(type_prefix)
+                                }))
                         {
                             return Ok(None);
                         }
@@ -1123,6 +1130,10 @@ pub(crate) fn auto_allocate_block_inner(
                         ),
                         BlockClaimReason::OnThresholdCross => format!(
                             "chore(registry): auto-claim {}-{}..{} for node {} on threshold cross",
+                            type_prefix, block.range_start, block.range_end, node_id
+                        ),
+                        BlockClaimReason::OnUsedUp => format!(
+                            "chore(registry): claim replacement {}-{}..{} for node {} on exhaustion",
                             type_prefix, block.range_start, block.range_end, node_id
                         ),
                         BlockClaimReason::OnFirstAdd => format!(
@@ -1294,42 +1305,27 @@ pub(crate) fn global_auto_claim_summary(cfg: &aida_core::BlockAllocationConfig) 
     )
 }
 
-/// Outcome of a successful auto-claim — used by `add_requirement_cli` to
-/// print the one-line info notice ("Auto-claimed BUG-517..616 (threshold
-/// crossed: 18 remaining → 118)"). `previous_remaining` is the aggregate
-/// before the claim; `new_remaining` is the aggregate after.
-/// trace:TASK-281 | ai:claude
-#[derive(Debug, Clone)]
-pub(crate) struct AutoClaimOutcome {
-    pub(crate) label: String,
-    pub(crate) previous_remaining: u32,
-    pub(crate) new_remaining: u32,
-    /// True when this was the node's first block for the type (lazy
-    /// bootstrap for a node acquired before the type was block-allocated),
-    /// rather than a threshold-cross refill.
-    // trace:BUG-1921 | ai:claude
-    pub(crate) bootstrap: bool,
+/// A successful auto-claim and the information needed for its notice.
+// trace:STORY-4648 | ai:codex
+pub(crate) enum AutoClaimOutcome {
+    First(String),
+    UsedUp(String),
+    Threshold {
+        label: String,
+        previous_remaining: u32,
+        new_remaining: u32,
+    },
 }
 
-/// Ensure the (node, type) pair has at least `cfg.threshold_for(type)`
-/// IDs remaining; if not (and auto-claim is enabled per config), claim a
-/// fresh block of `cfg.size_for(type)`. Scope-aware: under
-/// `IdCounterScope::Global` the check + claim target the shared `*` block.
-///
-/// When the node has no active block for the type at all, this is a
-/// first-block claim instead of a refill (see `claim_first_block`): nodes
-/// acquired before a type joined the block-allocated set never got a block,
-/// and acquire never re-runs. That claim is best-effort — it never fails
-/// the add.
+/// Check the configured threshold and claim a block of the configured size.
+/// Global scope only refills an active shared block. With no active block in
+/// per-type scope, the first claim or replacement is best-effort.
 ///
 /// Returns:
-/// - `Ok(None)` — no action taken: auto-claim disabled, above threshold,
-///   Global scope with no shared block, or a first-block claim skipped
-///   (type not block-allocated, custom prefix, node already used up a block
-///   for the type, remote sync disabled, or the claim could not be pushed —
-///   the add then falls back to a node-aware id).
-/// - `Ok(Some(outcome))` — a fresh block was claimed; caller should print
-///   the info notice (`outcome.bootstrap` marks a first-block claim).
+/// - `Ok(None)` — disabled, above threshold, ineligible, pool spent or
+///   best-effort claim skipped or failed. The add applies its ID policy
+///   and prints any claim warning once.
+/// - `Ok(Some(outcome))` — print the corresponding claim notice.
 /// - `Err(e)` — a threshold-cross refill's push failed after retries. BUG-372 upgraded the
 ///   `aida add` caller to fail loud instead of dispensing from a potentially
 ///   stale local block, because continuing there can recreate the cross-clone
@@ -1341,6 +1337,7 @@ pub(crate) fn ensure_block_capacity(
     project_dir: &std::path::Path,
     node_id: &str,
     type_prefix: &str,
+    warning: &mut Option<String>,
 ) -> Result<Option<AutoClaimOutcome>> {
     // trace:BUG-2017 | ai:codex — implicit refill is disabled on WORK.
     // A single-hub clone that reaches the hub may claim like the root, and a
@@ -1377,10 +1374,7 @@ pub(crate) fn ensure_block_capacity(
     let blocks_path = store_path.join("registry").join("blocks.yaml");
     let registry = BlockRegistry::load(&blocks_path).unwrap_or_default();
 
-    // No active block for this (node, type) at all? See
-    // `claim_first_block` — it decides whether this is a first-block claim
-    // (block-allocated type, never had one) or a plain skip.
-    // trace:BUG-1921 | ai:claude
+    // trace:STORY-4648 | ai:codex
     if registry
         .find_active_block_or_global(node_id, &effective_prefix)
         .is_none()
@@ -1393,6 +1387,7 @@ pub(crate) fn ensure_block_capacity(
             node_id,
             &effective_prefix,
             cfg.size_for(&effective_prefix),
+            warning,
         );
     }
 
@@ -1434,35 +1429,25 @@ pub(crate) fn ensure_block_capacity(
     let registry = BlockRegistry::load(&blocks_path).unwrap_or_default();
     let new_remaining = registry.aggregate_remaining(node_id, &effective_prefix);
 
-    Ok(Some(AutoClaimOutcome {
+    Ok(Some(AutoClaimOutcome::Threshold {
         label,
         previous_remaining,
         new_remaining,
-        bootstrap: false,
     }))
 }
 
-/// Lazily claim a node's first block for `type_prefix` on `aida add`.
-///
-/// Skips (returns `Ok(None)`, so the add falls back to a node-aware id)
-/// when the type is not block-allocated or is a custom prefix, when the
-/// node already had a block for the type (an exhausted block is the
-/// TASK-36 roll-off path, not a bootstrap), or when the add runs with
-/// remote sync disabled against a store that has a remote. The claim is
-/// best-effort: if it cannot be committed or pushed, the claim is rolled
-/// back (see `rollback_unpushed_claim`) and a warning is printed — an
-/// unpushed claim could collide with another clone's (BUG-372), and a
-/// node-aware id is always safe.
-///
-/// The decision and the claim run under the blocks dispense lock and
-/// re-read the registry there, so two concurrent first adds in one clone
-/// claim a single block (the second sees the first's claim and skips).
-// trace:BUG-1921 | ai:claude
+/// Claim a first or replacement block when no active block remains.
+/// Skip ineligible types and spent pools. With remote sync off or a failed
+/// claim, pass a warning to the caller for its ID policy. Roll back failed
+/// writes so an unpushed claim cannot collide with another clone's (BUG-372).
+/// The allocator rechecks for an active block under the lock on every attempt.
+// trace:BUG-1921 STORY-4648 | ai:codex
 pub(crate) fn claim_first_block(
     store_path: &std::path::Path,
     node_id: &str,
     type_prefix: &str,
     size: u32,
+    warning: &mut Option<String>,
 ) -> Result<Option<AutoClaimOutcome>> {
     // trace:BUG-2017 | ai:codex — implicit refill is disabled on WORK.
     // A single-hub clone that reaches the hub may claim like the root, and a
@@ -1484,34 +1469,37 @@ pub(crate) fn claim_first_block(
 
     // trace:TASK-1930 | ai:agy — A1 lock order: store_write_lock -> blocks.lock,
     // and never hold blocks.lock across network pull/push in auto_allocate_block_inner.
-    let already_has_block = aida_core::db::with_store_write_lock(store_path, || {
+    let reason = aida_core::db::with_store_write_lock(store_path, || {
         BlockRegistry::with_dispense_lock(&blocks_path, || {
             let registry = BlockRegistry::load(&blocks_path).unwrap_or_default();
             if registry
                 .find_active_block_or_global(node_id, type_prefix)
                 .is_some()
             {
-                return Ok(true);
+                return Ok(None);
             }
-            let ever_had_block = registry
+            let used_up = registry
                 .blocks
                 .iter()
                 .any(|b| b.node_id == node_id && b.type_prefix.eq_ignore_ascii_case(type_prefix));
-            Ok(ever_had_block)
+            Ok(Some(if used_up {
+                BlockClaimReason::OnUsedUp
+            } else {
+                BlockClaimReason::OnFirstAdd
+            }))
         })
     })?;
-    if already_has_block {
+    let Some(reason) = reason else {
         return Ok(None);
-    }
+    };
     if has_remote && add_remote_sync_disabled() {
-        eprintln!(
-            "{} No {} id block for this clone and remote sync is off; using a \
-             node-aware id. Run `aida db block claim --type {} --size 100` online \
+        *warning = Some(format!(
+            "{} No {} id block for this clone and remote sync is off. Run `aida db block claim --type {} --size 100` online \
              for short ids.",
             crate::glyph(crate::glyphs::Glyph::Warning).yellow().bold(),
             type_prefix,
-            type_prefix,
-        );
+            crate::shell_quote(type_prefix),
+        ));
         return Ok(None);
     }
 
@@ -1525,15 +1513,16 @@ pub(crate) fn claim_first_block(
         email.as_deref(),
         type_prefix,
         size,
-        BlockClaimReason::OnFirstAdd,
+        reason,
     );
     let label = match claimed {
         Ok(Some(label)) => label,
         Ok(None) => return Ok(None),
+        Err(e) if e.downcast_ref::<PoolExhausted>().is_some() => return Ok(None),
         Err(e) => {
             rollback_unpushed_claim(store_path, pre_head.as_deref(), node_id, type_prefix);
-            eprintln!(
-                "{} Could not claim a {} id block ({}); using a node-aware id. \
+            *warning = Some(format!(
+                "{} Could not claim a {} id block ({}). \
                  Run `aida db block claim --type {} --size 100` once online.",
                 crate::glyph(crate::glyphs::Glyph::Warning).yellow().bold(),
                 type_prefix,
@@ -1542,24 +1531,22 @@ pub(crate) fn claim_first_block(
                     .next()
                     .unwrap_or("claim failed")
                     .trim(),
-                type_prefix,
-            );
+                crate::shell_quote(type_prefix),
+            ));
             return Ok(None);
         }
     };
-    let registry = BlockRegistry::load(&blocks_path).unwrap_or_default();
-    Ok(Some(AutoClaimOutcome {
-        label,
-        previous_remaining: 0,
-        new_remaining: registry.aggregate_remaining(node_id, type_prefix),
-        bootstrap: true,
+    Ok(Some(if reason == BlockClaimReason::OnUsedUp {
+        AutoClaimOutcome::UsedUp(label)
+    } else {
+        AutoClaimOutcome::First(label)
     }))
 }
 
-/// Undo a first-add block claim that failed part-way, so no unpushed claim
+/// Undo a failed first or replacement block claim so no unpushed claim
 /// can be dispensed from (BUG-372). Two steps:
 ///
-/// 1. Drop the claim commit, but only when HEAD is *this* node's first-add
+/// 1. Drop the claim commit, but only when HEAD is *this* node's lazy
 ///    claim for `type_prefix` and is not reachable from `origin/<branch>`.
 ///    A rejected push's retry pulls the remote tip, which can be another
 ///    clone's claim commit with the same shape; a commit that came from
@@ -1599,9 +1586,13 @@ fn rollback_unpushed_claim(
                 let subject = git(&["log", "-1", "--format=%s"])
                     .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
                     .unwrap_or_default();
-                let is_our_claim = subject
-                    .starts_with(&format!("chore(registry): claim first {}-", type_prefix))
-                    && subject.ends_with(&format!(" for node {} on first add", node_id));
+                let is_our_claim = [("first", "first add"), ("replacement", "exhaustion")]
+                    .iter()
+                    .any(|(kind, when)| {
+                        subject
+                            .starts_with(&format!("chore(registry): claim {kind} {type_prefix}-"))
+                            && subject.ends_with(&format!(" for node {node_id} on {when}"))
+                    });
                 let branch = aida_core::git_ops::current_branch(store_path)
                     .unwrap_or_else(|_| "aida-store".to_string());
                 let from_remote = git(&[
