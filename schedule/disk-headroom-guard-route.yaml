@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: project disk 523 GiB free, build cache 268 GiB free, floor 60; growth 35 GiB/day on a day of many builds; no action
+due_since: 2026-12-28T14:54:25.670865233Z
+due_reason: on CronJobFailed:disk-headroom-guard
+due_failure:
+  trip_id: disk-headroom-guard@2026-12-28T14:51:18.517897758Z
+  job: disk-headroom-guard
+  error: 'exit 1: 24h disk growth is 34.6 GiB/day, above the 30 GiB/day threshold — 1 finding(s) in disk-headroom — failing because --fail-on-findings was requested'
