@@ -5,6 +5,7 @@
 //! entries additively. trace:STORY-2838 | ai:claude
 
 use super::{detected_agent_selection, parse_agent_selection, AgentSelection};
+use crate::vendors::init_allowlists::{needs_consent, LEFT_OUT};
 use anyhow::{Context, Result};
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -40,6 +41,8 @@ pub(crate) struct AllowlistReport {
     pub agents: Vec<AgentAllowlist>,
     /// False only when `--write` (or a confirmed prompt) changed a file.
     pub dry_run: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub left_out: Vec<serde_json::Value>,
 }
 
 /// The companion hosts a known public forge needs beyond its web host
@@ -148,6 +151,7 @@ pub(crate) fn build_allowlist_report(
         forge_hosts,
         agents,
         dry_run: true,
+        left_out: Vec::new(),
     }
 }
 
@@ -565,12 +569,11 @@ fn confirm_write(write: bool, json: bool, ask: &mut dyn FnMut() -> Result<bool>)
 }
 
 /// The real prompt: only at a terminal, defaulting to No.
-fn ask_at_terminal() -> Result<bool> {
-    use std::io::IsTerminal;
-    if !std::io::stdin().is_terminal() || !std::io::stdout().is_terminal() {
+fn ask_at_terminal(terminal: bool, prompt: &str, default_yes: bool) -> Result<bool> {
+    if !terminal {
         return Ok(false);
     }
-    crate::prompt_yes_no("Write these entries? [y/N] ", false)
+    crate::prompt_yes_no(prompt, default_yes)
 }
 
 pub(crate) fn run_report_allowlists(
@@ -579,7 +582,16 @@ pub(crate) fn run_report_allowlists(
     json: bool,
     write: bool,
 ) -> Result<()> {
-    run_report_allowlists_with(project_root, agent, json, write, &mut ask_at_terminal)
+    use std::io::IsTerminal;
+    let terminal = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
+    run_report_allowlists_with(
+        project_root,
+        agent,
+        json,
+        write,
+        &mut || ask_at_terminal(terminal, "Write these entries? [y/N] ", false),
+        &mut |prompt, default| ask_at_terminal(terminal, prompt, default),
+    )
 }
 
 fn run_report_allowlists_with(
@@ -588,22 +600,38 @@ fn run_report_allowlists_with(
     json: bool,
     write: bool,
     ask: &mut dyn FnMut() -> Result<bool>,
+    ask_native: &mut dyn FnMut(&str, bool) -> Result<bool>,
 ) -> Result<()> {
     let selection = report_agent_selection(project_root, agent)?;
     let mut report = build_allowlist_report(
         selection,
         forge_hosts_from_remotes(&read_git_remotes(project_root)),
     );
-    let edits = plan_allowlist_writes(project_root, &report)?;
+    let mut edits = plan_allowlist_writes(project_root, &report)?;
     if !json {
         print!("{}", render_allowlist_report(&report));
         print!("{}", render_planned_edits(&edits));
     }
     if !edits.is_empty() && confirm_write(write, json, ask)? {
-        apply_allowlist_writes(project_root, &edits)?;
-        report.dry_run = false;
-        if !json {
-            println!("Wrote the entries above.");
+        // trace:BUG-3065 | ai:codex
+        if let Some(i) = edits.iter().position(|e| needs_consent(e.file, e.key)) {
+            if json || !ask_native(crate::vendors::native_setup::PROMPT, false)? {
+                let e = edits.remove(i);
+                let omitted = serde_json::json!({"file": e.file, "key": e.key, "reason": LEFT_OUT});
+                report.left_out.push(omitted);
+                if !json {
+                    println!("{LEFT_OUT}");
+                }
+            }
+        }
+        if !edits.is_empty() {
+            apply_allowlist_writes(project_root, &edits)?;
+            report.dry_run = false;
+            if !json && report.left_out.is_empty() {
+                println!("Wrote the entries above.");
+            } else if !json {
+                println!("Wrote all other entries above.");
+            }
         }
     } else if !edits.is_empty() && !json {
         println!("Nothing was written; add --write to apply these changes.");
