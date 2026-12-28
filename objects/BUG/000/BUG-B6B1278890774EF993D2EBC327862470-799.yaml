@@ -21,12 +21,12 @@ description: |
   - No new setting.
   - A flagged job goes before criterion 1 on purpose: otherwise a job that a seat already works on would vanish and come back. A seat can therefore still get a job whose condition was true when the tick flagged it and is false now.
   - A value that needs the cache is "cannot be evaluated" when the cache cannot be opened, never 0.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T18:10:01.834752367Z
-modified_at: 2026-12-28T18:12:35.876843720Z
+modified_at: 2026-12-28T18:52:42.958138356Z
 req_type: Bug
 history:
 - id: 01a2bdd8-9dde-73e1-9c89-2f977b4dffc8
@@ -81,6 +81,13 @@ history:
       - No new setting.
       - A flagged job goes before criterion 1 on purpose: otherwise a job that a seat already works on would vanish and come back. A seat can therefore still get a job whose condition was true when the tick flagged it and is false now.
       - A value that needs the cache is "cannot be evaluated" when the cache cannot be opened, never 0.
+- id: 01a2bdff-6c4e-72b3-a9bf-7a758da70444
+  author: aida-session-start
+  timestamp: 2026-12-28T18:52:42.958137395Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: ec1a76f981488694d77c19668fb7337774d28776
   branch: main
