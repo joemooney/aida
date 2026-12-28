@@ -23,12 +23,12 @@ description: |
   `aida queue gc` does not help: it clears the queue file of one user only.
 
   ## Acceptance criteria
-  - [ ] A row counts as work only if its spec is approved, planned, in progress or done (waiting to land). Rows of completed, rejected, superseded, archived, draft and needs-attention specs do not count.
-  - [ ] A spec in progress counts as work also without a row.
-  - [ ] A row whose spec cannot be found or read counts as work, as today: when in doubt, the project is not idle.
-  - [ ] A project whose queue holds only rows of finished specs is idle, and a job with this condition runs there; tested through `aida schedule tick`.
-  - [ ] An unreadable queue file still makes the condition unknown, as today.
-  - [ ] The state is read from the cache, not from one file per spec; the time of a tick on a store with 11,000 specs is measured before and after and stated in the PR.
+  - [x] A row counts as work only if its spec is approved, planned, in progress or done (waiting to land). Rows of completed, rejected, superseded, archived, draft and needs-attention specs do not count.
+  - [x] A spec in progress counts as work also without a row.
+  - [x] A row whose spec cannot be found or read counts as work, as today: when in doubt, the project is not idle.
+  - [x] A project whose queue holds only rows of finished specs is idle, and a job with this condition runs there; tested through `aida schedule tick`.
+  - [x] An unreadable queue file still makes the condition unknown, as today.
+  - [x] The state is read from the cache, not from one file per spec; the time of a tick on a store with 11,000 specs is measured before and after and stated in the PR.
 
   ## Limits
   - An approved spec that nobody has queued does not count as work. The condition speaks about queued and running work; counting the backlog would make a project with any approved spec busy for ever, the same fault in another form.
@@ -111,6 +111,76 @@ history:
   timestamp: 2026-12-28T12:44:49.563406177Z
   session_id: 01a2bc3abfbe
   changes: []
+- id: 01a2bcaf-82a3-7fb2-b0a2-629c5551daa5
+  author: joe
+  timestamp: 2026-12-28T12:45:48.579840503Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-28 00:44): report of the aida-extensions advisor (ho-36ee19f4, ho-a460b3ff); checked in the code and counted here.
+
+      ## Problem
+      The schedule condition `queue.project_work_idle` (`project_work_idle` in `maintenance_schedule.rs`) counts every queue row for an implementer, a reviewer or nobody. It never looks at the state of the spec behind the row. Rows of finished specs stay in `registry/queues`, so the condition is false for ever once a project has finished one queued spec, and every job that uses it stands still without a message. `docs-sweep` uses it.
+
+      Counted on 2026-12-28, rows that count today and the state of their specs:
+
+      | Project | Rows | Of these with an approved, planned, in-progress or done spec |
+      |---|---|---|
+      | aida-web | 60 | 0 |
+      | aida-library | 21 | 0 |
+      | aida-desk | 19 | 0 |
+      | aida-extensions | 8 | 0 |
+      | herdr | 79 | 0 (one spec in progress without a row) |
+      | aida-review-workbench | 46 | 2 |
+      | aida | 164 | 38 |
+
+      `aida queue gc` does not help: it clears the queue file of one user only.
+
+      ## Acceptance criteria
+      - [ ] A row counts as work only if its spec is approved, planned, in progress or done (waiting to land). Rows of completed, rejected, superseded, archived, draft and needs-attention specs do not count.
+      - [ ] A spec in progress counts as work also without a row.
+      - [ ] A row whose spec cannot be found or read counts as work, as today: when in doubt, the project is not idle.
+      - [ ] A project whose queue holds only rows of finished specs is idle, and a job with this condition runs there; tested through `aida schedule tick`.
+      - [ ] An unreadable queue file still makes the condition unknown, as today.
+      - [ ] The state is read from the cache, not from one file per spec; the time of a tick on a store with 11,000 specs is measured before and after and stated in the PR.
+
+      ## Limits
+      - An approved spec that nobody has queued does not count as work. The condition speaks about queued and running work; counting the backlog would make a project with any approved spec busy for ever, the same fault in another form.
+      - Dead rows are not removed here.
+      - The global queue under `~/.aida/queue` follows the same rule only if the spec can be looked up in this project's store; otherwise its rows count as today.
+    new_value: |
+      ORIGIN (agent, 2026-12-28 00:44): report of the aida-extensions advisor (ho-36ee19f4, ho-a460b3ff); checked in the code and counted here.
+
+      ## Problem
+      The schedule condition `queue.project_work_idle` (`project_work_idle` in `maintenance_schedule.rs`) counts every queue row for an implementer, a reviewer or nobody. It never looks at the state of the spec behind the row. Rows of finished specs stay in `registry/queues`, so the condition is false for ever once a project has finished one queued spec, and every job that uses it stands still without a message. `docs-sweep` uses it.
+
+      Counted on 2026-12-28, rows that count today and the state of their specs:
+
+      | Project | Rows | Of these with an approved, planned, in-progress or done spec |
+      |---|---|---|
+      | aida-web | 60 | 0 |
+      | aida-library | 21 | 0 |
+      | aida-desk | 19 | 0 |
+      | aida-extensions | 8 | 0 |
+      | herdr | 79 | 0 (one spec in progress without a row) |
+      | aida-review-workbench | 46 | 2 |
+      | aida | 164 | 38 |
+
+      `aida queue gc` does not help: it clears the queue file of one user only.
+
+      ## Acceptance criteria
+      - [x] A row counts as work only if its spec is approved, planned, in progress or done (waiting to land). Rows of completed, rejected, superseded, archived, draft and needs-attention specs do not count.
+      - [x] A spec in progress counts as work also without a row.
+      - [x] A row whose spec cannot be found or read counts as work, as today: when in doubt, the project is not idle.
+      - [x] A project whose queue holds only rows of finished specs is idle, and a job with this condition runs there; tested through `aida schedule tick`.
+      - [x] An unreadable queue file still makes the condition unknown, as today.
+      - [x] The state is read from the cache, not from one file per spec; the time of a tick on a store with 11,000 specs is measured before and after and stated in the PR.
+
+      ## Limits
+      - An approved spec that nobody has queued does not count as work. The condition speaks about queued and running work; counting the backlog would make a project with any approved spec busy for ever, the same fault in another form.
+      - Dead rows are not removed here.
+      - The global queue under `~/.aida/queue` follows the same rule only if the spec can be looked up in this project's store; otherwise its rows count as today.
 filed_at:
   code_sha: 0e7c1bd7706995a93e606a72cec08e3af684d7c1
   branch: main
