@@ -15,10 +15,10 @@ description: |
 
   ## Acceptance
   Part 1 (the log; changed by the decision of 2026-12-27 09:30):
-  - Every SIGTERM or SIGKILL sent by the senders listed in the PR leaves one line in a log on the host: time, sending process and its command, target number, the target's command, reason.
-  - The same log has one start line per agent with its number and process group. Nothing is written into the vendor's own output, and nothing new on the launcher's stderr.
+  - Every SIGTERM or SIGKILL sent by the senders listed in the PR leaves one line in a log on the host, whenever that log can be written: time, sending process and its command, target number, the target's command, reason.
+  - The same log has one start line per implementer lane with its number and process group. Nothing is written into the vendor's own output, and nothing new on the launcher's stderr.
   - Apart from these lines nothing changes: every signal goes to the same target under the same condition as before. Programs that do not already know the main checkout write no line; the PR lists them.
-  - Writing the line starts no program, takes no lock and comes after the last signal of its batch.
+  - Writing the line starts no program, takes no lock and comes after the signal it describes.
 
   Part 2 (stays open after part 1):
   - When a lane ends by a signal, its end line names the matching entry, or says "not sent by aida on this host".
@@ -37,7 +37,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-27T22:21:04.285568843Z
+modified_at: 2026-12-28T00:15:17.936303052Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ff55cd4
@@ -643,6 +643,73 @@ history:
       - The same log has one start line per agent with its number and process group. Nothing is written into the vendor's own output, and nothing new on the launcher's stderr.
       - Apart from these lines nothing changes: every signal goes to the same target under the same condition as before. Programs that do not already know the main checkout write no line; the PR lists them.
       - Writing the line starts no program, takes no lock and comes after the last signal of its batch.
+
+      Part 2 (stays open after part 1):
+      - When a lane ends by a signal, its end line names the matching entry, or says "not sent by aida on this host".
+      - When aida itself receives the signal and passes it on, the end line names the sender's number, user and command (the kernel gives these to the receiver).
+
+      ## Limit
+      The kernel tells only the receiver who sent a signal. When the agent program is hit directly, aida cannot read the sender. That case is covered by exclusion only.
+
+      ## Limits of part 1, chosen on purpose
+      - Only programs that already hold the main checkout write (the implementer's start and the lane jobs), and only four senders: the lane job, the exit sweep, the end of background work, the headless linger. All others are named in the pull request as "writes nothing".
+      - The line does not say whether the signal arrived: today's code throws that result away, and keeping it would mean changing a signal line.
+      - "Not in the log" does not prove that aida did not send the signal. No check for a process number that was used again.
+      - A log that can not be written is skipped without a message. It is renamed over 1 MiB when a lane starts.
+- id: 01a2ba00-65b0-76c1-b544-242366d18aa1
+  author: joe
+  timestamp: 2026-12-28T00:15:17.936294946Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-27 07:15): seen on a lane host; cause not found.
+
+      ## What happened
+      On 2026-12-27, between 07:02:22 (last line of the agent's log) and 07:02:34 (the host starts to save the work), a healthy implementer lane was ended by SIGTERM. The lane log says "the lane ended by SIGTERM (15); source: no OOM kill in the kernel log during the lane". Nobody had stopped it. Nothing on the host says who sent the signal, so an hour of looking gave no answer.
+
+      Ruled out: a memory kill; the CI container (own process namespace); commands of the seats over ssh. Not ruled out: aida's own cleanup of another lane (process groups and process trees are signalled by number), or a program outside aida.
+
+      ## What is wanted
+      The next such case explains itself.
+
+      ## Acceptance
+      Part 1 (the log; changed by the decision of 2026-12-27 09:30):
+      - Every SIGTERM or SIGKILL sent by the senders listed in the PR leaves one line in a log on the host: time, sending process and its command, target number, the target's command, reason.
+      - The same log has one start line per agent with its number and process group. Nothing is written into the vendor's own output, and nothing new on the launcher's stderr.
+      - Apart from these lines nothing changes: every signal goes to the same target under the same condition as before. Programs that do not already know the main checkout write no line; the PR lists them.
+      - Writing the line starts no program, takes no lock and comes after the last signal of its batch.
+
+      Part 2 (stays open after part 1):
+      - When a lane ends by a signal, its end line names the matching entry, or says "not sent by aida on this host".
+      - When aida itself receives the signal and passes it on, the end line names the sender's number, user and command (the kernel gives these to the receiver).
+
+      ## Limit
+      The kernel tells only the receiver who sent a signal. When the agent program is hit directly, aida cannot read the sender. That case is covered by exclusion only.
+
+      ## Limits of part 1, chosen on purpose
+      - Only programs that already hold the main checkout write (the implementer's start and the lane jobs), and only four senders: the lane job, the exit sweep, the end of background work, the headless linger. All others are named in the pull request as "writes nothing".
+      - The line does not say whether the signal arrived: today's code throws that result away, and keeping it would mean changing a signal line.
+      - "Not in the log" does not prove that aida did not send the signal. No check for a process number that was used again.
+      - A log that can not be written is skipped without a message. It is renamed over 1 MiB when a lane starts.
+    new_value: |
+      ORIGIN (agent, 2026-12-27 07:15): seen on a lane host; cause not found.
+
+      ## What happened
+      On 2026-12-27, between 07:02:22 (last line of the agent's log) and 07:02:34 (the host starts to save the work), a healthy implementer lane was ended by SIGTERM. The lane log says "the lane ended by SIGTERM (15); source: no OOM kill in the kernel log during the lane". Nobody had stopped it. Nothing on the host says who sent the signal, so an hour of looking gave no answer.
+
+      Ruled out: a memory kill; the CI container (own process namespace); commands of the seats over ssh. Not ruled out: aida's own cleanup of another lane (process groups and process trees are signalled by number), or a program outside aida.
+
+      ## What is wanted
+      The next such case explains itself.
+
+      ## Acceptance
+      Part 1 (the log; changed by the decision of 2026-12-27 09:30):
+      - Every SIGTERM or SIGKILL sent by the senders listed in the PR leaves one line in a log on the host, whenever that log can be written: time, sending process and its command, target number, the target's command, reason.
+      - The same log has one start line per implementer lane with its number and process group. Nothing is written into the vendor's own output, and nothing new on the launcher's stderr.
+      - Apart from these lines nothing changes: every signal goes to the same target under the same condition as before. Programs that do not already know the main checkout write no line; the PR lists them.
+      - Writing the line starts no program, takes no lock and comes after the signal it describes.
 
       Part 2 (stays open after part 1):
       - When a lane ends by a signal, its end line names the matching entry, or says "not sent by aida on this host".
