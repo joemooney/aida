@@ -1,13 +1,8 @@
 job: landing-drought-route
-last_run: 2026-12-26T10:45:11.176683823Z
+last_run: 2026-12-28T09:45:03.262521864Z
 last_by:
   seat: advisor
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   vendor: claude
 result: done
-due_since: 2026-12-28T09:28:19.752540264Z
-due_reason: on CronJobFailed:landing-drought
-due_failure:
-  trip_id: landing-drought@2026-12-28T09:24:26.775929425Z
-  job: landing-drought
-  error: 'exit 1: '
+note: '#6662: own slow test repaired, new head approved, CI runs'
