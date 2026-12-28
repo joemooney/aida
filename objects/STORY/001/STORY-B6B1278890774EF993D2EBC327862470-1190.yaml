@@ -15,6 +15,7 @@ description: |
   - [ ] The merge gate never gives a spec a number that lies inside a reserved block.
 
   ## Limits, chosen on purpose
+  - The add that finds the block used up still gives a local ID: it holds the store lock, and a claim needs the network. The next add refills the block.
   - One exception to a single number: without a hub AND without a reserved number, under the default setting, a spec gets a local ID now and its global number at the next push.
   - Existing specs keep their numbers, files and names; old local IDs stay valid as input, because commits, comments and trace lines name them. Nothing is released or converted.
   - Other nodes keep their own reserved blocks.
@@ -24,7 +25,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T05:43:16.811920319Z
-modified_at: 2026-12-28T05:57:03.774521067Z
+modified_at: 2026-12-28T06:18:57.486540751Z
 req_type: Story
 tags:
 - ids
@@ -154,6 +155,47 @@ history:
       - [ ] The merge gate never gives a spec a number that lies inside a reserved block.
 
       ## Limits, chosen on purpose
+      - One exception to a single number: without a hub AND without a reserved number, under the default setting, a spec gets a local ID now and its global number at the next push.
+      - Existing specs keep their numbers, files and names; old local IDs stay valid as input, because commits, comments and trace lines name them. Nothing is released or converted.
+      - Other nodes keep their own reserved blocks.
+      - Starts after BUG-3068. The sketch comes first: what else relies on the local number today, and where blocks are claimed.
+- id: 01a2bb4d-564e-7a03-ab2b-068abd6b18ce
+  author: joe
+  timestamp: 2026-12-28T06:18:57.486539519Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (person, 2026-12-27 22:42, made precise 22:43): from now on new specs use only reserved global numbers, even if that leaves gaps, instead of a second local number. This is about future specs, not about the existing ones.
+
+      Counted on 2026-12-27 in this store: 5,709 specs have only a global number, 5,624 have a global and a local one. In 5,615 of those the two numbers differ, and the bare local number can belong to another spec: STORY-HOME-1189 is STORY-4638, while STORY-1189 is an old review entry.
+
+      ## Acceptance Criteria
+      - [ ] A new spec gets one number at filing: the next reserved global one. It is its only ID; no local number is made beside it, so no output can show two.
+      - [ ] A block is refilled before it runs out, when a hub can be reached. Gaps are fine.
+      - [ ] Without a hub and without a reserved number, `aida add` does what the project's setting says: refuse with one clear sentence, or give a local ID as today and say so.
+      - [ ] No number is ever given to a second spec, also when two machines reserve at the same time.
+      - [ ] The merge gate never gives a spec a number that lies inside a reserved block.
+
+      ## Limits, chosen on purpose
+      - One exception to a single number: without a hub AND without a reserved number, under the default setting, a spec gets a local ID now and its global number at the next push.
+      - Existing specs keep their numbers, files and names; old local IDs stay valid as input, because commits, comments and trace lines name them. Nothing is released or converted.
+      - Other nodes keep their own reserved blocks.
+      - Starts after BUG-3068. The sketch comes first: what else relies on the local number today, and where blocks are claimed.
+    new_value: |
+      ORIGIN (person, 2026-12-27 22:42, made precise 22:43): from now on new specs use only reserved global numbers, even if that leaves gaps, instead of a second local number. This is about future specs, not about the existing ones.
+
+      Counted on 2026-12-27 in this store: 5,709 specs have only a global number, 5,624 have a global and a local one. In 5,615 of those the two numbers differ, and the bare local number can belong to another spec: STORY-HOME-1189 is STORY-4638, while STORY-1189 is an old review entry.
+
+      ## Acceptance Criteria
+      - [ ] A new spec gets one number at filing: the next reserved global one. It is its only ID; no local number is made beside it, so no output can show two.
+      - [ ] A block is refilled before it runs out, when a hub can be reached. Gaps are fine.
+      - [ ] Without a hub and without a reserved number, `aida add` does what the project's setting says: refuse with one clear sentence, or give a local ID as today and say so.
+      - [ ] No number is ever given to a second spec, also when two machines reserve at the same time.
+      - [ ] The merge gate never gives a spec a number that lies inside a reserved block.
+
+      ## Limits, chosen on purpose
+      - The add that finds the block used up still gives a local ID: it holds the store lock, and a claim needs the network. The next add refills the block.
       - One exception to a single number: without a hub AND without a reserved number, under the default setting, a spec gets a local ID now and its global number at the next push.
       - Existing specs keep their numbers, files and names; old local IDs stay valid as input, because commits, comments and trace lines name them. Nothing is released or converted.
       - Other nodes keep their own reserved blocks.
