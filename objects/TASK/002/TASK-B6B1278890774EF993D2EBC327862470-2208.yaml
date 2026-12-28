@@ -25,12 +25,12 @@ description: |
   - An address that stands in a project registry entry (`-p`, `REQ_DB_NAME`) is refused where the registry is read, which is after the check for JSON output. A command without JSON output that is asked for JSON therefore gives the JSON refusal first. It opens no store, falls back to none and does not print the address; without the JSON request the removal message comes. `--file`, the target path of a `db` command and `--from`/`--to` are checked before the JSON check.
   - "Nothing names the feature" means manifests, code, build scripts and user documents. Old copies stay: the upgrade fixture, dated pages, and one explanatory comment in the CI workflow, which changes no build.
   - The export steps for v0.17.0 were proved by hand against a throwaway database; no test in this repository runs the old release.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T14:27:29.092015857Z
-modified_at: 2026-12-28T17:30:15.207474807Z
+modified_at: 2026-12-28T18:01:08.214875242Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:105a6b33
@@ -251,6 +251,12 @@ comments:
   created_at: 2026-12-28T17:13:35.292291045Z
   modified_at: 2026-12-28T17:13:35.292291045Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bdd0-34fc-7b90-a661-7a292aa91484
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-28T18:01:08.604426153Z
+  modified_at: 2026-12-28T18:01:08.604426153Z
+  session_id: 01a2bdcd0862
 history:
 - id: 01a2bd10-0aab-7943-a87f-a4f981130730
   author: joe
@@ -363,6 +369,14 @@ history:
       - An address that stands in a project registry entry (`-p`, `REQ_DB_NAME`) is refused where the registry is read, which is after the check for JSON output. A command without JSON output that is asked for JSON therefore gives the JSON refusal first. It opens no store, falls back to none and does not print the address; without the JSON request the removal message comes. `--file`, the target path of a `db` command and `--from`/`--to` are checked before the JSON check.
       - "Nothing names the feature" means manifests, code, build scripts and user documents. Old copies stay: the upgrade fixture, dated pages, and one explanatory comment in the CI workflow, which changes no build.
       - The export steps for v0.17.0 were proved by hand against a throwaway database; no test in this repository runs the old release.
+- id: 01a2bdd0-34fc-7b90-a661-7a1c6dec79ef
+  author: aida-orchestrator
+  timestamp: 2026-12-28T18:01:08.604422536Z
+  session_id: 01a2bdcd0862
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: e02aaa3a52e78c90e7f7656aca058f230acd9d72
   branch: main
@@ -371,3 +385,17 @@ filed_at:
   aida_build_sha: e02aaa3a52e
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 2 • TASK-4420 • Request changes for credential exposure in the new recovery instructions. CI pending at review time. Source review only. Verified all 1,235,318 bytes against main ec1a76f981488694d77c19668fb7337774d28776 and landing tree 01ad1943e0ba7ee19f27f1350003994685722ac8. The three intervening commits include counter changes in node.rs. The PR changes a deployment comment there. The finding is independent of those changes.
+
+    PASS — Backend removal. The backend, SQL schema, public variant, helpers, feature and three dependencies are gone from active code and manifests. The lockfile, CI shard, publish script and writer inventory agree. The historical fixture and explanatory CI comment fall within the recorded limits.
+    PASS — Other formats. db_cmd.rs retains the YAML and SQLite aliases, target and overwrite checks and migration functions. The new CLI round trip checks three records at both stages. JSON helpers remain intact.
+    PASS — Refusal. cli_entry.rs:585–602 now checks explicit paths and db selectors before JSON validation. db/mod.rs checks before backend inference and project.rs checks the registry before returning a path. The registry JSON exception is explicit in the task. The tests exercise aliases without a URI, both JSON selectors, redaction, one diagnostic and path preservation. The launch env-key entry stays.
+    PASS — Documentation scope. The specified pages no longer advertise PostgreSQL. The v0.17.0 tag resolves AIDA_REGISTRY_PATH and -p before the legacy migration call, consistent with the reported export trial. The new example introduces a separate security defect by storing a password in a file readable by other local accounts under umask 022. The completing title and subjects match the four acceptance rows.
+  recovery_hint: address the review findings, move TASK-4420 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-28T18:01:08.214875242Z
