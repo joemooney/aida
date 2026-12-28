@@ -22,8 +22,12 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T00:57:01.039166204Z
-modified_at: 2026-12-28T01:33:22.257543508Z
+modified_at: 2026-12-28T01:38:25.537205405Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:34464194
+- deferred-comment:finding-hash:62e305da
+- deferred-comment:finding-hash:d85d8774
 comments:
 - id: 01a2ba29-61dd-7623-a5b5-5c31eddae55f
   author: joe
@@ -40,6 +44,42 @@ comments:
   created_at: 2026-12-28T01:00:49.871405680Z
   modified_at: 2026-12-28T01:00:49.871405680Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2ba4c-7c8c-7073-ae3b-ceb5aed7d843
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d85d8774
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2204
+    Reviewed sha: 7b5823b4b788b2b9cd5a98129696f1f5c497b239
+
+    Deferred follow-up for TASK-b6b1278890774ef993d2ebc327862470-2204.ac6b12e3 Add a project configuration assertion that the performance-guard interval equals the effective 24-hour doctor window.
+  created_at: 2026-12-28T01:38:24.524888310Z
+  modified_at: 2026-12-28T01:38:24.524888310Z
+  session_id: 01a2ba4a43db
+- id: 01a2ba4c-7e0f-7833-8b9e-ccb9a80971b1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:62e305da
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2204
+    Reviewed sha: 7b5823b4b788b2b9cd5a98129696f1f5c497b239
+
+    Deferred follow-up for TASK-b6b1278890774ef993d2ebc327862470-2204.acda840e Add coverage for the adjacent comment explaining why shorter intervals repeat reports.
+  created_at: 2026-12-28T01:38:24.911397746Z
+  modified_at: 2026-12-28T01:38:24.911397746Z
+  session_id: 01a2ba4a43db
+- id: 01a2ba4c-8081-7910-8c4b-89aceedaf3bb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:34464194
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2204
+    Reviewed sha: 7b5823b4b788b2b9cd5a98129696f1f5c497b239
+
+    Deferred follow-up for TASK-b6b1278890774ef993d2ebc327862470-2204.ac25f31c Check the project's effective show budget of 2000 ms, tolerated share of 10% and ceiling of 5000 ms in the configuration fixture.
+  created_at: 2026-12-28T01:38:25.537188774Z
+  modified_at: 2026-12-28T01:38:25.537188774Z
+  session_id: 01a2ba4a43db
 history:
 - id: 01a2ba29-5238-7632-96bb-9af2e6f4179a
   author: joe
