@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-28T02:51:46.751253231Z
+modified_at: 2026-12-28T02:55:47.590624134Z
 req_type: Story
 comments:
 - id: 01a2b7a3-74ad-7521-96cb-8e087e6490e7
@@ -122,6 +122,12 @@ comments:
   content: 'DECISION (agent, 2026-12-27 19:52), for part 2 (deleting): a follow-up by the asker with in_reply_to does not count as an answer. Mail to a person stays until that person has answered, or the asker has closed it with ANSWERED or WITHDRAWN. Why: the archive may be generous, a deletion may not.'
   created_at: 2026-12-28T02:51:46.751253231Z
   modified_at: 2026-12-28T02:51:46.751253231Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2ba93-56df-7f93-8ff2-4bd02525c353
+  author: joe
+  content: 'Part 1 is PR 6655 (archive and report, deletes nothing). Before part 2 may delete: (1) `--restore` exists and is proven; (2) `aida mailbox sync` run in a work folder copies that folder''s old mail into the store''s canonical mailbox, so a removed mail would show again: part 2 has to close or exclude this path (found by the implementer, test story_4595_sibling_copy_stays_local); (3) the rule of 19:52 about answers to a person.'
+  created_at: 2026-12-28T02:55:47.590624134Z
+  modified_at: 2026-12-28T02:55:47.590624134Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
