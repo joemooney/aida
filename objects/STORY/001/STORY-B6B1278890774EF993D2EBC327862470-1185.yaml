@@ -12,12 +12,12 @@ description: |-
   - [x] Existing jobs are unchanged.
 
   Sketch and advisor signature before code; strict.
-status: NeedsAttention
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T12:53:40.844404253Z
-modified_at: 2026-12-28T11:38:26.992918448Z
+modified_at: 2026-12-28T11:39:32.880995726Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:57e952d3
@@ -221,6 +221,12 @@ comments:
   created_at: 2026-12-28T11:38:26.992915087Z
   modified_at: 2026-12-28T11:38:26.992915087Z
   session_id: 01a2bbe8a11a
+- id: 01a2bc72-d890-7ed0-a35d-a9063e8f7fa4
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 FAIL for STORY-4615 (STORY-b6b1278890774ef993d2ebc327862470-1185), in-progress. Reviewed c055b218bd64c0f7be59aff81b8dd24c74401660 as landed in 9ea3059b40edff5718603f6b7c9de8101763b576 on a825dba8299eb1336f703c8771c2eb3ec6aa53ac. All seven files reviewed. The four intervening commits do not affect these findings. CI pending at review time. Source review only. The signed sketch and advisor decisions precede the implementation.. No triage reason was given.'
+  created_at: 2026-12-28T11:39:32.880988278Z
+  modified_at: 2026-12-28T11:39:32.880988278Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b79b-1fae-71e1-90b1-29c47d85f823
   author: joe
@@ -309,6 +315,14 @@ history:
   timestamp: 2026-12-28T11:38:17.067812772Z
   session_id: 01a2bbe8a11a
   changes: []
+- id: 01a2bc72-d890-7ed0-a35d-a8f68a7fb8c0
+  author: joe
+  timestamp: 2026-12-28T11:39:32.880971347Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 filed_at:
   code_sha: e8a03cddce503c7a84b7bd6c7a5e9b3726364188
   branch: main
@@ -317,17 +331,3 @@ filed_at:
   aida_build_sha: e8a03cddce5
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 FAIL for STORY-4615 (STORY-b6b1278890774ef993d2ebc327862470-1185), in-progress. Reviewed c055b218bd64c0f7be59aff81b8dd24c74401660 as landed in 9ea3059b40edff5718603f6b7c9de8101763b576 on a825dba8299eb1336f703c8771c2eb3ec6aa53ac. All seven files reviewed. The four intervening commits do not affect these findings. CI pending at review time. Source review only. The signed sketch and advisor decisions precede the implementation.
-    ac78762f — unverified. The repository_file_never_starts_a_program, project_scopes_the_job and unsafe_programs_start_nothing tests cover normal layer selection, scope and absolute paths. A repository schedule can be treated as global and malformed repository jobs lose the refusal.
-    ac2b1dab — unverified. The runs_in_the_project_with_exact_arguments and hanging_program_is_killed_with_its_child tests cover argv and timeout. The tick holds the lock, but named runs and emitted cron commands bypass it.
-    ac7fdf86 — unverified. The story_4615_schedule_extension_status integration test checks missing programs and the unit tests cover unsafe modes. Status accepts a root-only executable for an ordinary user.
-    ac8edf9f — unverified. The plain JSON row and unsafe_personal_file_keeps_its_other_jobs tests cover ordinary jobs. The entry_errors_stay_with_their_job test explicitly expects a previously runnable job with args to become invalid.
-    The supplied untraced list has corresponding source tests for all four criteria in the diff. Focused commands are cargo test -p aida-cli-lib story_4615 and cargo test -p aida-cli --test story_4615_schedule_extension_status. No local tests were run. The title and sole commit both claim completion. Use (Refs STORY-4615) while any criterion remains unmet. Follow-ups cover the program-specific diagnostics and failure routing.
-  recovery_hint: address the review findings, move STORY-4615 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-28T11:38:14.420705877Z
