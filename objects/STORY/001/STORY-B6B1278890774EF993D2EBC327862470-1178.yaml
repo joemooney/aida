@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-28T14:45:01.864463438Z
+modified_at: 2026-12-28T14:45:08.280462597Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0c723fbd
@@ -617,6 +617,11 @@ comments:
     A reference merge (commit a825dba8299e, `(Refs STORY-4595)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-28T11:14:04.446168933Z
   modified_at: 2026-12-28T11:14:04.446168933Z
+- id: 01a2bd1c-c148-7a72-bc66-ad5e7e3a3eac
+  author: joe
+  content: PR-6685 at cce6145c0171668c625059e2158e89c0e229b952 conflicts with the protected base; resolve the conflict before review
+  created_at: 2026-12-28T14:45:08.040561900Z
+  modified_at: 2026-12-28T14:45:08.040561900Z
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
