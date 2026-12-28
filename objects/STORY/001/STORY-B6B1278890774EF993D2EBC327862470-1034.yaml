@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T22:42:29.680913374Z
+modified_at: 2026-12-28T23:18:42.478942703Z
 req_type: Story
 tags:
 - architecture
@@ -3007,6 +3007,20 @@ comments:
     A reference merge (commit f883abcd11f7, `(Refs STORY-3962)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-28T22:42:29.680891496Z
   modified_at: 2026-12-28T22:42:29.680891496Z
+- id: 01a2bef2-f2b6-7463-a379-6143d0fbd5f3
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f883abcd11f7aa8f56c7f5fc946353c370cc01c6 plus the native seat's pending diff and untracked aida-cli-lib/src/binary_freshness.rs. The committed merge-base diff was empty. Reviewed the five pending files against origin/main with a zebra diff of the old and new trees.
+
+    AC4: [evidence: behavioral-test] PASS for the D2 move within item 4. The fast gate passed. The 40 filtered tests passed, including binary_freshness.rs:264,380,404,429, dev_fresh.rs:149 and lane_host.rs:894. The three independent mutations failed at binary_freshness.rs:266 and :385 and dev_fresh.rs:194. Restored each mutation. The item comparison found 0 differing lines across 21 items after the three visibility edits. The command and both command tests match byte for byte.
+    AC4: [evidence: configuration-validation] PASS for routing and accounting. lib.rs:166 registers the module. lane_host.rs:127,140,142,517 and dev_fresh.rs:15 use it. scripts/origin-main-baseline.json:10,21 splits 15 into 7 and 8. check-origin-main.py exited 0 with the existing auto_complete.rs advisory, confirmed against the starting revision. AC1–3, the rest of item 4 and AC5 are outside this Refs slice.
+
+    Probes in order. Cross-references agree across the command, engine, lane host, module registration and ledger. The lane wrapper still reads 0, 10 and 3. Git ref validation, SHA trimming, log timestamp parsing and JSON key spelling match the base. Checked zero, one and multiple missing commits and skip streak resets. Unknown, empty and option-like SHAs, a missing ref, future timestamps, exact and fractional hours and a missing log exercise the edge paths. No change to authority or admission. lane_host::tests::policy_errors_and_uncontained_posture_refuse and containment_refusals_stop_before_following_mutation passed. No contract clauses changed. No actionable defects found. The host owns the final fetch and merge-tree check after committing. CI at the published head remains pending.
+  created_at: 2026-12-28T23:18:42.478942703Z
+  modified_at: 2026-12-28T23:18:42.478942703Z
+  session_id: 01a2bebfb1fb
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
