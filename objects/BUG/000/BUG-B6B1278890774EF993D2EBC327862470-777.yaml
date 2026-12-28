@@ -37,7 +37,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-28T03:26:06.541015857Z
+modified_at: 2026-12-28T05:02:24.289822166Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ff55cd4
@@ -419,6 +419,21 @@ comments:
   content: 'Lane recovery: no open PR; retained branch `bug-3054-signals` at head `be3bd624f39c20de2c886f3063e7671a3111d14d`.'
   created_at: 2026-12-28T02:30:41.259524988Z
   modified_at: 2026-12-28T02:30:41.259524988Z
+- id: 01a2bb07-410d-7c40-be32-ac75ba4f3832
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: fbfc8facb2572d3505371b6f79fcafd1075e5a13 and the native working tree, including untracked signal_log.rs. The merge-base diff is empty at this base. Checked the pending diff against the part 1 brief.
+
+    AC1: [evidence: behavioral-test] signal_log.rs:6-48 and events.rs:1292-1320. The absolute root and directory checks pin the first usable directory. The checked opener keeps events.jsonl callers on their original filename. Tests covered missing and invalid directories, links, refused opens, a replaced directory, two writers with 1,000 intact records, unknown names and rotation strictly above 1 MiB at start.
+    AC2: [evidence: behavioral-test] lane_job.rs:2326-2339, exit_signal.rs:469-532, headless_background.rs:248-253, headless_linger.rs:295-322. The real child ignored TERM and ended on KILL within the bound with or without a writable log. The name with a newline and byte ff stayed on one line. No production signal line changed. The linger wrapper records the root group and final child call. The shared helper's other groups and individual descendants have no separate records.
+    AC3: [evidence: behavioral-test] standalone_implementer.rs:1895-1913 and tests/bug_044_headless_background_tests.rs:2234. The start record follows the attempt and lease stamp. A refused log still allowed the next launch. The start field carries pgid=N.
+    AC4: [evidence: manual-inspection] Reviewed sender ordering, numeric signals, group signs, directory and file identity, link refusal, name delimiters, multiple writers and startup order. The file accepts existing bytes without migration. No new grant or gate path. Moved the module declaration to rustfmt order and updated the one inventory entry for open_events.
+    Final bug_3054 result: 3 passed. Ten independent mutations failed as expected. All 50 fast checks, 58 CI guard tests, 83 internal checks, CLI build and production check passed. The larger regression run had 300 passes. The hook lock failure cleared on retry. Five read-only fixture failures and the fast-gate self-signal fixture remain for CI, with details in the publication body. Logging is best effort. Absence cannot establish who sent a signal.
+  created_at: 2026-12-28T05:02:24.289822166Z
+  modified_at: 2026-12-28T05:02:24.289822166Z
+  session_id: 01a2baaec140
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
   author: joe
