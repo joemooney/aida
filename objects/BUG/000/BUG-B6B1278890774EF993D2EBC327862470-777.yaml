@@ -42,11 +42,12 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T14:11:05.016929715Z
-modified_at: 2026-12-28T08:51:46.927545924Z
+modified_at: 2026-12-28T09:44:08.710298947Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:022763cf
 - deferred-comment:finding-hash:1ff55cd4
+- deferred-comment:finding-hash:27654a39
 - deferred-comment:finding-hash:2beeb08e
 - deferred-comment:finding-hash:34d4f1c8
 - deferred-comment:finding-hash:37e87ec9
@@ -551,6 +552,18 @@ comments:
   created_at: 2026-12-28T08:51:46.927541695Z
   modified_at: 2026-12-28T08:51:46.927541695Z
   session_id: 01a2bbd63481
+- id: 01a2bc09-3106-75d3-88b9-f011b3998f26
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:27654a39
+
+    from-review:PR-6662
+    Reviewed sha: 0572c755357e1fb54cffd6d665e005b114ddb0db
+
+    Deferred follow-up for BUG-3054 Part 1 AC2, “The same log has one start line per implementer lane with its number and process group.” Run a headless phase-1 drain with a writable main .aida, an active job runner and a vendor that starts and exits normally. Expect one lane-start line with the vendor PID and PGID. The sole new signal_log::start call at standalone_implementer.rs:1913 is inside the standalone spawn callback. Lines 82–95 exclude drain launches. queue_cmd/work.rs:7875 routes the drain through session/headless.rs:2089–2111, where on_spawn defaults to None. The published runner opens the log but emits no start. The parent’s phase_driver_trait.rs:577 initializes its own log for sweeps. Add a start callback at the drain vendor spawn boundary and check the PID and PGID in a drain fixture.
+  created_at: 2026-12-28T09:44:08.710294986Z
+  modified_at: 2026-12-28T09:44:08.710294986Z
+  session_id: 01a2bc05e20e
 history:
 - id: 01a2b7d8-6fd6-7451-a70d-6e0daa810693
   author: joe
