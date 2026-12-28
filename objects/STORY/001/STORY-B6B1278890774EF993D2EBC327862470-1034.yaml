@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T06:24:26.874246013Z
+modified_at: 2026-12-28T06:37:03.814811296Z
 req_type: Story
 tags:
 - architecture
@@ -84,6 +84,7 @@ tags:
 - deferred-comment:finding-hash:e87789ea
 - deferred-comment:finding-hash:f09d0162
 - deferred-comment:finding-hash:fe982677
+- docs:impacted
 relationships:
 - rel_type: Child
   target_id: 01a1c91e-cfa5-7032-a3a8-2a4d85e2321c
@@ -2859,6 +2860,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2bb5d-e9c6-7b40-8723-a2cb17204f92
+  author: joe
+  timestamp: 2026-12-28T06:37:03.814810161Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: architecture, core-boundary, crate-split, deferred-comment:finding-hash:070e6d9b, deferred-comment:finding-hash:1d2a67ff, deferred-comment:finding-hash:1e0beda0, deferred-comment:finding-hash:1e5209cc, deferred-comment:finding-hash:28db0bcc, deferred-comment:finding-hash:29d3c4d9, deferred-comment:finding-hash:3d6f1be6, deferred-comment:finding-hash:3ee59199, deferred-comment:finding-hash:3ff50be8, deferred-comment:finding-hash:44dc02b2, deferred-comment:finding-hash:4516ed33, deferred-comment:finding-hash:4559ef24, deferred-comment:finding-hash:47168b53, deferred-comment:finding-hash:4d7fd49c, deferred-comment:finding-hash:4e6f4aea, deferred-comment:finding-hash:52fb3367, deferred-comment:finding-hash:5615ce06, deferred-comment:finding-hash:59e30793, deferred-comment:finding-hash:5a35b175, deferred-comment:finding-hash:6ca40dfb, deferred-comment:finding-hash:6cacfcd6, deferred-comment:finding-hash:745be0fd, deferred-comment:finding-hash:7476d7f5, deferred-comment:finding-hash:747c62c7, deferred-comment:finding-hash:7849ceca, deferred-comment:finding-hash:7d691e6a, deferred-comment:finding-hash:8c2d7b32, deferred-comment:finding-hash:944074d9, deferred-comment:finding-hash:99060aa2, deferred-comment:finding-hash:99bfda0e, deferred-comment:finding-hash:a22a7917, deferred-comment:finding-hash:a32876c7, deferred-comment:finding-hash:a379628a, deferred-comment:finding-hash:aac13e2d, deferred-comment:finding-hash:b022a99d, deferred-comment:finding-hash:b104a3aa, deferred-comment:finding-hash:b4151efc, deferred-comment:finding-hash:b8879d50, deferred-comment:finding-hash:bf52c58a, deferred-comment:finding-hash:c3791487, deferred-comment:finding-hash:c75bfe4a, deferred-comment:finding-hash:c81ba5ee, deferred-comment:finding-hash:ca856d40, deferred-comment:finding-hash:d832a209, deferred-comment:finding-hash:dac13408, deferred-comment:finding-hash:dc63c3bc, deferred-comment:finding-hash:dc9586be, deferred-comment:finding-hash:e0d14fb1, deferred-comment:finding-hash:e87789ea, deferred-comment:finding-hash:f09d0162, deferred-comment:finding-hash:fe982677
+    new_value: architecture, core-boundary, crate-split, deferred-comment:finding-hash:070e6d9b, deferred-comment:finding-hash:1d2a67ff, deferred-comment:finding-hash:1e0beda0, deferred-comment:finding-hash:1e5209cc, deferred-comment:finding-hash:28db0bcc, deferred-comment:finding-hash:29d3c4d9, deferred-comment:finding-hash:3d6f1be6, deferred-comment:finding-hash:3ee59199, deferred-comment:finding-hash:3ff50be8, deferred-comment:finding-hash:44dc02b2, deferred-comment:finding-hash:4516ed33, deferred-comment:finding-hash:4559ef24, deferred-comment:finding-hash:47168b53, deferred-comment:finding-hash:4d7fd49c, deferred-comment:finding-hash:4e6f4aea, deferred-comment:finding-hash:52fb3367, deferred-comment:finding-hash:5615ce06, deferred-comment:finding-hash:59e30793, deferred-comment:finding-hash:5a35b175, deferred-comment:finding-hash:6ca40dfb, deferred-comment:finding-hash:6cacfcd6, deferred-comment:finding-hash:745be0fd, deferred-comment:finding-hash:7476d7f5, deferred-comment:finding-hash:747c62c7, deferred-comment:finding-hash:7849ceca, deferred-comment:finding-hash:7d691e6a, deferred-comment:finding-hash:8c2d7b32, deferred-comment:finding-hash:944074d9, deferred-comment:finding-hash:99060aa2, deferred-comment:finding-hash:99bfda0e, deferred-comment:finding-hash:a22a7917, deferred-comment:finding-hash:a32876c7, deferred-comment:finding-hash:a379628a, deferred-comment:finding-hash:aac13e2d, deferred-comment:finding-hash:b022a99d, deferred-comment:finding-hash:b104a3aa, deferred-comment:finding-hash:b4151efc, deferred-comment:finding-hash:b8879d50, deferred-comment:finding-hash:bf52c58a, deferred-comment:finding-hash:c3791487, deferred-comment:finding-hash:c75bfe4a, deferred-comment:finding-hash:c81ba5ee, deferred-comment:finding-hash:ca856d40, deferred-comment:finding-hash:d832a209, deferred-comment:finding-hash:dac13408, deferred-comment:finding-hash:dc63c3bc, deferred-comment:finding-hash:dc9586be, deferred-comment:finding-hash:e0d14fb1, deferred-comment:finding-hash:e87789ea, deferred-comment:finding-hash:f09d0162, deferred-comment:finding-hash:fe982677, docs:impacted
 execution_mode: drive
 filed_at:
   code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
