@@ -21,12 +21,12 @@ description: |
   - No new setting.
   - A flagged job goes before criterion 1 on purpose: otherwise a job that a seat already works on would vanish and come back. A seat can therefore still get a job whose condition was true when the tick flagged it and is false now.
   - A value that needs the cache is "cannot be evaluated" when the cache cannot be opened, never 0.
-status: Done
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T18:10:01.834752367Z
-modified_at: 2026-12-28T20:44:48.486242620Z
+modified_at: 2026-12-28T20:44:54.967314418Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:48454f55
@@ -279,6 +279,15 @@ history:
       - No new setting.
       - A flagged job goes before criterion 1 on purpose: otherwise a job that a seat already works on would vanish and come back. A seat can therefore still get a job whose condition was true when the tick flagged it and is false now.
       - A value that needs the cache is "cannot be evaluated" when the cache cannot be opened, never 0.
+- id: 01a2be66-2537-7c43-9c1e-3d94342849ae
+  author: joe
+  timestamp: 2026-12-28T20:44:54.967303621Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: InProgress
 filed_at:
   code_sha: ec1a76f981488694d77c19668fb7337774d28776
   branch: main
@@ -288,3 +297,6 @@ filed_at:
   vendor: claude
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  reopened_at_sha: 7bfa72b4ab5a42b39a915ee175970e0465ecbbae
