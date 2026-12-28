@@ -88,9 +88,54 @@ pub fn sanitize_terminal_text(raw: &str, allow_newlines: bool) -> String {
     out
 }
 
+/// Make serialized JSON safe to show in a terminal line. serde_json already
+/// escapes U+0000..U+001F; this also writes U+007F..U+009F and the direction
+/// characters as `\uXXXX`. In valid JSON they can only stand inside a string,
+/// so the result parses to the same value.
+// trace:BUG-3072 | ai:claude
+pub fn escape_json_for_terminal(json: &str) -> String {
+    let mut out = String::with_capacity(json.len());
+    for c in json.chars() {
+        match c as u32 {
+            0x7f..=0x9f | 0x202a..=0x202e | 0x2066..=0x2069 => {
+                out.push_str(&format!("\\u{:04x}", c as u32));
+            }
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // trace:BUG-3072 | ai:claude
+    #[test]
+    fn bug_3072_json_for_terminal_escapes_each_class_and_parses_back() {
+        let value = serde_json::json!({
+            "why": "a\nWAKE\u{1b}[2J\u{7f}\u{80}\u{9b}\u{9f}\u{202a}\u{202e}\u{2066}\u{2069} ⏸ → ü",
+        });
+        let json = serde_json::to_string(&value).unwrap();
+        let shown = escape_json_for_terminal(&json);
+        for raw in ['\n', '\u{1b}', '\u{7f}', '\u{80}', '\u{9b}', '\u{9f}'] {
+            assert!(!shown.contains(raw), "{shown:?}");
+        }
+        for raw in ['\u{202a}', '\u{202e}', '\u{2066}', '\u{2069}'] {
+            assert!(!shown.contains(raw), "{shown:?}");
+        }
+        let escaped = [
+            "007f", "0080", "009b", "009f", "202a", "202e", "2066", "2069",
+        ];
+        let escaped: String = escaped.iter().map(|h| format!("\\u{h}")).collect();
+        assert!(shown.contains(&format!("{escaped} ⏸ → ü")), "{shown:?}");
+        let back: serde_json::Value = serde_json::from_str(&shown).unwrap();
+        assert_eq!(back, value);
+        assert_eq!(
+            escape_json_for_terminal(r#"{"a":"⏸ → ü"}"#),
+            r#"{"a":"⏸ → ü"}"#
+        );
+    }
 
     // trace:STORY-3283 | ai:antigravity
     #[test]

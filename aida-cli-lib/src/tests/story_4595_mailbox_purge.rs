@@ -3,17 +3,26 @@ use super::*;
 use crate::mailbox_cmd::MailboxArgs;
 use crate::test_env::AmbientGuard;
 use clap::Parser;
-use std::cell::Cell;
-use std::path::PathBuf;
+use std::cell::{Cell, RefCell};
+
+type Hook = Option<(&'static str, Box<dyn FnOnce()>)>;
 
 thread_local! {
-    static MODIFY: Cell<Option<PathBuf>> = const { Cell::new(None) };
+    static HOOK: RefCell<Hook> = const { RefCell::new(None) };
+    /// The archive limit of this test thread; a test makes it small.
+    pub(super) static SMALL_LIMIT: Cell<u64> = const { Cell::new(LIMIT) };
 }
 
-pub(super) fn before_verify() {
-    if let Some(path) = MODIFY.take() {
-        fs::write(path, "changed").unwrap();
+/// Runs the change a test set for this stage of `--archive`, once.
+pub(super) fn hook(stage: &str) {
+    let due = HOOK.with_borrow(|h| h.as_ref().is_some_and(|(s, _)| *s == stage));
+    if due {
+        (HOOK.take().unwrap().1)();
     }
+}
+
+fn at(stage: &'static str, change: impl FnOnce() + 'static) {
+    HOOK.set(Some((stage, Box::new(change))));
 }
 
 /// The tests share one HOME and so one archive folder: the test that makes
@@ -26,7 +35,11 @@ fn command(root: &Path, argv: &[&str]) -> Result<String> {
 }
 
 fn command_alone(root: &Path, argv: &[&str]) -> Result<String> {
-    let _guard = AmbientGuard::hermetic(root, None);
+    command_env(root, &[], argv)
+}
+
+fn command_env(root: &Path, env: &[(&'static str, Option<&str>)], argv: &[&str]) -> Result<String> {
+    let _guard = AmbientGuard::hermetic_and(root, None, env);
     let args =
         MailboxArgs::try_parse_from(["mailbox", "purge"].into_iter().chain(argv.iter().copied()))?;
     let crate::cli::MailboxCommand::Purge(args) = args.inner else {
@@ -301,7 +314,7 @@ fn story_4595_archive_and_list() {
         .map(|s| serde_json::from_str(&s.unwrap()).unwrap())
         .collect();
     assert_eq!(lines.len(), 4);
-    assert_eq!(lines[0]["format"], 1);
+    assert_eq!(lines[0]["format"], 2);
     assert_eq!(
         lines[0]["bytes"],
         path.metadata().unwrap().len() + receipt.metadata().unwrap().len() + 1
@@ -372,7 +385,8 @@ fn story_4595_archive_and_list() {
 fn story_4595_changed_after_write() {
     let tmp = fixture();
     let root = tmp.path();
-    MODIFY.set(Some(mail(root, "old", json!({}))));
+    let path = mail(root, "old", json!({}));
+    at("verify", move || fs::write(path, "changed").unwrap());
     let err = format!("{:#}", command(root, &["--archive"]).unwrap_err());
     let rows = output(root, &["--list", "--json"]);
     assert_eq!(rows[0]["verified"], false);
@@ -406,7 +420,11 @@ fn story_4595_five_thousand() {
     let path = archive(root);
     assert!(start.elapsed().as_secs() < 30);
     assert!(path.is_file());
-    assert_eq!(output(root, &["--list", "--json"])[0]["mails"], 5000);
+    let rows = output(root, &["--list", "--json"]);
+    assert_eq!(rows[0]["mails"], 5000);
+    // Every mail and every receipt, each read twice, and verified.
+    assert_eq!(rows[0]["files"], 7500);
+    assert_eq!(rows[0]["verified"], true);
 }
 
 #[test]
@@ -1027,7 +1045,9 @@ fn story_4595_a_bare_enrolled_name_is_a_person() {
         )
     };
     reply("seat:three");
-    assert_eq!(reasons(root), open, "a stranger answers nothing");
+    // The stranger's reply stays with the open question of its thread.
+    let both = json!({"unanswered_question_to_a_person":1,"open_question_in_its_thread":1});
+    assert_eq!(reasons(root), both, "a stranger answers nothing");
     reply("joe");
     let stay = reasons(root);
     // The answer is unread mail from a person; the question is closed.
@@ -1061,7 +1081,7 @@ fn story_4595_an_unclear_name_keeps_a_question_and_closes_nothing() {
     mail(root, "q", ask("reviewer"));
     mail(root, "r", reply("reviewer"));
     record_seen(root, "lane-bot", &["r"]).unwrap();
-    let open = json!({"unanswered_question_to_a_person":1});
+    let open = json!({"unanswered_question_to_a_person":1,"open_question_in_its_thread":1});
     assert_eq!(reasons(root), open);
     // A roster that does not parse: every bare name is unclear.
     mail(root, "q", ask("joe"));
@@ -1089,4 +1109,415 @@ fn story_4595_no_store_folder_counts_bare_names_as_people() {
     assert_eq!(report["people_unreadable"], true);
     assert_eq!(report["reasons"], json!({"unread_from_a_person":1}));
     assert_eq!(report["mails"], 1);
+}
+
+/// The lines of an archive.
+fn rows_of(path: &Path) -> Vec<Value> {
+    let data = flate2::read::GzDecoder::new(fs::File::open(path).unwrap());
+    let lines = BufReader::new(data).lines();
+    lines
+        .map(|l| serde_json::from_str(&l.unwrap()).unwrap())
+        .collect()
+}
+
+/// A private copy of the archive `from` named `name`, its lines changed.
+fn copy_as(from: &Path, name: &str, change: impl FnOnce(&mut Vec<Value>)) -> PathBuf {
+    let mut rows = rows_of(from);
+    change(&mut rows);
+    let target = from.with_file_name(name);
+    let mut gzip = GzEncoder::new(fs::File::create(&target).unwrap(), Compression::fast());
+    for row in rows {
+        writeln!(gzip, "{row}").unwrap();
+    }
+    gzip.finish().unwrap();
+    fs::set_permissions(&target, fs::Permissions::from_mode(0o600)).unwrap();
+    target
+}
+
+/// `--list` by file name: the error of each damaged archive, or "verified".
+fn listed(root: &Path) -> BTreeMap<String, String> {
+    let rows = output(root, &["--list", "--json"]);
+    let rows = rows.as_array().unwrap().iter().map(|r| {
+        let name = Path::new(r["path"].as_str().unwrap()).file_name().unwrap();
+        let state = r["error"].as_str().unwrap_or("verified");
+        let state = if r["verified"] == true {
+            "verified"
+        } else {
+            state
+        };
+        (name.to_string_lossy().into_owned(), state.to_owned())
+    });
+    rows.collect()
+}
+
+/// The archive folder of the project at `root`, whether it exists or not.
+fn archive_folder(root: &Path) -> PathBuf {
+    let main = root.canonicalize().unwrap();
+    let project = crate::schedule_driver::repo_hash8(&main.to_string_lossy());
+    let home = crate::home_dir().unwrap().canonicalize().unwrap();
+    home.join(".local/share/aida/mail-archive").join(project)
+}
+
+#[test]
+fn story_4595_destination_inside_the_project_creates_nothing() {
+    // HOME changes: one test alone in its own process.
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    // HOME lies outside the project; only its archive folder lies inside.
+    let root = tmp.path().join(".local/share/aida");
+    fs::create_dir_all(&root).unwrap();
+    crate::test_git::commit_fixture(&root);
+    let store = root.join(".aida-store");
+    fs::create_dir(&store).unwrap();
+    crate::test_git::commit_fixture(&store);
+    mail(&root, "old", json!({}));
+    let home = [("HOME", Some(tmp.path().to_str().unwrap()))];
+    for argv in [&["--archive"][..], &["--list"]] {
+        let err = command_env(&root, &home, argv).unwrap_err().to_string();
+        assert!(err.contains("archive inside project"), "{err}");
+    }
+    assert!(!root.join("mail-archive").exists());
+}
+
+#[test]
+fn story_4595_store_branch_mail_found_whatever_git_says() {
+    // GIT_* changes: one test alone in its own process, as for HOME.
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = fixture();
+    let root = tmp.path();
+    let store = root.join(".aida-store");
+    fs::create_dir(store.join("mailbox")).unwrap();
+    fs::write(store.join("mailbox/m.json"), b"mail").unwrap();
+    let git = crate::test_git::submodule::git;
+    git(&store, &["add", "mailbox/m.json"]);
+    git(
+        &store,
+        &[
+            "-c",
+            "maintenance.auto=false",
+            "-c",
+            "gc.auto=0",
+            "-c",
+            "user.email=t@example.test",
+            "-c",
+            "user.name=test",
+            "commit",
+            "-qm",
+            "mail",
+        ],
+    );
+    fs::remove_file(store.join("mailbox/m.json")).unwrap();
+    // Each selector points at the code repository, which holds no mail.
+    let code = root.join(".git");
+    for (key, value) in [
+        ("GIT_DIR", code.clone()),
+        ("GIT_COMMON_DIR", code.clone()),
+        // A work tree above the store turns `mailbox` into another path.
+        ("GIT_WORK_TREE", root.to_path_buf()),
+        ("GIT_OBJECT_DIRECTORY", code.join("objects")),
+    ] {
+        let env = [(key, Some(value.to_str().unwrap()))];
+        let err = command_env(root, &env, &[]).unwrap_err().to_string();
+        assert!(err.contains("the store branch holds mail"), "{key}: {err}");
+    }
+}
+
+#[test]
+fn story_4595_verified_means_complete() {
+    let tmp = fixture();
+    let root = tmp.path();
+    let id = "01a2ba9c-c5e4-7af2-b2f9-5e0b6fd97157";
+    mail(root, id, json!({}));
+    record_seen(root, "reader", &[id]).unwrap();
+    let first = archive(root);
+    copy_as(&first, "mails.jsonl.gz", |r| r[0]["mails"] = json!(99));
+    copy_as(&first, "time.jsonl.gz", |r| {
+        r[0].as_object_mut().unwrap().remove("time");
+    });
+    copy_as(&first, "mode.jsonl.gz", |r| {
+        r[2].as_object_mut().unwrap().remove("mode");
+    });
+    // The header still counts the right bytes: only the line's size is wrong.
+    copy_as(&first, "size.jsonl.gz", |r| {
+        r[1]["size"] = json!(r[1]["size"].as_u64().unwrap() + 1);
+    });
+    let name = first.file_name().unwrap().to_str().unwrap();
+    let file = format!("{id}.json");
+    let expected = BTreeMap::from([
+        ("mails.jsonl.gz".into(), "header counts differ".into()),
+        (
+            "mode.jsonl.gz".into(),
+            format!(".read-receipts/reader/{id}.txt: wrong size, or no mode or time"),
+        ),
+        (
+            "size.jsonl.gz".into(),
+            format!("{file}: wrong size, or no mode or time"),
+        ),
+        (
+            "time.jsonl.gz".into(),
+            "header without Some(\"time\")".into(),
+        ),
+        (name.to_owned(), "verified".to_owned()),
+    ]);
+    assert_eq!(listed(root), expected);
+}
+
+#[test]
+fn story_4595_format_1_and_a_foreign_project_are_not_verified() {
+    let tmp = fixture();
+    let root = tmp.path();
+    mail(root, "old", json!({}));
+    let first = archive(root);
+    copy_as(&first, "old.jsonl.gz", |r| r[0]["format"] = json!(1));
+    // Another project with the same short form: only the full identity differs.
+    let other = format!("{:x}", Sha256::digest(b"/elsewhere"));
+    copy_as(&first, "other.jsonl.gz", |r| {
+        r[0]["identity"] = json!(other)
+    });
+    let header = &rows_of(&first)[0];
+    let main = root.canonicalize().unwrap();
+    let full = format!("{:x}", Sha256::digest(main.to_string_lossy().as_bytes()));
+    assert_eq!(header["identity"], full);
+    assert_eq!(header["project"], full[..8]);
+    let listing = listed(root);
+    assert_eq!(listing["old.jsonl.gz"], "format 1, not checked in full");
+    assert_eq!(listing["other.jsonl.gz"], "foreign archive");
+    assert_eq!(
+        listing[first.file_name().unwrap().to_str().unwrap()],
+        "verified"
+    );
+    let text = command(root, &["--list"]).unwrap();
+    assert!(!text.contains(main.to_str().unwrap()), "{text}");
+}
+
+#[test]
+fn story_4595_an_archive_over_the_limit_is_refused_before_any_file() {
+    let tmp = fixture();
+    let root = tmp.path();
+    SMALL_LIMIT.set(3000);
+    // Three threads that each fit; together with the header they do not.
+    for n in 0..3 {
+        mail(root, &format!("m{n}"), json!({"body": "b".repeat(1000)}));
+    }
+    let err = command(root, &["--archive"]).unwrap_err().to_string();
+    assert!(err.contains("the archive would hold "), "{err}");
+    assert!(
+        err.ends_with(", over 3000; archive a smaller step with a larger --older-than"),
+        "{err}"
+    );
+    assert!(!archive_folder(root).exists());
+    assert_eq!(output(root, &["--json"])["reasons"], json!({}));
+}
+
+#[test]
+fn story_4595_a_thread_over_the_limit_stays_whole() {
+    let tmp = fixture();
+    let root = tmp.path();
+    SMALL_LIMIT.set(3000);
+    for n in 0..2 {
+        let big = json!({"thread_id":"big","body": "b".repeat(2000)});
+        mail(root, &format!("big{n}"), big);
+    }
+    mail(root, "small", json!({}));
+    assert_eq!(reasons(root), json!({"thread_too_large_to_archive":2}));
+    let path = archive(root);
+    let rows = rows_of(&path);
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[1]["path"], "small.json");
+    assert_eq!(
+        listed(root)[path.file_name().unwrap().to_str().unwrap()],
+        "verified"
+    );
+}
+
+#[test]
+fn story_4595_an_open_question_keeps_its_thread() {
+    let tmp = fixture();
+    let root = tmp.path();
+    let to_joe = json!({"intent":"request","to":{"kind":"agent","agent":"person:joe"}});
+    mail(root, "q", to_joe.clone());
+    mail(
+        root,
+        "earlier",
+        json!({"thread_id":"q","timestamp":100,"from":"seat:three"}),
+    );
+    let open = json!({"unanswered_question_to_a_person":1,"open_question_in_its_thread":1});
+    assert_eq!(reasons(root), open);
+    // Joe's answer, read by its seat; the asker's ANSWERED; a retraction.
+    let answer = json!({"thread_id":"q","in_reply_to":"q","from":"person:joe"});
+    let answered = json!({"thread_id":"q","in_reply_to":"q","subject":"ANSWERED: yes"});
+    for (reply, n) in [(Some(answer), 3), (Some(answered), 3), (None, 2)] {
+        let path = reply.map(|r| mail(root, "reply", r));
+        holder_read(root, "reply", true);
+        if path.is_none() {
+            let mut retracted = to_joe.clone();
+            retracted["retracted"] = json!(true);
+            mail(root, "q", retracted);
+        }
+        let report = output(root, &["--json"]);
+        assert_eq!(report["reasons"], json!({}), "{report}");
+        assert_eq!(report["mails"], n);
+        if let Some(path) = path {
+            fs::remove_file(path).unwrap();
+        }
+    }
+}
+
+#[test]
+fn story_4595_a_persons_own_mark_reads_nothing_in_either_spelling() {
+    let tmp = fixture();
+    let root = tmp.path();
+    people(root, "[members]\nsam = [\"advisor\"]\n");
+    let urgent =
+        |from: &str, to: &str| json!({"urgent":true,"from":from,"to":{"kind":"agent","agent":to}});
+    mail(root, "a", urgent("person:sam", "sam"));
+    mail(root, "b", urgent("sam", "person:sam"));
+    mail(root, "c", urgent("person:sam", "seat:two"));
+    let marks = mailbox_dir(root).join(".read");
+    fs::create_dir_all(&marks).unwrap();
+    fs::write(marks.join("sam.txt"), i64::MAX.to_string()).unwrap();
+    holder_read(root, "c", true);
+    let report = output(root, &["--json"]);
+    assert_eq!(
+        report["reasons"],
+        json!({"urgent_and_unread":2}),
+        "{report}"
+    );
+    assert_eq!(report["mails"], 1);
+}
+
+#[test]
+fn story_4595_a_file_that_came_or_went_is_not_verified() {
+    let tmp = fixture();
+    let root = tmp.path().to_path_buf();
+    let id = "01a2ba92-7e9b-7953-b276-426b1d18af0c";
+    mail(&root, id, json!({}));
+    record_seen(&root, "reader", &[id]).unwrap();
+    let dir = mailbox_dir(&root);
+    let receipt = dir.join(format!(".read-receipts/reader/{id}.txt"));
+    let added = dir.join(format!(".read-receipts/seat_two/{id}.txt"));
+    let handover = dir.join(format!(".deliveries/handover/{id}.{HOLDER}.json"));
+    let (gone, came, handed) = (receipt.clone(), added.clone(), handover.clone());
+    let changes: [Box<dyn FnOnce()>; 3] = [
+        Box::new(move || fs::remove_file(gone).unwrap()),
+        Box::new(move || {
+            fs::create_dir_all(came.parent().unwrap()).unwrap();
+            fs::write(came, "1").unwrap();
+        }),
+        Box::new(move || {
+            fs::create_dir_all(handed.parent().unwrap()).unwrap();
+            fs::write(handed, "{}").unwrap();
+        }),
+    ];
+    for change in changes {
+        let done = std::rc::Rc::new(Cell::new(false));
+        let flag = done.clone();
+        at("verify", move || {
+            change();
+            flag.set(true);
+        });
+        let err = format!("{:#}", command(&root, &["--archive"]).unwrap_err());
+        assert!(done.get());
+        assert!(
+            err.contains("a file of the chosen mail came or went; not verified, run it again"),
+            "{err}"
+        );
+        // Undo: the next case starts from the chosen files.
+        let _ = fs::remove_file(&added);
+        let _ = fs::remove_file(&handover);
+        record_seen(&root, "reader", &[id]).unwrap();
+    }
+    let rows = output(&root, &["--list", "--json"]);
+    assert!(rows
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|r| r["verified"] == false));
+}
+
+#[test]
+fn story_4595_a_file_changed_before_writing_is_not_archived() {
+    let tmp = fixture();
+    let root = tmp.path();
+    let path = mail(root, "old", json!({}));
+    at("write", move || fs::write(path, "changed").unwrap());
+    let err = format!("{:#}", command(root, &["--archive"]).unwrap_err());
+    let hint = "not verified, run it again: old.json changed; nothing was deleted";
+    assert!(err.contains(hint), "{err}");
+    assert_eq!(output(root, &["--list", "--json"]), json!([]));
+}
+
+#[test]
+fn story_4595_a_name_that_is_not_utf8_hides_no_archive() {
+    use std::os::unix::ffi::OsStrExt;
+    let tmp = fixture();
+    let root = tmp.path();
+    mail(root, "old", json!({}));
+    let first = archive(root);
+    let odd = first.with_file_name(std::ffi::OsStr::from_bytes(b"odd\xff.jsonl.gz"));
+    fs::write(&odd, b"not gzip").unwrap();
+    fs::set_permissions(&odd, fs::Permissions::from_mode(0o600)).unwrap();
+    let listing = listed(root);
+    assert_eq!(listing.len(), 2, "{listing:?}");
+    assert_eq!(
+        listing[first.file_name().unwrap().to_str().unwrap()],
+        "verified"
+    );
+    assert!(listing.contains_key("odd\u{fffd}.jsonl.gz"), "{listing:?}");
+    let text = command(root, &["--list"]).unwrap();
+    assert!(text.contains("odd\u{fffd}.jsonl.gz: damaged ("), "{text}");
+}
+
+/// A side file of a mail that stays is not opened: whatever is wrong with
+/// it, the independent old mail is still counted and archived.
+#[test]
+fn story_4595_a_side_file_of_mail_that_stays_stops_nothing() {
+    use std::os::unix::ffi::OsStrExt;
+    let odd = std::ffi::OsStr::from_bytes(b"reader\xff");
+    let (small, large) = ("u\n".to_owned(), "x".repeat(CAP as usize + 1));
+    for (reader, text) in [(std::ffi::OsStr::new("stranger"), large), (odd, small)] {
+        let tmp = fixture();
+        let root = tmp.path();
+        mail(root, "u", json!({"urgent":true}));
+        mail(root, "a", json!({}));
+        let folder = mailbox_dir(root).join(".read-receipts").join(reader);
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("u.txt"), text).unwrap();
+        let report = output(root, &["--json"]);
+        assert_eq!((&report["mails"], &report["files"]), (&json!(1), &json!(1)));
+        assert_eq!(report["reasons"], json!({"urgent_and_unread":1}));
+        let rows = rows_of(&archive(root));
+        assert_eq!(rows.len(), 2, "header and one mail");
+        assert_eq!(rows[1]["path"], "a.json");
+    }
+}
+
+/// The same files at a mail that would go: a refusal that names the file, no
+/// panic and no archive.
+#[test]
+fn story_4595_a_side_file_of_mail_that_goes_refuses_and_is_named() {
+    use std::os::unix::ffi::OsStrExt;
+    let odd = std::ffi::OsStr::from_bytes(b"reader\xff");
+    let (small, large) = ("a\n".to_owned(), "x".repeat(CAP as usize + 1));
+    for (reader, text, named) in [
+        (std::ffi::OsStr::new("reader"), large, "/reader/a.txt\""),
+        (odd, small, "/reader\\xFF/a.txt\""),
+    ] {
+        let tmp = fixture();
+        let root = tmp.path();
+        mail(root, "a", json!({}));
+        let folder = mailbox_dir(root).join(".read-receipts").join(reader);
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("a.txt"), text).unwrap();
+        for argv in [&["--json"][..], &["--archive"]] {
+            let err = command(root, argv).unwrap_err().to_string();
+            assert!(err.starts_with("cannot archive \""), "{err}");
+            assert!(err.ends_with(named), "{err}");
+        }
+        assert!(!archive_folder(root).exists());
+    }
 }

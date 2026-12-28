@@ -14,11 +14,19 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// Largest mailbox file and archive line read; largest archive unpacked.
 const CAP: u64 = 1 << 20;
 const LIMIT: u64 = 256 << 20;
+// trace:STORY-4595 | ai:claude
+fn limit() -> u64 {
+    #[cfg(test)]
+    let limit = tests::SMALL_LIMIT.get();
+    #[cfg(not(test))]
+    let limit = LIMIT;
+    limit
+}
 /// Most bytes of a mail beside its body; real mail has under 1 KiB. The
 /// choice holds these several times in memory, so a mail with more stays.
 const HEADER: usize = 16 << 10;
@@ -73,7 +81,7 @@ fn select(root: &Path, store: &Path, cutoff: i64) -> Result<(Value, Vec<Value>)>
                 }
                 // The row holds the one copy of the body; selection needs none.
                 m.body = String::new();
-                mail.push((m, row));
+                mail.push((m, light(&row)));
             }
             _ => {
                 // An undated mail may be new: its thread stays whole. All mail
@@ -124,6 +132,8 @@ fn select(root: &Path, store: &Path, cutoff: i64) -> Result<(Value, Vec<Value>)>
     // the sender's own mark, under either, never counts.
     let read = |m: &Message| {
         let keys = match &m.to {
+            // Mail to oneself, in any two spellings of one person, is unread.
+            Recipient::Agent(to) if same_person(&m.from, to) => return false,
             Recipient::Agent(to) => vec![to.clone(), clean(to)],
             Recipient::Broadcast => everybody.iter().cloned().collect(),
         };
@@ -148,27 +158,66 @@ fn select(root: &Path, store: &Path, cutoff: i64) -> Result<(Value, Vec<Value>)>
         let mut answers = replies.get(q.id.as_str()).into_iter().flatten();
         q.retracted || answers.any(|r| same_person(&r.from, to) || asker(r) && marked(r))
     };
+    let to_person = |m: &Message| match &m.to {
+        Recipient::Agent(to) if maybe_person(to) => Some(to.clone()),
+        _ => None,
+    };
+    let asks = |m: &&Message| {
+        m.intent == Intent::Request && to_person(m).is_some_and(|to| !closed(m, &to))
+    };
+    // An open question protects its whole thread until it is closed.
+    let open: HashSet<_> = mail.iter().filter(asks).map(|m| &m.thread_id).collect();
+    // Why a mail stays, before any size: (nobody read it, the reason).
+    let verdict = |m: &Message| {
+        // An unclear name counts as a person for the sender and the asked.
+        let unread = !read(m);
+        let reason = if recent.contains(&m.thread_id) {
+            Some("newer_mail_in_its_thread")
+        } else if unread && m.urgent {
+            Some("urgent_and_unread")
+        } else if unread && maybe_person(&m.from) {
+            Some("unread_from_a_person")
+        } else if asks(&m) {
+            Some("unanswered_question_to_a_person")
+        } else if open.contains(&m.thread_id) {
+            Some("open_question_in_its_thread")
+        } else {
+            None
+        };
+        (unread, reason)
+    };
+    let verdicts: Vec<_> = mail.iter().map(verdict).collect();
+    let going = mail.iter().zip(&verdicts).filter(|(_, v)| v.1.is_none());
+    let ids: HashSet<&str> = going.map(|(m, _)| m.id.as_str()).collect();
+    // The files of each mail that goes, by the same listing `--archive`
+    // repeats before it names the archive verified. The files of a mail that
+    // stays are not opened: one that can not be read stops no other mail.
+    let mut owned: HashMap<String, Vec<Value>> = HashMap::new();
+    for (id, path) in belonging(&dir, |id| ids.contains(id))? {
+        let row = record(&dir, &path).with_context(|| format!("cannot archive {path:?}"))?;
+        let row = light(&row);
+        owned.entry(id).or_default().push(row);
+    }
+    // The mail of a thread that would go is never split: over the limit it
+    // stays, so a larger --older-than always finds a step that fits.
+    let line = |r: &Value| r["line"].as_u64().unwrap();
+    let mut size: HashMap<&str, u64> = HashMap::new();
+    for (m, row) in (mail.iter().zip(&rows)).filter(|(m, _)| ids.contains(m.id.as_str())) {
+        let theirs: u64 = owned.get(&m.id).into_iter().flatten().map(line).sum();
+        *size.entry(m.thread_id.as_str()).or_default() += line(row) + theirs;
+    }
     let (mut times, mut unread_going) = (Vec::new(), 0);
     // Unanswered requests: between seats, from a person to a seat, to everybody.
     let mut unanswered = [0; 3];
-    let (mut senders, mut chosen, mut files) = (BTreeMap::new(), HashSet::new(), Vec::new());
-    for (m, row) in mail.iter().zip(rows) {
-        // An unclear name counts as a person for the sender and the asked.
+    let (mut senders, mut files) = (BTreeMap::new(), Vec::new());
+    for ((m, row), &(unread, reason)) in mail.iter().zip(rows).zip(&verdicts) {
         let person = maybe_person(&m.from);
         let request = m.intent == Intent::Request;
-        let to_person = match &m.to {
-            Recipient::Agent(to) if maybe_person(to) => Some(to),
-            _ => None,
-        };
-        let unread = !read(m);
-        let reason = if recent.contains(&m.thread_id) {
-            "newer_mail_in_its_thread"
-        } else if unread && m.urgent {
-            "urgent_and_unread"
-        } else if unread && person {
-            "unread_from_a_person"
-        } else if request && to_person.is_some_and(|to| !closed(m, to)) {
-            "unanswered_question_to_a_person"
+        let to_person = to_person(m);
+        let reason = if let Some(reason) = reason {
+            reason
+        } else if size.get(m.thread_id.as_str()).is_some_and(|&n| n > limit()) {
+            "thread_too_large_to_archive"
         } else {
             if request && to_person.is_none() && !replies.contains_key(m.id.as_str()) {
                 let everybody = matches!(m.to, Recipient::Broadcast);
@@ -177,37 +226,14 @@ fn select(root: &Path, store: &Path, cutoff: i64) -> Result<(Value, Vec<Value>)>
             unread_going += usize::from(unread);
             *senders.entry(crate::mail_key(&m.from)).or_insert(0) += 1;
             times.push(m.timestamp);
-            chosen.insert(m.id.as_str());
             files.push(row);
+            files.extend(owned.remove(&m.id).unwrap_or_default());
             continue;
         };
         *stay.entry(reason).or_insert(0) += 1;
     }
     // Receipt lookups inside the loop can find the evidence partial too.
     partial |= evidence.partial();
-    // A file belongs to a mail only by its exact ID, in the form its writer
-    // uses: `<ID>.txt` receipts, `<ID>.json` delivery records and
-    // `<ID>.<recipient UUID>.json` handovers (`handover_file_name`).
-    let deliveries = [
-        (dir.join(".deliveries"), false),
-        (dir.join(".deliveries/handover"), true),
-    ];
-    for (folder, handover) in readers.into_iter().map(|r| (r, false)).chain(deliveries) {
-        let receipts = folder.parent() == Some(&dir.join(".read-receipts"));
-        for path in entries(&folder)? {
-            let name = path.file_name().and_then(|s| s.to_str()).context("name")?;
-            let id = match (receipts, handover) {
-                (true, _) => name.strip_suffix(".txt"),
-                (_, false) => name.strip_suffix(".json"),
-                (_, true) => (name.strip_suffix(".json").and_then(|n| n.rsplit_once('.')))
-                    .filter(|(_, uuid)| RecipientUuid::parse(uuid).is_some())
-                    .map(|(id, _)| id),
-            };
-            if id.is_some_and(|id| chosen.contains(id)) {
-                files.push(record(&dir, &path)?);
-            }
-        }
-    }
     let bytes: u64 = files.iter().map(|r| r["size"].as_u64().unwrap()).sum();
     let report = json!({
         "cutoff": cutoff, "mails": times.len(), "bytes": bytes, "unanswered": {"between_seats": unanswered[0], "person_to_seat": unanswered[1], "to_everybody": unanswered[2]},
@@ -218,14 +244,53 @@ fn select(root: &Path, store: &Path, cutoff: i64) -> Result<(Value, Vec<Value>)>
     Ok((report, files))
 }
 
+// trace:STORY-4595 | ai:claude
+/// The files that belong to the mail `keep` accepts, `(ID, path)`, only by
+/// the exact ID in the form its writer uses: `<ID>.txt` receipts,
+/// `<ID>.json` delivery records and `<ID>.<recipient UUID>.json` handovers
+/// (`handover_file_name`).
+fn belonging(dir: &Path, keep: impl Fn(&str) -> bool) -> Result<Vec<(String, PathBuf)>> {
+    let deliveries = [
+        (dir.join(".deliveries"), false),
+        (dir.join(".deliveries/handover"), true),
+    ];
+    let readers = entries(&dir.join(".read-receipts"))?.into_iter();
+    let mut found = Vec::new();
+    for (folder, handover) in readers.map(|r| (r, false)).chain(deliveries) {
+        let receipts = folder.parent() == Some(&dir.join(".read-receipts"));
+        for path in entries(&folder)? {
+            let name = path.file_name().and_then(|s| s.to_str()).context("name")?;
+            let id = match (receipts, handover) {
+                (true, _) => name.strip_suffix(".txt"),
+                (_, false) => name.strip_suffix(".json"),
+                (_, true) => (name.strip_suffix(".json").and_then(|n| n.rsplit_once('.')))
+                    .filter(|(_, uuid)| RecipientUuid::parse(uuid).is_some())
+                    .map(|(id, _)| id),
+            };
+            if let Some(id) = id.filter(|id| keep(id)) {
+                found.push((id.to_owned(), path));
+            }
+        }
+    }
+    Ok(found)
+}
+
+/// What the choice keeps of an archive line: no content.
+fn light(row: &Value) -> Value {
+    let line = row.to_string().len() + 1;
+    json!({"path": row["path"], "sha256": row["sha256"], "size": row["size"], "line": line})
+}
+
 /// One archive line: an owned, single-link regular file of at most [`CAP`].
 fn record(dir: &Path, path: &Path) -> Result<Value> {
     let bytes = read_owned_regular_file(path, CAP, |m| m.nlink() == 1)?;
     let meta = path.symlink_metadata()?;
     let hash = format!("{:x}", Sha256::digest(&bytes));
     let text = std::str::from_utf8(&bytes);
+    // A folder name can hold bytes that are no text; `json!` would panic.
+    let name = path.strip_prefix(dir)?.to_str().context("name")?;
     Ok(json!({
-        "path": path.strip_prefix(dir)?, "mode": meta.mode() & 0o777, "mtime": meta.mtime(), "size": bytes.len(),
+        "path": name, "mode": meta.mode() & 0o777, "mtime": meta.mtime(), "size": bytes.len(),
         "sha256": hash, "base64": text.is_err(), "content": text.map(str::to_owned).unwrap_or_else(|_| STANDARD.encode(bytes))
     }))
 }
@@ -233,18 +298,23 @@ fn record(dir: &Path, path: &Path) -> Result<Value> {
 /// Read a whole archive back, bounded, checking every path and hash; with
 /// `live`, every line must also equal the mailbox file now. The header, or
 /// null when `id` is given and the archive does not hold it.
-fn inspect(path: &Path, project: &str, id: Option<&str>, live: Option<&Path>) -> Result<Value> {
+fn inspect(path: &Path, identity: &str, id: Option<&str>, live: Option<&Path>) -> Result<Value> {
     let (file, meta) = open(path)?;
-    let private = meta.mode() & 0o777 == 0o600 && meta.len() <= LIMIT;
+    let private = meta.mode() & 0o777 == 0o600 && meta.len() <= limit();
     ensure!(private, "not a private file");
     let mut gzip = GzDecoder::new(BufReader::new(file));
-    let mut lines = BufReader::new(gzip.by_ref().take(LIMIT + 1));
+    let mut lines = BufReader::new(gzip.by_ref().take(limit() + 1));
     let mut line = String::new();
     lines.by_ref().take(8 * CAP).read_line(&mut line)?;
     let header: Value = serde_json::from_str(&line)?;
-    let ours = header["format"] == 1 && header["project"] == project;
-    ensure!(ours, "foreign archive");
-    let (mut paths, mut found) = (HashSet::new(), id.is_none());
+    // trace:STORY-4595 | ai:claude
+    ensure!(header["format"] != 1, "format 1, not checked in full");
+    let ours = header["identity"] == identity && header["project"] == identity[..8];
+    ensure!(header["format"] == 2 && ours, "foreign archive");
+    let fields = "cutoff mails bytes unanswered stay reasons files oldest newest unread partial people_unreadable time";
+    let missing = fields.split(' ').find(|f| header[f].is_null());
+    ensure!(missing.is_none(), "header without {missing:?}");
+    let (mut paths, mut found, mut mails, mut total) = (HashSet::new(), id.is_none(), 0, 0);
     line.clear();
     while lines.by_ref().take(8 * CAP).read_line(&mut line)? != 0 {
         ensure!(line.ends_with('\n'), "line too long or cut");
@@ -256,7 +326,10 @@ fn inspect(path: &Path, project: &str, id: Option<&str>, live: Option<&Path>) ->
         let plain = parts.iter().all(|s| !matches!(*s, "" | "." | ".."));
         ensure!(plain, "bad path");
         match parts.as_slice() {
-            [file] if file.ends_with(".json") => found |= file.strip_suffix(".json") == id,
+            [file] if file.ends_with(".json") => {
+                found |= file.strip_suffix(".json") == id;
+                mails += 1;
+            }
             [".deliveries", _] | [".deliveries", "handover", _] | [".read-receipts", _, _] => (),
             _ => anyhow::bail!("path outside the mail folders"),
         }
@@ -266,6 +339,10 @@ fn inspect(path: &Path, project: &str, id: Option<&str>, live: Option<&Path>) ->
             Some(false) => content.as_bytes().to_vec(),
             None => anyhow::bail!("invalid encoding"),
         };
+        let numbers = ["mode", "mtime", "size"].iter().all(|k| row[k].is_i64());
+        let sized = numbers && row["size"] == bytes.len();
+        ensure!(sized, "{name}: wrong size, or no mode or time");
+        total += bytes.len();
         let hash = format!("{:x}", Sha256::digest(bytes));
         ensure!(row["sha256"] == hash, "wrong hash");
         let now = live.map(|dir| record(dir, &dir.join(name)).ok());
@@ -276,26 +353,32 @@ fn inspect(path: &Path, project: &str, id: Option<&str>, live: Option<&Path>) ->
     let rest = gzip.into_inner().fill_buf()?.is_empty();
     ensure!(small && rest, "too large or trailing data");
     ensure!(header["files"] == paths.len(), "files missing");
+    let counts = header["mails"] == mails && header["bytes"] == total;
+    ensure!(counts, "header counts differ");
     Ok(if found { header } else { Value::Null })
 }
 
 /// `~/.local/share/aida/mail-archive/<project>`, created 0700 whatever the
 /// umask. No level may be a link or belong to somebody else; the two levels
 /// this command owns must also be writable by their owner only.
-fn folder(main: &Path, project: &str, create: bool) -> Result<std::path::PathBuf> {
+fn folder(main: &Path, project: &str, create: bool) -> Result<PathBuf> {
     let mut dir = crate::home_dir().context("missing home")?.canonicalize()?;
-    ensure!(!dir.starts_with(main), "archive inside project");
-    let owner = dir.metadata()?.uid();
     let levels = [".local", "share", "aida", "mail-archive", project];
+    // trace:STORY-4595 | ai:claude
+    // The whole destination lies outside the project, before anything exists.
+    let target = levels.iter().fold(dir.clone(), |d, l| d.join(l));
+    ensure!(!target.starts_with(main), "archive inside project");
     for (level, part) in levels.iter().enumerate() {
         dir.push(part);
         if create && !dir.try_exists()? {
             fs::DirBuilder::new().mode(0o700).create(&dir)?;
         }
-        let Ok(meta) = dir.symlink_metadata() else {
-            continue;
+        let meta = match dir.symlink_metadata() {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            meta => meta?,
         };
-        let ours = meta.is_dir() && meta.uid() == owner;
+        // Owned by the user this program runs as.
+        let ours = meta.is_dir() && crate::show_negative::owned(&meta);
         ensure!(ours, "{} is a link or not your folder", dir.display());
         if level >= 3 {
             crate::land_bindings::private(&meta, &dir, true)?;
@@ -377,6 +460,15 @@ pub(super) fn run(root: &Path, store: &Path, args: &Purge) -> Result<String> {
     let store_mail = entries(&canonical_dir(store))?;
     ensure!(store_mail.is_empty(), "the store holds mail");
     let mut git = aida_core::git_ops::host_fetch_git_command(store);
+    // trace:STORY-4595 | ai:claude
+    // Inherited selectors would ask another repository, as `merge_head_present` knows.
+    let selectors = "GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_NAMESPACE";
+    for key in selectors
+        .split(' ')
+        .chain(["GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_INDEX_FILE"])
+    {
+        git.env_remove(key);
+    }
     let tree = git.args(["ls-tree", "HEAD", "--", "mailbox"]).output()?;
     ensure!(tree.status.success(), "cannot inspect the store branch");
     ensure!(tree.stdout.is_empty(), "the store branch holds mail");
@@ -386,18 +478,19 @@ pub(super) fn run(root: &Path, store: &Path, args: &Purge) -> Result<String> {
     };
     // The project key the scheduler already uses for this main folder.
     let project = crate::schedule_driver::repo_hash8(&main.to_string_lossy());
+    let identity = format!("{:x}", Sha256::digest(main.to_string_lossy().as_bytes()));
     if let Some(id) = &args.list {
         let mut rows = Vec::new();
         for path in entries(&folder(&main, &project, false)?)? {
             if path.extension() != Some("gz".as_ref()) {
                 continue;
             }
-            let result = inspect(&path, &project, id.as_deref(), None);
+            let result = inspect(&path, &identity, id.as_deref(), None);
             let mut row = result.unwrap_or_else(|e| json!({"error": format!("{e:#}")}));
             if !row.is_null() {
                 let pending = path.to_string_lossy().ends_with(".unverified.jsonl.gz");
                 row["verified"] = json!(row["error"].is_null() && !pending);
-                row["path"] = json!(path);
+                row["path"] = json!(path.to_string_lossy());
                 rows.push(row);
             }
         }
@@ -413,22 +506,42 @@ pub(super) fn run(root: &Path, store: &Path, args: &Purge) -> Result<String> {
     if files.is_empty() {
         return Ok("No old mail to archive; no file was written.".into());
     }
+    // The header holds nothing whose size a sender chooses.
+    report.as_object_mut().unwrap().remove("senders");
+    report["format"] = json!(2);
+    report["project"] = json!(project);
+    report["identity"] = json!(identity);
+    report["time"] = json!(now);
+    // trace:STORY-4595 | ai:claude
+    let lines: u64 = files.iter().map(|r| r["line"].as_u64().unwrap()).sum();
+    let size = lines + report.to_string().len() as u64 + 1;
+    let (step, max) = ("archive a smaller step with a larger --older-than", limit());
+    ensure!(
+        size <= max,
+        "the archive would hold {size} bytes, over {max}; {step}"
+    );
     let folder = folder(&main, &project, true)?;
     let bytes = report["bytes"].as_u64().unwrap();
     let room = fs2::available_space(&folder)? / 2 >= bytes;
     ensure!(room, "less free space than twice {bytes} bytes");
-    // The header holds nothing whose size a sender chooses.
-    report.as_object_mut().unwrap().remove("senders");
-    report["format"] = json!(1);
-    report["project"] = json!(project);
-    report["time"] = json!(now);
+    let dir = mailbox_dir(root);
+    #[cfg(test)]
+    tests::hook("write");
     let mut tmp = tempfile::NamedTempFile::new_in(&folder)?;
     let private = fs::Permissions::from_mode(0o600);
     tmp.as_file().set_permissions(private)?;
     let mut gzip = GzEncoder::new(&mut tmp, Compression::fast());
     writeln!(gzip, "{report}")?;
-    for row in &files {
-        writeln!(gzip, "{row}")?;
+    // Each file read again: one that differs from the choice is not archived.
+    for chosen in &files {
+        let name = chosen["path"].as_str().unwrap();
+        let row = record(&dir, &dir.join(name));
+        let same = row.as_ref().is_ok_and(|r| r["sha256"] == chosen["sha256"]);
+        ensure!(
+            same,
+            "not verified, run it again: {name} changed; nothing was deleted"
+        );
+        writeln!(gzip, "{}", row?)?;
     }
     gzip.finish()?.as_file().sync_all()?;
     let random = uuid::Uuid::new_v4().simple().to_string();
@@ -436,10 +549,25 @@ pub(super) fn run(root: &Path, store: &Path, args: &Purge) -> Result<String> {
     let pending = folder.join(format!("{name}.unverified.jsonl.gz"));
     tmp.persist_noclobber(&pending)?;
     #[cfg(test)]
-    tests::before_verify();
+    tests::hook("verify");
     let p = pending.display();
     let retry = format!("not verified, run it again; {p} can be deleted. Nothing was deleted");
-    let checked = inspect(&pending, &project, None, Some(&mailbox_dir(root)));
+    // The files of the chosen mail listed again: one that came or went is missed.
+    let known: HashSet<_> = files.iter().filter_map(|r| r["path"].as_str()).collect();
+    let again = belonging(&dir, |id| known.contains(format!("{id}.json").as_str()))?;
+    let path = |p: &PathBuf| {
+        p.strip_prefix(&dir)
+            .ok()?
+            .to_str()
+            .map(|p| known.contains(p))
+    };
+    let kept = again.iter().all(|(_, p)| path(p) == Some(true));
+    let all = report["files"] == again.len() as u64 + report["mails"].as_u64().unwrap();
+    ensure!(
+        kept && all,
+        "a file of the chosen mail came or went; {retry}"
+    );
+    let checked = inspect(&pending, &identity, None, Some(&dir));
     ensure!(checked.context(retry.clone())? == report, "{retry}");
     let final_path = folder.join(format!("{name}.jsonl.gz"));
     use rustix::fs::{renameat_with, RenameFlags, CWD};
