@@ -12,12 +12,12 @@ description: |-
   - [ ] Existing jobs are unchanged.
 
   Sketch and advisor signature before code; strict.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T12:53:40.844404253Z
-modified_at: 2026-12-28T06:01:28.298398442Z
+modified_at: 2026-12-28T09:09:04.686118380Z
 req_type: Story
 comments:
 - id: 01a2b7a6-c591-7240-8584-12e374524292
@@ -139,6 +139,13 @@ history:
       - [ ] Existing jobs are unchanged.
 
       Sketch and advisor signature before code; strict.
+- id: 01a2bbe9-162e-7703-b7bc-a8e77218f72f
+  author: aida-session-start
+  timestamp: 2026-12-28T09:09:04.686116295Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: e8a03cddce503c7a84b7bd6c7a5e9b3726364188
   branch: main
