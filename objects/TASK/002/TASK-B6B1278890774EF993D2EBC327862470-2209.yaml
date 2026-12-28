@@ -24,8 +24,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T21:26:18.876231465Z
-modified_at: 2026-12-28T21:59:32.127243445Z
+modified_at: 2026-12-28T22:08:51.139030480Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:8de9a5c2
 comments:
 - id: 01a2be8f-1489-7490-b9fd-d5bcb839583e
   author: joe
@@ -46,6 +48,18 @@ comments:
   modified_at: 2026-12-28T21:59:32.127243445Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2beb2-fdc3-7cd1-a37b-370643094c91
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8de9a5c2
+
+    from-review:PR-6699
+    Reviewed sha: 0c9eea64c376af87cc30d5c1d2f5729bba83adbf
+
+    TASK-4421 PR description, Before and after. Clarify that the three old-split pairs replay each run’s test times using the common 52378288745 name list and pinned base weights. The actual lib-0 and lib-1 JUnit sums for that first run are 2,338 and 4,662 seconds. The reported 2,164 and 4,835 seconds reproduce under the common split.
+  created_at: 2026-12-28T22:08:51.139026634Z
+  modified_at: 2026-12-28T22:08:51.139026634Z
+  session_id: 01a2beae4d17
 history:
 - id: 01a2be8f-2165-7e13-b281-0b5b88417b6c
   author: joe
