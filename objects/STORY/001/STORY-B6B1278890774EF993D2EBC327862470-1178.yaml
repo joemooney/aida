@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-28T10:06:44.797478890Z
+modified_at: 2026-12-28T10:08:32.928451953Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0c723fbd
@@ -597,6 +597,14 @@ comments:
   created_at: 2026-12-28T10:06:44.797475101Z
   modified_at: 2026-12-28T10:06:44.797475101Z
   session_id: 01a2bc1a2d27
+- id: 01a2bc1f-8a02-70c2-874c-528963a09e3a
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-28 03:08): condition 17 before any deletion: when sender and recipient are the same enrolled person under two spellings (bare name and `person:` address), no read mark of that person counts for the mail. It goes into the slice with the archive file.
+    Why: the review that approved the selection (#6666, 0d0d7cc9) showed that the filter for own marks compares keys, not persons, so such a mail counts as read by its own sender. The selection deletes nothing, so it lands without this.
+  created_at: 2026-12-28T10:08:32.928451953Z
+  modified_at: 2026-12-28T10:08:32.928451953Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
