@@ -39,8 +39,27 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T07:45:48.820187489Z
-modified_at: 2026-12-28T10:39:08.267128094Z
+modified_at: 2026-12-28T12:18:32.670082580Z
 req_type: Bug
+comments:
+- id: 01a2bc96-8e4d-7ef1-9f42-24b6cd601c43
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a825dba8299eb1336f703c8771c2eb3ec6aa53ac and the native seat diff. The branch has no commits beyond origin/main. Only the schedule collector and docs sweep tests changed.
+
+    AC1: [evidence: behavioral-test] bug_3069_idle_tick at story_2220_docs_sweep_tests.rs:1323 checks all nine statuses, archive, duplicate rows and both queue sources. maintenance_schedule.rs:3720 uses the shared status parser. The fixture now refreshes the cache after direct writes.
+    AC2: [evidence: behavioral-test] The unqueued InProgress and archived cases at lines 1415–1418 exercise the check at maintenance_schedule.rs:3749.
+    AC3: [evidence: behavioral-test] The missing UUID case at line 1410 and random UUIDs in docs_schedule_boundary_regression exercise the default busy result at maintenance_schedule.rs:3752.
+    AC4: [evidence: behavioral-test] The isolated CLI fixture printed schedule tick: idle-check ok for one finished row and again for 1,000. Ten independent mutations failed the tick regression.
+    AC5: [evidence: behavioral-test] docs_schedule_boundary_regression at line 1133 covers malformed, null and unreadable queues. The collector continues reading files after a busy match. The no-backend case reports unknown.
+    AC6: [evidence: manual-inspection] Compared the original and changed CLI on fresh 11,000-spec stores with 1,000 rows. Three warm ticks had medians of 194.4 and 210.0 ms. One list_summaries call builds the map before both loops.
+
+    The cross-reference check matched UUID fields and the canonical status spellings, including mixed case. Existing YAML sequence and read-error checks still run at each queue boundary. The fixture covers zero, one and duplicate rows. I checked missing and deferred UUIDs, unknown text, archived active work and errors after busy evidence. The cached view may lag the last write until the next tick. No authority paths changed.
+  created_at: 2026-12-28T12:18:32.670082580Z
+  modified_at: 2026-12-28T12:18:32.670082580Z
+  session_id: 01a2bc3abfbe
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bc3b-1021-78b2-add7-bec7f25a550a
   author: aida-session-start
