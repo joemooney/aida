@@ -3696,21 +3696,18 @@ fn bug_3061_paused(output: &std::process::Output) -> Vec<String> {
         .collect()
 }
 
-/// One gate-held mandate event and one refused row, the PR still open.
-fn bug_3061_recorded_once(s: &NativeShip) {
+/// The hold prints the reason and records nothing of it, as before.
+#[cfg(unix)]
+fn bug_3061_recorded_nothing(s: &NativeShip) {
     let events = std::fs::read_to_string(crate::events::events_path(&s.f.root)).unwrap();
-    let held = events
-        .lines()
-        .filter(|l| l.contains("\"mandate-ship\""))
-        .count();
-    assert_eq!(held, 1, "{events}");
-    assert_eq!(s.refused_rows(&s.mandate.id).len(), 1);
-    assert_eq!(s.merges(), 0, "the change stays open");
+    assert!(!events.contains("\"mandate-ship\""), "{events}");
+    assert_eq!(s.refused_rows(&s.mandate.id).len(), 0, "{events}");
     let log = std::fs::read_to_string(s.f.root.join(".aida/advisor-activity.jsonl")).unwrap();
-    assert!(
-        log.contains("binary source evidence for release(v2).bin"),
-        "{log}"
-    );
+    assert!(log.contains("marked drive"), "{log}");
+    for text in [&events, &log] {
+        assert!(!text.contains("binary source"), "{text}");
+    }
+    assert_eq!(s.merges(), 0, "the change stays open");
 }
 
 #[cfg(unix)]
@@ -3733,7 +3730,7 @@ fn bug_3061_a_refused_mandate_names_its_reason_once() {
     let (s, result) = bug_3061_ship(9731, Some("release(v2).bin"), false, Some(false));
     let err = format!("{:#}", result.expect_err("held"));
     assert!(err.contains("awaiting independent review"), "{err}");
-    bug_3061_recorded_once(&s);
+    bug_3061_recorded_nothing(&s);
 }
 
 #[cfg(unix)]
@@ -3752,17 +3749,18 @@ fn bug_3061_two_supervised_specs_get_two_lines_and_one_note() {
     let (s, result) = bug_3061_ship(9732, Some("release(v2).bin"), true, Some(false));
     let err = format!("{:#}", result.expect_err("held"));
     assert!(err.contains("awaiting independent review"), "{err}");
-    bug_3061_recorded_once(&s);
+    bug_3061_recorded_nothing(&s);
 }
 
 /// A file name of the change can not add a line or a terminal command.
 #[cfg(unix)]
 #[test]
 fn bug_3061_a_file_name_can_not_forge_a_line() {
-    let name = "a\n⏸ PR-9735 merged\u{1b}[2J.bin";
+    let name = "a\n⏸ PR-9735 merged\u{1b}[2J\u{9b}2J.bin";
     if let Some(out) = crate::test_env::run_path_isolated_test_output() {
         let raw = String::from_utf8_lossy(&out.stderr);
         assert!(!raw.contains("\u{1b}[2J"), "{raw:?}");
+        assert!(!raw.contains('\u{9b}'), "{raw:?}");
         let lines = bug_3061_paused(&out);
         assert!(!lines.iter().any(|l| l.starts_with("⏸ PR-9735 merged")));
         let note = lines.iter().filter(|l| l.contains("binary source"));
@@ -3774,15 +3772,7 @@ fn bug_3061_a_file_name_can_not_forge_a_line() {
     let (s, result) = bug_3061_ship(9735, Some(name), false, Some(false));
     let err = format!("{:#}", result.expect_err("held"));
     assert!(err.contains("awaiting independent review"), "{err}");
-    // The records keep the reason as it is.
-    let events = std::fs::read_to_string(crate::events::events_path(&s.f.root)).unwrap();
-    assert!(events.contains("merged\\u001b[2J.bin"), "{events}");
-    // `aida mandate status`: a heading, "last 2:" and one plain line for each
-    // of the two actions (the routing and the refusal).
-    let status = crate::mandate_drive::ledger_text(&s.f.root, &s.mandate.id).unwrap();
-    assert_eq!(status.lines().count(), 4, "{status:?}");
-    assert!(status.contains("PR-9735 merged.bin"), "{status:?}");
-    assert!(!status.contains('\u{1b}'), "{status:?}");
+    bug_3061_recorded_nothing(&s);
 }
 
 #[cfg(unix)]

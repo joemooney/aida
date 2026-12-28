@@ -1856,8 +1856,6 @@ pub(crate) fn ledger_text(root: &Path, mandate_id: &str) -> Option<String> {
         rows.len().min(10)
     );
     for (ts, actor, r) in rows.iter().rev().take(10) {
-        // The stored reason can name a file. trace:BUG-3061 | ai:claude
-        let plain = |w: &str| aida_term::terminal_text::sanitize_terminal_text(w, false);
         out.push_str(&format!(
             "\n    {ts} [{actor}] {} {} → {}{}",
             r.action,
@@ -1865,7 +1863,7 @@ pub(crate) fn ledger_text(root: &Path, mandate_id: &str) -> Option<String> {
             r.outcome.as_str(),
             r.why
                 .as_deref()
-                .map(|w| format!(" ({})", plain(w)))
+                .map(|w| format!(" ({w})"))
                 .unwrap_or_default()
         ));
     }

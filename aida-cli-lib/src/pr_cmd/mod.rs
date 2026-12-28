@@ -909,28 +909,26 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
     let scan_started = std::time::Instant::now();
     let mut mandate_cover = mandate_cover_now();
     let scan_spent = scan_started.elapsed();
-    let mandate_refusal_note = |cover: &std::result::Result<
-        MandateCover,
-        crate::gate::mandate::MandateRefusal,
-    >| match cover {
-        Err(r) if *r != crate::gate::mandate::MandateRefusal::NoMandate => {
-            let message = r.message(pr_number);
-            crate::events::record_gate_held(
-                &hold_root,
-                crate::events::GATE_MANDATE_SHIP,
-                None,
-                Some(pr_number),
-                &message,
-            );
-            // trace:STORY-1700 | ai:claude
-            crate::mandate_drive::ship_refused(&main_worktree, pr_number, &message);
-            // The reason can name a file of the change: printed, it is one
-            // line of plain text. trace:BUG-3061 | ai:claude
-            let clean = aida_term::terminal_text::sanitize_terminal_text(&message, false);
-            format!(" {clean}.")
-        }
-        _ => String::new(),
-    };
+    // Record the refusal and return its text, for the two places below that
+    // refuse BECAUSE of the mandate.
+    let mandate_refusal_note =
+        |cover: &std::result::Result<MandateCover, crate::gate::mandate::MandateRefusal>| {
+            if let Err(r) = cover {
+                if *r != crate::gate::mandate::MandateRefusal::NoMandate {
+                    let message = r.message(pr_number);
+                    crate::events::record_gate_held(
+                        &hold_root,
+                        crate::events::GATE_MANDATE_SHIP,
+                        None,
+                        Some(pr_number),
+                        &message,
+                    );
+                    // trace:STORY-1700 | ai:claude
+                    crate::mandate_drive::ship_refused(&main_worktree, pr_number, &message);
+                }
+            }
+            mandate_refusal_text(cover, pr_number)
+        };
 
     // ---- BUG-1532: ANY merge-hold marker binds `aida pr ship`, with or
     // without a live drive and whatever its reason text names. Checked HERE —
@@ -1054,10 +1052,9 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
         holds
     };
     if !supervised.is_empty() {
-        // BUG-3061: why the mandate does not cover it. Called ONCE: the note
-        // also records the gate-held event and the refused row, and this
-        // block returns, so no later call adds a second. trace:BUG-3061 | ai:claude
-        let note = mandate_refusal_note(&mandate_cover);
+        // Why the mandate does not cover it: printed only, nothing is
+        // recorded. trace:BUG-3061 | ai:claude
+        let note = mandate_refusal_text(&mandate_cover, pr_number);
         for (id, label) in &supervised {
             // trace:STORY-B6B1278890774EF993D2EBC327862470-078 | ai:claude
             eprintln!(
@@ -1082,7 +1079,7 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
             Some(pr_number),
             &pr_ship::ShipStep::Merge { delete_branch },
             &pr_ship::StepOutcome::Skipped(format!(
-                "{} — execution mode holds the merge for human/advisor review{note}",
+                "{} — execution mode holds the merge for human/advisor review",
                 supervised
                     .iter()
                     .map(|(id, label)| format!("{id} marked {label}"))
@@ -2692,6 +2689,24 @@ impl pr_ship::StackRetargetPorts for ForgeStackRetargetPorts {
 
     fn say(&mut self, line: &str) {
         eprintln!("{line}");
+    }
+}
+
+/// Why the mandate does not cover a ship, as one line of plain text for the
+/// terminal (the reason can name a file of the change); empty when it covers
+/// the ship or none is active. It records nothing.
+// trace:BUG-3061 | ai:claude
+fn mandate_refusal_text(
+    cover: &std::result::Result<MandateCover, crate::gate::mandate::MandateRefusal>,
+    pr_number: u64,
+) -> String {
+    match cover {
+        Err(r) if *r != crate::gate::mandate::MandateRefusal::NoMandate => {
+            let message = r.message(pr_number);
+            let clean = aida_term::terminal_text::sanitize_terminal_text(&message, false);
+            format!(" {clean}.")
+        }
+        _ => String::new(),
     }
 }
 

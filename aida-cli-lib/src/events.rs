@@ -1792,8 +1792,6 @@ pub fn kind_report(events: &[Event], q: &KindQuery, mut w: impl Write) -> std::i
                     (None, None) => "unknown".to_string(),
                 };
                 let first = reason.lines().next().unwrap_or_default();
-                // trace:BUG-3061 | ai:claude
-                let first = aida_term::terminal_text::sanitize_terminal_text(first, false);
                 writeln!(w, "  {at}  {gate}  {target}  refused {who}: {first}")?;
             }
             other => {
@@ -1911,23 +1909,6 @@ mod tests {
         std::fs::write(tmp.path().join(".aida"), b"not a dir").unwrap();
         record_gate_held(tmp.path(), GATE_AMBIGUOUS_ID, None, None, "ambiguous");
         assert!(read_all(tmp.path()).is_empty());
-    }
-
-    // trace:BUG-3061 | ai:claude
-    #[test]
-    fn bug_3061_a_held_reason_prints_without_escapes() {
-        let reason = "binary a\u{1b}[2J.bin";
-        let held = gate_held_event("mandate-ship", None, Some(7), reason, None, None);
-        let q = KindQuery {
-            kind: "gate-held".into(),
-            limit: 20,
-            ..Default::default()
-        };
-        let mut out = Vec::new();
-        kind_report(&[held], &q, &mut out).unwrap();
-        let text = String::from_utf8(out).unwrap();
-        assert!(text.contains("binary a.bin"), "{text:?}");
-        assert!(!text.contains('\u{1b}'), "{text:?}");
     }
 
     // trace:STORY-1436 | ai:claude
