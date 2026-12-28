@@ -22,8 +22,23 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T14:40:56.580416688Z
-modified_at: 2026-12-28T16:14:22.055018285Z
+modified_at: 2026-12-28T18:10:55.813295653Z
 req_type: Bug
+comments:
+- id: 01a2bdd9-2b42-76e0-b5ed-25e80abc41e2
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 462fec314c887f3cc24688da881b4d73efaa86f6 plus the native seat diff against main. The patch applies to ec1a76f9814.
+    AC1: [evidence: behavioral-test] PASS. docs_sweep.rs:1333 uses one discovery per sweep. story_2220_docs_sweep_tests.rs:90 and :133 cover the top level, canonical nested names, punctuation, extension arguments and report-only output. Neither marker appeared.
+    AC2: [evidence: behavioral-test] PASS. docs_sweep.rs:604 checks positionals first. The tests at :105 and :133 retain the unknown word, child and flag findings, the first-word restriction and the non-executable case.
+    AC3: [evidence: behavioral-test] PASS. docs_sweep.rs:790 leaves the edit empty. The test at :183 verifies the proposal and reads the file back after applying edits.
+    The CLI chapter and module comment describe the machine-local result. I checked case-sensitive membership, the cron alias, trailing punctuation, empty sets, multiple spans, duplicate and shadowed names in discovery, and whole-argument quoting for a Git range and path at :203. The sweep still uses the existing code-span extractor and stops walking at positionals. Its results depend on PATH at discovery time. No further changes needed.
+    The 47 docs_sweep tests, 11 external_cmd tests, 83 combined registry, gate and environment tests, 58 CI guards and 50 fast gates passed. Six isolated mutations failed at their intended assertions. The restored diff matches the original patch byte for byte.
+  created_at: 2026-12-28T18:10:55.813295653Z
+  modified_at: 2026-12-28T18:10:55.813295653Z
+  session_id: 01a2bd6d6361
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bd6d-e799-78e1-b38a-eb4daa15a64c
   author: aida-session-start
