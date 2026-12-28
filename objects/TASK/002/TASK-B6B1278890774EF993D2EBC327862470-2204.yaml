@@ -1,0 +1,33 @@
+id: 01a2ba26-976f-77c2-a828-cb3854d45761
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2204
+title: 'performance-guard: the single-call ceiling for aida show reports a busy machine; raise it to 30 s'
+description: |
+  ORIGIN (agent, 2026-12-27 18:02): the scheduled job `performance-guard` fails several times a day because ONE `aida show` call ran longer than `ceiling_ms = 5000`. Each time a seat closed the alarm as a known outlier.
+
+  Counted from the usage log of this machine, 2026-12-13 to 2026-12-27: about 16,600 calls, median 133 to 482 ms per day, 99th percentile 1.3 to 4.4 s. A call over 5 s happened on 11 of 15 days, over 10 s three times, the longest took 20.4 s. The slow calls of 12-27 lie in two windows of about ten minutes in which a build and landings ran and every command was slow.
+
+  The ceiling is meant to catch a call that hangs. At 5 s it reports a busy machine, and an alarm that is always on hides a real one.
+
+  ## Acceptance Criteria
+  - [ ] In this project's `.aida/config.toml` the ceiling for `show` is 30000 ms; the comment beside it gives the reason and the numbers above.
+  - [ ] The budget (2000 ms) and the tolerated share (10 %) do not change; they still catch a command that gets slower.
+  - [ ] `aida doctor check performance --fail-on-findings` passes with the calls of the last 24 hours, and still fails for a call over 30 s (existing test, or the check run on a prepared log).
+
+  ## Limits, chosen on purpose
+  - Configuration of this project only; the default for other projects stays.
+  - No measurement of the machine's load.
+status: Approved
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-28T00:57:01.039166204Z
+modified_at: 2026-12-28T00:57:01.039166204Z
+req_type: Task
+filed_at:
+  code_sha: 4a95033d07c4564e0e1de7288b882ef67438b183
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4a95033d07c
+  vendor: claude
+  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
