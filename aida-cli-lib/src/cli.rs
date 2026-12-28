@@ -99,7 +99,6 @@ pub(crate) use crate::upgrade_release::upgrade_release_args::ReleaseCommand;
 pub(crate) use crate::usage_cmd::usage_cmd_args::UsageCommand;
 pub(crate) use crate::user_alias::user_alias_args::AliasCommand;
 pub(crate) use crate::verify_cmd::verify_cmd_args::VerifyCommand;
-pub(crate) use crate::wiki::wiki_args::WikiCommand;
 pub(crate) use crate::worktree_gc::worktree_gc_args::{WorktreeCommand, WorktreePoolCommand};
 pub(crate) use crate::zen_cmd::zen_cmd_args::ZenCommand;
 

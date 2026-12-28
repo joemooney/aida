@@ -609,6 +609,22 @@ const DEFAULT_CACHE_RETRY_DELAYS_MS: &[u64] = &[100, 200, 400, 800, 1600, 3200, 
 // resilient ladder. trace:BUG-681
 const FAST_FAIL_CACHE_RETRY_DELAYS_MS: &[u64] = &[50, 100];
 
+/// Skipped spec files, relative to `objects/`, from the given connection.
+// trace:BUG-3063 | ai:codex
+fn skipped_files_on(conn: &Connection) -> Result<Vec<String>> {
+    let value: Option<String> = conn
+        .query_row(
+            "SELECT value FROM cache_meta WHERE key = 'skipped_files'",
+            [],
+            |row| row.get(0),
+        )
+        .optional()?;
+    Ok(value
+        .map(|s| serde_json::from_str(&s))
+        .transpose()?
+        .unwrap_or_default())
+}
+
 // trace:TASK-1526 | ai:codex
 fn refresh_head_reached(conn: &Connection, target: &str, store_path: &Path) -> Result<bool> {
     let recorded: Option<String> = conn
@@ -2152,6 +2168,11 @@ impl Cache {
         Ok(r)
     }
 
+    // trace:BUG-3063 | ai:codex
+    pub(super) fn skipped_files(&self) -> Result<Vec<String>> {
+        skipped_files_on(&self.conn())
+    }
+
     // A refill acknowledges the token in SQLite with its rows. Leaving the
     // file in place avoids a compare-and-unlink race with a new writer.
     // trace:BUG-2861 | ai:codex
@@ -2445,6 +2466,11 @@ impl Cache {
                         if recorded_generation.as_deref().unwrap_or_default() == redo_generation
                             && !Self::dirty_projection(&self.path, &tx)
                             && refresh_head_reached(&tx, source_head_sha, store_path)?
+                            // A committed list naming a repaired file cannot skip.
+                            // trace:BUG-3063 | ai:claude
+                            && !skipped_files_on(&tx)?.iter().any(|file| {
+                                crate::object_store::skipped_changed(&store_path.join("objects"), file)
+                            })
                         {
                             return Ok(tx.query_row(
                                 "SELECT COUNT(*) FROM requirements_cache",
@@ -2487,6 +2513,15 @@ impl Cache {
                     }
                     // TASK-1515: stamp freshness in the SAME transaction as the rows.
                     set_meta_on(&tx, META_KEY_SOURCE_HEAD_SHA, source_head_sha)?;
+                    // trace:BUG-3063 | ai:codex
+                    match store.loaded_objects.as_ref().map(|s| &s.skipped) {
+                        Some(files) if !files.is_empty() => {
+                            set_meta_on(&tx, "skipped_files", &serde_json::to_string(files)?)?;
+                        }
+                        _ => {
+                            tx.execute("DELETE FROM cache_meta WHERE key = 'skipped_files'", [])?;
+                        }
+                    }
                     if let Some(dirty) = fence.and_then(|(_, _, dirty)| dirty) {
                         set_meta_on(&tx, "dirty_token", dirty)?;
                     }
@@ -3066,6 +3101,21 @@ impl Cache {
     pub fn spec_id_for_uuid(&self, id: &Uuid) -> Result<Option<String>> {
         let conn = self.conn();
         spec_id_for_uuid_on(&conn, id)
+    }
+
+    // trace:BUG-3063 | ai:codex
+    pub(super) fn reconcile_candidates(&self) -> Result<Vec<(Option<String>, Uuid)>> {
+        let conn = self.conn();
+        let mut stmt = conn.prepare(
+            "SELECT spec_id, id FROM requirements_cache WHERE status NOT IN
+             ('Draft','Approved','Planned','Done','Completed','Rejected','Superseded','NeedsAttention')",
+        )?;
+        let mut rows = stmt.query([])?;
+        let mut candidates = Vec::new();
+        while let Some(row) = rows.next()? {
+            candidates.push((row.get(0)?, Uuid::parse_str(row.get_ref(1)?.as_str()?)?));
+        }
+        Ok(candidates)
     }
 
     /// Cache-backed spec-id collision scan: every `(id key, uuid, title)` row

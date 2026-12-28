@@ -834,7 +834,7 @@ fn run_regen(
 // trace:STORY-1728 | ai:claude
 pub(crate) static REGEN: crate::cmdkit::CommandReg = crate::cmdkit::CommandReg {
     name: "regen",
-    help_after: "schema",
+    help_after: "type",
     command: <RegenArgs as clap::CommandFactory>::command,
     policy: |_| crate::cmdkit::CmdPolicy {
         stakeholder: crate::stakeholder_role::StakeholderAction::Write,

@@ -291,14 +291,17 @@ struct InvalidCommand {
     error: String,
 }
 
+// trace:STORY-4638 | ai:codex
+pub(crate) fn applies_to_seat<'a>(mut seats: impl Iterator<Item = &'a str>, seat: &str) -> bool {
+    let want = crate::canonical_role_name(seat);
+    seats.any(|s| s == "*" || crate::canonical_role_name(s) == want)
+}
+
 impl Task {
     /// Does this job apply to `seat`? `*` matches every seat; names compare
     /// case-insensitively after the `dialog` → `advisor` fold.
     pub(crate) fn applies_to_seat(&self, seat: &str) -> bool {
-        let want = crate::canonical_role_name(seat);
-        self.seats
-            .iter()
-            .any(|s| s == "*" || crate::canonical_role_name(s) == want)
+        applies_to_seat(self.seats.iter().map(String::as_str), seat)
     }
 
     /// Human schedule summary, e.g. `every 30m + on MailReceived`.
@@ -1254,6 +1257,16 @@ pub(crate) fn tick_project_registry_for_test(
     now: DateTime<Utc>,
     run: &dyn Fn(&str) -> Result<i32>,
 ) -> Result<Vec<String>> {
+    tick_with_backend_for_test(project_root, now, None, run)
+}
+
+#[cfg(test)]
+pub(crate) fn tick_with_backend_for_test(
+    project_root: &Path,
+    now: DateTime<Utc>,
+    backend: Option<&aida_core::CachedGitBackend>,
+    run: &dyn Fn(&str) -> Result<i32>,
+) -> Result<Vec<String>> {
     let config = load_registry(project_root)?.context("no schedule registry")?;
     let mut state = load_state(project_root)?;
     tick_core(
@@ -1269,7 +1282,7 @@ pub(crate) fn tick_project_registry_for_test(
                 stderr: String::new(),
             })
         },
-        |fields| collect_snapshot(project_root, fields, None),
+        |fields| collect_snapshot(project_root, fields, backend),
         &[],
     )
 }
@@ -3706,7 +3719,41 @@ pub(crate) fn maybe_offer_tick_install(project_root: &Path) {
 /// Strict project-wide idle evidence for opportunistic docs work. Existing
 /// seat-local queue meters retain their display semantics.
 // trace:STORY-2220 | ai:codex
-fn project_work_idle(project_root: &Path) -> Result<bool> {
+// trace:BUG-3069 | ai:codex
+fn queued_work(status: Option<&aida_core::RequirementStatus>) -> bool {
+    use aida_core::RequirementStatus::*;
+    !matches!(
+        status,
+        Some(Draft | Completed | Rejected | Superseded | NeedsAttention)
+    )
+}
+
+fn project_work_idle(
+    project_root: &Path,
+    backend: Option<&aida_core::CachedGitBackend>,
+) -> Result<bool> {
+    use aida_core::RequirementStatus;
+    let summaries = backend
+        .context("missing project cache")?
+        // A gate on the rows: while another process refreshes, the
+        // tolerant read may serve old ones. trace:BUG-3069 | ai:claude
+        .list_summaries_strict(&aida_core::ListFilter {
+            archive: aida_core::ArchiveFilter::Both,
+            defer: aida_core::DeferFilter::Both,
+            ..Default::default()
+        })?;
+    let mut statuses = std::collections::HashMap::with_capacity(summaries.len());
+    let mut busy = false;
+    for spec in summaries {
+        let status = if spec.archived {
+            Some(RequirementStatus::Completed)
+        } else {
+            RequirementStatus::from_filter_str(&spec.status)
+        };
+        busy |= status == Some(RequirementStatus::InProgress);
+        statuses.insert(spec.id, status);
+    }
+    let counts = |id| queued_work(statuses.get(&id).and_then(Option::as_ref));
     let store = crate::store_sync::detect_distributed_store_from(project_root)
         .context("cannot resolve project queues")?;
     let queues = store.join("registry/queues");
@@ -3715,7 +3762,6 @@ fn project_work_idle(project_root: &Path) -> Result<bool> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
         Err(e) => return Err(e).context("cannot enumerate project queues"),
     };
-    let mut busy = false;
     if let Some(entries) = entries {
         for entry in entries {
             let path = entry?.path();
@@ -3740,7 +3786,7 @@ fn project_work_idle(project_root: &Path) -> Result<bool> {
                 matches!(
                     row.for_role.as_deref(),
                     None | Some("implementer" | "reviewer")
-                )
+                ) && counts(row.requirement_id)
             });
         }
     }
@@ -3755,7 +3801,7 @@ fn project_work_idle(project_root: &Path) -> Result<bool> {
                 .map(|other| other.canonicalize())
                 .transpose()?
                 .is_some_and(|other| Some(other) == store.canonicalize().ok());
-            busy |= same || same_store;
+            busy |= (same || same_store) && counts(row.requirement_id);
         }
     }
     Ok(!busy)
@@ -3805,7 +3851,7 @@ pub(crate) fn collect_snapshot(
         snap.dispatch_pending = crate::dispatch::pending_request_count(project_root);
     }
     if fields.contains(&Field::ProjectWorkIdle) {
-        snap.project_work_idle = project_work_idle(project_root).ok();
+        snap.project_work_idle = project_work_idle(project_root, backend).ok();
     }
     if fields.contains(&Field::QueueDepth) {
         snap.queue_depth = crate::read_queue_depth(project_root, None).unwrap_or(0) as i64;
@@ -4350,6 +4396,15 @@ fn command_table() -> &'static [(&'static [&'static str], ScheduledCommand)] {
             },
         ),
     ]
+}
+
+// trace:STORY-4638 | ai:codex
+pub(crate) fn scheduled_seats(root: &Path) -> Result<Vec<String>> {
+    Ok(load_registry(root)?
+        .into_iter()
+        .flat_map(|config| config.tasks)
+        .flat_map(|task| task.seats)
+        .collect())
 }
 
 /// STORY-1218: every registered job (project + global layer) whose command

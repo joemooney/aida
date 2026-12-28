@@ -786,7 +786,7 @@ fn hub_add_without_an_enrolled_root_refuses() {
 // hub only) and mints an agreed ID from it.
 // trace:STORY-B6B1278890774EF993D2EBC327862470-170 | ai:claude
 #[test]
-fn hub_add_grants_a_disjoint_pool_a_clone_of_the_new_hub_claims_from() {
+fn story_4648_refill_hub_add_grants_a_disjoint_pool_a_clone_of_the_new_hub_claims_from() {
     let w = World::new();
     let a = w.clone("a");
     a.ok(&["db", "block", "claim", "--type", "BUG", "--size", "10"]);
@@ -996,6 +996,21 @@ fn hub_add_grants_a_disjoint_pool_a_clone_of_the_new_hub_claims_from() {
         "{agreed} outside {grant:?}: {}",
         said(&out)
     );
+    // trace:STORY-4648 | ai:codex — no free number remains in the grant.
+    let mut ledger = aida_core::BlockRegistry::load(&blocks_path).unwrap();
+    for block in &mut ledger.blocks {
+        if block.type_prefix == "BUG" && block.node_id == c.node() {
+            block.next = block.range_end + 1;
+        }
+    }
+    ledger.save_dispensed(&blocks_path, &c.node()).unwrap();
+    let out = c.add("after grant", "bug");
+    assert!(
+        out.status.success() && !said(&out).contains("Could not claim"),
+        "{out:?}"
+    );
+    assert_eq!(c.by_title("after grant").agreed_id, None);
+    assert_eq!(bug_blocks(&c.blocks(), &c.node()), held);
 }
 
 // STORY-170: a non-root clone of a rooted store claims only through a hub

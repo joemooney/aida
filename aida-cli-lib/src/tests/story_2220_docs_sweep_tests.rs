@@ -1102,17 +1102,7 @@ fn the_sweep_config_is_read_from_the_default_branch_not_the_worktree() {
     assert!(cfg.regenerate.is_empty());
 }
 
-/// Advisor B1/B2: exercise the real snapshot/tick and canonical filing adapter,
-/// including evidence a caller-local meter or advisory cache cannot see.
-// trace:STORY-2220 | ai:codex
-#[test]
-fn docs_schedule_boundary_regression() {
-    if crate::test_env::run_path_isolated_test() {
-        return;
-    }
-    use crate::schedule_predicate::{self, Field};
-    use aida_core::DatabaseBackend;
-    let tmp = tempfile::tempdir().unwrap();
+fn schedule_project(tmp: &tempfile::TempDir) -> (std::path::PathBuf, aida_core::CachedGitBackend) {
     let root = project(tmp.path(), false);
     let store = root.join(".aida-store");
     std::fs::create_dir_all(root.join(".aida")).unwrap();
@@ -1129,6 +1119,26 @@ fn docs_schedule_boundary_regression() {
         ],
         "fixture",
     );
+    let cache = aida_core::CachedGitBackend::default_cache_path(&store);
+    (
+        root,
+        crate::test_env::home_fixture_cached_backend(&store, &cache).unwrap(),
+    )
+}
+
+/// Advisor B1/B2: exercise the real snapshot/tick and canonical filing adapter,
+/// including evidence a caller-local meter or advisory cache cannot see.
+// trace:STORY-2220 | ai:codex
+#[test]
+fn docs_schedule_boundary_regression() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    use crate::schedule_predicate::{self, Field};
+    use aida_core::DatabaseBackend;
+    let tmp = tempfile::tempdir().unwrap();
+    let (root, backend) = schedule_project(&tmp);
+    let store = root.join(".aida-store");
     let queues = store.join("registry/queues");
     std::fs::create_dir_all(&queues).unwrap();
     let fields = BTreeSet::from([Field::ProjectWorkIdle, Field::DrainLockFree]);
@@ -1137,9 +1147,10 @@ fn docs_schedule_boundary_regression() {
             .unwrap();
     let runs = std::cell::Cell::new(0);
     let tick = |day| {
-        crate::maintenance_schedule::tick_project_registry_for_test(
+        crate::maintenance_schedule::tick_with_backend_for_test(
             &root,
             Utc::now() + chrono::Duration::days(day),
+            Some(&backend),
             &|command| {
                 assert_eq!(command, "docs sweep");
                 runs.set(runs.get() + 1);
@@ -1149,7 +1160,7 @@ fn docs_schedule_boundary_regression() {
         .unwrap()
     };
     let check = |want| {
-        let snap = crate::maintenance_schedule::collect_snapshot(&root, &fields, None);
+        let snap = crate::maintenance_schedule::collect_snapshot(&root, &fields, Some(&backend));
         assert_eq!(snap.project_work_idle, want);
         assert_eq!(schedule_predicate::eval(&gate, &snap).ok(), want);
     };
@@ -1242,7 +1253,6 @@ fn docs_schedule_boundary_regression() {
     // Build a cache before the key is filed, then hold it stale while an
     // independent writer adds the key to the canonical object.
     let cache_path = aida_core::CachedGitBackend::default_cache_path(&store);
-    let backend = crate::test_env::home_fixture_cached_backend(&store, &cache_path).unwrap();
     let mut req = aida_core::Requirement::new("existing docs finding".into(), "body".into());
     req.spec_id = Some("TASK-1".into());
     let mut req = backend.add_requirement(req).unwrap();
@@ -1306,4 +1316,161 @@ fn docs_schedule_boundary_regression() {
         }
         std::fs::write(&path, &original).unwrap();
     }
+}
+
+/// Another writer moves a finished spec on while a foreign refresh keeps the
+/// cache behind: the old row must not read as idle.
+// trace:BUG-3069 | ai:claude
+#[test]
+fn bug_3069_a_stale_cache_is_not_idle() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    use aida_core::{DatabaseBackend as _, RequirementStatus::*};
+    for (status, queued) in [(Approved, true), (InProgress, false)] {
+        let tmp = tempfile::tempdir().unwrap();
+        let (root, backend) = schedule_project(&tmp);
+        let store = root.join(".aida-store");
+        let mut spec = aida_core::Requirement::new("work".into(), "body".into());
+        spec.req_type = aida_core::RequirementType::Story;
+        spec.spec_id = Some("STORY-b6b1278890774ef993d2ebc327862470-7".into());
+        spec.status = Completed;
+        let mut spec = backend.add_requirement(spec).unwrap();
+        if queued {
+            let queues = store.join("registry/queues");
+            std::fs::create_dir_all(&queues).unwrap();
+            std::fs::write(queues.join("peer.yaml"), format!("- {{user_id: peer, requirement_id: {}, position: 0, added_by: peer, added_at: '2026-01-01T00:00:00Z'}}\n", spec.id)).unwrap();
+        }
+        let filter = aida_core::ListFilter::default();
+        let cached = || backend.list_summaries(&filter).unwrap()[0].status.clone();
+        assert_eq!(cached(), "Completed");
+        spec.status = status;
+        crate::test_env::home_fixture_backend(&store)
+            .unwrap()
+            .update_requirement(&spec)
+            .unwrap();
+        let cache_path = aida_core::CachedGitBackend::default_cache_path(&store);
+        let _foreign = crate::stale_cache_fixture::hold_foreign_refresh(&cache_path);
+        assert_eq!(cached(), "Completed", "the tolerant read is behind");
+        let runs = std::cell::Cell::new(0);
+        let log = crate::maintenance_schedule::tick_with_backend_for_test(
+            &root,
+            Utc::now() + chrono::Duration::days(1),
+            Some(&backend),
+            &|_| {
+                runs.set(runs.get() + 1);
+                Ok(0)
+            },
+        )
+        .unwrap();
+        assert_eq!(runs.get(), 0, "queued: {queued}: {log:?}");
+    }
+}
+
+// trace:BUG-3069 | ai:codex
+#[test]
+fn bug_3069_idle_tick() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    use aida_core::{Requirement, RequirementStatus::*};
+    let tmp = tempfile::tempdir().unwrap();
+    let (root, backend) = schedule_project(&tmp);
+    let store = root.join(".aida-store");
+    let local = store.join("registry/queues/peer.yaml");
+    let global = crate::global_queue::queue_path("reviewer").unwrap();
+    let mut day = 0;
+    let mut tick = |case, cache, idle: Option<bool>| {
+        day += 1;
+        let runs = std::cell::Cell::new(0);
+        let log = crate::maintenance_schedule::tick_with_backend_for_test(
+            &root,
+            Utc::now() + chrono::Duration::days(day),
+            cache,
+            &|_| {
+                runs.set(runs.get() + 1);
+                Ok(0)
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            runs.get(),
+            usize::from(idle == Some(true)),
+            "{case}: {log:?}"
+        );
+        assert_eq!(
+            log.iter().any(|s| s.contains("evidence is unknown")),
+            idle.is_none(),
+            "{case}"
+        );
+    };
+    tick("empty", Some(&backend), Some(true));
+    tick("no backend", None, None);
+    let save = |spec: &Requirement| {
+        let path = aida_core::object_store::object_path(
+            &store.join("objects"),
+            spec.spec_id.as_ref().unwrap(),
+        )
+        .unwrap();
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, serde_yaml::to_string(spec).unwrap()).unwrap();
+        git_ok(&store, &["add", "objects"]);
+        git_ok(&store, &["commit", "-qm", "state"]);
+        backend.ensure_cache_fresh_with_schema_retry().unwrap();
+    };
+    let mut spec = Requirement::new("work".into(), "body".into());
+    spec.req_type = aida_core::RequirementType::Story;
+    let mut rows = String::new();
+    for (i, status) in [
+        Completed,
+        Rejected,
+        Superseded,
+        Draft,
+        NeedsAttention,
+        InProgress,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        spec.id = uuid::Uuid::new_v4();
+        spec.spec_id = Some(format!("STORY-b6b1278890774ef993d2ebc327862470-{}", i + 2));
+        spec.status = status;
+        spec.archived = i == 5;
+        spec.deferred = i == 0;
+        save(&spec);
+        rows.push_str(&format!("- {{user_id: peer, requirement_id: {}, position: {i}, added_by: peer, added_at: '2026-01-01T00:00:00Z'}}\n", spec.id));
+    }
+    std::fs::create_dir_all(local.parent().unwrap()).unwrap();
+    std::fs::write(&local, &rows).unwrap();
+    std::fs::write(local.with_file_name("other.yaml"), &rows).unwrap();
+    tick("finished", Some(&backend), Some(true));
+    spec.archived = false;
+    for status in [Approved, Planned, InProgress, Done] {
+        spec.status = status;
+        save(&spec);
+        tick(spec.status.cache_key(), Some(&backend), Some(false));
+    }
+    std::fs::remove_file(local.with_file_name("other.yaml")).unwrap();
+    std::fs::write(
+        &local,
+        rows.replace(&spec.id.to_string(), &uuid::Uuid::new_v4().to_string()),
+    )
+    .unwrap();
+    tick("missing UUID", Some(&backend), Some(false));
+    std::fs::remove_file(&local).unwrap();
+    tick("unqueued Done", Some(&backend), Some(true));
+    spec.status = InProgress;
+    save(&spec);
+    tick("unqueued InProgress", Some(&backend), Some(false));
+    spec.archived = true;
+    save(&spec);
+    tick("archived InProgress", Some(&backend), Some(true));
+    std::fs::write(global, format!("- {{project_root: '{}', project_name: test, requirement_id: {}, position: 0, added_by: peer, added_at: '2026-01-01T00:00:00Z', for_role: reviewer}}", root.display(), spec.id)).unwrap();
+    spec.archived = false;
+    spec.status = Completed;
+    save(&spec);
+    tick("global finished", Some(&backend), Some(true));
+    spec.status = Approved;
+    save(&spec);
+    tick("global approved", Some(&backend), Some(false));
 }

@@ -639,10 +639,6 @@ pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
         }
     }
 
-    // Check for AIDA_SERVER environment variable if --server not specified
-    if cli.globals.server.is_none() {
-        cli.globals.server = std::env::var("AIDA_SERVER").ok();
-    }
     if aida_core::store_locate::intent_writer_store().is_some() {
         anyhow::ensure!(
             (cli.command.name() == "add"

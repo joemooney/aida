@@ -205,6 +205,10 @@ pub(crate) fn type_floors(
         *e = (*e).max(n);
     };
     for r in reqs {
+        // trace:STORY-4648 | ai:codex — shared blocks raise only listed types.
+        if r.agreed_id.as_deref().is_none_or(|a| a.trim().is_empty()) {
+            raise(r.req_type.default_prefix(), 0);
+        }
         for id in [r.spec_id.as_deref(), r.agreed_id.as_deref()]
             .into_iter()
             .flatten()

@@ -251,7 +251,6 @@ missing, the human-terminal checks refuse it.
 | `AIDA_FETCH_FRESHNESS_SECS` | Staleness threshold (seconds) for rendering `cache:fresh\|behind` in status. | `300`. | user / test | process env |
 | `AIDA_SCHEDULE_CHILD` | Set to `1` on every `aida` subprocess the scheduler (`aida schedule tick` / `run`) spawns for a substrate job, so a scheduled child can be told apart from an interactive invocation (e.g. to stay quiet / skip prompts). Read-only marker; never set it by hand. | unset. | launch-path (`aida schedule`) | process env |
 | `AIDA_SCHEDULE_INVOKER` | Set on the `schedule tick` invocation itself (not on jobs it spawns — see `AIDA_SCHEDULE_CHILD` above) to tag which driver is calling it: `cron` on the line `aida schedule install-cron` generates, `systemd` in the unit `aida schedule install-systemd` writes. Recorded as `schedule_source` in local usage telemetry (`~/.aida/usage.jsonl`) so a config error is traceable to its driver. The per-turn hook doesn't need it — its own `--hook` flag is already self-identifying; unset with no `--hook` reads back as `manual`. Read-only marker; never set it by hand. <!-- trace:BUG-1600 | ai:claude --> | unset. | launch-path (`aida schedule install-cron` / `install-systemd` / `aida init`) | process env |
-| `AIDA_SERVER` | No longer used by AIDA; accepted so that old scripts do not fail. | unset = `None`. | user | process env |
 | `AIDA_MCP_PROFILE` | MCP tool access tier. Resolution: CLI flag → env → config → default. | `full`. Values: `read-only` / `core` / `full`. | user | process env |
 | `AIDA_GH_VERIFY_RETRIES` | Retry count for GitHub PR-verification during pull/merge. | `3`. | user | process env |
 | `AIDA_SKIP_XPLAT_CHECK` | Ignored (kept for compatibility): releases are Linux-only and `scripts/release.sh` has no cross-platform gate. | no effect. | launch-path (`aida release --dev`) / user | process env |
@@ -418,9 +417,6 @@ each command falls back to its offline path.
 | `TYPESAFE_API_KEY` | Fallback key read by the contradiction sweep (`aida doctor --contradictions`) and the review-verdict evaluator, which also look in `~/.env` for either key. Not read by `aida explain`. | unset | user | process env / `~/.env` |
 | `AIDA_JEV_ENDPOINT` | Override the Jev endpoint URL. | `https://api.typesafe.ai/v1/systemone` | ops / dev | process env |
 | `AIDA_JEV_MODEL` | Override the Jev model id. | `jev-1.13.0` | ops / dev | process env |
-
-`aida wiki` makes no network calls: its pages load a copy of mermaid that
-ships inside the `aida` binary, and `aida wiki serve` binds `127.0.0.1` only.
 
 ---
 

@@ -153,6 +153,19 @@ fn reader_liveness(
     })
 }
 
+/// The role catalog, lower-case name to name: a bare address in it means the
+/// role, before any person or session of that name.
+pub(crate) fn builtin_roles() -> BTreeMap<String, String> {
+    let names = crate::AGENT_ROLES.iter();
+    names.map(|r| (r.to_lowercase(), r.to_string())).collect()
+}
+
+/// The part of the catalog that role files add to [`builtin_roles`].
+pub(crate) fn listed_roles(project: &Path) -> Result<BTreeMap<String, String>> {
+    let roles = crate::list_roles(project)?.into_iter();
+    Ok(roles.map(|r| (r.name.to_lowercase(), r.name)).collect())
+}
+
 // The operator is AIDA_USER when it names a known person, else the one person
 // holding an explicit `operator` seat in the team roster. Catalog order never
 // picks one: no unique answer means the hint names nobody.
@@ -269,13 +282,8 @@ impl RecipientDirectory {
                 Some(false) => {}
             }
         }
-        let mut roles: BTreeMap<_, _> = crate::AGENT_ROLES
-            .iter()
-            .map(|r| (r.to_lowercase(), r.to_string()))
-            .collect();
-        for role in crate::list_roles(project)? {
-            roles.insert(role.name.to_lowercase(), role.name);
-        }
+        let mut roles = builtin_roles();
+        roles.extend(listed_roles(project)?);
         let (relay_runs, relay_warnings) = crate::relay_mail::accepting_runs(project);
         warnings.extend(relay_warnings);
         warnings.sort();

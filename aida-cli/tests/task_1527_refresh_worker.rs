@@ -13,6 +13,7 @@
 #[path = "support/test_git.rs"]
 mod test_git;
 
+use aida_core::db::refresh_request;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -41,6 +42,7 @@ fn aida_command(fixture: &Fixture, args: &[&str]) -> Command {
         .env("HOME", &fixture.home)
         .env("AIDA_TELEMETRY", "0")
         .env("AIDA_SESSION_ROLE", "advisor")
+        .env_remove("AIDA_CACHE_NO_DETACH")
         .args(args);
     command
 }
@@ -132,6 +134,101 @@ fn seeded_fixture() -> Fixture {
     // A read builds the cache so every test starts from a committed snapshot.
     assert!(aida(&fixture, &["list"]).status.success());
     fixture
+}
+
+// trace:BUG-3063 | ai:codex
+fn damage_task_and_rebuild(fixture: &Fixture) -> (PathBuf, Vec<u8>) {
+    let store = store_path(fixture);
+    let files = aida_core::object_store::list_objects(&store.join("objects")).unwrap();
+    let (_, task) = files
+        .into_iter()
+        .find(|(id, _)| id.starts_with("TASK-"))
+        .unwrap();
+    let saved = std::fs::read(&task).unwrap();
+    std::fs::write(&task, b"[").unwrap();
+    let backend = aida_core::CachedGitBackend::open(&store, &cache_path(fixture)).unwrap();
+    backend.rebuild_cache().unwrap();
+    (task, saved)
+}
+
+// trace:BUG-3063 | ai:codex
+#[test]
+fn bug_3063_worker_rebuilds_after_a_repair_without_a_commit() {
+    let fixture = seeded_fixture();
+    let cache = cache_path(&fixture);
+    let request = refresh_request::refresh_request_path(&cache);
+    let log = refresh_request::refresh_log_path(&cache);
+    // Leave a second file unreadable across the worker's rebuild.
+    let objects = store_path(&fixture).join("objects");
+    let other = aida_core::object_store::object_path(&objects, "BUG-1").unwrap();
+    std::fs::create_dir_all(other.parent().unwrap()).unwrap();
+    std::fs::write(other, b"[").unwrap();
+    let (task, saved) = damage_task_and_rebuild(&fixture);
+    std::fs::write(task, saved).unwrap();
+
+    assert!(aida(&fixture, &["list"]).status.success());
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    loop {
+        let text = std::fs::read_to_string(&log).unwrap_or_default();
+        if !request.exists() && text.contains("refresh worker: Refreshed") {
+            break;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "worker did not finish the repair; request={}, log:\n{text}",
+            request.exists()
+        );
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    }
+
+    let list = aida(&fixture, &["list"]);
+    assert!(list.status.success());
+    assert!(String::from_utf8_lossy(&list.stdout).contains("Durable refresh seed"));
+    assert!(String::from_utf8_lossy(&list.stderr).contains("missing here: BUG-1"));
+    let worker_count = || {
+        std::fs::read_to_string(&log)
+            .unwrap()
+            .lines()
+            .filter(|line| line.contains("refresh worker:"))
+            .count()
+    };
+    let count = worker_count();
+    let text = std::fs::read_to_string(&log).unwrap();
+    assert_eq!(text.matches("refresh worker: Refreshed").count(), 1);
+    assert!(aida(&fixture, &["list"]).status.success());
+    assert!(!request.exists());
+    assert_eq!(worker_count(), count);
+}
+
+// trace:BUG-3063 | ai:codex
+#[test]
+fn bug_3063_worker_leaves_a_file_that_is_still_damaged() {
+    let fixture = seeded_fixture();
+    let store = store_path(&fixture);
+    let cache = cache_path(&fixture);
+    let request = refresh_request::refresh_request_path(&cache);
+    damage_task_and_rebuild(&fixture);
+    refresh_request::file_request(&cache, &store_head(&fixture)).unwrap();
+    let out = aida_command(
+        &fixture,
+        &[
+            "cache",
+            "refresh",
+            "--worker",
+            "--store",
+            store.to_str().unwrap(),
+            "--cache",
+            cache.to_str().unwrap(),
+        ],
+    )
+    .env("AIDA_CACHE_WORKER", "1")
+    .output()
+    .unwrap();
+    assert!(out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("refresh worker: AlreadyFresh"));
+    assert!(!request.exists());
+    assert!(aida(&fixture, &["list"]).status.success());
+    assert!(!request.exists());
 }
 
 /// Story acceptance #3. The worker is killed while it owns the refresh flock

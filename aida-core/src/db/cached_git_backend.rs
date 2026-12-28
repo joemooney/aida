@@ -543,7 +543,58 @@ impl CachedGitBackend {
     }
 
     fn cache_is_stale(&self, head: &str) -> Result<bool> {
-        Ok(!self.redo_generation_matches()? || self.cache.is_stale(head)?)
+        // trace:BUG-3063 | ai:codex
+        if !self.redo_generation_matches()? || self.cache.is_stale(head)? {
+            return Ok(true);
+        }
+        self.skipped_changed()
+    }
+
+    fn skipped_changed(&self) -> Result<bool> {
+        self.skipped_changed_in(&self.cache)
+    }
+
+    /// Whether `cache`'s own committed list names a file now gone or readable.
+    // trace:BUG-3063 | ai:claude
+    fn skipped_changed_in(&self, cache: &Cache) -> Result<bool> {
+        let objects = self.inner.path().join("objects");
+        Ok(cache
+            .skipped_files()?
+            .iter()
+            .any(|file| crate::object_store::skipped_changed(&objects, file)))
+    }
+
+    // trace:BUG-3063 | ai:codex
+    fn warn_skipped(cache: &Cache) -> Result<()> {
+        static WARNED: std::sync::Once = std::sync::Once::new();
+        let files = cache.skipped_files()?;
+        if !files.is_empty() {
+            WARNED.call_once(|| {
+                let count = files.len();
+                let noun = if count == 1 {
+                    "file can not be read and is"
+                } else {
+                    "files can not be read and are"
+                };
+                let mut names = files
+                    .iter()
+                    .take(3)
+                    // A stored name is foreign text: escape control bytes.
+                    // trace:BUG-3063 | ai:claude
+                    .map(|file| {
+                        let path = std::path::Path::new(file);
+                        let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or(file);
+                        stem.escape_debug().to_string()
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                if count > 3 {
+                    names.push_str(&format!(" and {} more", count - 3));
+                }
+                eprintln!("Warning: {count} spec {noun} missing here: {names}");
+            });
+        }
+        Ok(())
     }
 
     /// Resolve one UUID using the cache as a locator and canonical YAML as truth.
@@ -874,7 +925,9 @@ impl CachedGitBackend {
             // trace:BUG-1752 | ai:codex
             // A read-only cache must serve its committed projection without rebuilding.
             if self.cache.is_read_only() && self.cache.has_usable_snapshot() {
-                return Ok(None);
+                // Only a recovered skipped file is labelled; a lagging HEAD
+                // keeps the pin check below. trace:BUG-3063 | ai:claude
+                return Ok(self.skipped_changed()?.then_some(RefreshState::Deferred));
             }
             if migration && budget.0.is_zero() {
                 return Err(cache_refresh::AdvisoryCacheUnavailable.into());
@@ -1049,6 +1102,11 @@ impl CachedGitBackend {
         mut read: impl FnMut(&Cache) -> Result<T>,
     ) -> Result<T> {
         use super::cache_refresh::{self, StaleServe};
+        let mut read = |cache: &Cache| {
+            let value = read(cache)?;
+            Self::warn_skipped(cache)?;
+            Ok::<_, anyhow::Error>(value)
+        };
         // No refresh election, hint lock, worker spawn, schema retry or Git
         // diff belongs on show's read path. Metadata and rows share the
         // transaction pinned by open_stale_snapshot.
@@ -1059,7 +1117,7 @@ impl CachedGitBackend {
             let built_at = self.cache.built_at()?;
             let value = read(&self.cache)?;
             let stale = cache_head.as_deref() != Some(head.as_str())
-                || !self.redo_generation_matches().unwrap_or(false);
+                || self.cache_is_stale(&head).unwrap_or(true);
             cache_refresh::record_read(stale.then(|| StaleServe {
                 stale: true,
                 cache_head: cache_head.filter(|s| !s.is_empty()),
@@ -1076,6 +1134,10 @@ impl CachedGitBackend {
         let repin_deadline = std::time::Instant::now() + budget.0;
         loop {
             let mut state = self.freshen_for_read(budget)?;
+            #[cfg(test)]
+            if let Some(hook) = tests::BUG3063_BEFORE_PIN.with(|slot| slot.take()) {
+                hook();
+            }
             let head = self.current_head_sha();
             let snapshot = match self.cache.read_snapshot() {
                 Ok(snapshot) => snapshot,
@@ -1106,6 +1168,11 @@ impl CachedGitBackend {
                 }
             }
             let value = read(&snapshot)?;
+            // A worker that finished before the pin left current rows; only a
+            // lagging HEAD or a recovered file in this snapshot's own list is
+            // stale. trace:BUG-3063 | ai:claude
+            let behind = cache_head.as_deref() != Some(head.as_str())
+                || (state.is_some() && self.skipped_changed_in(&snapshot).unwrap_or(true));
             let state = if state == Some(cache_refresh::RefreshState::WorkerRunning) {
                 match cache_refresh::RefreshLock::try_acquire(self.cache.path()) {
                     Ok(None) => state,
@@ -1122,15 +1189,13 @@ impl CachedGitBackend {
             } else {
                 state
             };
-            let stale = state
-                .filter(|_| cache_head.as_deref() != Some(head.as_str()))
-                .map(|refreshing| StaleServe {
-                    stale: true,
-                    cache_head: cache_head.filter(|head| !head.is_empty()),
-                    store_head: head,
-                    built_at: built_at.filter(|time| !time.is_empty()),
-                    refreshing,
-                });
+            let stale = state.filter(|_| behind).map(|refreshing| StaleServe {
+                stale: true,
+                cache_head: cache_head.filter(|head| !head.is_empty()),
+                store_head: head,
+                built_at: built_at.filter(|time| !time.is_empty()),
+                refreshing,
+            });
             cache_refresh::record_read(stale);
             return Ok(value);
         }
@@ -1329,7 +1394,9 @@ impl CachedGitBackend {
     // trace:BUG-636
     fn try_incremental_update(&self, from: &str, to: &str) -> Result<bool> {
         let generation = super::redo::cache_generation(self.inner.path())?;
-        if self.cache.redo_generation()? != generation {
+        // A repair and an unrelated commit may arrive together.
+        // trace:BUG-3063 | ai:codex
+        if self.cache.redo_generation()? != generation || self.skipped_changed()? {
             return Ok(false);
         }
         #[cfg(test)]
@@ -1518,6 +1585,14 @@ impl CachedGitBackend {
         self.with_cache_schema_retry("list cached summaries", || {
             self.ensure_cache_fresh()?;
             self.cache.list_summaries(filter)
+        })
+    }
+
+    // trace:BUG-3063 | ai:codex
+    pub fn reconcile_candidates(&self) -> Result<Vec<(Option<String>, Uuid)>> {
+        self.with_cache_schema_retry("read reconcile candidates", || {
+            self.ensure_cache_fresh()?;
+            self.cache.reconcile_candidates()
         })
     }
 
@@ -2365,6 +2440,315 @@ mod tests {
         let mut r = Requirement::new(title.into(), "desc".into());
         r.spec_id = Some(spec_id.into());
         r
+    }
+
+    // trace:BUG-3063 | ai:codex
+    #[test]
+    fn bug_3063_skips_recover_across_incremental_and_snapshot_reads() {
+        use super::super::cache_refresh::{test_counts, CacheReadScope};
+        use crate::object_store::object_path;
+        use std::fs;
+        const NODE: &str = "STORY-b6b1278890774ef993d2ebc327862470-7";
+        // A terminal reader refreshes inline; a worker does it elsewhere.
+        super::super::cache_refresh::configure_read_policy(true, None);
+        let dir = tempdir().unwrap();
+        let (mut backend, root, path) = task_1515_backend(dir.path());
+        backend.add_requirement(sample_req(NODE, "node")).unwrap();
+        let objects = root.join("objects");
+        let first = object_path(&objects, NODE).unwrap();
+        let second = object_path(&objects, "FR-1-001").unwrap();
+        let saved = fs::read(&first).unwrap();
+        let other = fs::read(&second).unwrap();
+        let list = |b: &CachedGitBackend| b.list_summaries(&ListFilter::default()).unwrap().len();
+        let skipped = |b: &CachedGitBackend| b.cache.skipped_files().unwrap();
+        let rel = |p: &Path| {
+            p.strip_prefix(&objects)
+                .unwrap()
+                .to_str()
+                .unwrap()
+                .to_owned()
+        };
+        let (first_rel, second_rel) = (rel(&first), rel(&second));
+        let rebuilds = || test_counts().get("full_rebuild").copied().unwrap_or(0);
+        fs::write(&first, b"[").unwrap();
+        assert_eq!(backend.rebuild_cache().unwrap(), 3);
+        assert_eq!(skipped(&backend), [first_rel.clone()]);
+        rebuilds();
+        assert_eq!(list(&backend), 3);
+        assert_eq!(list(&backend), 3);
+        assert_eq!(rebuilds(), 0);
+        task_1515_external_retitle(&root, "gen1");
+        assert_eq!(list(&backend), 3);
+        let counts = test_counts();
+        assert_eq!(counts.get("incremental"), Some(&1));
+        assert!(!counts.contains_key("full_rebuild"));
+        assert_eq!(skipped(&backend), [first_rel.clone()]);
+
+        fs::write(&first, &saved).unwrap();
+        let snapshot =
+            CachedGitBackend::with_inner_stale_snapshot(GitBackend::new(&root).unwrap(), &path)
+                .unwrap();
+        let scope = CacheReadScope::new();
+        assert!(snapshot.cache_snapshot_is_stale().unwrap());
+        assert_eq!(list(&snapshot), 3);
+        assert!(scope.stale().is_some());
+        drop(scope);
+        backend.cache.force_read_only_for_test();
+        let scope = CacheReadScope::new();
+        assert_eq!(list(&backend), 3);
+        assert!(scope.stale().is_some());
+        drop(scope);
+        assert_eq!(rebuilds(), 0);
+        assert_eq!(skipped(&backend), [first_rel.clone()]);
+        drop(backend);
+        let backend = CachedGitBackend::open(&root, &path).unwrap();
+        assert_eq!(list(&backend), 4);
+        assert_eq!(rebuilds(), 1);
+        assert!(backend.cache.skipped_files().unwrap().is_empty());
+        assert_eq!(list(&snapshot), 3);
+        drop(snapshot);
+
+        fs::write(&first, b"[").unwrap();
+        fs::write(&second, b"\xff").unwrap();
+        assert_eq!(backend.rebuild_cache().unwrap(), 2);
+        assert_eq!(backend.cache.skipped_files().unwrap().len(), 2);
+        fs::write(&first, saved).unwrap();
+        assert_eq!(list(&backend), 3);
+        assert_eq!(rebuilds(), 1);
+        assert_eq!(backend.cache.skipped_files().unwrap(), [second_rel]);
+        fs::write(&second, other).unwrap();
+        assert_eq!(list(&backend), 4);
+        assert_eq!(rebuilds(), 1);
+        assert!(backend.cache.skipped_files().unwrap().is_empty());
+
+        fs::write(&first, b"[").unwrap();
+        backend.rebuild_cache().unwrap();
+        fs::remove_file(first).unwrap();
+        assert_eq!(list(&backend), 3);
+        assert_eq!(list(&backend), 3);
+        assert_eq!(rebuilds(), 1);
+        assert!(backend.cache.skipped_files().unwrap().is_empty());
+    }
+
+    thread_local! {
+        pub(super) static BUG3063_BEFORE_PIN: std::cell::RefCell<Option<Box<dyn FnOnce()>>> =
+            std::cell::RefCell::new(None);
+    }
+
+    /// A store whose `FR-1-002` failed to load in the last rebuild.
+    // trace:BUG-3063 | ai:claude
+    fn bug_3063_damaged(dir: &Path) -> (CachedGitBackend, PathBuf, PathBuf, PathBuf, Vec<u8>) {
+        let (backend, root, cache) = task_1515_backend(dir);
+        let file = crate::object_store::object_path(&root.join("objects"), "FR-1-002").unwrap();
+        let saved = std::fs::read(&file).unwrap();
+        std::fs::write(&file, b"[").unwrap();
+        assert_eq!(backend.rebuild_cache().unwrap(), 2);
+        assert_eq!(backend.cache.skipped_files().unwrap().len(), 1);
+        (backend, root, cache, file, saved)
+    }
+
+    fn bug_3063_generation(backend: &CachedGitBackend) -> u64 {
+        backend.cache.projection_generation().unwrap()
+    }
+
+    /// A list as a terminal reader runs it: a stale cache refreshes inline,
+    /// never through the detached worker.
+    fn bug_3063_count(backend: &CachedGitBackend) -> usize {
+        super::super::cache_refresh::configure_read_policy(true, None);
+        backend
+            .list_summaries(&ListFilter::default())
+            .unwrap()
+            .len()
+    }
+
+    /// Two processes see one repaired file (or one new redo generation): the
+    /// one held after its load finds the other's committed rows and skips.
+    // trace:BUG-3063 | ai:claude
+    #[test]
+    fn bug_3063_two_processes_one_rebuild() {
+        for redo in [false, true] {
+            let dir = tempdir().unwrap();
+            let (backend, root, cache, file, saved) = bug_3063_damaged(dir.path());
+            std::fs::write(&file, &saved).unwrap();
+            if redo {
+                // The repaired file is recorded first, then only redo differs.
+                backend.rebuild_cache().unwrap();
+                std::fs::create_dir_all(root.join(".aida/redo")).unwrap();
+                std::fs::write(root.join(".aida/redo/cache-dirty"), b"pending").unwrap();
+            }
+            let before = bug_3063_generation(&backend);
+            let (loaded, wait_loaded) = std::sync::mpsc::sync_channel(0);
+            let (resume, wait_resume) = std::sync::mpsc::sync_channel(0);
+            let held = std::thread::spawn(move || {
+                BUG2861_AFTER_LOAD.with(|slot| {
+                    slot.replace(Some(Box::new(move || {
+                        loaded.send(()).unwrap();
+                        wait_resume.recv().unwrap();
+                    })));
+                });
+                // Its constructor or this call reaches the held rebuild.
+                let second = home_fixture_cached(&root, &cache).unwrap();
+                second.ensure_cache_fresh_with_schema_retry().unwrap();
+                second
+                    .get_requirement_by_spec_id("FR-1-002")
+                    .unwrap()
+                    .is_some()
+            });
+            wait_loaded.recv().unwrap();
+            backend.ensure_cache_fresh_with_schema_retry().unwrap();
+            resume.send(()).unwrap();
+            assert!(held.join().unwrap(), "redo={redo}");
+            assert_eq!(bug_3063_generation(&backend), before + 1, "redo={redo}");
+            assert_eq!(bug_3063_count(&backend), 3);
+        }
+    }
+
+    /// A worker that finished before the pin leaves current rows: no label,
+    /// unless this snapshot's own list holds a recovered file.
+    // trace:BUG-3063 | ai:claude
+    #[test]
+    fn bug_3063_worker_done_before_pin_labels_only_recovered_files() {
+        use super::super::cache_refresh::{CacheReadScope, ReadBudget};
+        for damaged in [false, true] {
+            let dir = tempdir().unwrap();
+            let (backend, root, cache) = task_1515_backend(dir.path());
+            let file = crate::object_store::object_path(&root.join("objects"), "FR-1-002").unwrap();
+            let saved = std::fs::read(&file).unwrap();
+            task_1515_external_retitle(&root, "gen1");
+            if damaged {
+                std::fs::write(&file, b"[").unwrap();
+            }
+            backend.cache().set_source_head_sha("").unwrap();
+            super::super::refresh_worker::SPAWN_LOG.with(|log| *log.borrow_mut() = Some(vec![]));
+            BUG3063_BEFORE_PIN.with(|slot| {
+                slot.replace(Some(Box::new(move || {
+                    let worker = home_fixture_cached(&root, &cache).unwrap();
+                    worker.ensure_cache_fresh_with_schema_retry().unwrap();
+                    std::fs::write(&file, saved).unwrap();
+                })));
+            });
+            let scope = CacheReadScope::new();
+            scope.configure(false, Some(ReadBudget(std::time::Duration::ZERO)));
+            backend.list_summaries(&ListFilter::default()).unwrap();
+            super::super::refresh_worker::SPAWN_LOG.with(|log| log.borrow_mut().take());
+            assert_eq!(scope.stale().is_some(), damaged);
+            if damaged {
+                assert_eq!(scope.metadata()["refreshing"], "requested");
+            }
+        }
+    }
+
+    /// A read-only cache keeps main's answer for a lagging HEAD and labels a
+    /// recovered file deferred.
+    // trace:BUG-3063 | ai:claude
+    #[test]
+    fn bug_3063_read_only_cache_lagging_head_and_recovered_file() {
+        use super::super::cache_refresh::CacheReadScope;
+        let dir = tempdir().unwrap();
+        let (mut backend, root, _) = task_1515_backend(dir.path());
+        task_1515_external_retitle(&root, "gen1");
+        backend.cache.force_read_only_for_test();
+        let err = backend.list_summaries(&ListFilter::default()).unwrap_err();
+        assert!(format!("{err:#}").contains("is not writable"), "{err:#}");
+
+        let dir = tempdir().unwrap();
+        let (mut backend, _, _, file, saved) = bug_3063_damaged(dir.path());
+        std::fs::write(&file, saved).unwrap();
+        backend.cache.force_read_only_for_test();
+        let scope = CacheReadScope::new();
+        assert_eq!(bug_3063_count(&backend), 2);
+        assert_eq!(scope.metadata()["refreshing"], "deferred");
+    }
+
+    /// A FIFO or a link to a device in place of a skipped file is still
+    /// skipped and never blocks a warm read; deleting it rebuilds once.
+    // trace:BUG-3063 | ai:claude
+    #[cfg(unix)]
+    #[test]
+    fn bug_3063_warm_read_never_blocks_on_a_skipped_file() {
+        let dir = tempdir().unwrap();
+        let (backend, root, cache, file, _) = bug_3063_damaged(dir.path());
+        let before = bug_3063_generation(&backend);
+        std::fs::remove_file(&file).unwrap();
+        let name = std::ffi::CString::new(file.as_os_str().as_encoded_bytes()).unwrap();
+        // SAFETY: a NUL-terminated path inside this test's own folder.
+        assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+        for step in ["fifo", "device"] {
+            if step == "device" {
+                std::fs::remove_file(&file).unwrap();
+                std::os::unix::fs::symlink("/dev/zero", &file).unwrap();
+            }
+            let (tx, rx) = std::sync::mpsc::channel();
+            let (root, cache) = (root.clone(), cache.clone());
+            std::thread::spawn(move || {
+                let reader = home_fixture_cached(&root, &cache).unwrap();
+                tx.send(bug_3063_count(&reader)).unwrap();
+            });
+            let count = rx.recv_timeout(std::time::Duration::from_secs(10));
+            assert_eq!(count.expect("a warm read blocked"), 2, "{step}");
+            assert_eq!(bug_3063_generation(&backend), before, "{step}");
+        }
+        std::fs::remove_file(&file).unwrap();
+        assert_eq!(bug_3063_count(&backend), 2);
+        assert_eq!(bug_3063_generation(&backend), before + 1);
+        assert!(backend.cache.skipped_files().unwrap().is_empty());
+    }
+
+    /// The list names the file really read: a lower-case name or another
+    /// shard does not look gone, and a bad entry never rebuilds.
+    // trace:BUG-3063 | ai:claude
+    #[test]
+    fn bug_3063_recorded_path_is_the_file_read() {
+        let valid = serde_yaml::to_string(&sample_req("BUG-1", "repaired")).unwrap();
+        for relative in ["BUG/000/bug-1.yaml", "BUG/007/BUG-1.yaml"] {
+            let dir = tempdir().unwrap();
+            let (backend, root, _) = task_1515_backend(dir.path());
+            let file = root.join("objects").join(relative);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(&file, b"[").unwrap();
+            backend.rebuild_cache().unwrap();
+            let before = bug_3063_generation(&backend);
+            assert_eq!(bug_3063_count(&backend), 3);
+            assert_eq!(bug_3063_count(&backend), 3);
+            assert_eq!(bug_3063_generation(&backend), before, "{relative}");
+            assert_eq!(backend.cache.skipped_files().unwrap(), [relative]);
+            std::fs::write(&file, &valid).unwrap();
+            assert_eq!(bug_3063_count(&backend), 4);
+            assert_eq!(bug_3063_generation(&backend), before + 1, "{relative}");
+            let rows = backend.list_summaries(&ListFilter::default()).unwrap();
+            assert!(rows.iter().any(|row| row.title == "repaired"), "{relative}");
+        }
+        let dir = tempdir().unwrap();
+        let (backend, _, cache) = task_1515_backend(dir.path());
+        rusqlite::Connection::open(&cache)
+            .unwrap()
+            .execute(
+                "INSERT OR REPLACE INTO cache_meta (key, value) VALUES ('skipped_files', ?1)",
+                [r#"["../x", "/bug-3063-absent.yaml", ""]"#],
+            )
+            .unwrap();
+        let before = bug_3063_generation(&backend);
+        assert_eq!(bug_3063_count(&backend), 3);
+        assert_eq!(bug_3063_count(&backend), 3);
+        assert_eq!(bug_3063_generation(&backend), before);
+    }
+
+    #[test]
+    fn bug_3063_warm_cache_reads_no_objects() {
+        let dir = tempdir().unwrap();
+        let (backend, _, _) = task_1515_backend(dir.path());
+        let mut store = backend.inner.load().unwrap();
+        store.loaded_objects = None;
+        store.requirements = (1..=10_000)
+            .map(|n| sample_req(&format!("BUG-{n}"), "warm"))
+            .collect();
+        backend
+            .cache
+            .rebuild_from_store(&store, &backend.current_head_sha())
+            .unwrap();
+        crate::object_store::OBJECT_READS.set(0);
+        assert_eq!(backend.requirement_count().unwrap(), 10_000);
+        assert_eq!(crate::object_store::OBJECT_READS.get(), 0);
     }
 
     /// BUG-1598: the direct test at the fix site — proves

@@ -3657,13 +3657,13 @@ fn note_agent_spawned() {
 /// this is the ordinary blocking run.
 // trace:TASK-1993 | ai:claude
 pub(crate) fn reviewer_status(cmd: &mut Command) -> std::io::Result<std::process::ExitStatus> {
-    reviewer_status_on_spawn(cmd, || {})
+    reviewer_status_on_spawn(cmd, |_| {})
 }
 
 // trace:STORY-1843 | ai:codex
 pub(crate) fn reviewer_status_on_spawn(
     cmd: &mut Command,
-    on_spawn: impl FnOnce(),
+    on_spawn: impl FnOnce(u32),
 ) -> std::io::Result<std::process::ExitStatus> {
     use crate::process_retry::RetryEtxtbsy;
     // trace:BUG-2546 | ai:codex
@@ -3682,14 +3682,14 @@ pub(crate) fn reviewer_status_on_spawn(
     let Some((root, identity, key, head)) = launch else {
         let mut child = cmd.spawn_retrying_etxtbsy()?;
         note_agent_spawned();
-        on_spawn();
+        on_spawn(child.id());
         return crate::reviewer_completion::wait(&mut child);
     };
     let store = Store::open(&root, &identity).map_err(std::io::Error::other)?;
     retry_busy(|| store.record_reviewer(&key, &head, None)).map_err(std::io::Error::other)?;
     let mut child = cmd.spawn_retrying_etxtbsy()?;
     note_agent_spawned();
-    on_spawn();
+    on_spawn(child.id());
     match Identity::child(&child) {
         Ok(reviewer) => {
             if let Err(error) =

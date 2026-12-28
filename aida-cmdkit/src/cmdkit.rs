@@ -67,14 +67,6 @@ pub struct GlobalArgs {
     #[clap(long, short = 'p')]
     pub project: Option<String>,
 
-    /// No longer used by AIDA; accepted so that old scripts do not fail.
-    #[clap(
-        long,
-        short = 's',
-        help = "No longer used by AIDA; accepted so that old scripts do not fail."
-    )]
-    pub server: Option<String>,
-
     /// Record this invocation with asciinema when running in a terminal
     #[clap(long)]
     pub asciinema: bool,
@@ -148,7 +140,7 @@ fn renamed_format_hint(command: &str, value: &str) -> Option<String> {
             ))
         }
         "report ai-integration" => {
-            Some("For the report format, use --report-format markdown|html (or -f).".into())
+            Some("For the report format, use --report-format markdown (or -f).".into())
         }
         "config format" => Some(
             "Pass the ID format as a positional argument: aida config format single|two.".into(),

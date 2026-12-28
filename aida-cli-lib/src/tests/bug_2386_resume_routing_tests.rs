@@ -669,6 +669,96 @@ hostname = "test"
     }
 }
 
+/// Every start of an implementer writes its start line, a resume too.
+// trace:BUG-3054 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3054_each_run_of_an_implementer_logs_its_start() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = std::fs::canonicalize(tmp.path()).unwrap().join("lane");
+    std::fs::create_dir_all(&root).unwrap();
+    codex_native_policy(&root, false);
+    let fake = tmp.path().join("fake-agent");
+    crate::test_exec::write_executable(
+        &fake,
+        crate::test_exec::codex_probe_script("#!/bin/sh\necho \"pid=$$\"\n"),
+    );
+    let _ambient = crate::test_env::AmbientGuard::hermetic_with_seat_and(
+        &root,
+        "advisor",
+        &["implementer", "reviewer"],
+        &[
+            ("AIDA_AGENT_CMD", Some(fake.to_str().unwrap())),
+            ("AIDA_OS_WRAP", Some("0")),
+        ],
+    );
+    let _cwd = session::contained_cwd_seam::pin(&root);
+    let out = tmp.path().join("run.jsonl");
+    let pid = || {
+        let text = std::fs::read_to_string(&out).unwrap();
+        text.trim().strip_prefix("pid=").expect(&text).to_string()
+    };
+    let started = || {
+        let body = std::fs::read_to_string(root.join(".aida/signals.log")).unwrap_or_default();
+        body.lines()
+            .map(|line| {
+                let fields: Vec<_> = line.split_whitespace().collect();
+                assert_eq!(fields[4], "lane-start", "{line}");
+                fields[2].to_string()
+            })
+            .collect::<Vec<_>>()
+    };
+    let resume = |vendor, seat| {
+        let target = session::HeadlessResume {
+            vendor,
+            session_id: "aida-sid-3054",
+            resume_id: "019a-thread",
+        };
+        let tee = Default::default();
+        let (status, _) = session::spawn_vendor_headless_resume_granted(
+            Some(&root),
+            &target,
+            "carry on",
+            &out,
+            &root,
+            &tee,
+            false,
+            seat,
+        )
+        .unwrap();
+        assert!(status.success());
+        pid()
+    };
+    let first = session::run_vendor_headless_to_exit(
+        Some(&root),
+        HeadlessVendor::Claude,
+        "go",
+        "aida-sid-3054",
+        &out,
+        &Default::default(),
+        false,
+        None,
+        "implementer",
+        &crate::gate::seat_authority::HeadlessChildGrant::Baseline {
+            cause: "test".into(),
+        },
+        None,
+        false,
+        None,
+    );
+    assert!(first.unwrap().success());
+    let mut pids = vec![pid()];
+    for vendor in [HeadlessVendor::Claude, HeadlessVendor::Codex] {
+        resume(vendor, "reviewer");
+        assert_eq!(started(), pids, "a reviewer is not logged");
+        pids.push(resume(vendor, "implementer"));
+        assert_eq!(started(), pids);
+    }
+}
+
 // ── punt resume vendor ──────────────────────────────────────────────────────
 
 #[test]

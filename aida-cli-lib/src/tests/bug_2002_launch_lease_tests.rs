@@ -1024,6 +1024,8 @@ fn bug2188_changed_branch_identity_survives_cleanup() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
+    // trace:TASK-4419 | ai:claude
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
     let (_tmp, root, tree) = receipt_project();
     let _env = crate::test_env::AmbientGuard::hermetic_and(
         &root,
@@ -1232,6 +1234,8 @@ fn bug2188_pool_hook_commit_keeps_original_branch_receipt() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
+    // trace:TASK-4419 | ai:claude
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
     let (_tmp, root, _tree) = receipt_project();
     let _env = crate::test_env::AmbientGuard::hermetic_and(
         &root,

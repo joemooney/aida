@@ -32,7 +32,6 @@ Typical project documentation:
 ```
 docs/
 ├── user-guide.md          # End-user documentation
-├── user-guide.html        # Generated HTML version
 ├── admin-guide.md         # Administration and configuration
 ├── admin-guide.html       # Generated HTML version
 ├── DEVELOPER_GUIDE.md     # Developer/contributor guide
@@ -62,8 +61,8 @@ After updating markdown, regenerate HTML with navigation and theming:
 
 ```bash
 # Generate HTML with pandoc (example)
-pandoc user-guide.md -o user-guide.html --standalone \
-  --metadata title="User Guide" \
+pandoc admin-guide.md -o admin-guide.html --standalone \
+  --metadata title="Admin Guide" \
   -H styles.html
 ```
 

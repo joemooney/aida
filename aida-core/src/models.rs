@@ -4,11 +4,10 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::env;
 use std::fmt;
-use ts_rs::TS;
 use uuid::Uuid;
 
 /// Represents the status of a requirement
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
 pub enum RequirementStatus {
     Draft,
     Approved,
@@ -218,7 +217,7 @@ impl RequirementStatus {
 /// A `BlockedDependency` punt is a direct signal to file a blocked-by
 /// relationship (STORY-333): the punt feeds the graph that prevents the next.
 /// trace:STORY-332 | ai:claude
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash, TS)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]
 #[serde(rename_all = "kebab-case")]
 pub enum PuntCategory {
     /// Multiple genuinely-valid designs; the spec does not say which.
@@ -292,7 +291,7 @@ impl PuntCategory {
 /// Deliberately carries no `escalation_reason`: that is STORY-325's derived,
 /// advisor-reviewed layer, not punt-time data.
 /// trace:STORY-332 | ai:claude
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct AttentionReason {
     /// The kind of obstacle that triggered the punt.
     pub category: PuntCategory,
@@ -323,7 +322,7 @@ pub struct AttentionReason {
 /// **obstacle-shape, not failure-shape** — widening it to carry phase
 /// failures would break that invariant and pollute STORY-325's punt
 /// frequency analysis. trace:EPIC-28 | ai:claude
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct FailureReason {
     /// Stable slug for the phase that failed — `implementer`, `ci`,
     /// `review`, `merge`, `pull`, or `build`. A string (not an enum)
@@ -421,7 +420,7 @@ pub fn forbidden_attention_transition(
 /// Each `Vec<String>` holds short, human-readable surface-delta lines, e.g.
 /// `cli: ["aida mailbox list — new command", "aida agent new: native default now"]`.
 // trace:STORY-542 | ai:claude
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub struct InterfaceChanges {
     /// CLI-surface deltas: new commands/subcommands, changed flags/behavior.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -458,7 +457,7 @@ impl InterfaceChanges {
 ///
 /// `stale` is COMPUTED at read time (stored `source_hash` vs a freshly-computed
 /// neighborhood hash), NEVER a stored bool. trace:STORY-631 | ai:claude
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SpecIntent {
     /// Layman register: plain prose for a human skimmer.
     pub layman: String,
@@ -487,7 +486,7 @@ pub struct SpecIntent {
 /// auto-applier that parses + applies the token is DEFERRED per the operator
 /// decision (it couples to the orchestrator and carries the design risk).
 // trace:STORY-522 | ai:claude
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct DecisionChoice {
     /// Short human label for the option (what the human picks).
     pub label: String,
@@ -507,7 +506,7 @@ pub struct DecisionChoice {
 /// answered. A future drain pass reads the answered choice and applies its
 /// resolution token (DEFERRED — slice 1 only records the answer).
 // trace:STORY-522 | ai:claude
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct DecisionRequest {
     /// Stable identity; absent only on legacy unbound questions.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -547,7 +546,7 @@ pub struct DecisionRequest {
 
 /// Canonical, portable identity of a host-owned wait. No launch authority.
 // trace:STORY-2661 | ai:codex
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct ParkBinding {
     pub version: u32,
@@ -564,7 +563,7 @@ impl DecisionRequest {
 }
 
 /// Represents the priority of a requirement
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
 pub enum RequirementPriority {
     High,
     Medium,
@@ -590,7 +589,7 @@ impl fmt::Display for RequirementPriority {
 /// - `Operator`: a human does the work; aida prints the checklist and stops
 /// - `Decide`: a pending decision blocks any harness; route to clarify
 // trace:STORY-776 | ai:claude
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash, TS)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]
 #[serde(rename_all = "lowercase")]
 pub enum ExecutionMode {
     Drain,
@@ -684,7 +683,7 @@ impl std::str::FromStr for ExecutionMode {
 /// Forward-compatible: unknown keys are ignored on read. Originating prompts
 /// are separate opt-in artifacts, never fields of this public projection.
 // trace:CR-8 | ai:claude
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub struct FilingProvenance {
     /// HEAD of the CODE repo the spec was filed from (full SHA; not the
     /// `aida-store` branch).
@@ -789,7 +788,7 @@ impl FilingProvenance {
 /// unambiguous. Absent (`None` on `Requirement.origin`) = single-repo store —
 /// the default; existing stores round-trip unchanged.
 // trace:STORY-634 | ai:claude
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
 pub struct Origin {
     /// Canonical repo slug, workspace-local (e.g. "api", "web"). Matches a
     /// repo entry in the workspace manifest (`.aida-workspace`); validated as
@@ -850,7 +849,7 @@ impl fmt::Display for Origin {
 }
 
 /// Represents the type of a requirement
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
 pub enum RequirementType {
     // Traditional requirements types
     Functional,
@@ -1098,7 +1097,7 @@ impl RequirementType {
 }
 
 /// Represents the subtype for Meta requirements
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
 pub enum MetaSubtype {
     /// AI prompts (evaluate, improve, etc.)
     Prompt,
@@ -1162,7 +1161,7 @@ impl MetaSubtype {
 /// and custom values are standard mappings. The distinct custom shape retains
 /// enum identity even when its text collides with a built-in name or alias,
 /// while keeping canonical YAML consumable by stock parsers.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum RelationshipType {
     // TASK-679: the stored convention — verified empirically against `aida add
     // --parent` — is "the rel_type names the SOURCE's role relative to the
@@ -1431,7 +1430,7 @@ impl RelationshipType {
 // ============================================================================
 
 /// Field type for custom fields
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 #[derive(Default)]
 pub enum CustomFieldType {
@@ -1470,7 +1469,7 @@ impl fmt::Display for CustomFieldType {
 }
 
 /// Definition of a custom field for a requirement type
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct CustomFieldDefinition {
     /// Field name (used as key in custom_fields map)
     pub name: String,
@@ -1600,7 +1599,7 @@ impl CustomFieldDefinition {
 }
 
 /// Definition of a custom requirement type with its specific statuses and fields
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct CustomTypeDefinition {
     /// Internal name/key for the type (e.g., "ChangeRequest")
     pub name: String,
@@ -1958,7 +1957,7 @@ pub fn default_type_definitions() -> Vec<CustomTypeDefinition> {
 // ============================================================================
 
 /// Cardinality constraints for relationships
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
 pub enum Cardinality {
     /// One source to one target (1:1)
     OneToOne,
@@ -1997,7 +1996,7 @@ impl Cardinality {
 }
 
 /// Defines a relationship type and its constraints
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct RelationshipDefinition {
     /// Unique identifier for this relationship type (lowercase, no spaces)
     pub name: String,
@@ -2219,7 +2218,7 @@ impl RelationshipDefinition {
 }
 
 /// Result of validating a relationship
-#[derive(Debug, Clone, TS)]
+#[derive(Debug, Clone)]
 pub struct RelationshipValidation {
     /// Whether the relationship is valid
     pub valid: bool,
@@ -2252,7 +2251,7 @@ impl RelationshipValidation {
 // ============================================================================
 
 /// ID format style for requirement identifiers
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
 pub enum IdFormat {
     /// Single-level format: PREFIX-NNN (e.g., AUTH-001, FR-002)
     /// Features and types share the same namespace
@@ -2264,7 +2263,7 @@ pub enum IdFormat {
 }
 
 /// Numbering strategy for requirement IDs
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
 pub enum NumberingStrategy {
     /// Global sequential numbering across all prefixes
     /// e.g., AUTH-001, FR-002, PAY-003
@@ -2279,7 +2278,7 @@ pub enum NumberingStrategy {
 }
 
 /// Configuration for a requirement type with its prefix
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct RequirementTypeDefinition {
     /// Display name for the type (e.g., "Functional")
     pub name: String,
@@ -2328,7 +2327,7 @@ fn default_requirement_types() -> Vec<RequirementTypeDefinition> {
 }
 
 /// Configuration for a feature with its prefix
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct FeatureDefinition {
     /// Sequential number for ordering
     pub number: u32,
@@ -2358,7 +2357,7 @@ impl FeatureDefinition {
 }
 
 /// ID system configuration
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct IdConfiguration {
     /// Format style for IDs
     #[serde(default)]
@@ -2436,7 +2435,7 @@ pub struct IdConfigValidation {
 
 /// Permanent pre-registration evidence, stamped by canonical store mutations.
 // trace:STORY-1675 | ai:codex
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct HypothesisLock {
     pub locked_at: DateTime<Utc>,
     /// SHA-256 of the UTF-8 description before the first completed result.
@@ -2444,7 +2443,7 @@ pub struct HypothesisLock {
 }
 
 /// Represents a relationship between two requirements
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Relationship {
     /// The type of relationship
     pub rel_type: RelationshipType,
@@ -2459,7 +2458,7 @@ pub struct Relationship {
 }
 
 /// Represents a field change in a requirement's history
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct FieldChange {
     /// Name of the field that changed
     pub field_name: String,
@@ -2472,7 +2471,7 @@ pub struct FieldChange {
 }
 
 /// Represents a history entry for a requirement update
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct HistoryEntry {
     /// Unique identifier for this history entry
     pub id: Uuid,
@@ -2526,7 +2525,7 @@ impl HistoryEntry {
 /// artifacts into a durable, queryable, prunable field. This is the audit half
 /// of the EPIC-39 governance thesis: AIDA already proves the WHAT (trace +
 /// history); this captures the WHY. trace:STORY-582 | ai:claude
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct ProcessingRecord {
     /// Unique identifier for this record entry.
     pub id: Uuid,
@@ -2592,7 +2591,7 @@ impl ProcessingRecord {
 
 /// A snapshot of a requirement at a specific point in time (for baselines)
 /// This is a full copy of the requirement state, not a reference
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct RequirementSnapshot {
     /// The original requirement's UUID (for linking back)
     pub original_id: Uuid,
@@ -2674,7 +2673,7 @@ impl RequirementSnapshot {
 }
 
 /// Represents a baseline - a named snapshot of requirements at a point in time
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Baseline {
     /// Unique identifier for this baseline
     pub id: Uuid,
@@ -2754,7 +2753,7 @@ impl Baseline {
 }
 
 /// Summary of changes between two baselines or baseline and current state
-#[derive(Debug, Clone, Serialize, Deserialize, Default, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct BaselineComparison {
     /// Requirements added (in target but not in source)
     pub added: Vec<Uuid>,
@@ -2770,7 +2769,7 @@ pub struct BaselineComparison {
 }
 
 /// Represents changes to a single requirement between baselines
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BaselineRequirementDiff {
     /// The requirement's UUID
     pub id: Uuid,
@@ -2783,7 +2782,7 @@ pub struct BaselineRequirementDiff {
 }
 
 /// Represents a reaction emoji definition
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct ReactionDefinition {
     /// Unique identifier/key for the reaction (e.g., "resolved", "rejected")
     pub name: String,
@@ -2864,7 +2863,7 @@ pub fn default_reaction_definitions() -> Vec<ReactionDefinition> {
 }
 
 /// Represents a reaction on a comment
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct CommentReaction {
     /// The reaction type (references ReactionDefinition.name)
     pub reaction: String,
@@ -2888,7 +2887,7 @@ impl CommentReaction {
 }
 
 /// How a URL should be opened when clicked
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum UrlOpenMode {
     /// Open in embedded iframe preview (default)
@@ -2899,7 +2898,7 @@ pub enum UrlOpenMode {
 }
 
 /// Represents an external URL link attached to a requirement
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct UrlLink {
     /// Unique identifier for the link
     pub id: Uuid,
@@ -2961,7 +2960,7 @@ impl UrlLink {
 }
 
 /// Represents a file attachment on a requirement
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Attachment {
     /// Unique identifier for the attachment
     pub id: Uuid,
@@ -3034,7 +3033,7 @@ impl Attachment {
 
 // trace:REQ-0243 | ai:claude:high
 /// Represents the type of artifact being traced
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
 pub enum ArtifactType {
     /// Source code file
     SourceCode,
@@ -3075,7 +3074,7 @@ impl ArtifactType {
 // trace:REQ-0243 | ai:claude:high
 /// Represents a trace link between a requirement and a code artifact
 /// This enables bidirectional traceability: requirement -> code and code -> requirement
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct TraceLink {
     /// Unique identifier for the trace link
     pub id: Uuid,
@@ -3155,7 +3154,7 @@ impl TraceLink {
 // trace:STORY-0323 | ai:claude
 /// Represents a link between an AIDA requirement and a GitLab issue
 /// Used to track traceability between specs and implementation work
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct GitLabIssueLink {
     /// Unique identifier for the link
     pub id: Uuid,
@@ -3231,7 +3230,7 @@ impl GitLabIssueLink {
 
 // trace:STORY-0323 | ai:claude
 /// Type of link between AIDA requirement and GitLab issue
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
 pub enum GitLabLinkType {
     /// Requirement is implemented by the GitLab issue
     #[default]
@@ -3257,7 +3256,7 @@ impl fmt::Display for GitLabLinkType {
 
 // trace:STORY-0325 | ai:claude
 /// How a GitLab link was originally created
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
 pub enum LinkOrigin {
     /// Issue was created from AIDA via "Create GitLab Issue"
     #[default]
@@ -3280,7 +3279,7 @@ impl fmt::Display for LinkOrigin {
 
 // trace:STORY-0325 | ai:claude
 /// Current sync status between AIDA and GitLab
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
 pub enum SyncStatus {
     /// Content matches between AIDA and GitLab
     #[default]
@@ -3312,7 +3311,7 @@ impl fmt::Display for SyncStatus {
 
 // trace:STORY-0325 | ai:claude
 /// Tracks sync state between an AIDA requirement and a GitLab issue
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GitLabSyncState {
     /// AIDA requirement UUID
     pub requirement_id: Uuid,
@@ -3439,7 +3438,7 @@ impl GitLabSyncState {
 
 // trace:EPIC-0246 | ai:claude:high
 /// Confidence level for AI-generated implementation
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
 pub enum ConfidenceLevel {
     /// >80% AI-generated
     High,
@@ -3476,7 +3475,7 @@ impl ConfidenceLevel {
 // trace:EPIC-0246 | ai:claude:high
 /// Tracks implementation metadata for a requirement
 /// Stores information about how and when a requirement was implemented
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, TS, Default)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
 pub struct ImplementationInfo {
     /// Whether the requirement has been implemented
     pub implemented: bool,
@@ -3562,7 +3561,7 @@ impl ImplementationInfo {
 
 /// Parsed trace comment from source code
 /// Format: `// trace:<SPEC-ID> - <title> | ai:<tool>:<confidence> | impl:<date> | by:<user>`
-#[derive(Debug, Clone, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TraceComment {
     /// The requirement ID (e.g., FR-0042)
     pub spec_id: String,
@@ -3672,7 +3671,7 @@ impl TraceComment {
 }
 
 /// Represents a comment on a requirement with threading support
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Comment {
     /// Unique identifier for the comment
     pub id: Uuid,
@@ -3837,7 +3836,7 @@ impl Comment {
 }
 
 /// Represents a user in the system
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct User {
     /// Unique identifier for the user
     pub id: Uuid,
@@ -3942,7 +3941,7 @@ impl User {
 
 /// Represents a team in the system
 /// Teams can contain users (members) and can be nested (parent/child teams)
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Team {
     /// Unique identifier for the team
     pub id: Uuid,
@@ -4021,7 +4020,7 @@ impl Team {
 }
 
 /// Represents a single requirement in the system
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Requirement {
     /// Unique identifier for the requirement (UUID)
     pub id: Uuid,
@@ -4356,7 +4355,7 @@ pub struct Requirement {
 /// 0–3 entries per spec) and load-bearing for the parent tree and sprint
 /// views. The genuine weight is the comment/history/processing arrays, which
 /// are excluded.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RequirementSummaryDto {
     pub id: Uuid,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -4836,7 +4835,7 @@ impl Requirement {
 // ============================================================================
 
 /// Configuration for a single AI prompt action (evaluation, duplicates, etc.)
-#[derive(Debug, Clone, Serialize, Deserialize, Default, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct AiActionPromptConfig {
     /// Custom template to replace the default prompt entirely.
     /// Use placeholders: {project_context}, {req_context}, {related_context}, {all_reqs}
@@ -4850,7 +4849,7 @@ pub struct AiActionPromptConfig {
 }
 
 /// Per-type AI prompt customization
-#[derive(Debug, Clone, Serialize, Deserialize, Default, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct AiTypePromptConfig {
     /// The requirement type this config applies to (e.g., "Functional", "Epic", "Story")
     pub type_name: String,
@@ -4869,7 +4868,7 @@ pub struct AiTypePromptConfig {
 }
 
 /// Complete AI prompt configuration for a project
-#[derive(Debug, Clone, Serialize, Deserialize, Default, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct AiPromptConfig {
     /// Global context prepended to ALL AI prompts.
     /// Use this to describe your project's methodology, terminology, or special rules.
@@ -4918,7 +4917,7 @@ impl AiPromptConfig {
 }
 
 /// Collection of all requirements
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RequirementsStore {
     /// Database name (displayed in window title prefix)
     #[serde(default)]
@@ -5015,7 +5014,6 @@ pub struct RequirementsStore {
     /// the internal next_spec_number / prefix_counters fields.
     /// Skipped in serialization — the dispenser has its own persistence.
     #[serde(skip)]
-    #[ts(skip)]
     pub dispenser: Option<DispenserHandle>,
 
     /// Load snapshot from a git-canonical backend: every object file that was
@@ -5032,7 +5030,6 @@ pub struct RequirementsStore {
     /// Runtime-only; never serialized.
     // trace:BUG-1612 | ai:claude
     #[serde(skip)]
-    #[ts(skip)]
     pub loaded_objects: Option<LoadSnapshot>,
 
     /// Set by [`RequirementsStore::reset_id_counters`]: this store lowered or
@@ -5047,7 +5044,6 @@ pub struct RequirementsStore {
     /// Runtime-only; never serialized.
     // trace:BUG-1641 | ai:claude
     #[serde(skip)]
-    #[ts(skip)]
     pub id_counters_reset: CounterResetFlag,
 }
 
@@ -5106,6 +5102,8 @@ impl std::fmt::Debug for CounterResetFlag {
 // trace:BUG-1612 trace:BUG-1613 | ai:claude
 #[derive(Default)]
 pub struct LoadSnapshot {
+    // trace:BUG-3063 | ai:codex
+    pub(crate) skipped: Vec<String>,
     objects: std::sync::Mutex<std::collections::BTreeMap<String, SnapshotEntry>>,
     metadata: std::sync::Mutex<Option<serde_yaml::Value>>,
 }
@@ -5136,6 +5134,7 @@ impl LoadSnapshot {
                     })
                     .collect(),
             ),
+            skipped: Vec::new(),
             metadata: std::sync::Mutex::new(None),
         }
     }
@@ -5200,6 +5199,7 @@ impl LoadSnapshot {
 impl Clone for LoadSnapshot {
     fn clone(&self) -> Self {
         Self {
+            skipped: self.skipped.clone(),
             objects: std::sync::Mutex::new(self.map().clone()),
             metadata: std::sync::Mutex::new(self.meta().clone()),
         }
@@ -6938,26 +6938,46 @@ mod tests {
 
     // BUG-1921: `RequirementType::ALL` is hand-kept, and the block-allocation
     // list (plus other registry-derived tables) walks it. Prove it lists
-    // every variant: the TS derive renders the enum from its definition, so
-    // its variant set is macro-generated and cannot drift from the enum.
-    // trace:BUG-1921 | ai:claude
+    // every variant: the match below has no wildcard arm, so a new variant
+    // does not compile until it is listed here, and then ALL must hold it.
+    // trace:BUG-1921 STORY-3962 | ai:claude
     #[test]
     fn requirement_type_all_lists_every_variant() {
-        let decl = <RequirementType as TS>::inline(&ts_rs::Config::default());
-        let mut from_derive: Vec<String> = decl
-            .split('|')
-            .map(|v| v.trim().trim_matches('"').to_string())
-            .filter(|v| !v.is_empty())
-            .collect();
-        from_derive.sort();
-        let mut from_all: Vec<String> = RequirementType::ALL
-            .iter()
-            .map(|t| format!("{t:?}"))
-            .collect();
-        from_all.sort();
-        assert_eq!(
-            from_all, from_derive,
-            "RequirementType::ALL is out of sync with the enum (TS decl: {decl})"
+        fn index(t: &RequirementType) -> usize {
+            match t {
+                RequirementType::Functional => 0,
+                RequirementType::NonFunctional => 1,
+                RequirementType::System => 2,
+                RequirementType::User => 3,
+                RequirementType::ChangeRequest => 4,
+                RequirementType::Bug => 5,
+                RequirementType::Epic => 6,
+                RequirementType::Story => 7,
+                RequirementType::Task => 8,
+                RequirementType::Spike => 9,
+                RequirementType::Sprint => 10,
+                RequirementType::Folder => 11,
+                RequirementType::Meta => 12,
+                RequirementType::Principle => 13,
+                RequirementType::Vision => 14,
+                RequirementType::Constraint => 15,
+                RequirementType::Decision => 16,
+                RequirementType::Term => 17,
+                RequirementType::Doc => 18,
+                RequirementType::Faq => 19,
+            }
+        }
+        let mut seen = [false; 20];
+        for t in RequirementType::ALL.iter() {
+            assert!(
+                !seen[index(t)],
+                "{t:?} is listed twice in RequirementType::ALL"
+            );
+            seen[index(t)] = true;
+        }
+        assert!(
+            seen.iter().all(|s| *s),
+            "RequirementType::ALL is missing a variant: {seen:?}"
         );
     }
 
@@ -8676,10 +8696,9 @@ completion_sha: 0123456789abcdef0123456789abcdef01234567
 
 /// Represents an entry in a user's personal work queue
 // trace:STORY-0366 | ai:claude
-// trace:TASK-714
 // PartialEq: the queue-registry three-way merge (BUG-725) needs to tell
 // which side changed an entry relative to the merge base.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct QueueEntry {
     /// The user whose queue this entry belongs to
     pub user_id: String,
@@ -8729,6 +8748,5 @@ pub struct QueueEntry {
     /// Scope recorded when an advisor routes work to the implementer queue.
     // trace:TASK-4395 | ai:codex
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
     pub advisor_scope_stamp: Option<String>,
 }

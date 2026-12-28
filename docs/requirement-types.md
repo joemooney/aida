@@ -1,17 +1,16 @@
 # Requirement types — what each one is *for*
 
-AIDA ships **19 built-in requirement types**. The CLI, `--help`, and the MCP
-schema already give you the bare list — type name, id prefix, one-line gloss.
+AIDA ships **20 built-in requirement types**. The CLI and `--help` already
+give you the bare list — type name, id prefix, one-line gloss.
 This doc is the other half: *why* each type exists, *when* to reach for it, and
 *how to write one well* so the graph stays legible months later.
 
 > **This page is narrative, not the authority.** The single source of truth for
 > the type set is the `RequirementType` enum in
 > [`aida-core/src/models.rs`](../aida-core/src/models.rs) — that enum decides
-> what types exist, their display names, and their default id prefixes. Once
-> **`aida schema`** ships (the reflection-derived list), it becomes the
-> machine-readable canonical surface you can point tooling at. If this prose and
-> the enum ever disagree, the enum wins; treat a mismatch here as a docs bug.
+> what types exist, their display names, and their default id prefixes. If this
+> prose and the enum ever disagree, the enum wins; treat a mismatch here as a
+> docs bug.
 > The value below is the *intent + best-practice* layer — the part a reference
 > list can't carry.
 

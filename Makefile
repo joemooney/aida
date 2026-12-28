@@ -310,12 +310,6 @@ book: book-glossary ## Build the AIDA Book (mdBook) — regenerates the Glossary
 book-serve: book-glossary ## Serve the pruned AIDA Book locally (run make book again after edits)
 	python3 scripts/build-reader-book.py --serve
 
-user-guide: cli ## Open user guide in browser
-	./target/debug/aida user-guide
-
-user-guide-dark: cli ## Open user guide in browser (dark mode)
-	./target/debug/aida user-guide --dark
-
 #==============================================================================
 # DEVELOPMENT HELPERS
 #==============================================================================

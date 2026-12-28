@@ -343,14 +343,14 @@ commands, arbitrary field paths, saved filters, or MCP save/remove operations.
 
 **One line** — generate a structured project report (currently: AI-integration status).
 
-**Mental model.** A small family of *generated-document* commands. Today it has one subcommand, `ai-integration`, which renders a report on how AIDA + AI tooling is wired into the project (scaffolding status, integration surface) as markdown or HTML. Think of it as the "produce a document about the project's setup" lens, distinct from the activity lenses (`history`/`digest`) — it reports on *configuration/integration state*, not on *what happened*.
+**Mental model.** A small family of *generated-document* commands. Today it has one subcommand, `ai-integration`, which renders a report on how AIDA + AI tooling is wired into the project (scaffolding status, integration surface) as markdown. Think of it as the "produce a document about the project's setup" lens, distinct from the activity lenses (`history`/`digest`) — it reports on *configuration/integration state*, not on *what happened*.
 
 **Reach for it when** — you want a shareable artifact describing the project's AI-integration posture (for onboarding docs, a status writeup, an audit).
 
 **Don't reach for it when** — you want activity or shipped-work narrative (that's `digest`), or live orientation (`status`). `report` is about the project's integration shape, not its timeline.
 
 **Key options (rationale only).**
-- `--report-format markdown|html` (`-f`) + `--output` — it's a document generator, so the natural knobs are format and where-to-write. HTML for a browsable artifact, markdown to paste into docs.
+- `--report-format markdown` (`-f`) + `--output` — it's a document generator, so the natural knobs are format and where-to-write; markdown pastes into docs.
 - `--include-scaffold` — fold the scaffolding-status check into the report rather than reporting integration alone. Reach for it when the report is meant to answer "is this project fully set up?"
 
 **Gotchas.** `report` is a parent command with subcommands — bare `aida report` prints the subcommand list, not a report. You want `aida report ai-integration`.
@@ -640,43 +640,6 @@ Declare evidence immediately after the criterion label: `AC1: [evidence: behavio
 
 **Gotchas.** Sidecars are local to each checkout and are not shared: they sit under the gitignored `.aida/` folder, never in the requirement store, so a linked worktree keeps its own set and nothing is synced to other clones. The audit is offline unless `AIDA_JEV_API_KEY` is set. When it is set, `explain` sends the spec text to TypeSafe AI (`api.typesafe.ai`) for an advisory score. That call is network egress, has a 5-second deadline, and a failure is recorded as "unavailable", never as a pass. See the environment-variables chapter.
 
-**Chains with** — `aida wiki build` renders every spec's explanation into a browsable local site.
-
----
-
-### `aida wiki`
-
-<!-- doc-intent: TASK-1470 -->
-
-**One line** — build and browse a local HTML site of every spec with its plain-language explanation and a diagram of its immediate neighbors.
-
-**Mental model.** `aida wiki build` writes static pages to `.aida/wiki` (or `--out`): an index with freshness counts and an epic map, plus one page per spec. `aida wiki serve` serves that folder on `127.0.0.1` only (default port 8420, change it with `--port`; there is no option to bind another address). It builds the site first if needed; point it at another folder with `--dir`.
-
-**Reach for it when** — you want to click around the requirement graph in a browser, or show a stakeholder the project without giving them the CLI.
-
-**Don't reach for it when** — you want to share the site over the network. Copy the static folder somewhere instead. The server is deliberately loopback-only.
-
-**Gotchas.** Diagrams use a copy of mermaid bundled into `aida`, so the pages work offline and load nothing from the internet. Rebuild after the store changes; the pages are a snapshot.
-
-**Chains with** — `aida explain <ID> --audience <role>` to create or refresh the explanation a page shows.
-
----
-
-### `aida user-guide`
-
-**One line** — open the rendered user guide in the default browser.
-
-**Mental model.** A convenience launcher, not a report: it opens AIDA's user guide in your browser. The thinnest possible "lens" — it points your eyes at the docs rather than computing anything from the store.
-
-**Reach for it when** — you want the prose user guide and would rather read it in a browser than dig through the repo.
-
-**Don't reach for it when** — you're in a headless/no-browser context (it has nothing to open), or you want command-specific facts — `aida <cmd> --help` is faster and authoritative for that.
-
-**Key options (rationale only).**
-- `--dark` — opens in dark mode. A reading-comfort toggle, nothing more.
-
-**Chains with** — orientation alongside `aida status` and this very manual; no lifecycle role.
-
 ---
 
 ### `aida manual`
@@ -691,7 +654,7 @@ Declare evidence immediately after the criterion label: `AC1: [evidence: behavio
 
 **Gotchas.** It matches the command's *entry header*, so it works for any command this manual documents — including ones covered under a shared header with sibling commands. If a command has no manual entry yet, it exits non-zero and says so rather than printing nothing; that's also a hint the manual is lagging the binary.
 
-**Chains with** — the natural follow-on to `aida <cmd> --help`: read the facts, then read the rationale. Pairs with `aida user-guide` (browser, whole-guide) for the in-terminal, one-command slice.
+**Chains with** — the natural follow-on to `aida <cmd> --help`: read the facts, then read the rationale.
 
 ---
 
@@ -732,7 +695,7 @@ Declare evidence immediately after the criterion label: `AC1: [evidence: behavio
 
 ## Where to go next
 
-You now have every read-only lens: live orientation (`status`), the audit trail (`history`), the narrative write-up (`digest`), the configuration report (`report`), the telemetry surfaces (`usage` / `metrics`), the single-spec drill-down (`why`), and the docs launcher (`user-guide`). The questions they answer route back into the rest of the manual:
+You now have every read-only lens: live orientation (`status`), the audit trail (`history`), the narrative write-up (`digest`), the configuration report (`report`), the telemetry surfaces (`usage` / `metrics`), and the single-spec drill-down (`why`). The questions they answer route back into the rest of the manual:
 
 - **[Chapter 1 — Getting started](01-getting-started.md)**: `list` / `show` — the graph lenses these reporting views send you to drill into.
 - **[Chapter 4 — Git & lifecycle](04-git-lifecycle.md)**: the transitions `history` and `digest` are *reporting on* — where Done, Completed, and Released come from.

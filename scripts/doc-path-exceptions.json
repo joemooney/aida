@@ -786,6 +786,18 @@
     "reason": "Historical proposal or snapshot; records a proposed/retired path, not a current repository link."
   },
   {
+    "source": "docs/internal/reports/2026-10-29-documentation-inventory.csv",
+    "target": "docs/user-guide-dark.html",
+    "count": 1,
+    "reason": "Historical proposal or snapshot; records a proposed/retired path, not a current repository link."
+  },
+  {
+    "source": "docs/internal/reports/2026-10-29-documentation-inventory.csv",
+    "target": "docs/user-guide.html",
+    "count": 1,
+    "reason": "Historical proposal or snapshot; records a proposed/retired path, not a current repository link."
+  },
+  {
     "source": "docs/internal/reports/2026-10-30-completion-inventory.csv",
     "target": "docs/SKILL.md",
     "count": 1,
@@ -872,6 +884,18 @@
   {
     "source": "docs/internal/reports/2026-10-30-completion-inventory.csv",
     "target": "docs/casts/20260630_231139_zen_solo_STORY-698.cast",
+    "count": 1,
+    "reason": "Historical proposal or snapshot; records a proposed/retired path, not a current repository link."
+  },
+  {
+    "source": "docs/internal/reports/2026-10-30-completion-inventory.csv",
+    "target": "docs/user-guide-dark.html",
+    "count": 1,
+    "reason": "Historical proposal or snapshot; records a proposed/retired path, not a current repository link."
+  },
+  {
+    "source": "docs/internal/reports/2026-10-30-completion-inventory.csv",
+    "target": "docs/user-guide.html",
     "count": 1,
     "reason": "Historical proposal or snapshot; records a proposed/retired path, not a current repository link."
   },
@@ -1222,5 +1246,29 @@
     "target": "docs/check.md",
     "count": 1,
     "reason": "Synthetic advisory risk test fixture; not a repository document."
+  },
+  {
+    "source": "docs/internal/reports/2026-10-29-documentation-links.csv",
+    "target": "docs/user-guide-dark.html",
+    "count": 1,
+    "reason": "Historical proposal or snapshot; records a proposed/retired path, not a current repository link."
+  },
+  {
+    "source": "docs/internal/reports/2026-10-29-documentation-links.csv",
+    "target": "docs/user-guide.html",
+    "count": 1,
+    "reason": "Historical proposal or snapshot; records a proposed/retired path, not a current repository link."
+  },
+  {
+    "source": "docs/internal/reports/2026-10-30-completion-links.csv",
+    "target": "docs/user-guide-dark.html",
+    "count": 1,
+    "reason": "Historical proposal or snapshot; records a proposed/retired path, not a current repository link."
+  },
+  {
+    "source": "docs/internal/reports/2026-10-30-completion-links.csv",
+    "target": "docs/user-guide.html",
+    "count": 1,
+    "reason": "Historical proposal or snapshot; records a proposed/retired path, not a current repository link."
   }
 ]
