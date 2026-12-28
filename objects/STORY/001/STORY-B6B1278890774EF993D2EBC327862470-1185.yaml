@@ -278,6 +278,19 @@ comments:
   modified_at: 2026-12-28T14:16:11.762287612Z
   session_id: 01a2bcb37fd3
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2bd02-aa33-7082-9bdd-5c7bdf9af263
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 9a46c3576a9c (PR 6676, round 2).
+    Acceptance evidence: AC1 personal file only: the file counts only with an absolute home and a resolved place outside the main checkout and the calling worktree (story_4615_relative_home_starts_nothing, _linked_schedule_file_in_the_project_starts_nothing, _linked_worktree_and_main_checkout_are_both_refused, _home_beside_the_project_with_the_same_beginning_runs; all through tick()); a repository entry shows NOT_ALLOWED even without a cadence (_repository_entry_without_cadence_is_not_allowed). AC2 lock: a named run of an extension takes the tick lock before load_state (_named_run_takes_the_tick_lock, through TEST_CLI + handle_schedule_command). AC4 existing jobs unchanged: args/project without extension are ignored again (_old_jobs_ignore_args_and_project). Name special cases: shift-tick phase trace and the landing-guard timeout policy and route filter now apply only to the built-ins (_extension_named_shift_tick_gets_no_phase_trace, _extension_named_like_the_guard_reports_its_first_timeout).
+    Probes: a relative home already failed the folder check with a different reason, so the absolute-home check now comes first (it decides, and its removal turns a test red). Path components, not a text prefix (project-home test). The aida-cli status fixture had HOME inside the checkout; it now lies beside the project.
+    Mutations: 11, in two batches with disjoint targets; exactly the expected tests red each time; restored.
+    Residual risks: an extension named landing-health-guard-route gets the route's seats (seat field only); an extension named like the guard's operator/route with an on-trigger filters the built-in guard's events like the built-in routes do. Both are reported in the PR text and not changed. The spec's two limits stand (old-field type error fails the file; owner-only executable shows due).
+  created_at: 2026-12-28T14:16:38.195131395Z
+  modified_at: 2026-12-28T14:16:38.195131395Z
+  session_id: 01a2bcb37fd3
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2b79b-1fae-71e1-90b1-29c47d85f823
   author: joe
