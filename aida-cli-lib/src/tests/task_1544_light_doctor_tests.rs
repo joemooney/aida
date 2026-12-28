@@ -350,6 +350,243 @@ fn remote_drift_real_probe_classifies_fixture_hubs() {
     assert_diverged(&report());
 }
 
+// trace:BUG-3066 | ai:codex
+mod bug_3066 {
+    use super::*;
+    use crate::test_git::submodule::git;
+    use std::cell::Cell;
+    use std::path::{Path, PathBuf};
+
+    thread_local! {
+        static DOWNLOADED: Cell<Option<usize>> = const { Cell::new(None) };
+    }
+
+    fn objects(repo: &Path) -> usize {
+        let counts = git(repo, &["count-objects", "-v"]);
+        counts
+            .lines()
+            .filter_map(|line| {
+                let (key, value) = line.split_once(": ")?;
+                matches!(key, "count" | "in-pack").then(|| value.parse::<usize>().unwrap())
+            })
+            .sum()
+    }
+
+    pub(in crate::doctor_cmd) fn observe_scratch(scratch: &Path) {
+        if DOWNLOADED.get().is_some() {
+            DOWNLOADED.set(Some(objects(scratch)));
+        }
+    }
+
+    struct Hubs {
+        _root: tempfile::TempDir,
+        checkout: PathBuf,
+        writer: PathBuf,
+    }
+
+    impl Hubs {
+        fn new(format: &str, history: usize) -> Self {
+            let root = tempfile::tempdir().unwrap();
+            let seed = root.path().join("seed");
+            let checkout = root.path().join("checkout");
+            let writer = root.path().join("writer");
+            std::fs::create_dir(&seed).unwrap();
+            git(
+                &seed,
+                &[
+                    "init",
+                    "-q",
+                    "-b",
+                    "main",
+                    &format!("--object-format={format}"),
+                ],
+            );
+            git(&seed, &["config", "user.name", "Fixture"]);
+            git(&seed, &["config", "user.email", "fixture@example.test"]);
+            git(&seed, &["commit", "--allow-empty", "-qm", "seed"]);
+            crate::test_git::add_filler_commits(&seed, history);
+            git(
+                root.path(),
+                &["clone", "-q", "--shared", "seed", "checkout"],
+            );
+            git(
+                root.path(),
+                &["clone", "-q", "--no-local", "seed", "writer"],
+            );
+            git(&writer, &["config", "user.name", "Fixture"]);
+            git(&writer, &["config", "user.email", "fixture@example.test"]);
+            git(&checkout, &["remote", "remove", "origin"]);
+            for remote in ["origin", "mirror"] {
+                let path = root.path().join(remote);
+                git(
+                    root.path(),
+                    &[
+                        "init",
+                        "-q",
+                        "--bare",
+                        &format!("--object-format={format}"),
+                        path.to_str().unwrap(),
+                    ],
+                );
+                git(
+                    &checkout,
+                    &["remote", "add", remote, path.to_str().unwrap()],
+                );
+                git(
+                    &writer,
+                    &["push", "-q", path.to_str().unwrap(), "HEAD:aida-store"],
+                );
+            }
+            git(
+                &checkout,
+                &["worktree", "add", "-q", "-b", "aida-store", ".aida-store"],
+            );
+            Self {
+                _root: root,
+                checkout,
+                writer,
+            }
+        }
+
+        fn advance(&self, remote: &str, n: usize) {
+            for i in 0..n {
+                git(
+                    &self.writer,
+                    &["commit", "--allow-empty", "-qm", &format!("{remote} {i}")],
+                );
+            }
+            let path = self._root.path().join(remote);
+            git(
+                &self.writer,
+                &[
+                    "push",
+                    "-q",
+                    "--force",
+                    path.to_str().unwrap(),
+                    "HEAD:aida-store",
+                ],
+            );
+        }
+
+        fn check(&self, repo: &Path, expected: Option<usize>, summary: &str) {
+            let refs = git(repo, &["show-ref"]);
+            let before = objects(repo);
+            let fetch_head = repo.join(git(repo, &["rev-parse", "--git-path", "FETCH_HEAD"]));
+            assert!(!fetch_head.exists());
+            DOWNLOADED.set(Some(usize::MAX));
+            let scan = scan_remote_drift(repo);
+            let downloaded = DOWNLOADED.take().filter(|n| *n != usize::MAX);
+            assert_eq!(objects(repo), before);
+            assert_eq!(git(repo, &["show-ref"]), refs);
+            assert!(!fetch_head.exists());
+            assert_eq!(scan.findings.len(), 1, "{:?}", scan.findings);
+            let actual = &scan.findings[0].summary;
+            assert!(
+                actual.contains(summary) && actual.contains("oldest missing commit"),
+                "{actual}"
+            );
+            assert_eq!(downloaded, expected, "scratch objects");
+        }
+    }
+
+    #[test]
+    fn bug_3066_linked_checkout_borrows_shared_history() {
+        let hubs = Hubs::new("sha1", 1000);
+        let store = hubs.checkout.join(".aida-store");
+        hubs.advance("origin", 1);
+        hubs.check(&store, Some(1), "mirror is 1 commit(s) behind origin");
+        hubs.advance("origin", 99);
+        hubs.check(
+            &hubs.checkout,
+            Some(100),
+            "mirror is 100 commit(s) behind origin",
+        );
+        git(&hubs.writer, &["reset", "-q", "--hard", "HEAD~100"]);
+        hubs.advance("mirror", 2);
+        let diverged = "diverged (mirror: 2 unique, origin: 100 unique)";
+        hubs.check(&store, Some(102), diverged);
+        for remote in ["origin", "mirror"] {
+            git(
+                &hubs.checkout,
+                &["fetch", "-q", "--no-write-fetch-head", remote, "aida-store"],
+            );
+        }
+        hubs.check(&hubs.checkout, None, diverged);
+    }
+
+    #[test]
+    fn bug_3066_shallow_and_partial_fetch_complete_history() {
+        let hubs = Hubs::new("sha1", 4);
+        hubs.advance("origin", 1);
+        let repo = &hubs.checkout;
+        let summary = "mirror is 1 commit(s) behind origin";
+        let shallow = repo.join(".git/shallow");
+        std::fs::write(&shallow, git(repo, &["rev-parse", "HEAD"]) + "\n").unwrap();
+        hubs.check(repo, Some(7), summary);
+        std::fs::remove_file(shallow).unwrap();
+        git(repo, &["config", "remote.Other.promisor", "true"]);
+        hubs.check(repo, Some(7), summary);
+        git(repo, &["config", "--unset", "remote.Other.promisor"]);
+        git(repo, &["config", "core.repositoryformatversion", "1"]);
+        git(repo, &["config", "extensions.partialClone", "origin"]);
+        hubs.check(repo, Some(7), summary);
+    }
+
+    #[test]
+    fn bug_3066_sha256_and_unrelated_histories() {
+        let hubs = Hubs::new("sha256", 2);
+        hubs.advance("origin", 1);
+        hubs.check(
+            &hubs.checkout,
+            Some(1),
+            "mirror is 1 commit(s) behind origin",
+        );
+        git(&hubs.writer, &["checkout", "-q", "--orphan", "unrelated"]);
+        hubs.advance("mirror", 1);
+        hubs.check(
+            &hubs.checkout,
+            Some(2),
+            "diverged (mirror: 1 unique, origin: 4 unique)",
+        );
+    }
+
+    #[test]
+    fn bug_3066_cli_accepts_fresh_lag() {
+        let hubs = Hubs::new("sha1", 2);
+        hubs.advance("origin", 1);
+        let home = tempfile::tempdir().unwrap();
+        let layer = home.path().join(".aida");
+        std::fs::create_dir(&layer).unwrap();
+        let key = crate::store_local::clone_key(&hubs.checkout);
+        std::fs::write(
+            layer.join(crate::store_local::LOCAL_LAYER_FILE),
+            format!(
+                "[repo.{}]\nbridge = true\nbridge_every = \"1h\"\n",
+                aida_core::toml_quote::toml_key(&key)
+            ),
+        )
+        .unwrap();
+        let output = std::process::Command::new(crate::test_exec::matching_aida_cli())
+            .env_clear()
+            .env("HOME", home.path())
+            .env("AIDA_HOME", home.path())
+            .env("PATH", "/usr/bin:/bin")
+            .current_dir(&hubs.checkout)
+            .args(["doctor", "check", "remote-drift", "--fail-on-findings"])
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(0), "{output:?}");
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        assert!(
+            stdout.contains("mirror is 1 commit(s) behind origin")
+                && stdout.contains("wait for the bridge"),
+            "{stdout}"
+        );
+    }
+}
+
+pub(super) use bug_3066::observe_scratch;
+
 // trace:BUG-2672 | ai:claude
 #[test]
 fn remote_drift_grace_requires_a_configured_bridge() {
