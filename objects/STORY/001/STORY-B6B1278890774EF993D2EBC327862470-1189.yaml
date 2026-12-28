@@ -22,12 +22,12 @@ description: |
   - Mail to a bare name that is a seat but no role is printed for all seats; for a selected seat that is itself no role, mail to every role is printed.
   - The known seats are the role catalog, the handoff folders, the agent registry and the configured jobs. A seat that only a built-in route names, such as `operator`, is refused until one of these knows it.
   - The lists are read once, when the watch starts.
-status: NeedsAttention
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:27:08.684626451Z
-modified_at: 2026-12-28T10:27:32.343686176Z
+modified_at: 2026-12-28T10:27:33.569536175Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:09a47b8e
@@ -300,6 +300,12 @@ comments:
   created_at: 2026-12-28T10:26:53.820011098Z
   modified_at: 2026-12-28T10:26:53.820011098Z
   session_id: 01a2bc2da768
+- id: 01a2bc30-f041-7933-b245-1f4ac5482774
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: STORY-4638 partial. CI pending at review time. I reviewed the landing diff against main 9c0c3dca718afae76d89086bf7122e3d58b61f22 and checked the merge-base diff. The four intervening commits touched the two golden files among the changed paths. No finding depends on those edits. Main watch.rs:241–249 passes both personal mail examples through to rendering. The new filter loses them only in the new seat mode. The operator route is also a new seat-mode gap. The completing title and subjects require correction while the story is partial.. No triage reason was given.'
+  created_at: 2026-12-28T10:27:33.569526560Z
+  modified_at: 2026-12-28T10:27:33.569526560Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 history:
 - id: 01a2ba10-82ac-7943-9e8b-2d8e9e9ca367
   author: joe
@@ -529,6 +535,14 @@ history:
       - Mail to a bare name that is a seat but no role is printed for all seats; for a selected seat that is itself no role, mail to every role is printed.
       - The known seats are the role catalog, the handoff folders, the agent registry and the configured jobs. A seat that only a built-in route names, such as `operator`, is refused until one of these knows it.
       - The lists are read once, when the watch starts.
+- id: 01a2bc30-f041-7933-b245-1f3a1ab9d2a4
+  author: joe
+  timestamp: 2026-12-28T10:27:33.569506415Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 filed_at:
   code_sha: c0115f481c60c3d05138672670be4d9af53ecee6
   branch: main
@@ -537,11 +551,3 @@ filed_at:
   aida_build_sha: c0115f481c6
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: STORY-4638 partial. CI pending at review time. I reviewed the landing diff against main 9c0c3dca718afae76d89086bf7122e3d58b61f22 and checked the merge-base diff. The four intervening commits touched the two golden files among the changed paths. No finding depends on those edits. Main watch.rs:241–249 passes both personal mail examples through to rendering. The new filter loses them only in the new seat mode. The operator route is also a new seat-mode gap. The completing title and subjects require correction while the story is partial.
-  recovery_hint: address the review findings, move STORY-4638 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-28T10:26:53.461574821Z
