@@ -1972,6 +1972,7 @@ watch --all	Write	false	false	false
 watch --backlog	Write	false	false	false
 watch --emit-wakes	Write	false	false	false
 watch --once	Write	false	false	false
+watch --seat TASK-1	Write	false	false	false
 watch --verbose	Write	false	false	false
 whoami	Write	false	false	false
 why --json TASK-1	Read	false	false	false
