@@ -21,12 +21,12 @@ description: |
 
   ## Not part of it
   Whether an advisor may ship a change with a new image under a mandate. Today that stays with a human: a file that cannot be checked completely is refused on purpose. Changing it would widen what a mandate allows and is the operator's decision.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T18:02:49.918302804Z
-modified_at: 2026-12-28T12:37:50.512480018Z
+modified_at: 2026-12-28T13:12:34.034705569Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1399a9fa
@@ -108,6 +108,12 @@ comments:
   created_at: 2026-12-28T12:37:50.512480018Z
   modified_at: 2026-12-28T12:37:50.512480018Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2bcc8-03fe-74c1-81fc-30f540f2c492
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-28T13:12:34.558201792Z
+  modified_at: 2026-12-28T13:12:34.558201792Z
+  session_id: 01a2bcc49950
 history:
 - id: 01a2b8ac-3904-7fc3-bd28-98de2124c4ff
   author: joe
@@ -226,6 +232,14 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: InProgress
+- id: 01a2bcc8-03fe-74c1-81fc-30e75f2b7f41
+  author: aida-orchestrator
+  timestamp: 2026-12-28T13:12:34.558195086Z
+  session_id: 01a2bcc49950
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 8e89eee9aa7b3126d8370ab5397ba2bf93756156
   branch: main
@@ -237,3 +251,18 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: ec10417e65d0a98f5ed060aa2c9665cd3107479d
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 3, BUG-3061, request changes. Reviewed the full landed diff ec10417e65d0a98f5ed060aa2c9665cd3107479d to 130023142b77f0158505338a3bc18a808857e45e for the original head. CI pending at review time. Source review only.
+    PASS — The supervised branch calls the common refusal helper once, shares its note with the skipped activity row and returns before the later recheck. NoMandate yields an empty note and GitHub retains its exact wording.
+    PASS — The resolved forge selects glab mr merge with --squash --remove-source-branch for GitLab. The no-forge case advises a manual merge.
+    PASS — The binary fixture uses TEST_CLI.try_parse_from and run_early, checks the filename on stderr, counts one event and one refusal and asserts zero merges. The two-spec and covering-mandate controls exercise the other outcomes.
+    FAIL — A binary filename containing U+009B followed by 2J reaches the human verbose watch payload. The new supervised call records the raw path before cleaning the note. The hint is safe but the appended JSON preserves C1 controls. The history report for mandate-drive-action has the same path. Main ec10417e65d0a98f5ed060aa2c9665cd3107479d emits neither record at this hold. Previous head 3d56c207cbbf8d97b6654736358caa908fbc2338 already failed through the same helper and raw verbose payload. The base changes to watch and events do not affect this finding.
+    PASS — The allowed predicate, hold selection, refusal return and covering merge path are intact.
+    FAIL — The title and three subjects claim completion while the control criterion fails. The previous head 3d56c207cbbf8d97b6654736358caa908fbc2338 already had two completing subjects and the same defect. Use (Refs BUG-3061) for partial publication. The spec is in-progress.
+  recovery_hint: address the review findings, move BUG-3061 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-28T13:12:34.034705569Z
