@@ -1197,6 +1197,37 @@ mod story_home_1188 {
         scan(true);
     }
 
+    // trace:STORY-4639 | ai:claude
+    #[test]
+    fn story_4639_names_like_the_tracking_ref_are_not_it() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        project(root);
+        commit(root, Utc::now());
+        let sha = |rev: &str| {
+            let mut cmd = crate::test_git::git_command();
+            let out = cmd.current_dir(root).args(["rev-parse", rev]).output();
+            String::from_utf8(out.unwrap().stdout)
+                .unwrap()
+                .trim()
+                .to_string()
+        };
+        let (fresh, old) = (sha("HEAD"), sha("HEAD^"));
+        let count = || scan_listing(&exec(root), unsupported).unwrap().1.len();
+        // A local branch with the full name of the missing ref, or a ref below it.
+        for other in [
+            "refs/heads/refs/remotes/origin/main",
+            "refs/remotes/origin/main/x",
+        ] {
+            for (main, decoy, findings) in [(&old, &fresh, 1), (&fresh, &old, 0)] {
+                git(root, &["update-ref", "refs/heads/main", main]);
+                git(root, &["update-ref", other, decoy]);
+                assert_eq!(count(), findings, "{other}");
+            }
+            git(root, &["update-ref", "-d", other]);
+        }
+    }
+
     #[test]
     fn story_4639_slashes_and_literal_refs_in_branch_names() {
         let tmp = tempfile::tempdir().unwrap();

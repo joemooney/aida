@@ -412,14 +412,24 @@ fn last_landing(root: &Path, base: &str) -> Result<Option<DateTime<Utc>>> {
         format!("refs/remotes/origin/{base}"),
         format!("refs/heads/{base}"),
     ] {
+        // A revision argument would also find a branch named like the missing
+        // full ref; the listing names the refs it found, so compare them.
         let out = std::process::Command::new("git")
-            .args(["log", "-1", "--format=%cI", &rev, "--"])
+            .args([
+                "for-each-ref",
+                "--format=%(refname) %(committerdate:iso-strict)",
+            ])
+            .arg(&rev)
             .current_dir(root)
             .output()
-            .context("running git log for the last landing")?;
-        if out.status.success() {
-            let text = String::from_utf8_lossy(&out.stdout);
-            return Ok(DateTime::parse_from_rfc3339(text.trim())
+            .context("reading the date of the last landing")?;
+        let text = String::from_utf8_lossy(&out.stdout);
+        let exact = text
+            .lines()
+            .filter_map(|line| line.rsplit_once(' '))
+            .find(|(name, _)| *name == rev);
+        if let (true, Some((_, date))) = (out.status.success(), exact) {
+            return Ok(DateTime::parse_from_rfc3339(date)
                 .ok()
                 .map(|t| t.with_timezone(&Utc)));
         }
