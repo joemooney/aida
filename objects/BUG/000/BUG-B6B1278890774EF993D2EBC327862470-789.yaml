@@ -18,6 +18,9 @@ description: |
   - [ ] The tolerance for normal lag also applies in a project whose own schedule closes the gap: `[store.sync] mirror_remotes` names the remote that is behind AND an enabled scheduled job runs `remote mirror-sync`. Window: `store_lag_minutes` if set, otherwise twice the interval of that job. Without such an enabled job, or for another remote, the first lag is reported as today.
 
   ## Limits, chosen on purpose
+  - The window of a scheduled mirror job applies only when origin is ahead and the mirror is behind: the job copies origin's tips, never back. Origin behind the mirror is a finding at once.
+  - No window for the store branch in a clone whose push hubs exclude origin, because the job skips the store there.
+  - A job that is set to run on another host gives no window here.
   - The 30 second limit stays as it is.
   - Only this check; the mirror itself and its times do not change.
 status: Approved
@@ -25,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T00:54:45.946398814Z
-modified_at: 2026-12-28T04:54:59.618256136Z
+modified_at: 2026-12-28T05:01:20.985723647Z
 req_type: Bug
 tags:
 - alert-noise
@@ -160,6 +163,51 @@ history:
       - [ ] The tolerance for normal lag also applies in a project whose own schedule closes the gap: `[store.sync] mirror_remotes` names the remote that is behind AND an enabled scheduled job runs `remote mirror-sync`. Window: `store_lag_minutes` if set, otherwise twice the interval of that job. Without such an enabled job, or for another remote, the first lag is reported as today.
 
       ## Limits, chosen on purpose
+      - The 30 second limit stays as it is.
+      - Only this check; the mirror itself and its times do not change.
+- id: 01a2bb06-48d9-71d2-a316-c71c38711294
+  author: joe
+  timestamp: 2026-12-28T05:01:20.985165719Z
+  session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-27 17:54): the scheduled job `hub-drift-guard` failed in all four of its last runs, while both remotes were level again shortly after.
+
+      `aida doctor check remote-drift` answers "different tips; could not verify their history" when the two remotes differ in commits this checkout has not fetched yet, which is the normal state between two runs of the mirror. The window for normal lag (BUG-2672) is then never applied, and the job fails.
+
+      Cause, measured: `compare_remote_tips` (doctor/remote.rs) fetches both branches into an empty scratch repository, so it downloads the complete store history (173192 commits), with a limit of 30 seconds. The same fetch was not finished after 60 seconds. With the objects of the checkout lent to the scratch repository it took 1 second.
+
+      ## Acceptance Criteria
+      - [ ] The scratch repository borrows the objects the checkout already has (read only), so only missing commits are downloaded.
+      - [ ] Two remotes that differ by a few commits not yet fetched here are classified as behind or diverged, with number and age, and the lag window applies.
+      - [ ] A remote that can not be read still gives today's finding.
+      - [ ] Nothing is written into the checkout: no objects, no refs, no fetch state.
+      - [ ] A test covers commits that this checkout has never fetched, with local fixture remotes.
+      - [ ] The tolerance for normal lag also applies in a project whose own schedule closes the gap: `[store.sync] mirror_remotes` names the remote that is behind AND an enabled scheduled job runs `remote mirror-sync`. Window: `store_lag_minutes` if set, otherwise twice the interval of that job. Without such an enabled job, or for another remote, the first lag is reported as today.
+
+      ## Limits, chosen on purpose
+      - The 30 second limit stays as it is.
+      - Only this check; the mirror itself and its times do not change.
+    new_value: |
+      ORIGIN (agent, 2026-12-27 17:54): the scheduled job `hub-drift-guard` failed in all four of its last runs, while both remotes were level again shortly after.
+
+      `aida doctor check remote-drift` answers "different tips; could not verify their history" when the two remotes differ in commits this checkout has not fetched yet, which is the normal state between two runs of the mirror. The window for normal lag (BUG-2672) is then never applied, and the job fails.
+
+      Cause, measured: `compare_remote_tips` (doctor/remote.rs) fetches both branches into an empty scratch repository, so it downloads the complete store history (173192 commits), with a limit of 30 seconds. The same fetch was not finished after 60 seconds. With the objects of the checkout lent to the scratch repository it took 1 second.
+
+      ## Acceptance Criteria
+      - [ ] The scratch repository borrows the objects the checkout already has (read only), so only missing commits are downloaded.
+      - [ ] Two remotes that differ by a few commits not yet fetched here are classified as behind or diverged, with number and age, and the lag window applies.
+      - [ ] A remote that can not be read still gives today's finding.
+      - [ ] Nothing is written into the checkout: no objects, no refs, no fetch state.
+      - [ ] A test covers commits that this checkout has never fetched, with local fixture remotes.
+      - [ ] The tolerance for normal lag also applies in a project whose own schedule closes the gap: `[store.sync] mirror_remotes` names the remote that is behind AND an enabled scheduled job runs `remote mirror-sync`. Window: `store_lag_minutes` if set, otherwise twice the interval of that job. Without such an enabled job, or for another remote, the first lag is reported as today.
+
+      ## Limits, chosen on purpose
+      - The window of a scheduled mirror job applies only when origin is ahead and the mirror is behind: the job copies origin's tips, never back. Origin behind the mirror is a finding at once.
+      - No window for the store branch in a clone whose push hubs exclude origin, because the job skips the store there.
+      - A job that is set to run on another host gives no window here.
       - The 30 second limit stays as it is.
       - Only this check; the mirror itself and its times do not change.
 execution_mode: drain
