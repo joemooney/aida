@@ -183,7 +183,7 @@ fi
 # Modern bundles must be complete before installing the first binary.
 # Historical single-binary and two-binary releases retain built-in flow.
 # trace:STORY-2704 | ai:codex
-if [ -f "$tmpdir/aida-porcelain" ]; then
+if [ -f "$tmpdir/aida-porcelain" ] || [ -f "$tmpdir/aida-tui" ]; then
     [ -f "$tmpdir/aida" ] || { echo "error: release bundle missing aida" >&2; exit 1; }
 fi
 
@@ -235,6 +235,10 @@ if [ -f "$tmpdir/aida-porcelain" ]; then
         sudo ln -sfnT aida-porcelain "$PREFIX/aida-flow"
     fi
     echo "  installed $PREFIX/aida-porcelain and aida-flow"
+fi
+if [ -f "$tmpdir/aida-tui" ]; then
+    "${install_cmd[@]}" "$tmpdir/aida-tui" "$PREFIX/aida-tui"
+    echo "  installed $PREFIX/aida-tui"
 fi
 if [ -f "$tmpdir/aida.exe" ]; then
     "${install_cmd[@]}" "$tmpdir/aida.exe" "$PREFIX/aida.exe"

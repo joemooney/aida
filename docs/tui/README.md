@@ -1,5 +1,7 @@
 # AIDA TUI (`aida tui`)
 
+You can run `aida-tui` directly. It needs an executable `aida` in the same directory.
+
 `aida tui` is a keyboard-driven **cockpit over your requirement graph**. It is
 built on one idea (EPIC-54):
 

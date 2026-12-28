@@ -191,7 +191,7 @@ fn story_3962_installed_links_protect_old_builds() {
     let (main, root) = layout(tmp.path());
     let bin = tmp.path().join(".local/bin");
     std::fs::create_dir_all(&bin).unwrap();
-    for name in ["aida-server", "aida-porcelain"] {
+    for name in ["aida-server", "aida-porcelain", "aida-tui"] {
         let old = cache(&root, name, 10, 9 * HOUR);
         let target = old.join("debug").join(name);
         std::fs::write(&target, b"installed").unwrap();

@@ -33,7 +33,7 @@ jobs:
       - name: Build
         shell: bash
         run: |
-          cargo build --release --target ${{ matrix.target }} -p aida-cli -p aida-porcelain
+          cargo build --release --target ${{ matrix.target }} -p aida-cli -p aida-porcelain -p aida-tui
 
       - name: Package Unix release tarball
         shell: bash
@@ -44,12 +44,13 @@ jobs:
           mkdir -p stage/${{ matrix.name }}
           cp target/${{ matrix.target }}/release/aida        stage/${{ matrix.name }}/aida
           cp target/${{ matrix.target }}/release/aida-porcelain stage/${{ matrix.name }}/aida-porcelain
+          cp target/${{ matrix.target }}/release/aida-tui stage/${{ matrix.name }}/aida-tui
           ln -s aida-porcelain stage/${{ matrix.name }}/aida-flow
-          chmod +x stage/${{ matrix.name }}/aida stage/${{ matrix.name }}/aida-porcelain
+          chmod +x stage/${{ matrix.name }}/aida stage/${{ matrix.name }}/aida-porcelain stage/${{ matrix.name }}/aida-tui
           # Placeholder only because the 0.17.0 upgrader demands the name. trace:BUG-3058 | ai:claude
           printf '%s\n' '#!/bin/sh' 'echo "aida-server is no longer part of AIDA; the web pages and server are the separate project aida-web." >&2' 'exit 1' > stage/${{ matrix.name }}/aida-server
           chmod 755 stage/${{ matrix.name }}/aida-server
-          tar czf ${{ matrix.name }}.tar.gz -C stage/${{ matrix.name }} aida aida-porcelain aida-flow aida-server
+          tar czf ${{ matrix.name }}.tar.gz -C stage/${{ matrix.name }} aida aida-porcelain aida-flow aida-server aida-tui
 
       - name: Upload Unix artifact
         uses: actions/upload-artifact@v5

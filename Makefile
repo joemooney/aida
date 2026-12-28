@@ -140,6 +140,7 @@ install: build-release ## Install in-repo dev build to ~/.cargo/bin (developer)
 	cargo install --path aida-cli --force --root "$(AIDA_INSTALL_ROOT)"
 	# trace:STORY-2704 | ai:codex
 	cargo install --path aida-porcelain --force --root "$(AIDA_INSTALL_ROOT)"
+	cargo install --path aida-tui --force --root "$(AIDA_INSTALL_ROOT)"
 	ln -sfnT aida-porcelain "$(AIDA_INSTALL_ROOT)/bin/aida-flow"
 
 install-cli: ## Install CLI and porcelain commands (developer, in-repo build)
@@ -147,6 +148,7 @@ install-cli: ## Install CLI and porcelain commands (developer, in-repo build)
 	cargo install --path aida-cli --force --root "$(AIDA_INSTALL_ROOT)"
 	# trace:STORY-2704 | ai:codex
 	cargo install --path aida-porcelain --force --root "$(AIDA_INSTALL_ROOT)"
+	cargo install --path aida-tui --force --root "$(AIDA_INSTALL_ROOT)"
 	ln -sfnT aida-porcelain "$(AIDA_INSTALL_ROOT)/bin/aida-flow"
 
 # End-user install — fetches the latest released binary, no Rust needed.

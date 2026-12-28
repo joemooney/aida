@@ -306,7 +306,7 @@ impl Allowlist {
             let live = home.join(".local/share/aida/live");
             never.push(live.canonicalize().unwrap_or(live));
             // trace:STORY-3962 | ai:codex
-            for name in ["aida", "aida-server", "aida-porcelain"] {
+            for name in ["aida", "aida-server", "aida-porcelain", "aida-tui"] {
                 if let Ok(real) = home.join(".local/bin").join(name).canonicalize() {
                     never.push(real);
                 }

@@ -568,6 +568,10 @@ fn cargo_release_packages(manifest: &str) -> Result<&'static [&'static str]> {
         members.contains(&"aida-cli"),
         "Release workspace has no aida-cli package"
     );
+    let metadata = manifest["workspace"].get("metadata");
+    if metadata.and_then(|m| m.get("aida-tui-bin")) == Some(&toml::Value::Boolean(true)) {
+        return Ok(&["aida-cli", "aida-porcelain", "aida-tui"]);
+    }
     Ok(if members.contains(&"aida-porcelain") {
         &["aida-cli", "aida-porcelain"]
     } else {
@@ -614,6 +618,9 @@ fn install_cargo_bundle(
         .status_retrying_etxtbsy()
         .context("Failed to invoke cargo")?;
     anyhow::ensure!(status.success(), "cargo install failed");
+    if packages.contains(&"aida-tui") && !bin.join("aida-tui").is_file() {
+        anyhow::bail!("Cargo TUI was not installed");
+    }
     if porcelain {
         anyhow::ensure!(
             bin.join("aida-porcelain").is_file(),
@@ -647,10 +654,12 @@ mod cargo_bundle_tests {
 [ "$9" = "aida-cli" ] && [ "${10}" = "aida-porcelain" ] || exit 11
 printf 'new core' > "$8/bin/aida"
 printf 'matching companion' > "$8/bin/aida-porcelain"
+[ "${11}" = "aida-tui" ] || exit 12
+touch "$8/bin/aida-tui"
 "#,
         );
         let packages = cargo_release_packages(include_str!("../../Cargo.toml")).unwrap();
-        assert_eq!(packages, ["aida-cli", "aida-porcelain"]);
+        assert_eq!(packages, ["aida-cli", "aida-porcelain", "aida-tui"]);
         install_cargo_bundle("v1.2.3", &bin.join("aida"), &cargo, packages).unwrap();
         assert_eq!(
             std::fs::read_to_string(bin.join("aida")).unwrap(),

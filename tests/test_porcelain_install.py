@@ -22,7 +22,7 @@ class ReleaseInstall(unittest.TestCase):
         self.dest = self.root / 'installed'
         self.src.mkdir()
         self.dest.mkdir()
-        for name in ('aida', 'aida-porcelain'):
+        for name in ('aida', 'aida-porcelain', 'aida-tui'):
             path = self.src / name
             path.write_text('#!/bin/sh\necho new-' + name + '\n')
             path.chmod(0o755)
@@ -169,7 +169,7 @@ class ReleaseInstall(unittest.TestCase):
             '${{ matrix.target }}', 'fixture-target')
         release = self.root / 'target/fixture-target/release'
         release.mkdir(parents=True)
-        for name in ('aida', 'aida-porcelain'):
+        for name in ('aida', 'aida-porcelain', 'aida-tui'):
             (release / name).write_bytes((self.src / name).read_bytes())
         subprocess.run(['bash', '-eu', '-c', script], cwd=self.root, env=self.env, check=True)
         return self.root / 'fixture.tar.gz'
@@ -206,6 +206,7 @@ class ReleaseInstall(unittest.TestCase):
                              '--prefix', str(self.dest)], env=self.env, capture_output=True)
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assert_bundle()
+                    self.assertTrue((self.dest / 'aida-tui').is_file())
                     server = self.dest / 'aida-server'
                     if old_server:
                         self.assertEqual(server.read_bytes(), b'old server\n')
@@ -223,7 +224,7 @@ class ReleaseInstall(unittest.TestCase):
     def test_release_archive_contains_multicall_link(self):
         with tarfile.open(self.build_release_archive()) as tar:
             self.assertEqual(set(tar.getnames()),
-                             {'aida', 'aida-porcelain', 'aida-flow', 'aida-server'})
+                             {'aida', 'aida-porcelain', 'aida-flow', 'aida-server', 'aida-tui'})
             self.assertTrue(tar.getmember('aida-flow').issym())
             self.assertEqual(tar.getmember('aida-flow').linkname, 'aida-porcelain')
 
@@ -251,7 +252,7 @@ class ReleaseInstall(unittest.TestCase):
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.dest = root / 'bin'
                     self.assertEqual(os.readlink(self.dest / 'aida-flow'), 'aida-porcelain')
-                    for name in ('aida', 'aida-porcelain', 'aida-flow'):
+                    for name in ('aida', 'aida-porcelain', 'aida-flow', 'aida-tui'):
                         self.assertTrue((self.dest / name).is_file())
                     if target == 'install':
                         self.assert_bundle()
@@ -259,6 +260,8 @@ class ReleaseInstall(unittest.TestCase):
                         self.assertFalse(home.exists())
 
     def test_install_script_temp_prefix(self):
+        (self.src / 'aida-tui').unlink()
+        (self.src / 'aida-server').touch()
         archive = self.root / 'release.tar.gz'
         with tarfile.open(archive, 'w:gz') as tar:
             for path in self.src.iterdir():

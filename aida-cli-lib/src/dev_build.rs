@@ -1,10 +1,10 @@
 //! `aida dev build` and `aida dev rollback`: the single dev-binary pipeline.
 //!
-//! Build -> smoke test -> promote. The promoted pair (`aida`, `aida-porcelain`)
+//! Build -> smoke test -> promote. The promoted set (`aida`, `aida-porcelain`, `aida-tui`)
 //! lives in a directory OUTSIDE `target/` (default
 //! `~/.local/share/aida/live/`), so `cargo clean`, a raw `cargo build` or
 //! `make build-fast` can never change or remove the binary every session runs.
-//! The previous pair is kept in `live/prev/` for a one-step rollback.
+//! The previous generation is kept in `live/prev/` for a one-step rollback.
 //!
 //! Every side-effecting step that would touch the real toolchain or host
 //! (git probe, live-wave guard, cargo build, `cargo clean`, smoke test, MCP
@@ -22,8 +22,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-/// The binaries that make up one live build, promoted and rolled back as a pair.
-pub(crate) const LIVE_BINARIES: [&str; 2] = ["aida", "aida-porcelain"];
+/// The binaries that make up one live build, promoted and rolled back together.
+pub(crate) const LIVE_BINARIES: [&str; 3] = ["aida", "aida-porcelain", "aida-tui"];
 
 /// Cargo profile `aida dev build` compiles (same as `make build-fast`).
 const PROFILE: &str = "agent";
@@ -41,7 +41,7 @@ pub(crate) struct DevLayout {
     pub target_dir: PathBuf,
     /// The live directory the PATH links point at.
     pub live_dir: PathBuf,
-    /// Where `--install-links` puts the `aida` / `aida-porcelain` links.
+    /// Where `--install-links` puts the live binary links.
     pub link_dir: PathBuf,
 }
 
@@ -778,7 +778,7 @@ pub(crate) trait BuildSteps {
     /// Run `aida` (in `repo`); `Err` names what failed. When
     /// promoting these are the staged copies that will be renamed live.
     fn smoke(&mut self, repo: &Path, aida: &Path) -> Result<()>;
-    fn smoke_porcelain(&mut self, _binary: &Path) -> Result<()> {
+    fn smoke_companions(&mut self, _dir: &Path) -> Result<()> {
         Ok(())
     }
     /// The `sha ...` token of `aida --version` (may end in `+dirty`).
@@ -1023,7 +1023,7 @@ pub(crate) fn run_dev_build_with(
                 .smoke(&layout.repo, &layout.built("aida"))
                 .map_err(smoke_failed)?;
             steps
-                .smoke_porcelain(&layout.built("aida-porcelain"))
+                .smoke_companions(&layout.target_dir.join(PROFILE))
                 .map_err(smoke_failed)?;
             writeln!(out, "Smoke test passed: {}", layout.built("aida").display())?;
             match reason {
@@ -1047,7 +1047,7 @@ pub(crate) fn run_dev_build_with(
         PromotionPlan::Promote { .. } => {
             // Everything from staging to the final rename happens under the
             // live-dir lock, and the smoke test runs against the staged
-            // copies, so the pair that goes live is exactly the pair that
+            // copies, so the generation that goes live is exactly the one that
             // was tested even if another build rewrites target/ meanwhile.
             // trace:BUG-2628 | ai:codex
             let wait = if opts.autopromote_target.is_some() {
@@ -1079,7 +1079,7 @@ pub(crate) fn run_dev_build_with(
             let incoming = stage_incoming(layout)?;
             let smoked = steps
                 .smoke(&layout.repo, &incoming.join("aida"))
-                .and_then(|_| steps.smoke_porcelain(&incoming.join("aida-porcelain")));
+                .and_then(|_| steps.smoke_companions(&incoming));
             if let Err(e) = smoked {
                 let _ = std::fs::remove_dir_all(&incoming);
                 return Err(smoke_failed(e));
@@ -1764,7 +1764,7 @@ pub(crate) fn stage_incoming(layout: &DevLayout) -> Result<PathBuf> {
 
 // trace:STORY-2704 | ai:codex
 const INVENTORY: &str = ".inventory.json";
-const GENERATION_NAMES: &[&str] = &["aida", "aida-porcelain", "aida-flow"];
+const GENERATION_NAMES: &[&str] = &["aida", "aida-porcelain", "aida-flow", "aida-tui"];
 
 fn generation_inventory(dir: &Path) -> Result<Vec<String>> {
     let path = dir.join(INVENTORY);
@@ -2193,7 +2193,7 @@ pub(crate) fn backup_path(link: &Path) -> PathBuf {
     }
 }
 
-/// Point `<link_dir>/{aida,aida-porcelain}` at the live pair. Anything already
+/// Point the links in `<link_dir>` at the live binaries. Anything already
 /// there is listed first and replaced only with `yes` or a confirmation;
 /// regular files are kept as `<name>.pre-live`.
 pub(crate) fn install_links(
@@ -2461,7 +2461,14 @@ pub(crate) fn smoke_command(bin: &Path) -> Command {
 pub(crate) struct RealSteps;
 
 impl BuildSteps for RealSteps {
-    fn smoke_porcelain(&mut self, binary: &Path) -> Result<()> {
+    fn smoke_companions(&mut self, dir: &Path) -> Result<()> {
+        smoke_check(
+            "aida-tui --version",
+            smoke_command(&dir.join("aida-tui")).arg("--version"),
+            Duration::from_secs(15),
+            |o| o.starts_with("aida-tui "),
+        )?;
+        let binary = &dir.join("aida-porcelain");
         smoke_check(
             "aida-porcelain --version",
             smoke_command(binary).arg("--version"),

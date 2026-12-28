@@ -203,6 +203,10 @@ impl BuildSteps for FakeSteps {
         }
         Ok(())
     }
+    fn smoke_companions(&mut self, dir: &Path) -> Result<()> {
+        self.smoked.push((dir.join("aida-tui"), String::new()));
+        Ok(())
+    }
     fn smoke(&mut self, _repo: &Path, aida: &Path) -> Result<()> {
         self.calls.push("smoke".into());
         self.smoked.push((
@@ -670,6 +674,7 @@ fn successful_build_promotes_keeps_prev_and_restarts_mcp() {
             "aida",
             "aida-flow",
             "aida-porcelain",
+            "aida-tui",
             "prev"
         ]
     );
@@ -1206,6 +1211,7 @@ fn story_3962_promote_and_rollback_ignore_retired_server() {
     let l = &f.layout;
     pairs_a_b(&f, false, false);
     for dir in [&l.live_dir, &l.prev_dir()] {
+        fs::remove_file(dir.join("aida-tui")).unwrap();
         write(&dir.join("aida-server"), "old");
         write(
             &dir.join(INVENTORY),
@@ -1217,21 +1223,25 @@ fn story_3962_promote_and_rollback_ignore_retired_server() {
     assert_eq!(read(&l.live("aida")), "B-aida");
     assert_eq!(read(&l.prev("aida")), "A-aida");
     write(&l.link("aida-server"), "old link");
-    install_links(l, false, &mut steps, &mut Vec::new()).unwrap();
-    assert_eq!(read(&l.link("aida-server")), "old link");
     run(&f, &DevBuildOptions::default(), &mut steps).0.unwrap();
+    assert_eq!(steps.smoked[1].0, l.live_dir.join(".incoming/aida-tui"));
+    install_links(l, false, &mut steps, &mut Vec::new()).unwrap();
+    let tui = "aida-tui";
+    assert_eq!(fs::read_link(l.link(tui)).unwrap(), l.live(tui));
+    assert_eq!(read(&l.link("aida-server")), "old link");
     assert!(!l.prev("aida-server").exists());
     assert_eq!(read(&l.live("aida-server")), "old");
     assert_eq!(
         fs::read_link(l.live("aida-flow")).unwrap(),
         PathBuf::from("aida-porcelain")
     );
-    for name in ["aida", "aida-porcelain"] {
+    for name in LIVE_BINARIES {
         assert_eq!(read(&l.live(name)), format!("NEW-{name}"));
     }
     rollback(l).unwrap();
     assert_eq!(read(&l.live("aida")), "B-aida");
     assert_eq!(read(&l.live("aida-porcelain")), "B-aida-porcelain");
+    assert!(!l.live("aida-tui").exists());
     assert!(l.live("aida-flow").symlink_metadata().is_err());
     assert!(!l.prev("aida-server").exists());
 }

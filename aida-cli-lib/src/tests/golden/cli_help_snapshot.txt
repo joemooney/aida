@@ -12653,11 +12653,11 @@ Commands:
                across subsequent re-activations, or `auto` (`--auto`) to pin freshest-wins selection
                (newest SHA-matched of debug vs release, re-picked on every activate)
   build        Build, smoke-test and promote the live dev binary. The one build command: an
-               incremental `--profile agent` workspace build, then a smoke test of the new `aida` /
-               `aida-porcelain`, then an atomic promote into the live directory (default
-               `~/.local/share/aida/live`, outside target/), keeping the previous pair in
-               `live/prev/`. Promotes only from a clean `main` in the primary checkout that matches
-               `origin/main`, or a clean `integration` in any checkout that matches
+               incremental `--profile agent` workspace build, then a smoke test of `aida`,
+               `aida-porcelain` and `aida-tui`, then an atomic promote into the live directory
+               (default `~/.local/share/aida/live`, outside target/), keeping the previous
+               generation in `live/prev/`. Promotes only from a clean `main` in the primary checkout
+               that matches `origin/main`, or a clean `integration` in any checkout that matches
                `origin/integration` (local remote-tracking refs; it does not fetch, so run `git
                fetch` first); in any other worktree it builds and smoke-tests only
   rollback     Swap the previous live binaries (`live/prev/`) back in, in one step. Running it again
@@ -12752,9 +12752,9 @@ Options:
           Print help (see a summary with '-h')
 ===== aida dev build
 Build, smoke-test and promote the live dev binary. The one build command: an incremental `--profile
-agent` workspace build, then a smoke test of the new `aida` / `aida-porcelain`, then an atomic
+agent` workspace build, then a smoke test of `aida`, `aida-porcelain` and `aida-tui`, then an atomic
 promote into the live directory (default `~/.local/share/aida/live`, outside target/), keeping the
-previous pair in `live/prev/`. Promotes only from a clean `main` in the primary checkout that
+previous generation in `live/prev/`. Promotes only from a clean `main` in the primary checkout that
 matches `origin/main`, or a clean `integration` in any checkout that matches `origin/integration`
 (local remote-tracking refs; it does not fetch, so run `git fetch` first); in any other worktree it
 builds and smoke-tests only
@@ -12778,8 +12778,8 @@ Options:
           branch (`aida dev status` then shows the dirty SHA)
 
       --install-links
-          Point `~/.local/bin/aida` and `~/.local/bin/aida-porcelain` at the live directory, showing
-          anything it replaces first
+          Point `~/.local/bin` links for `aida`, `aida-porcelain` and `aida-tui` at the live
+          directory, showing anything it replaces first
 
       --yes
           With --install-links: replace existing files/links without asking (required when stdin is
@@ -46705,7 +46705,7 @@ Working on aida itself
       "dev",
       "build"
     ],
-    "about": "Build, smoke-test and promote the live dev binary. The one build command: an incremental `--profile agent` workspace build, then a smoke test of the new `aida` / `aida-porcelain`, then an atomic promote into the live directory (default `~/.local/share/aida/live`, outside target/), keeping the previous pair in `live/prev/`. Promotes only from a clean `main` in the primary checkout that matches `origin/main`, or a clean `integration` in any checkout that matches `origin/integration` (local remote-tracking refs; it does not fetch, so run `git fetch` first); in any other worktree it builds and smoke-tests only",
+    "about": "Build, smoke-test and promote the live dev binary. The one build command: an incremental `--profile agent` workspace build, then a smoke test of `aida`, `aida-porcelain` and `aida-tui`, then an atomic promote into the live directory (default `~/.local/share/aida/live`, outside target/), keeping the previous generation in `live/prev/`. Promotes only from a clean `main` in the primary checkout that matches `origin/main`, or a clean `integration` in any checkout that matches `origin/integration` (local remote-tracking refs; it does not fetch, so run `git fetch` first); in any other worktree it builds and smoke-tests only",
     "flags": [
       {
         "name": "after-wave",
@@ -46750,7 +46750,7 @@ Working on aida itself
       {
         "name": "install-links",
         "takes_value": false,
-        "help": "Point `~/.local/bin/aida` and `~/.local/bin/aida-porcelain` at the live directory, showing anything it replaces first"
+        "help": "Point `~/.local/bin` links for `aida`, `aida-porcelain` and `aida-tui` at the live directory, showing anything it replaces first"
       },
       {
         "name": "no-promote",

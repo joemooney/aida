@@ -62,9 +62,9 @@ pub enum DevCommand {
 
     /// Build, smoke-test and promote the live dev binary. The one build
     /// command: an incremental `--profile agent` workspace build, then a
-    /// smoke test of the new `aida` / `aida-porcelain`, then an atomic promote
+    /// smoke test of `aida`, `aida-porcelain` and `aida-tui`, then an atomic promote
     /// into the live directory (default `~/.local/share/aida/live`, outside
-    /// target/), keeping the previous pair in `live/prev/`. Promotes only from
+    /// target/), keeping the previous generation in `live/prev/`. Promotes only from
     /// a clean `main` in the primary checkout that matches `origin/main`, or a
     /// clean `integration` in any checkout that matches `origin/integration`
     /// (local remote-tracking refs; it does not fetch, so run `git fetch`
@@ -93,8 +93,8 @@ pub enum DevCommand {
         #[clap(long)]
         allow_dirty: bool,
 
-        /// Point `~/.local/bin/aida` and `~/.local/bin/aida-porcelain` at the
-        /// live directory, showing anything it replaces first.
+        /// Point `~/.local/bin` links for `aida`, `aida-porcelain` and `aida-tui`
+        /// at the live directory, showing anything it replaces first.
         #[clap(long)]
         install_links: bool,
 

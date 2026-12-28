@@ -17,6 +17,7 @@ else
         # Older releases still carry built-in flow; preserve pinned upgrades.
         members=aida
     fi
+    if [ -f "$src/aida-tui" ]; then members="$members aida-tui"; fi
 fi
 # Match Cargo bundle ownership: absence or our exact relative alias only.
 # Preflight before publishing any member. trace:STORY-2704 | ai:codex

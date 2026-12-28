@@ -10,6 +10,10 @@ description = "Terminal-UI shell that PTY-hosts Claude Code sessions for AIDA wo
 name = "aida_tui"
 path = "src/lib.rs"
 
+[[bin]]
+name = "aida-tui"
+path = "src/main.rs"
+
 [dependencies]
 # Terminal + PTY hosting
 crossterm = { workspace = true }

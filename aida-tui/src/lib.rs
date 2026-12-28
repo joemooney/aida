@@ -118,6 +118,7 @@ pub struct TuiOptions {
 /// intent line for the `aida-tui` bash wrapper to dispatch. Does not
 /// PTY-host Claude — the wrapper does.
 pub fn run_launcher(opts: LauncherOptions) -> Result<()> {
+    exe_path::init()?;
     forge_calls::install(opts.record_forge_call);
     launcher::run(opts)
 }
@@ -126,6 +127,7 @@ pub fn run_launcher(opts: LauncherOptions) -> Result<()> {
 /// so neither a normal exit nor a panic ever strands the terminal in raw
 /// mode.
 pub fn run(opts: TuiOptions) -> Result<()> {
+    exe_path::init()?;
     forge_calls::install(opts.record_forge_call);
     let cwd = std::env::current_dir()?;
     let project_root = ensure_project_context(&cwd)?;
