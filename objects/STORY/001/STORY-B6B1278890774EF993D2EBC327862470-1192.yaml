@@ -20,7 +20,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T15:36:04.039003614Z
-modified_at: 2026-12-28T16:58:44.693743780Z
+modified_at: 2026-12-28T18:29:27.757199032Z
 req_type: Story
 comments:
 - id: 01a2bd4e-a948-7ff3-a8cc-14e468660bfb
@@ -81,6 +81,19 @@ comments:
   modified_at: 2026-12-28T15:45:14.237348763Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2bdea-224d-7f73-a5a3-35431fe288b9
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a71224e1c18d (slice 1: a review entry gets no global number, Refs).
+    Acceptance evidence (slice 1 covers AC3 for review entries and AC4; AC1/AC2 and the display part of AC3 stay open for slice 2): story_4655 tests a-h, 6 lib + 4 built-program, all green; five mutations (tag out of the call, rule out of run_add, gate, backfill, type check) each red alone.
+    Probe findings: (1) on a non-root bound clone under blocks-only, effective_policy_for refused before a rule placed after the downgrade notice could run, so the review-entry rule now sits before that call and skips it; the notice is suppressed for such an entry. Ordinary stories are unchanged (test c). (2) The tag is compared exactly; a hand-written variant like Review-Entry is numbered as before (safe side). (3) Multiplicity: the gate check is one tag lookup on an object already read, with no extra store read.
+    Fixes: none were needed after the first green run.
+    Residual risks: an older binary at the gate still numbers entries (harmless); show/list still say 'agreed id pending' for an entry (slice 2).
+  created_at: 2026-12-28T18:29:27.757199032Z
+  modified_at: 2026-12-28T18:29:27.757199032Z
+  session_id: 01a2bd96d2ad
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2bd4d-550e-7be1-8d74-e64ced2fd554
   author: joe
