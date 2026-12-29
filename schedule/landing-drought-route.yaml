@@ -9,6 +9,6 @@ note: 6735 landed 13:28; 6736, 6738, 6741 wait their turn in the landing line, r
 due_since: 2026-12-29T20:37:10.388059011Z
 due_reason: on CronJobFailed:landing-drought
 due_failure:
-  trip_id: landing-drought@2026-12-29T20:34:03.825079235Z
+  trip_id: landing-drought@2026-12-29T20:46:19.357884723Z
   job: landing-drought
   error: 'exit 1: '
