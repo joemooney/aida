@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-29T14:48:06.488364370Z
+modified_at: 2026-12-29T16:45:09.924032591Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1378,6 +1378,18 @@ comments:
   modified_at: 2026-12-29T14:45:26.363805133Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c2b1-01a4-7340-811e-1ebade1100c5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e6c5ac88634 (D2 round 3 of 4, PR 6714; diff of this commit only, the merge below it came with the branch).
+    Acceptance evidence: [evidence: behavioral-test] review points 1-6 and A3 each have a new test (D in-place write at read/again, finishing touches only its plan, store at the finishing question, record back after its move, archive replaced between two mails; R open-mail/open-record/open-handover/open-plain, keep/file/link, real run folder; C strict vs watched read with zero and two links). Every named must-fail fault was red at the place of that fault, one build for all; second reading alone out stays green because ctime catches the old-mtime case, documented.
+    Probe findings and fixes: (1) finish refusal joined the person error 'Nothing was changed.' with '; nothing was deleted', fixed before the fault runs: person/archive errors now add the folder line, the store error the same words as fresh. (2) the stay count used Vec::contains per row (quadratic at 5000 mails), now a set.
+    Residual risks: the moment between the last look and unlinkat; a store-branch copy after the look at the start of removing (both named limits in help and docs); a finishing with a gone archive is refused while the store holds mail; program size about 150 net lines, above the ~130 asked; bug3015 and story4555 need a built binary that the lane overlay does not keep.
+  created_at: 2026-12-29T16:45:09.924032591Z
+  modified_at: 2026-12-29T16:45:09.924032591Z
+  session_id: 01a2c2456cc0
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
