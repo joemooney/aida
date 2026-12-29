@@ -54,6 +54,7 @@ fn awaiting_report_unbound(
         ctx,
         true,
         false,
+        crate::status_awaiting::AwaitingView::Report,
         None,
         crate::mailbox_view::observed_unbound_facts,
     )
@@ -273,9 +274,16 @@ fn awaiting_report_bound(
     ctx: &UserStatusContext,
     handle: &str,
 ) -> awaiting_you::AwaitingReport {
-    collect_awaiting_report_with_mail_facts(project_root, backend, ctx, true, false, None, || {
-        crate::mailbox_view::bound_facts(handle, "claude")
-    })
+    collect_awaiting_report_with_mail_facts(
+        project_root,
+        backend,
+        ctx,
+        true,
+        false,
+        crate::status_awaiting::AwaitingView::Report,
+        None,
+        || crate::mailbox_view::bound_facts(handle, "claude"),
+    )
 }
 
 // A bound session's headline is its own handle; its vendor and role inboxes
