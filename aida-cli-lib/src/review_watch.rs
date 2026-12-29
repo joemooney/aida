@@ -4873,15 +4873,18 @@ pub(crate) fn promote_approved_heads(
 /// per-PR outcome lines and the per-PR failures.
 // trace:BUG-2729 | ai:codex
 // trace:BUG-2764 | ai:claude
+// trace:BUG-3107 | ai:codex
 fn promotion_pass(root: &Path) -> Result<(Vec<String>, Vec<String>)> {
-    use crate::full_tier::{bounded, request_full_ci_with};
+    use crate::full_tier::{active_full_ci, bounded, promotion_api, request_full_ci_with};
     use crate::gate::review_verdict::read_recorded_verdict;
     let repo = forge::Repository::load(root).context("load the forge repository")?;
     let runtime = Directory::shared(&root.join(".aida")).context("open .aida")?;
     let receipts = Directory::open(&runtime.path().join("full-ci-requests"))
         .context("open .aida/full-ci-requests")?;
     let spec_approvals = std::cell::OnceCell::new();
-    let promote = |change: forge::Change| -> Result<Option<String>> {
+    let active = std::cell::OnceCell::new();
+    let mut blocked: Option<String> = None;
+    let mut promote = |change: forge::Change, open: &BTreeSet<u64>| -> Result<Option<String>> {
         let pr = change.id;
         let key = change.key();
         let receipt = format!("{key}.full-ci");
@@ -4967,6 +4970,40 @@ fn promotion_pass(root: &Path) -> Result<(Vec<String>, Vec<String>)> {
                 return skipped("ci:full already applied: FULL run at this head has finished")
             }
         }
+        if let Some(reason) = &blocked {
+            return skipped(reason);
+        }
+        let slug = repo.github_slug().context("GitHub repository is unknown")?;
+        let mut api = |path: &str| promotion_api(root, &slug, path);
+        match active.get_or_init(|| active_full_ci(open, &mut api)) {
+            Ok(Some(other)) => return skipped(&format!("full CI already running for PR-{other}")),
+            Err(e) => return skipped(&format!("cannot read active full CI runs: {e:#}")),
+            Ok(None) => {}
+        }
+        let parent = (|| -> Result<Option<String>> {
+            let mut commit = |path: &str| {
+                serde_json::from_slice::<serde_json::Value>(&api(path)?)
+                    .map_err(anyhow::Error::from)
+            };
+            let merge = commit(&format!("commits/pull/{pr}/merge"))?;
+            let main = commit("commits/main")?;
+            let base = merge["parents"][0]["sha"]
+                .as_str()
+                .context("missing parent")?;
+            let tip = main["sha"].as_str().context("missing main tip")?;
+            anyhow::ensure!(valid_sha(base) && valid_sha(tip), "invalid SHA");
+            anyhow::ensure!(merge["parents"][1]["sha"] == head, "wrong merge head");
+            let (old, current) = (&base[..12], &tip[..12]);
+            Ok((base != tip)
+                .then(|| format!("merge commit is on old main {old}, main is {current}")))
+        })();
+        match parent {
+            Ok(Some(reason)) => return skipped(&reason),
+            Err(e) => {
+                return skipped(blocked.insert(format!("cannot read merge commit parent: {e:#}")))
+            }
+            Ok(None) => {}
+        }
         let edited = request_full_ci_with(root, pr, bounded, |root, cli, args| {
             let current = repo.change(root, pr).map_err(|e| e.to_string())?;
             if current.head != head || current.base != change.base {
@@ -4978,6 +5015,7 @@ fn promotion_pass(root: &Path) -> Result<(Vec<String>, Vec<String>)> {
         if !edited {
             return skipped("label left unchanged: a FULL run exists or a check is running");
         }
+        blocked = Some(format!("full CI already running for PR-{pr}"));
         let current = repo.change(root, pr)?;
         if current.head == head && current.base == change.base {
             receipts.write(&receipt, identity.as_bytes())?;
@@ -4997,13 +5035,17 @@ fn promotion_pass(root: &Path) -> Result<(Vec<String>, Vec<String>)> {
                 || row["title"]
                     .as_str()
                     .is_some_and(|t| t.starts_with("[train]"));
-            Ok((!change.gitlab && !train).then_some(change))
+            Ok((change, train))
         })
         .context("discover open pull requests")?;
     anyhow::ensure!(!cut, "forge discovery ran out of time");
-    for change in changes.into_iter().flatten() {
+    let open = changes.iter().map(|(change, _)| change.id).collect();
+    for (change, train) in changes {
+        if change.gitlab || train {
+            continue;
+        }
         let key = change.key();
-        match promote(change) {
+        match promote(change, &open) {
             Ok(line) => lines.extend(line),
             Err(error) => failures.push(format!("{key}: failed: {error:#}")),
         }
@@ -5396,6 +5438,138 @@ fn bug2766_train_prs_skipped_and_busy_lock() {
     assert_eq!(err, "");
 }
 
+// trace:BUG-3107 | ai:codex
+#[cfg(test)]
+#[cfg(unix)]
+#[test]
+fn bug3107_one_promotion_per_pass() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let lines = bug3107_tick("idle", "OPEN", false);
+    assert!(lines[0].starts_with("PR-61: promoted"), "{lines:?}");
+    assert!(
+        lines[1].contains("skipped (full CI already running for PR-61)"),
+        "{lines:?}"
+    );
+}
+
+#[cfg(test)]
+#[cfg(unix)]
+#[test]
+fn bug3107_old_main() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let lines = bug3107_tick("old", "OPEN", false);
+    for line in lines {
+        assert!(
+            line.contains(
+                "skipped (merge commit is on old main aaaaaaaaaaaa, main is bbbbbbbbbbbb)"
+            ),
+            "{line}"
+        );
+    }
+}
+
+#[cfg(test)]
+#[cfg(unix)]
+#[test]
+fn bug3107_slot_released() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    for (state, draft) in [
+        ("OPEN", false),
+        ("MERGED", false),
+        ("CLOSED", false),
+        ("OPEN", true),
+    ] {
+        let lines = bug3107_tick(if draft { "in_progress" } else { "queued" }, state, draft);
+        assert!(
+            lines[0].contains("full CI already running for PR-62"),
+            "{lines:?}"
+        );
+    }
+}
+
+#[cfg(test)]
+#[cfg(unix)]
+#[test]
+fn bug3107_unreadable_evidence() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    for (case, reason) in [
+        ("runs", "cannot read active full CI runs"),
+        ("parent", "cannot read merge commit parent"),
+        ("bad-runs", "cannot read active full CI runs"),
+        ("bad-parent", "cannot read merge commit parent"),
+    ] {
+        let lines = bug3107_tick(case, "OPEN", false);
+        for line in lines {
+            assert!(line.contains(&format!("skipped ({reason}: ")), "{line}");
+            if !case.starts_with("bad-") {
+                assert!(line.contains("unavailable"), "{line}");
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+#[cfg(unix)]
+fn bug3107_tick(case: &str, state: &str, draft: bool) -> Vec<String> {
+    let tmp = tempfile::tempdir().unwrap();
+    let (root, head, _env) = promotion_fixture(tmp.path());
+    install_full_ci_stub(&root, 61, &head);
+    let write = |name: &str, value: &str| std::fs::write(root.join(name), value).unwrap();
+    write("state", "completed");
+    write("current", &head);
+    write("scenario", case);
+    let second = "c".repeat(40);
+    write(
+        "second",
+        &serde_json::json!({"state":"OPEN","isDraft":false,"number":62,
+        "headRefOid":second,"baseRefName":"main","author":{"login":"alice"}})
+        .to_string(),
+    );
+    for (pr, sha) in [(61, &head), (62, &second)] {
+        write_verdict(
+            &root,
+            &format!("PR-{pr}"),
+            serde_json::json!({"verdict":"approved",
+            "reviewed_sha":sha,"recorder_attestation":{"sha":sha}}),
+        );
+    }
+    let tick = || {
+        let (result, lines, err) = promote_captured(&root);
+        assert!(result.is_ok(), "{err}");
+        lines
+    };
+    let lines = tick();
+    assert_eq!(lines.len(), 2, "{lines:?}");
+    let edits = || std::fs::read_to_string(root.join("edits")).unwrap_or_default();
+    if case == "idle" {
+        assert_eq!(edits().lines().count(), 1, "{lines:?}");
+    } else {
+        assert!(edits().is_empty(), "{lines:?}");
+    }
+    if matches!(case, "queued" | "in_progress") {
+        if state == "OPEN" && !draft {
+            write("scenario", "completed");
+        } else {
+            write(
+                "second",
+                &serde_json::json!({"state":state,"isDraft":draft}).to_string(),
+            );
+        }
+        let next = tick();
+        assert!(next[0].starts_with("PR-61: promoted"), "{next:?}");
+        assert_eq!(edits().lines().count(), 1);
+    }
+    lines
+}
+
 #[cfg(test)]
 fn install_full_ci_stub(root: &Path, pr: u64, head: &str) {
     use serde_json::json;
@@ -5406,9 +5580,25 @@ fn install_full_ci_stub(root: &Path, pr: u64, head: &str) {
         r#"#!/bin/sh
 state=$(cat state)
 base=$(cat base 2>/dev/null || echo main)
+scenario=$(cat scenario 2>/dev/null)
+main={main}
+parent=$main
+if [ "$scenario" = old ]; then parent={old}; fi
 case "$*" in
+  *"pr list"*) if [ -f second ]; then printf '[%s,%s]\n' '{change}' "$(cat second)"; exit; fi
+    if [ "$state" = stale ]; then echo '[{change}]' | sed "s/{head}/$(cat old)/"; else echo '[{change}]' | sed "s/main/$base/"; fi;;
+  *"pr view 62"*"headRefOid"*) cat second;;
+  *"pr view 62"*statusCheckRollup*) echo '{{"labels":[],"statusCheckRollup":[]}}';;
+  *commits/main*) echo '{{"sha":"'$main'"}}';;
+  *commits/pull/*/merge*) case "$scenario" in parent) echo unavailable >&2; exit 1;; bad-parent) echo '{{"parents":[]}}'; exit;; esac
+    sha={head}; case "$*" in *pull/62/*) sha={second};; esac
+    echo '{{"parents":[{{"sha":"'$parent'"}},{{"sha":"'$sha'"}}]}}';;
+  *workflows/ci.yml/runs*status=*) case "$scenario" in runs) echo unavailable >&2; exit 1;; bad-runs) echo '{{}}'; exit;; esac
+    case "$scenario:$*" in queued:*status=queued*|in_progress:*status=in_progress*|completed:*status=queued*) echo '{{"total_count":1,"workflow_runs":[{{"id":3,"run_attempt":1,"status":"'$scenario'","event":"pull_request","pull_requests":[{{"number":62}}]}}]}}';;
+    *) echo '{{"total_count":0,"workflow_runs":[]}}';; esac;;
+  *runs/3/attempts/1/jobs*) echo '{{"total_count":1,"jobs":[{{"name":"ci-tier: full"}}]}}';;
+  *workflows/ci.yml/runs*head_sha={second}*) echo '{{"total_count":1,"workflow_runs":[{{"id":1,"run_number":1,"run_attempt":1,"head_sha":"{second}","event":"pull_request","pull_requests":[{{"number":62,"base":{{"ref":"main"}}}}],"status":"completed","conclusion":"success"}}]}}';;
   *url,state,headRefOid,labels*) echo '{{"url":"https://github.com/o/r/pull/{pr}","state":"OPEN","headRefOid":"{head}","labels":[]}}';;
-  *"pr list"*) if [ "$state" = stale ]; then echo '[{change}]' | sed "s/{head}/$(cat old)/"; else echo '[{change}]' | sed "s/main/$base/"; fi;;
   *statusCheckRollup*) if [ "$state" = moved ]; then cp old current; fi; case "$state" in completed|newer|label) labels='[]';; *) labels='[{{"name":"ci:full"}}]';; esac; printf '{{"labels":%s,"statusCheckRollup":[]}}' "$labels";;
   *"pr view"*) echo '{change}' | sed "s/{head}/$(cat current)/;s/main/$base/";;
   *runs/1/attempts/1/jobs*) case "$state" in absent) echo '{{"total_count":0,"jobs":[]}}';; full|full_done) echo '{{"total_count":1,"jobs":[{marker}]}}' | sed 's/ci-tier: fast/ci-tier: full/';; *) echo '{{"total_count":1,"jobs":[{marker}]}}';; esac;;
@@ -5420,7 +5610,10 @@ case "$*" in
   *status\?*) echo '{{"sha":"{head}","total_count":0,"statuses":[]}}';;
   *"pr edit"*) echo "$*" >> edits;;
   *) exit 1;;
-esac"#
+esac"#,
+        main = "b".repeat(40),
+        old = "a".repeat(40),
+        second = "c".repeat(40),
     );
     crate::test_exec::write_executable(&root.join("gh"), script);
     forge::git(root, &["remote", "add", "origin", "git@github.com:o/r.git"]).unwrap();
