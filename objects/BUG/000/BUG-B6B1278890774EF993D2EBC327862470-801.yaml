@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T20:41:30.023582241Z
-modified_at: 2026-12-29T00:00:56.445498152Z
+modified_at: 2026-12-29T00:04:16.833000068Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2cc41cd3
@@ -135,6 +135,13 @@ comments:
   created_at: 2026-12-29T00:00:56.445498152Z
   modified_at: 2026-12-29T00:00:56.445498152Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2bf1c-827f-7090-bd67-99e2598433a9
+  author: joe
+  content: 'Advisor ruling: PR 6702: round 2 per signed brief 09cfd06ebbaa; see the comment of the advisor on the spec'
+  created_at: 2026-12-29T00:04:06.399709812Z
+  modified_at: 2026-12-29T00:04:06.399709812Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2be9b-3130-7ee0-a8e5-bc8ded3dc69c
