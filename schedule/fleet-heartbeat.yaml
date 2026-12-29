@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 20:01 lanes 4595 3081 3085 alive
+due_since: 2026-12-29T04:01:18.208317330Z
+due_reason: every 1h
