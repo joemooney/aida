@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-29T19:39:11.948881287Z
+last_run: 2026-12-29T20:04:56.953533283Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 'only PR 6732: its CI is green now, landing is under way'
-due_since: 2026-12-29T19:59:56.764389455Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-29T19:56:29.441367363Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 6734 landed 13:01; 6735, 6736 wait their turn in the landing line, their red check is only a cancelled run on old main
