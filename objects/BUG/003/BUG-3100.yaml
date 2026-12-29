@@ -14,13 +14,23 @@ description: |-
   - [ ] Without `--lane-host` the doctor is unchanged.
   - [ ] Tests: none set (FAIL, both named), one missing (FAIL, that one named), both set locally (OK), both set globally in a made-up home (OK).
   - [ ] The lane-host checklist in the docs names the step before the doctor.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T18:14:15.020460553Z
-modified_at: 2026-12-29T18:14:15.020460553Z
+modified_at: 2026-12-29T18:15:05.289999031Z
 req_type: Bug
+history:
+- id: 01a2c303-5549-7131-86d5-9ed2c07522e9
+  author: joe
+  timestamp: 2026-12-29T18:15:05.289990656Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 43078bb388cf4a63471466dcffb565bad58653ee
   branch: main
