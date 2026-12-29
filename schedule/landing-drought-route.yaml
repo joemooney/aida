@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: automatic notices, all acted on; PRs wait in the chain
+due_since: 2026-12-29T15:57:33.627369829Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-29T15:54:22.911105464Z
+  job: landing-drought
+  error: 'exit 1: '

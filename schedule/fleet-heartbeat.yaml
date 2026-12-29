@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 3 lanes alive on dell1 (4429 codex, 3078 claude, 4595 claude), load 16, disk 74%; 4 approved PRs in line; no blocked relay of this month
+due_since: 2026-12-29T15:57:33.627369829Z
+due_reason: every 1h

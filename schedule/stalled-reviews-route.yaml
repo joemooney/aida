@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: approved PRs wait in the chain behind 6724
+due_since: 2026-12-29T15:57:33.627369829Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-29T15:54:22.911105464Z
+  job: stalled-reviews
+  error: 'exit 1: '
