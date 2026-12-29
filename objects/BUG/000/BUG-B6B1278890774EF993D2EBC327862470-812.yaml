@@ -11,16 +11,16 @@ description: |
   Suspected, not proved: a background refresh of the cache, started by an earlier step of the test, ends only after the test has read `old_head` and made its commit. It then writes the new head, and the test reads that as a refresh by `show`.
 
   ## Acceptance Criteria
-  - [ ] The cause is shown first: the failure is made to happen on purpose (for example a refresh worker held until after the commit). If it is `show` itself that refreshes, this is a product fault: say so and stop.
-  - [ ] If it is the test: it waits until no refresh worker is running before it reads `old_head`, with a limit and a clear message. No sleep of a fixed length.
-  - [ ] The test still turns red when a plain `show` refreshes a stale cache.
-  - [ ] 50 runs in a row are green under load.
+  - [x] The cause is shown first: the failure is made to happen on purpose (for example a refresh worker held until after the commit). If it is `show` itself that refreshes, this is a product fault: say so and stop.
+  - [x] If it is the test: it waits until no refresh worker is running before it reads `old_head`, with a limit and a clear message. No sleep of a fixed length.
+  - [x] The test still turns red when a plain `show` refreshes a stale cache.
+  - [x] 50 runs in a row are green under load.
 status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T04:04:25.845262977Z
-modified_at: 2026-12-29T06:14:10.437883634Z
+modified_at: 2026-12-29T06:16:16.350007144Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -88,6 +88,39 @@ history:
   timestamp: 2026-12-29T06:12:45.373234568Z
   session_id: 01a2c055a543
   changes: []
+- id: 01a2c071-3cdd-7043-b3e5-91fa355b104a
+  author: joe
+  timestamp: 2026-12-29T06:16:16.349995883Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-28 21:07): CI run 52442073424 on main, commit 1a8e63a4, job contracts, step "Run single-spec show latency regression".
+
+      ## Problem
+      `tests/test_show_latency.py` line 171 failed: after a commit in the store, the cache's `source_head_sha` was no longer the value read before. The same test was green on the head of that change (eb8be04e) and on the next one, and the change touches neither `show` nor the cache. All printed times were 62 to 87 ms; it is not a matter of speed.
+
+      Suspected, not proved: a background refresh of the cache, started by an earlier step of the test, ends only after the test has read `old_head` and made its commit. It then writes the new head, and the test reads that as a refresh by `show`.
+
+      ## Acceptance Criteria
+      - [ ] The cause is shown first: the failure is made to happen on purpose (for example a refresh worker held until after the commit). If it is `show` itself that refreshes, this is a product fault: say so and stop.
+      - [ ] If it is the test: it waits until no refresh worker is running before it reads `old_head`, with a limit and a clear message. No sleep of a fixed length.
+      - [ ] The test still turns red when a plain `show` refreshes a stale cache.
+      - [ ] 50 runs in a row are green under load.
+    new_value: |
+      ORIGIN (agent, 2026-12-28 21:07): CI run 52442073424 on main, commit 1a8e63a4, job contracts, step "Run single-spec show latency regression".
+
+      ## Problem
+      `tests/test_show_latency.py` line 171 failed: after a commit in the store, the cache's `source_head_sha` was no longer the value read before. The same test was green on the head of that change (eb8be04e) and on the next one, and the change touches neither `show` nor the cache. All printed times were 62 to 87 ms; it is not a matter of speed.
+
+      Suspected, not proved: a background refresh of the cache, started by an earlier step of the test, ends only after the test has read `old_head` and made its commit. It then writes the new head, and the test reads that as a refresh by `show`.
+
+      ## Acceptance Criteria
+      - [x] The cause is shown first: the failure is made to happen on purpose (for example a refresh worker held until after the commit). If it is `show` itself that refreshes, this is a product fault: say so and stop.
+      - [x] If it is the test: it waits until no refresh worker is running before it reads `old_head`, with a limit and a clear message. No sleep of a fixed length.
+      - [x] The test still turns red when a plain `show` refreshes a stale cache.
+      - [x] 50 runs in a row are green under load.
 filed_at:
   code_sha: 64db9be74943bfda94c6c411ecf7267ca702e3a4
   branch: main
