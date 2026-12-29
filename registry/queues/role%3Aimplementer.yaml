@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2c336-bc2e-7c22-9e9e-1728a7b3eb79
+  position: -2644000
+  added_by: role:implementer
+  note: 'PR 6742: closed changes hold the place; compared only with main; passes overlap'
+  added_at: 2026-12-29T20:57:24.339655152Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c302-90ec-7ac0-9ce6-39352033d624
   position: -2643000
   added_by: role:implementer
