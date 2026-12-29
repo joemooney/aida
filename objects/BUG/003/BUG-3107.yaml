@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:11:13.966785664Z
-modified_at: 2026-12-29T20:57:14.580923040Z
+modified_at: 2026-12-29T20:57:21.453595152Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:567eeee7
@@ -203,6 +203,27 @@ comments:
   content: 'Advisor ruling: PR 6742: Round 2 of 4, brief 249ff2900f72: findings and the advisor''s two points'
   created_at: 2026-12-29T20:57:14.449103511Z
   modified_at: 2026-12-29T20:57:14.449103511Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c397-e460-7450-8ae6-3da57051005c
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3107):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 0b917a6e37e1
+    Recorded: 2026-12-29T20:48:48.177841516+00:00
+    Findings:
+    1. BUG-3107.ac1747c4 “A finished, merged or closed running PR frees the place on the next pass.” With PR-61 eligible and a still-active run for merged or closed PR-62 returning pull_requests: [], the next pass must promote PR-61. full_tier.rs:319-320 rejects the empty array as “ambiguous CI owner” before checking open membership. review_watch.rs:4980 skips every candidate. Pinned main 1086a310ff06f4db2f2c144559459cfcf71d0688 proceeds to request_full_ci_with for PR-61. GitHub run 52602993517 for merged PR-6735 confirms the empty array shape after merge. The advisor reported this shape for closed and merged runs. The fixture at review_watch.rs:5596-5597 always returns owner 62, so the merged/closed cases pass even with the rejection. Ignore empty owner arrays and exercise this response on the second tick with zero remaining open owners.
+    2. BUG-3107. The same new single-owner check at full_tier.rs:320 refuses a valid multi-owner run even when none of its owners is open. For a queued run with owners 62 and 63, both closed, and eligible PR-61, pinned main 1086a310ff06f4db2f2c144559459cfcf71d0688 promotes PR-61. This head blocks it until the run ends. With an open owner the code also loses the specific running-PR reason. Intersect all valid owners with the open set, ignore an empty intersection and check the tier for any open owner. Cover both shapes.
+    3. BUG-3107. review_watch.rs:4989-4998 compares every merge with commits/main. For an approved FAST-settled PR targeting integration with parents [integration tip, reviewed head] and a different main tip, pinned main 1086a310ff06f4db2f2c144559459cfcf71d0688 reaches the label edit. This head indefinitely reports old main for a fresh merge. A stale integration merge whose parent happens to equal main can also pass. Resolve the tip of change.base and name that base in the reason. The release retarget fixture at 5107 and 5585-5595 currently supplies the same synthetic tip for both branches. Test distinct tips.
+    4. BUG-3107 advisor acceptance “nothing is promoted in this pass” if the merge parent cannot be read. With two eligible PRs, PR-61 has a fresh readable parent and only PR-62's merge read fails. The edit at review_watch.rs:5007 happens first and blocked at 5018 suppresses the second read entirely. The pass makes one edit instead of zero. Preflight all eligible parent reads before the first edit and test a failure confined to the second candidate. The current fixture fails both reads together.
+    5. BUG-3107 “At most ONE open PR has a full CI running at a time.” With two approved PRs, a second pass after PR-61's label edit but before GitHub lists its run skips 61 on its receipt and promotes 62. The per-PR lock and receipt at review_watch.rs:4893-4951, cached snapshot at 4978 and pass-local blocked flag at 5018 do not reserve the slot across passes. Concurrent passes can also skip a busy PR-61 and edit PR-62 while the first pass edits 61. Main already allowed overlap. The new protection covers only a single successful pass. Test delayed registration and overlapping passes with a shared reservation that releases on terminal or ineligible evidence.
+    6. BUG-3107.ac854028 “Two approved PRs: one is promoted, the other is skipped with the ‘already running’ reason.” If GitHub applies PR-61's ci:full label but gh times out before reporting success, review_watch.rs:5014 returns an error before setting blocked. The loop at 5048 continues with the cached empty active snapshot and promotes PR-62. Both labels can start FULL in the same pass. Main also continued on errors. Stop further promotion after an ambiguous write and test an edit that takes effect before its response fails.
+    7. BUG-3107 partial completion. The PR title and sole commit subject at 0b917a6e37e1 both end in (BUG-3107) despite the unmet release and fail-closed cases. Use (Refs BUG-3107) in the title and commit if landing partial work, or satisfy the outstanding criteria before completion.
+    8. Deferred follow-up for the advisor. aida show BUG-3107 reports done from publication. Before a partial Refs landing, restore in-progress because BUG-2696 in db_reconcile.rs can complete a done spec on a Refs merge.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-29T20:57:21.248692027Z
+  modified_at: 2026-12-29T20:57:21.248692027Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
