@@ -436,6 +436,10 @@ fn read_archive(
         let numbers = ["mode", "mtime", "size"].iter().all(|k| row[k].is_i64());
         let sized = numbers && row["size"] == bytes.len();
         ensure!(sized, "{name}: wrong size, or no mode or time");
+        // trace:STORY-4595 | ai:claude
+        let mode = row["mode"].as_i64().filter(|m| (0..=0o7777).contains(m));
+        let possible = mode.is_some() && file_time(&row).is_some();
+        ensure!(possible, "{name}: impossible mode or time");
         total += bytes.len();
         let hash = format!("{:x}", Sha256::digest(&bytes));
         ensure!(row["sha256"] == hash, "wrong hash");
@@ -480,6 +484,16 @@ fn folder(main: &Path, project: &str, create: bool) -> Result<PathBuf> {
         }
     }
     Ok(dir)
+}
+
+// trace:STORY-4595 | ai:claude
+/// The file time of an archive line, also before 1970; `None` for no possible time.
+fn file_time(row: &Value) -> Option<std::time::SystemTime> {
+    let secs = row["mtime"].as_i64()?;
+    chrono::DateTime::from_timestamp(secs, 0)?;
+    let (span, epoch) = (secs.unsigned_abs(), std::time::UNIX_EPOCH);
+    let span = std::time::Duration::from_secs(span);
+    [epoch.checked_add(span), epoch.checked_sub(span)][usize::from(secs < 0)]
 }
 
 fn day(t: &Value) -> String {
@@ -731,8 +745,8 @@ fn put(dir: &Path, row: &Value, bytes: &[u8], written: &mut BTreeSet<PathBuf>) -
     let mode = row["mode"].as_u64().context("mode")? as u32 & 0o644 | 0o600;
     tmp.as_file()
         .set_permissions(fs::Permissions::from_mode(mode))?;
-    let time = std::time::Duration::from_secs(row["mtime"].as_u64().context("time")?);
-    tmp.as_file().set_modified(std::time::UNIX_EPOCH + time)?;
+    let time = file_time(row).context("time")?;
+    tmp.as_file().set_modified(time)?;
     tmp.as_file().sync_all()?;
     match tmp.persist_noclobber(&target) {
         Ok(_) => {
@@ -768,14 +782,25 @@ fn restore(root: &Path, home: &Path, identity: &str, path: &Path, args: &Purge) 
     let need = 2 * (header["bytes"].as_u64().unwrap() + 4096 * header["files"].as_u64().unwrap());
     let room = fs2::available_space(root)? >= need;
     ensure!(room, "less free space than {need} bytes");
+    let dir = mailbox_dir(root);
+    // trace:STORY-4595 | ai:claude
+    // A missing mailbox is made as the message writer makes it, with its
+    // identity, so the restore holds a permit; what is there is our folder.
+    let meta = dir.symlink_metadata();
+    let absent = (meta.as_ref()).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound);
+    let ours = absent || meta.is_ok_and(|m| m.is_dir() && crate::show_negative::owned(&m));
+    let why = format!("{} is a link or not your folder", dir.display());
+    ensure!(ours, "{why}; nothing was written");
+    aida_core::mailbox::mailbox_dir_guard(&dir)?;
+    aida_core::mailbox::ensure_local_mailbox_dir(root)?;
     #[cfg(test)]
     tests::hook("restore");
     let coverage = aida_core::mailbox_lifecycle::cover_local_write(root)?;
-    let dir = mailbox_dir(root);
     // Files written, already there, other there; mails written.
     let (mut counts, mut differ, mut written) = ([0; 4], Vec::new(), BTreeSet::new());
+    let mut passes = Ok(Value::Null);
     for mails in [false, true] {
-        read_archive(&mut file, identity, None, None, &mut |row, bytes| {
+        passes = read_archive(&mut file, identity, None, None, &mut |row, bytes| {
             let name = row["path"].as_str().unwrap_or_default();
             if name.contains('/') == mails || id.is_some_and(|id| owner(name) != Some(id)) {
                 return Ok(());
@@ -788,13 +813,20 @@ fn restore(root: &Path, home: &Path, identity: &str, path: &Path, args: &Purge) 
                 differ.push(name.escape_debug().to_string());
             }
             Ok(())
-        })?;
+        });
+        if passes.is_err() {
+            break;
+        }
         #[cfg(test)]
         tests::hook("mails");
     }
-    for folder in written {
-        fs::File::open(folder)?.sync_all()?;
+    let flushed = (written.iter()).try_for_each(|f| fs::File::open(f)?.sync_all());
+    // trace:STORY-4595 | ai:claude
+    if let Err(e) = passes {
+        let n = counts[0];
+        anyhow::bail!("stopped after {n} files were written; what is there stays, run it again after the cause is gone: {e:#}");
     }
+    flushed?;
     // Every file is in place; a row left behind is reaped later.
     if let aida_core::mailbox_lifecycle::AdmissionCoverage::Admitted(permit) = coverage {
         let _ = permit.complete();
