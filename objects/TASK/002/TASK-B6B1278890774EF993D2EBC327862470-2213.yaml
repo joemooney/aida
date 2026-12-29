@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:58:31.267536835Z
-modified_at: 2026-12-29T07:40:33.078740298Z
+modified_at: 2026-12-29T07:43:46.996287417Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0e29a171
@@ -381,6 +381,13 @@ comments:
   content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: TASK-4425 ⚠️ PARTIAL, round 2, request changes. Reviewed all six files in the pinned landing diff on main 3b73df8eb9f6ba57390b4b44eb8f1d4a3d2fc377, tree 2431f02c9efcc8df72f0486c0730457c6eeb5934, for original head 0571d7eb64e54fcae3e40c7c0a38fa52dbdfd437. Merge base e42938170d6c9bcfac6110f3e6569e6548111048. The two intervening commits leave the scanner, separated crates, gate API and DatabaseBackend exports unchanged. None of these findings depends on that drift. Main lacks this new check, so the three missed edges are claimed acceptance failures. The completing trailer blocks partial landing. TASK-4425 is Done and needs advisor restoration to in-progress before a partial landing because BUG-2696 can complete a Done spec even with Refs.. No triage reason was given.'
   created_at: 2026-12-29T07:40:33.078732801Z
   modified_at: 2026-12-29T07:40:33.078732801Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c0c1-5c26-7611-8ba9-ae49e29e4014
+  author: joe
+  content: 'SIGNED by the core advisor (2026-12-29): brief of round 3 of 4, sha256 1286cb0c6562; codex, same branch from 0571d7eb, one commit on top, strict. Agreed beyond the ruling: a one-segment root item is matched by name; three known writer entries in aida-tui/src/redesign/store.rs; the one module import in aida-tui/src/overlay.rs is rewritten without a change in behaviour; an entry counts for the whole file, entries for test code say so.'
+  created_at: 2026-12-29T07:43:46.996287417Z
+  modified_at: 2026-12-29T07:43:46.996287417Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 history:
