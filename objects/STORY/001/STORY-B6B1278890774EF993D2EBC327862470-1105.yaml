@@ -20,12 +20,12 @@ description: |
   2. A retired grant is refused exactly like an expired one, never as valid, and a record with a valid descendant is not retired. A move that races a renewal or a revocation loses nothing.
   3. Which grants are valid, and how far a renewal extends them, does not change.
   Changes under gate/: needs a sketch and the advisor's signed exception.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586557Z
-modified_at: 2026-12-29T16:09:40.253121191Z
+modified_at: 2026-12-29T16:38:30.072839726Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -253,6 +253,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c2aa-e7cf-72f3-83ef-266844cb0b85
+  author: dirtlab
+  timestamp: 2026-12-29T16:38:30.095370166Z
+  session_id: 01a2c2903abf
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: guided
 filed_at:
   code_sha: 9b27c8a90ce852d293fee5dc2c0a780815327596
@@ -263,3 +272,9 @@ filed_at:
   vendor: claude
   session: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: 'Slice 3A is over the brief''s size stop. Formatted program lines, tests not counted: about 345 in the new mover module (gate/grant_retire.rs, about 10 of them the production pass-through test seams), about 100 for the archive lookup in seat_authority.rs and the CLI variant, handler and status line. That is about 450 against the brief''s ''about 250'', so I stopped as the brief says. The full slice is committed on branch story-4458-retire-grants (165aba4e08f, one commit, Refs only, no PR opened). It compiles with no warnings (cargo check --tests). The tests for (a) to (i) are written; their first run was still building at punt time. The must-fail list, check-ci-fast and check-ci-compile have not been run. Nothing has been run against a real ~/.aida.'
+  lean: 'Option A: accept about 450 lines as one strict PR. The mover''s required parts (run lock, st_dev check, the scan that stops on a bad file, the child fixed point, the locked re-check, renameat2, one fsync pass, the sweep, the report) leave little to cut. Option B: split it, keeping the brief''s order. 3A-1 is the archive lookup on a miss plus the Retired rejection and tests (b) and (a)''s reader counts, about 60 lines, landing first. 3A-2 is the mover, CLI and status count, landing after. I can cut 3A-1 from this branch right away.'
+  raised_by: implementer
+  raised_at: 2026-12-29T16:38:30.072839726Z
