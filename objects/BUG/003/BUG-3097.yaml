@@ -27,7 +27,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T16:09:42.779559076Z
-modified_at: 2026-12-29T17:32:15.579583517Z
+modified_at: 2026-12-29T18:15:51.803215794Z
 req_type: Bug
 comments:
 - id: 01a2c2d2-7fb5-7792-84ce-63ab229c3ee8
@@ -37,6 +37,12 @@ comments:
   modified_at: 2026-12-29T17:21:44.571609894Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c304-0afb-77b0-8478-bc1fbe4db4c4
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3097-worker-count` at head `43078bb388cf4a63471466dcffb565bad58653ee`.'
+  created_at: 2026-12-29T18:15:51.803211954Z
+  modified_at: 2026-12-29T18:15:51.803211954Z
+  session_id: 01a2c2db8ff8
 history:
 - id: 01a2c2d2-83ec-7710-8456-09b56e145d5c
   author: joe
