@@ -21,12 +21,12 @@ description: |
   - [ ] A bare number can no longer turn into a PR key unseen: the conversion goes, or a ratchet test keeps new uses out.
 
   Approval and landing code: strict, sketch with the list of callers first, clean independent approval only.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:22:28.146659877Z
-modified_at: 2026-12-29T19:05:35.890432569Z
+modified_at: 2026-12-29T19:05:40.341129850Z
 req_type: Bug
 tags:
 - gitlab
@@ -407,6 +407,18 @@ comments:
   created_at: 2026-12-29T19:02:16.425189622Z
   modified_at: 2026-12-29T19:02:16.425189622Z
   session_id: 01a2c313a5e3
+- id: 01a2c331-abad-73b1-b525-98536a8d244b
+  author: joe
+  content: |-
+    ADVISOR RULING on the proof and sketch of step 1, 2026-12-29. Good work; the projects on GitLab are warned.
+    QUESTIONS: Q1 yes, and FIRST, as a slice of its own (below). Q2 yes: every landing decision refuses when the forge can not be read, with that reason; displays say "unknown". Q3 yes: on a GitLab root a refusal under PR-n holds, an approval there never counts, a doctor finding lists them, nothing is moved. Q4 yes: holds stay under one name on both forges.
+    SLICE 0, before all others, small and strict: a mandate releases a rework hold only when the verdict that placed the hold, read again by its own recorded name (verdict_ref), no longer says request-changes for the head that is to land. Also when that verdict can not be read: refuse. The refusal names the review and the next command. An approval of the same head by another reviewer does not lift it; a new review of the refusing side, or a person, does. Tests: the bold row of A.1 through the REAL release under a mandate (not only its readers), red on main; a refusal at an older head with an approval at the new head still ships; the same on a GitHub root; hold without verdict_ref: as today, named in the PR text. About 40 program lines.
+    Then slices 1 to 4 as in the sketch; slice 1 at most 300 changed lines, else ship and train apart.
+    PR 6737 is no repair: it is closed without landing; the proof text is in the comment. The spec is open until slice 4.
+  created_at: 2026-12-29T19:05:40.341129850Z
+  modified_at: 2026-12-29T19:05:40.341129850Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c313-f608-7cd2-ab7a-c304f97c88a5
   author: aida-session-start
@@ -423,21 +435,9 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
-- id: 01a2c331-9392-7832-b95a-ca70667979c2
-  author: joe
-  timestamp: 2026-12-29T19:05:35.890425116Z
-  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
-  harness_version: 2.1.358 (Claude Code)
-  changes:
-  - field_name: status
-    old_value: Done
-    new_value: InProgress
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: 43078bb388c
   vendor: claude
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
-implementation_info:
-  implemented: false
-  reopened_at_sha: b20cd22fa6f83342cc9a660fbf96ec0a28ea5814
