@@ -32,9 +32,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:21:44.067699677Z
-modified_at: 2026-12-29T03:45:23.243258546Z
+modified_at: 2026-12-29T04:33:22.606153974Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:03085a10
+- deferred-comment:finding-hash:148479ee
+- deferred-comment:finding-hash:32a33aea
 - deferred-comment:finding-hash:458859a2
 comments:
 - id: 01a2bf99-867b-7dc3-b117-ea9432cc7233
@@ -116,6 +119,42 @@ comments:
   created_at: 2026-12-29T03:45:23.243252436Z
   modified_at: 2026-12-29T03:45:23.243252436Z
   session_id: 01a2bfb7da0b
+- id: 01a2c013-077a-7680-9f39-de16f192043b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:03085a10
+
+    from-review:PR-6706
+    Reviewed sha: de872b638b4ac90c395cacf7a149289c2b92fda4
+
+    BUG-3085 ace59419 says 'nothing is reset, the commit stays, and the caller ends with an error that names the file and what to do.' The PR claims both block loops stop on refusal. For a first or replacement block during aida add, append a comment to registry/blocks.yaml during a rejected push as in the new direct-claim fixture. The changed auto_allocate_block_inner at db_block.rs:1197–1200 returns the refusal, but claim_first_block at 1543–1557 catches it and runs rollback_unpushed_claim. With the lazy claim at HEAD and the remote tracking ref still at the parent, lines 1627–1632 reset the commit and check out blocks.yaml, erasing the comment. The caller gets Ok(None) and a warning, and requirements_cli.rs:3363 continues. The outer cleanup predates this PR and pinned main already loses the edit through reset --hard. Preserve the refusal through the first/replacement path and test the public entry point. Keep the unpublished-block allocation guard intact.
+  created_at: 2026-12-29T04:33:22.298617456Z
+  modified_at: 2026-12-29T04:33:22.298617456Z
+  session_id: 01a2c00f06a3
+- id: 01a2c013-0810-7493-a578-dabaab2fa65f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:148479ee
+
+    from-review:PR-6706
+    Reviewed sha: de872b638b4ac90c395cacf7a149289c2b92fda4
+
+    BUG-3085 ace59419 recovery guidance. Round 2 claims '0: published, 1: not'. In a rooted store with origin excluded from push_hubs and gitlab as the first push hub, claim_authority().remote() is origin (allocation_authority.rs:386–390), while push_exact redirects to gitlab (store_local.rs:206–217 and git_ops.rs:2195–2209). If another clone publishes the claim on gitlab and advances it before the rejected push, the bridge can still be behind. With an overlapping registry edit the new db_block.rs:235–245,489 and 1200 guidance fetches origin and reports exit 1 as unpublished even though the accepting hub contains the claim. The same ambiguity applies to a rewritten commit. The printed check should identify the actual target and limit its conclusion to reachability of this exact commit. Main had only a generic rollback failure. The new fixture checks a single unredirected origin.
+  created_at: 2026-12-29T04:33:22.448393752Z
+  modified_at: 2026-12-29T04:33:22.448393752Z
+  session_id: 01a2c00f06a3
+- id: 01a2c013-08ae-7662-8a4d-f80a266106f3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:32a33aea
+
+    from-review:PR-6706
+    Reviewed sha: de872b638b4ac90c395cacf7a149289c2b92fda4
+
+    The new lease refusal in coordination.rs:1801–1805 substitutes the claim path for the dirty paths. With an unchanged claim and an unrelated pending edit to seed.txt, has_changes_checked returns true and the message says concurrent changes are at the claim path. An unrelated untracked file can trigger the same text. Main reported concurrent changes without attributing them to a specific file. Report the actual pending paths or point to git status and identify the claim separately.
+  created_at: 2026-12-29T04:33:22.606150235Z
+  modified_at: 2026-12-29T04:33:22.606150235Z
+  session_id: 01a2c00f06a3
 history:
 - id: 01a2bef6-5978-7c80-87be-f0891a34d5ec
   author: joe
