@@ -2062,6 +2062,51 @@ pub enum PushFailure {
     Other,
 }
 
+// trace:BUG-3079 | ai:codex
+fn rejected_refs_moved(stderr: &str) -> bool {
+    use crate::external_tool_output::*;
+    static MOVED: std::sync::LazyLock<regex::Regex> =
+        std::sync::LazyLock::new(|| regex::Regex::new(GIT_PUSH_MOVED_REF).unwrap());
+    let moved = stderr.lines().filter_map(|line| {
+        let error = line.strip_prefix(GIT_PUSH_REMOTE_ERROR)?;
+        MOVED.captures(error.trim_end_matches(' '))?.get(1)
+    });
+    // Only git's own status table reports a moved ref: it starts at the last
+    // `To <url>` line, and a declined hook is never a race. A local hook that
+    // quotes a status without a table stays a refusal.
+    // trace:BUG-3079 | ai:claude
+    let lines: Vec<&str> = stderr.lines().collect();
+    if lines
+        .iter()
+        .any(|line| line.contains(GIT_PUSH_HOOK_DECLINED))
+    {
+        return false;
+    }
+    let Some(table) = lines
+        .iter()
+        .rposition(|line| line.starts_with(GIT_PUSH_TABLE))
+    else {
+        return false;
+    };
+    let mut statuses = lines[table + 1..]
+        .iter()
+        .filter_map(|s| s.trim_start_matches(' ').strip_prefix(GIT_PUSH_STATUS))
+        .peekable();
+    statuses.peek().is_some()
+        && statuses.all(|status| {
+            let tail = status.split_once(" -> ").map_or("", |(_, tail)| tail);
+            let Some((dest, reason)) = tail.strip_suffix(')').and_then(|s| s.split_once(" ("))
+            else {
+                return false;
+            };
+            let matches =
+                |m: regex::Match| m.as_str() == dest || m.as_str().ends_with(&format!("/{dest}"));
+            reason == GIT_PUSH_OLD_VALUE
+                || MOVED.is_match(reason)
+                || (reason == GIT_PUSH_UPDATE_FAILED && moved.clone().any(matches))
+        })
+}
+
 /// Classify a failed `git push`'s stderr. Order matters: protected-ref,
 /// permission and server-declined wording all overlap the bare "rejected"
 /// that marks a non-fast-forward, and git appends "check access rights"
@@ -2079,6 +2124,8 @@ pub fn classify_push_failure(stderr: &str) -> PushFailure {
         PushFailure::ProtectedRef
     } else if has(stderr, GIT_PUSH_PERMISSION_DENIED) {
         PushFailure::PermissionDenied
+    } else if rejected_refs_moved(stderr) {
+        PushFailure::NonFastForward
     } else if has(stderr, GIT_PUSH_REMOTE_DECLINED) {
         PushFailure::RemoteDeclined
     } else if has(stderr, GIT_PUSH_REJECTED) {
@@ -2211,6 +2258,28 @@ fn push_exact_with_route(
     }
     refuse_embedded_repos_for_push(repo, sha)?; // trace:BUG-1929 | ai:claude
     let refspec = format!("{sha}:refs/heads/{branch}");
+    // git's own event log says whether a local pre-push hook refused; stderr
+    // text alone cannot (a hook may quote a whole status table). The file is
+    // private (mode 600), removed when `trace` drops on every path, and its
+    // content is never printed: its argv can hold a URL.
+    // trace:BUG-3079 | ai:claude
+    // Without a file (a full or read-only temp folder) the push runs as
+    // before, and a "race" text is not trusted.
+    let trace = tempfile::Builder::new()
+        .prefix("aida-push-trace-")
+        .tempfile()
+        .ok();
+    #[cfg(test)]
+    let trace = trace.filter(|_| !tests::NO_PUSH_TRACE.with(|no| no.get()));
+    let trace_path = trace
+        .as_ref()
+        .map(|t| t.path().to_string_lossy().into_owned());
+    #[cfg(test)]
+    tests::LAST_PUSH_TRACE.with(|last| last.replace(trace.as_ref().map(|t| t.path().to_owned())));
+    let mut envs = vec![("LC_ALL", "C"), ("LANGUAGE", "C")];
+    if let Some(path) = &trace_path {
+        envs.push((crate::external_tool_output::GIT_TRACE2_EVENT_ENV, path));
+    }
     // The failure is classified from stderr prose, so pin git's (and ssh's /
     // libcurl's) messages to untranslated English. trace:BUG-1969 | ai:claude
     // A store push is bounded even outside the lock: a stalled post-verdict
@@ -2218,7 +2287,7 @@ fn push_exact_with_route(
     let result = run_git_result_with_deadline(
         host_remote_git_command(repo, remote),
         &["push", "--end-of-options", remote, &refspec],
-        &[("LC_ALL", "C"), ("LANGUAGE", "C")],
+        &envs,
         locked_remote::deadline(),
     )
     .map_err(|err| {
@@ -2237,10 +2306,62 @@ fn push_exact_with_route(
     if result.success {
         return Ok(PushOutcome::Pushed);
     }
+    let mut kind = classify_push_failure(&result.stderr);
+    // trace:BUG-3079 | ai:claude
+    if kind == PushFailure::NonFastForward
+        && rejected_refs_moved(&result.stderr)
+        && !push_trace_allows_race(trace.as_ref().map(|t| t.path()))
+    {
+        kind = PushFailure::RemoteDeclined;
+    }
     Ok(PushOutcome::Failed {
-        kind: classify_push_failure(&result.stderr),
+        kind,
         stderr: result.stderr,
     })
+}
+
+/// A push's trace2 event log allows the "race" reading only when it is
+/// readable, holds the top-level `exit` event, and every pre-push hook the
+/// top-level git started ended with code 0. Events of child gits (a `sid`
+/// with `/`; for a local-path remote also the server's hooks) do not count.
+/// Anything else (refused or killed hook, no log, old git, bad JSON) is not
+/// a race.
+// trace:BUG-3079 | ai:claude
+#[cfg(feature = "native")]
+fn push_trace_allows_race(path: Option<&Path>) -> bool {
+    use crate::external_tool_output::{GIT_TRACE2_HOOK_CLASS, GIT_TRACE2_PRE_PUSH};
+    let Some(Ok(text)) = path.map(std::fs::read_to_string) else {
+        return false;
+    };
+    let mut exited = false;
+    let mut hooks: std::collections::HashMap<u64, Option<i64>> = Default::default();
+    for line in text.lines() {
+        let Ok(event) = serde_json::from_str::<serde_json::Value>(line) else {
+            return false;
+        };
+        let Some(sid) = event.get("sid").and_then(|v| v.as_str()) else {
+            return false;
+        };
+        if sid.contains('/') {
+            continue;
+        }
+        let field = |name: &str| event.get(name).and_then(|v| v.as_str());
+        let child = event.get("child_id").and_then(|v| v.as_u64());
+        match (field("event"), child) {
+            (Some("exit"), _) => exited = true,
+            (Some("child_start"), Some(id))
+                if field("child_class") == Some(GIT_TRACE2_HOOK_CLASS)
+                    && field("hook_name") == Some(GIT_TRACE2_PRE_PUSH) =>
+            {
+                hooks.insert(id, None);
+            }
+            (Some("child_exit"), Some(id)) if hooks.contains_key(&id) => {
+                hooks.insert(id, event.get("code").and_then(|v| v.as_i64()));
+            }
+            _ => {}
+        }
+    }
+    exited && hooks.values().all(|code| *code == Some(0))
 }
 
 /// Refuse a dash-led `value` that git would read as an option. Used where
@@ -3679,14 +3800,80 @@ pub fn first_parent_sha(repo: &Path, sha: &str) -> Option<String> {
     (result.success && !result.stdout.is_empty()).then_some(result.stdout)
 }
 
+// Use raw NUL-delimited paths. Git quotes unusual names in line-oriented
+// output, and the normal git helper trims whitespace and decodes lossily.
+// trace:BUG-3085 | ai:codex
+fn rollback_paths(repo: &Path, args: &[&str]) -> Result<Vec<Vec<u8>>> {
+    let out = host_git_command(repo).args(args).output()?;
+    anyhow::ensure!(
+        out.status.success(),
+        "git {} failed before rollback: {}",
+        args[0],
+        String::from_utf8_lossy(&out.stderr)
+    );
+    Ok(out
+        .stdout
+        .split(|b| *b == 0)
+        .filter(|p| !p.is_empty())
+        .map(Vec::from)
+        .collect())
+}
+
+fn check_rollback_edits(repo: &Path, sha: &str, parent: Option<&str>) -> Result<()> {
+    let status = rollback_paths(
+        repo,
+        &[
+            "status",
+            "--porcelain=v1",
+            "-z",
+            "--no-renames",
+            "--untracked-files=no",
+        ],
+    )?;
+    let mut dirty = status
+        .iter()
+        .map(|entry| entry.get(3..).context("invalid git status before rollback"))
+        .collect::<Result<Vec<_>>>()?;
+    if let Some(parent) = parent {
+        let changed = rollback_paths(
+            repo,
+            &[
+                "diff",
+                "--name-only",
+                "-z",
+                "--no-renames",
+                "--no-ext-diff",
+                parent,
+                sha,
+                "--",
+            ],
+        )?;
+        let changed: std::collections::HashSet<_> = changed.iter().map(Vec::as_slice).collect();
+        dirty.retain(|path| changed.contains(path));
+    }
+    if !dirty.is_empty() {
+        let files = dirty
+            .iter()
+            .map(porcelain_quote)
+            .collect::<Vec<_>>()
+            .join(", ");
+        let short = &sha[..sha.len().min(10)];
+        let root = crate::work_binding::shell_quote(&repo.to_string_lossy());
+        return Err(DirtyStoreRefusal(format!(
+            "rollback failed without conflict: the edits to {files} and local commit {short} are both still there. Run `git -C {root} status`"
+        )).into());
+    }
+    Ok(())
+}
+
 /// Roll back a store writer's local commit `expected_sha` after its push was
 /// rejected, under the store write lock.
 ///
-/// If `HEAD` is still `expected_sha`, resets `--hard` to `<expected_sha>~1`.
+/// If `HEAD` still matches, refuse overlapping edits and reset `--keep` to the parent.
 /// If another local writer committed on top of `expected_sha` while this caller
 /// was pushing unlocked (`HEAD != expected_sha`), drops `expected_sha` via
 /// `git rebase --onto <expected_sha>~1 <expected_sha>` so the peer's commit is
-/// preserved rather than erased by a blind `reset --hard HEAD~1`. If that
+/// preserved. Pending tracked edits refuse the rebase. If that
 /// rebase conflicts, aborts it and leaves `HEAD` untouched (`Ok(false)`).
 /// Non-conflict reset or rebase errors surface as `Err`.
 // trace:TASK-1930 | ai:agy
@@ -3699,16 +3886,18 @@ pub fn rollback_commit_if_head_matches(repo: &Path, expected_sha: &str) -> Resul
         let current = head_sha(repo)?;
         let parent = format!("{expected_sha}~1");
         if current == expected_sha {
-            let out = git(repo, &["reset", "--hard", &parent])?;
+            check_rollback_edits(repo, expected_sha, Some(&parent))?;
+            let out = git(repo, &["reset", "--keep", &parent])?;
             if !out.success {
                 anyhow::bail!(
-                    "git reset --hard {parent} failed while rolling back {expected_sha}: {}",
+                    "git reset --keep {parent} failed while rolling back {expected_sha}: {}",
                     out.stderr
                 );
             }
             return Ok(true);
         }
         if is_ancestor(repo, expected_sha, &current).unwrap_or(false) {
+            check_rollback_edits(repo, expected_sha, None)?;
             let rebased = git(repo, &["rebase", "--onto", &parent, expected_sha])?;
             if rebased.success {
                 // Preserve the existing bool contract: true means HEAD matched.
@@ -6878,16 +7067,8 @@ pub fn register_node_full_identity(
                 return Ok(node_id);
             }
             Ok(false) => {
-                // Push rejected — another node registered first. Soft-reset
-                // the local commit before pulling so the next iteration's
-                // pull --rebase doesn't try to re-apply our now-stale claim
-                // (which would conflict on the same nodes.toml lines).
-                // Without this reset, the CAS loop wedges on rebase failure.
+                // Take back our stale registration before retrying. Preserve pending edits.
                 // trace:BUG-1-069 | ai:claude
-                // Discard the stale local commit AND its staged/working-tree
-                // changes so the next iteration's pull --rebase has a clean
-                // tree to apply onto. `--soft` alone leaves the index dirty,
-                // which pull --rebase rejects. trace:BUG-1-069 | ai:claude
                 // trace:TASK-1981 | ai:agy
                 rollback_commit_if_head_matches(aida_repo, &committed_sha)?;
                 eprintln!(
@@ -7144,8 +7325,8 @@ pub fn set_node_identity_field(
                 return Ok(());
             }
             Ok(false) => {
-                // Push rejected — discard our stale commit + tree so the next
-                // pull --rebase applies cleanly. trace:BUG-1-069
+                // Take back the identity update before retrying. Preserve pending edits.
+                // trace:BUG-1-069 | ai:claude
                 // trace:TASK-1981 | ai:agy
                 rollback_commit_if_head_matches(aida_repo, &committed_sha)?;
                 eprintln!(
@@ -7344,7 +7525,7 @@ pub fn hijack_node(
             }
             Ok(false) => {
                 // CAS rejected — drop the marker we just wrote (if any),
-                // soft-reset, and retry. Without rolling back the marker we
+                // take back the commit, and retry. Without rolling back the marker we
                 // could leave a stale HIJACKED.toml when another node won
                 // the race and we failed.
                 if let HijackOutcome::MarkedInPlace { marker_path } = &outcome {
@@ -7409,13 +7590,8 @@ pub fn unregister_node(aida_repo: &Path, node_id: &str) -> Result<bool> {
         match push_exact(aida_repo, "origin", &committed_sha, &branch) {
             Ok(true) => return Ok(true),
             Ok(false) => {
-                // Same soft-reset dance as register_node_full so the next
-                // attempt's pull --rebase doesn't conflict with our now-
-                // stale local commit. trace:BUG-1-069 | ai:claude
-                // Discard the stale local commit AND its staged/working-tree
-                // changes so the next iteration's pull --rebase has a clean
-                // tree to apply onto. `--soft` alone leaves the index dirty,
-                // which pull --rebase rejects. trace:BUG-1-069 | ai:claude
+                // Take back the unregister commit before retrying. Preserve pending edits.
+                // trace:BUG-1-069 | ai:claude
                 // trace:TASK-1981 | ai:agy
                 rollback_commit_if_head_matches(aida_repo, &committed_sha)?;
                 continue;
@@ -14339,6 +14515,451 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
         }
     }
 
+    // trace:BUG-3079 | ai:codex
+    fn bug_3079_status(dest: &str, reason: &str) -> String {
+        format!(" ! [remote rejected] abc -> {dest} ({reason})")
+    }
+
+    // trace:BUG-3079 | ai:claude
+    thread_local! {
+        pub(super) static LAST_PUSH_TRACE: std::cell::RefCell<Option<std::path::PathBuf>> =
+            const { std::cell::RefCell::new(None) };
+    }
+
+    thread_local! {
+        pub(super) static NO_PUSH_TRACE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    }
+
+    // No trace file (a full temp folder): the push still runs, and a
+    // refusing hook's quoted table is declined. trace:BUG-3079 | ai:claude
+    #[cfg(unix)]
+    #[test]
+    fn bug_3079_no_trace_file_still_pushes_and_declines() {
+        NO_PUSH_TRACE.with(|no| no.set(true));
+        let (dir, next) = bug_3079_hooked_repo(&format!("{BUG_3079_QUOTE}exit 1\n"));
+        let repo = dir.path();
+        let refused = push_exact_outcome(repo, "origin", &next, "main").unwrap();
+        assert!(LAST_PUSH_TRACE.with(|last| last.take()).is_none());
+        std::fs::remove_file(repo.join(".git/hooks/pre-push")).unwrap();
+        let pushed = push_exact_outcome(repo, "origin", &next, "main").unwrap();
+        NO_PUSH_TRACE.with(|no| no.set(false));
+        assert!(
+            matches!(
+                &refused,
+                PushOutcome::Failed {
+                    kind: PushFailure::RemoteDeclined,
+                    ..
+                }
+            ),
+            "{refused:?}"
+        );
+        assert_eq!(pushed, PushOutcome::Pushed);
+    }
+
+    fn bug_3079_last_trace_gone() -> bool {
+        let path = LAST_PUSH_TRACE
+            .with(|last| last.take())
+            .expect("the push made a trace file");
+        !path.exists()
+    }
+
+    /// A clone with a path remote `origin.git` at `seed` and an unpushed
+    /// `next`, with `pre_push` as its real local pre-push hook.
+    fn bug_3079_hooked_repo(pre_push: &str) -> (tempfile::TempDir, String) {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path();
+        run_git(repo, &["init", "-q", "-b", "main"]);
+        run_git(repo, &["config", "user.email", "t@example.com"]);
+        run_git(repo, &["config", "user.name", "t"]);
+        run_git(repo, &["commit", "-q", "--allow-empty", "-m", "seed"]);
+        run_git(repo, &["clone", "-q", "--bare", ".", "origin.git"]);
+        run_git(repo, &["remote", "add", "origin", "origin.git"]);
+        run_git(repo, &["commit", "-q", "--allow-empty", "-m", "next"]);
+        let next = run_git(repo, &["rev-parse", "HEAD"]);
+        let hook = repo.join(".git/hooks/pre-push");
+        std::fs::write(&hook, format!("#!/bin/sh\n{pre_push}")).unwrap();
+        std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+        (dir, next)
+    }
+
+    // A hook's quote of a whole table: the "To" line and a moved-ref status.
+    const BUG_3079_QUOTE: &str = "echo 'To origin.git' >&2\necho ' ! [remote rejected] main -> main (incorrect old value provided)' >&2\n";
+
+    // a. A refusing local hook that quotes a whole table is declined, and the
+    // trace file is gone after the refusal; e. also after a success.
+    #[cfg(unix)]
+    #[test]
+    fn bug_3079_hook_quoting_a_whole_table_is_declined() {
+        let (dir, next) = bug_3079_hooked_repo(&format!("{BUG_3079_QUOTE}exit 1\n"));
+        let repo = dir.path();
+        match push_exact_outcome(repo, "origin", &next, "main").unwrap() {
+            PushOutcome::Failed { kind, stderr } => {
+                assert_eq!(kind, PushFailure::RemoteDeclined, "{stderr}");
+                // The text alone reads as a race: only the trace settles it.
+                assert!(rejected_refs_moved(&stderr), "{stderr}");
+            }
+            other => panic!("expected a declined push, got {other:?}"),
+        }
+        assert!(bug_3079_last_trace_gone());
+        std::fs::remove_file(repo.join(".git/hooks/pre-push")).unwrap();
+        assert_eq!(
+            push_exact_outcome(repo, "origin", &next, "main").unwrap(),
+            PushOutcome::Pushed
+        );
+        assert!(bug_3079_last_trace_gone());
+    }
+
+    // e. A push stopped at its deadline leaves no trace file either.
+    #[cfg(unix)]
+    #[test]
+    fn bug_3079_stopped_push_leaves_no_trace_file() {
+        let (dir, next) = bug_3079_hooked_repo("exec sleep 30\n");
+        locked_remote::set_test_deadline_for_this_thread(Some(std::time::Duration::from_secs(1)));
+        let result = push_exact_outcome(dir.path(), "origin", &next, "main");
+        locked_remote::set_test_deadline_for_this_thread(None);
+        assert!(result.is_err(), "{result:?}");
+        assert!(bug_3079_last_trace_gone());
+    }
+
+    // d. No log, an empty one, or one cut off before `exit` is not a race;
+    // a passing hook is; a refused or killed one is not; a child git's
+    // refused hook does not count.
+    #[test]
+    fn bug_3079_trace_reading() {
+        let dir = tempfile::tempdir().unwrap();
+        let log = dir.path().join("trace");
+        let read = |text: Option<&str>| {
+            if let Some(text) = text {
+                std::fs::write(&log, text).unwrap();
+            }
+            push_trace_allows_race(Some(&log))
+        };
+        assert!(!push_trace_allows_race(None));
+        let start = r#"{"event":"child_start","sid":"s1","child_id":0,"child_class":"hook","hook_name":"pre-push"}"#;
+        let end = |sid: &str, code: i64| {
+            format!(r#"{{"event":"child_exit","sid":"{sid}","child_id":0,"code":{code}}}"#)
+        };
+        let exit = r#"{"event":"exit","sid":"s1","code":1}"#;
+        assert!(!read(None));
+        assert!(!read(Some("")));
+        assert!(!read(Some(&format!("{start}\n{}\n", end("s1", 0)))));
+        assert!(!read(Some(&format!(
+            "{start}\n{}\n{{\"event\":\"ex",
+            end("s1", 0)
+        ))));
+        assert!(read(Some(exit)));
+        assert!(read(Some(&format!("{start}\n{}\n{exit}\n", end("s1", 0)))));
+        assert!(!read(Some(&format!("{start}\n{}\n{exit}\n", end("s1", 1)))));
+        assert!(!read(Some(&format!(
+            "{start}\n{}\n{exit}\n",
+            end("s1", 137)
+        ))));
+        assert!(!read(Some(&format!("{start}\n{exit}\n"))));
+        let child = r#"{"event":"child_start","sid":"s1/s2","child_id":0,"child_class":"hook","hook_name":"pre-push"}"#;
+        assert!(read(Some(&format!(
+            "{start}\n{}\n{child}\n{}\n{exit}\n",
+            end("s1", 0),
+            end("s1/s2", 1)
+        ))));
+    }
+
+    // Git's own status table, as git 2.43 prints it after a push.
+    fn bug_3079_table(statuses: &str) -> String {
+        format!("To origin\n{statuses}")
+    }
+
+    fn bug_3079_lock(reference: &str, digits: usize) -> String {
+        format!(
+            "cannot lock ref '{reference}': is at {} but expected {}",
+            "a".repeat(digits),
+            "B".repeat(digits)
+        )
+    }
+
+    #[test]
+    fn bug_3079_github_git_2_17() {
+        for digits in [40, 64] {
+            let lock = bug_3079_lock("refs/heads/s", digits);
+            assert_eq!(
+                classify_push_failure(&bug_3079_table(&bug_3079_status("s", &lock))),
+                PushFailure::NonFastForward
+            );
+        }
+    }
+
+    #[test]
+    fn bug_3079_git_2_51_old_value() {
+        let status = bug_3079_status("s", "incorrect old value provided");
+        assert_eq!(
+            classify_push_failure(&bug_3079_table(&status)),
+            PushFailure::NonFastForward
+        );
+    }
+
+    #[test]
+    fn bug_3079_git_2_43_same_ref() {
+        let lock = bug_3079_lock("refs/heads/team/s", 40);
+        for dest in ["s", "team/s", "refs/heads/team/s"] {
+            let status = bug_3079_status(dest, "failed to update ref");
+            let stderr = format!("remote: error: {lock}        \r\n{status}");
+            assert_eq!(
+                classify_push_failure(&bug_3079_table(&stderr)),
+                PushFailure::NonFastForward
+            );
+        }
+    }
+
+    #[test]
+    fn bug_3079_git_2_43_missing_or_other_ref() {
+        let status = bug_3079_status("s", "failed to update ref");
+        assert_eq!(
+            classify_push_failure(&bug_3079_table(&status)),
+            PushFailure::RemoteDeclined
+        );
+        for reference in ["refs/heads/other", "refs/heads/ends"] {
+            let lock = bug_3079_lock(reference, 40);
+            let stderr = format!("remote: error: {lock}\n{status}");
+            assert_eq!(
+                classify_push_failure(&bug_3079_table(&stderr)),
+                PushFailure::RemoteDeclined
+            );
+        }
+    }
+
+    #[test]
+    fn bug_3079_hook_quotes_git_status() {
+        // Git 2.43 hook output quoting the GitHub / Git 2.17 and Git 2.51 forms.
+        let lock = bug_3079_lock("refs/heads/s", 40);
+        let quoted = bug_3079_status("s", &lock);
+        let old = bug_3079_status("s", "incorrect old value provided");
+        for reason in ["hook declined", "pre-receive hook declined"] {
+            let status = bug_3079_status("s", reason);
+            let stderr =
+                format!("remote: error: {lock}\nremote: {quoted}\nremote: {old}\n{status}");
+            assert_eq!(classify_push_failure(&stderr), PushFailure::RemoteDeclined);
+        }
+        for prefix in ["remote: ", "\t", "notice: "] {
+            let stderr = format!("{prefix}{quoted}");
+            assert_eq!(classify_push_failure(&stderr), PushFailure::RemoteDeclined);
+        }
+    }
+
+    #[test]
+    fn bug_3079_other_lock_errors() {
+        // GitHub / Git 2.17 reason field, Git 2.43 and 2.51 update failures.
+        for reason in [
+            "cannot lock ref 'refs/heads/s': Unable to create 'refs/heads/s.lock': File exists",
+            "cannot lock ref 'refs/heads/s': 'refs/heads/s/topic' exists; cannot create 'refs/heads/s'",
+            "failed to update refs",
+            "reference already exists",
+        ] {
+            let status = bug_3079_status("s", reason);
+            assert_eq!(classify_push_failure(&bug_3079_table(&status)), PushFailure::RemoteDeclined, "{status}");
+        }
+        for digits in [39, 41, 63, 65] {
+            let lock = bug_3079_lock("refs/heads/s", digits);
+            let status = bug_3079_status("s", &lock);
+            assert_eq!(
+                classify_push_failure(&bug_3079_table(&status)),
+                PushFailure::RemoteDeclined
+            );
+        }
+        let lock = bug_3079_lock("refs/heads/s", 40).replace('B', "z");
+        let status = bug_3079_status("s", &lock);
+        assert_eq!(
+            classify_push_failure(&bug_3079_table(&status)),
+            PushFailure::RemoteDeclined
+        );
+    }
+
+    #[test]
+    fn bug_3079_every_rejection_must_be_a_race() {
+        // Git 2.51 mixed with Git 2.43 and GitHub / Git 2.17.
+        let race = bug_3079_status("s", "incorrect old value provided");
+        let declined = bug_3079_status("t", "hook declined");
+        for stderr in [format!("{race}\n{declined}"), format!("{declined}\n{race}")] {
+            assert_eq!(
+                classify_push_failure(&bug_3079_table(&stderr)),
+                PushFailure::RemoteDeclined
+            );
+        }
+        let other = bug_3079_status("t", &bug_3079_lock("refs/heads/t", 64));
+        assert_eq!(
+            classify_push_failure(&bug_3079_table(&format!("{race}\n{other}"))),
+            PushFailure::NonFastForward
+        );
+    }
+
+    #[test]
+    fn bug_3079_protection_and_permission_take_priority() {
+        // Git 2.43 permission failure and a Git 2.51 status with forge diagnostics.
+        let permission = bug_3079_status("s", "cannot lock ref 'refs/heads/s': Permission denied");
+        assert_eq!(
+            classify_push_failure(&bug_3079_table(&permission)),
+            PushFailure::PermissionDenied
+        );
+        let race = bug_3079_status("s", "incorrect old value provided");
+        for (message, expected) in [
+            ("remote: GH006: protected branch", PushFailure::ProtectedRef),
+            ("remote: Permission denied", PushFailure::PermissionDenied),
+        ] {
+            assert_eq!(
+                classify_push_failure(&format!("{message}\n{}", bug_3079_table(&race))),
+                expected
+            );
+        }
+    }
+
+    // trace:BUG-3079 | ai:claude
+    // A local pre-push hook's refusal: git 2.43 prints the hook's text and then
+    // only `error: failed to push some refs to '<url>'`, never a `To` line.
+    fn bug_3079_local_hook_text(first_line: bool) -> String {
+        let old = bug_3079_status("main", "incorrect old value provided");
+        let head = if first_line {
+            "pre-push hook declined\n"
+        } else {
+            ""
+        };
+        format!("{head}last refusal was:\n{old}\nerror: failed to push some refs to 'origin'")
+    }
+
+    #[test]
+    fn bug_3079_local_hook_quoting_a_status_is_declined() {
+        // a. The reviewer's text, first line `pre-push hook declined`.
+        let text = bug_3079_local_hook_text(true);
+        assert_eq!(
+            classify_push_failure(&text),
+            PushFailure::RemoteDeclined,
+            "{text}"
+        );
+        // b. The same without that first line: no status table, so no race.
+        let text = bug_3079_local_hook_text(false);
+        assert_eq!(
+            classify_push_failure(&text),
+            PushFailure::RemoteDeclined,
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn bug_3079_hook_quoting_a_table_then_declining_is_declined() {
+        // e. A hook that also quotes a `To` line, followed by the declined marker.
+        let old = bug_3079_status("main", "incorrect old value provided");
+        let text = format!(
+            "To origin\n{old}\npre-push hook declined\nerror: failed to push some refs to 'origin'"
+        );
+        assert_eq!(
+            classify_push_failure(&text),
+            PushFailure::RemoteDeclined,
+            "{text}"
+        );
+        // Statuses count only after the LAST `To` line.
+        let declined = bug_3079_status("main", "pre-receive hook declined");
+        let text = format!("To origin\n{old}\nTo origin\n{declined}");
+        assert_eq!(
+            classify_push_failure(&text),
+            PushFailure::RemoteDeclined,
+            "{text}"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn bug_3079_real_local_pre_push_hook_is_declined() {
+        // c. A real local pre-push hook that prints a moved-ref status and exits 1.
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path();
+        run_git(repo, &["init", "-q", "-b", "main"]);
+        run_git(repo, &["config", "user.email", "t@example.com"]);
+        run_git(repo, &["config", "user.name", "t"]);
+        run_git(repo, &["commit", "-q", "--allow-empty", "-m", "seed"]);
+        run_git(repo, &["clone", "-q", "--bare", ".", "origin.git"]);
+        run_git(repo, &["remote", "add", "origin", "origin.git"]);
+        run_git(repo, &["commit", "-q", "--allow-empty", "-m", "next"]);
+        let next = run_git(repo, &["rev-parse", "HEAD"]);
+        let hook = repo.join(".git/hooks/pre-push");
+        std::fs::write(
+            &hook,
+            "#!/bin/sh\necho ' ! [remote rejected] main -> main (incorrect old value provided)' >&2\nexit 1\n",
+        )
+        .unwrap();
+        std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+        match push_exact_outcome(repo, "origin", &next, "main").unwrap() {
+            PushOutcome::Failed { kind, stderr } => {
+                assert_eq!(kind, PushFailure::RemoteDeclined, "{stderr}");
+                assert!(!stderr.lines().any(|l| l.starts_with("To ")), "{stderr}");
+            }
+            other => panic!("expected a declined push, got {other:?}"),
+        }
+        // push_exact keeps main's answer for this text: a rejected push, Ok(false).
+        assert!(!push_exact(repo, "origin", &next, "main").unwrap());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn bug_3079_real_update_hook_moves_ref() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path();
+        let bare = repo.join("origin.git");
+        run_git(repo, &["init", "-q", "-b", "main"]);
+        run_git(repo, &["config", "user.email", "t@example.com"]);
+        run_git(repo, &["config", "user.name", "t"]);
+        run_git(repo, &["commit", "-q", "--allow-empty", "-m", "seed"]);
+        let seed = run_git(repo, &["rev-parse", "HEAD"]);
+        run_git(repo, &["clone", "-q", "--bare", ".", "origin.git"]);
+        run_git(repo, &["remote", "add", "origin", "origin.git"]);
+        run_git(repo, &["commit", "-q", "--allow-empty", "-m", "proposal"]);
+        let proposal = run_git(repo, &["rev-parse", "HEAD"]);
+        let tree = run_git(repo, &["rev-parse", "HEAD^{tree}"]);
+        let incoming = run_git(repo, &["commit-tree", &tree, "-p", &seed, "-m", "incoming"]);
+        run_git(
+            repo,
+            &[
+                "push",
+                "-q",
+                "origin",
+                &format!("{incoming}:refs/heads/incoming"),
+            ],
+        );
+        // The server's update hook also runs a child git push whose own
+        // pre-push hook refuses: it is not this push's hook.
+        // trace:BUG-3079 | ai:claude
+        let nested = repo.join("nested");
+        run_git(
+            repo,
+            &["clone", "-q", "origin.git", nested.to_str().unwrap()],
+        );
+        let nested_hook = nested.join(".git/hooks/pre-push");
+        std::fs::write(&nested_hook, "#!/bin/sh\nexit 1\n").unwrap();
+        std::fs::set_permissions(&nested_hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let hook = bare.join("hooks/update");
+        std::fs::write(&hook, format!("#!/bin/sh\nset -e\nif test \"$1\" = refs/heads/main && mkdir first 2>/dev/null; then\n  git update-ref \"$1\" refs/heads/incoming \"$2\"\n  env -u GIT_DIR -u GIT_QUARANTINE_PATH -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES git -c maintenance.auto=false -c gc.auto=0 -C '{}' push -q origin HEAD:refs/heads/nested 2>/dev/null || true\nfi\nexit 0\n", nested.display())).unwrap();
+        std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        // b. A local pre-push hook that passes may quote a table too.
+        // trace:BUG-3079 | ai:claude
+        let local_hook = repo.join(".git/hooks/pre-push");
+        std::fs::write(&local_hook, format!("#!/bin/sh\n{BUG_3079_QUOTE}exit 0\n")).unwrap();
+        std::fs::set_permissions(&local_hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+        match push_exact_outcome(repo, "origin", &proposal, "main").unwrap() {
+            PushOutcome::Failed { kind, stderr } => {
+                assert_eq!(kind, PushFailure::NonFastForward, "{stderr}");
+                assert!(stderr.contains("[remote rejected]"), "{stderr}");
+            }
+            other => panic!("expected a race, got {other:?}"),
+        }
+        assert!(bug_3079_last_trace_gone());
+        std::fs::remove_file(&local_hook).unwrap();
+        assert_eq!(run_git(&bare, &["rev-parse", "main"]), incoming);
+        run_git(&bare, &["update-ref", "refs/heads/main", &seed, &incoming]);
+        std::fs::remove_dir(bare.join("first")).unwrap();
+        assert!(!push_exact(repo, "origin", &proposal, "main").unwrap());
+        assert_eq!(run_git(&bare, &["rev-parse", "main"]), incoming);
+    }
+
     // trace:BUG-1969 | ai:claude — real git: a declining pre-receive hook is
     // RemoteDeclined (not a retryable non-fast-forward, though git's stderr
     // says "rejected"), a missing path origin is Unreachable, a moved remote
@@ -14413,6 +15034,127 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
         }
         let err = push_exact(&repo, "origin", &next, "main").unwrap_err();
         assert!(err.to_string().starts_with("git push failed:"), "{err:#}");
+    }
+
+    // trace:BUG-3085 | ai:codex
+    fn bug_3085_repo() -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path();
+        run_git(repo, &["init", "-q", "-b", "aida-store"]);
+        configure_user(repo, "Test", "test@example.com").unwrap();
+        for file in ["seed", "writer"] {
+            std::fs::write(repo.join(file), "base").unwrap();
+        }
+        run_git(repo, &["add", "seed", "writer"]);
+        run_git(repo, &["commit", "-qm", "base"]);
+        std::fs::write(repo.join("writer"), "committed").unwrap();
+        run_git(repo, &["commit", "-qam", "writer"]);
+        dir
+    }
+
+    #[test]
+    fn bug_3085_keeps_unrelated_edits() {
+        for staged in [false, true] {
+            let dir = bug_3085_repo();
+            let repo = dir.path();
+            let before = run_git(repo, &["rev-parse", "HEAD~1"]);
+            let writer = head_sha(repo).unwrap();
+            std::fs::write(repo.join("seed"), "pending").unwrap();
+            if staged {
+                run_git(repo, &["add", "seed"]);
+            }
+            std::fs::write(repo.join("new"), "staged new").unwrap();
+            run_git(repo, &["add", "new"]);
+            std::fs::write(repo.join("untracked"), "untracked").unwrap();
+            assert!(rollback_commit_if_head_matches(repo, &writer).unwrap());
+            assert_eq!(head_sha(repo).unwrap(), before);
+            assert_eq!(std::fs::read(repo.join("writer")).unwrap(), b"base");
+            assert_eq!(std::fs::read(repo.join("seed")).unwrap(), b"pending");
+            assert_eq!(std::fs::read(repo.join("new")).unwrap(), b"staged new");
+            assert_eq!(std::fs::read(repo.join("untracked")).unwrap(), b"untracked");
+        }
+    }
+
+    #[test]
+    fn bug_3085_refuses_overlapping_edits() {
+        for (staged, deleted) in [(false, false), (true, false), (false, true)] {
+            let dir = bug_3085_repo();
+            let repo = dir.path();
+            let writer = head_sha(repo).unwrap();
+            let file = repo.join("writer");
+            if deleted {
+                std::fs::remove_file(&file).unwrap();
+            } else {
+                std::fs::write(&file, "pending").unwrap();
+            }
+            if staged {
+                run_git(repo, &["add", "writer"]);
+            }
+            let status = run_git(repo, &["status", "--porcelain"]);
+            let error = rollback_commit_if_head_matches(repo, &writer).unwrap_err();
+            assert!(is_dirty_store_refusal(&error), "{error:#}");
+            let text = error.to_string();
+            assert!(
+                text.contains("writer")
+                    && text.contains(&writer[..10])
+                    && text.contains("git -C")
+                    && text.contains(" status`"),
+                "{text}"
+            );
+            assert_eq!(head_sha(repo).unwrap(), writer);
+            assert_eq!(run_git(repo, &["status", "--porcelain"]), status);
+            if deleted {
+                assert!(!file.exists());
+            } else {
+                assert_eq!(std::fs::read(file).unwrap(), b"pending");
+            }
+        }
+    }
+
+    #[test]
+    fn bug_3085_reset_refusal_preserves_untracked_replacement() {
+        let dir = bug_3085_repo();
+        let repo = dir.path();
+        run_git(repo, &["rm", "writer"]);
+        run_git(repo, &["commit", "-qm", "delete"]);
+        let writer = head_sha(repo).unwrap();
+        std::fs::write(repo.join("writer"), "replacement").unwrap();
+        let error = rollback_commit_if_head_matches(repo, &writer).unwrap_err();
+        assert!(
+            error.to_string().contains("would be overwritten"),
+            "{error:#}"
+        );
+        assert_eq!(head_sha(repo).unwrap(), writer);
+        assert_eq!(std::fs::read(repo.join("writer")).unwrap(), b"replacement");
+    }
+
+    #[test]
+    fn bug_3085_moved_head_checks_tracked_edits_before_rebase() {
+        for dirty in [false, true] {
+            let dir = bug_3085_repo();
+            let repo = dir.path();
+            let writer = head_sha(repo).unwrap();
+            std::fs::write(repo.join("peer"), "peer").unwrap();
+            run_git(repo, &["add", "peer"]);
+            run_git(repo, &["commit", "-qm", "peer"]);
+            let peer = head_sha(repo).unwrap();
+            std::fs::write(repo.join("untracked"), "untracked").unwrap();
+            if dirty {
+                run_git(repo, &["config", "rebase.autoStash", "true"]);
+                std::fs::write(repo.join("seed"), "pending").unwrap();
+                let error = rollback_commit_if_head_matches(repo, &writer).unwrap_err();
+                assert!(is_dirty_store_refusal(&error), "{error:#}");
+                assert!(error.to_string().contains("seed"));
+                assert_eq!(head_sha(repo).unwrap(), peer);
+                assert_eq!(std::fs::read(repo.join("seed")).unwrap(), b"pending");
+            } else {
+                assert!(!rollback_commit_if_head_matches(repo, &writer).unwrap());
+                assert_eq!(run_git(repo, &["log", "--format=%s"]), "peer\nbase");
+                assert_eq!(std::fs::read(repo.join("peer")).unwrap(), b"peer");
+            }
+            assert_eq!(std::fs::read(repo.join("untracked")).unwrap(), b"untracked");
+            assert!(!rebase_in_progress(repo));
+        }
     }
 
     // trace:TASK-1981 | ai:codex

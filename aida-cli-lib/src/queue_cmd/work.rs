@@ -4651,7 +4651,7 @@ fn inspect_queue_work_branch(
         }
         anyhow::bail!(
             "branch `{branch}` is held by a contained seat's private clone at {} before pickup \
-             setup. Continue it in that seat, end that seat's session first (`aida session end`), \
+             setup. Continue it in that seat, end that seat's session first (`aida session end <id>`), \
              then retry pickup on this branch.",
             path.display()
         );
@@ -6713,9 +6713,9 @@ pub(crate) fn handle_queue_work(
         let mut pickup_claim =
             match reviewer_pickup_claim(&project_root, plan.review_target, &role, no_launch)? {
                 Ok(guard) => guard,
-                Err(line) => {
-                    println!("{line}");
-                    if !crate::review_watch::watch_child() {
+                Err(refusal) => {
+                    println!("{}", refusal.line);
+                    if !refusal.watch_child {
                         std::process::exit(crate::orchestrator_leases::named_exit_code(44));
                     }
                     return Ok(());
@@ -7494,6 +7494,7 @@ pub(crate) fn handle_queue_work(
                     contained,
                     launch_vendor,
                     host_main.as_deref(),
+                    Some(&lease.id),
                     &mut pickup_claim,
                 );
             }
@@ -8374,6 +8375,9 @@ pub(crate) fn run_standalone_reviewer(
     // into the seat; every launch arm below builds its boundary from it.
     // trace:TASK-2032 | ai:claude
     host_main: Option<&std::path::Path>,
+    // The launched review lease each arm binds its child to (`None`: no
+    // lease, nothing is set). trace:BUG-3078 | ai:claude
+    lease_id: Option<&str>,
     pickup_claim: &mut Option<crate::gate::review_marker::MarkerGuard>,
 ) -> Result<()> {
     // TASK-2807: every arm spawns through `reviewer_status_on_spawn`, which
@@ -8519,6 +8523,7 @@ pub(crate) fn run_standalone_reviewer(
                     &tee_opts,
                     contained,
                     "reviewer",
+                    lease_id,
                 )?;
                 (status, Some(log_path), Some(grant))
             } else {
@@ -8570,6 +8575,9 @@ pub(crate) fn run_standalone_reviewer(
                     // trace:BUG-2546 | ai:codex
                     cmd.arg(session::codex_interactive_prompt(prompt));
                     cmd.current_dir(worktree);
+                    if let Some(id) = lease_id {
+                        crate::gate::review_authority::bind_worker_env(&mut cmd, id);
+                    }
                     // trace:BUG-2386 | ai:claude
                     if let Err(error) = session::finalize_codex_resume(&mut cmd, project_root) {
                         session::revoke_headless_child_grant(&grant.id);
@@ -8670,6 +8678,7 @@ pub(crate) fn run_standalone_reviewer(
                     &log_path,
                     &tee_opts,
                     contained,
+                    lease_id,
                 )?;
                 (status, Some(log_path), Some(grant))
             } else {
@@ -8716,7 +8725,7 @@ pub(crate) fn run_standalone_reviewer(
                     .cyan()
                 );
                 let (status, grant) =
-                    session::spawn_reviewer_launch_plan_granted(&plan, project_root)?;
+                    session::spawn_reviewer_launch_plan_granted(&plan, project_root, lease_id)?;
                 (status, None, Some(grant))
             }
         }
@@ -9220,7 +9229,12 @@ pub(crate) fn reviewer_pickup_claim(
     review_target: Option<(ReviewForge, u64)>,
     role: &str,
     no_launch: bool,
-) -> Result<std::result::Result<Option<crate::gate::review_marker::MarkerGuard>, String>> {
+) -> Result<
+    std::result::Result<
+        Option<crate::gate::review_marker::MarkerGuard>,
+        crate::review_watch::PickupRefusal,
+    >,
+> {
     let Some((_, pr)) = review_target
         .filter(|_| !no_launch && is_standalone_reviewer(role, review_target.is_some()))
     else {

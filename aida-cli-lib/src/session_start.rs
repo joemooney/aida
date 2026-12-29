@@ -2794,7 +2794,7 @@ pub(crate) fn session_start_with_receipt(
                     crate::glyph(crate::glyphs::Glyph::Warning).yellow()
                 );
             }
-            Err(e) => anyhow::bail!("{e}"),
+            Err(e) => anyhow::bail!("{e:#}"),
         }
     }
 
@@ -3747,11 +3747,8 @@ pub(crate) fn session_start_with_receipt(
             .or_else(|| std::env::var("USER").ok())
             .unwrap_or_else(|| "unknown".to_string())
     };
-    // STORY-73: capture the parent shell PID so `aida session end` (without
-    // an arg) can resolve the right lease from the shell that ran `start`,
-    // even when cwd doesn't help. Best effort — if PPID isn't set / process
-    // self-introspection fails, we leave the field None and fall back to
-    // the cwd / single-active heuristics. trace:STORY-73 | ai:claude
+    // The creator PID informs liveness checks and session hints.
+    // trace:BUG-3090 | ai:codex
     let (creator_pid, creator_pid_start_time, active_pid, active_pid_start_time) =
         if let Some(ref agent) = session_agent {
             let pid = agent.pid;

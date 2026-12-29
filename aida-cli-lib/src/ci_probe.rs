@@ -68,21 +68,9 @@ pub(crate) fn branch_behind_main(
     Some((count, sample))
 }
 
-/// STORY-73: resolution chain for `aida session end` (no arg). Tries in
-/// order, stopping at first hit:
-///
-///   1. cwd-based: lease whose worktree_path contains cwd. (existing flow)
-///   2. AIDA_SESSION_ID env var: exported by `session start` when wrapped
-///      via the shell helper; matches a live lease by id prefix.
-///   3. ancestor PID: walks the calling shell's ancestors via sysinfo and
-///      matches against any lease's `creator_pid`. Catches the common case
-///      where the user ran `start` then `end` from the same shell, never
-///      cd'd into the worktree, and AIDA_SESSION_ID isn't set (e.g., shell
-///      helpers not installed).
-///   4. single-active fallback: if exactly one lease is active for this
-///      project, prompt y/N (or auto-accept with -y).
-///   5. error: list active leases and ask for an explicit id.
-///
+// Without a selector, session end requires the current worktree's lease.
+// Environment, ancestry and a sole active lease can only suggest an ID.
+// trace:BUG-3090 | ai:codex
 // ----------------------------------------------------------------------------
 // TASK-111: CI-aware `aida session end`.
 //

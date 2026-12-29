@@ -111,6 +111,7 @@ fn bug_1656_dead_pid_with_fresh_dirty_movement_is_moving_not_salvageable() {
         worktree.path(),
         "claude/task-1",
         None,
+        "lease-id",
         Some("TASK-1"),
         false,
         false,

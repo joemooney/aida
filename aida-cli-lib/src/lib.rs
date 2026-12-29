@@ -475,6 +475,7 @@ pub use role::AGENT_ROLES;
 use role::*;
 use scaffold_init::*;
 use session_end::*;
+pub use session_end::{resolve_end_folder, EndCandidate};
 use session_misc::*;
 use session_start::*;
 use solo_cmd::*;

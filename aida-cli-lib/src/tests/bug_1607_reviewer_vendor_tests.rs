@@ -34,7 +34,8 @@ fn write_argv_capture_mock(dir: &std::path::Path, capture: &std::path::Path) -> 
     crate::test_exec::write_executable(
         &script,
         crate::test_exec::codex_probe_script(format!(
-            "#!/bin/sh\nfor a in \"$@\"; do printf '%s\\0' \"$a\" >> \"{}\"; done\nexit 0\n",
+            "#!/bin/sh\nfor a in \"$@\"; do printf '%s\\0' \"$a\" >> \"{0}\"; done\n\
+             printf %s \"${{AIDA_SESSION_ID-unset}}\" > \"{0}.session\"\nexit 0\n",
             capture.display()
         )),
     );
@@ -48,6 +49,20 @@ fn read_captured_argv(capture: &std::path::Path) -> Vec<String> {
         .split_terminator('\0')
         .map(str::to_string)
         .collect()
+}
+
+/// What the launch hands on as the session: the values of the key that the
+/// Codex finalizer gives to the tools, and the environment of the child.
+// trace:BUG-3078 | ai:claude
+#[cfg(unix)]
+fn delivered_session(capture: &std::path::Path) -> (Vec<String>, String) {
+    const KEY: &str = "shell_environment_policy.set.AIDA_SESSION_ID=";
+    let tools = read_captured_argv(capture)
+        .iter()
+        .filter_map(|arg| arg.strip_prefix(KEY).map(str::to_string))
+        .collect();
+    let session = capture.with_file_name("captured-argv.txt.session");
+    (tools, std::fs::read_to_string(session).unwrap())
 }
 
 /// A codex-only project fixture: `.aida/config.toml` enabling ONLY codex,
@@ -89,6 +104,27 @@ fn run_standalone_reviewer_with_codex_only_project_launches_codex_after_worktree
     if crate::test_env::run_path_isolated_test() {
         return;
     }
+    assert_fresh_interactive_launch(None);
+}
+
+/// The tools of a fresh interactive Codex reviewer get the review's lease,
+/// not the session of the launcher's parent nor the conversation ID.
+// trace:BUG-3078 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_3078_s1b_fresh_interactive_reviewer_gets_lease() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    assert_fresh_interactive_launch(Some("review-lease"));
+}
+
+#[cfg(unix)]
+fn assert_fresh_interactive_launch(lease: Option<&str>) {
+    // This helper changes the process cwd, as the resume helper below.
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
     let tmp = tempfile::tempdir().unwrap();
     let (home, project) = codex_only_project(tmp.path());
     let capture = tmp.path().join("captured-argv.txt");
@@ -100,6 +136,7 @@ fn run_standalone_reviewer_with_codex_only_project_launches_codex_after_worktree
         ("HOME", Some(home.to_str().unwrap())),
         ("AIDA_AGENT_CMD", Some(mock.to_str().unwrap())),
         (crate::gate::seat_authority::GRANT_ENV, None),
+        ("AIDA_SESSION_ID", Some("parent-session")),
     ]);
     // ADR-66: the standalone reviewer launch issues the child a scoped
     // reviewer grant, so the launcher needs an active grant delegating
@@ -147,6 +184,7 @@ fn run_standalone_reviewer_with_codex_only_project_launches_codex_after_worktree
         false,
         launch_vendor,
         crate::seat_clone::launcher_main().as_deref(),
+        lease,
         &mut None,
     );
     // BUG-2149: the mock records no verdict, so the launch reports that —
@@ -157,6 +195,11 @@ fn run_standalone_reviewer_with_codex_only_project_launches_codex_after_worktree
         e.downcast_ref::<NoReviewVerdict>().is_some(),
         "the launch must fail only for the missing verdict: {e:#}"
     );
+
+    // trace:BUG-3078 | ai:claude
+    let (tools, _) = delivered_session(&capture);
+    let expected: Vec<_> = lease.iter().map(|id| format!("\"{id}\"")).collect();
+    assert_eq!(tools, expected, "the session handed to the tools");
 
     let argv = read_captured_argv(&capture);
     let mut prefix = 0;
@@ -192,7 +235,7 @@ fn bug2546_interactive_codex_resume_receives_current_reviewer_policy() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    assert_interactive_resume_policy(crate::session::HeadlessVendor::Codex);
+    assert_interactive_resume_policy(crate::session::HeadlessVendor::Codex, None);
 }
 
 // trace:BUG-2546 | ai:codex
@@ -202,11 +245,24 @@ fn bug2546_interactive_claude_resume_receives_current_reviewer_policy() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    assert_interactive_resume_policy(crate::session::HeadlessVendor::Claude);
+    assert_interactive_resume_policy(crate::session::HeadlessVendor::Claude, None);
+}
+
+/// The tools of a resumed interactive Codex reviewer get the review's lease,
+/// not the session of the launcher's parent nor the conversation ID.
+// trace:BUG-3078 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_3078_s1b_resumed_interactive_reviewer_gets_lease() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let codex = crate::session::HeadlessVendor::Codex;
+    assert_interactive_resume_policy(codex, Some("review-lease"));
 }
 
 #[cfg(unix)]
-fn assert_interactive_resume_policy(vendor: crate::session::HeadlessVendor) {
+fn assert_interactive_resume_policy(vendor: crate::session::HeadlessVendor, lease: Option<&str>) {
     // This helper changes the process cwd. Keep its isolation requirement
     // explicit as well as guarding each caller, so the hygiene scanner and
     // future callers cannot accidentally run it in the shared test process.
@@ -244,6 +300,7 @@ fn assert_interactive_resume_policy(vendor: crate::session::HeadlessVendor) {
         ("AIDA_AGENT_CMD", mock.to_str()),
         ("AIDA_CONTAINED", None),
         (crate::gate::seat_authority::GRANT_ENV, None),
+        ("AIDA_SESSION_ID", Some("parent-session")),
     ]);
     let grant = crate::gate::seat_authority::test_support::mint_grant_for(
         &project,
@@ -283,6 +340,7 @@ fn assert_interactive_resume_policy(vendor: crate::session::HeadlessVendor) {
         false,
         vendor,
         crate::seat_clone::launcher_main().as_deref(),
+        lease,
         &mut None,
     );
     let error = result.expect_err("the argv mock records no verdict");
@@ -290,6 +348,14 @@ fn assert_interactive_resume_policy(vendor: crate::session::HeadlessVendor) {
         error.downcast_ref::<NoReviewVerdict>().is_some(),
         "{error:#}"
     );
+    // Codex tools get the lease, or no session without one; Claude keeps what
+    // the launcher exported. trace:BUG-3078 | ai:claude
+    let (tools, child) = delivered_session(&capture);
+    let expected: Vec<_> = lease.iter().map(|id| format!("\"{id}\"")).collect();
+    assert_eq!(tools, expected, "the session handed to the tools");
+    if vendor == crate::session::HeadlessVendor::Claude {
+        assert_eq!(child, "parent-session");
+    }
     let argv = read_captured_argv(&capture);
     let selector = if vendor == crate::session::HeadlessVendor::Codex {
         "resume"

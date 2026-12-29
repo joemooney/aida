@@ -477,3 +477,120 @@ fn launch_aliases_delegate_to_the_tested_lock_boundaries() {
         ],
     );
 }
+
+/// What a PERSON reads when the hub refuses a claim and the claim can not be
+/// taken back: the cause, the file and what to do, from the real commands.
+// trace:BUG-3085 | ai:claude
+#[test]
+fn bug_3085_r4_refused_claim_commands_name_cause_file_and_next_step() {
+    let mut f = Fixture::new();
+    // Pushes reach the hub here; every agent stays a stub that only reports.
+    script(
+        &f.bin.join("git"),
+        "#!/bin/sh\nexec /usr/bin/git -c maintenance.auto=false -c gc.auto=0 \"$@\"\n",
+    );
+    let store = f.repo.join(".aida-store");
+    let hub = f.home.with_file_name("hub.git");
+    git(&f.repo, &["init", "-q", "--bare", hub.to_str().unwrap()]);
+    git(&store, &["remote", "add", "origin", hub.to_str().unwrap()]);
+    git(&store, &["add", "-A"]);
+    git(&store, &["commit", "-q", "--allow-empty", "-m", "fixture"]);
+    git(&store, &["push", "-q", "-u", "origin", "HEAD:aida-store"]);
+    git(&f.repo, &["push", "-q", "origin", "main"]);
+    let spec = std::mem::take(&mut f.spec);
+    let session = ["session", "start", "--owns", &spec, "--base", "main"];
+    let commands: [(&str, &[&str]); 3] = [
+        ("lease", &session),
+        ("drain", &["queue", "integrate"]),
+        ("solo", &["solo", "run"]),
+    ];
+    let claims = store.join("coordination");
+    let file_of = |kind: &str| match kind {
+        // The store's own name: the scope in small letters and its FNV-1a hash.
+        "lease" => {
+            let hash = spec.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
+                (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+            });
+            format!(
+                "coordination/leases/{}-{hash:016x}.toml",
+                spec.to_ascii_lowercase()
+            )
+        }
+        lock => format!("coordination/{lock}.lock.toml"),
+    };
+    let hook = hub.join("hooks/pre-receive");
+    let run = |args: &[&str]| {
+        let out = f.run(&f.repo, args);
+        let shown = String::from_utf8(out.stderr).unwrap();
+        assert!(!out.status.success(), "{args:?} must fail: {shown}");
+        shown
+    };
+    for (kind, args) in commands {
+        let rel = file_of(kind);
+        let file = store.join(&rel);
+        for (ours, edit) in [
+            (true, "echo '# pending' >>"),
+            (false, "sed -i 's/^host = .*/host = \"peer\"/'"),
+        ] {
+            // Only the push of this claim is refused, after somebody changed it.
+            script(
+                &hook,
+                &format!(
+                    "#!/bin/sh\nread old new ref\nif git diff --name-only $old $new | grep -qx '{rel}'; then {edit} '{}'; exit 1; fi\n",
+                    file.display()
+                ),
+            );
+            let shown = run(args);
+            assert!(shown.contains(&rel), "{kind} ours={ours}, file: {shown}");
+            let cause = match (kind, ours) {
+                ("lease", true) => "the store has other uncommitted changes",
+                ("lease", false) => "claim rollback identity changed",
+                _ => "claim push was rejected and its rollback failed",
+            };
+            assert!(shown.contains(cause), "{kind} ours={ours}, cause: {shown}");
+            assert_eq!(shown.contains(" as held"), ours, "{kind}: {shown}");
+            assert_eq!(
+                shown.contains(" revert --no-edit "),
+                ours,
+                "{kind}: {shown}"
+            );
+            assert!(file.exists(), "{kind}: the changed claim stays");
+            std::fs::remove_file(&hook).unwrap();
+            git(&store, &["reset", "-q", "--hard", "origin/aida-store"]);
+            assert!(!file.exists(), "{kind}: the hub never took the claim");
+        }
+        // Somebody else holds it: the words of the refusal are main's.
+        std::fs::create_dir_all(claims.join("leases")).unwrap();
+        let now = Command::new("date")
+            .args(["-u", "+%Y-%m-%dT%H:%M:%SZ"])
+            .output()
+            .unwrap();
+        let now = String::from_utf8(now.stdout).unwrap();
+        let now = now.trim();
+        std::fs::write(
+            &file,
+            format!(
+                "scope = \"{spec}\"\nnode_id = \"99\"\nclone_path = \"/elsewhere\"\nhost = \"peer\"\npid = 1\nagent = \"other\"\nstarted_at = \"{now}\"\nheartbeat_at = \"{now}\"\nttl_secs = 3600\n"
+            ),
+        )
+        .unwrap();
+        git(&store, &["add", &rel]);
+        git(&store, &["commit", "-q", "-m", "peer claim"]);
+        git(&store, &["push", "-q", "origin", "HEAD:aida-store"]);
+        let shown = run(args);
+        let words = match kind {
+            "lease" => format!("implementer admission refused for `{spec}`: holder state"),
+            "drain" => "a drain is already running (".to_string(),
+            _ => "a solo loop is already running (".to_string(),
+        };
+        assert!(shown.contains(&words), "{kind}: {shown}");
+        for new in [" as held", "rollback", " revert "] {
+            assert!(!shown.contains(new), "{kind} {new}: {shown}");
+        }
+    }
+    assert!(
+        !f.sentinel.exists(),
+        "a worker started: {}",
+        std::fs::read_to_string(&f.sentinel).unwrap_or_default()
+    );
+}
