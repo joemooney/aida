@@ -630,6 +630,12 @@ comments:
   modified_at: 2026-12-29 11:56:12.043411+00:00
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c1a9-0b6b-7981-8485-a776563cd07a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3078-filter-refusal` at head `unavailable`.'
+  created_at: 2026-12-29 11:56:50.923727+00:00
+  modified_at: 2026-12-29 11:56:50.923727+00:00
+  session_id: 01a2c1222ea2
 history:
 - id: 01a2be9b-3130-7ee0-a8e5-bc8ded3dc69c
   author: aida-session-start
