@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-29T02:39:48.746489828Z
+modified_at: 2026-12-29T02:41:20.749145974Z
 req_type: Story
 tags:
 - architecture
@@ -3134,6 +3134,52 @@ comments:
     A reference merge (commit 538648a35caa, `(Refs STORY-3962)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-29T02:39:48.746474201Z
   modified_at: 2026-12-29T02:39:48.746474201Z
+- id: 01a2bfac-796f-7820-bf91-b2724fec9683
+  author: joe
+  content: |-
+    D4/D5 SKETCH (integration, 2026-12-28): a separate aida-dev program, measured. RECOMMENDATION: STOP AFTER D3, close the boundary with one small slice (below), and do not build D4/D5.
+
+    MEASURED (dell1, profile agent, nice 19, 8 jobs, one clone at 77915c4cfde, load at the end of each run in brackets; aida-porcelain is already a second program that links only aida-core and is promoted beside aida as a pair, so it stands in for "a program on core")
+    - Warm full build: aida 386 s (16.3); aida-porcelain 45 s (17.3). Sizes: aida 118 MB, aida-porcelain 3 MB.
+    - aida after a one-line EDIT in dev_build.rs: 31 s (7.5), 39 s (8.1), 63 s (10.4).
+    - aida after touching dev_build.rs (no change): 180 s (20.6), 111 s (7.0), 97 s (7.9).
+    - After a one-line EDIT in aida-core: aida-porcelain 5.0 s, 4.1 s, 5.1 s; aida after it 60 s, 58 s, 52 s.
+    - aida-porcelain after touching its own main.rs: 0.4 s, 0.7 s, 0.3 s.
+    - Recorded `aida dev build` (build + smoke test + promote) since 12-14, median: iMac 469 s (257 builds), dell1 125 s (304 builds).
+    - Size: the six dev modules have 7,105 lines, about 0.5% of aida-cli-lib's 1,337,537; 11 test files with 265 tests name them.
+
+    WHAT aida-dev WOULD NEED (condition 6, function by function, from the production code of the six modules)
+    - dev_build: forge (CommitCi, forge_for, judge_commit_checks), landing_policy (LandingPolicy, PromoteFrom, MERGE_HOLD_GATE, load_for_merge), promotion_failures (decide_live, read_last, record_last), live_binary (banner_sha_token), mailbox_wake_run::restart_enabled_services, stale_binary::warnings, session::cargo_home_dir, checkout_env::env_dev_repo, process_retry, is_aida_repo, git_arg_guard::is_hex_sha.
+    - dev_autopromote: forge (CommitChecks, judge_commit_checks, ForgeKind), review_watch::required_checks, schedule_driver (transient units, WAVE_UNIT_RUN_TIMEOUT), shift (wave_command, wave unit env), command_output_with_timeout, aida_exe_path, aida_home_dir.
+    - dev_cmd: cmdkit (CommandReg, DispatchCtx, CmdPolicy), drain_lock (DrainLock, read_pid_live_lock), event_wait::wait_for_queue_drained, stakeholder_role, shell_wrapper, shell_eval, checkout_env, build sha helpers (binary_embedded_sha, classify_sha_match, parse_embedded_sha), glyphs, handle_dev_release, find_main_worktree_root, home_dir, sh_single_quote.
+    - dev_provisional: pr_service::ship_interactive_tty, pr_lookup::pr_head_branch, pr_emergency_land::operator_allowed, session_start::pr_head_remote_ref, gate::kernel_deps::DEPUTY_JOB_ENV, role::effective_role, bounded_process, live_binary::ProvisionalMarker.
+    - dev_fresh: binary_freshness, build_git_sha/dirty, find_main_worktree_root.
+    About 25 aida-cli-lib modules. Several are on the landing and gate side (landing_policy, gate::kernel_deps, pr_emergency_land::operator_allowed, promotion_failures, forge's CI judgement). aida-dev can then either depend on aida-cli-lib, which means no build gain because the whole library still compiles and links into a second 118 MB-class program, or have those functions moved into aida-core or made into new read commands. That is a second move larger than D1 to D3, and it widens core along the trust boundary.
+
+    WHAT THE NUMBERS SAY
+    - The gain a split could give is the porcelain row: about 5 s after a core edit, instead of about 55 s. But that holds only for a program that needs aida-core alone, and aida-dev does not.
+    - A dev-module edit today costs 31 to 63 s of incremental build at moderate load. Promotion and the smoke test take most of `aida dev build` (125 s median on dell1), and a split would not shorten that: two programs must still be built, tested and promoted.
+    - The touch rows (97 to 180 s) vary with load more than with the change; I do not use them for the comparison.
+
+    LOOKUP AND SKEW (conditions 8 and 9)
+    - `aida dev` would have to find a matching aida-dev: beside the running exe in live/, or in a PATH search; a mismatch would have to be refused by the embedded sha, as the porcelain pair is.
+    - The shell wrapper calls `command aida dev ps1` on every prompt (shell_wrapper.rs). An external dispatch adds a second process start to each prompt (median 37 ms for a whole `aida dev` call today, from the usage log).
+    - Skew: the live pair would become a triple. `aida dev rollback` and the smoke test would cover three files, and a half-promoted state (new aida, old aida-dev) is one more failure mode on the one live binary that every seat uses.
+
+    WHAT WE LOSE BY STOPPING AFTER D3 (condition 7)
+    - The dev code still compiles into every aida build (0.5% of the lines); its edits still rebuild aida-cli-lib.
+    - The boundary is held only by the D3 test, not by the compiler.
+    Nothing that the users of `aida dev` see is lost, and no promotion step is added.
+
+    ONE SMALL SLICE INSTEAD (the deferred finding)
+    - Today the boundary test (aida-cli-lib/src/tests/story_3962_dev_boundary_tests.rs) matches only the five names `dev_(cmd|build|autopromote|fresh|provisional)`. A SIXTH module `mod dev_x;` in lib.rs, called from core, passes it.
+    - Change: the test also reads lib.rs and refuses every `mod dev_<name>;` line, `pub` or not, whose name is not in its list, and it names the line; the regex is built from that same list.
+    - Test: a fixture lib.rs with `mod dev_extra;` fails, naming it. Must-fail: drop the lib.rs scan and that fixture goes green.
+    - About 5 lines plus one test, test-only, no product change. Proposed as its own task under this story; then STORY-3962 can be completed after D3.
+  created_at: 2026-12-29T02:41:20.749145974Z
+  modified_at: 2026-12-29T02:41:20.749145974Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
