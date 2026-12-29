@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-29T03:02:20.080523880Z
+last_run: 2026-12-29T03:26:27.135501165Z
 last_by:
   seat: advisor
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: known drafts 6696/6700/6702/6706, all have an owner
-due_since: 2026-12-29T03:04:21.778695182Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-29T03:00:30.461135402Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: known drafts 6696/6700/6706, each has an owner; 6702 approved, CI runs
