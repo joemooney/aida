@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T20:41:30.023582Z
-modified_at: 2026-12-29T01:39:54.604577232Z
+modified_at: 2026-12-29T01:40:27.637237046Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2cc41cd3
@@ -237,6 +237,18 @@ comments:
   created_at: 2026-12-29T01:39:54.604573174Z
   modified_at: 2026-12-29T01:39:54.604573174Z
   session_id: 01a2bf70192e
+- id: 01a2bf74-bb00-7b61-bda8-82d67a2b0ac8
+  author: joe
+  content: |-
+    ADVISOR RULING, slice 1 round 3 of 4 (2026-12-28, head eafe79a4). Only these two points, no other program change:
+    1. `review_marker::clear` tells three answers apart: removed, no claim there, could not be changed (with the reason). Lock not got within 2 seconds: the claim stays, `aida review claim --release` says that the claim could not be changed and to try again, exit code not 0. A missing folder or file: "no review claim", exit code 0, as today. The caller after a recorded verdict (review_commands.rs ~2505) prints a warning in the third case and does not stop. Test from argv: another process holds the lock, claim present: text, exit code, claim still there; and no claim: as today.
+    2. `lock_markers` opens the folder as a directory only and without waiting (O_DIRECTORY and O_NONBLOCK), so that a pipe or a file in its place is refused at once; the 2 seconds count from before the open. Test: a pipe without a writer in place of the folder; release, write and the guard's drop return promptly, with a deadline in a child process so that a hang turns the test red.
+    Must fail, each alone: the third answer treated as "no claim" (1); the plain open put back (2).
+    The three deferred findings go into a slice of their own (1b) BEFORE slice 2, proof first for each: (a) the claim of a codex review started by the watch carries no session, because the launcher removes the session variable, so it is not released; this is the main case of criterion 1; (b) the refusal rereads the claim and can name a replacement for the same head; (c) an inherited AIDA_REVIEW_WATCH_HEAD without a reservation still ends with exit code 0.
+  created_at: 2026-12-29T01:40:27.637237046Z
+  modified_at: 2026-12-29T01:40:27.637237046Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2be9b-3130-7ee0-a8e5-bc8ded3dc69c
   author: aida-session-start
