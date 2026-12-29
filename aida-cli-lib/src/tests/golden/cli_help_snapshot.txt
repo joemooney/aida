@@ -22251,7 +22251,7 @@ Commands:
   claim           Mark a pull request as under review, so nothing merges it before your verdict
                   lands
   verdict         Show the recorded review verdict for a spec, if any
-  list            List recorded review verdicts
+  list            List the newest 30 reviewed keys first, skipping unreadable verdicts
   classes         Count review findings per defect class across every recorded verdict, including
                   archived rounds. Alias of `aida findings classes`
   submit-draft    Submit a standalone reviewer's draft verdict (the reviewer runs this)
@@ -23263,11 +23263,17 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 ===== aida review list
-List recorded review verdicts
+List the newest 30 reviewed keys first, skipping unreadable verdicts
 
 Usage: aida review list [OPTIONS]
 
 Options:
+      --limit <N>
+          Look at the newest N reviewed keys instead of 30
+
+      --all
+          Look at every reviewed key (slow)
+
       --json
           Emit the list as JSON
 
@@ -57407,8 +57413,13 @@ Working on aida itself
       "review",
       "list"
     ],
-    "about": "List recorded review verdicts",
+    "about": "List the newest 30 reviewed keys first, skipping unreadable verdicts",
     "flags": [
+      {
+        "name": "all",
+        "takes_value": false,
+        "help": "Look at every reviewed key (slow)"
+      },
       {
         "name": "canonical-ids",
         "takes_value": false,
@@ -57428,6 +57439,11 @@ Working on aida itself
         "name": "json",
         "takes_value": false,
         "help": "Emit the list as JSON"
+      },
+      {
+        "name": "limit",
+        "takes_value": true,
+        "help": "Look at the newest N reviewed keys instead of 30"
       }
     ],
     "hidden": false

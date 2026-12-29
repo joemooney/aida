@@ -4,6 +4,22 @@
 use clap::{ArgGroup, Parser, Subcommand, ValueEnum};
 use std::path::PathBuf;
 
+// trace:BUG-3083 | ai:codex
+#[derive(clap::Args, Debug, Default)]
+pub struct ReviewListArgs {
+    /// Look at the newest N reviewed keys instead of 30.
+    #[arg(long, value_name = "N", conflicts_with = "all")]
+    pub limit: Option<std::num::NonZeroUsize>,
+
+    /// Look at every reviewed key (slow).
+    #[arg(long)]
+    pub all: bool,
+
+    /// Emit the list as JSON.
+    #[arg(long)]
+    pub json: bool,
+}
+
 /// Persona / hat commands. A role is a persistent named context that you
 /// can resume across shells — captures the working directory, last
 /// Inspect / resume past Claude Code sessions for this project, enriched
@@ -243,13 +259,9 @@ pub enum ReviewCommand {
         json: bool,
     },
 
-    /// List recorded review verdicts.
+    /// List the newest 30 reviewed keys first, skipping unreadable verdicts.
     // trace:TASK-1590 | ai:antigravity
-    List {
-        /// Emit the list as JSON.
-        #[clap(long)]
-        json: bool,
-    },
+    List(ReviewListArgs),
 
     /// Count review findings per defect class across every recorded verdict,
     /// including archived rounds. Alias of `aida findings classes`.
