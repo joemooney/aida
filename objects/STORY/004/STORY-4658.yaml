@@ -34,8 +34,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-29T23:49:48.205682869Z
+modified_at: 2026-12-29T23:55:39.309229073Z
 req_type: Story
+comments:
+- id: 01a2c43b-22d7-7991-8335-1e6c557d2c88
+  author: joe
+  content: 'Advisor ruling 2026-12-29 on the sketch e53d1ccd745c: agreed. One check, asked at every door (queue work, drain, session start, dispatch). Under way = open PR or existing lane worktree: goes on, also with --resume; everything else is new and refused. No override at the terminal. No pause: no extra forge call. Forge unreadable during a pause: refused with that reason. A refused dispatch request stays waiting.'
+  created_at: 2026-12-29T23:55:39.309229073Z
+  modified_at: 2026-12-29T23:55:39.309229073Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 filed_at:
   code_sha: 8f229cc2473f9291bf82f041bb8d3e54594ea2f1
   branch: main
