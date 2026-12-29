@@ -11,16 +11,16 @@ description: |-
   A host whose /tmp is mounted noexec has to put TMPDIR below the home folder. There the fast gate "Sccache tmpdir detection fixtures" is red for every lane.
 
   ## Acceptance
-  - [ ] The test gives the same result wherever TMPDIR lies. No configuration of the machine is read, neither above the test's folder nor in the real CARGO_HOME.
-  - [ ] A made-up parent folder with another wrapper in its `.cargo/config.toml` stands above the test's folder: red without the repair, green with it.
-  - [ ] The other tests of the file are checked for the same dependence, and named.
-  - [ ] No change to scripts/check-ci-gates.py.
+  - [x] The test gives the same result wherever TMPDIR lies. No configuration of the machine is read, neither above the test's folder nor in the real CARGO_HOME.
+  - [x] A made-up parent folder with another wrapper in its `.cargo/config.toml` stands above the test's folder: red without the repair, green with it.
+  - [x] The other tests of the file are checked for the same dependence, and named.
+  - [x] No change to scripts/check-ci-gates.py.
 status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:05:52.383682903Z
-modified_at: 2026-12-29T19:00:48.145565227Z
+modified_at: 2026-12-29T21:08:25.066107449Z
 req_type: Bug
 comments:
 - id: 01a2c2fd-cfa2-7c31-8e8c-7fa5bedecdd4
@@ -93,6 +93,39 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2c3a2-056a-7190-963c-22b7a2e5621b
+  author: joe
+  timestamp: 2026-12-29T21:08:25.066105837Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |-
+      ORIGIN (agent, 2026-12-29 11:07): seen by integration while setting up a second lane host; cause read by integration and the advisor.
+
+      ## Problem
+      `test_configured_wrapper_wins_over_path` (tests/test_bug_2135_sccache_tmpdir.py, ~307) is red when TMPDIR lies below a folder that has a `.cargo/config.toml` with a rustc wrapper, for example below a home folder. `configured_rustc_wrapper` (scripts/check-ci-gates.py) rightly looks for that file in every folder above the working folder, as cargo does. The test makes its folder in TMPDIR, so the search leaves the test's folder and finds the real wrapper of the machine. The program is right; the test does not control what is above it.
+
+      A host whose /tmp is mounted noexec has to put TMPDIR below the home folder. There the fast gate "Sccache tmpdir detection fixtures" is red for every lane.
+
+      ## Acceptance
+      - [ ] The test gives the same result wherever TMPDIR lies. No configuration of the machine is read, neither above the test's folder nor in the real CARGO_HOME.
+      - [ ] A made-up parent folder with another wrapper in its `.cargo/config.toml` stands above the test's folder: red without the repair, green with it.
+      - [ ] The other tests of the file are checked for the same dependence, and named.
+      - [ ] No change to scripts/check-ci-gates.py.
+    new_value: |-
+      ORIGIN (agent, 2026-12-29 11:07): seen by integration while setting up a second lane host; cause read by integration and the advisor.
+
+      ## Problem
+      `test_configured_wrapper_wins_over_path` (tests/test_bug_2135_sccache_tmpdir.py, ~307) is red when TMPDIR lies below a folder that has a `.cargo/config.toml` with a rustc wrapper, for example below a home folder. `configured_rustc_wrapper` (scripts/check-ci-gates.py) rightly looks for that file in every folder above the working folder, as cargo does. The test makes its folder in TMPDIR, so the search leaves the test's folder and finds the real wrapper of the machine. The program is right; the test does not control what is above it.
+
+      A host whose /tmp is mounted noexec has to put TMPDIR below the home folder. There the fast gate "Sccache tmpdir detection fixtures" is red for every lane.
+
+      ## Acceptance
+      - [x] The test gives the same result wherever TMPDIR lies. No configuration of the machine is read, neither above the test's folder nor in the real CARGO_HOME.
+      - [x] A made-up parent folder with another wrapper in its `.cargo/config.toml` stands above the test's folder: red without the repair, green with it.
+      - [x] The other tests of the file are checked for the same dependence, and named.
+      - [x] No change to scripts/check-ci-gates.py.
 filed_at:
   code_sha: 43078bb388cf4a63471466dcffb565bad58653ee
   branch: main
