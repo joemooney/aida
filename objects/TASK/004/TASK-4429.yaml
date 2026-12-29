@@ -29,10 +29,13 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T13:20:41.292301311Z
-modified_at: 2026-12-29T18:09:13.666840509Z
+modified_at: 2026-12-29T18:14:41.345833862Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:33d7e7d5
+- deferred-comment:finding-hash:53fe250d
+- deferred-comment:finding-hash:ecbbc5f5
+- deferred-comment:finding-hash:f7b114cf
 relationships:
 - rel_type:
     custom: implemented-by
@@ -127,6 +130,42 @@ comments:
   created_at: 2026-12-29T18:09:13.666836930Z
   modified_at: 2026-12-29T18:09:13.666836930Z
   session_id: 01a2c2d13cee
+- id: 01a2c302-f670-7681-92f9-c4e168249113
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:53fe250d
+
+    from-review:TASK-4429
+    Reviewed sha: 204741bddba5dcc7a4b6e4408f25437261e4e0ad
+
+    TASK-4429.ac01b97c lacks a test trace for the two recorded decisions. Link the dated advisor decision to the criterion as review evidence so both dispositions can be checked together.
+  created_at: 2026-12-29T18:14:41.008221294Z
+  modified_at: 2026-12-29T18:14:41.008221294Z
+  session_id: 01a2c2fe928d
+- id: 01a2c302-f724-7aa1-8cdd-e3382b847b55
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ecbbc5f5
+
+    from-review:TASK-4429
+    Reviewed sha: 204741bddba5dcc7a4b6e4408f25437261e4e0ad
+
+    TASK-4429.acdd72fa lacks a criterion-linked regression check for the removals. Link the existing inventory and timing checks and add a focused source check for stale module declarations, test includes and list entries if this cleanup is repeated.
+  created_at: 2026-12-29T18:14:41.188277204Z
+  modified_at: 2026-12-29T18:14:41.188277204Z
+  session_id: 01a2c2fe928d
+- id: 01a2c302-f7c1-7861-83e9-2f3179d8e907
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f7b114cf
+
+    from-review:TASK-4429
+    Reviewed sha: 204741bddba5dcc7a4b6e4408f25437261e4e0ad
+
+    TASK-4429.ac88a650 has no retention test trace. Record the inapplicability of this row for the remove-both decision in the acceptance evidence.
+  created_at: 2026-12-29T18:14:41.345830793Z
+  modified_at: 2026-12-29T18:14:41.345830793Z
+  session_id: 01a2c2fe928d
 history:
 - id: 01a2c202-e35b-74c0-9a9d-a769b0b86860
   author: joe
