@@ -1,0 +1,47 @@
+id: 01a2c435-c62d-7861-b766-a6935ff7f621
+spec_id: STORY-4658
+agreed_id: STORY-4658
+title: A paused project starts no new implementer lane on this computer
+description: |-
+  ORIGIN (request of the aida-desk project, handoff ho-80824c0c, 2026-12-29): the desk page gets a button that pauses a project on this computer.
+
+  ## Need
+
+  A person can pause one project: the change under way is finished, no new work starts, until the pause ends. Seats follow it by mail; work that aida starts by itself (queue work, drain, the scheduler, dispatch) asks no seat and so needs a check of its own. No such switch for a whole project exists today.
+
+  ## The file
+
+  `<project>/.aida/paused.json`, not in git, written only by the desk page:
+  `{"schema_version":1,"paused":true,"since":"2026-12-29T23:40:00Z","by":"person","source":"<message id>"}`
+  Later perhaps `until` and `agents` (single agents); for a lane only the top `paused` counts. Unknown fields are ignored.
+
+  ## Acceptance
+
+  - One check at the one place where an implementer lane is admitted; queue work, drain, scheduler and dispatch all pass there. A test shows each of the four ways refused by the same check.
+  - No file, or `paused` false: everything as today.
+  - `paused` true: no new implementer lane starts. The message says that the project is paused on this computer, since when and by whom. The change keeps its status and its place in the queue and starts after the pause.
+  - Reviews, landings and repair rounds of a change that already has an open PR go on.
+  - A file that cannot be read, is no valid JSON or has an unknown `schema_version`: nothing new starts, and the message names the file.
+  - A lane started from a worktree or seat clone reads the file of the project's main checkout on this computer.
+  - The pause applies to this computer only; the message says so. Other hosts are not part of this.
+  - `.aida/paused.json` is ignored by git in new and existing projects.
+
+  ## Not part of it
+
+  No new command, no writing of the file by aida, no stop of running lanes.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T23:49:48.205682869Z
+modified_at: 2026-12-29T23:49:48.205682869Z
+req_type: Story
+filed_at:
+  code_sha: 8f229cc2473f9291bf82f041bb8d3e54594ea2f1
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 8f229cc2473
+  vendor: claude
+  session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
