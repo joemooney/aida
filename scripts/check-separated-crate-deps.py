@@ -81,9 +81,14 @@ def inventory():
 
 
 def sensitive(path, writers, gate_names):
+    # A path of any length counts as a writer by its last segment, as a
+    # one-segment item does: nothing is resolved, so too much is fine.
+    # trace:TASK-4425 | ai:claude
+    if any(w.split('::')[-1] == path.split('::')[-1] for w in writers):
+        return True
     if '::' not in path:
-        return path in gate_names or any(w.split('::')[-1] == path for w in writers)
-    return path in writers or path.split('::')[0] in GATES
+        return path in gate_names
+    return path.split('::')[0] in GATES
 
 
 def require_source(crate, file, value, location):
@@ -186,6 +191,19 @@ def scan(modules):
                     raise ValueError(f'{location}: include! refused. Use a module in the crate instead.')
                 if token == '#':
                     start = i + 2 if ts[i + 1] == '!' else i + 1
+                    if ts[start:start + 2] == ['[', 'cfg_attr']:
+                        # A conditional path is refused whatever it names.
+                        # trace:TASK-4425 | ai:claude
+                        depth, j = 0, start
+                        while j < len(offsets):
+                            depth += {'[': 1, ']': -1}.get(ts[j], 0)
+                            if depth == 0:
+                                break
+                            if ts[j] == 'path' and ts[j + 1] == '=':
+                                raise ValueError(f'{location}: path inside cfg_attr refused. '
+                                                 'Use a plain #[path] to a .rs file inside the crate.')
+                            j += 1
+                        continue
                     if ts[start:start + 3] != ['[', 'path', '=']:
                         continue
                     literal = ts[start + 3]

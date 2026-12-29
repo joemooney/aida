@@ -227,10 +227,35 @@ class SeparatedCrates(unittest.TestCase):
                 self.ledger({path: 'uses this item for TASK-100'})
                 self.check()
 
-    def test_whole_writer_path_and_read_only(self):
-        self.write(FILE, 'use aida_core::{other::open, db::cache::peek, peek};')
-        self.ledger({'other::open': 'reads other data', 'db::cache::peek': 'reads cache',
-                     'peek': 'reads a value'})
+    def test_read_only_rows_make_no_writer(self):
+        self.write(FILE, 'use aida_core::{db::cache::peek, peek};')
+        self.ledger({'db::cache::peek': 'reads cache', 'peek': 'reads a value'})
+        self.check()
+
+    # trace:TASK-4425 | ai:claude
+    def test_writer_counts_by_last_segment(self):
+        for path in ('db::CachedCache', 'other::open', 'db::Cache', 'x::y::Backend'):
+            with self.subTest(path=path):
+                self.write(FILE, f'use aida_core::{path};')
+                self.ledger({path: 'no ID'})
+                if path == 'db::CachedCache':  # only CONTAINS a writer's name: a reader
+                    self.check()
+                    continue
+                self.check(error=f'{FILE}:1: {path}: writer or gate reason requires a spec ID')
+                self.ledger({path: 'uses it for TASK-100'})
+                self.check()
+
+    # trace:TASK-4425 | ai:claude
+    def test_cfg_attr_path_refused(self):
+        self.write('aida-tui/src/actual.rs', '')
+        for source in ('#[cfg_attr(unix, path = "../../aida-core/src/gates.rs")] mod g;',
+                       '#[cfg_attr(unix, path = "actual.rs")] mod g;',
+                       '#[cfg_attr(unix, cfg_attr(test, path = "actual.rs"))] mod g;',
+                       '#![cfg_attr(unix, path = "actual.rs")]'):
+            with self.subTest(source=source):
+                self.write(FILE, source)
+                self.check(error=f'{FILE}:1: path inside cfg_attr refused')
+        self.write(FILE, '#[cfg_attr(test, derive(Debug))] struct S;')
         self.check()
 
     def test_growth_requires_branch_subject(self):
