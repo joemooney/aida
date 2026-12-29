@@ -30,7 +30,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-29T19:15:29.097535952Z
+modified_at: 2026-12-29T19:24:40.723540075Z
 req_type: Story
 tags:
 - antigravity
@@ -182,6 +182,25 @@ comments:
   created_at: 2026-12-29T19:15:29.097535952Z
   modified_at: 2026-12-29T19:15:29.097535952Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c343-0c9c-73f0-9f3b-7b229147a4a6
+  author: joe
+  content: |
+    PROBE 2 (agent, 2026-12-29 12:22), agy 1.6.5, throwaway folder, one conversation of our own, no made-up terminal: CAN THE STOP HOOK MAKE AGY GO ON? YES.
+    The vendor's page on hooks describes a decision "continue" with a reason for Stop. Measured in print mode with stream-json:
+    | time | what the hook got | what it answered | what happened |
+    |---|---|---|---|
+    | 12:21:51 | end of the first turn; `fullyIdle` true, `continuationActive` false; no wait running | `{"decision":"continue","reason":"The mail wait is not running. Start ... then end your turn."}` | the reason came as a system message, agy started the wait as a background command by itself |
+    | 12:22:01 | `fullyIdle` FALSE (the wait runs), `continuationActive` true | `{}` | agy slept |
+    | 12:22:14 | the wait had ended, agy was woken by it and named the event | `{}` | end |
+    So: one reminder is enough, `continuationActive` says that the turn is already a continued one, and `fullyIdle` is false while a background command runs. Both together keep the hook from turning in a circle.
+    Not tried: the full-screen interface (a person sees it in the check after slice 3), two reminders in a row, a model that refuses.
+
+    ADVISOR'S ADDITIONS TO THE SKETCH: (1) the test of slice 1 puts a mail exactly between two waits; (2) the line that starts the wait again is printed after a time-out and after an error too; (3) slice 2 has a test that names another vendor and is still refused by the role. First seat product; the advisor seat leaves this story and gets its own draft.
+    CHANGE TO SECTION 1 OF THE SKETCH: the wait does not look for unread mail. It remembers up to where in the event file it has named events, and the next wait begins there. That covers every kind of event between two waits, names nothing twice, and needs no reading of the mailbox.
+  created_at: 2026-12-29T19:24:40.723540075Z
+  modified_at: 2026-12-29T19:24:40.723540075Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
