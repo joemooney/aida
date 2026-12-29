@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-29T16:04:38.247490826Z
+last_run: 2026-12-29T17:33:50.924553828Z
 last_by:
   seat: advisor
-  session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '09:04 sweep: 6727 in full CI, 6726 6729 approved in line, 6730 review running, lanes alive'
-due_since: 2026-12-29T17:05:15.021567716Z
-due_reason: every 1h
+note: '4 lanes on dell1 (4458 PR1, 4429 p2, 4595 r4, BUG-3097), 0 stalled; PRs: 6728 landing, 6731 approved in line, 6730 and 6714 drafts in rework; dell2 in setup, first lane after 6731; nothing waits on the operator; next check 11:03'
