@@ -20,8 +20,23 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T04:04:25.845262977Z
-modified_at: 2026-12-29T05:47:04.779938909Z
+modified_at: 2026-12-29T06:03:24.432647252Z
 req_type: Bug
+comments:
+- id: 01a2c065-75f7-7500-b5d5-4a0afe2bf8ed
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0c02dc15a39eb790686852e40214cf56503738aa and the native pending diff in tests/test_show_latency.py. The merge-base diff is empty and there are no untracked additions.
+    AC1: [evidence: behavioral-test] PASS. In a temporary copy I held a cache refresh worker at its first Git call until after the metadata commit. The stamp changed from 6fc470d to ad43aef before the first show. The original line 171 raised AssertionError. This demonstrates the race without establishing the exact CI schedule.
+    AC2: [evidence: behavioral-test] PASS. The normal test passed with the new wait at line 161 before the baseline on line 163. The helper in tests/fixture_teardown.py polls fixture processes with a 60-second limit and reports live commands. The gate exercised worker teardown.
+    AC3: [evidence: behavioral-test] PASS. A temporary refresh injected during the first plain show check raised AssertionError at the unchanged comparison on line 175.
+    AC4: [evidence: behavioral-test] PASS. 50 consecutive rounds with two concurrent copies, 150 passes, longest 10.910 seconds. Agent build and make check-ci-fast exited 0.
+    Probes in order. The wait uses the same temp root as lines 89 and 113. No format handling changed. The helper handles zero, one or multiple matching processes and all three simultaneous fixtures passed. The wait runs outside the SQLite writer and before the store commit, leaving all six show checks exposed to unexpected writes. No authority or contract changes. The helper depends on Linux procfs visibility. Native host publication still needs the final Git checks.
+  created_at: 2026-12-29T06:03:24.432647252Z
+  modified_at: 2026-12-29T06:03:24.432647252Z
+  session_id: 01a2c055a543
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c055-ed72-7c10-8acb-c37185c1a676
   author: aida-session-start
