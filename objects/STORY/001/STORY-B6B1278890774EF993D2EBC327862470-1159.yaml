@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-29T20:00:06.635295646Z
+modified_at: 2026-12-29T20:31:29.093389844Z
 req_type: Story
 tags:
 - antigravity
@@ -235,6 +235,13 @@ comments:
   content: 'Advisor sign-off 2026-12-29: slice 3, brief sha c948134036f4 (codex, after slices 1 and 2).'
   created_at: 2026-12-29T20:00:06.635295646Z
   modified_at: 2026-12-29T20:00:06.635295646Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c380-36f3-78b0-b938-1f17d6cd78b8
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: only one repaired test was taken out of the list of known reds; briefs slice 2 now sha 27c92b60e9fb, slice 3 aa7315b05b73.'
+  created_at: 2026-12-29T20:31:29.093389844Z
+  modified_at: 2026-12-29T20:31:29.093389844Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
