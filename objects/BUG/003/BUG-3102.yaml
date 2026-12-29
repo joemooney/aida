@@ -35,7 +35,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:45:26.345266785Z
-modified_at: 2026-12-29T22:20:35.394871777Z
+modified_at: 2026-12-29T22:20:36.975498787Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:08e0abbb
@@ -203,6 +203,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-29T22:20:35.080661134Z
   modified_at: 2026-12-29T22:20:35.080661134Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c3e4-1d9e-7f31-937d-e286c259ac3a
+  author: joe
+  content: 'PR 6745: the scan stops at one old line; long lines; counts; notice line'
+  created_at: 2026-12-29T22:20:36.638798265Z
+  modified_at: 2026-12-29T22:20:36.638798265Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
