@@ -15,12 +15,12 @@ description: |
   - [ ] If it is the test: it waits until no refresh worker is running before it reads `old_head`, with a limit and a clear message. No sleep of a fixed length.
   - [ ] The test still turns red when a plain `show` refreshes a stale cache.
   - [ ] 50 runs in a row are green under load.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T04:04:25.845262977Z
-modified_at: 2026-12-29T06:03:24.432647252Z
+modified_at: 2026-12-29T06:12:03.257180541Z
 req_type: Bug
 comments:
 - id: 01a2c065-75f7-7500-b5d5-4a0afe2bf8ed
@@ -37,6 +37,12 @@ comments:
   modified_at: 2026-12-29T06:03:24.432647252Z
   session_id: 01a2c055a543
   harness_version: codex-cli 0.167.0
+- id: 01a2c06d-6039-7d30-8a5b-053e105071af
+  author: aida-publication-done
+  content: Implementer push 6688094b69cb declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-29T06:12:03.257179906Z
+  modified_at: 2026-12-29T06:12:03.257179906Z
+  session_id: 01a2c055a543
 history:
 - id: 01a2c055-ed72-7c10-8acb-c37185c1a676
   author: aida-session-start
@@ -51,6 +57,14 @@ history:
   session_id: 01a2c055a543
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2c06d-6039-7d30-8a5b-0528baca1ecb
+  author: aida-publication-done
+  timestamp: 2026-12-29T06:12:03.257177440Z
+  session_id: 01a2c055a543
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 64db9be74943bfda94c6c411ecf7267ca702e3a4
   branch: main
