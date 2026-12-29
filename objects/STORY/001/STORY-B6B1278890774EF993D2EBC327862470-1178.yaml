@@ -1215,6 +1215,28 @@ comments:
   created_at: 2026-12-29T09:26:21.408950248Z
   modified_at: 2026-12-29T09:26:21.408950248Z
   session_id: 01a2c070713b
+- id: 01a2c11f-7d0e-7030-aa09-20a7a85e4eac
+  author: joe
+  content: |-
+    ADVISOR RULING, D2 round 2 of 4 for PR 6714 (2026-12-29, head 5827a887, request-changes). All findings of the review are taken; numbers in its order.
+    1. THE WORK FOLDER MOVES OUT OF THE MAILBOX: `.aida/mailbox-purge/<archive name>/` beside it instead of `.purge/` in it. No reader lists it, so nothing is charged and nothing has to be left out; the table of readers shrinks to one sentence with the search that proves it. A rename to another file system (EXDEV) is refused like a missing NOREPLACE.
+    2. A READER DURING A DELETION. Only core's `read_source` changes: a name that was listed and is gone is left out, instead of SourceChanged, if that work folder of the same checkout exists now or existed when the listing began. Otherwise SourceChanged as today. Test through the real inbox, list and awaiting, with the removal between listing and reading: the other mail is shown, exit code 0, nothing is marked as read that was not shown.
+    3. The look into the store branch is done again after the second choice, right before the first rename, by the function that does it at the start.
+    4. NAMED LIMIT, wider than before, in help, docs and PR: what arrives after the second choice (an answer, a publication to the store) no longer saves an old mail. The archive has it. No fence of the mailbox: a fence that stays after a crash would stop all mail.
+    5. Right before the first rename, and in the finishing of an unfinished run, the archive passes the same checks as when it is opened (owner, mode, one link, no link), on the held file and on the path.
+    6. Only ENOENT means that a mail is gone; every other error stops. Relative to the open folders, not by path.
+    7. The records of a mail are touched only if no file with its name is in the mailbox at that moment.
+    8. In the work folder only names count whose path has exactly the shapes that the archive check accepts (one function for both). One foreign name: refuse, nothing changed.
+    9. The handle of a moved file stays open until it is removed.
+    10. The number asked for an unfinished run is the number of FILES it will remove or put back.
+    11. The reader in the stress test is stopped and joined on every way out.
+    12. Docs page and the hint of the signed sketch: `mailbox read` and `mailbox thread` with an unknown ID name `aida mailbox purge --list <ID>` when an archive folder of this project exists.
+    13. Nothing old: "No old mail to delete; no archive was written."
+    Must fail in addition: 2 (the old answer), 5 (mode 0644 accepted), 6 (EIO taken as gone), 7 (records of a replaced mail removed), 8 (`.read-receipts/../note.txt` accepted). The order, the archive, the person check and the typed number stay as they are. Size: up to 120 program lines more.
+  created_at: 2026-12-29T09:26:35.666756352Z
+  modified_at: 2026-12-29T09:26:35.666756352Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
