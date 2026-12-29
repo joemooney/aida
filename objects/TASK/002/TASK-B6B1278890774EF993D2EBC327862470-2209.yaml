@@ -19,12 +19,12 @@ description: |-
 
   ## Limits
   - One PR, strict (landing gate). After BUG-3079, BUG-3076 and STORY-4595 D1; no reason to hold any of them. A sketch of half a page to the advisor before the brief.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T21:26:18.876231465Z
-modified_at: 2026-12-29T08:38:56.919507793Z
+modified_at: 2026-12-29T08:59:27.449290114Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:8de9a5c2
@@ -123,6 +123,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2c106-a359-75d1-87a5-a84e7166c436
+  author: aida-session-start
+  timestamp: 2026-12-29T08:59:27.449287488Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 7bfa72b4ab5a42b39a915ee175970e0465ecbbae
   branch: main
