@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2be63-04a7-7d30-90bf-a89d286789b4
+  position: -2636000
+  added_by: role:implementer
+  note: 'PR 6702: review of 0f514af8: three blocking findings'
+  added_at: 2026-12-29T00:04:34.370591192Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2bd4b-62c7-7400-a820-72d09624964a
   position: -2635000
   added_by: role:implementer
