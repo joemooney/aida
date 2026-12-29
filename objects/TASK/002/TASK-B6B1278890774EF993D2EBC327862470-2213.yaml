@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:58:31.267536835Z
-modified_at: 2026-12-29T06:55:17.259624282Z
+modified_at: 2026-12-29T06:56:00.151207204Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0e29a171
@@ -238,6 +238,24 @@ comments:
   created_at: 2026-12-29T06:55:17.598012994Z
   modified_at: 2026-12-29T06:55:17.598012994Z
   session_id: 01a2c08f683f
+- id: 01a2c095-9df4-71a1-8ef3-3025147b9dd7
+  author: joe
+  content: |-
+    ADVISOR RULING, round 2 of 4 for PR 6713 (2026-12-28, head 7915b2bb, request-changes). Yardstick: this check stops an accidental new use. A use it misses SILENTLY is a fault. Refusing too much, LOUDLY and with the line, is accepted: the author names the item another way or enters it with a reason.
+    FIX, each with a test that is red without it:
+    1. `mod tests` without a test condition is production code and is counted. Left out is only what stands under cfg(test) or cfg(all(test, ...)).
+    2. An inventoried trait method named by its path (DatabaseBackend::add_requirement, also as <T as Trait>::method or through an alias) is an edge to that method. Naming or importing the trait alone stays allowed.
+    3. A classified separated crate that renames the aida-core dependency in its manifest (package = "aida-core" under another name, also by workspace inheritance) is refused with an error; no alias support.
+    4. A separated crate with a production target outside src/ ([lib], [[bin]], build script, #[path] to a file outside src/) is refused with an error; no scan of other layouts.
+    5. A forwarding wrapper the inventory does not show, such as mailbox::write_local_message_quiet: a wrapper whose body calls a forbidden function of its own file counts as that writer, also behind cfg branches or in a closure; if that catches readers too, a short fixed list in the script with one reason each instead. The PR text says which.
+    6. Inventory rows with disposition read_only make neither a writer function nor a writer type.
+    ACCEPTED AS THEY ARE, not to be asked for again: a glob import from aida_core is refused whatever it holds; a type or function with an inventoried row counts even if its sink is only a string truncate; a file module declared under cfg(test) in another file is still scanned; two functions of one module that use the same local alias for different things may count too much. The PR text and the head of the script list these limits.
+    SUPERSEDES the criterion "may only get shorter": the ledger grows only with a changed reason that names a spec of this branch's commit subjects (brief, point 4). Every growth is thus visible in a reviewed PR. A ledger that can never grow would only move the entries elsewhere.
+    With these points the change completes the spec; title and commit keep (TASK-4425).
+  created_at: 2026-12-29T06:56:00.151207204Z
+  modified_at: 2026-12-29T06:56:00.151207204Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bfbc-cb6a-7e72-9e35-a11f621f84a5
   author: joe
