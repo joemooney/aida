@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T20:41:30.023582Z
-modified_at: 2026-12-29T16:06:28.373085883Z
+modified_at: 2026-12-29T16:06:48.889752031Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2cc41cd3
@@ -614,6 +614,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3078-filter-held` at head `1a3c0d6f930562d333e3e25b9a9a7eba425ef1b5`.'
   created_at: 2026-12-29T16:06:28.373082699Z
   modified_at: 2026-12-29T16:06:28.373082699Z
+  session_id: 01a2c2184f6a
+- id: 01a2c28d-e539-7021-a5a7-30e660779b30
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3078-filter-held` at head `unavailable`.'
+  created_at: 2026-12-29T16:06:48.889749081Z
+  modified_at: 2026-12-29T16:06:48.889749081Z
   session_id: 01a2c2184f6a
 history:
 - id: 01a2be9b-3130-7ee0-a8e5-bc8ded3dc69c
