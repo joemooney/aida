@@ -94,6 +94,13 @@ comments:
   created_at: 2026-12-29T20:42:13.279418443Z
   modified_at: 2026-12-29T20:42:13.279418443Z
   session_id: 01a2c34e4fbc
+- id: 01a2c38b-0cfe-7bb0-982a-45e26a7d13e7
+  author: joe
+  content: 'Advisor reading of PR 6742 at 0b917a6e (round 1), two points for round 2, whatever the review adds. (1) GitHub gives an EMPTY pull_requests list for a run whose pull request is closed or merged (seen on three such runs today). The change answers that with ''ambiguous CI owner'' and promotes nothing until the run ends; the brief says such a run frees the place. No owner: not counted. More than one owner: it counts if any of them is open. The test''s stand-in gives the number of a closed pull request, which GitHub does not do; it has to give the empty list. (2) The merge commit is compared with commits/main always. A change into another branch (integration) has that branch''s tip as its first parent and would never be promoted: compare with the tip of the change''s own base, and name that base in the line.'
+  created_at: 2026-12-29T20:43:19.188780116Z
+  modified_at: 2026-12-29T20:43:19.188780116Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c33a-3e27-7cc0-8661-375aabf35bb0
   author: joe
