@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-29T08:33:34.514238145Z
+last_run: 2026-12-29T12:04:14.227824542Z
 last_by:
   seat: advisor
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: '#6696 landed 01:08.'
-due_since: 2026-12-29T11:43:01.853563145Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-29T11:36:31.554104799Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: report was about PR 6717, landed 04:44
