@@ -345,8 +345,14 @@ pub(crate) fn active_full_ci(
                     .filter(|s| !s.is_empty())
                     .context("missing run branch")?;
                 let repo = id(&run["head_repository"]["id"])?;
+                // The commit tells a reused branch name from the PR that ran.
+                let head = run["head_sha"]
+                    .as_str()
+                    .filter(|s| !s.is_empty())
+                    .context("missing run head")?;
                 for (change, _) in open {
-                    if change.head_branch.as_deref().context("missing PR branch")? != branch {
+                    let named = change.head_branch.as_deref().context("missing PR branch")?;
+                    if named != branch || change.head != head {
                         continue;
                     }
                     let pr: serde_json::Value =
