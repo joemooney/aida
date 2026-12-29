@@ -1324,6 +1324,27 @@ comments:
   created_at: 2026-12-29T13:49:09.953545617Z
   modified_at: 2026-12-29T13:49:09.953545617Z
   session_id: 01a2c13a9e5f
+- id: 01a2c210-81dc-7113-8f24-d2b212cc357f
+  author: joe
+  content: |-
+    ADVISOR RULING, D2 round 3 of 4 (STRICT, Claude). The review of 6c01133d is right in all six points. ONE new commit on top, same branch and PR, no amend, no merge of main unless there is a conflict.
+
+    THE PRINCIPLE, so that this ends: every decision to remove a file is made again DIRECTLY before the call that removes it, in ONE function that both `fresh` and `finish` use; the confirmed list of paths never grows. What lies between that last look and the system call can not be closed without a fence and is a NAMED LIMIT (docs, help, PR text), not a defect.
+
+    1. A CHANGED FILE (point 1). The held file is looked at before the reading and again as the last step before `unlinkat`: size, mtime and ctime (with nanoseconds), links, device and inode are the same, and the bytes read a second time from the held file have the hash of the line. Anything else: not equal, the file goes back. Test: an in-place write through a descriptor that was open before the move, at the hook `read`; beside the existing one for a replaced file. Say in the PR text whether any code of ours writes a mail in place (the search that shows it).
+    2. THE PLAN OF A FINISHING (point 2) is one fixed list of paths, made before the question: each moved file, and each record that will go. The number is its length. After the number only paths of this list are touched, and each is judged again. A record whose mail vanished only after the question stays, and the output says so. Test: the review's case, answer 0: nothing removed.
+    3. THE STORE in `finish` too (point 3): `store_empty` after the number and before the first change, with the same words as in `fresh`; the unfinished run stays as it is and is named.
+    4. A RECORD IS JUDGED TWICE (point 4): before its move, and in the common last look before `unlinkat`: if a file with its mail's name is there, the record goes back. For both `fresh` and `finish`. Test: the review's case, in both.
+    5. A FILE REMOVED WHILE IT IS OPEN (point 5). In `read_file_meta` a regular file of ours with ZERO links is a file that is gone. Only the watched reads (the mails of `read_source`, the handovers, `read_sidecars`) may learn this and go to `Watch::gone`: with a seen deletion left out, without one SourceChanged. All other callers of `read_file` keep UnsafeEntry; two or more links stay refused everywhere. Test through the reader's hook between the opening and the metadata: a mail, a record, a strict read.
+    6. A RUN FOLDER (point 6) is a real folder (no link) whose name has the form of an archive name; ONE function decides that for `unfinished` and for the readers (put it into core). Another entry is no sign of a deletion; an entry that can not be looked at: SourceChanged. Test: a stable `.keep`, a file with the name of an archive, a link with such a name.
+
+    MUST FAIL, each alone, with the red test named: 1 only device and inode compared; 2 the records found again after the number; 3 without the look in `finish`; 4 judged only before the move; 5 zero links as UnsafeEntry in the watched reads; 5 zero links as gone in a strict caller; 6 any entry counts.
+    SIZE: at most about 120 program lines more. All tests of rounds 1 and 2 stay.
+    Round 4 is the last one. If its review still objects, I park the PR and the deletion is cut smaller; I ask for no extra round.
+  created_at: 2026-12-29T13:49:51.180475181Z
+  modified_at: 2026-12-29T13:49:51.180475181Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
