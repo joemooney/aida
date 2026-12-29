@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-29T14:45:20.654444971Z
+modified_at: 2026-12-29T14:45:25.306196499Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1350,6 +1350,25 @@ comments:
   content: 'Advisor ruling: PR 6714: ADVISOR RULING, D2 round 3 of 4 on STORY-4595 and the signed brief fd48e0bba96c'
   created_at: 2026-12-29T14:45:11.601752808Z
   modified_at: 2026-12-29T14:45:11.601752808Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c243-5fcd-7052-abac-de0442d1b8db
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6714):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 6c01133dbda0
+    Recorded: 2026-12-29T13:48:33.990671059+00:00
+    Findings:
+    1. STORY-4595 AC4 “A mail changed between archive and deletion stays.” In aida-cli-lib/src/mailbox_purge_delete.rs:614–626,575–583, use the existing read hook from story_4595_mailbox_purge_delete.rs:1168–1188. Instead of replacing the inode, write a different valid body in place through an already open writable descriptor for m0.json after read_to_end. The hash covers the old buffer and the final stat compares only dev/ino. The new bytes are unlinked and the archive cannot recover them. The pinned base e51b922a40a4a25e8e5cdcee75652e9bd1d0c84e only archives and leaves the changed mail. Recheck the held file for changes before unlink and cover an in-place edit as well as replacement.
+    2. STORY-4595 D2 point 10 “The number asked for an unfinished run is the number of FILES it will remove or put back.” Use interrupted(root, 1, "folder") as in story_4595_mailbox_purge_delete.rs:1063–1071. Remove m0.json at typed, leaving its three records, and answer 0. mailbox_purge_delete.rs:686–716 counts zero, then 735–744 recomputes gone and removes all three. The operator confirmed zero. The pinned base e51b922a40a4a25e8e5cdcee75652e9bd1d0c84e leaves all records. Bind the operations to the confirmed paths or refuse and ask again if the plan grows.
+    3. STORY-4595 AC6 “With mail in the store branch as well, the command refuses and says why, instead of deleting only one of two copies.” D2 point 3 requires the second store check before the first rename. Interrupt at moved with m0.json staged. During the recovery prompt publish its copy to the store branch using the branch fixture from story_4595_mailbox_purge_delete.rs:978–1019. Answer 4. mailbox_purge.rs:638 checks only at entry and mailbox_purge_delete.rs:719–741 checks the person and archive but never calls store_empty in finish. It removes the staged mail and records despite the store copy. The pinned base e51b922a40a4a25e8e5cdcee75652e9bd1d0c84e has no destructive recovery. Recheck before recovery mutations. This publication precedes the recovery decision and is visible to the same check used by fresh.
+    4. STORY-4595 D2 point 7 “The records of a mail are touched only if no file with its name is in the mailbox at that moment.” In the old(root, 1) fixture, arm the moved hook again from the mail hook to publish replacement m0.json immediately after the first record is moved. mailbox_purge_delete.rs:294–301,560–562,575–587 checks the mail before the move but unlinks the record after the replacement arrives. The subsequent stat tests the record path, not m0.json. The replacement loses its receipt or delivery evidence. The same gap occurs at 740–742 in finish. The pinned base e51b922a40a4a25e8e5cdcee75652e9bd1d0c84e preserves the records. Recheck the owner before settling a moved record and put it back if the owner has returned. The current tests at story_4595_mailbox_purge_delete.rs:1090–1110 inject only before the initial check.
+    5. STORY-4595 D2 point 2 requires that “the other mail is shown, exit code 0” during deletion. In the running inbox fixture, pause the reader after openat of oldmail.json and before metadata in aida-core/src/mailbox_logical.rs:2137–2145. Let the new Work::settle unlink the singly linked file at mailbox_purge_delete.rs:581. The reader sees nlink=0 and returns UnsafeEntry instead of reaching Watch::gone at mailbox_logical.rs:2419–2425. The whole source fails and mailbox_cmd.rs:820–856 can hide freshmail and fail the inbox. On e51b922a40a4a25e8e5cdcee75652e9bd1d0c84e purge only archives, so the same read retains its link and shows freshmail. Cover the open-to-stat interval, including sidecars, while keeping strict reads and multiply linked files refused.
+    6. STORY-4595 D2 point 2b “A deletion was seen if a run folder is in it when the reader looks after the missing file, or if the parent's identity or mtime differs from the look before the listing.” Put an ordinary .keep file in .aida/mailbox-purge before the plain reader fixture lists mail. Remove oldmail.json at listed without changing that parent. aida-core/src/mailbox_logical.rs:2550–2574 treats any first entry as a run and silently drops the missing mail. No run exists and the parent is unchanged. The pinned base e51b922a40a4a25e8e5cdcee75652e9bd1d0c84e returns SourceChanged at mailbox_logical.rs:2408–2413. Require actual run-folder evidence and extend the plain fixture with a stable foreign entry.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-29T14:45:25.069912208Z
+  modified_at: 2026-12-29T14:45:25.069912208Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
