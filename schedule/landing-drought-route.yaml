@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '#6696: the red check is the old run; fresh full CI 52475024231 on today''s main runs, landing armed.'
+due_since: 2026-12-29T08:03:15.323318830Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-29T07:58:59.162018202Z
+  job: landing-drought
+  error: 'exit 1: '
