@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3094",
+  "publishes": [
+    {
+      "at": "2026-12-29T13:20:21.099036479Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-29T09:16:10.049091574Z",
+      "spec": "BUG-3094",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-29T12:55:59.060246253Z",
+      "spec": "BUG-3094",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6722,
+        "verdict": "APPROVED",
+        "reviewed_sha": "257c3f2a29f8dbf76767e3a1c82fe0f7ff8bc2cd"
+      }
+    },
+    {
+      "ts": "2026-12-29T13:20:20.772101782Z",
+      "spec": "BUG-3094",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Done",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-29T13:20:20.774270027Z",
+      "spec": "BUG-3094",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
