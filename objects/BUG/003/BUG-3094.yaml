@@ -23,7 +23,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T09:12:43.111821561Z
-modified_at: 2026-12-29T12:21:38.613863901Z
+modified_at: 2026-12-29T12:23:44.218800850Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -51,6 +51,12 @@ comments:
   content: Implementer push 257c3f2a29f8 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-29T12:19:48.258709845Z
   modified_at: 2026-12-29T12:19:48.258709845Z
+  session_id: 01a2c16cd8ab
+- id: 01a2c1c1-a95a-7f63-92ed-a053946dea71
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3094-tmpdir` at head `257c3f2a29f8dbf76767e3a1c82fe0f7ff8bc2cd`.'
+  created_at: 2026-12-29T12:23:44.218794976Z
+  modified_at: 2026-12-29T12:23:44.218794976Z
   session_id: 01a2c16cd8ab
 history:
 - id: 01a2c115-e5e1-7433-aa78-a4149752c1d4
