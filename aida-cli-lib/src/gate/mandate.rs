@@ -1490,6 +1490,59 @@ pub(crate) struct ShipCheck<'a> {
     /// by the caller (`pr_cmd::mandate_carry_over`): `Ok(head)` = proven for
     /// that head, `Err(reason)` = the proof failed, `None` = not attempted.
     pub carry_over: Option<std::result::Result<String, String>>,
+    /// BUG-3101: for each rework hold in the checked hold (absorbed ones
+    /// too), its `verdict_ref` and the verdicts under that key now (the
+    /// newest and the one at the head, from every root). Read by [`hold_cover`].
+    pub rework_verdicts: &'a [ReworkVerdict], // trace:BUG-3101 | ai:claude
+}
+
+/// BUG-3101: a rework hold's `verdict_ref` and what is recorded under its key now.
+pub(crate) type ReworkVerdict = (
+    crate::gate::merge_hold_core::VerdictRef,
+    Vec<crate::gate::review_verdict::RecordedVerdict>,
+);
+
+/// BUG-3101: why a rework hold's own verdict still refuses `head`: under its
+/// recorded key an open non-approval stands at `head` or names no commit, or
+/// nothing could be read, or the head is unknown. Another reviewer's
+/// approval never counts.
+// trace:BUG-3101 | ai:claude
+fn rework_refusal(verdicts: &[ReworkVerdict], head: Option<&str>) -> Option<MandateRefusal> {
+    let head = head.map(str::trim).filter(|h| !h.is_empty());
+    let why = |(r, found): &ReworkVerdict| match head {
+        None => Some("can not be checked: the head to land is not known".into()),
+        Some(_) if found.is_empty() => Some(format!(
+            "could not be read or is not there (it was placed for commit {} by {})",
+            crate::gate::review_verdict::short_sha(r.reviewed_sha.as_deref().unwrap_or("unknown")),
+            r.recorded_by.as_deref().unwrap_or("an unknown reviewer")
+        )),
+        Some(head) => found.iter().find_map(|f| refuses_head(f, head)),
+    };
+    let (key, why) = verdicts
+        .iter()
+        .find_map(|v| Some((v.0.key.clone(), why(v)?)))?;
+    Some(MandateRefusal::ReworkUnanswered { key, why })
+}
+
+/// BUG-3101: does this one verdict, still open and not an approval, stand
+/// at `head` or name no commit? A verdict on another commit does not.
+// trace:BUG-3101 | ai:claude
+fn refuses_head(f: &crate::gate::review_verdict::RecordedVerdict, head: &str) -> Option<String> {
+    use crate::gate::review_verdict::{same_reviewed_sha, short_sha};
+    if f.kind.approves() || f.is_closed() {
+        return None;
+    }
+    let sha = f.reviewed_sha.as_deref().map(str::trim).unwrap_or_default();
+    let at = match (sha.is_empty(), same_reviewed_sha(sha, head)) {
+        (true, _) => "and names no commit".to_string(),
+        (false, true) => format!("at commit {}, the head to land", short_sha(sha)),
+        (false, false) => return None,
+    };
+    let by = f.recorded_by.as_deref().unwrap_or("an unknown reviewer");
+    Some(format!(
+        "still says {} {at} (recorded by {by})",
+        f.kind.label()
+    ))
 }
 
 /// STORY-1700 (R1): the gate checks every mandate path runs before hold
@@ -1625,6 +1678,11 @@ pub(crate) enum MandateRefusal {
         id: String,
         scope: &'static str,
     },
+    // trace:BUG-3101 | ai:claude
+    ReworkUnanswered {
+        key: String,
+        why: String,
+    },
 }
 
 impl MandateRefusal {
@@ -1706,6 +1764,13 @@ impl MandateRefusal {
             Self::ScopeNotCovered { id, scope } => {
                 format!("mandate {id} does not cover `{scope}`")
             }
+            // trace:BUG-3101 | ai:claude
+            Self::ReworkUnanswered { key, why } => format!(
+                "the review {key} that placed the rework hold {why}, record \
+                 .aida/review-verdicts/{key}.json; an approval by another reviewer does not lift \
+                 it. Next: the side that refused reviews this head again, or a person at a \
+                 terminal runs `aida pr ship {pr}`"
+            ),
         };
         format!("PR-{pr}: the fire-fighting mandate does not cover this ship: {why}")
     }
@@ -2014,6 +2079,11 @@ fn hold_cover<'a>(c: &ShipCheck<'a>) -> std::result::Result<&'a Mandate, Mandate
             }
         }
     }
+    // BUG-3101: the kind alone never releases a rework hold; its own verdict,
+    // read again now, must no longer refuse the head. trace:BUG-3101 | ai:claude
+    if let Some(refusal) = rework_refusal(c.rework_verdicts, c.head) {
+        return Err(refusal);
+    }
     if !c.specs_resolved || !c.specs.iter().any(|s| s.named) {
         return Err(MandateRefusal::SpecsUnresolved(None));
     }
@@ -2163,6 +2233,11 @@ pub(crate) fn require_mandate_human() -> Result<()> {
 mod story_1698_mandate_tests;
 #[cfg(test)]
 pub(crate) use story_1698_mandate_tests::with_unreadable_mandate_config; // trace:TASK-3871 | ai:codex
+
+// trace:BUG-3101 | ai:claude
+#[cfg(test)]
+#[path = "tests/bug_3101_hold_verdict_tests.rs"]
+mod bug_3101_hold_verdict_tests;
 
 #[cfg(test)]
 #[path = "tests/story_b6b_166_mandate_renew_tests.rs"]

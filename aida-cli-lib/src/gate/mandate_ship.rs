@@ -862,6 +862,12 @@ fn collect_mandate_cover(
         return Err(MandateRefusal::MarkerMissing);
     }
     let checked_hold = released_hold.cloned().or(hold_record);
+    // trace:BUG-3101 | ai:claude
+    let rework_verdicts = rework_verdicts(
+        &[main_worktree, project_root],
+        checked_hold.as_ref(),
+        head.as_deref(),
+    );
     let hold = match HoldFacts::of(checked_hold.as_ref(), hold_reason.as_deref()) {
         HoldFacts::None => {
             let labels = || {
@@ -915,6 +921,7 @@ fn collect_mandate_cover(
             &gates,
             crate::gate::mandate_gates::GateOp::HoldClear,
         ),
+        rework_verdicts: &rework_verdicts,
     })
     // trace:BUG-2727 | ai:codex
     // The joined IDs are for display only.
@@ -942,6 +949,29 @@ fn collect_mandate_cover(
     cover.checked_hold = checked_hold.map(Box::new);
     cover.checked_head = head;
     Ok(cover)
+}
+
+/// BUG-3101: each rework hold in `hold` (the primary and every absorbed one)
+/// that names a `verdict_ref`, read again now under its recorded name from
+/// every root: the newest verdict, and the one at `head`.
+// trace:BUG-3101 | ai:claude
+fn rework_verdicts(
+    roots: &[&std::path::Path],
+    hold: Option<&crate::gate::merge_hold_core::MergeHoldRecord>,
+    head: Option<&str>,
+) -> Vec<crate::gate::mandate::ReworkVerdict> {
+    use crate::gate::merge_hold_core::HoldReasonKind::Rework;
+    use crate::gate::review_verdict::{
+        read_recorded_verdict as newest, read_verdict_for_sha as at,
+    };
+    use std::path::Path;
+    let Some(h) = hold else { return Vec::new() };
+    let absorbed = h.absorbed.iter().map(|a| (a.reason_kind, &a.verdict_ref));
+    let refs = std::iter::once((h.reason_kind, &h.verdict_ref)).chain(absorbed);
+    let keys = refs.filter_map(|(kind, r)| r.as_ref().filter(|_| kind == Rework));
+    let read = |k: &str, r: &&Path| [newest(r, k), head.and_then(|h| at(r, k, h))];
+    let found = |key: &str| roots.iter().flat_map(|r| read(key, r)).flatten().collect();
+    keys.map(|r| (r.clone(), found(&r.key))).collect()
 }
 
 /// BUG-2214: the one mandate hold release — ship's exact sequence, shared by
