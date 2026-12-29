@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586Z
-modified_at: 2026-12-29T22:48:58.687591881Z
+modified_at: 2026-12-29T22:50:21.854258105Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -399,6 +399,18 @@ comments:
   created_at: 2026-12-29T22:48:58.687591881Z
   modified_at: 2026-12-29T22:48:58.687591881Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c3ff-5ece-72f0-87ce-fb7b3e41aeaf
+  author: joe
+  content: |
+    DECISION (agent, 15:55): the brief for PR 2 (the mover) now has the new acceptance as a test of its own.
+    Why: `aida mandate status` opens every record of the active folder once, about 18,200 today; nothing in the old brief kept that number tied to the active folder.
+
+    Test j counts opened files, no time: nothing opened in the archive, each active record at most twice, and fewer openings after a run of the mover.
+    Count by file date only, no record read: about 1,700 records are from the last 7 days and about 6,500 from the last 30. So after the first full runs status opens between these two numbers, because records that name no process stay for 30 days.
+  created_at: 2026-12-29T22:50:21.854258105Z
+  modified_at: 2026-12-29T22:50:21.854258105Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
