@@ -22,12 +22,12 @@ description: |-
   - [ ] Cause 1: the test counts starts of the last `aida list` itself, or waits until no earlier worker is left. It does not get a longer sleep or a looser number.
   - [ ] Cause 2: the needless start is removed, and the test stays as strict as it is.
   - [ ] The test is green 50 times in a row under load.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T16:09:42.779559076Z
-modified_at: 2026-12-29T18:16:04.151397561Z
+modified_at: 2026-12-29T20:03:37.092899817Z
 req_type: Bug
 comments:
 - id: 01a2c2d2-7fb5-7792-84ce-63ab229c3ee8
@@ -66,6 +66,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c366-b204-7a63-ad41-f9235fd7d7ad
+  author: joe
+  timestamp: 2026-12-29T20:03:37.092891914Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: b59bd137d97ca1372f115a4127afbe4ff9370c40
   branch: main
