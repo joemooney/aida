@@ -32,8 +32,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:58:29.031480549Z
-modified_at: 2026-12-29T21:08:45.114044862Z
+modified_at: 2026-12-29T21:12:46.486268472Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:98967776
+- deferred-comment:finding-hash:b59178a3
+- deferred-comment:finding-hash:e20662d6
+- deferred-comment:finding-hash:ee129b29
 relationships:
 - rel_type:
     custom: implemented-by
@@ -78,6 +83,54 @@ comments:
   created_at: 2026-12-29T21:08:45.114039265Z
   modified_at: 2026-12-29T21:08:45.114039265Z
   session_id: 01a2c33b009c
+- id: 01a2c3a6-0063-7dc0-a07a-9641bbb7a2a3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b59178a3
+
+    from-review:BUG-3104
+    Reviewed sha: 96ce5663058d26c0d58f1c518187a541f2228c6c
+
+    BUG-3104 dev_autopromote.rs:710–738,774–775. The new streak is shared across checkouts through default_live_dir. If A skips dirty at hour 0, B skips not-live-source at hour 1, and A skips dirty again at hour 26, B replaces A’s first timestamp. A starts over and never reports with alternating ticks. B can also rearm an already reported streak. log_outcome:1126 explicitly treats foreign clones as unrelated to the live binary. Isolate streaks by checkout or keep foreign skips out of the live source’s streak. Exercise interleaved ticks with a shared live directory.
+  created_at: 2026-12-29T21:12:45.923564340Z
+  modified_at: 2026-12-29T21:12:45.923564340Z
+  session_id: 01a2c3a256a0
+- id: 01a2c3a6-011b-74e2-8330-3fd7e83e012f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:98967776
+
+    from-review:BUG-3104
+    Reviewed sha: 96ce5663058d26c0d58f1c518187a541f2228c6c
+
+    BUG-3104 dev_autopromote.rs:718–722. A malformed autopromote-skip.json makes every ordinary skip return a parse error before any replacement is possible. A persistently dirty checkout then fires the failure route every two hours. Recover an invalid streak under the lock with a diagnostic and a fresh first observation. Cover repeated ticks after an invalid record.
+  created_at: 2026-12-29T21:12:46.107111896Z
+  modified_at: 2026-12-29T21:12:46.107111896Z
+  session_id: 01a2c3a256a0
+- id: 01a2c3a6-01cc-73e3-a7b9-537c4c918601
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e20662d6
+
+    from-review:BUG-3104
+    Reviewed sha: 96ce5663058d26c0d58f1c518187a541f2228c6c
+
+    BUG-3104 docs/cli/11-dev.md:44 and docs/internal/agents/aida-repository-guide.md:225 still direct operators to expect 15-minute ticks and remove all untracked files. Update both for the two-hour interval, top-level untracked docs exception and persistent-skip alert.
+  created_at: 2026-12-29T21:12:46.284733504Z
+  modified_at: 2026-12-29T21:12:46.284733504Z
+  session_id: 01a2c3a256a0
+- id: 01a2c3a6-0296-7e03-adfa-e458c68a88cf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ee129b29
+
+    from-review:BUG-3104
+    Reviewed sha: 96ce5663058d26c0d58f1c518187a541f2228c6c
+
+    BUG-3104.acc4a177 has direct CLI evidence but no automated test in the diff. Add a schedule listing regression covering the project dev-autopromote interval and existing route binding.
+  created_at: 2026-12-29T21:12:46.486264495Z
+  modified_at: 2026-12-29T21:12:46.486264495Z
+  session_id: 01a2c3a256a0
 history:
 - id: 01a2c32d-8550-7de3-ae8f-3abd020b7ac1
   author: joe
