@@ -1,0 +1,40 @@
+id: 01a2c290-8c7b-75b0-900d-bf1b8b77d57c
+spec_id: BUG-3097
+agreed_id: BUG-3097
+title: The refresh-worker test counts one worker too many now and then (4 instead of 3)
+description: |-
+  ORIGIN (agent, 2026-12-29 09:15): seen by the advisor in the CI of PR 6729.
+
+  ## What happened
+  `bug_3063_worker_rebuilds_after_a_repair_without_a_commit` (aida-cli/tests/task_1527_refresh_worker.rs:200) failed in CI run 52555062615, job cli-1, after 2.4 s: `worker_count()` was 4, expected 3. That PR only removes unused code from autopilot.rs.
+
+  ## What the code says
+  - The last step of the test runs `aida list` once more and expects that no line "refresh worker:" is added.
+  - A detached worker writes that line only when it ends (cache_cmd.rs, `run_refresh_worker_on`), after it may have waited for the refresh lock.
+  - When the count is taken, one line says "Refreshed" and two others say something else. So several workers were started by the earlier `add` and `list` calls. The test waits for the one that refreshed, not for the others.
+
+  Two causes fit, and the log of that run can not tell them apart:
+  1. The test: a worker started earlier writes its line after `count` was taken. Nothing is wrong in the program.
+  2. The program: the last `aida list` starts a worker although the cache is fresh and no request exists. That would be a needless process at each read.
+
+  ## Acceptance
+  - [ ] Shown first, with evidence, which cause it is: run the test with a delay before the worker writes its line (reproduces cause 1), and record for each start of a worker which call made it.
+  - [ ] Cause 1: the test counts starts of the last `aida list` itself, or waits until no earlier worker is left. It does not get a longer sleep or a looser number.
+  - [ ] Cause 2: the needless start is removed, and the test stays as strict as it is.
+  - [ ] The test is green 50 times in a row under load.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T16:09:42.779559076Z
+modified_at: 2026-12-29T16:09:42.779559076Z
+req_type: Bug
+filed_at:
+  code_sha: b59bd137d97ca1372f115a4127afbe4ff9370c40
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b59bd137d97
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
