@@ -11,12 +11,12 @@ description: |
   - The test is green however slow the host is: it sets a budget of its own through the existing way for tests, or waits for the answer, and still proves the cold start.
   - A must-fail shows that it still turns red when the cold start delivers nothing.
   - What a person sees in a real session does not change.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T12:44:43.479915930Z
-modified_at: 2026-12-29T14:13:27.861000482Z
+modified_at: 2026-12-29T14:24:55.135000152Z
 req_type: Bug
 comments:
 - id: 01a2c226-1f41-7041-adaa-4673d31eded4
@@ -36,6 +36,12 @@ comments:
   modified_at: 2026-12-29T14:13:27.861000482Z
   session_id: 01a2c1f45892
   harness_version: codex-cli 0.167.0
+- id: 01a2c230-9b5e-7031-bf2d-e7313b006869
+  author: aida-publication-done
+  content: Implementer push 5745ab37ced4 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-29T14:24:55.134999422Z
+  modified_at: 2026-12-29T14:24:55.134999422Z
+  session_id: 01a2c1f45892
 history:
 - id: 01a2c1ee-2538-7102-812a-f98031e90a01
   author: joe
@@ -59,6 +65,14 @@ history:
   session_id: 01a2c1f45892
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2c230-9b5e-7031-bf2d-e72d5fea6182
+  author: aida-publication-done
+  timestamp: 2026-12-29T14:24:55.134996041Z
+  session_id: 01a2c1f45892
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 202ff518a0183592ef93bee2198d6b60ca15df99
   branch: main
