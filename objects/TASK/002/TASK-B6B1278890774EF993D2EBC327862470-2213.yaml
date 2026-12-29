@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:58:31.267536835Z
-modified_at: 2026-12-29T10:04:19.860096624Z
+modified_at: 2026-12-29T11:24:11.854098786Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0e29a171
@@ -504,6 +504,13 @@ comments:
   content: 'ADVISOR (2026-12-29), CORRECTION of my last comment: this project allows four review rounds, and the fourth ended with an objection. So the corrected head 9fd50eb7 gets no fifth review on my word; the PR is parked as a draft, and the decision was put to the operator. Its CI run goes on. Open: one sentence was corrected, no review has confirmed it.'
   created_at: 2026-12-29T10:04:19.860096624Z
   modified_at: 2026-12-29T10:04:19.860096624Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c18b-284b-72b1-a7d1-fd3e4599517b
+  author: joe
+  content: 'ADVISOR (2026-12-29): the operator allowed one more review past the cap of four, only for head 9fd50eb77221b3b44ea8994aa848c4f18f47035d. It lands only if that review approves and full CI on today''s main is green. If it objects, the PR is parked and the work is cut anew; no further round.'
+  created_at: 2026-12-29T11:24:11.854098786Z
+  modified_at: 2026-12-29T11:24:11.854098786Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 history:
