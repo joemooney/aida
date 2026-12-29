@@ -21,7 +21,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T04:46:38.204595868Z
-modified_at: 2026-12-29T19:11:34.511141507Z
+modified_at: 2026-12-29T19:15:10.278500340Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0edfcae4
@@ -219,6 +219,13 @@ comments:
   content: 'Advisor 2026-12-29: the final verdict on PR 6736 at d91b4896 is approved, so it lands as it is; points 1 to 3 of the ruling before become the first part of slice 4. Point 4 and the rule on tests stay.'
   created_at: 2026-12-29T19:11:34.511141507Z
   modified_at: 2026-12-29T19:11:34.511141507Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c33a-5834-7590-b262-073e6e9bc861
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: brief of slice 4, sha d1349495bdd8 (replaces de74a0163c04), after PR 6736 is on main.'
+  created_at: 2026-12-29T19:15:10.278500340Z
+  modified_at: 2026-12-29T19:15:10.278500340Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
