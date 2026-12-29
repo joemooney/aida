@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-28T22:01:05.597831238Z
+modified_at: 2026-12-29T00:53:28.471910931Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0c723fbd
@@ -877,6 +877,13 @@ comments:
     A reference merge (commit 2f5e1b261c4d, `(Refs STORY-4595)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-28T22:01:05.596753176Z
   modified_at: 2026-12-28T22:01:05.596753176Z
+- id: 01a2bf49-b688-7c32-918b-06c9fa80ad33
+  author: joe
+  content: 'D2, condition k (advisor, 2026-12-28 17:53; from the known limit of D1): a work folder that is gone from disk but still in git''s list makes the choice incomplete whenever a receipt has to be looked up. If D2 refuses to delete on an incomplete choice, the refusal names this reason and the command that takes such a folder off the list; otherwise nobody can ever delete on a machine with old work folders.'
+  created_at: 2026-12-29T00:53:28.471910931Z
+  modified_at: 2026-12-29T00:53:28.471910931Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
