@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:11:13.966785664Z
-modified_at: 2026-12-29T20:43:15.220112126Z
+modified_at: 2026-12-29T20:44:57.914244204Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:b52868d2
@@ -107,6 +107,12 @@ comments:
   modified_at: 2026-12-29T20:43:19.188780116Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c38c-8cba-7220-9d18-7496f60f6866
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3107-one-full-ci` at head `0b917a6e37e1856a466a6ce15ad38cb8f635ea65`.'
+  created_at: 2026-12-29T20:44:57.914238162Z
+  modified_at: 2026-12-29T20:44:57.914238162Z
+  session_id: 01a2c34e4fbc
 history:
 - id: 01a2c33a-3e27-7cc0-8661-375aabf35bb0
   author: joe
