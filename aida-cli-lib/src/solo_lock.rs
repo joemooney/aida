@@ -165,7 +165,7 @@ pub(crate) fn acquire_solo_lock(project_root: &Path) -> Result<SoloGuard> {
             );
             false
         }
-        Err(e) => anyhow::bail!("{e}"),
+        Err(e) => anyhow::bail!("{e:#}"),
     };
 
     match decide_lock(existing.clone(), process_probe::process_identity_is_alive) {
