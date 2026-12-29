@@ -72,6 +72,13 @@ comments:
   created_at: 2026-12-29T15:16:12.642677036Z
   modified_at: 2026-12-29T15:16:12.642677036Z
   session_id: 01a2c25d0824
+- id: 01a2c260-28c0-7bb0-ba54-812061a0d7b6
+  author: joe
+  content: 'ADVISOR NOTE for part 2 (from the review of part 1, PR 6729, deferred): four comments in aida-cli-lib/src/autopilot_audit.rs (~44, ~291, ~393, ~1789) still say that autopilot.rs produces the product evidence and point to tests that part 1 removed. Part 2 corrects them: the marker and the filter stay for records that exist, no producer is left; for headless and solo they name effective_envelope_never_widens and effective_envelope_solo_keystone_parks. Comments only.'
+  created_at: 2026-12-29T15:16:51.136205152Z
+  modified_at: 2026-12-29T15:16:51.136205152Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c202-e35b-74c0-9a9d-a769b0b86860
   author: joe
