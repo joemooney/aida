@@ -26,16 +26,19 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:11:13.966785664Z
-modified_at: 2026-12-29T22:44:01.077930917Z
+modified_at: 2026-12-29T22:50:46.729242335Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:1ec567eb
 - deferred-comment:finding-hash:567eeee7
 - deferred-comment:finding-hash:6e99ceab
 - deferred-comment:finding-hash:931dd37c
 - deferred-comment:finding-hash:b52868d2
 - deferred-comment:finding-hash:b84d8f6d
+- deferred-comment:finding-hash:c4d607db
 - deferred-comment:finding-hash:cb35dd61
 - deferred-comment:finding-hash:eb79c7e1
+- deferred-comment:finding-hash:f1801c14
 relationships:
 - rel_type:
     custom: implemented-by
@@ -315,6 +318,42 @@ comments:
   modified_at: 2026-12-29T22:20:00.438062781Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c3ff-baeb-7a70-b15d-a41c3ee65866
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f1801c14
+
+    from-review:BUG-3107
+    Reviewed sha: 96ef5183868616db03c953e0f19d49275586bb25
+
+    BUG-3107, advisor additions 14 and 25. “A receipt of another open head younger than 5 minutes without a listed run holds the place.” PR-61 has settled FAST and a FULL created 30 seconds before a retry receipt, cancelled before the retry. The cancelled-run retry is supported by full_tier.rs:434-458. Two minutes after the retry, GitHub still lists only the earlier cancellation. PR-62 is eligible. Expect zero new edits and the PR-61 hold. review_watch.rs:4807,4833 accepts the old run within the 60-second lookback, so lines 5106-5112 release the slot and PR-62 is promoted. Main 8f229cc2473f also promotes PR-62. Record evidence distinguishing runs already present before the edit from the requested run. In cargo test -p aida-cli-lib bug3107_ended_full_run_frees_the_place, add (-30, 1) to the offsets at line 5833. The current code produces two edits instead of one.
+  created_at: 2026-12-29T22:50:46.379534813Z
+  modified_at: 2026-12-29T22:50:46.379534813Z
+  session_id: 01a2c3fc1e85
+- id: 01a2c3ff-bb99-7193-9cbb-3422fd78c405
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c4d607db
+
+    from-review:BUG-3107
+    Reviewed sha: 96ef5183868616db03c953e0f19d49275586bb25
+
+    BUG-3107, advisor additions 1 and 25. “A run without a readable head commit is an error as before.” In the queued empty-owner fixture, use head_sha="bad" with topic and repository 7 matching open PR-62. PR-61 has fresh merge evidence. Expect no edits and a cannot-read-active-runs reason. full_tier.rs:349-356 accepts any nonempty string and treats the invalid SHA as a different commit, skipping the run before checking the FULL marker. PR-61 is promoted. Main 8f229cc2473f also promotes PR-61. Validate the complete SHA before comparing it. Extend cargo test -p aida-cli-lib bug3107_unreadable_evidence beyond the empty bad-head fixture.
+  created_at: 2026-12-29T22:50:46.553217103Z
+  modified_at: 2026-12-29T22:50:46.553217103Z
+  session_id: 01a2c3fc1e85
+- id: 01a2c3ff-bc49-7251-93bf-7870cdf99d65
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1ec567eb
+
+    from-review:BUG-3107
+    Reviewed sha: 96ef5183868616db03c953e0f19d49275586bb25
+
+    Deferred advisor follow-up. aida show BUG-3107 reports done. Restore in-progress before a partial Refs landing because db_reconcile.rs:2770-2776 can complete a Done spec on a Refs merge under BUG-2696.
+  created_at: 2026-12-29T22:50:46.729238234Z
+  modified_at: 2026-12-29T22:50:46.729238234Z
+  session_id: 01a2c3fc1e85
 history:
 - id: 01a2c33a-3e27-7cc0-8661-375aabf35bb0
   author: joe
