@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-29T17:11:28.020904569Z
+modified_at: 2026-12-29T17:13:43.331522678Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1410,6 +1410,37 @@ comments:
   created_at: 2026-12-29T17:11:28.020900013Z
   modified_at: 2026-12-29T17:11:28.020900013Z
   session_id: 01a2c2456cc0
+- id: 01a2c2cb-27aa-7680-ac7b-d0f167062538
+  author: joe
+  content: |-
+    ADVISOR RULING, D2 round 4 of 4, the last one (STRICT, Claude). PR 6714, head ba27b94d2bea.
+
+    The review of ba27b94d is right in its one point: a receipt that the deletion removes while `mailbox inbox` has it open makes the source fail; the fresh mail is shown, but not marked, and the command ends with an error. I looked for the whole class. Two more places give the same end:
+    - the receipt is already gone when it is looked for: the deleted mail counts as unread, is planned for marking, and the commit refuses the whole plan because its file is gone (`validate_replicas`);
+    - an old UNREAD mail is deleted between the showing and the marking: the same refusal.
+    A repair in `receipt_at` alone would only move the first case into the second. A whole repair needs new decisions in the commit of read marks. That is code every seat uses all day, for a deletion that takes seconds and that only a person starts.
+
+    THE AGREEMENT IS CHANGED, on purpose and openly (it was the advisor's own order). Old text, D2 point 2: "the other mail is shown, exit code 0, nothing is marked as read that was not shown".
+    NEW TEXT, D2 point 2, for a reader that runs at the same time as a deletion:
+     a. BINDING, without exception: nothing is marked as read that was not shown; a mail that is not deleted is never lost and never hidden without a message; the first read after the deletion is complete, exit code 0, and shows every mail that was not marked.
+     b. BINDING: a mail, a delivery record or a handover removed between the listing and the end of its reading is left out, the other mail is shown, exit code 0 (as built in rounds 2 and 3).
+     c. NAMED LIMIT: when a read receipt goes while the reader looks at the receipts, or an old unread mail goes before the reader has marked what it showed, the command can show the deleted mail once more as unread, or end with an error that says that nothing, or not everything, was marked as read. Running it again is the remedy.
+
+    THE ROUND: ONE new commit on top, same branch and PR, no amend, no merge of main unless there is a conflict.
+    1. No program change in the readers, in the receipts or in the marking (`receipt_at`, `lookup`, `validate_replicas`, `AckPlan` stay as they are).
+    2. Limit c in plain words in the help of `--delete`, on the docs page and in the PR text (golden help snapshot follows).
+    3. TESTS for a, with the fixture of the review: two mails to one reader in two threads, the old one with a receipt of its own, the fresh one unread.
+       T1: the deletion removes mail and then receipt between the opening of the receipt and the look at its metadata (`read_hook::at_opened`).
+       T2: mail and receipt are gone after the source was read and before the receipts are looked for (if no hook reaches that moment, use `at_opened` on the receipt of a third mail that is read before; no new hook in program code).
+       In both: the fresh mail is shown or the command says that the view is incomplete; it is NOT marked, unless it was shown; the next `inbox` ends with 0, shows the fresh mail if it was not marked, and not the old one; the one after that has nothing unread. Do not assert the exit code of the FIRST read; say in the PR text what it was.
+       Must fail, one: the fresh mail marked although the commit refused (or show the line that makes it impossible, if a switch would need more than a few lines).
+    4. PR text: the new text of point 2 word for word, with the old one beside it and the reason.
+    SIZE: no program lines beside the help text. Gates as in round 3; full suite never.
+    If this review objects again with a blocking point, I park the PR and cut the deletion smaller; no fifth round.
+  created_at: 2026-12-29T17:13:43.331522678Z
+  modified_at: 2026-12-29T17:13:43.331522678Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
