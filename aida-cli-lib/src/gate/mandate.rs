@@ -1497,30 +1497,60 @@ pub(crate) struct ShipCheck<'a> {
 }
 
 /// BUG-3101: a rework hold's `verdict_ref` and what is recorded under its key now.
-pub(crate) type ReworkVerdict = (
-    crate::gate::merge_hold_core::VerdictRef,
-    Vec<crate::gate::review_verdict::RecordedVerdict>,
-);
+// trace:BUG-3101 | ai:claude
+#[derive(Debug, Clone)]
+pub(crate) struct ReworkVerdict {
+    /// The hold's reference to the verdict that placed it.
+    pub verdict_ref: crate::gate::merge_hold_core::VerdictRef,
+    /// The verdicts read under its key: the newest and the one at the head,
+    /// from every root.
+    pub found: Vec<crate::gate::review_verdict::RecordedVerdict>,
+    /// In some root the current verdict file under the key is there (or its
+    /// state can not be told) and can not be read.
+    pub unreadable: bool,
+}
 
 /// BUG-3101: why a rework hold's own verdict still refuses `head`: under its
-/// recorded key an open non-approval stands at `head` or names no commit, or
-/// nothing could be read, or the head is unknown. Another reviewer's
-/// approval never counts.
+/// recorded key an open non-approval stands at `head` or names no commit, a
+/// record is there but can not be read, nothing could be read, the hold names
+/// `head` and no verdict at `head` was read, or the head is unknown. An
+/// approval filed under another name does not lift it.
 // trace:BUG-3101 | ai:claude
 fn rework_refusal(verdicts: &[ReworkVerdict], head: Option<&str>) -> Option<MandateRefusal> {
+    use crate::gate::review_verdict::{same_reviewed_sha, short_sha};
     let head = head.map(str::trim).filter(|h| !h.is_empty());
-    let why = |(r, found): &ReworkVerdict| match head {
-        None => Some("can not be checked: the head to land is not known".into()),
-        Some(_) if found.is_empty() => Some(format!(
-            "could not be read or is not there (it was placed for commit {} by {})",
-            crate::gate::review_verdict::short_sha(r.reviewed_sha.as_deref().unwrap_or("unknown")),
-            r.recorded_by.as_deref().unwrap_or("an unknown reviewer")
-        )),
-        Some(head) => found.iter().find_map(|f| refuses_head(f, head)),
+    let why = |v: &ReworkVerdict| {
+        let placed = v.verdict_ref.reviewed_sha.as_deref().map(str::trim);
+        let placed = placed.filter(|s| !s.is_empty());
+        let at_head = |h: &str| {
+            v.found.iter().any(|f| {
+                let sha = f.reviewed_sha.as_deref().map(str::trim).unwrap_or_default();
+                !sha.is_empty() && same_reviewed_sha(sha, h)
+            })
+        };
+        match head {
+            None => Some("can not be checked: the head to land is not known".into()),
+            Some(_) if v.unreadable || v.found.is_empty() => Some(format!(
+                "could not be read or is not there (it was placed for commit {} by {})",
+                short_sha(placed.unwrap_or("unknown")),
+                v.verdict_ref
+                    .recorded_by
+                    .as_deref()
+                    .unwrap_or("an unknown reviewer")
+            )),
+            Some(h) if placed.is_some_and(|p| same_reviewed_sha(p, h)) && !at_head(h) => {
+                Some(format!(
+                    "was placed for commit {}, the head to land, and no verdict at that commit \
+                     could be read",
+                    short_sha(h)
+                ))
+            }
+            Some(h) => v.found.iter().find_map(|f| refuses_head(f, h)),
+        }
     };
     let (key, why) = verdicts
         .iter()
-        .find_map(|v| Some((v.0.key.clone(), why(v)?)))?;
+        .find_map(|v| Some((v.verdict_ref.key.clone(), why(v)?)))?;
     Some(MandateRefusal::ReworkUnanswered { key, why })
 }
 
@@ -1767,9 +1797,9 @@ impl MandateRefusal {
             // trace:BUG-3101 | ai:claude
             Self::ReworkUnanswered { key, why } => format!(
                 "the review {key} that placed the rework hold {why}, record \
-                 .aida/review-verdicts/{key}.json; an approval by another reviewer does not lift \
-                 it. Next: the side that refused reviews this head again, or a person at a \
-                 terminal runs `aida pr ship {pr}`"
+                 .aida/review-verdicts/{key}.json; an approval filed under another name does not \
+                 lift it. Next: the side that refused reviews this head again, or a person at a \
+                 terminal runs `aida merge-hold clear {pr}` (recorded) and then `aida pr ship {pr}`"
             ),
         };
         format!("PR-{pr}: the fire-fighting mandate does not cover this ship: {why}")

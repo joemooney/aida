@@ -278,16 +278,16 @@ fn bug_3101_gitlab_refusal_under_mr_keeps_the_hold_beside_another_approval() {
         "rev-b",
         ".aida/review-verdicts/MR-7.json",
     ];
-    for part in parts
-        .into_iter()
-        .chain(["reviews this head again", "`aida pr ship 7`"])
-    {
+    for part in parts.into_iter().chain([
+        "reviews this head again",
+        "`aida merge-hold clear 7` (recorded) and then `aida pr ship 7`",
+        "an approval filed under another name does not lift it",
+    ]) {
         assert!(text.contains(part), "{part} missing from: {text}");
     }
-    assert!(
-        !text.to_lowercase().contains("record an approval"),
-        "{text}"
-    );
+    for gone in ["record an approval", "by another reviewer"] {
+        assert!(!text.to_lowercase().contains(gone), "{gone}: {text}");
+    }
 }
 
 /// The same on a GitHub root, the refusal under PR-7.
@@ -387,4 +387,173 @@ fn bug_3101_a_rework_hold_without_verdict_ref_is_released_as_today() {
     let hold = mh::typed_hold(PR, HoldReasonKind::Rework, "CHANGES REQUESTED", head);
     mh::place_hold(fx.root(), &hold).unwrap();
     ships(&fx);
+}
+
+const PLACED_AT_HEAD: &str = "the head to land, and no verdict at that commit could be read";
+
+/// T1: MR-7 refuses the head, then a NEWER verdict under MR-7 is recorded
+/// for another commit (an approval, then a refusal). The newest verdict no
+/// longer names the head; only the read at the head keeps the hold. The hold
+/// names the older commit, so the placing verdict's own check does not decide.
+#[test]
+fn bug_3101_a_newer_verdict_at_another_commit_does_not_hide_the_refusal_of_the_head() {
+    for later in ["approved", "request-changes"] {
+        let Some(fx) = fixture("gitlab") else { return };
+        records(&fx, "MR-7", Some(&fx.head));
+        arm(&fx, "MR-7", Some(OLD));
+        put(&fx, "MR-7", later, Some(OLD), 2);
+        let newest = rv::read_recorded_verdict(fx.root(), "MR-7").unwrap();
+        assert_eq!(newest.reviewed_sha.as_deref(), Some(OLD), "{later}");
+        kept(&fx, "MR-7", AT_HEAD);
+    }
+}
+
+/// A plain verdict file under `key` in `root` (`sha` `None`: names no commit).
+fn file(root: &Path, key: &str, verdict: &str, sha: Option<&str>) {
+    let mut record = serde_json::json!({"verdict": verdict, "recorded_by": "rev-b",
+        "recorded_at": "2026-12-01T10:05:00Z"});
+    if let Some(sha) = sha {
+        record["reviewed_sha"] = sha.into();
+    }
+    let path = rv::verdict_path(root, key);
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, record.to_string()).unwrap();
+}
+
+/// The broken current verdict file under MR-7 in `root`: there, not a verdict.
+fn broken(root: &Path) {
+    let path = rv::verdict_path(root, "MR-7");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, "{ not json").unwrap();
+}
+
+/// The real read of both roots (`main_worktree`, `project_root`) for the
+/// MR-7 rework hold placed for `placed`, judged at `head`.
+fn judge(main: &Path, project: &Path, placed: &str, head: &str) -> Option<MandateRefusal> {
+    let by = Some("rev-b".to_string());
+    let hold = mh::refusal_hold(PR, "MR-7", "CHANGES REQUESTED", Some(placed.into()), by);
+    let found = crate::gate::mandate_ship::rework_verdicts(main, project, Some(&hold), Some(head));
+    rework_refusal(&found, Some(head))
+}
+
+/// Two fresh roots, the environment hermetic for the reads.
+fn roots() -> Option<(Fx, tempfile::TempDir, tempfile::TempDir)> {
+    let fx = fixture("gitlab")?;
+    Some((
+        fx,
+        tempfile::tempdir().unwrap(),
+        tempfile::tempdir().unwrap(),
+    ))
+}
+
+/// T2: the refusal of the head only in one root, an older verdict under the
+/// same key in the other, in both directions: refused each time.
+#[test]
+fn bug_3101_the_refusal_of_the_head_in_either_root_keeps_the_hold() {
+    let Some((fx, a, b)) = roots() else { return };
+    let (a, b) = (a.path(), b.path());
+    file(a, "MR-7", "request-changes", Some(&fx.head));
+    file(b, "MR-7", "request-changes", Some(OLD));
+    for (main, project) in [(a, b), (b, a)] {
+        refused(
+            &as_decision(judge(main, project, OLD, &fx.head)),
+            "MR-7",
+            AT_HEAD,
+        );
+    }
+}
+
+/// A pure judgment as a ship decision: no refusal reads as covered.
+fn as_decision(r: Option<MandateRefusal>) -> std::result::Result<String, MandateRefusal> {
+    r.map_or(Ok(String::new()), Err)
+}
+
+/// T3: the one verdict at the head, by its word, and the head unknown.
+#[test]
+fn bug_3101_only_an_approval_or_a_closed_verdict_at_the_head_releases() {
+    const HEAD: &str = "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
+    let verdict = |word: &str, closed: bool| {
+        let mut v = serde_json::json!({"verdict": word, "reviewed_sha": HEAD,
+            "recorded_by": "rev-b", "recorded_at": "2026-12-01T10:05:00Z"});
+        if closed {
+            v["closed_by_merge"] = "ffffffffffff".into();
+        }
+        rv::parse_recorded_verdict(&v.to_string()).unwrap()
+    };
+    let by = Some("rev-b".to_string());
+    let held = |word: &str, closed: bool, head: Option<&str>| {
+        let verdicts = [ReworkVerdict {
+            verdict_ref: VerdictRef::new("MR-7", Some(PR), Some(HEAD.into()), by.clone()),
+            found: vec![verdict(word, closed)],
+            unreadable: false,
+        }];
+        rework_refusal(&verdicts, head).is_some()
+    };
+    let table = [
+        ("waiting", false, Some(HEAD), true),
+        ("looks fine to me", false, Some(HEAD), true),
+        ("rejected", false, Some(HEAD), true),
+        ("approved", false, Some(HEAD), false),
+        ("request-changes", true, Some(HEAD), false),
+        ("approved", false, None, true),
+    ];
+    for (word, closed, head, refuses) in table {
+        let row = format!("{word} closed={closed} head={head:?}");
+        assert_eq!(held(word, closed, head), refuses, "{row}");
+    }
+}
+
+/// T4: the hold names the head and only an older verdict under its key can
+/// be read: refused. The hold names the older commit and that verdict can
+/// be read: ships as today.
+#[test]
+fn bug_3101_the_verdict_that_placed_a_hold_on_the_head_must_be_read() {
+    let Some(fx) = fixture("gitlab") else { return };
+    records(&fx, "MR-7", Some(OLD));
+    arm(&fx, "MR-7", Some(&fx.head));
+    let text = kept(&fx, "MR-7", PLACED_AT_HEAD);
+    assert!(text.contains(&fx.head[..12]), "{text}");
+    drop(fx);
+    let Some(fx) = fixture("gitlab") else { return };
+    records(&fx, "MR-7", Some(OLD));
+    arm(&fx, "MR-7", Some(OLD));
+    ships(&fx);
+}
+
+/// T5: a current verdict file that is there but is not a verdict refuses,
+/// whatever another root or the archive in the same root says; a missing
+/// file in one root does not.
+#[test]
+fn bug_3101_a_record_that_is_there_but_unreadable_keeps_the_hold() {
+    let Some((fx, a, b)) = roots() else { return };
+    let (a, b, head) = (a.path(), b.path(), fx.head.as_str());
+    file(b, "MR-7", "approved", Some(head));
+    assert!(
+        judge(a, b, head, head).is_none(),
+        "missing in one root: ships"
+    );
+    assert!(
+        judge(b, a, head, head).is_none(),
+        "missing in one root: ships"
+    );
+    broken(a);
+    for (main, project) in [(a, b), (b, a)] {
+        refused(
+            &as_decision(judge(main, project, head, head)),
+            "MR-7",
+            UNREAD,
+        );
+    }
+    let c = rv::verdict_archive_dir(&rv::verdict_path(a, "MR-7")).unwrap();
+    std::fs::create_dir_all(&c).unwrap();
+    let archived = serde_json::json!({"verdict": "approved", "reviewed_sha": head,
+        "recorded_by": "rev-b", "recorded_at": "2026-12-01T10:06:00Z"});
+    std::fs::write(c.join(format!("{head}.json")), archived.to_string()).unwrap();
+    let seen = rv::read_verdict_for_sha(a, "MR-7", head).map(|v| v.kind.approves());
+    assert_eq!(
+        seen,
+        Some(true),
+        "the archived approval of the head is read"
+    );
+    refused(&as_decision(judge(a, a, head, head)), "MR-7", UNREAD);
 }
