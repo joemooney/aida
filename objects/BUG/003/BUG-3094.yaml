@@ -18,12 +18,12 @@ description: |-
   - [ ] No change in program code.
 
   Low. Test only.
-status: Approved
+status: InProgress
 priority: Low
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T09:12:43.111821561Z
-modified_at: 2026-12-29T09:16:07.521687980Z
+modified_at: 2026-12-29T10:51:26.298993650Z
 req_type: Bug
 history:
 - id: 01a2c115-e5e1-7433-aa78-a4149752c1d4
@@ -35,6 +35,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2c16d-28da-7901-a231-27ee51f8cf30
+  author: aida-session-start
+  timestamp: 2026-12-29T10:51:26.298991066Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 799ba544c2fee9465489c9d3e31066fa32bf5ffc
   branch: main
