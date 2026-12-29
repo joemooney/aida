@@ -24,7 +24,11 @@ created_at: 2026-12-28T04:46:38.204595868Z
 modified_at: 2026-12-29T19:02:46.772361817Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:0edfcae4
+- deferred-comment:finding-hash:2680a438
 - deferred-comment:finding-hash:3b4704f8
+- deferred-comment:finding-hash:80c0180c
+- deferred-comment:finding-hash:8c97c57d
 - deferred-comment:finding-hash:f7172b96
 - deferred-comment:finding-hash:feaf96d0
 comments:
@@ -174,6 +178,54 @@ comments:
   created_at: 2026-12-29T19:02:46.772345024Z
   modified_at: 2026-12-29T19:02:46.772345024Z
   session_id: 01a2c3079a55
+- id: 01a2c333-d454-7bc0-b1c9-f82948f6660a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2680a438
+
+    from-review:PR-6736
+    Reviewed sha: d91b4896ddda4edbc280e0b5ad58ecf3b719fe6c
+
+    TASK-4417 AC3 says “Each pull request covers one module and changes no behaviour.” The advisor permits several small files at about 150 lines. PR 6736 removes 308 lines across ten files, including deleted tests and fixtures. The eight function deletions alone span config_cmd, deep_link, drain_state, forge, forge_observed and status_sections. Confirm a larger exception for this slice or split by module in future work.
+  created_at: 2026-12-29T19:08:03.540150737Z
+  modified_at: 2026-12-29T19:08:03.540150737Z
+  session_id: 01a2c32cebee
+- id: 01a2c333-d5e0-7102-bf6e-5ade7dd1ca28
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0edfcae4
+
+    from-review:PR-6736
+    Reviewed sha: d91b4896ddda4edbc280e0b5ad58ecf3b719fe6c
+
+    Deleting mcp_registration_row_reflects_local_file_presence also drops the only direct assertions on the shipped policy_registry row at config_cmd.rs:3231–3246. Section-presence tests would pass if aida_registered always returned no. Restore the no/Default and yes/ProjectMcpJson checks using a .mcp.json fixture written directly in the temporary directory.
+  created_at: 2026-12-29T19:08:03.936852775Z
+  modified_at: 2026-12-29T19:08:03.936852775Z
+  session_id: 01a2c32cebee
+- id: 01a2c333-d698-7a73-941c-f5e22c45c342
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8c97c57d
+
+    from-review:PR-6736
+    Reviewed sha: d91b4896ddda4edbc280e0b5ad58ecf3b719fe6c
+
+    The deleted q_max tests covered exactly 5000 ASCII bytes and 5000 spaces expanding to 15000 encoded bytes. The remaining 5001-byte case at deep_link.rs:177 would pass with >= or a raw prompt length check. Add the two cases to DeepLink::render tests and assert exceeds is false and true respectively.
+  created_at: 2026-12-29T19:08:04.120605782Z
+  modified_at: 2026-12-29T19:08:04.120605782Z
+  session_id: 01a2c32cebee
+- id: 01a2c333-d762-7723-9f06-b70c4a6d77d0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:80c0180c
+
+    from-review:PR-6736
+    Reviewed sha: d91b4896ddda4edbc280e0b5ad58ecf3b719fe6c
+
+    Removing live_pids from status_sections.rs leaves scripts/ownership-liveness-legacy.json:141 allowing one live_pids:pid_is_alive site. The ratchet in tests/test_ownership_liveness_ratchet.py only detects growth above the baseline, so reintroducing this exact site would pass. Remove the obsolete allowance.
+  created_at: 2026-12-29T19:08:04.322260763Z
+  modified_at: 2026-12-29T19:08:04.322260763Z
+  session_id: 01a2c32cebee
 history:
 - id: 01a2bafb-68ed-71c2-9a10-36c8b8b51e0d
   author: joe
