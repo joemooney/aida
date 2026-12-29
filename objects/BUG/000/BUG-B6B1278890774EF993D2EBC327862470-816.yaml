@@ -39,7 +39,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T07:57:59.367071442Z
-modified_at: 2026-12-29T11:41:06.617150935Z
+modified_at: 2026-12-29T11:41:51.604550529Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1f2e1b6a
@@ -143,6 +143,23 @@ comments:
   created_at: 2026-12-29T11:41:07.452682306Z
   modified_at: 2026-12-29T11:41:07.452682306Z
   session_id: 01a2c19717e3
+- id: 01a2c19b-543d-7c92-a2ad-7ee2f6f9485d
+  author: joe
+  content: |-
+    ADVISOR RULING, round 2 of 4 for PR 6719 (2026-12-29). The blocking finding is right: a tick that drops a void mark also erases an alarm that a guard writes into the same ledger during that tick (a child of the tick, or another process). Advisor and product both read past it.
+
+    1. schedule_ledger.rs, `reapply_delta`: the three fields due_since, due_reason, due_failure are ONE mark when the tick took an observed mark away or replaced it. Rule: if `base` has a due_since AND `next.due_since` differs from it AND the three fields on disk (`fresh`) are not the three of `base`, then somebody wrote the mark meanwhile: due_since and due_reason stay as in `fresh`; due_failure stays as in `fresh` if it differs from `base`, else it takes `next`. In every other case the function does exactly what it does today (for example a tick that only adds a due_failure to a job that is already due, BUG-1961). The function stays pure and is called on each attempt, so the retry after a rejected push is covered; say so in the comment.
+       This holds for both cases: mark dropped, and mark dropped and set again by `every` in the same tick. And for a seat's `schedule done` in between: the mark stays away.
+    2. docs/cli/03-work-autonomy.md: "The next tick that handles the job (not in its quiet time) clears any old due mark from `when`."
+    3. The reviewer's second point (a job name that contains " + ") needs NO change: an unknown part keeps the mark, which is the safe side and is as today. Say it in the PR text.
+
+    TESTS. (a) `reapply_delta` alone: old mark `when`, the tick clears it, on disk the guard's new reason with the OLD due_since and a new due_failure: all three of the guard stay; the same with the tick having set `every 4h`; the same with `done` in between: no mark; disk unchanged: the tick's result, as today; already due and the tick only adds due_failure: as today. (b) one test through a tick: the ledger of a guard's route job (configured with `every` and a false `while`, old mark `when`) is written by the job that the tick itself runs (the `exec` of tick_core is a closure: write the guard's mark there), then the ledger on disk has the guard's reason and evidence and `due_seat_jobs` lists the job.
+    MUST-FAIL: without the new rule (a) and (b) are red; due_failure always from `next`: (a) red.
+    All tests of round 1 stay. One commit on top, same PR; PR text: "Round 2 of 4", what was wrong, the rule in one sentence. The wide test line of the brief once with the program built first.
+  created_at: 2026-12-29T11:41:51.604550529Z
+  modified_at: 2026-12-29T11:41:51.604550529Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c0cf-1e46-7822-bba9-f71a3e394a57
   author: joe
