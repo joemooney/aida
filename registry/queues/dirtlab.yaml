@@ -101,14 +101,6 @@
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
 - user_id: dirtlab
-  requirement_id: 01a2c3ab-19d7-72c2-abb3-910e39fc0a61
-  position: 4130000
-  added_by: dirtlab
-  note: auto-queue retry reused canonical review story; covers 1 spec
-  added_at: 2026-12-29T21:22:03.967299799Z
-  for_role: reviewer
-  added_by_machine: disrad-9TS01S2uw
-- user_id: dirtlab
   requirement_id: 01a2c340-57d7-7183-9d11-101495a67d49
   position: 4131000
   added_by: dirtlab
@@ -146,3 +138,11 @@
   added_by: dirtlab
   added_at: 2026-12-29T23:06:16.314081056Z
   for_role: implementer
+- user_id: dirtlab
+  requirement_id: 01a2c3ab-19d7-72c2-abb3-910e39fc0a61
+  position: 4136000
+  added_by: dirtlab
+  note: auto-queue retry reused canonical review story; covers 1 spec
+  added_at: 2026-12-29T23:59:13.385636671Z
+  for_role: reviewer
+  added_by_machine: disrad-9TS01S2uw
