@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:11:13.966785664Z
-modified_at: 2026-12-29T20:50:40.772394835Z
+modified_at: 2026-12-29T20:57:14.580923040Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:567eeee7
@@ -197,6 +197,13 @@ comments:
   created_at: 2026-12-29T20:50:40.772394835Z
   modified_at: 2026-12-29T20:50:40.772394835Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c397-c9d1-7fd0-9761-51050b00a0de
+  author: joe
+  content: 'Advisor ruling: PR 6742: Round 2 of 4, brief 249ff2900f72: findings and the advisor''s two points'
+  created_at: 2026-12-29T20:57:14.449103511Z
+  modified_at: 2026-12-29T20:57:14.449103511Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c33a-3e27-7cc0-8661-375aabf35bb0
