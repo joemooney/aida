@@ -15,12 +15,12 @@ description: |-
 
   ## Limits
   - No new retry loop and no higher retry limit. An unknown `[remote rejected]` stays `RemoteDeclined`.
-status: InProgress
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T20:54:56.931264898Z
-modified_at: 2026-12-29T00:25:34.949462889Z
+modified_at: 2026-12-29T07:23:05.090218532Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:26f4d95a
@@ -290,6 +290,15 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: InProgress
+- id: 01a2c0ae-6802-73c2-a499-3bab378d68e2
+  author: joe
+  timestamp: 2026-12-29T07:23:05.090213144Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 filed_at:
   code_sha: 7bfa72b4ab5a42b39a915ee175970e0465ecbbae
   branch: main
@@ -299,3 +308,6 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-29T07:23:04.936505261Z
