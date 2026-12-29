@@ -762,6 +762,7 @@ fn task_1518_interruption_only_reframes_the_dead_clean_stalled_arm() {
         Path::new("/wt/x"),
         "claude/x",
         None,
+        "lease-id",
         Some("TASK-9"),
         false,
         false,

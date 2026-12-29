@@ -87,10 +87,8 @@ pub(crate) struct SessionLease {
     /// leases written before STORY-65. trace:STORY-65 | ai:claude
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) role: Option<String>,
-    /// PID of the shell that ran `aida session start`. Used by
-    /// `aida session end` to resolve the right lease when the user runs
-    /// `end` from the same parent shell that ran `start` (cwd is outside
-    /// the worktree). Optional for back-compat. trace:STORY-73 | ai:claude
+    /// Creator PID for liveness checks and session hints. Optional for
+    /// back-compat. trace:BUG-3090 | ai:codex
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) creator_pid: Option<u32>,
     /// Kernel start identity paired with `creator_pid`. Missing on legacy
@@ -3409,11 +3407,12 @@ pub(crate) fn session_leases(verbose: bool, all: bool, json: bool) -> Result<()>
             println!(
                 "{}",
                 format!(
-                    "{}! session end refused: {} — the tree, lease and claim are kept; retry `aida session end`",
+                    "{}! session end refused: {} — the tree, lease and claim are kept; retry `aida session end {}`",
                     " ".repeat(15),
                     l.ending_retained_reason
                         .as_deref()
-                        .unwrap_or("its mail could not be retained")
+                        .unwrap_or("its mail could not be retained"),
+                    crate::shell_quote(&l.id)
                 )
                 .yellow()
             );
@@ -3794,10 +3793,11 @@ pub(crate) fn force_cleanup_lease(project_root: &std::path::Path, lease: &Sessio
                 eprintln!("  warning: the worktree's runtime links could not be restored: {err}");
             }
             crate::mail_retention::keep_ending_retained(lease_target, refusal);
+            let retry = format!("aida session end {}", crate::shell_quote(&lease.id));
             let lines = if failed.is_some() {
-                crate::mail_retention::failed_step_lines(refusal, "aida session end")
+                crate::mail_retention::failed_step_lines(refusal, &retry)
             } else {
-                crate::mail_retention::late_refusal_lines(refusal, "aida session end")
+                crate::mail_retention::late_refusal_lines(refusal, &retry)
             };
             for line in lines.into_iter().filter(|l| !l.is_empty()) {
                 eprintln!(
@@ -5281,7 +5281,7 @@ pub(crate) fn release_dead_phase_predecessor_leases(
         auto_complete::FailureKind::CacheLocked,
         format!(
             "phase {} retry found too many predecessor leases on `{scope}`; \
-             release stale leases manually with `aida session leases` / `aida session end`",
+             release stale leases manually with `aida session leases` / `aida session end <id>`",
             phase.index()
         ),
     ))

@@ -505,7 +505,7 @@ fn release_stale_pin(main: &Path, dest: &Path, pin: &str) -> Result<()> {
     if !release_orphan_pin(main, &orphan)? {
         anyhow::bail!(
             "the base pin {pin} is still held: a session lease names this clone, or its \
-             directory appeared meanwhile; end that session (`aida session end`) first"
+             directory appeared meanwhile; end that session (`aida session end <id>`) first"
         );
     }
     eprintln!(

@@ -62,7 +62,7 @@ in-sandbox recording succeeded.
    Headless (`--no-human`) sessions: never prompt — act on the verdict-file default
 9. After merge: `aida edit X --status completed` for each passing completing spec. Leave Refs-only specs and partials/fails In Progress
 10. If a STORY-66 auto-queued `Review PR-N` story exists, mark it Completed too via `aida queue done`
-11. Hand off — the user runs `aida session end` themselves from outside the worktree
+11. Hand off — the user runs `aida session end <session-id>` themselves from outside the worktree
 
 Pairs with `/aida-pr` (implementer side) and `/aida-code-review` (orthogonal exhaustive audit — NOT a substitute).
 

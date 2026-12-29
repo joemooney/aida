@@ -1041,6 +1041,7 @@ pub(crate) fn next_command_hint_with_untracked(
     worktree_path: &Path,
     branch: &str,
     last_commit_subject: Option<&str>,
+    lease_id: &str,
     spec: Option<&str>,
     manual_enter: bool,
     untracked_only: bool,
@@ -1090,7 +1091,7 @@ pub(crate) fn next_command_hint_with_untracked(
         DispatchState::AwaitingAgent => {
             let release = match spec {
                 Some(id) => format!("aida session end {id}"),
-                None => "aida session end".to_string(),
+                None => format!("aida session end {}", crate::shell_quote(lease_id)),
             };
             Some(format!(
                 "entered by hand — worktree {wt} (branch {effective_branch}) is yours and no agent has been \
@@ -1159,8 +1160,9 @@ pub(crate) fn next_command_hint_with_untracked(
         // them), so the hint names where to read it, not a fix.
         DispatchState::EndingRetained => Some(format!(
             "session end refused: the mail in {wt} could not be retained, so the tree, lease and \
-             claim are kept and its grant is revoked — `aida session end` prints the cause; fix \
-             it, then retry"
+             claim are kept and its grant is revoked — `aida session end {}` prints the cause; fix \
+             it, then retry",
+            crate::shell_quote(lease_id)
         )),
         DispatchState::Unknown => Some(format!(
             "liveness unknown — no pid recorded for {wt} (branch {branch}, last commit \"{last_commit}\"); \
@@ -1406,6 +1408,7 @@ mod tests {
             Path::new("/tmp/wt-harness"),
             "worktree-agent-abc",
             None,
+            "lease-id",
             None,
             false,
             false,
@@ -1486,6 +1489,7 @@ mod tests {
                 Path::new("/tmp/wt"),
                 "story-1",
                 Some("wip"),
+                "lease-id",
                 Some("STORY-1"),
                 false,
                 false,
@@ -1501,6 +1505,7 @@ mod tests {
             Path::new("/tmp/wt-salvage"),
             "task-1090-x",
             Some("wip: partial edit"),
+            "lease-id",
             Some("TASK-1090"),
             false,
             false,
@@ -1533,6 +1538,7 @@ mod tests {
             dir.path(),
             "harness-worktree",
             None,
+            "lease-id",
             None,
             false,
             false,
@@ -1550,6 +1556,7 @@ mod tests {
             Path::new("/tmp/wt-noscope"),
             "harness-worktree",
             None,
+            "lease-id",
             None,
             false,
             false,
@@ -1569,6 +1576,7 @@ mod tests {
             Path::new("/tmp/wt-stalled"),
             "story-42",
             Some("prior commit"),
+            "lease-id",
             Some("STORY-42"),
             false,
             false,
@@ -1733,12 +1741,29 @@ mod tests {
 
     // trace:BUG-778 | ai:claude
     #[test]
+    fn bug_3090_unscoped_release_names_the_lease() {
+        let hint = next_command_hint_with_untracked(
+            DispatchState::AwaitingAgent,
+            Path::new("/tmp/wt-entered"),
+            "work",
+            None,
+            "abc123456789",
+            None,
+            true,
+            false,
+        )
+        .unwrap();
+        assert!(hint.contains("aida session end abc123456789"), "{hint}");
+    }
+
+    #[test]
     fn awaiting_agent_hint_names_the_launch_and_never_redispatches() {
         let hint = next_command_hint_with_untracked(
             DispatchState::AwaitingAgent,
             Path::new("/tmp/wt-entered"),
             "task-1169-launcher",
             None,
+            "lease-id",
             Some("TASK-1169"),
             true,
             false,
@@ -1766,6 +1791,7 @@ mod tests {
             Path::new("/tmp/wt-entered"),
             "task-1169-launcher",
             Some("prior commit"),
+            "lease-id",
             Some("TASK-1169"),
             true,
             false,
@@ -1780,6 +1806,7 @@ mod tests {
             Path::new("/tmp/wt-entered"),
             "task-1169-launcher",
             None,
+            "lease-id",
             Some("TASK-1169"),
             true,
             false,

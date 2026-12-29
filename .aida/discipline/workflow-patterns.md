@@ -24,8 +24,10 @@ refuses to declare the goal complete.
 The verbs in the prompt decide how handoffs route. Pick deliberately:
 
 - **Reviewer-honoring drain** (implementer ships → reviewer reviews):
-  `commit + push + open PR + aida session end` — `aida session end` queues
-  the PR for the reviewer.
+  `commit + push + open PR + aida session end <ID> --yes` — `aida session end` queues
+  the PR for the reviewer. Use the full session ID from this pickup or
+  `aida session leases`. Check for success before continuing. On failure,
+  stop and report.
 - **Self-merge drain** (no reviewer): `commit + push + PR + autonomous-merge
   each` — this bypasses the reviewer queue entirely.
 
@@ -38,8 +40,10 @@ Reference phrasing for a reviewer-honoring implementer drain:
 ```
 /goal drain the implementer queue, one item per session via `aida queue work`
       (the no-arg form picks the queue head),
-      commit + push + open PR + `aida session end` (which queues the PR for review),
-      until `aida queue list` shows no items routed to implementer
+      commit + push + open PR, then run `aida session end <ID> --yes` with the full
+      session ID for this pickup (printed at pickup or listed by `aida session leases`).
+      Check that it succeeded before picking up the next item. If it fails, stop and report.
+      Continue until `aida queue list` shows no items routed to implementer
 ```
 
 ## Parallel choices vs sequential steps
@@ -1150,7 +1154,9 @@ When authoring a /goal autonomous-loop prompt for AIDA drain work:
 
 - **Real flags only.** `aida queue work` (no-arg form picks the head) is real; `aida queue work --next` is not. Check `aida <subcommand> --help` before writing the goal text if uncertain. The /goal evaluator may match literal command strings in the transcript.
 - **Mechanism clause shapes workflow.** Pick clauses that route handoffs the way you want:
-  - For ping-pong-honoring drain (implementer ships → reviewer reviews): `commit + push + open PR + aida session end` — `aida session end` queues PR-N for reviewer.
+  - For ping-pong-honoring drain (implementer ships → reviewer reviews): `commit + push + open PR + aida session end <ID> --yes` — `aida session end` queues PR-N for reviewer.
+    Use the full session ID from this pickup or `aida session leases`.
+    Check for success before continuing. On failure, stop and report.
   - For autonomous self-merge drain (no reviewer): `commit + push + PR + autonomous-merge each` — bypasses reviewer queue entirely.
 - **Match termination check to mechanism.** `until aida queue list shows no items routed to implementer` works when items leave the queue via merge or session-end. Different termination shapes for different patterns.
 
@@ -1159,8 +1165,10 @@ When authoring a /goal autonomous-loop prompt for AIDA drain work:
 ```
 /goal drain the implementer queue, one item per session via `aida queue work`
       (the no-arg form picks the queue head),
-      commit + push + open PR + `aida session end` (which queues PR-N for reviewer),
-      until `aida queue list` shows no items routed to implementer
+      commit + push + open PR, then run `aida session end <ID> --yes` with the full
+      session ID for this pickup (printed at pickup or listed by `aida session leases`).
+      Check that it succeeded before picking up the next item. If it fails, stop and report.
+      Continue until `aida queue list` shows no items routed to implementer
 ```
 
 For autonomous-merge drain (skip reviewer):

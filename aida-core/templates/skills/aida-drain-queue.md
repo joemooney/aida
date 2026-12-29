@@ -98,8 +98,11 @@ Substitute the resolved values into the template below. The
 
 Mechanism clause, by `mode`:
 
-- **review**: `commit, push, open a PR, then run \`aida session end\`
-  (which queues a Review PR-N story for the reviewer role)`
+- **review**: Commit, push and open a PR. End the session used to pick
+  up this item with `aida session end <ID> --yes`. Use its full ID from the pickup
+  output or `aida session leases`. This queues a Review PR-N story for
+  the reviewer role. Check that the command succeeded before picking up
+  the next item. If it fails, stop and report the failure.
 - **merge**: `commit, push, open a PR, and autonomously merge it`
 
 `<max clause>`: `Stop after <N> items even if the queue is not empty.`
@@ -110,8 +113,8 @@ Assembled `/goal` text:
 > Autonomously drain the **<role>** work queue. Loop: run `aida queue
 > work` with no id (it picks up the head of the <role> queue) to start
 > the next item, follow the `/aida-pickup` workflow to implement it to
-> completion, <mechanism clause>, then pick up the next item. <max
-> clause> Completion condition: `aida queue list --role
+> completion. <mechanism clause> <max clause> Then pick up the next item.
+> Completion condition: `aida queue list --role
 > <role><batch suffix>` reports zero queued items — verify by running
 > that exact command. Stop and report when it is empty.
 
@@ -159,9 +162,10 @@ after an actionable shell/event wake. <!-- trace:BUG-1589 | ai:codex -->
 ## Worked examples
 
 `/aida-drain-queue`
-> review mode, active role. Each item → PR → `aida session end` → the
-> reviewer queue grows. Loop ends when `aida queue list --role <role>`
-> is empty.
+> Review mode, active role. After each PR, run `aida session end <ID> --yes` with
+> the full ID from that pickup. Check for success before continuing.
+> On failure, stop and report. The loop ends when `aida queue list --role
+> <role>` is empty.
 
 `/aida-drain-queue --mode merge --batch tui-v1`
 > Drains only `batch:tui-v1` items, autonomously merging each PR — no

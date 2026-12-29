@@ -103,7 +103,8 @@ Rules for these mechanics:
   holds that spec's lease. Launch a reviewer **without** `--spec` (it holds no
   lease) and have it check the branch out in a scratch worktree, or end the
   implementer session first with `aida session end <id> -y`.
-- **Ending sessions.** `aida session end` needs `-y` when there is no
+- **Ending sessions.** From outside the session worktree, use `aida session end <id>`.
+  Add `-y` when there is no
   terminal to confirm on. It refuses while agent processes are still running
   inside the worktree, and while the worktree has uncommitted changes. Stop the
   session first (`aida agent stop <name>`); use `--force` only after you have

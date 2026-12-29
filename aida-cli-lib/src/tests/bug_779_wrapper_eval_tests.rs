@@ -22,10 +22,10 @@ use crate::session_end_explicit_target;
 #[test]
 fn bare_session_end_names_no_target() {
     assert_eq!(session_end_explicit_target(None, None, None), None);
-    // Blank strings are not a target either — an empty `--spec ""` is noise.
+    // Even a blank is an explicit request. trace:BUG-3090 | ai:codex
     assert_eq!(
-        session_end_explicit_target(Some("   "), Some(""), None),
-        None
+        session_end_explicit_target(Some("   "), Some(""), None).as_deref(),
+        Some("")
     );
 }
 
@@ -47,7 +47,7 @@ fn explicit_session_end_target_is_reported() {
         session_end_explicit_target(None, None, Some("bug-779-work")).as_deref(),
         Some("bug-779-work")
     );
-    // First non-blank wins, mirroring the resolution precedence.
+    // The first target is reported when the lease list is empty.
     assert_eq!(
         session_end_explicit_target(Some(" 019f8357 "), Some("BUG-779"), None).as_deref(),
         Some("019f8357")
