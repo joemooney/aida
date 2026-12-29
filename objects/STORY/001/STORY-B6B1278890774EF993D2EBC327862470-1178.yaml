@@ -877,6 +877,19 @@ comments:
     A reference merge (commit 2f5e1b261c4d, `(Refs STORY-4595)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-28T22:01:05.596753176Z
   modified_at: 2026-12-28T22:01:05.596753176Z
+- id: 01a2bf2d-2044-7330-ad59-3051af42ba09
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 109f5a22864 (tree of branch story-4595-strict-choice; commit message may be amended with run numbers only).
+    Acceptance evidence (brief D1, rules 13/14/16/18): seven story_4595_strict tests through the typed command; eleven faults behind file switches in one build, each turned a named test red (listed in the PR text).
+    Probe findings: (1) the receipt reader in aida-core already reports partial for a listed work folder that is gone from disk whenever a receipt lookup runs, so complete is false in that case; rule 18 itself counts the folder as nothing to look at (tested with a watermark so no lookup runs). (2) A seat mail without a delivery record is partial (existing rule), so fixtures that expect complete send mail to a handle. (3) Vec::truncate tripped the store-writer ratchet; replaced by a slice with the same behaviour.
+    Fixes after the must-fail runs: two test-only edits (0o555 instead of 0o700 for the executable-fixture ratchet, and the aida-cli test's expected last line) plus the truncate-to-slice change.
+    Residual risks: the store worktree, if it ever held .aida/mailbox, would hold mail back (conservative). Readers of seat clones: none (inventory in mailbox_logical.rs uses git worktree list only).
+  created_at: 2026-12-29T00:22:15.364174036Z
+  modified_at: 2026-12-29T00:22:15.364174036Z
+  session_id: 01a2be8f9c58
+  harness_version: 2.1.337 (Claude Code)
 - id: 01a2bf49-b688-7c32-918b-06c9fa80ad33
   author: joe
   content: 'D2, condition k (advisor, 2026-12-28 17:53; from the known limit of D1): a work folder that is gone from disk but still in git''s list makes the choice incomplete whenever a receipt has to be looked up. If D2 refuses to delete on an incomplete choice, the refusal names this reason and the command that takes such a folder off the list; otherwise nobody can ever delete on a machine with old work folders.'
