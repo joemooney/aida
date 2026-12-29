@@ -15,12 +15,12 @@ description: |-
   - [ ] A made-up parent folder with another wrapper in its `.cargo/config.toml` stands above the test's folder: red without the repair, green with it.
   - [ ] The other tests of the file are checked for the same dependence, and named.
   - [ ] No change to scripts/check-ci-gates.py.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:05:52.383682903Z
-modified_at: 2026-12-29T18:42:24.005307382Z
+modified_at: 2026-12-29T18:59:36.900680365Z
 req_type: Bug
 comments:
 - id: 01a2c2fd-cfa2-7c31-8e8c-7fa5bedecdd4
@@ -56,6 +56,12 @@ comments:
   modified_at: 2026-12-29T18:42:24.005307382Z
   session_id: 01a2c30c3b27
   harness_version: codex-cli 0.180.0
+- id: 01a2c32c-1944-7553-876e-96cbb7bee863
+  author: aida-publication-done
+  content: Implementer push fe83f0433f45 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-29T18:59:36.900678969Z
+  modified_at: 2026-12-29T18:59:36.900678969Z
+  session_id: 01a2c30c3b27
 history:
 - id: 01a2c2fd-a96a-7903-b4e5-933647cadf8b
   author: joe
@@ -73,6 +79,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c32c-1944-7553-876e-96bb16367915
+  author: aida-publication-done
+  timestamp: 2026-12-29T18:59:36.900676846Z
+  session_id: 01a2c30c3b27
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 43078bb388cf4a63471466dcffb565bad58653ee
   branch: main
