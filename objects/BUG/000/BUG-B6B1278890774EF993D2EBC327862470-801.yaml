@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T20:41:30.023582Z
-modified_at: 2026-12-29T18:49:34.716443245Z
+modified_at: 2026-12-29T18:52:14.550055882Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:257a2335
@@ -821,6 +821,13 @@ comments:
   content: 'Advisor sign-off 2026-12-29 on slice 2B, PR 1 of 3 (brief sha 131b782c2370) with one addition: recording a refusal never depends on the new lock. It waits for the lock for a short, bounded time; without the lock it still writes its file if none is there, and says so. A hold too many is harmless, a lost one starts the review again. Own lock instead of the admission lock: yes. Replacing an old file: yes. Reading through the kept handle: yes.'
   created_at: 2026-12-29T18:49:34.716443245Z
   modified_at: 2026-12-29T18:49:34.716443245Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c325-5a7a-72b3-b366-63a2ea846777
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: slice 2B, PR 1 of 3, brief sha 9a048c7c8f6f (replaces 131b782c2370; the addition on the lock is in it).'
+  created_at: 2026-12-29T18:52:14.550055882Z
+  modified_at: 2026-12-29T18:52:14.550055882Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
