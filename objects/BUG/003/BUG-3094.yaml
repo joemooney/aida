@@ -23,8 +23,23 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T09:12:43.111821561Z
-modified_at: 2026-12-29T10:51:57.943516014Z
+modified_at: 2026-12-29T12:08:24.777867786Z
 req_type: Bug
+comments:
+- id: 01a2c1b3-a237-7902-b711-55d13cf2ba78
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0144349e9da500f7ad7cbbfe3da6721dbee8922a with the pending test-only diff on bug-3094-tmpdir. Local origin/main matched HEAD. No untracked files.
+
+    AC1: [evidence: behavioral-test] The 43 task_2053_bwrap tests passed under /tmp and with temporary fixture placement in /var/tmp/bug-3094-tmp. The lane runner pins TMPDIR=/tmp and drops AIDA_REQUIRE_BWRAP_LIVE, so the outside run temporarily set TMPDIR during fixture creation, checked the resulting path, and required bwrap_live to succeed. A target directory with an aida-seat-* ancestor triggered clone ownership refusals. The first /var/tmp run exposed a separate refusal for a visible directory symlink. At line 1928 the test now puts the decoy under host /tmp, hidden by salvage's private mount. The host symlink and sentinel checks remain active. The exact two environment-driven runs need host confirmation.
+    AC2: [evidence: behavioral-test] Lines 1865–1896 verify an untagged --version log entry before the operation, discard only logging diagnostics, and stop untagged calls at 97 on write failure. T7 shares the helper at line 788 and keeps the real Git negative control. A temporary git status in the ended clone failed at the assertion corresponding to line 2001 and named both status and the clone. A second temporary control using the original shim from main outside /tmp unexpectedly passed here. Direct bubblewrap reproduction showed dash printing the read-only error but continuing to Git. The new shim ran tagged Git quietly and refused untagged calls. Open and write failures, including /dev/full, were checked directly.
+    AC3: [evidence: manual-inspection] git diff HEAD and git status showed only aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs. All temporary probes removed. No program changes.
+    The tag comparison agrees with clone_invocations. Shell quoting preserved paths with spaces and apostrophes. Empty and 01 tags refused a failed write. The control checks a single exact row and the existing scan retains all matching rows. No production authority changes or contract changes. Portability, 37 ratchets, 61 CI guards and make check-ci-fast including workspace formatting passed. Native host publication still needs the fetch and merge-tree check.
+  created_at: 2026-12-29T12:08:24.777867786Z
+  modified_at: 2026-12-29T12:08:24.777867786Z
+  session_id: 01a2c16cd8ab
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c115-e5e1-7433-aa78-a4149752c1d4
   author: joe
