@@ -20,13 +20,14 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T22:24:03.561875289Z
-modified_at: 2026-12-29T12:03:10.520461168Z
+modified_at: 2026-12-29T12:19:20.114251695Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1633d8e2
 - deferred-comment:finding-hash:3117fbc8
 - deferred-comment:finding-hash:36c4a1b6
 - deferred-comment:finding-hash:7c818c94
+- deferred-comment:finding-hash:90f4ede5
 - deferred-comment:finding-hash:dae2146b
 - deferred-comment:finding-hash:e4d7c8b4
 relationships:
@@ -312,6 +313,18 @@ comments:
   modified_at: 2026-12-29T12:03:10.520461168Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c1bd-a1b2-7830-91df-4f37ebf4c69d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:90f4ede5
+
+    from-review:PR-6721
+    Reviewed sha: 3dbf51fadbce15e0d7418088c9e9373f76cc19f9
+
+    Deferred follow-up for BUG-3080.ac847f2e, slice 2. “`aida statusbar --plain` on a stale cache that would need a full rebuild prints the meter without scanning the objects folder.” Combine the stalled lease at maintenance_schedule_tests.rs:5676 with divergent cache history and a committed reviews/v1/specs entry for any spec. The meter should avoid a full inventory. The snapshot path at ps_integrate.rs:2202 still calls the verdict reader at :997. gate/review_publication.rs:1206 calls Snapshot::at_head before checking for a matching publication. gate/canon.rs:404–446 lists objects recursively and batch-reads the YAML blobs, outside the checkout watches. Main 202ff518a0183592ef93bee2198d6b60ca15df99 already calls this reader at ps_integrate.rs:2165,993. Preserve integration standing and cover Git reads in the indexed stale-cache fixture for slice 2.
+  created_at: 2026-12-29T12:19:20.114247871Z
+  modified_at: 2026-12-29T12:19:20.114247871Z
+  session_id: 01a2c1ba1f33
 history:
 - id: 01a2bec1-a2bd-7ae0-ba8d-7d097ba2ae0b
   author: joe
