@@ -9,13 +9,13 @@ description: |-
   Minutes of the longest jobs in three green full runs: gates 23 / 17 / 24, lib-1 20 / 23 / 27, lib-0 19 / 15 / 16; rest and contracts 12 to 15. In "gates" the step "Build live bwrap test binaries" alone takes 7 to 8. On PR #6694 the step "Validate commit SPEC-ID references" (normally 2 minutes, it uses the network) hung for 18 minutes until it was cancelled by hand.
 
   ## Acceptance Criteria
-  - [ ] The live bwrap build and its tests run in a shard of their own.
-  - [ ] The lib tests run in three parts, or lib-1 is cut by measured time; the PR text says which, with the numbers. The part of a test comes from one rule, so that no test can fall between two parts.
-  - [ ] The steps that use the network have a limit of about 6 minutes each; a hang is red after minutes. No automatic second try.
-  - [ ] Every test and every gate runs exactly once per full run, as often as today, proven by the lists of names before and after, not by counts.
-  - [ ] The check "every gate in exactly one shard" covers the new shards, with a must-fail.
-  - [ ] Everything that names shards knows the new ones: the full-tier check of the landing, the train, `make check-ci-list`, the fast tier; each place is named in the PR text. A landing with a missing new shard is refused; tested.
-  - [ ] The PR text gives the slowest lib part before and after by the weights. The real times of three full runs each can only be measured after the landing: TASK-4428 (ruling of the advisor, 2026-12-29).
+  - [x] The live bwrap build and its tests run in a shard of their own.
+  - [x] The lib tests run in three parts, or lib-1 is cut by measured time; the PR text says which, with the numbers. The part of a test comes from one rule, so that no test can fall between two parts.
+  - [x] The steps that use the network have a limit of about 6 minutes each; a hang is red after minutes. No automatic second try.
+  - [x] Every test and every gate runs exactly once per full run, as often as today, proven by the lists of names before and after, not by counts.
+  - [x] The check "every gate in exactly one shard" covers the new shards, with a must-fail.
+  - [x] Everything that names shards knows the new ones: the full-tier check of the landing, the train, `make check-ci-list`, the fast tier; each place is named in the PR text. A landing with a missing new shard is refused; tested.
+  - [x] The PR text gives the slowest lib part before and after by the weights. The real times of three full runs each can only be measured after the landing: TASK-4428 (ruling of the advisor, 2026-12-29).
 
   ## Limits
   - One PR, strict (landing gate). After BUG-3079, BUG-3076 and STORY-4595 D1; no reason to hold any of them. A sketch of half a page to the advisor before the brief.
@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T21:26:18.876231465Z
-modified_at: 2026-12-29T09:48:36.671570338Z
+modified_at: 2026-12-29T09:48:40.580163973Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:8de9a5c2
@@ -238,6 +238,47 @@ history:
   - field_name: status
     old_value: Done
     new_value: InProgress
+- id: 01a2c133-b304-7640-8564-ecb93f127ad1
+  author: joe
+  timestamp: 2026-12-29T09:48:40.580154352Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |-
+      ORIGIN (agent, 2026-12-28 14:27): the longest CI job decides when an approved PR lands.
+
+      ## Problem
+      Minutes of the longest jobs in three green full runs: gates 23 / 17 / 24, lib-1 20 / 23 / 27, lib-0 19 / 15 / 16; rest and contracts 12 to 15. In "gates" the step "Build live bwrap test binaries" alone takes 7 to 8. On PR #6694 the step "Validate commit SPEC-ID references" (normally 2 minutes, it uses the network) hung for 18 minutes until it was cancelled by hand.
+
+      ## Acceptance Criteria
+      - [ ] The live bwrap build and its tests run in a shard of their own.
+      - [ ] The lib tests run in three parts, or lib-1 is cut by measured time; the PR text says which, with the numbers. The part of a test comes from one rule, so that no test can fall between two parts.
+      - [ ] The steps that use the network have a limit of about 6 minutes each; a hang is red after minutes. No automatic second try.
+      - [ ] Every test and every gate runs exactly once per full run, as often as today, proven by the lists of names before and after, not by counts.
+      - [ ] The check "every gate in exactly one shard" covers the new shards, with a must-fail.
+      - [ ] Everything that names shards knows the new ones: the full-tier check of the landing, the train, `make check-ci-list`, the fast tier; each place is named in the PR text. A landing with a missing new shard is refused; tested.
+      - [ ] The PR text gives the slowest lib part before and after by the weights. The real times of three full runs each can only be measured after the landing: TASK-4428 (ruling of the advisor, 2026-12-29).
+
+      ## Limits
+      - One PR, strict (landing gate). After BUG-3079, BUG-3076 and STORY-4595 D1; no reason to hold any of them. A sketch of half a page to the advisor before the brief.
+    new_value: |-
+      ORIGIN (agent, 2026-12-28 14:27): the longest CI job decides when an approved PR lands.
+
+      ## Problem
+      Minutes of the longest jobs in three green full runs: gates 23 / 17 / 24, lib-1 20 / 23 / 27, lib-0 19 / 15 / 16; rest and contracts 12 to 15. In "gates" the step "Build live bwrap test binaries" alone takes 7 to 8. On PR #6694 the step "Validate commit SPEC-ID references" (normally 2 minutes, it uses the network) hung for 18 minutes until it was cancelled by hand.
+
+      ## Acceptance Criteria
+      - [x] The live bwrap build and its tests run in a shard of their own.
+      - [x] The lib tests run in three parts, or lib-1 is cut by measured time; the PR text says which, with the numbers. The part of a test comes from one rule, so that no test can fall between two parts.
+      - [x] The steps that use the network have a limit of about 6 minutes each; a hang is red after minutes. No automatic second try.
+      - [x] Every test and every gate runs exactly once per full run, as often as today, proven by the lists of names before and after, not by counts.
+      - [x] The check "every gate in exactly one shard" covers the new shards, with a must-fail.
+      - [x] Everything that names shards knows the new ones: the full-tier check of the landing, the train, `make check-ci-list`, the fast tier; each place is named in the PR text. A landing with a missing new shard is refused; tested.
+      - [x] The PR text gives the slowest lib part before and after by the weights. The real times of three full runs each can only be measured after the landing: TASK-4428 (ruling of the advisor, 2026-12-29).
+
+      ## Limits
+      - One PR, strict (landing gate). After BUG-3079, BUG-3076 and STORY-4595 D1; no reason to hold any of them. A sketch of half a page to the advisor before the brief.
 filed_at:
   code_sha: 7bfa72b4ab5a42b39a915ee175970e0465ecbbae
   branch: main
