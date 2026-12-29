@@ -34,8 +34,16 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T18:45:26.345266785Z
-modified_at: 2026-12-29T19:01:16.913659424Z
+modified_at: 2026-12-29T19:01:29.503128844Z
 req_type: Bug
+comments:
+- id: 01a2c32d-d5ae-7d02-b8be-4afc28044917
+  author: joe
+  content: 'ADVISOR RULING 2026-12-29 on the brief (sha c5d9c0a411c5), point 2 changes. The absence line appears only after 14 days without activity (default). With a limit of 32 MiB, about 32 hours on a busy host, the scan would nearly always end as unknown there and the line would never appear. Instead: (a) when the store or the event stream is younger than the threshold, the usage log is not read at all, because it can not change the answer; that is the normal case. (b) Only else it is read backwards, piece by piece with constant memory, until the first line of this project or the newest other time, without a byte limit. The unknown state is then not needed for the absence line. Everything else in the brief stays, the limit and the fallback for the doctor included.'
+  created_at: 2026-12-29T19:01:29.503128844Z
+  modified_at: 2026-12-29T19:01:29.503128844Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c32d-9ff1-7180-a048-41bc01300e10
   author: joe
