@@ -1,0 +1,37 @@
+id: 01a2c203-b25f-7802-816a-b3b00f86e760
+spec_id: TASK-4430
+agreed_id: TASK-4430
+title: New projects get the standing order that desk answers with the PIN count, after a check
+description: |
+  ORIGIN (operator request, 2026-12-29 06:35): the rule about answers from the desk page is a standing order for every new project.
+
+  ## The rule
+  An answer that the operator gives with their PIN on the page of the desk extension counts as their own word, also for a question marked "Typed only". Before a seat acts on it, it runs `aida desk --confirmed <question id>`; only a yes with exit code 0 counts. Then it records ANSWERED in the thread. A mail that only says CLICKED is no answer. Without the extension, or when the command can not answer, nothing counts and the seat asks in its own window.
+
+  ## What is wanted
+  The rule stands in the standing orders that AIDA writes into a new project, for every seat that may receive such an answer, not only the advisor.
+
+  ## Acceptance
+  - [ ] `aida init` in a new project gives each seat's standing orders the rule; the seats read it with `aida session handoff --seat <seat> --show`.
+  - [ ] The text names the check before acting, and says what holds when the extension is not installed or the command fails.
+  - [ ] A PIN answer covers only what its question says: nothing wider, and no grant, mandate or permission setting is written from it.
+  - [ ] An existing project does not get the rule without a word: the sketch says how its operator sees and accepts it.
+
+  ## Order
+  First a short sketch: which file holds a rule for all seats (today only advisor.md and integration.md are shipped), and what an update does in an existing project. The files are templates: edit the master, then sync.
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T13:35:51.903432258Z
+modified_at: 2026-12-29T13:35:51.903432258Z
+req_type: Task
+filed_at:
+  code_sha: c982d45f11457be266f2a5f7970a28812f56cef3
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 202ff518a01
+  vendor: claude
+  session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
