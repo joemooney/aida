@@ -4920,7 +4920,7 @@ fn bug_3093_d_guard_routes() {
 
 /// What another writer does to the job's ledger while a tick is running,
 /// between the tick's reading and its commit. Returns the ledger afterwards.
-fn bug_3093_tick_with_writer(name: &str, write: fn(&mut JobLedger)) -> JobLedger {
+fn bug_3093_tick_with_writer(name: &str, open: bool, write: fn(&mut JobLedger)) -> JobLedger {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
     bug_3076_project(root, &[]);
@@ -4947,7 +4947,10 @@ fn bug_3093_tick_with_writer(name: &str, write: fn(&mut JobLedger)) -> JobLedger
                 stderr: String::new(),
             })
         },
-        |_| Snapshot::default(),
+        |_| Snapshot {
+            mandate_dispatch_active: open,
+            ..Default::default()
+        },
         &[],
     )
     .unwrap();
@@ -4961,7 +4964,7 @@ fn bug_3093_f_mark_written_during_the_tick() {
         return;
     }
     // A guard keeps the time of the old mark and brings its own evidence.
-    let after = bug_3093_tick_with_writer("lane-liveness-advisor", |ledger| {
+    let after = bug_3093_tick_with_writer("lane-liveness-advisor", false, |ledger| {
         let alarm = bug_3093_failure(
             "lane-liveness-advisor",
             "on CronJobFired:lane-liveness-advisor",
@@ -4978,13 +4981,30 @@ fn bug_3093_f_mark_written_during_the_tick() {
     assert_eq!(after.due_reason, alarm.due_reason);
     assert_eq!(after.due_failure, alarm.due_failure);
     assert_eq!(after.note.as_deref(), Some("alarm"));
-    // The seat reports the job done in between: no mark, and its report stays.
-    let after = bug_3093_tick_with_writer("ask", |ledger| {
-        clear_due_mark(ledger);
-        ledger.last_run = Some(at(11));
-    });
-    assert_eq!((after.due_since, after.due_reason), (None, None));
-    assert_eq!(after.last_run, Some(at(11)));
+    // The seat reports the job done in between: no mark, whether the tick only
+    // drops the old one or sets a new one. The job rests for its interval.
+    let seat = seat_task("ask", &["advisor"], Some("4h"), &[]);
+    let due =
+        |ledger: &JobLedger, hour| due_reason(&seat, Some(ledger), None, at(hour), |_| Ok(true));
+    for open in [false, true] {
+        let after = bug_3093_tick_with_writer("ask", open, |ledger| {
+            clear_due_mark(ledger);
+            ledger.last_run = Some(at(13));
+            ledger.result = Some("done".into());
+        });
+        assert_eq!(
+            (after.due_since, &after.due_reason),
+            (None, &None),
+            "{open}"
+        );
+        assert_eq!(after.last_run, Some(at(13)));
+        assert_eq!(due(&after, 14), Ok(None));
+        assert_eq!(due(&after, 17), Ok(Some("every 4h".into())));
+    }
+    // Nobody wrote in between: the new mark of the tick holds.
+    let after = bug_3093_tick_with_writer("ask", true, |ledger| ledger.note = Some("x".into()));
+    assert_eq!(after.due_since, Some(at(12)));
+    assert_eq!(after.due_reason.as_deref(), Some("every 4h"));
 }
 
 #[test]

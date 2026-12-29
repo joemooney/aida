@@ -463,7 +463,8 @@ pub(crate) fn write_cas_opts(
 /// made since the tick loaded `base`. Pure.
 /// The mark (`due_since`, `due_reason`, `due_failure`) is one unit when the tick
 /// dropped or replaced a mark it had read: another mark written meanwhile, a
-/// guard's alarm for example, stays as it is on disk.
+/// guard's alarm for example, stays as it is on disk, and a job reported done
+/// meanwhile stays without a mark.
 // trace:BUG-3093 | ai:claude
 // trace:TASK-1280 | ai:claude
 pub(crate) fn reapply_delta(
@@ -500,11 +501,13 @@ pub(crate) fn reapply_delta(
     let mark = |l: &JobLedger| (l.due_since, l.due_reason.clone(), l.due_failure.clone());
     let replaced = base.due_since.is_some()
         && (next.due_since != base.due_since || next.due_reason != base.due_reason);
-    if replaced && fresh.due_since.is_some() && mark(fresh) != mark(&base) {
+    let done = fresh.due_since.is_none() && fresh.last_run != base.last_run;
+    let other = fresh.due_since.is_some() && mark(fresh) != mark(&base);
+    if replaced && (done || other) {
         let own_failure = next.due_failure.is_some() && next.due_failure != base.due_failure;
         (out.due_since, out.due_reason) = (fresh.due_since, fresh.due_reason.clone());
         // The other mark brought no evidence of its own: this tick's stays.
-        if !(own_failure && fresh.due_failure == base.due_failure) {
+        if done || !(own_failure && fresh.due_failure == base.due_failure) {
             out.due_failure = fresh.due_failure.clone();
         }
     }
@@ -906,6 +909,9 @@ mod tests {
         let mut dropped = base.clone();
         dropped.due_since = None;
         dropped.due_reason = None;
+        let mut done = dropped.clone();
+        done.last_run = Some(at(10, 1));
+        done.result = Some("done".into());
         let mut again = base.clone();
         again.due_since = Some(at(10, 0));
         again.due_reason = Some("every 4h".into());
@@ -924,7 +930,11 @@ mod tests {
             let merged = reapply_delta(Some(&base), next, Some(&alarm));
             assert_eq!(merged, alarm);
             assert_eq!(reapply_delta(Some(&base), next, Some(&merged)), alarm);
-            // Reported done meanwhile: the tick decides, as for a job without a mark.
+            // Reported done meanwhile: no mark, also on a second attempt.
+            let merged = reapply_delta(Some(&base), next, Some(&done));
+            assert_eq!(merged, done);
+            assert_eq!(reapply_delta(Some(&base), next, Some(&merged)), done);
+            // Another tick dropped the mark, nobody reported: this tick decides.
             assert_eq!(&reapply_delta(Some(&base), next, Some(&dropped)), next);
         }
         // The tick has evidence of its own: it is kept when the other mark
@@ -942,6 +952,13 @@ mod tests {
         assert_eq!(merged.due_reason, alarm.due_reason);
         assert_eq!(merged.due_failure, failed.due_failure);
         assert_eq!(reapply_delta(Some(&base), &failed, Some(&alarm)), alarm);
+        assert_eq!(reapply_delta(Some(&base), &failed, Some(&done)), done);
+        // A job without a mark at the start: the tick's first mark holds.
+        let mut first = again.clone();
+        first.due_since = Some(at(11, 0));
+        let merged = reapply_delta(Some(&dropped), &first, Some(&done));
+        assert_eq!(merged.due_since, first.due_since);
+        assert_eq!(merged.last_run, done.last_run);
     }
 
     // trace:TASK-1280 | ai:claude
