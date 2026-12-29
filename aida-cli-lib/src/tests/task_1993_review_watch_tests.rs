@@ -2753,6 +2753,7 @@ fn task1993_stale_notice_names_the_base_without_resending_old_notices() {
 // and a reviewer never recorded keeps the slot held, named as ambiguous.
 // trace:TASK-1993.ac55aab8 | ai:claude
 // trace:TASK-1993.ac1e5827 | ai:claude
+#[cfg(unix)]
 #[test]
 fn task1993_orphaned_reviewer_keeps_its_slot_until_it_exits() {
     let temp = tempfile::tempdir().unwrap();
@@ -2797,7 +2798,9 @@ fn task1993_orphaned_reviewer_keeps_its_slot_until_it_exits() {
             dir = temp.path().display()
         ),
     );
-    let mut dispatcher = Command::new(&tree).spawn().unwrap();
+    // Read by sh, not executed: a child another test forks may still hold the
+    // new file open for writing ("Text file busy"). trace:BUG-3078 | ai:claude
+    let mut dispatcher = Command::new("/bin/sh").arg(&tree).spawn().unwrap();
     let dispatcher_id = Identity::of(dispatcher.id()).unwrap();
     let queue_id = Identity::of(pid_of("queue")).unwrap();
     let reviewer_id = Identity::of(pid_of("reviewer")).unwrap();
