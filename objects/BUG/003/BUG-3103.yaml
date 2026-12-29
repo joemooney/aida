@@ -9,15 +9,15 @@ description: |-
   `test_prerequisite_refusals` (tests/test_self_hosted_runner.py), case `auth`, fails with "0 == 0" when the temporary folder lies below the home folder that `scripts/runner/check-prerequisites.sh` names. The test puts its own path into the script in two steps: first the path of the login file, then the home folder. The second step also finds the home folder at the start of the path just put in and replaces it by a path that does not exist, so the guard finds nothing to refuse. On a lane host whose lanes keep their temporary files below the home folder every `make check-ci-fast` ends red for this reason.
 
   ## Acceptance
-  - [ ] The test gives the same result wherever TMPDIR lies; shown by a run with TMPDIR below a folder with exactly the name the script uses, made up for the test, or by a test of the replacement itself.
-  - [ ] Each case still turns red when its guard is taken out of the script.
-  - [ ] No change of the script and of other cases.
+  - [x] The test gives the same result wherever TMPDIR lies; shown by a run with TMPDIR below a folder with exactly the name the script uses, made up for the test, or by a test of the replacement itself.
+  - [x] Each case still turns red when its guard is taken out of the script.
+  - [x] No change of the script and of other cases.
 status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:46:55.039800548Z
-modified_at: 2026-12-29T19:16:47.100003827Z
+modified_at: 2026-12-29T21:08:34.555670965Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -96,6 +96,33 @@ history:
   timestamp: 2026-12-29T19:15:17.004917037Z
   session_id: 01a2c3279733
   changes: []
+- id: 01a2c3a2-2a7b-7b21-abf6-f6fea62a5539
+  author: joe
+  timestamp: 2026-12-29T21:08:34.555660683Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |-
+      ORIGIN (agent, 2026-12-29 11:55): seen while the fast gates of another change ran on a build host; red there on main a8fd44301ff too.
+
+      ## Problem
+      `test_prerequisite_refusals` (tests/test_self_hosted_runner.py), case `auth`, fails with "0 == 0" when the temporary folder lies below the home folder that `scripts/runner/check-prerequisites.sh` names. The test puts its own path into the script in two steps: first the path of the login file, then the home folder. The second step also finds the home folder at the start of the path just put in and replaces it by a path that does not exist, so the guard finds nothing to refuse. On a lane host whose lanes keep their temporary files below the home folder every `make check-ci-fast` ends red for this reason.
+
+      ## Acceptance
+      - [ ] The test gives the same result wherever TMPDIR lies; shown by a run with TMPDIR below a folder with exactly the name the script uses, made up for the test, or by a test of the replacement itself.
+      - [ ] Each case still turns red when its guard is taken out of the script.
+      - [ ] No change of the script and of other cases.
+    new_value: |-
+      ORIGIN (agent, 2026-12-29 11:55): seen while the fast gates of another change ran on a build host; red there on main a8fd44301ff too.
+
+      ## Problem
+      `test_prerequisite_refusals` (tests/test_self_hosted_runner.py), case `auth`, fails with "0 == 0" when the temporary folder lies below the home folder that `scripts/runner/check-prerequisites.sh` names. The test puts its own path into the script in two steps: first the path of the login file, then the home folder. The second step also finds the home folder at the start of the path just put in and replaces it by a path that does not exist, so the guard finds nothing to refuse. On a lane host whose lanes keep their temporary files below the home folder every `make check-ci-fast` ends red for this reason.
+
+      ## Acceptance
+      - [x] The test gives the same result wherever TMPDIR lies; shown by a run with TMPDIR below a folder with exactly the name the script uses, made up for the test, or by a test of the replacement itself.
+      - [x] Each case still turns red when its guard is taken out of the script.
+      - [x] No change of the script and of other cases.
 filed_at:
   code_sha: a8fd44301ff79e737696fbaef394d7ca1e73126a
   branch: main
