@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:05:52.383682903Z
-modified_at: 2026-12-29T18:25:28.102675948Z
+modified_at: 2026-12-29T18:42:24.005307382Z
 req_type: Bug
 comments:
 - id: 01a2c2fd-cfa2-7c31-8e8c-7fa5bedecdd4
@@ -30,6 +30,32 @@ comments:
   modified_at: 2026-12-29T18:09:03.063143947Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c31c-57bf-7d93-ab1c-be6b03414cfd
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a8fd44301ff79e737696fbaef394d7ca1e73126a plus uncommitted native changes. origin/main...HEAD empty, reviewed git diff HEAD and status (no untracked additions).
+    AC1: [evidence: behavioral-test] tests/test_bug_2135_sccache_tmpdir.py:35-47,341-356. Both guarded tests passed in normal and linked TMPDIR. All 22 passed under an executable linked TMPDIR with a conflicting ancestor.
+    AC2: [evidence: behavioral-test] lines 323-347. Main selected /opt/outer-sccache. Omitting the guard in memory selected /opt/machine-sccache and failed the CARGO_HOME assertion. Unguarded parent control and guarded probe and project precedence all passed.
+    AC3: [evidence: manual-inspection] Audited all 22 tests against scripts/check-ci-gates.py:427-507. Only test_start_path_uses_repo_config_from_an_unrelated_cwd also reaches lookup without overrides, guarded at line 487. Full inventory below.
+    AC4: [evidence: manual-inspection] Only test file changed. Path normalization consistent, TOML fixtures parsed, missing and multiple configs covered, symlinked TMPDIR verified. No production authority or contract changes, no assertions removed. No actionable findings. Portability, 37 ratchet tests and make check-ci-fast passed. Default noexec TMPDIR blocks three fake executable tests equally on main. Host commit and CI pending.
+
+    The wrapper test could read a machine's .cargo/config.toml above TMPDIR before it reached its own CARGO_HOME. It now proves that Cargo normally picks the fake parent wrapper, then limits the gate module's open calls to the resolved work directory. The existing checks for CARGO_HOME, the probe binary and the nearest project config remain. Production lookup is unchanged.
+
+    I checked all 22 tests in tests/test_bug_2135_sccache_tmpdir.py.
+
+    - test_configured_wrapper_wins_over_path reproduced the leak. test_start_path_uses_repo_config_from_an_unrelated_cwd also reaches lookup without an override through gate_env. Its own repository config normally wins. Both now have the guard.
+    - test_refused_sccache_falls_back_with_one_note, test_silent_sccache_never_hangs and test_working_sccache_and_opt_outs_are_untouched supply AIDA_SCCACHE or opt out before lookup.
+    - test_silent_sccache_start_falls_back_within_bound and test_silent_sccache_restart_falls_back_within_bound set AIDA_SCCACHE and fail startup before probing.
+    - test_ensure_sccache_server_restarts_broken, test_ensure_sccache_server_prestarts_when_not_running, test_ensure_sccache_server_noop_when_healthy and test_ensure_sccache_server_opt_out use a fake server directly. test_server_command_timeout_reports_failure calls the command helper directly.
+    - test_missing_tmpdir_detected, test_valid_tmpdir_ignored, test_hint_format, test_writable_or_missing_home_has_no_note, test_unwritable_home_maps_to_the_fetch_note, test_hint_requires_fetch_evidence_and_unwritable_home, test_successful_gate_preserves_output_and_status, test_gate_keeps_draining_when_the_sink_is_closed, test_gate_keeps_draining_into_a_sink_without_buffer and test_cargo_tty_env_only_for_a_terminal_and_never_overrides do not run wrapper discovery.
+
+    With a linked TMPDIR below a fake Cargo config, main selected /opt/outer-sccache. Removing the guard in memory made the new test select /opt/machine-sccache instead of its CARGO_HOME wrapper. Both guarded tests passed with normal and linked TMPDIR. All 22 passed with an executable linked TMPDIR below a fake config. The lane's noexec TMPDIR caused the same three failures on main and the edited file (prestart, restart and working sccache). Portability and 37 ratchet tests passed.
+    The lane runner passed make check-ci-fast, including Sccache tmpdir detection fixtures.
+  created_at: 2026-12-29T18:42:24.005307382Z
+  modified_at: 2026-12-29T18:42:24.005307382Z
+  session_id: 01a2c30c3b27
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2c2fd-a96a-7903-b4e5-933647cadf8b
   author: joe
