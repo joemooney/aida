@@ -19,8 +19,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:14:15.020460553Z
-modified_at: 2026-12-29T19:23:39.846572425Z
+modified_at: 2026-12-29T19:30:53.590538273Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:2f170f49
+- deferred-comment:finding-hash:4688c3e6
+- deferred-comment:finding-hash:5da92371
+- deferred-comment:finding-hash:73bbe754
+- deferred-comment:finding-hash:f864e869
 relationships:
 - rel_type:
     custom: implemented-by
@@ -77,6 +83,66 @@ comments:
   created_at: 2026-12-29T19:23:39.846567805Z
   modified_at: 2026-12-29T19:23:39.846567805Z
   session_id: 01a2c31789ec
+- id: 01a2c348-a8bd-7d71-85fd-65c3892e6822
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:73bbe754
+
+    from-review:BUG-3100
+    Reviewed sha: 3d724dd77c100f337ea0fa4e28826d786c1bfd8a
+
+    BUG-3100.acd1e46a requires “A value set locally, globally or by GIT_AUTHOR_/GIT_COMMITTER_ variables of the lane's own environment counts, exactly as git would use it.” In lane_host.rs:562–564 the new check only reads git config. With no config and all four variables supplied as in lines 811–816, Git has both identities, yet the test asserts FAIL. Account for both effective identities, including mixed config and environment, and expect PASS in that fixture. identity_gate.rs:513–521 documents Git's effective identity probes. Main a3bc318a had no identity row.
+  created_at: 2026-12-29T19:30:48.637573835Z
+  modified_at: 2026-12-29T19:30:48.637573835Z
+  session_id: 01a2c341d250
+- id: 01a2c348-aa35-7160-ba99-8a93c6ac8c3f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f864e869
+
+    from-review:BUG-3100
+    Reviewed sha: 3d724dd77c100f337ea0fa4e28826d786c1bfd8a
+
+    BUG-3100.ac74bf51 requires “aida doctor --lane-host reports FAIL when git config user.name or git config user.email, read in the main checkout, is empty.” With both keys missing in main and GIT_DIR pointing at another repository with both keys, the new lane_host.rs:562–564 calls inherit that override through git() at lines 79–108. Git reads the other repository despite current_dir(root), producing PASS instead of naming both missing keys. Main a3bc318a had no such row. Isolate repository selectors as in identity_gate.rs:116–122 and test the override. The new fixture currently clears GIT_DIR.
+  created_at: 2026-12-29T19:30:49.013196033Z
+  modified_at: 2026-12-29T19:30:49.013196033Z
+  session_id: 01a2c341d250
+- id: 01a2c348-af89-7483-a723-cc5bae90d324
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5da92371
+
+    from-review:BUG-3100
+    Reviewed sha: 3d724dd77c100f337ea0fa4e28826d786c1bfd8a
+
+    BUG-3100.acf3c3d7 requires “The lane-host checklist in the docs names the step before the doctor.” A reader following docs/advanced/lane-host-checklist.md encounters the doctor on line 1 and again in the login-shell example on line 6 before the new identity step on line 7. Put the identity setup before the first doctor invocation. Main a3bc318a lacked the step altogether.
+  created_at: 2026-12-29T19:30:50.377629783Z
+  modified_at: 2026-12-29T19:30:50.377629783Z
+  session_id: 01a2c341d250
+- id: 01a2c348-b5b0-75b0-80c2-70f769709907
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2f170f49
+
+    from-review:BUG-3100
+    Reviewed sha: 3d724dd77c100f337ea0fa4e28826d786c1bfd8a
+
+    BUG-3100.ac7c13a4 and acf3c3d7 have no focused regression coverage in the diff. Add a plain doctor check with missing identity that asserts the lane-only row is absent and a checklist ordering assertion. The existing flag parsing tests and the new inspect fixtures do not exercise those outcomes.
+  created_at: 2026-12-29T19:30:51.952030203Z
+  modified_at: 2026-12-29T19:30:51.952030203Z
+  session_id: 01a2c341d250
+- id: 01a2c348-bc16-7151-9552-84b9a4f25fdd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4688c3e6
+
+    from-review:BUG-3100
+    Reviewed sha: 3d724dd77c100f337ea0fa4e28826d786c1bfd8a
+
+    Advisor follow-up for BUG-3100. aida show BUG-3100 reports done. If landing a partial slice, set it back to in-progress before landing so the BUG-2696 rule in db_reconcile.rs does not complete it on a Refs commit.
+  created_at: 2026-12-29T19:30:53.590534039Z
+  modified_at: 2026-12-29T19:30:53.590534039Z
+  session_id: 01a2c341d250
 history:
 - id: 01a2c303-5549-7131-86d5-9ed2c07522e9
   author: joe
