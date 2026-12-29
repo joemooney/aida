@@ -21,7 +21,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T04:46:38.204595868Z
-modified_at: 2026-12-29T21:09:59.402337097Z
+modified_at: 2026-12-29T21:14:46.904762195Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0edfcae4
@@ -248,6 +248,13 @@ comments:
   created_at: 2026-12-29T21:09:59.402332245Z
   modified_at: 2026-12-29T21:09:59.402332245Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c3a7-da15-7a40-8376-99f93601b127
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: only the text on known red tests was taken out: slice 4 now 890ea6196af5.'
+  created_at: 2026-12-29T21:14:46.904762195Z
+  modified_at: 2026-12-29T21:14:46.904762195Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bafb-68ed-71c2-9a10-36c8b8b51e0d
