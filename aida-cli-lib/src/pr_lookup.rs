@@ -630,25 +630,6 @@ mod bug_1525_branch_match_tests {
     }
 }
 
-pub(crate) fn open_pr_commit_headlines_reference_spec(
-    project_root: &std::path::Path,
-    pr: u64,
-    spec: &str,
-) -> bool {
-    open_pr_commit_headlines_reference_ids(project_root, pr, &[spec.to_string()]).unwrap_or(false)
-}
-
-// trace:BUG-2400 | ai:codex
-fn open_pr_commit_headlines_reference_ids(
-    project_root: &std::path::Path,
-    pr: u64,
-    ids: &[String],
-) -> std::result::Result<bool, PrLookup> {
-    let deadline = spec_lookup_deadline();
-    let gh_bin = spec_lookup_binary(deadline)?;
-    pr_commit_ids_before(project_root, pr, ids, &gh_bin, deadline)
-}
-
 // Resolution happens once per collection. Expired resolution is unknown,
 // never "missing". Other callers retain their ordinary fallback resolver.
 // trace:BUG-2400 | ai:codex
@@ -1170,13 +1151,6 @@ fn first_spec_pr(result: SpecPrCollection) -> PrLookup {
         .next()
         .map(PrLookup::Found)
         .unwrap_or_else(|| result.unknown.unwrap_or(PrLookup::NoOpenPr))
-}
-
-pub(crate) fn detect_open_pr_for_spec_by_head_or_commit(
-    project_root: &std::path::Path,
-    spec: &str,
-) -> PrLookup {
-    first_spec_pr(collect_spec_prs(project_root, spec, SpecPrScope::First))
 }
 
 /// Fallback PR lookup for BUG-223/BUG-876: find an open PR that references

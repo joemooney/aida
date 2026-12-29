@@ -238,8 +238,8 @@ pub(crate) fn handle_review_command(
 ) -> anyhow::Result<()> {
     use crate::{
         cli, find_project_root, generate_review_prompt, handle_review_claim, handle_review_classes,
-        handle_review_list, handle_review_normalize_shas, handle_review_record,
-        handle_review_stranded, handle_review_verdict_show, mass_change, rules_sync, ReviewCommand,
+        handle_review_normalize_shas, handle_review_record, handle_review_stranded,
+        handle_review_verdict_show, mass_change, rules_sync, ReviewCommand,
     };
     match cmd {
         ReviewCommand::Authorship { pr, specs } => {
@@ -327,7 +327,7 @@ pub(crate) fn handle_review_command(
         } => handle_review_claim(*pr, sha.as_deref(), spec.as_deref(), *ttl_mins, *release),
         // trace:BUG-775 | ai:claude
         ReviewCommand::Verdict { spec, json } => handle_review_verdict_show(spec, *json),
-        ReviewCommand::List { json } => handle_review_list(*json),
+        ReviewCommand::List(args) => args.run_list(),
         // trace:BUG-2707 | ai:claude
         ReviewCommand::SubmitDraft { launch_dir } => {
             crate::review_draft::handle_submit_draft(launch_dir)
