@@ -310,6 +310,15 @@ comments:
   modified_at: 2026-12-29T13:39:33.923330159Z
   session_id: 01a2c1ad015e
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2c235-0024-7c22-9cda-260a4f86c1ed
+  author: dirtlab
+  content: |-
+    ## Implementer self-review (update)
+    Reviewed HEAD: 45d11ff42c6 (PR 6728). Supersedes the HEAD named in the previous self-review. make check-ci-fast showed that the first form (a new allocator function) broke the store-writer inventory ratchet. auto_allocate_block_inner now keeps its body and name and gets a taken_back: &mut bool parameter; every other caller passes &mut false. The USER/ledger change is reverted, so the diff no longer touches scripts/exec-context-legacy.json. The three db_block.rs faults (arm, every, cleanup) were run again on this form, one switch at a time, with the same red tests. All switches were removed afterwards: git diff equals the saved diff (cmp) and git grep is clean. Gates on this HEAD: make check-ci-fast rc=0; aida-cli bug_2017 16, story_164 18, story_105 16 ok; aida-cli-lib filters 166 ok, plus 1 lane-sandbox failure (bug_2381_unpinned_store_discovery_never_starts_in_the_workspace_checkout) that has nothing to do with the diff.
+  created_at: 2026-12-29T14:29:43.075950481Z
+  modified_at: 2026-12-29T14:29:43.075950481Z
+  session_id: 01a2c1ad015e
+  harness_version: 2.1.337 (Claude Code)
 - id: 01a2c23c-9083-73f3-801b-5f927c8e7bee
   author: joe
   content: |-
