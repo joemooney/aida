@@ -5426,7 +5426,8 @@ Commands:
   archive        Hide read mail from the default inbox, keeping the files on disk
   gc             Hide old read mail and keep the files, like `archive --older-than ... --read-only`;
                  --phantoms also writes readdressed copies
-  purge          Report and archive old mail in a file outside the project
+  purge          Report and archive old mail in a file outside the project, or bring it back from
+                 there
   thread         Show a full conversation thread, oldest-first
   sync           Digest the local layer into the git-canonical store (durable, replayable, shareable
                  across clones) and commit it on the orphan branch. Idempotent
@@ -6147,7 +6148,7 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 ===== aida mailbox purge
-Report and archive old mail in a file outside the project
+Report and archive old mail in a file outside the project, or bring it back from there
 
 Usage: aida mailbox purge [OPTIONS]
 
@@ -6165,6 +6166,15 @@ Options:
 
       --json
           Print the report or list as JSON
+
+      --restore <ARCHIVE>
+          Bring back from this archive (a path `--list` prints) every file that is missing; a file
+          that is there is never changed. Mail that nobody had read is unread again, and an end
+          notice a relay run still owes for it goes out once
+
+      --id <ID>
+          With --restore, only this one mail with its receipts and delivery records, not the rest of
+          its thread
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -39930,7 +39940,7 @@ Working on aida itself
       "mailbox",
       "purge"
     ],
-    "about": "Report and archive old mail in a file outside the project",
+    "about": "Report and archive old mail in a file outside the project, or bring it back from there",
     "flags": [
       {
         "name": "archive",
@@ -39953,6 +39963,11 @@ Working on aida itself
         "help": "Print help (see more with '--help')"
       },
       {
+        "name": "id",
+        "takes_value": true,
+        "help": "With --restore, only this one mail with its receipts and delivery records, not the rest of its thread"
+      },
+      {
         "name": "json",
         "takes_value": false,
         "help": "Print the report or list as JSON"
@@ -39966,6 +39981,11 @@ Working on aida itself
         "name": "older-than",
         "takes_value": true,
         "help": "Mail is old when the time inside it is older than this (forms as archive --older-than)"
+      },
+      {
+        "name": "restore",
+        "takes_value": true,
+        "help": "Bring back from this archive (a path `--list` prints) every file that is missing; a file that is there is never changed. Mail that nobody had read is unread again, and an end notice a relay run still owes for it goes out once"
       }
     ],
     "hidden": false

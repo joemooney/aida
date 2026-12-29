@@ -104,7 +104,7 @@ fn checkout(executable: &Path) -> Option<PathBuf> {
     ancestor.or_else(|| {
         // Promoted builds retain their source location beside the executable.
         // This is discovery evidence only; repository identity is checked below.
-        let meta = crate::dev_build::read_promotion_meta(executable.parent()?)?;
+        let meta = crate::live_binary::read_promotion_meta(executable.parent()?)?;
         let root = PathBuf::from(meta.repo?).canonicalize().ok()?;
         aida_core::scaffolding::is_aida_repository(&root).then_some(root)
     })
@@ -578,7 +578,7 @@ mod tests {
         std::fs::create_dir_all(&live).unwrap();
         let exe = live.join("aida");
         std::fs::write(&exe, "fixture").unwrap();
-        let meta = crate::dev_build::PromotionMeta {
+        let meta = crate::live_binary::PromotionMeta {
             sha: "fixture".into(),
             allow_dirty: false,
             promoted_at: "fixture".into(),
@@ -587,7 +587,7 @@ mod tests {
             provisional: None,
         };
         std::fs::write(
-            live.join(crate::dev_build::PROMOTED_FILE),
+            live.join(crate::live_binary::PROMOTED_FILE),
             serde_json::to_vec(&meta).unwrap(),
         )
         .unwrap();
@@ -598,6 +598,96 @@ mod tests {
         assert!(output.contains(&format!("read_only_roots:\n  {}\n", root.display())));
         assert!(output.contains("target/debug/aida"));
         assert!(output.contains("target/release/aida"));
+    }
+
+    // trace:STORY-3962 | ai:codex
+    fn promoted_fixture(base: &Path) -> (PathBuf, PathBuf, PathBuf) {
+        let source = base.join("source");
+        aida(&source);
+        let consumer = base.join("consumer");
+        repo(&consumer);
+        let live = base.join("live");
+        std::fs::create_dir(&live).unwrap();
+        std::fs::write(live.join("aida"), "fixture").unwrap();
+        (source, consumer, live)
+    }
+
+    fn write_record(path: &Path, source: &Path) {
+        let record = serde_json::json!({
+            "sha": "fixture",
+            "allow_dirty": false,
+            "promoted_at": "fixture",
+            "repo": source,
+        });
+        std::fs::write(path, record.to_string()).unwrap();
+    }
+
+    fn assert_no_checkout(consumer: &Path, live: &Path) {
+        let output = render_roots(consumer, &live.join("aida")).unwrap();
+        assert!(
+            output.contains("read_only_roots:\nexecutable_locations"),
+            "{output}"
+        );
+    }
+
+    // trace:STORY-3962 | ai:codex
+    #[test]
+    fn story_3962_d1_record_in_prev_is_not_used() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (source, consumer, live) = promoted_fixture(tmp.path());
+        let prev = live.join("prev");
+        std::fs::create_dir(&prev).unwrap();
+        write_record(&prev.join(".promoted"), &source);
+        assert_no_checkout(&consumer, &live);
+    }
+
+    // trace:STORY-3962 | ai:codex
+    #[test]
+    fn story_3962_d1_record_in_parent_is_not_used() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (source, consumer, live) = promoted_fixture(tmp.path());
+        write_record(&tmp.path().join(".promoted"), &source);
+        assert_no_checkout(&consumer, &live);
+    }
+
+    // trace:STORY-3962 | ai:codex
+    #[test]
+    fn story_3962_d1_damaged_record_is_not_taken_as_good() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (source, consumer, live) = promoted_fixture(tmp.path());
+        let path = live.join(".promoted");
+        let missing_sha = serde_json::json!({
+            "allow_dirty": false,
+            "promoted_at": "fixture",
+            "repo": source,
+        });
+        for raw in ["not JSON", "", &missing_sha.to_string()] {
+            std::fs::write(&path, raw).unwrap();
+            assert!(crate::live_binary::read_promotion_meta(&live).is_none());
+            assert_no_checkout(&consumer, &live);
+        }
+        for repo in [&consumer, &tmp.path().join("missing")] {
+            write_record(&path, repo);
+            assert_no_checkout(&consumer, &live);
+        }
+    }
+
+    // trace:STORY-3962 | ai:codex
+    #[test]
+    fn story_3962_d1_missing_record_gives_no_checkout() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (_, consumer, live) = promoted_fixture(tmp.path());
+        assert_no_checkout(&consumer, &live);
+    }
+
+    // trace:STORY-3962 | ai:codex
+    #[test]
+    fn story_3962_d1_record_name_on_disk_is_dot_promoted() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (source, consumer, live) = promoted_fixture(tmp.path());
+        write_record(&live.join(".promoted"), &source);
+        let output = render_roots(&consumer, &live.join("aida")).unwrap();
+        assert!(output.contains(&format!("read_only_roots:\n  {}\n", source.display())));
     }
 
     #[test]

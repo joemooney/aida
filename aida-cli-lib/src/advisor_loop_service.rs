@@ -518,8 +518,8 @@ fn status_value(
 ) -> Result<serde_json::Value> {
     let failure = failure_state(root)?;
     let wait = last_wait(root);
-    let live = crate::dev_build::default_live_dir()?.join("aida");
-    let binary = binary_status(state, &live, crate::dev_build::binary_sha_label);
+    let live = crate::live_binary::default_live_dir()?.join("aida");
+    let binary = binary_status(state, &live, crate::live_binary::binary_sha_label);
     let mut value = serde_json::json!({
         "service": NAME, "status": status,
         "worker_binary_sha": binary["worker_binary_sha"],
@@ -706,7 +706,7 @@ fn host_deputy_binary_at(
         host.pid,
         &exe(host.pid),
         live,
-        crate::dev_build::binary_sha_label,
+        crate::live_binary::binary_sha_label,
         std::time::SystemTime::now(),
     )
 }
@@ -747,7 +747,7 @@ pub(crate) fn deputy_binary_finding_at(
     exe: impl Fn(u32) -> PathBuf,
 ) -> Option<crate::DoctorFinding> {
     let state = read(&directory(root, false).ok()??).ok()??;
-    let live = crate::dev_build::default_live_dir().ok()?.join("aida");
+    let live = crate::live_binary::default_live_dir().ok()?.join("aida");
     let value = host_deputy_binary_at(Some(&state), &live, exe)?;
     Some(crate::DoctorFinding {
         category: DEPUTY_BINARY_CATEGORY.into(),
@@ -873,7 +873,7 @@ pub(super) fn check_controller_locked(root: &Path, dir: &Directory) -> Result<()
             // Only a confirmed image mismatch retires the worker. An installation
             // without a live image can run the current executable.
             if LIVE_IMAGE.with(|enabled| enabled.get())
-                && crate::dev_build::default_live_dir().is_ok_and(|live| {
+                && crate::live_binary::default_live_dir().is_ok_and(|live| {
                     crate::launch::control::service_image_is_live(
                         Path::new("/proc/self/exe"),
                         &live.join("aida"),
@@ -1163,7 +1163,7 @@ fn worker_image_obsolete(worker: &Identity) -> bool {
 
 #[cfg(not(test))]
 fn live_image() -> Option<PathBuf> {
-    crate::dev_build::default_live_dir()
+    crate::live_binary::default_live_dir()
         .ok()
         .map(|dir| dir.join("aida"))
 }
@@ -2428,7 +2428,7 @@ mod loop_tests {
         if let Ok(id) = environment.var(FIXTURE_GRANT) {
             std::io::stdin().read_exact(&mut [0]).unwrap();
             let root = std::env::current_dir().unwrap();
-            assert!(!crate::dev_build::default_live_dir().unwrap().exists());
+            assert!(!crate::live_binary::default_live_dir().unwrap().exists());
             CONTROLLER.with(|controller| *controller.borrow_mut() = Some(id.to_owned()));
             LIVE_IMAGE.with(|enabled| enabled.set(true));
             check_controller(&root).unwrap();

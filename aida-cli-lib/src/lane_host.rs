@@ -124,7 +124,7 @@ fn binary_check(
 /// autobuild is skipping. None when it is not behind or that is unknown.
 // trace:BUG-2787 | ai:claude
 fn autobuild_check(root: &Path, built: &str, now: i64, log: Option<&Path>) -> Option<Check> {
-    use crate::dev_fresh::{check as fresh, FreshLimits, Freshness};
+    use crate::binary_freshness::{check as fresh, FreshLimits, Freshness};
     let any = FreshLimits {
         max_behind: u32::MAX,
         max_hours: u32::MAX,
@@ -137,8 +137,9 @@ fn autobuild_check(root: &Path, built: &str, now: i64, log: Option<&Path>) -> Op
     if behind == 0 {
         return None;
     }
-    let note = crate::dev_fresh::autobuild_note(log, root);
-    let detail = crate::dev_fresh::behind_line(behind, hours, note.as_ref().map(|n| n.0.as_str()));
+    let note = crate::binary_freshness::autobuild_note(log, root);
+    let detail =
+        crate::binary_freshness::behind_line(behind, hours, note.as_ref().map(|n| n.0.as_str()));
     Some(advisory(check(
         "autobuild",
         note.is_none(),
@@ -489,7 +490,7 @@ fn inspect(root: &Path, live_store: bool) -> Vec<Check> {
     let main = git(root, &["rev-parse", "refs/remotes/origin/HEAD"]);
     let built = crate::upgrade_release::build_git_sha();
     let source = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-    let live_dir = crate::dev_build::default_live_dir().ok();
+    let live_dir = crate::live_binary::default_live_dir().ok();
     let dev_build = crate::aida_bin::current_executable_path()
         .is_some_and(|exe| is_dev_executable(&exe, live_dir.as_deref()));
     let same_project = root.join("aida-cli-lib/build.rs").is_file()
@@ -513,7 +514,7 @@ fn inspect(root: &Path, live_store: bool) -> Vec<Check> {
     // trace:BUG-2787 | ai:claude
     let behind = (dev_build && same_project && !binary.pass)
         .then(|| {
-            let log = crate::dev_fresh::autobuild_log_path();
+            let log = crate::binary_freshness::autobuild_log_path();
             autobuild_check(root, built, chrono::Utc::now().timestamp(), log.as_deref())
         })
         .flatten();

@@ -1,5 +1,5 @@
 //! Shared harness for the tests that drive the REAL `aida()` shell wrapper
-//! (`crate::dev_cmd::SHELL_HELPERS`) through a REAL shell with a stub `aida`
+//! (`crate::shell_wrapper::SHELL_HELPERS`) through a REAL shell with a stub `aida`
 //! on PATH.
 //!
 //! `aida dev shell-init --install` installs the wrapper into `~/.bashrc` AND
@@ -82,7 +82,7 @@ pub(crate) fn run_wrapper_in(shell: &str, stub: &str, body: &str) -> (String, St
     let script = format!(
         "PATH='{path}':\"$PATH\"\nexport PATH\n{helpers}\n{body}\n",
         path = dir.path().display(),
-        helpers = crate::dev_cmd::SHELL_HELPERS,
+        helpers = crate::shell_wrapper::SHELL_HELPERS,
         body = body,
     );
     let out = std::process::Command::new(shell)

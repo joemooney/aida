@@ -35,3 +35,7 @@ pub mod task_2143_clone_git_ratchet_tests;
 pub mod resolve_aida_exe_ratchet_tests;
 #[path = "../aida-ci-guards/script_merge_tests.rs"]
 mod script_merge_tests;
+
+// trace:BUG-3085 | ai:codex
+#[path = "../aida-ci-guards/bug_3085_rollback_results.rs"]
+mod bug_3085_rollback_results;

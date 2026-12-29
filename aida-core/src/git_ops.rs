@@ -3800,14 +3800,80 @@ pub fn first_parent_sha(repo: &Path, sha: &str) -> Option<String> {
     (result.success && !result.stdout.is_empty()).then_some(result.stdout)
 }
 
+// Use raw NUL-delimited paths. Git quotes unusual names in line-oriented
+// output, and the normal git helper trims whitespace and decodes lossily.
+// trace:BUG-3085 | ai:codex
+fn rollback_paths(repo: &Path, args: &[&str]) -> Result<Vec<Vec<u8>>> {
+    let out = host_git_command(repo).args(args).output()?;
+    anyhow::ensure!(
+        out.status.success(),
+        "git {} failed before rollback: {}",
+        args[0],
+        String::from_utf8_lossy(&out.stderr)
+    );
+    Ok(out
+        .stdout
+        .split(|b| *b == 0)
+        .filter(|p| !p.is_empty())
+        .map(Vec::from)
+        .collect())
+}
+
+fn check_rollback_edits(repo: &Path, sha: &str, parent: Option<&str>) -> Result<()> {
+    let status = rollback_paths(
+        repo,
+        &[
+            "status",
+            "--porcelain=v1",
+            "-z",
+            "--no-renames",
+            "--untracked-files=no",
+        ],
+    )?;
+    let mut dirty = status
+        .iter()
+        .map(|entry| entry.get(3..).context("invalid git status before rollback"))
+        .collect::<Result<Vec<_>>>()?;
+    if let Some(parent) = parent {
+        let changed = rollback_paths(
+            repo,
+            &[
+                "diff",
+                "--name-only",
+                "-z",
+                "--no-renames",
+                "--no-ext-diff",
+                parent,
+                sha,
+                "--",
+            ],
+        )?;
+        let changed: std::collections::HashSet<_> = changed.iter().map(Vec::as_slice).collect();
+        dirty.retain(|path| changed.contains(path));
+    }
+    if !dirty.is_empty() {
+        let files = dirty
+            .iter()
+            .map(porcelain_quote)
+            .collect::<Vec<_>>()
+            .join(", ");
+        let short = &sha[..sha.len().min(10)];
+        let root = crate::work_binding::shell_quote(&repo.to_string_lossy());
+        return Err(DirtyStoreRefusal(format!(
+            "rollback failed without conflict: the edits to {files} and local commit {short} are both still there. Run `git -C {root} status`"
+        )).into());
+    }
+    Ok(())
+}
+
 /// Roll back a store writer's local commit `expected_sha` after its push was
 /// rejected, under the store write lock.
 ///
-/// If `HEAD` is still `expected_sha`, resets `--hard` to `<expected_sha>~1`.
+/// If `HEAD` still matches, refuse overlapping edits and reset `--keep` to the parent.
 /// If another local writer committed on top of `expected_sha` while this caller
 /// was pushing unlocked (`HEAD != expected_sha`), drops `expected_sha` via
 /// `git rebase --onto <expected_sha>~1 <expected_sha>` so the peer's commit is
-/// preserved rather than erased by a blind `reset --hard HEAD~1`. If that
+/// preserved. Pending tracked edits refuse the rebase. If that
 /// rebase conflicts, aborts it and leaves `HEAD` untouched (`Ok(false)`).
 /// Non-conflict reset or rebase errors surface as `Err`.
 // trace:TASK-1930 | ai:agy
@@ -3820,16 +3886,18 @@ pub fn rollback_commit_if_head_matches(repo: &Path, expected_sha: &str) -> Resul
         let current = head_sha(repo)?;
         let parent = format!("{expected_sha}~1");
         if current == expected_sha {
-            let out = git(repo, &["reset", "--hard", &parent])?;
+            check_rollback_edits(repo, expected_sha, Some(&parent))?;
+            let out = git(repo, &["reset", "--keep", &parent])?;
             if !out.success {
                 anyhow::bail!(
-                    "git reset --hard {parent} failed while rolling back {expected_sha}: {}",
+                    "git reset --keep {parent} failed while rolling back {expected_sha}: {}",
                     out.stderr
                 );
             }
             return Ok(true);
         }
         if is_ancestor(repo, expected_sha, &current).unwrap_or(false) {
+            check_rollback_edits(repo, expected_sha, None)?;
             let rebased = git(repo, &["rebase", "--onto", &parent, expected_sha])?;
             if rebased.success {
                 // Preserve the existing bool contract: true means HEAD matched.
@@ -6999,16 +7067,8 @@ pub fn register_node_full_identity(
                 return Ok(node_id);
             }
             Ok(false) => {
-                // Push rejected — another node registered first. Soft-reset
-                // the local commit before pulling so the next iteration's
-                // pull --rebase doesn't try to re-apply our now-stale claim
-                // (which would conflict on the same nodes.toml lines).
-                // Without this reset, the CAS loop wedges on rebase failure.
+                // Take back our stale registration before retrying. Preserve pending edits.
                 // trace:BUG-1-069 | ai:claude
-                // Discard the stale local commit AND its staged/working-tree
-                // changes so the next iteration's pull --rebase has a clean
-                // tree to apply onto. `--soft` alone leaves the index dirty,
-                // which pull --rebase rejects. trace:BUG-1-069 | ai:claude
                 // trace:TASK-1981 | ai:agy
                 rollback_commit_if_head_matches(aida_repo, &committed_sha)?;
                 eprintln!(
@@ -7265,8 +7325,8 @@ pub fn set_node_identity_field(
                 return Ok(());
             }
             Ok(false) => {
-                // Push rejected — discard our stale commit + tree so the next
-                // pull --rebase applies cleanly. trace:BUG-1-069
+                // Take back the identity update before retrying. Preserve pending edits.
+                // trace:BUG-1-069 | ai:claude
                 // trace:TASK-1981 | ai:agy
                 rollback_commit_if_head_matches(aida_repo, &committed_sha)?;
                 eprintln!(
@@ -7465,7 +7525,7 @@ pub fn hijack_node(
             }
             Ok(false) => {
                 // CAS rejected — drop the marker we just wrote (if any),
-                // soft-reset, and retry. Without rolling back the marker we
+                // take back the commit, and retry. Without rolling back the marker we
                 // could leave a stale HIJACKED.toml when another node won
                 // the race and we failed.
                 if let HijackOutcome::MarkedInPlace { marker_path } = &outcome {
@@ -7530,13 +7590,8 @@ pub fn unregister_node(aida_repo: &Path, node_id: &str) -> Result<bool> {
         match push_exact(aida_repo, "origin", &committed_sha, &branch) {
             Ok(true) => return Ok(true),
             Ok(false) => {
-                // Same soft-reset dance as register_node_full so the next
-                // attempt's pull --rebase doesn't conflict with our now-
-                // stale local commit. trace:BUG-1-069 | ai:claude
-                // Discard the stale local commit AND its staged/working-tree
-                // changes so the next iteration's pull --rebase has a clean
-                // tree to apply onto. `--soft` alone leaves the index dirty,
-                // which pull --rebase rejects. trace:BUG-1-069 | ai:claude
+                // Take back the unregister commit before retrying. Preserve pending edits.
+                // trace:BUG-1-069 | ai:claude
                 // trace:TASK-1981 | ai:agy
                 rollback_commit_if_head_matches(aida_repo, &committed_sha)?;
                 continue;
@@ -14979,6 +15034,127 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
         }
         let err = push_exact(&repo, "origin", &next, "main").unwrap_err();
         assert!(err.to_string().starts_with("git push failed:"), "{err:#}");
+    }
+
+    // trace:BUG-3085 | ai:codex
+    fn bug_3085_repo() -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path();
+        run_git(repo, &["init", "-q", "-b", "aida-store"]);
+        configure_user(repo, "Test", "test@example.com").unwrap();
+        for file in ["seed", "writer"] {
+            std::fs::write(repo.join(file), "base").unwrap();
+        }
+        run_git(repo, &["add", "seed", "writer"]);
+        run_git(repo, &["commit", "-qm", "base"]);
+        std::fs::write(repo.join("writer"), "committed").unwrap();
+        run_git(repo, &["commit", "-qam", "writer"]);
+        dir
+    }
+
+    #[test]
+    fn bug_3085_keeps_unrelated_edits() {
+        for staged in [false, true] {
+            let dir = bug_3085_repo();
+            let repo = dir.path();
+            let before = run_git(repo, &["rev-parse", "HEAD~1"]);
+            let writer = head_sha(repo).unwrap();
+            std::fs::write(repo.join("seed"), "pending").unwrap();
+            if staged {
+                run_git(repo, &["add", "seed"]);
+            }
+            std::fs::write(repo.join("new"), "staged new").unwrap();
+            run_git(repo, &["add", "new"]);
+            std::fs::write(repo.join("untracked"), "untracked").unwrap();
+            assert!(rollback_commit_if_head_matches(repo, &writer).unwrap());
+            assert_eq!(head_sha(repo).unwrap(), before);
+            assert_eq!(std::fs::read(repo.join("writer")).unwrap(), b"base");
+            assert_eq!(std::fs::read(repo.join("seed")).unwrap(), b"pending");
+            assert_eq!(std::fs::read(repo.join("new")).unwrap(), b"staged new");
+            assert_eq!(std::fs::read(repo.join("untracked")).unwrap(), b"untracked");
+        }
+    }
+
+    #[test]
+    fn bug_3085_refuses_overlapping_edits() {
+        for (staged, deleted) in [(false, false), (true, false), (false, true)] {
+            let dir = bug_3085_repo();
+            let repo = dir.path();
+            let writer = head_sha(repo).unwrap();
+            let file = repo.join("writer");
+            if deleted {
+                std::fs::remove_file(&file).unwrap();
+            } else {
+                std::fs::write(&file, "pending").unwrap();
+            }
+            if staged {
+                run_git(repo, &["add", "writer"]);
+            }
+            let status = run_git(repo, &["status", "--porcelain"]);
+            let error = rollback_commit_if_head_matches(repo, &writer).unwrap_err();
+            assert!(is_dirty_store_refusal(&error), "{error:#}");
+            let text = error.to_string();
+            assert!(
+                text.contains("writer")
+                    && text.contains(&writer[..10])
+                    && text.contains("git -C")
+                    && text.contains(" status`"),
+                "{text}"
+            );
+            assert_eq!(head_sha(repo).unwrap(), writer);
+            assert_eq!(run_git(repo, &["status", "--porcelain"]), status);
+            if deleted {
+                assert!(!file.exists());
+            } else {
+                assert_eq!(std::fs::read(file).unwrap(), b"pending");
+            }
+        }
+    }
+
+    #[test]
+    fn bug_3085_reset_refusal_preserves_untracked_replacement() {
+        let dir = bug_3085_repo();
+        let repo = dir.path();
+        run_git(repo, &["rm", "writer"]);
+        run_git(repo, &["commit", "-qm", "delete"]);
+        let writer = head_sha(repo).unwrap();
+        std::fs::write(repo.join("writer"), "replacement").unwrap();
+        let error = rollback_commit_if_head_matches(repo, &writer).unwrap_err();
+        assert!(
+            error.to_string().contains("would be overwritten"),
+            "{error:#}"
+        );
+        assert_eq!(head_sha(repo).unwrap(), writer);
+        assert_eq!(std::fs::read(repo.join("writer")).unwrap(), b"replacement");
+    }
+
+    #[test]
+    fn bug_3085_moved_head_checks_tracked_edits_before_rebase() {
+        for dirty in [false, true] {
+            let dir = bug_3085_repo();
+            let repo = dir.path();
+            let writer = head_sha(repo).unwrap();
+            std::fs::write(repo.join("peer"), "peer").unwrap();
+            run_git(repo, &["add", "peer"]);
+            run_git(repo, &["commit", "-qm", "peer"]);
+            let peer = head_sha(repo).unwrap();
+            std::fs::write(repo.join("untracked"), "untracked").unwrap();
+            if dirty {
+                run_git(repo, &["config", "rebase.autoStash", "true"]);
+                std::fs::write(repo.join("seed"), "pending").unwrap();
+                let error = rollback_commit_if_head_matches(repo, &writer).unwrap_err();
+                assert!(is_dirty_store_refusal(&error), "{error:#}");
+                assert!(error.to_string().contains("seed"));
+                assert_eq!(head_sha(repo).unwrap(), peer);
+                assert_eq!(std::fs::read(repo.join("seed")).unwrap(), b"pending");
+            } else {
+                assert!(!rollback_commit_if_head_matches(repo, &writer).unwrap());
+                assert_eq!(run_git(repo, &["log", "--format=%s"]), "peer\nbase");
+                assert_eq!(std::fs::read(repo.join("peer")).unwrap(), b"peer");
+            }
+            assert_eq!(std::fs::read(repo.join("untracked")).unwrap(), b"untracked");
+            assert!(!rebase_in_progress(repo));
+        }
     }
 
     // trace:TASK-1981 | ai:codex

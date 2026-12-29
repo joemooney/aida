@@ -1431,7 +1431,7 @@ fn cli_parses_build_flags_and_rebuild_is_gone() {
         "--yes needs --install-links"
     );
     assert!(parse(&["aida", "dev", "rebuild"]).is_err());
-    assert!(!crate::dev_cmd::SHELL_HELPERS.contains("dev rebuild"));
+    assert!(!crate::shell_wrapper::SHELL_HELPERS.contains("dev rebuild"));
 }
 
 // --- review round 1: live binary in target/, staged smoke, lock, recovery ---------
@@ -3121,6 +3121,7 @@ fn story_3148_s4_every_listed_path_exists_and_refuses() {
     // Named here, not taken from the list: dropping an entry turns this red.
     // trace:STORY-3148 | ai:claude
     for named in [
+        "aida-cli-lib/src/live_binary.rs",
         "aida-cli-lib/src/codex_native_sandbox.rs",
         "aida-cli-lib/src/deputy/policy.rs",
     ] {

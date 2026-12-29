@@ -1357,8 +1357,8 @@ impl LiveAidaPaths {
                 .filter(|p| p.is_file())
         };
         LiveAidaPaths {
-            link: present(crate::dev_build::default_link_dir()),
-            live: present(crate::dev_build::default_live_dir()),
+            link: present(crate::live_binary::default_link_dir()),
+            live: present(crate::live_binary::default_live_dir()),
         }
     }
 

@@ -231,7 +231,7 @@ fn run_wrapper_in_pty(shell: &str, stub: &str, body: &str) -> (String, Option<i3
         format!(
             "PATH='{path}':\"$PATH\"\nexport PATH\n{helpers}\n{body}\n",
             path = dir.path().display(),
-            helpers = crate::dev_cmd::SHELL_HELPERS,
+            helpers = crate::shell_wrapper::SHELL_HELPERS,
             body = body,
         ),
     )
@@ -461,7 +461,7 @@ fn run_interrupt_scenario(shell: &str, stub: &str, body: &str) -> InterruptRun {
     let script = format!(
         "PATH='{path}':\"$PATH\"\nexport PATH\n{helpers}\n{body}\n",
         path = dir.path().display(),
-        helpers = crate::dev_cmd::SHELL_HELPERS,
+        helpers = crate::shell_wrapper::SHELL_HELPERS,
     );
     let mut cmd = std::process::Command::new(shell);
     if shell == "zsh" {

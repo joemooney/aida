@@ -339,7 +339,7 @@ fn the_scaffolded_wrapper_routes_init_and_advertises_init_cd() {
     // markers to a stdout this wrapper no longer reads.
     // trace:BUG-b6b1278890774ef993d2ebc327862470-149 | ai:claude
     use crate::shell_eval::{marker_has_cap, INIT_CD_CAP, INIT_CD_FILE_CAP, INIT_CD_FILE_ENV};
-    let script = crate::dev_cmd::SHELL_HELPERS;
+    let script = crate::shell_wrapper::SHELL_HELPERS;
     assert!(
         script.contains(r#""init"|"init "*)"#),
         "wrapper must route init through its own case branch"
@@ -371,7 +371,7 @@ fn the_scaffolded_wrapper_routes_init_and_advertises_init_cd() {
 // trace:BUG-b6b1278890774ef993d2ebc327862470-149 | ai:claude
 #[test]
 fn the_init_arm_never_captures_the_childs_stdout() {
-    let script = crate::dev_cmd::SHELL_HELPERS;
+    let script = crate::shell_wrapper::SHELL_HELPERS;
     let start = script
         .find(r#""init"|"init "*)"#)
         .expect("init arm present");

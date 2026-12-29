@@ -38,7 +38,7 @@
 //! trace:STORY-1047 | ai:codex
 //! trace:STORY-1226 | ai:claude
 
-use aida_core::DatabaseBackend;
+use aida_core::{CachedGitBackend, DatabaseBackend};
 use anyhow::{Context, Result};
 use chrono::{DateTime, Duration, Local, NaiveTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -57,6 +57,14 @@ use crate::events::{self, Event, EventKind};
 use crate::schedule_ledger::{self, EpisodeTransition, JobLedger, LastBy};
 use crate::schedule_predicate::{self, Expr, Field, Snapshot};
 use crate::schedule_report;
+
+type Backend<'a> = Option<&'a CachedGitBackend>;
+
+#[derive(Clone, Copy)]
+pub(crate) enum Reader<'a> {
+    Full(Backend<'a>),
+    Notice,
+}
 
 const DEFAULT_MIN_GAP: &str = "60s";
 
@@ -572,12 +580,12 @@ pub(crate) fn handle_schedule_command(
                 println!("{}", outcome.join("\n"));
             }
         }
-        MaintenanceScheduleCommand::Status { json } => status(project_root, *json)?,
+        MaintenanceScheduleCommand::Status { json } => status(project_root, *json, Ok(backend))?,
         MaintenanceScheduleCommand::List { seat, json } => {
-            list(project_root, seat.as_deref(), *json)?
+            list(project_root, seat.as_deref(), *json, Ok(backend))?
         }
         MaintenanceScheduleCommand::Due { seat, json } => {
-            due(project_root, seat.as_deref(), *json)?
+            due(project_root, seat.as_deref(), *json, backend)?
         }
         MaintenanceScheduleCommand::Done { job, note } => done(project_root, job, note.as_deref())?,
         MaintenanceScheduleCommand::EmitCron => {
@@ -1650,6 +1658,14 @@ pub(crate) fn tick_with_backend_for_test(
     )
 }
 
+// trace:BUG-3076 | ai:codex
+fn while_open(expr: Option<&Expr>, snap: Option<&Snapshot>) -> Result<bool> {
+    match expr {
+        None => Ok(true),
+        Some(expr) => snap.map_or(Ok(false), |s| schedule_predicate::eval(expr, s)),
+    }
+}
+
 /// The tick: evaluate every enabled job's triggers (`every`, `on`, `when`),
 /// run substrate jobs through `exec`, and mark seat jobs due — never running
 /// them. Pure over its inputs except for the ledger + local-state writes.
@@ -1712,7 +1728,7 @@ where
         {
             continue;
         }
-        if quiet_now(task) {
+        if quiet_now(task, now) {
             continue;
         }
         let ledger = ledgers.get(&task.name);
@@ -1724,20 +1740,13 @@ where
             // A `while` gate holds the cadence back while it is false; an
             // unevaluable gate is false (and reported), never a free run.
             // trace:STORY-1917 | ai:claude
-            let gate_open = match (&task.while_, snap.as_ref()) {
-                (None, _) => true,
-                (Some(expr), Some(snap)) => match schedule_predicate::eval(expr, snap) {
-                    Ok(v) => v,
-                    Err(e) => {
-                        lines.push(format!(
-                            "schedule tick: {} `while` predicate error: {e}",
-                            task.name
-                        ));
-                        false
-                    }
-                },
-                (Some(_), None) => false,
-            };
+            let gate_open = while_open(task.while_.as_ref(), snap.as_ref()).unwrap_or_else(|e| {
+                lines.push(format!(
+                    "schedule tick: {} `while` predicate error: {e}",
+                    task.name
+                ));
+                false
+            });
             if gate_open && interval_due(last_run, interval, now) {
                 triggers.push(Trigger::Every(interval));
             }
@@ -1826,19 +1835,16 @@ where
         }
 
         if let (Some(expr), Some(snap)) = (&task.when, snap.as_ref()) {
-            let is_true = match schedule_predicate::eval(expr, snap) {
-                Ok(v) => v,
-                Err(e) => {
-                    lines.push(format!("schedule tick: {} predicate error: {e}", task.name));
-                    false
+            if let Ok(is_true) = schedule_predicate::eval(expr, snap).map_err(|e| {
+                lines.push(format!("schedule tick: {} predicate error: {e}", task.name));
+            }) {
+                let staged = staged_ledgers
+                    .entry(task.name.clone())
+                    .or_insert_with(|| JobLedger::new(&task.name));
+                let transition = schedule_ledger::apply_condition(staged, is_true, now);
+                if transition == EpisodeTransition::Fired {
+                    triggers.push(Trigger::Condition);
                 }
-            };
-            let staged = staged_ledgers
-                .entry(task.name.clone())
-                .or_insert_with(|| JobLedger::new(&task.name));
-            let transition = schedule_ledger::apply_condition(staged, is_true, now);
-            if transition == EpisodeTransition::Fired {
-                triggers.push(Trigger::Condition);
             }
         }
 
@@ -1932,7 +1938,7 @@ fn mail_due_failures(project_root: &Path, config: &LoadedScheduleConfig) {
     let store = store_root(project_root);
     let ledgers = schedule_ledger::load_all(&store);
     for task in &config.tasks {
-        if !task.enabled || task.kind != JobKind::Seat || quiet_now(task) {
+        if !task.enabled || task.kind != JobKind::Seat || quiet_now(task, Utc::now()) {
             continue;
         }
         let Some(ledger) = ledgers.get(&task.name) else {
@@ -2476,25 +2482,59 @@ fn interval_due(last_run: Option<DateTime<Utc>>, interval: Duration, now: DateTi
     }
 }
 
-/// Is a job due at `now`, and why? Pure over the ledger + local mirror:
-/// `every` is derived from the last run; `on` / `when` show as due once the
-/// tick flagged them (`due_since`) until the seat reports done.
+// trace:BUG-3076 | ai:codex
+fn listing_gate<'a>(
+    tasks: &'a [Task],
+    state: &'a ScheduleState,
+    ledgers: &'a BTreeMap<String, JobLedger>,
+    now: DateTime<Utc>,
+    collect: impl Fn(&BTreeSet<Field>) -> Snapshot + 'a,
+) -> impl Fn(&Expr) -> Result<bool> + 'a {
+    let snapshot = std::cell::OnceCell::new();
+    move |expr| {
+        let snap = snapshot.get_or_init(|| {
+            let mut fields = BTreeSet::new();
+            for t in tasks.iter().filter(|t| t.while_.is_some()) {
+                let ledger = ledgers.get(&t.name);
+                let local = state.tasks.get(&t.name);
+                // Discover the fields at the same point as a real evaluation.
+                let _ = due_reason(t, ledger, local, now, |expr| {
+                    fields.extend(expr.fields());
+                    Ok(false)
+                });
+            }
+            collect(&fields)
+        });
+        while_open(Some(expr), Some(snap))
+    }
+}
+
 // trace:STORY-1226 | ai:claude
 fn due_reason(
     task: &Task,
     ledger: Option<&JobLedger>,
     local: Option<&TaskState>,
     now: DateTime<Utc>,
-) -> Option<String> {
+    gate: impl FnOnce(&Expr) -> Result<bool>,
+) -> Result<Option<String>, String> {
     if !task.enabled || task.watch_skip.is_some() {
-        return None;
+        return Ok(None);
     }
     if let Some(reason) = ledger.and_then(|l| l.due_since.map(|_| l.due_reason.clone())) {
-        return Some(reason.unwrap_or_else(|| "due".to_string()));
+        return Ok(Some(reason.unwrap_or_else(|| "due".to_string())));
     }
-    let interval = task.interval?;
-    interval_due(effective_last_run(ledger, local), interval, now)
-        .then(|| Trigger::Every(interval).label())
+    let Some(interval) = task
+        .interval
+        .filter(|i| interval_due(effective_last_run(ledger, local), *i, now))
+    else {
+        return Ok(None);
+    };
+    if let Some(expr) = task.while_.as_ref().filter(|_| !quiet_now(task, now)) {
+        if !gate(expr).map_err(|e| format!("cannot be evaluated: {e}"))? {
+            return Err("is false".into());
+        }
+    }
+    Ok(Some(Trigger::Every(interval).label()))
 }
 
 fn status_row(
@@ -2503,6 +2543,7 @@ fn status_row(
     ledger: Option<&JobLedger>,
     local: Option<&TaskState>,
     now: DateTime<Utc>,
+    gate: &impl Fn(&Expr) -> Result<bool>,
 ) -> StatusRow {
     // The same check as before a start. trace:STORY-4615 | ai:claude
     let refused = task
@@ -2516,7 +2557,13 @@ fn status_row(
         (Some(last), Some(i)) => Some(last + i),
         _ => None,
     };
-    let reason = due_reason(task, ledger, local, now);
+    let mut note = task.note.clone();
+    let reason = due_reason(task, ledger, local, now, gate).unwrap_or_else(|why| {
+        let text = task.while_raw.as_deref().unwrap_or_default();
+        let wait = format!("waits: its condition `{text}` {why}");
+        note = Some(note.take().map_or(wait.clone(), |n| format!("{n}; {wait}")));
+        None
+    });
     // trace:BUG-2142 | ai:claude
     let problem = task.problem.clone().or(refused).or_else(|| {
         task.invalid_command.as_ref().map(|bad| {
@@ -2538,7 +2585,7 @@ fn status_row(
         "invalid"
     } else if task.kind == JobKind::FiresTask {
         "legacy"
-    } else if quiet_now(task) {
+    } else if quiet_now(task, now) {
         "quiet"
     } else if reason.is_some() {
         "due"
@@ -2581,7 +2628,7 @@ fn status_row(
                 .into_owned(),
             args: ext.args.clone(),
         }),
-        note: task.note.clone(),
+        note,
     }
 }
 
@@ -2597,9 +2644,18 @@ fn with_detail(mut row: StatusRow, project_root: &Path) -> StatusRow {
 /// The `status` / `list` rows: each task's schedule state plus its own
 /// last-run detail.
 // trace:STORY-2220 | ai:claude
-fn status_rows(project_root: &Path, tasks: &[Task], now: DateTime<Utc>) -> Result<Vec<StatusRow>> {
+fn status_rows(
+    project_root: &Path,
+    tasks: &[Task],
+    now: DateTime<Utc>,
+    backend: Result<Backend<'_>, &str>,
+) -> Result<Vec<StatusRow>> {
     let state = load_state(project_root)?;
     let ledgers = schedule_ledger::load_all(&store_root(project_root));
+    let gate = listing_gate(tasks, &state, &ledgers, now, |fields| match backend {
+        Ok(backend) => listing_snapshot(project_root, fields, backend),
+        Err(reason) => failed_cache_snapshot(project_root, fields, reason),
+    });
     Ok(tasks
         .iter()
         .map(|t| {
@@ -2610,6 +2666,7 @@ fn status_rows(project_root: &Path, tasks: &[Task], now: DateTime<Utc>) -> Resul
                     ledgers.get(&t.name),
                     state.tasks.get(&t.name),
                     now,
+                    &gate,
                 ),
                 project_root,
             )
@@ -2772,7 +2829,7 @@ fn schedule_table(rows: &[StatusRow], list: bool, width: usize) -> Vec<String> {
     lines
 }
 
-fn status(project_root: &Path, json: bool) -> Result<()> {
+fn status(project_root: &Path, json: bool, backend: Result<Backend<'_>, &str>) -> Result<()> {
     let tasks = all_tasks(project_root)?;
     if tasks.is_empty() {
         if json {
@@ -2782,7 +2839,7 @@ fn status(project_root: &Path, json: bool) -> Result<()> {
         }
         return Ok(());
     }
-    let rows = status_rows(project_root, &tasks, Utc::now())?;
+    let rows = status_rows(project_root, &tasks, Utc::now(), backend)?;
     if json {
         println!("{}", serde_json::to_string_pretty(&rows)?);
         return Ok(());
@@ -2821,11 +2878,11 @@ fn schedule_notes(rows: &[StatusRow], status: bool) -> Result<()> {
         );
     }
     // trace:STORY-4615 | ai:claude
-    for row in rows.iter().filter(|r| status && r.note.is_some()) {
+    for row in rows.iter().filter(|r| r.note.is_some()) {
         println!(
             "\nnote: {} {}",
             row.name,
-            row.note.as_deref().unwrap_or_default()
+            printable(row.note.as_deref().unwrap_or_default())
         );
     }
     if rows.iter().any(|r| r.kind == "fires_task") {
@@ -2840,7 +2897,12 @@ fn schedule_notes(rows: &[StatusRow], status: bool) -> Result<()> {
 /// `aida schedule list [--seat <role>] [--json]`: the registry as configured,
 /// with source layer, kind, and the last reporter.
 // trace:STORY-1226 | ai:claude
-fn list(project_root: &Path, seat: Option<&str>, json: bool) -> Result<()> {
+fn list(
+    project_root: &Path,
+    seat: Option<&str>,
+    json: bool,
+    backend: Result<Backend<'_>, &str>,
+) -> Result<()> {
     // trace:BUG-1289 | ai:claude
     let json = json || crate::output_format_is_json();
     let tasks: Vec<Task> = all_tasks(project_root)?
@@ -2855,7 +2917,7 @@ fn list(project_root: &Path, seat: Option<&str>, json: bool) -> Result<()> {
         }
         return Ok(());
     }
-    let rows = status_rows(project_root, &tasks, Utc::now())?;
+    let rows = status_rows(project_root, &tasks, Utc::now(), backend)?;
     if json {
         println!("{}", serde_json::to_string_pretty(&rows)?);
         return Ok(());
@@ -3025,11 +3087,15 @@ fn builtin_routed_seat_task(store: &Path, name: &str) -> Option<Task> {
     })
 }
 
-/// Due jobs, file-only (config parse + ledger/state reads; no git, no
-/// network). Seat jobs are filtered to `seat` when given; substrate jobs are
+/// Seat jobs are filtered to `seat` when given; substrate jobs are
 /// included only when no seat filter is given (`include_substrate`).
 // trace:STORY-1226 | ai:claude
-fn scheduled_due(project_root: &Path, seat: Option<&str>, include_substrate: bool) -> Vec<DueJob> {
+fn scheduled_due(
+    project_root: &Path,
+    seat: Option<&str>,
+    include_substrate: bool,
+    reader: Reader<'_>,
+) -> Vec<DueJob> {
     let Ok(config) = load_registry(project_root) else {
         return Vec::new();
     };
@@ -3069,27 +3135,29 @@ fn scheduled_due(project_root: &Path, seat: Option<&str>, include_substrate: boo
     }
     let state = load_state(project_root).unwrap_or_default();
     let now = Utc::now();
+    tasks.retain(|task| match task.kind {
+        JobKind::Seat => seat.is_none_or(|s| task.applies_to_seat(s)),
+        JobKind::Substrate => include_substrate,
+        JobKind::FiresTask => false,
+    });
+    // trace:BUG-3076 | ai:codex
+    // The notice only sees a gated job after the tick has flagged it.
+    let gate = match reader {
+        Reader::Notice => None,
+        Reader::Full(backend) => Some(listing_gate(&tasks, &state, &ledgers, now, move |fields| {
+            listing_snapshot(project_root, fields, backend)
+        })),
+    };
     let mut out = Vec::new();
     for task in &tasks {
-        match task.kind {
-            JobKind::Seat => {
-                if seat.is_some_and(|s| !task.applies_to_seat(s)) {
-                    continue;
-                }
-            }
-            JobKind::Substrate => {
-                if !include_substrate {
-                    continue;
-                }
-            }
-            JobKind::FiresTask => continue,
-        }
-        if quiet_now(task) {
+        if quiet_now(task, now) {
             continue;
         }
         let ledger = ledgers.get(&task.name);
         let local = state.tasks.get(&task.name);
-        let Some(reason) = due_reason(task, ledger, local, now) else {
+        let Ok(Some(reason)) = due_reason(task, ledger, local, now, |expr| {
+            gate.as_ref().map_or(Ok(false), |evaluate| evaluate(expr))
+        }) else {
             continue;
         };
         let failure = ledger.and_then(|l| l.due_failure.clone());
@@ -3116,15 +3184,20 @@ fn scheduled_due(project_root: &Path, seat: Option<&str>, include_substrate: boo
 
 /// Due SEAT jobs for `seat` (every seat when `None`). The one read every
 /// delivery surface shares: awaiting `--notice`, the pickup prompt, the
-/// launch context. File-only and fail-open (no registry → empty).
+/// launch context. A missing registry gives no jobs.
 // trace:STORY-1226 | ai:claude
 pub(crate) fn due_seat_jobs(project_root: &Path, seat: Option<&str>) -> Vec<DueJob> {
-    collect_due(project_root, seat, false)
+    collect_due(project_root, seat, false, Reader::Full(None))
 }
 
 // trace:STORY-2346 | ai:codex
-fn collect_due(project_root: &Path, seat: Option<&str>, include_substrate: bool) -> Vec<DueJob> {
-    let mut due = scheduled_due(project_root, seat, include_substrate);
+fn collect_due(
+    project_root: &Path,
+    seat: Option<&str>,
+    include_substrate: bool,
+    reader: Reader<'_>,
+) -> Vec<DueJob> {
+    let mut due = scheduled_due(project_root, seat, include_substrate, reader);
     // trace:STORY-2346 | ai:codex
     let now = Utc::now();
     let state = crate::gate::mandate::current_state();
@@ -3177,14 +3250,16 @@ pub(crate) fn awaiting_seat_jobs(
     project_root: &Path,
     seat: Option<&str>,
     headless: bool,
+    reader: Reader<'_>,
 ) -> Vec<DueJob> {
-    let mut due = due_seat_jobs(project_root, seat);
+    let jobs = |seat| collect_due(project_root, seat, false, reader);
+    let mut due = jobs(seat);
     if !crate::mail_backlog::operator_escalation_visible(seat, headless) {
         due.retain(|j| !crate::mail_backlog::is_operator_job(&j.seats));
         return due;
     }
     if seat.is_some_and(|s| s != crate::mail_backlog::OPERATOR_SEAT) {
-        for job in due_seat_jobs(project_root, Some(crate::mail_backlog::OPERATOR_SEAT)) {
+        for job in jobs(Some(crate::mail_backlog::OPERATOR_SEAT)) {
             if !due.iter().any(|d| d.name == job.name) {
                 due.push(job);
             }
@@ -3214,8 +3289,8 @@ pub(crate) fn render_due_jobs_block(due: &[DueJob], seat: &str) -> String {
 
 /// `aida schedule due [--seat <role>] [--json]`.
 // trace:STORY-1226 | ai:claude
-fn due(project_root: &Path, seat: Option<&str>, json: bool) -> Result<()> {
-    let due = collect_due(project_root, seat, seat.is_none());
+fn due(project_root: &Path, seat: Option<&str>, json: bool, backend: Backend<'_>) -> Result<()> {
+    let due = collect_due(project_root, seat, seat.is_none(), Reader::Full(backend));
     if json {
         println!("{}", serde_json::to_string_pretty(&due)?);
         return Ok(());
@@ -4266,20 +4341,47 @@ fn queued_work(status: Option<&aida_core::RequirementStatus>) -> bool {
     )
 }
 
+// trace:BUG-3081 | ai:codex
+fn read_schedule_queue(path: &Path) -> Result<Vec<aida_core::QueueEntry>> {
+    let content = std::fs::read_to_string(path)
+        .with_context(|| format!("cannot read queue {}", path.display()))?;
+    let document: serde_yaml::Value = serde_yaml::from_str(&content)
+        .with_context(|| format!("cannot parse queue {}", path.display()))?;
+    // Empty/null YAML is invalid evidence; only an explicit sequence
+    // can establish that an existing queue contains no work.
+    // trace:STORY-2220 | ai:codex
+    anyhow::ensure!(
+        document.is_sequence(),
+        "cannot parse queue {}: expected a YAML sequence",
+        path.display()
+    );
+    serde_yaml::from_value(document)
+        .with_context(|| format!("cannot parse queue {}", path.display()))
+}
+
+fn visit_project_queues(store: &Path, mut visit: impl FnMut(aida_core::QueueEntry)) -> Result<()> {
+    let queues = store.join("registry/queues");
+    let entries = match std::fs::read_dir(&queues) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(e).with_context(|| format!("cannot enumerate {}", queues.display())),
+    };
+    for entry in entries {
+        let path = entry
+            .with_context(|| format!("reading {}", queues.display()))?
+            .path();
+        if path.extension().and_then(|e| e.to_str()) == Some("yaml") {
+            read_schedule_queue(&path)?.into_iter().for_each(&mut visit);
+        }
+    }
+    Ok(())
+}
+
 fn project_work_idle(
     project_root: &Path,
-    backend: Option<&aida_core::CachedGitBackend>,
+    summaries: Vec<aida_core::RequirementSummary>,
 ) -> Result<bool> {
     use aida_core::RequirementStatus;
-    let summaries = backend
-        .context("missing project cache")?
-        // A gate on the rows: while another process refreshes, the
-        // tolerant read may serve old ones. trace:BUG-3069 | ai:claude
-        .list_summaries_strict(&aida_core::ListFilter {
-            archive: aida_core::ArchiveFilter::Both,
-            defer: aida_core::DeferFilter::Both,
-            ..Default::default()
-        })?;
     let mut statuses = std::collections::HashMap::with_capacity(summaries.len());
     let mut busy = false;
     for spec in summaries {
@@ -4294,40 +4396,12 @@ fn project_work_idle(
     let counts = |id| queued_work(statuses.get(&id).and_then(Option::as_ref));
     let store = crate::store_sync::detect_distributed_store_from(project_root)
         .context("cannot resolve project queues")?;
-    let queues = store.join("registry/queues");
-    let entries = match std::fs::read_dir(&queues) {
-        Ok(entries) => Some(entries),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-        Err(e) => return Err(e).context("cannot enumerate project queues"),
-    };
-    if let Some(entries) = entries {
-        for entry in entries {
-            let path = entry?.path();
-            if path.extension().and_then(|e| e.to_str()) != Some("yaml") {
-                continue;
-            }
-            let content = std::fs::read_to_string(&path)
-                .with_context(|| format!("cannot read queue {}", path.display()))?;
-            let document: serde_yaml::Value = serde_yaml::from_str(&content)
-                .with_context(|| format!("cannot parse queue {}", path.display()))?;
-            // Empty/null YAML is invalid evidence; only an explicit sequence
-            // can establish that an existing queue contains no work.
-            // trace:STORY-2220 | ai:codex
-            anyhow::ensure!(
-                document.is_sequence(),
-                "cannot parse queue {}: expected a YAML sequence",
-                path.display()
-            );
-            let rows: Vec<aida_core::QueueEntry> = serde_yaml::from_value(document)
-                .with_context(|| format!("cannot parse queue {}", path.display()))?;
-            busy |= rows.iter().any(|row| {
-                matches!(
-                    row.for_role.as_deref(),
-                    None | Some("implementer" | "reviewer")
-                ) && counts(row.requirement_id)
-            });
-        }
-    }
+    visit_project_queues(&store, |row| {
+        busy |= matches!(
+            row.for_role.as_deref(),
+            None | Some("implementer" | "reviewer")
+        ) && counts(row.requirement_id);
+    })?;
     let project = project_root.canonicalize()?;
     let home = crate::home_dir().context("cannot resolve global queue home")?;
     for role in ["implementer", "reviewer"] {
@@ -4345,34 +4419,109 @@ fn project_work_idle(
     Ok(!busy)
 }
 
-/// Build the predicate snapshot, computing only the `fields` some job
-/// references. Every column is a local-file / cache read — never git, never
-/// the network (`ci.red_prs` is therefore 0 here; the tick has no gh call).
+fn needs_backend(field: &Field) -> bool {
+    matches!(
+        field,
+        Field::ProjectWorkIdle
+            | Field::QueueDrainModeReady
+            | Field::FindingsOpen
+            | Field::EscalationsOpen
+    )
+}
+
+fn listing_snapshot(root: &Path, fields: &BTreeSet<Field>, backend: Backend<'_>) -> Snapshot {
+    let mut fields = fields.clone();
+    let timer_only = fields.remove(&Field::SessionsFinishedUnreaped);
+    let mut snap = local_snapshot(root, &fields, backend);
+    if timer_only {
+        snap.unknown.insert(
+            Field::SessionsFinishedUnreaped,
+            "counted only on a timer tick; the job shows here once the tick has set it due".into(),
+        );
+    }
+    snap
+}
+
+fn local_snapshot(root: &Path, fields: &BTreeSet<Field>, backend: Backend<'_>) -> Snapshot {
+    if backend.is_some() || !fields.iter().any(needs_backend) {
+        return collect_snapshot(root, fields, backend);
+    }
+    let cache = crate::store_sync::detect_distributed_store_from(root)
+        .context("no distributed store found")
+        .and_then(|store| crate::queue_cmd::advance_backend(&store));
+    match cache {
+        Ok(cache) => collect_snapshot(root, fields, Some(&cache)),
+        Err(e) => failed_cache_snapshot(root, fields, &format!("{e:#}")),
+    }
+}
+
+// trace:BUG-3081 | ai:codex
+fn failed_cache_snapshot(root: &Path, fields: &BTreeSet<Field>, reason: &str) -> Snapshot {
+    let local = fields
+        .iter()
+        .copied()
+        .filter(|f| !needs_backend(f))
+        .collect();
+    let mut snap = collect_snapshot(root, &local, None);
+    for field in fields.iter().filter(|f| needs_backend(f)) {
+        snap.unknown
+            .insert(*field, format!("cannot open project cache: {reason}"));
+    }
+    snap
+}
+
+pub(crate) fn report_cache_failure(
+    cmd: &MaintenanceScheduleCommand,
+    store: &Path,
+    reason: &str,
+) -> Result<()> {
+    let root = store
+        .parent()
+        .context("cannot derive project root from store path")?;
+    match cmd {
+        MaintenanceScheduleCommand::Status { json } => status(root, *json, Err(reason)),
+        MaintenanceScheduleCommand::List { seat, json } => {
+            list(root, seat.as_deref(), *json, Err(reason))
+        }
+        _ => Ok(()),
+    }
+}
+
 // trace:STORY-1226 | ai:claude
 pub(crate) fn collect_snapshot(
     project_root: &Path,
     fields: &BTreeSet<Field>,
-    backend: Option<&aida_core::CachedGitBackend>,
+    backend: Backend<'_>,
 ) -> Snapshot {
     let mut snap = Snapshot::default();
     let now = Utc::now();
     if fields.contains(&Field::MailUnread) || fields.contains(&Field::MailOldestUnreadAge) {
         let store = store_root(project_root);
-        let local = crate::mailbox_store::read_local_messages(project_root).unwrap_or_default();
-        let canonical = crate::mailbox_store::read_canonical_messages(&store).unwrap_or_default();
-        let merged = aida_core::mailbox::merge_dedup(&local, &canonical);
-        // trace:TASK-1492 trace:STORY-1843 | ai:claude — the same per-recipient
-        // read (watermark or receipt) the night shift's mail-latency
-        // escalation uses. Fails closed: unreadable read evidence counts the
-        // mail unread, never as zero unread.
-        let evidence = crate::mailbox_store::ReadEvidence::load_fail_closed(project_root);
-        let per_recipient = crate::mailbox_store::unread_by_recipient(&merged, &evidence);
-        let unread: i64 = per_recipient.values().map(|u| u.count).sum();
-        let oldest: Option<i64> = per_recipient.values().map(|u| u.oldest_ts).min();
-        snap.mail_unread = unread;
-        snap.mail_oldest_unread_age_secs = oldest
-            .map(|ts| ((now.timestamp_millis() - ts) / 1000).max(0))
-            .unwrap_or(0);
+        // trace:BUG-3081 | ai:codex
+        match crate::mailbox_store::read_messages_for_list(project_root, &store) {
+            Ok((local, canonical, _)) => {
+                let merged = aida_core::mailbox::merge_dedup(&local, &canonical);
+                // trace:TASK-1492 trace:STORY-1843 | ai:claude — the same per-recipient
+                // read (watermark or receipt) the night shift's mail-latency
+                // escalation uses. Fails closed: unreadable read evidence counts the
+                // mail unread, never as zero unread.
+                let evidence = crate::mailbox_store::ReadEvidence::load_fail_closed(project_root);
+                let per_recipient = crate::mailbox_store::unread_by_recipient(&merged, &evidence);
+                let unread: i64 = per_recipient.values().map(|u| u.count).sum();
+                let oldest: Option<i64> = per_recipient.values().map(|u| u.oldest_ts).min();
+                snap.mail_unread = unread;
+                snap.mail_oldest_unread_age_secs = oldest
+                    .map(|ts| ((now.timestamp_millis() - ts) / 1000).max(0))
+                    .unwrap_or(0);
+            }
+            Err(e) => {
+                for field in [Field::MailUnread, Field::MailOldestUnreadAge] {
+                    if fields.contains(&field) {
+                        snap.unknown.insert(field, e.to_string());
+                    }
+                }
+            }
+        }
     }
     if fields.contains(&Field::DrainLockFree) {
         snap.drain_lock_free = crate::drain_lock::read_pid_live_lock(project_root).is_none();
@@ -4388,93 +4537,113 @@ pub(crate) fn collect_snapshot(
     if fields.contains(&Field::DispatchPending) {
         snap.dispatch_pending = crate::dispatch::pending_request_count(project_root);
     }
-    if fields.contains(&Field::ProjectWorkIdle) {
-        snap.project_work_idle = project_work_idle(project_root, backend).ok();
-    }
     if fields.contains(&Field::QueueDepth) {
-        snap.queue_depth = crate::read_queue_depth(project_root, None).unwrap_or(0) as i64;
-    }
-    if fields.contains(&Field::QueueDrainModeReady) {
-        snap.queue_drain_mode_ready = backend
-            .map(|b| drain_mode_ready_count(project_root, b))
-            .unwrap_or(0);
+        let store = store_root(project_root);
+        match aida_core::db::read_user_queue(&store, &crate::current_user_id(None)) {
+            Ok(rows) => snap.queue_depth = rows.len() as i64,
+            Err(e) => {
+                snap.unknown.insert(Field::QueueDepth, e.to_string());
+            }
+        }
     }
     if fields.contains(&Field::SessionsFinishedUnreaped) {
         snap.sessions_finished_unreaped = crate::session_reap::scan_reapable(project_root)
             .reapable
             .len() as i64;
     }
+    let backend = || backend.context("missing project cache");
+    let summaries = |filter: &aida_core::ListFilter| backend()?.list_summaries_strict(filter);
+    if fields.contains(&Field::ProjectWorkIdle) {
+        let rows = summaries(&crate::queue_cmd::queue_dead_target_summary_filter());
+        match rows.and_then(|rows| project_work_idle(project_root, rows)) {
+            Ok(idle) => snap.project_work_idle = idle,
+            Err(e) => {
+                snap.unknown.insert(
+                    Field::ProjectWorkIdle,
+                    format!("project feature-work queue evidence is unknown: {e}"),
+                );
+            }
+        }
+    }
+    let mut count = |field, result: Result<i64>| {
+        result.unwrap_or_else(|e| {
+            snap.unknown.insert(field, e.to_string());
+            0
+        })
+    };
+    if fields.contains(&Field::QueueDrainModeReady) {
+        snap.queue_drain_mode_ready = count(
+            Field::QueueDrainModeReady,
+            backend().and_then(|b| drain_mode_ready_count(project_root, b)),
+        );
+    }
     if fields.contains(&Field::FindingsOpen) {
-        snap.findings_open = backend
-            .and_then(|b| {
-                b.list_summaries(&aida_core::ListFilter {
-                    status: Some("draft".to_string()),
-                    ..Default::default()
-                })
-                .ok()
-            })
-            .map(|draft| {
+        let draft = summaries(&aida_core::ListFilter {
+            status: Some("draft".to_string()),
+            ..Default::default()
+        });
+        snap.findings_open = count(
+            Field::FindingsOpen,
+            draft.map(|draft| {
                 crate::findings::count_findings(&crate::findings::build_findings_view(
                     &draft,
                     &crate::findings::FindingsFilter::default(),
                 )) as i64
-            })
-            .unwrap_or(0);
+            }),
+        );
     }
     if fields.contains(&Field::EscalationsOpen) {
-        snap.escalations_open = backend
-            .and_then(|b| {
-                b.list_summaries(&aida_core::ListFilter::default())
-                    .ok()
-                    .map(|rows| {
-                        rows.iter()
-                            .filter(|s| s.status.eq_ignore_ascii_case("NeedsAttention"))
-                            .filter(|s| {
-                                let id = s
-                                    .agreed_id
-                                    .clone()
-                                    .or_else(|| s.spec_id.clone())
-                                    .unwrap_or_default();
-                                !matches!(
-                                    b.get_requirement_by_spec_id(&id),
-                                    Ok(Some(req)) if req.failure_reason.is_some()
-                                )
-                            })
-                            .count() as i64
-                    })
-            })
-            .unwrap_or(0);
+        let rows = summaries(&Default::default());
+        snap.escalations_open = count(
+            Field::EscalationsOpen,
+            rows.and_then(|rows| {
+                let b = backend()?;
+                let mut count = 0;
+                for row in rows
+                    .iter()
+                    .filter(|s| s.status.eq_ignore_ascii_case("NeedsAttention"))
+                {
+                    let id = row.spec_id.as_ref().context("missing escalation ID")?;
+                    if !b
+                        .get_requirement_by_spec_id(id)?
+                        .is_some_and(|req| req.failure_reason.is_some())
+                    {
+                        count += 1;
+                    }
+                }
+                Ok(count)
+            }),
+        );
     }
     snap
 }
 
-/// Queued specs groomed `execution_mode = drain` that are not in flight.
-fn drain_mode_ready_count(project_root: &Path, backend: &aida_core::CachedGitBackend) -> i64 {
-    let store = store_root(project_root);
-    let user = aida_core::db::resolve_queue_user(&store, &crate::current_user_id(None));
-    let path = store.join("registry/queues").join(format!("{user}.yaml"));
-    let Ok(text) = std::fs::read_to_string(&path) else {
-        return 0;
-    };
-    let Ok(entries) = serde_yaml::from_str::<Vec<serde_yaml::Value>>(&text) else {
-        return 0;
-    };
-    entries
-        .iter()
-        .filter_map(|e| e.get("spec_id").and_then(serde_yaml::Value::as_str))
-        .filter(|id| {
-            matches!(
-                backend.get_requirement_by_spec_id(id),
-                Ok(Some(req))
-                    if req.execution_mode == Some(aida_core::ExecutionMode::Drain)
-                        && matches!(
-                            req.status,
-                            aida_core::RequirementStatus::Approved
-                                | aida_core::RequirementStatus::Planned
-                        )
-            )
-        })
-        .count() as i64
+/// Distinct approved or planned drain specs available to implementers.
+// trace:BUG-3081 | ai:codex
+fn drain_mode_ready_count(
+    project_root: &Path,
+    backend: &aida_core::CachedGitBackend,
+) -> Result<i64> {
+    let mut ids = std::collections::HashSet::new();
+    visit_project_queues(&store_root(project_root), |row| {
+        if matches!(row.for_role.as_deref(), None | Some("" | "implementer")) {
+            ids.insert(row.requirement_id);
+        }
+    })?;
+    let read = backend.requirement_reader();
+    ids.iter().try_fold(0, |count, id| {
+        let spec = read(id).with_context(|| {
+            format!("reading project cache {}", backend.cache().path().display())
+        })?;
+        let ready = spec.is_some_and(|req| {
+            req.execution_mode == Some(aida_core::ExecutionMode::Drain)
+                && matches!(
+                    req.status,
+                    aida_core::RequirementStatus::Approved | aida_core::RequirementStatus::Planned
+                )
+        });
+        Ok(count + i64::from(ready))
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -5167,9 +5336,9 @@ fn run_child(
     outcome
 }
 
-fn quiet_now(task: &Task) -> bool {
+fn quiet_now(task: &Task, now: DateTime<Utc>) -> bool {
     task.quiet_hours
-        .is_some_and(|quiet| quiet.contains(Local::now().time()))
+        .is_some_and(|quiet| quiet.contains(now.with_timezone(&Local).time()))
 }
 
 /// Record the local mirror plus any failure log/event. The caller stages the

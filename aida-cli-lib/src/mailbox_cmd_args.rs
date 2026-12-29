@@ -369,7 +369,7 @@ pub enum MailboxCommand {
         phantoms: bool,
     },
 
-    /// Report and archive old mail in a file outside the project.
+    /// Report and archive old mail in a file outside the project, or bring it back from there.
     // trace:STORY-4595 | ai:claude
     Purge(Purge),
 
@@ -451,4 +451,15 @@ pub(crate) struct Purge {
     /// Print the report or list as JSON.
     #[clap(long)]
     pub json: bool,
+    /// Bring back from this archive (a path `--list` prints) every file that
+    /// is missing; a file that is there is never changed. Mail that nobody
+    /// had read is unread again, and an end notice a relay run still owes
+    /// for it goes out once.
+    // trace:STORY-4595 | ai:claude
+    #[clap(long, value_name = "ARCHIVE", conflicts_with_all = ["archive", "list", "json", "older_than"])]
+    pub restore: Option<std::path::PathBuf>,
+    /// With --restore, only this one mail with its receipts and delivery
+    /// records, not the rest of its thread.
+    #[clap(long, requires = "restore", value_parser = clap::builder::NonEmptyStringValueParser::new())]
+    pub id: Option<String>,
 }

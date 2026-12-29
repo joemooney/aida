@@ -2284,7 +2284,8 @@ pub(crate) fn confirm(prompt: &str) -> bool {
 // trace:TASK-2251 | ai:claude
 // trace:TASK-2272 | ai:claude
 pub(crate) fn release_repo_from(cwd: &std::path::Path) -> Option<std::path::PathBuf> {
-    find_aida_repo_above(cwd).or_else(|| crate::dev_cmd::env_dev_repo().filter(|p| is_aida_repo(p)))
+    find_aida_repo_above(cwd)
+        .or_else(|| crate::checkout_env::env_dev_repo().filter(|p| is_aida_repo(p)))
 }
 
 /// Common locations where users typically have aida installed. Order matters

@@ -144,14 +144,18 @@ fn read_messages_in(dir: &Path) -> Result<Vec<Message>> {
 
 // trace:BUG-3015 | ai:codex
 fn read_messages_with_failures(dir: &Path) -> Result<(Vec<Message>, Vec<std::ffi::OsString>)> {
-    aida_core::mailbox::mailbox_dir_guard(dir)?; // trace:STORY-1843 | ai:claude
-    if !dir.exists() {
-        return Ok((Vec::new(), Vec::new()));
-    }
+    // trace:BUG-3081 | ai:codex
+    let entries = match aida_core::mailbox::mailbox_dir_guard(dir)
+        .and_then(|()| std::fs::read_dir(dir))
+    {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok((Vec::new(), Vec::new())),
+        Err(e) => return Err(e).with_context(|| format!("reading {}", dir.display())),
+    };
     let mut out = Vec::new();
     let mut unreadable = Vec::new();
-    for entry in std::fs::read_dir(dir).with_context(|| format!("reading {}", dir.display()))? {
-        let entry = entry?;
+    for entry in entries {
+        let entry = entry.with_context(|| format!("reading {}", dir.display()))?;
         let path = entry.path();
         if path.extension().and_then(|e| e.to_str()) != Some("json") {
             continue;
@@ -498,6 +502,15 @@ impl ReadEvidence {
     /// unreadable one is an error.
     // trace:BUG-2986 | ai:codex
     pub fn load(project_root: &Path) -> Result<Self> {
+        Ok(Self::load_with(
+            project_root,
+            read_all_watermarks(project_root)?,
+        ))
+    }
+
+    /// [`load`](Self::load) with watermarks the caller already read.
+    // trace:STORY-4595 | ai:claude
+    pub(crate) fn load_with(project_root: &Path, watermarks: HashMap<String, i64>) -> Self {
         let limits = || {
             // SAFETY: rlimit has integer fields, and getrlimit writes into it.
             let soft = unsafe {
@@ -508,9 +521,7 @@ impl ReadEvidence {
             limits.max_roots = receipt_root_limit(soft);
             limits
         };
-        let watermarks = read_all_watermarks(project_root)?;
-        let evidence = Self::with_watermarks(project_root, watermarks, false, limits);
-        Ok(evidence)
+        Self::with_watermarks(project_root, watermarks, false, limits)
     }
 
     /// Read with the short profile, propagating watermark errors.

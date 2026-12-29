@@ -1257,6 +1257,26 @@ fn urgent_broadcast(id: &str, from: &str, ts: i64) -> aida_core::mailbox::Messag
     }
 }
 
+// trace:BUG-3084 | ai:codex
+#[test]
+fn bug_3084_urgent_count_respects_the_supplied_deadline() {
+    use aida_core::mailbox_logical::ReadLimits;
+    use std::time::{Duration, Instant};
+
+    let r = crate::mailbox_view::tests::mail_repo();
+    let audience = operator_audience();
+    crate::mailbox_view::tests::put_canonical(&r.store, &urgent_broadcast("c1", "codex", 1_000));
+    let expired = ReadLimits::with_deadline(Instant::now() - Duration::from_secs(1));
+    assert_eq!(
+        read_urgent_unread_count_for(&r.main, &audience, &expired),
+        None
+    );
+    assert_eq!(
+        read_urgent_unread_count_for(&r.main, &audience, &crate::mailbox_view::explicit_limits()),
+        Some(1)
+    );
+}
+
 /// An urgent broadcast that lives ONLY in the canonical orphan-store layer
 /// (`.aida-store/mailbox/`) — not the local fast layer — is still counted by
 /// the statusline. The pre-fix local-only read missed it, so the statusline
@@ -1268,7 +1288,11 @@ fn read_urgent_unread_count_sees_canonical_only_message() {
     let r = crate::mailbox_view::tests::mail_repo();
     crate::mailbox_view::tests::put_canonical(&r.store, &urgent_broadcast("c1", "codex", 1_000));
     assert_eq!(
-        read_urgent_unread_count_for(&r.main, &operator_audience()),
+        read_urgent_unread_count_for(
+            &r.main,
+            &operator_audience(),
+            &crate::mailbox_view::explicit_limits()
+        ),
         Some(1),
         "a canonical-only urgent broadcast must be counted (merge, not local-only)"
     );
@@ -1290,13 +1314,16 @@ fn read_urgent_unread_count_clears_after_inbox_read() {
     mailbox_store::write_message(&r.main, &later).unwrap();
 
     assert_eq!(
-        read_urgent_unread_count_for(&r.main, &audience),
+        read_urgent_unread_count_for(&r.main, &audience, &crate::mailbox_view::explicit_limits()),
         Some(1),
         "urgent broadcast is unread before the inbox is read"
     );
     // A watermark alone does not clear a canonical-only message.
     mailbox_store::set_watermark(&r.main, "operator", 2_000).unwrap();
-    assert_eq!(read_urgent_unread_count_for(&r.main, &audience), Some(1));
+    assert_eq!(
+        read_urgent_unread_count_for(&r.main, &audience, &crate::mailbox_view::explicit_limits()),
+        Some(1)
+    );
 
     // `aida mailbox inbox`'s mark-seen step over what it displays.
     let view = crate::mailbox_view::read_own_mail(
@@ -1308,7 +1335,7 @@ fn read_urgent_unread_count_clears_after_inbox_read() {
     let rows = crate::mailbox_cmd::select_inbox_rows(view.records(), false, false, 10);
     crate::mailbox_view::ack_displayed(&r.main, &view, &rows).unwrap();
     assert_eq!(
-        read_urgent_unread_count_for(&r.main, &audience),
+        read_urgent_unread_count_for(&r.main, &audience, &crate::mailbox_view::explicit_limits()),
         Some(0),
         "reading the inbox must clear the statusline count"
     );

@@ -10,9 +10,9 @@ use chrono::Utc;
 use flate2::{bufread::GzDecoder, write::GzEncoder, Compression};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{BufRead, BufReader, Read, Seek, Write};
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
@@ -35,16 +35,88 @@ const HEADER: usize = 16 << 10;
 /// The watermark inputs before the shared reader opens them: the mailbox
 /// folder and `.read` must be owned folders, and every entry of `.read` an
 /// owned regular file, opened without following a link or waiting on a pipe.
-fn check_marks(dir: &Path) -> Result<()> {
+/// The watermarks, from the bytes read here: `<reader>.txt` holding a number.
+fn check_marks(dir: &Path) -> Result<HashMap<String, i64>> {
     for folder in [dir.to_path_buf(), dir.join(".read")] {
         let meta = folder.symlink_metadata();
         let ours = meta.map_or(true, |m| m.is_dir() && crate::show_negative::owned(&m));
         ensure!(ours, "{} is a link or not your folder", folder.display());
     }
+    let mut marks = HashMap::new();
     for path in entries(&dir.join(".read"))? {
-        open(&path).with_context(|| format!("read mark {} refused", path.display()))?;
+        let refused = || format!("read mark {} refused", path.display());
+        let txt = path.extension() == Some("txt".as_ref());
+        let Some(reader) = path.file_stem().and_then(|s| s.to_str()).filter(|_| txt) else {
+            open(&path).with_context(refused)?;
+            continue;
+        };
+        let bytes = read_owned_regular_file(&path, 4096, |_| true).with_context(refused)?;
+        #[cfg(test)]
+        tests::hook("marks");
+        let text = std::str::from_utf8(&bytes).ok();
+        let mark = text.and_then(|t| t.trim().parse::<i64>().ok());
+        marks.extend(mark.map(|n| (reader.to_owned(), n)));
     }
-    Ok(())
+    Ok(marks)
+}
+
+// trace:STORY-4595 | ai:claude
+/// The names in the mailboxes of the other work folders of this repository,
+/// and whether every one could be listed. Nothing in them is opened.
+/// A list that git could not give, or that does not hold this checkout, is
+/// not complete.
+fn elsewhere(root: &Path, dir: &Path) -> (HashSet<std::ffi::OsString>, bool) {
+    match aida_core::mailbox_logical::worktree_paths(root) {
+        Ok(folders) => elsewhere_in(root, dir, folders),
+        Err(_) => (HashSet::new(), false),
+    }
+}
+
+/// [`elsewhere`] on a given list of work folders.
+fn elsewhere_in(
+    root: &Path,
+    dir: &Path,
+    folders: Vec<PathBuf>,
+) -> (HashSet<std::ffi::OsString>, bool) {
+    let id = |p: &Path| fs::metadata(p).map(|m| (m.dev(), m.ino())).ok();
+    let (own, this) = (id(dir), id(root));
+    // trace:STORY-4595 | ai:claude
+    let holds_this = this.is_some() && folders.iter().any(|f| id(f) == this);
+    let (mut names, mut complete) = (HashSet::new(), holds_this);
+    let mut count = 0;
+    for folder in folders {
+        let other = mailbox_dir(&folder);
+        match fs::metadata(&other) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            // The main mailbox itself, also through a link.
+            Ok(m) if own == Some((m.dev(), m.ino())) => continue,
+            _ => (),
+        }
+        let Ok(list) = fs::read_dir(&other) else {
+            complete = false;
+            continue;
+        };
+        for entry in list {
+            count += 1;
+            match entry {
+                Ok(_) if count > names_limit() => return (names, false),
+                Ok(entry) => names.insert(entry.file_name()),
+                Err(_) => {
+                    complete = false;
+                    break;
+                }
+            };
+        }
+    }
+    (names, complete)
+}
+
+fn names_limit() -> usize {
+    #[cfg(test)]
+    let limit = tests::SMALL_NAMES.get();
+    #[cfg(not(test))]
+    let limit = 200_000;
+    limit
 }
 
 // trace:STORY-4595 | ai:claude
@@ -55,15 +127,16 @@ fn check_marks(dir: &Path) -> Result<()> {
 fn select(root: &Path, store: &Path, cutoff: i64) -> Result<(Value, Vec<Value>)> {
     let dir = mailbox_dir(root);
     ensure!(!root.join(".aida").is_symlink(), "linked mailbox parent");
-    check_marks(&dir)?;
+    let marks = check_marks(&dir)?;
     let readers = entries(&dir.join(".read-receipts"))?;
     let (mut stay, mut mail) = (BTreeMap::new(), Vec::new());
-    let mut recent = HashSet::new();
+    let (mut recent, mut unsafe_names) = (HashSet::new(), Vec::new());
     for path in entries(&dir)? {
         if path.extension() != Some("json".as_ref()) {
             continue;
         }
         let Ok(row) = record(&dir, &path) else {
+            unsafe_names.extend(path.file_name().map(|n| n.to_string_lossy().into_owned()));
             *stay.entry("unsafe_or_unreadable").or_insert(0) += 1;
             continue;
         };
@@ -88,7 +161,10 @@ fn select(root: &Path, store: &Path, cutoff: i64) -> Result<(Value, Vec<Value>)>
                 // with a larger thread ID is too large itself, and stays.
                 let raw = serde_json::from_str::<Value>(content).unwrap_or_default();
                 let thread = raw["thread_id"].as_str().filter(|t| t.len() <= HEADER);
-                recent.extend(thread.map(str::to_owned));
+                // trace:STORY-4595 | ai:claude
+                // Without one, the thread it may have begun: named after its ID.
+                let own = path.file_stem().and_then(|s| s.to_str());
+                recent.extend(thread.or(own).map(str::to_owned));
                 let reasons = ["cannot_be_parsed", "header_too_large"];
                 *stay.entry(reasons[usize::from(large)]).or_insert(0) += 1;
             }
@@ -106,7 +182,8 @@ fn select(root: &Path, store: &Path, cutoff: i64) -> Result<(Value, Vec<Value>)>
     // Both add only mail with a positive proof, so mail whose lookup failed
     // ("partial") already counts as unread; the report names it.
     let (mut reads, mut partial) = seat_reads(root, store, &copies, &roles);
-    let evidence = ReadEvidence::load(root)?;
+    // The watermarks as checked, never read again by path.
+    let evidence = ReadEvidence::load_with(root, marks);
     partial |= evidence.add_handle_reads(root, &copies, &mut reads) || evidence.partial();
     drop(copies);
     // Loaded once for the run, read-only: who is a person.
@@ -141,6 +218,9 @@ fn select(root: &Path, store: &Path, cutoff: i64) -> Result<(Value, Vec<Value>)>
         let mut others = keys.iter().filter(|k| !own(k));
         others.any(|k| evidence.list_read_by(k, m, &reads))
     };
+    // trace:STORY-4595 | ai:claude
+    // A mail another work folder also holds may still be needed there.
+    let (held, listed) = elsewhere(root, &dir);
     let mut replies: HashMap<&str, Vec<&Message>> = HashMap::new();
     for m in mail.iter().filter(|m| !m.deleted && !m.retracted) {
         let to = m.in_reply_to.as_deref().unwrap_or("");
@@ -181,6 +261,8 @@ fn select(root: &Path, store: &Path, cutoff: i64) -> Result<(Value, Vec<Value>)>
             Some("unanswered_question_to_a_person")
         } else if open.contains(&m.thread_id) {
             Some("open_question_in_its_thread")
+        } else if held.contains(std::ffi::OsStr::new(&format!("{}.json", m.id))) {
+            Some("also_in_a_work_folder")
         } else {
             None
         };
@@ -235,11 +317,16 @@ fn select(root: &Path, store: &Path, cutoff: i64) -> Result<(Value, Vec<Value>)>
     // Receipt lookups inside the loop can find the evidence partial too.
     partial |= evidence.partial();
     let bytes: u64 = files.iter().map(|r| r["size"].as_u64().unwrap()).sum();
+    // trace:STORY-4595 | ai:claude
+    let complete = unsafe_names.is_empty() && listed && !partial && roster;
+    unsafe_names.sort();
+    let unsafe_names = &unsafe_names[..unsafe_names.len().min(10)];
     let report = json!({
         "cutoff": cutoff, "mails": times.len(), "bytes": bytes, "unanswered": {"between_seats": unanswered[0], "person_to_seat": unanswered[1], "to_everybody": unanswered[2]},
         "stay": stay.values().sum::<usize>(), "reasons": stay, "files": files.len(),
         "oldest": times.iter().min(), "newest": times.iter().max(), "unread": unread_going,
-        "senders": senders, "partial": partial, "people_unreadable": !roster
+        "senders": senders, "partial": partial, "people_unreadable": !roster,
+        "unsafe": unsafe_names, "complete": complete
     });
     Ok((report, files))
 }
@@ -299,9 +386,32 @@ fn record(dir: &Path, path: &Path) -> Result<Value> {
 /// `live`, every line must also equal the mailbox file now. The header, or
 /// null when `id` is given and the archive does not hold it.
 fn inspect(path: &Path, identity: &str, id: Option<&str>, live: Option<&Path>) -> Result<Value> {
+    read_archive(&mut open_archive(path)?, identity, id, live, &mut |_, _| {
+        Ok(())
+    })
+}
+
+// trace:STORY-4595 | ai:claude
+/// An archive opened once: an owned, private regular file within the limit.
+fn open_archive(path: &Path) -> Result<fs::File> {
     let (file, meta) = open(path)?;
     let private = meta.mode() & 0o777 == 0o600 && meta.len() <= limit();
     ensure!(private, "not a private file");
+    Ok(file)
+}
+
+// trace:STORY-4595 | ai:claude
+/// [`inspect`] of an open archive from its start; `each` gets every line
+/// once it is checked, with the bytes it holds.
+type Each<'a> = &'a mut dyn FnMut(&Value, &[u8]) -> Result<()>;
+fn read_archive(
+    file: &mut fs::File,
+    identity: &str,
+    id: Option<&str>,
+    live: Option<&Path>,
+    each: Each,
+) -> Result<Value> {
+    file.rewind()?;
     let mut gzip = GzDecoder::new(BufReader::new(file));
     let mut lines = BufReader::new(gzip.by_ref().take(limit() + 1));
     let mut line = String::new();
@@ -339,15 +449,23 @@ fn inspect(path: &Path, identity: &str, id: Option<&str>, live: Option<&Path>) -
             Some(false) => content.as_bytes().to_vec(),
             None => anyhow::bail!("invalid encoding"),
         };
+        // trace:STORY-4595 | ai:claude
+        // A name from a damaged archive reaches the terminal escaped.
+        let shown = name.escape_debug();
         let numbers = ["mode", "mtime", "size"].iter().all(|k| row[k].is_i64());
         let sized = numbers && row["size"] == bytes.len();
-        ensure!(sized, "{name}: wrong size, or no mode or time");
+        ensure!(sized, "{shown}: wrong size, or no mode or time");
+        // trace:STORY-4595 | ai:claude
+        let mode = row["mode"].as_i64().filter(|m| (0..=0o7777).contains(m));
+        let possible = mode.is_some() && file_time(&row).is_some();
+        ensure!(possible, "{shown}: impossible mode or time");
         total += bytes.len();
-        let hash = format!("{:x}", Sha256::digest(bytes));
+        let hash = format!("{:x}", Sha256::digest(&bytes));
         ensure!(row["sha256"] == hash, "wrong hash");
         let now = live.map(|dir| record(dir, &dir.join(name)).ok());
         let same = now.is_none_or(|n| n.as_ref() == Some(&row));
-        ensure!(same, "{name} changed");
+        ensure!(same, "{shown} changed");
+        each(&row, &bytes)?;
     }
     let small = lines.into_inner().limit() > 0;
     let rest = gzip.into_inner().fill_buf()?.is_empty();
@@ -387,6 +505,16 @@ fn folder(main: &Path, project: &str, create: bool) -> Result<PathBuf> {
     Ok(dir)
 }
 
+// trace:STORY-4595 | ai:claude
+/// The file time of an archive line, also before 1970; `None` for no possible time.
+fn file_time(row: &Value) -> Option<std::time::SystemTime> {
+    let secs = row["mtime"].as_i64()?;
+    chrono::DateTime::from_timestamp(secs, 0)?;
+    let (span, epoch) = (secs.unsigned_abs(), std::time::UNIX_EPOCH);
+    let span = std::time::Duration::from_secs(span);
+    [epoch.checked_add(span), epoch.checked_sub(span)][usize::from(secs < 0)]
+}
+
 fn day(t: &Value) -> String {
     let t = t.as_i64().and_then(chrono::DateTime::from_timestamp_millis);
     t.map_or("-".into(), |t| t.format("%Y-%m-%d").to_string())
@@ -422,11 +550,23 @@ fn report_text(r: &Value) -> String {
     if r["people_unreadable"] == true {
         out += "\nThe list of people could not be read; bare names count as people.";
     }
+    // trace:STORY-4595 | ai:claude
+    let names: Vec<_> = r["unsafe"].as_array().into_iter().flatten().collect();
+    if !names.is_empty() {
+        let n = &r["reasons"]["unsafe_or_unreadable"];
+        let each = |s: &&Value| s.as_str().unwrap_or_default().escape_debug().to_string();
+        let shown = names.iter().map(each).collect::<Vec<_>>().join(", ");
+        out += &format!("\n{n} files could not be read safely, for example: {shown}.");
+    }
     out += &format!("\n{} mails stay:", r["stay"]);
     for (reason, n) in r["reasons"].as_object().into_iter().flatten() {
         out += &format!("\n  {n}: {}", reason.replace('_', " "));
     }
-    out + "\nNothing was changed."
+    out += "\nNothing was changed.";
+    if r["complete"] == false {
+        out += "\nNot everything could be checked: some mail counted to be archived may still be needed, so more may have to stay.";
+    }
+    out
 }
 
 fn list_text(rows: &Value) -> String {
@@ -462,11 +602,7 @@ pub(super) fn run(root: &Path, store: &Path, args: &Purge) -> Result<String> {
     let mut git = aida_core::git_ops::host_fetch_git_command(store);
     // trace:STORY-4595 | ai:claude
     // Inherited selectors would ask another repository, as `merge_head_present` knows.
-    let selectors = "GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_NAMESPACE";
-    for key in selectors
-        .split(' ')
-        .chain(["GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_INDEX_FILE"])
-    {
+    for key in aida_core::mailbox_logical::GIT_REPOSITORY_SELECTORS {
         git.env_remove(key);
     }
     let tree = git.args(["ls-tree", "HEAD", "--", "mailbox"]).output()?;
@@ -496,6 +632,15 @@ pub(super) fn run(root: &Path, store: &Path, args: &Purge) -> Result<String> {
         }
         return Ok(show(json!(rows), list_text));
     }
+    if let Some(path) = &args.restore {
+        return restore(
+            root,
+            &folder(&main, &project, false)?,
+            &identity,
+            path,
+            args,
+        );
+    }
     let now = Utc::now();
     let age =
         crate::queue_cmd::parse_lookback_at(&args.older_than, "--older-than", now, &chrono::Local)?;
@@ -508,6 +653,8 @@ pub(super) fn run(root: &Path, store: &Path, args: &Purge) -> Result<String> {
     }
     // The header holds nothing whose size a sender chooses.
     report.as_object_mut().unwrap().remove("senders");
+    // trace:STORY-4595 | ai:claude
+    report.as_object_mut().unwrap().remove("unsafe");
     report["format"] = json!(2);
     report["project"] = json!(project);
     report["identity"] = json!(identity);
@@ -539,7 +686,8 @@ pub(super) fn run(root: &Path, store: &Path, args: &Purge) -> Result<String> {
         let same = row.as_ref().is_ok_and(|r| r["sha256"] == chosen["sha256"]);
         ensure!(
             same,
-            "not verified, run it again: {name} changed; nothing was deleted"
+            "not verified, run it again: {} changed; nothing was deleted",
+            name.escape_debug()
         );
         writeln!(gzip, "{}", row?)?;
     }
@@ -577,6 +725,140 @@ pub(super) fn run(root: &Path, store: &Path, args: &Purge) -> Result<String> {
     let (n, path) = (&report["mails"], final_path.display());
     let done = format!("{n} mails archived in {path}.");
     Ok(done + " Nothing was deleted.")
+}
+
+// trace:STORY-4595 | ai:claude
+/// The ID a mailbox file belongs to, by the names [`belonging`] knows.
+fn owner(name: &str) -> Option<&str> {
+    match name.split('/').collect::<Vec<_>>()[..] {
+        [file] | [".deliveries", file] => file.strip_suffix(".json"),
+        [".read-receipts", _, file] => file.strip_suffix(".txt"),
+        [".deliveries", "handover", file] => Some(file.strip_suffix(".json")?.rsplit_once('.')?.0),
+        _ => None,
+    }
+}
+
+// trace:STORY-4595 | ai:claude
+/// Write one archived file back in its place, never over another: 0 when
+/// written, 1 when the same bytes are there, 2 when something else stays.
+fn put(dir: &Path, row: &Value, bytes: &[u8], written: &mut BTreeSet<PathBuf>) -> Result<usize> {
+    let target = dir.join(row["path"].as_str().context("path")?);
+    let parent = target.parent().context("no folder")?;
+    let folders: Vec<_> = parent
+        .ancestors()
+        .take_while(|a| a.starts_with(dir))
+        .collect();
+    for folder in folders.into_iter().rev() {
+        // One that is there, or could not be made, is checked below.
+        let _ = fs::DirBuilder::new().mode(0o700).create(folder);
+        let meta = folder.symlink_metadata()?;
+        let ours = meta.is_dir() && crate::show_negative::owned(&meta);
+        ensure!(ours, "{} is a link or not your folder", folder.display());
+    }
+    // Bytes as archived; never writable by others, always by the owner.
+    let mut tmp = tempfile::NamedTempFile::new_in(parent)?;
+    tmp.write_all(bytes)?;
+    let mode = row["mode"].as_u64().context("mode")? as u32 & 0o644 | 0o600;
+    tmp.as_file()
+        .set_permissions(fs::Permissions::from_mode(mode))?;
+    let time = file_time(row).context("time")?;
+    tmp.as_file().set_modified(time)?;
+    tmp.as_file().sync_all()?;
+    match tmp.persist_noclobber(&target) {
+        Ok(_) => {
+            written.insert(parent.to_path_buf());
+            Ok(0)
+        }
+        Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists => {
+            let now = read_owned_regular_file(&target, CAP, |m| m.nlink() == 1);
+            Ok([2, 1][usize::from(now.is_ok_and(|b| b == bytes))])
+        }
+        Err(e) => Err(e.error.into()),
+    }
+}
+
+// trace:STORY-4595 | ai:claude
+/// Bring back from a verified archive of `home` what is not in the mailbox:
+/// side files first, then the mail, so no mail shows before its receipt.
+fn restore(root: &Path, home: &Path, identity: &str, path: &Path, args: &Purge) -> Result<String> {
+    let shown = path.to_string_lossy().escape_debug().to_string();
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    let here = path.parent() == Some(home);
+    ensure!(here, "{shown} does not lie in {}", home.display());
+    let unverified = name.ends_with(".unverified.jsonl.gz");
+    ensure!(!unverified, "{shown} was never verified; archive again");
+    ensure!(!root.join(".aida").is_symlink(), "linked mailbox parent");
+    let mut file = open_archive(path).with_context(|| format!("cannot open {shown}"))?;
+    let id = args.id.as_deref();
+    let header = read_archive(&mut file, identity, id, None, &mut |_, _| Ok(()));
+    let header = header.with_context(|| format!("{shown} is damaged; nothing was written"))?;
+    let asked = id.unwrap_or_default().escape_debug();
+    let held = !header.is_null();
+    ensure!(held, "{shown} does not hold {asked}; nothing was written");
+    let need = 2 * (header["bytes"].as_u64().unwrap() + 4096 * header["files"].as_u64().unwrap());
+    let room = fs2::available_space(root)? >= need;
+    ensure!(room, "less free space than {need} bytes");
+    let dir = mailbox_dir(root);
+    // trace:STORY-4595 | ai:claude
+    // A missing mailbox is made as the message writer makes it, with its
+    // identity, so the restore holds a permit; what is there is our folder.
+    let meta = dir.symlink_metadata();
+    let absent = (meta.as_ref()).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound);
+    let ours = absent || meta.is_ok_and(|m| m.is_dir() && crate::show_negative::owned(&m));
+    let why = format!("{} is a link or not your folder", dir.display());
+    ensure!(ours, "{why}; nothing was written");
+    aida_core::mailbox::mailbox_dir_guard(&dir)?;
+    aida_core::mailbox::ensure_local_mailbox_dir(root)?;
+    #[cfg(test)]
+    tests::hook("restore");
+    let coverage = aida_core::mailbox_lifecycle::cover_local_write(root)?;
+    // Files written, already there, other there; mails written.
+    let (mut counts, mut differ, mut written) = ([0; 4], Vec::new(), BTreeSet::new());
+    let mut passes = Ok(Value::Null);
+    for mails in [false, true] {
+        passes = read_archive(&mut file, identity, None, None, &mut |row, bytes| {
+            let name = row["path"].as_str().unwrap_or_default();
+            if name.contains('/') == mails || id.is_some_and(|id| owner(name) != Some(id)) {
+                return Ok(());
+            }
+            let state = put(&dir, row, bytes, &mut written)?;
+            counts[state] += 1;
+            counts[3] += usize::from(mails && state == 0);
+            // A receipt or record that differs is newer than the archive.
+            if mails && state == 2 {
+                differ.push(name.escape_debug().to_string());
+            }
+            Ok(())
+        });
+        if passes.is_err() {
+            break;
+        }
+        #[cfg(test)]
+        tests::hook("mails");
+    }
+    let flushed = (written.iter()).try_for_each(|f| fs::File::open(f)?.sync_all());
+    // trace:STORY-4595 | ai:claude
+    if let Err(e) = passes {
+        let n = counts[0];
+        anyhow::bail!("stopped after {n} files were written; what is there stays, run it again after the cause is gone: {e:#}");
+    }
+    flushed?;
+    // Every file is in place; a row left behind is reaped later.
+    if let aida_core::mailbox_lifecycle::AdmissionCoverage::Admitted(permit) = coverage {
+        let _ = permit.complete();
+    }
+    let [files, there, other, mails] = counts;
+    let (s, they) = [("", "they are"), ("s", "it is")][usize::from(other == 1)];
+    let mut out = format!("{mails} mails restored ({files} files); {there} files were already there; {other} differ{s} and stay{s} as {they}.");
+    if mails > 0 {
+        out += "\nMail that nobody had read counts as unread again, and its seat can be reminded of it.";
+    }
+    let differ = differ.join(", ");
+    ensure!(
+        differ.is_empty(),
+        "{out}\nThis mail differs from its archive and stays: {differ}"
+    );
+    Ok(out)
 }
 
 #[cfg(test)]

@@ -19,14 +19,13 @@
 //! typo like `mail.unread > 15m` is rejected at config-load time, not at 3am.
 //!
 //! The field set is fixed and documented in `docs/cli/03-work-autonomy.md`
-//! (`aida schedule`). Every field is computed from state the awaiting/status
-//! readers already keep on local files — never a network call — so a `when`
-//! job can be evaluated on the per-turn notice path.
+//! (`aida schedule`). A field can be unknown, and evaluation only asks for
+//! the terms reached by short-circuiting.
 //!
 //! trace:STORY-1226 | ai:claude
 
 use anyhow::{bail, Result};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The fixed, documented field set a predicate may reference.
 // trace:STORY-1226 | ai:claude
@@ -39,10 +38,11 @@ pub(crate) enum Field {
     MailOldestUnreadAge,
     /// `drain.lock_free` — no live drain holds `.aida/drain.lock` (flag).
     DrainLockFree,
-    /// `queue.drain_mode_ready` — queued specs groomed `execution_mode = drain`
-    /// and not in flight (count).
+    /// `queue.drain_mode_ready` — distinct Approved or Planned drain specs in
+    /// project queues, unrouted or routed to implementers (count).
+    // trace:BUG-3081 | ai:codex
     QueueDrainModeReady,
-    /// `queue.depth` — queue entries routed to the seat (count).
+    /// `queue.depth` — entries in the caller's own queue (count).
     QueueDepth,
     /// Project-wide local and global feature queues; unknown evidence refuses.
     // trace:STORY-2220 | ai:codex
@@ -219,7 +219,8 @@ pub(crate) struct Snapshot {
     pub drain_lock_free: bool,
     pub queue_drain_mode_ready: i64,
     pub queue_depth: i64,
-    pub project_work_idle: Option<bool>,
+    pub project_work_idle: bool,
+    pub unknown: BTreeMap<Field, String>,
     pub sessions_finished_unreaped: i64,
     pub ci_red_prs: i64,
     pub findings_open: i64,
@@ -240,7 +241,7 @@ impl Snapshot {
             Field::DrainLockFree => Value::Flag(self.drain_lock_free),
             Field::QueueDrainModeReady => Value::Count(self.queue_drain_mode_ready),
             Field::QueueDepth => Value::Count(self.queue_depth),
-            Field::ProjectWorkIdle => Value::Flag(self.project_work_idle.unwrap_or(false)),
+            Field::ProjectWorkIdle => Value::Flag(self.project_work_idle),
             Field::SessionsFinishedUnreaped => Value::Count(self.sessions_finished_unreaped),
             Field::CiRedPrs => Value::Count(self.ci_red_prs),
             Field::FindingsOpen => Value::Count(self.findings_open),
@@ -260,8 +261,8 @@ pub(crate) fn eval(expr: &Expr, snap: &Snapshot) -> Result<bool> {
         Expr::And(a, b) => eval(a, snap)? && eval(b, snap)?,
         Expr::Or(a, b) => eval(a, snap)? || eval(b, snap)?,
         Expr::Term(t) => {
-            if t.field == Field::ProjectWorkIdle && snap.project_work_idle.is_none() {
-                bail!("project feature-work queue evidence is unknown");
+            if let Some(reason) = snap.unknown.get(&t.field) {
+                bail!("{}: {reason}", t.field.name());
             }
             match (snap.get(t.field), t.value) {
                 (Value::Count(l), Value::Count(r)) => t.op.apply(l, r),
@@ -563,5 +564,43 @@ mod tests {
         assert!(!eval(&e, &snap).unwrap());
         let e = parse("mail.unread == 3 && findings.open <= 0").unwrap();
         assert!(eval(&e, &snap).unwrap());
+    }
+
+    #[test]
+    fn bug_3076_unknown_only_at_reached_terms() {
+        for field in [
+            Field::ProjectWorkIdle,
+            Field::QueueDrainModeReady,
+            Field::FindingsOpen,
+            Field::EscalationsOpen,
+        ] {
+            let mut snap = Snapshot::default();
+            snap.unknown.insert(field, "read failed".into());
+            let term = format!(
+                "{} == {}",
+                field.name(),
+                if field == Field::ProjectWorkIdle {
+                    "true"
+                } else {
+                    "0"
+                }
+            );
+            let yes = "drain.lock_free == false";
+            let no = "drain.lock_free == true";
+            let check = |s: String| eval(&parse(&s).unwrap(), &snap);
+            assert!(check(format!("{yes} || {term}")).unwrap());
+            assert!(!check(format!("{no} && {term}")).unwrap());
+            for expr in [
+                format!("{no} || {term}"),
+                format!("{yes} && {term}"),
+                format!("{term} || {yes}"),
+                format!("{term} && {no}"),
+            ] {
+                assert_eq!(
+                    check(expr).unwrap_err().to_string(),
+                    format!("{}: read failed", field.name())
+                );
+            }
+        }
     }
 }
