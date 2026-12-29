@@ -32,7 +32,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:21:44.067699677Z
-modified_at: 2026-12-29T09:55:59.812524348Z
+modified_at: 2026-12-29T09:57:13.403344803Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03085a10
@@ -267,6 +267,13 @@ comments:
     Must fail, each alone: origin asked alone; the stop for every refusal; the clean-up run in the second case.
   created_at: 2026-12-29T09:55:54.546606423Z
   modified_at: 2026-12-29T09:55:54.546606423Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c13b-882c-7c31-801c-667586831992
+  author: joe
+  content: 'ADVISOR (2026-12-29), round 2 of PR 6716: point 5 of the order (aida add after a refused claim) is taken out, its three places go back to main''s text; what is left had no finding. My ruling for round 2 is the condition of the new slice 2b, with its own brief. Until then aida add behaves as on main.'
+  created_at: 2026-12-29T09:57:13.403344803Z
+  modified_at: 2026-12-29T09:57:13.403344803Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 history:
