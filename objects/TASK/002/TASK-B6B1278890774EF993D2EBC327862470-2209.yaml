@@ -19,12 +19,12 @@ description: |-
 
   ## Limits
   - One PR, strict (landing gate). After BUG-3079, BUG-3076 and STORY-4595 D1; no reason to hold any of them. A sketch of half a page to the advisor before the brief.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T21:26:18.876231465Z
-modified_at: 2026-12-29T09:36:37.948393158Z
+modified_at: 2026-12-29T09:45:21.530412266Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:8de9a5c2
@@ -116,6 +116,12 @@ comments:
   modified_at: 2026-12-29T09:36:37.948393158Z
   session_id: 01a2c10654f8
   harness_version: codex-cli 0.167.0
+- id: 01a2c130-a97a-77e2-b578-d70ff53b0b18
+  author: aida-publication-done
+  content: Implementer push 63b1d282c4ba declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-29T09:45:21.530411665Z
+  modified_at: 2026-12-29T09:45:21.530411665Z
+  session_id: 01a2c10654f8
 history:
 - id: 01a2be8f-2165-7e13-b281-0b5b88417b6c
   author: joe
@@ -151,6 +157,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c130-a97a-77e2-b578-d6f64c085c3e
+  author: aida-publication-done
+  timestamp: 2026-12-29T09:45:21.530407305Z
+  session_id: 01a2c10654f8
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 7bfa72b4ab5a42b39a915ee175970e0465ecbbae
   branch: main
