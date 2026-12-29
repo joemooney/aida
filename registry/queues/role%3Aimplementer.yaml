@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2c31f-1ec9-75e2-8e3f-2ce368afb4c4
+  position: -2646000
+  added_by: role:implementer
+  note: 'PR 6745: the scan stops at one old line; long lines; counts; notice line'
+  added_at: 2026-12-29T22:20:39.645331445Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c32b-1027-79f2-9b2f-86897ce68ede
   position: -2645000
   added_by: role:implementer
