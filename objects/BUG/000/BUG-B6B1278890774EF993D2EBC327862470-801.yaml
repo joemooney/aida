@@ -2,26 +2,36 @@ id: 01a2be63-04a7-7d30-90bf-a89d286789b4
 spec_id: BUG-b6b1278890774ef993d2ebc327862470-801
 agreed_id: BUG-3078
 title: A review that ends without a verdict leaves its claim, and the watch calls it a live reviewer for up to 30 minutes
-description: |
-  ORIGIN (agent, 2026-12-28 13:42): the review of PR #6694 stood still for 7 minutes unnoticed; the third review today that had to be started again by hand after such an end.
+description: 'ORIGIN (agent, 2026-12-28 13:42): the review of PR #6694 stood still for 7 minutes unnoticed; the third review today that had to be started again by hand after such an end.
+
 
   ## Problem
-  A reviewer that ends without a verdict (here: the provider's content filter ended the codex turn after 5 minutes) leaves its review claim behind. When the claim holds no process number (pid 0, time limit 30 minutes), `blocks_review_dispatch` in review_watch.rs counts it as live until the time is over. So the watch says every 12 seconds "live reviewer already holds PR-N", although its own record of the same attempt says `exited`, and a start by hand is refused with "a review is already running (marker)" and exit code 0. Nobody is told.
+
+  A reviewer that ends without a verdict (here: the provider''s content filter ended the codex turn after 5 minutes) leaves its review claim behind. When the claim holds no process number (pid 0, time limit 30 minutes), `blocks_review_dispatch` in review_watch.rs counts it as live until the time is over. So the watch says every 12 seconds "live reviewer already holds PR-N", although its own record of the same attempt says `exited`, and a start by hand is refused with "a review is already running (marker)" and exit code 0. Nobody is told.
+
 
   ## Acceptance Criteria
+
   - [x] When a review attempt of the watch ends without a verdict, the claim that this attempt left for the same PR and head is released; a claim of another reviewer stays.
-  - [ ] A refusal by the provider's content filter is named as such in `aida review watch status`, and after the first refusal the watch starts no review of that head by itself, with any vendor: it tells the advisor seat once that a reviewer must be chosen, with a command that works as it is printed.
+
+  - [ ] A refusal by the provider''s content filter is named as such in `aida review watch status`, and after the first refusal the watch starts no review of that head by itself, with any vendor: it tells the advisor seat once that a reviewer must be chosen, with a command that works as it is printed.
+
   - [x] A start by hand that is refused because of a claim says who holds it, since when, and until when, and does not end with exit code 0.
 
+
   ## Limits
+
   - A claim is released only when the attempt it belongs to is proven ended; unknown stays held.
+
   - No change of what counts as an approval, and none of the merge holds.
+
+  '
 status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-28T20:41:30.023582Z
-modified_at: 2026-12-29T11:55:56.568528789Z
+created_at: 2026-12-28 20:41:30.023582+00:00
+modified_at: 2026-12-29 11:55:56.568528+00:00
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2cc41cd3
@@ -43,506 +53,594 @@ comments:
 - id: 01a2be78-fe68-74b3-8aaf-5c5123e4b461
   author: joe
   content: 'RULING (advisor, 2026-12-28), replaces criterion 2: a refusal by the provider''s content filter is recognised only from the last structured event of the vendor''s log and named as such in ''aida review watch status''; the watch does not start the same vendor again on that head, holds the head at once, and tells the advisor seat once (notice and wake event) with a command that starts a review by a named vendor. No automatic change of the vendor, no fallback vendor in this project''s settings.'
-  created_at: 2026-12-28T21:05:29.546523Z
-  modified_at: 2026-12-28T21:05:29.546523Z
+  created_at: 2026-12-28 21:05:29.546523+00:00
+  modified_at: 2026-12-28 21:05:29.546523+00:00
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2bf07-f3d3-7493-af1d-df17decd058e
   author: dirtlab
-  content: |-
-    ## Implementer self-review
+  content: '## Implementer self-review
+
     Reviewed HEAD: f883abcd11f7aa8f56c7f5fc946353c370cc01c6 plus the native lane diff. The branch and origin/main shared this base. No untracked additions.
+
 
     AC1: [evidence: behavioral-test] PASS. queue_cmd/work.rs:7091 binds the lease, and line 8727 marks the completed wait. gate/review_marker.rs:630 uses one snapshot. The built CLI ran two consecutive pickups with and without an inherited caller session. The first attempt exposed a lease/conversation ID mismatch in teardown. Using the lease for teardown allowed the second start. The replacement, recorded-verdict, legacy-format, unwaited-reviewer and under-review tests passed.
 
+
     AC2: N/A. Provider filtering is slice 2.
 
-    AC3: [evidence: behavioral-test] PASS. review_watch.rs:2551 and :2566 report holder and timing. queue_cmd/work.rs:6719 uses registered code 44. The built program refused the manual claim, live process and reservation. The watch child's combined log kept the exact final line and exit 0.
+
+    AC3: [evidence: behavioral-test] PASS. review_watch.rs:2551 and :2566 report holder and timing. queue_cmd/work.rs:6719 uses registered code 44. The built program refused the manual claim, live process and reservation. The watch child''s combined log kept the exact final line and exit 0.
+
 
     Probes covered exact case and whitespace, unknown or duplicate fields, empty and competing claims, foreign hosts, wrong PR, changed heads, malformed PID evidence, live workers and missing wait evidence. The canonical byte check protects the PR and literal PID when the lenient parser defaults to zero. The watch flag affects the refusal response only. Pickup still goes through the existing admission checks. No new approval, merge or grant path. No existing test was removed or ignored. The BUG-2913 assertion now checks the old line for a watch child and the new hand diagnostic separately. No changed contract blocks.
 
-    All seven single faults failed their named tests. The patch matched after restoration. A later Linux cfg on the shell fixture cleared the portability ratchet. Residual limits include the existing read-to-unlink race and killed launchers retaining claims. The isolated sandbox preflight failure was ForeignNamespace in the native Codex test. Final runs passed 3 library and 10 CLI tests. The build, 50 fast gates and 58 CI guard tests passed. The broader suite passed 502 with the single sandbox failure.
-  created_at: 2026-12-28T23:41:38.561167Z
-  modified_at: 2026-12-28T23:41:38.561167Z
+
+    All seven single faults failed their named tests. The patch matched after restoration. A later Linux cfg on the shell fixture cleared the portability ratchet. Residual limits include the existing read-to-unlink race and killed launchers retaining claims. The isolated sandbox preflight failure was ForeignNamespace in the native Codex test. Final runs passed 3 library and 10 CLI tests. The build, 50 fast gates and 58 CI guard tests passed. The broader suite passed 502 with the single sandbox failure.'
+  created_at: 2026-12-28 23:41:38.561167+00:00
+  modified_at: 2026-12-28 23:41:38.561167+00:00
   session_id: 01a2be9add3b
   harness_version: codex-cli 0.167.0
 - id: 01a2bf11-e7f4-7651-a7c2-6e05069fa36a
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3078-claim-ends` at head `0f514af8dc1aa4a7810acc67249ac00fe00a65b7`.'
-  created_at: 2026-12-28T23:52:31.476070Z
-  modified_at: 2026-12-28T23:52:31.476070Z
+  created_at: 2026-12-28 23:52:31.476070+00:00
+  modified_at: 2026-12-28 23:52:31.476070+00:00
   session_id: 01a2be9add3b
 - id: 01a2bf12-483b-7103-b566-9a432d4fb496
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3078-claim-ends` at head `unavailable`.'
-  created_at: 2026-12-28T23:52:56.123754Z
-  modified_at: 2026-12-28T23:52:56.123754Z
+  created_at: 2026-12-28 23:52:56.123754+00:00
+  modified_at: 2026-12-28 23:52:56.123754+00:00
   session_id: 01a2be9add3b
 - id: 01a2bf17-3233-7350-a6d5-82120635508c
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:af497ef1
+  content: '## Deferred review finding — finding-hash:af497ef1
+
 
     from-review:PR-6702
+
     Reviewed sha: 0f514af8dc1aa4a7810acc67249ac00fe00a65b7
 
-    BUG-3078 limit, “A claim is released only when the attempt it belongs to is proven ended; unknown stays held.” At gate/review_marker.rs:640 an empty pickup hostname and an empty claim hostname compare equal. coordination.rs:1218 defaults a failed lookup to empty. A canonical pid=0 claim with matching session and head but unknown host is then removed. Require a known host before the new cleanup and test both hosts empty. Pinned main leaves this replacement held.
-  created_at: 2026-12-28T23:58:18.163795Z
-  modified_at: 2026-12-28T23:58:18.163795Z
+
+    BUG-3078 limit, “A claim is released only when the attempt it belongs to is proven ended; unknown stays held.” At gate/review_marker.rs:640 an empty pickup hostname and an empty claim hostname compare equal. coordination.rs:1218 defaults a failed lookup to empty. A canonical pid=0 claim with matching session and head but unknown host is then removed. Require a known host before the new cleanup and test both hosts empty. Pinned main leaves this replacement held.'
+  created_at: 2026-12-28 23:58:18.163795+00:00
+  modified_at: 2026-12-28 23:58:18.163795+00:00
   session_id: 01a2bf12702c
 - id: 01a2bf17-330f-7382-ad16-44d6feb70bcf
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:78bde074
+  content: '## Deferred review finding — finding-hash:78bde074
+
 
     from-review:PR-6702
+
     Reviewed sha: 0f514af8dc1aa4a7810acc67249ac00fe00a65b7
 
-    BUG-3078 AC3, “A start by hand that is refused because of a claim says who holds it, since when, and until when, and does not end with exit code 0.” Start by hand against a live claim with AIDA_REVIEW_WATCH_HEAD set to the empty string. review_watch.rs:2529–2555 and queue_cmd/work.rs:6718 treat mere presence as a watch child, even though the empty value fails the existing child check. The command prints the terse watch line and exits 0. Pinned main also returned zero. Distinguish actual watch launches from empty or stale inherited context and test the manual refusal alongside the watch protocol.
-  created_at: 2026-12-28T23:58:18.383215Z
-  modified_at: 2026-12-28T23:58:18.383215Z
+
+    BUG-3078 AC3, “A start by hand that is refused because of a claim says who holds it, since when, and until when, and does not end with exit code 0.” Start by hand against a live claim with AIDA_REVIEW_WATCH_HEAD set to the empty string. review_watch.rs:2529–2555 and queue_cmd/work.rs:6718 treat mere presence as a watch child, even though the empty value fails the existing child check. The command prints the terse watch line and exits 0. Pinned main also returned zero. Distinguish actual watch launches from empty or stale inherited context and test the manual refusal alongside the watch protocol.'
+  created_at: 2026-12-28 23:58:18.383215+00:00
+  modified_at: 2026-12-28 23:58:18.383215+00:00
   session_id: 01a2bf12702c
 - id: 01a2bf17-33f8-7db2-bb02-b67d56d16a43
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:561342c1
+  content: '## Deferred review finding — finding-hash:561342c1
+
 
     from-review:PR-6702
+
     Reviewed sha: 0f514af8dc1aa4a7810acc67249ac00fe00a65b7
 
-    BUG-3078 AC3, “says who holds it, since when, and until when.” For an active Running attempt with vendor and reviewer PID recorded, review_watch.rs:2550–2555 reports only the PR reservation, an unknown start and 'until the attempt ends'. It discards the available holder identity and observation timestamp. The reservation test exercises only an unassigned Reserved attempt. Show the recorded vendor and process when available, label observation time accurately and distinguish a superseding hold awaiting confirmation. Main gave only the generic reservation message.
-  created_at: 2026-12-28T23:58:18.616872Z
-  modified_at: 2026-12-28T23:58:18.616872Z
+
+    BUG-3078 AC3, “says who holds it, since when, and until when.” For an active Running attempt with vendor and reviewer PID recorded, review_watch.rs:2550–2555 reports only the PR reservation, an unknown start and ''until the attempt ends''. It discards the available holder identity and observation timestamp. The reservation test exercises only an unassigned Reserved attempt. Show the recorded vendor and process when available, label observation time accurately and distinguish a superseding hold awaiting confirmation. Main gave only the generic reservation message.'
+  created_at: 2026-12-28 23:58:18.616872+00:00
+  modified_at: 2026-12-28 23:58:18.616872+00:00
   session_id: 01a2bf12702c
 - id: 01a2bf17-34f7-7af2-ab35-376b8ed22773
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:2cc41cd3
+  content: '## Deferred review finding — finding-hash:2cc41cd3
+
 
     from-review:PR-6702
+
     Reviewed sha: 0f514af8dc1aa4a7810acc67249ac00fe00a65b7
 
-    BUG-3078 AC3, “says who holds it, since when, and until when.” At review_watch.rs:2566–2573 replace live claim A with a different-head claim B via AFTER_MARKER_SNAPSHOT after dispatch reads A. The hand refusal names B and its timing even though B would allow pickup. A malformed claim with invalid started_at also yields an invented epoch age and zero minutes remaining. Main gave a generic marker refusal. Carry the blocking snapshot through the decision and report unknown fields on validation errors.
-  created_at: 2026-12-28T23:58:18.871740Z
-  modified_at: 2026-12-28T23:58:18.871740Z
+
+    BUG-3078 AC3, “says who holds it, since when, and until when.” At review_watch.rs:2566–2573 replace live claim A with a different-head claim B via AFTER_MARKER_SNAPSHOT after dispatch reads A. The hand refusal names B and its timing even though B would allow pickup. A malformed claim with invalid started_at also yields an invented epoch age and zero minutes remaining. Main gave a generic marker refusal. Carry the blocking snapshot through the decision and report unknown fields on validation errors.'
+  created_at: 2026-12-28 23:58:18.871740+00:00
+  modified_at: 2026-12-28 23:58:18.871740+00:00
   session_id: 01a2bf12702c
 - id: 01a2bf18-0102-70c2-87ce-818494e2562c
   author: joe
-  content: |-
-    ADVISOR RULING, slice 1 round 2 (review of #6702 at 0f514af8: changes requested, round 1 of 4). It replaces 'do not add a new lock' of the brief; that line was mistaken.
-    1. BLOCKING, the clear can delete a claim that was made after the read. All writers of a marker in gate/review_marker.rs take one lock file per PR in the markers folder: write(), clear() and the whole read, compare and remove of the guard's Drop. The lock is held only for these file steps and waited for at most 2 seconds. Drop without the lock clears nothing; write() without it is an error that says so. The old comparison with the guard's own marker runs under the same lock. Test with a stop between compare and remove: a second claim waits and is still there afterwards; must fail without the lock.
-    2. BLOCKING, describe() for a marker with a process number: 'until that process ends, at most N more minutes', as the merge gate counts it.
-    3. BLOCKING, describe() must not cut inside a character: a short form that is safe for any text. Test with the reviewer's head value.
+  content: 'ADVISOR RULING, slice 1 round 2 (review of #6702 at 0f514af8: changes requested, round 1 of 4). It replaces ''do not add a new lock'' of the brief; that line was mistaken.
+
+    1. BLOCKING, the clear can delete a claim that was made after the read. All writers of a marker in gate/review_marker.rs take one lock file per PR in the markers folder: write(), clear() and the whole read, compare and remove of the guard''s Drop. The lock is held only for these file steps and waited for at most 2 seconds. Drop without the lock clears nothing; write() without it is an error that says so. The old comparison with the guard''s own marker runs under the same lock. Test with a stop between compare and remove: a second claim waits and is still there afterwards; must fail without the lock.
+
+    2. BLOCKING, describe() for a marker with a process number: ''until that process ends, at most N more minutes'', as the merge gate counts it.
+
+    3. BLOCKING, describe() must not cut inside a character: a short form that is safe for any text. Test with the reviewer''s head value.
+
     4. Taken along, small: an empty host on either side is not a match in the new rule. An empty AIDA_REVIEW_WATCH_HEAD is not a watch child, in every place that asks; one function answers it.
-    5. Not in this round: the holder's details for a running reservation, and the snapshot that is read a second time for the refusal text. Both go to a follow-up.
-    Agreed and unchanged: the session comparison, the waited mark, exit code 44, the teardown by lease id.
-  created_at: 2026-12-28T23:59:10.418725Z
-  modified_at: 2026-12-28T23:59:10.418725Z
+
+    5. Not in this round: the holder''s details for a running reservation, and the snapshot that is read a second time for the refusal text. Both go to a follow-up.
+
+    Agreed and unchanged: the session comparison, the waited mark, exit code 44, the teardown by lease id.'
+  created_at: 2026-12-28 23:59:10.418725+00:00
+  modified_at: 2026-12-28 23:59:10.418725+00:00
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2bf19-9e8f-7ca3-b197-6183e1a508f2
   author: joe
   content: 'ADVISOR: the lane''s brief for slice 1 round 2 replaces my ruling above where they differ: the lock is flock on the markers folder itself, no file per PR, waited for at most 2 seconds; the shared text for a process claim goes back to that of main; the points I had put off (the claim that blocked is the one described, vendor and process of a reservation) are part of this round.'
-  created_at: 2026-12-29T00:00:56.445498Z
-  modified_at: 2026-12-29T00:00:56.445498Z
+  created_at: 2026-12-29 00:00:56.445498+00:00
+  modified_at: 2026-12-29 00:00:56.445498+00:00
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2bf1c-827f-7090-bd67-99e2598433a9
   author: joe
   content: 'Advisor ruling: PR 6702: round 2 per signed brief 09cfd06ebbaa; see the comment of the advisor on the spec'
-  created_at: 2026-12-29T00:04:06.399709Z
-  modified_at: 2026-12-29T00:04:06.399709Z
+  created_at: 2026-12-29 00:04:06.399709+00:00
+  modified_at: 2026-12-29 00:04:06.399709+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2bf1c-dcef-7e62-8da7-82faf87770ed
   author: joe
-  content: |-
-    REVIEW FINDINGS TO ADDRESS (PR #6702):
+  content: 'REVIEW FINDINGS TO ADDRESS (PR #6702):
+
     Verdict: CHANGES REQUESTED
+
     Reviewed commit: 0f514af8dc1a
+
     Recorded: 2026-12-28T23:58:04.342539274+00:00
+
     Findings:
+
     1. BUG-3078 AC1, “a claim of another reviewer stays.” At gate/review_marker.rs:630–645 let the waited guard read its own canonical pid=0 claim A. Before clear(), a second reviewer successfully replaces A with B for the same PR and head using review claim, with a different session. The guard unlinks B by pathname. The existing tests replace A before the read. On pinned main 6f2a8e9bc68c6334bc0e182723e138807820367d the guard compares A to the original PID marker, so it never calls clear in this sequence and B survives. Serialize conditional deletion with marker replacement under a shared per-PR lock and test the interleaving. The pre-existing race on the original PID marker is distinct from this new claim path.
+
     2. BUG-3078 limit, “A claim is released only when the attempt it belongs to is proven ended; unknown stays held.” At gate/review_marker.rs:640 an empty pickup hostname and an empty claim hostname compare equal. coordination.rs:1218 defaults a failed lookup to empty. A canonical pid=0 claim with matching session and head but unknown host is then removed. Require a known host before the new cleanup and test both hosts empty. Pinned main leaves this replacement held.
+
     3. BUG-3078 AC3, “A start by hand that is refused because of a claim says who holds it, since when, and until when, and does not end with exit code 0.” Start by hand against a live claim with AIDA_REVIEW_WATCH_HEAD set to the empty string. review_watch.rs:2529–2555 and queue_cmd/work.rs:6718 treat mere presence as a watch child, even though the empty value fails the existing child check. The command prints the terse watch line and exits 0. Pinned main also returned zero. Distinguish actual watch launches from empty or stale inherited context and test the manual refusal alongside the watch protocol.
-    4. BUG-3078 AC3, “says who holds it, since when, and until when.” For an active Running attempt with vendor and reviewer PID recorded, review_watch.rs:2550–2555 reports only the PR reservation, an unknown start and 'until the attempt ends'. It discards the available holder identity and observation timestamp. The reservation test exercises only an unassigned Reserved attempt. Show the recorded vendor and process when available, label observation time accurately and distinguish a superseding hold awaiting confirmation. Main gave only the generic reservation message.
-    5. BUG-3078 AC3, “says who holds it, since when, and until when.” For a live local PID marker without ownership evidence, started 119 minutes ago with a 120-minute TTL, gate/review_marker.rs:138–145 now says only 'until that process ends'. The merge gate expires it in about one minute even if the process stays alive (expired_reason and ownership_ended at :444–475). Main 6f2a8e9bc68c6334bc0e182723e138807820367d displayed the remaining TTL in shared merge and awaiting descriptions. Restore the TTL backstop with the ownership qualification and describe pickup liveness separately. The new process test currently expects the incomplete message.
+
+    4. BUG-3078 AC3, “says who holds it, since when, and until when.” For an active Running attempt with vendor and reviewer PID recorded, review_watch.rs:2550–2555 reports only the PR reservation, an unknown start and ''until the attempt ends''. It discards the available holder identity and observation timestamp. The reservation test exercises only an unassigned Reserved attempt. Show the recorded vendor and process when available, label observation time accurately and distinguish a superseding hold awaiting confirmation. Main gave only the generic reservation message.
+
+    5. BUG-3078 AC3, “says who holds it, since when, and until when.” For a live local PID marker without ownership evidence, started 119 minutes ago with a 120-minute TTL, gate/review_marker.rs:138–145 now says only ''until that process ends''. The merge gate expires it in about one minute even if the process stays alive (expired_reason and ownership_ended at :444–475). Main 6f2a8e9bc68c6334bc0e182723e138807820367d displayed the remaining TTL in shared merge and awaiting descriptions. Restore the TTL backstop with the ownership qualification and describe pickup liveness separately. The new process test currently expects the incomplete message.
+
     6. BUG-3078 AC3, “says who holds it, since when, and until when.” At review_watch.rs:2566–2573 replace live claim A with a different-head claim B via AFTER_MARKER_SNAPSHOT after dispatch reads A. The hand refusal names B and its timing even though B would allow pickup. A malformed claim with invalid started_at also yields an invented epoch age and zero minutes remaining. Main gave a generic marker refusal. Carry the blocking snapshot through the decision and report unknown fields on validation errors.
+
     7. BUG-3078 AC3, “A start by hand that is refused because of a claim says who holds it, since when, and until when.” A live pid=0 marker with head_sha=12345678é and an unknown pickup head covers the request. review_watch.rs:2568 now calls Marker::describe, which slices at byte 9 inside é at gate/review_marker.rs:136. The manual refusal panics instead of reporting the claim. Main 6f2a8e9bc68c6334bc0e182723e138807820367d returned a normal marker refusal for this input. Use a UTF-8-safe abbreviated head or report malformed evidence and exercise the unknown-head case.
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
-  created_at: 2026-12-29T00:04:29.551288Z
-  modified_at: 2026-12-29T00:04:29.551288Z
+
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
+  created_at: 2026-12-29 00:04:29.551288+00:00
+  modified_at: 2026-12-29 00:04:29.551288+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2bf1c-e8b2-7790-adca-1888f4c3c3d6
   author: joe
   content: 'PR 6702: review of 0f514af8: three blocking findings'
-  created_at: 2026-12-29T00:04:32.562984Z
-  modified_at: 2026-12-29T00:04:32.562984Z
+  created_at: 2026-12-29 00:04:32.562984+00:00
+  modified_at: 2026-12-29 00:04:32.562984+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2bf66-444e-7fe0-9650-3a929dfb197d
   author: dirtlab
-  content: |-
-    ## Implementer self-review
+  content: '## Implementer self-review
+
 
     Reviewed HEAD: 594efea5da9ea332b43dd42ee3ffa937cadd7ae6 plus the six pending files in the native checkout. The host assigns the final commit SHA. I checked the merge-base diff, the pending diff and untracked paths.
 
+
     AC1: [evidence: behavioral-test] gate/review_marker.rs:376,429,646 and queue_cmd/work.rs:8725. The lease ID and successful wait fence cleanup. The replacement-during-drop test preserves B byte for byte. Busy-directory, two-process, empty-host, unwaited, different-session and restart tests passed.
+
 
     AC2: N/A for slice 1. Provider filtering belongs to slice 2.
 
+
     AC3: [evidence: behavioral-test] review_watch.rs:2498,2529,2549,2569 and queue_cmd/work.rs:6718. The built CLI returned 44 for an empty watch head and an unknown head against a Unicode marker. The watch child kept its exact final line and zero exit. The timing, unreadable, zero-time, changed-head and reservation regressions passed.
+
 
     Limits: [evidence: behavioral-test] review_marker_tests.rs:73,94,135,174 and bug_2201_outside_project_reviewer.rs:397,404,411,418,423. Unknown host and unproven worker exits retain the claim. The gate still checks ownership and the existing verdict and hold paths.
 
+
     Probes covered session and head matching across claim creation, queue work and drop, legacy records and malformed fields, zero or multiple attempts, replacement during cleanup, and authority at pickup, release and verdict recording. The marker directory lock grants no new authority. Busy mutations fail closed. No approval or hold paths changed. No contract changes or weakened tests found. I corrected the shadowed watch predicate and updated the inventory for the removal helper and its callers. Older binaries ignore the flock and can still race cleanup.
 
-    All six independent fault switches failed their expected tests. The restored patch matched byte for byte before the inventory correction. The agent build, formatting, 50 fast checks and 618 broad library tests passed. The final BUG-3078 runs passed 14 library tests and 12 built-CLI tests. The read-only merge check against 865baffa45fb showed no conflicts. The host must fetch origin main and run git merge-tree --write-tree origin/main HEAD and make check-ci-fast on the single commit before pushing once without a merge.
-  created_at: 2026-12-29T01:24:40.032518Z
-  modified_at: 2026-12-29T01:24:40.032518Z
+
+    All six independent fault switches failed their expected tests. The restored patch matched byte for byte before the inventory correction. The agent build, formatting, 50 fast checks and 618 broad library tests passed. The final BUG-3078 runs passed 14 library tests and 12 built-CLI tests. The read-only merge check against 865baffa45fb showed no conflicts. The host must fetch origin main and run git merge-tree --write-tree origin/main HEAD and make check-ci-fast on the single commit before pushing once without a merge.'
+  created_at: 2026-12-29 01:24:40.032518+00:00
+  modified_at: 2026-12-29 01:24:40.032518+00:00
   session_id: 01a2bf1f0ce6
   harness_version: codex-cli 0.167.0
 - id: 01a2bf6f-d0f0-78d2-8fec-f30d1760b612
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3078-claim-ends` at head `eafe79a4aebb74435260597f26d868136c120589`.'
-  created_at: 2026-12-29T01:35:05.968079Z
-  modified_at: 2026-12-29T01:35:05.968079Z
+  created_at: 2026-12-29 01:35:05.968079+00:00
+  modified_at: 2026-12-29 01:35:05.968079+00:00
   session_id: 01a2bf1f0ce6
 - id: 01a2bf74-36d3-7f92-b330-76402019e55f
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:fd8c0b7e
+  content: '## Deferred review finding — finding-hash:fd8c0b7e
+
 
     from-review:PR-6702
+
     Reviewed sha: eafe79a4aebb74435260597f26d868136c120589
 
-    BUG-3078 AC1, 'the claim that this attempt left for the same PR and head is released'. A fresh native Codex watch worker runs review claim for the pinned head and exits without a verdict. queue_cmd/work.rs:7090–7092 and :7429 put the lease ID in the guard and the launcher's environment. The fresh command in session/headless.rs:518–586 never sets it explicitly. vendors/profile.rs:235–239 removes unassigned TOOL_ENV keys, including AIDA_SESSION_ID (codex_tool_env.rs:15). review_commands.rs:2582–2587 therefore writes an empty session, which gate/review_marker.rs:660–662 correctly retains. Main 865baffa45fb also left the claim. Bind the launched lease explicitly and cover the Codex path alongside the Claude restart fixture. Keep unknown sessions held.
-  created_at: 2026-12-29T01:39:54.195853Z
-  modified_at: 2026-12-29T01:39:54.195853Z
+
+    BUG-3078 AC1, ''the claim that this attempt left for the same PR and head is released''. A fresh native Codex watch worker runs review claim for the pinned head and exits without a verdict. queue_cmd/work.rs:7090–7092 and :7429 put the lease ID in the guard and the launcher''s environment. The fresh command in session/headless.rs:518–586 never sets it explicitly. vendors/profile.rs:235–239 removes unassigned TOOL_ENV keys, including AIDA_SESSION_ID (codex_tool_env.rs:15). review_commands.rs:2582–2587 therefore writes an empty session, which gate/review_marker.rs:660–662 correctly retains. Main 865baffa45fb also left the claim. Bind the launched lease explicitly and cover the Codex path alongside the Claude restart fixture. Keep unknown sessions held.'
+  created_at: 2026-12-29 01:39:54.195853+00:00
+  modified_at: 2026-12-29 01:39:54.195853+00:00
   session_id: 01a2bf70192e
 - id: 01a2bf74-37a0-7702-b651-3e63697e85c9
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:39439014
+  content: '## Deferred review finding — finding-hash:39439014
+
 
     from-review:PR-6702
+
     Reviewed sha: eafe79a4aebb74435260597f26d868136c120589
 
-    BUG-3078 AC3, 'says who holds it, since when, and until when'. The round 2 body promises a generic refusal for a changed claim. In the AFTER_MARKER_SNAPSHOT seam replace live A with B for the same head, a different holder and a start time older than B's TTL. A blocks, but review_watch.rs:2571–2582 rereads B and reports B as the holder with zero minutes left. Main 865baffa45fb gave a generic refusal. Use the validated blocking snapshot or check exact snapshot equality. The new different-head test misses this same-head replacement.
-  created_at: 2026-12-29T01:39:54.400375Z
-  modified_at: 2026-12-29T01:39:54.400375Z
+
+    BUG-3078 AC3, ''says who holds it, since when, and until when''. The round 2 body promises a generic refusal for a changed claim. In the AFTER_MARKER_SNAPSHOT seam replace live A with B for the same head, a different holder and a start time older than B''s TTL. A blocks, but review_watch.rs:2571–2582 rereads B and reports B as the holder with zero minutes left. Main 865baffa45fb gave a generic refusal. Use the validated blocking snapshot or check exact snapshot equality. The new different-head test misses this same-head replacement.'
+  created_at: 2026-12-29 01:39:54.400375+00:00
+  modified_at: 2026-12-29 01:39:54.400375+00:00
   session_id: 01a2bf70192e
 - id: 01a2bf74-386c-7c33-a878-21bc9fd2eefc
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:78cf1cbc
+  content: '## Deferred review finding — finding-hash:78cf1cbc
+
 
     from-review:PR-6702
+
     Reviewed sha: eafe79a4aebb74435260597f26d868136c120589
 
-    BUG-3078 AC3, 'A start by hand that is refused because of a claim ... does not end with exit code 0.' Start by hand with an inherited nonempty AIDA_REVIEW_WATCH_HEAD equal to the live marker head and no watch reservation. review_watch.rs:2529–2532 and :2572–2592 classify it as a watch child solely from the variable, so queue_cmd/work.rs:6718–6721 still prints the terse line and exits 0. Main 865baffa45fb also returned zero. Distinguish an actual watch pickup from inherited context, preserving the genuine watch refusal protocol. The new CLI fixture sets only this variable and has no reservation.
-  created_at: 2026-12-29T01:39:54.604573Z
-  modified_at: 2026-12-29T01:39:54.604573Z
+
+    BUG-3078 AC3, ''A start by hand that is refused because of a claim ... does not end with exit code 0.'' Start by hand with an inherited nonempty AIDA_REVIEW_WATCH_HEAD equal to the live marker head and no watch reservation. review_watch.rs:2529–2532 and :2572–2592 classify it as a watch child solely from the variable, so queue_cmd/work.rs:6718–6721 still prints the terse line and exits 0. Main 865baffa45fb also returned zero. Distinguish an actual watch pickup from inherited context, preserving the genuine watch refusal protocol. The new CLI fixture sets only this variable and has no reservation.'
+  created_at: 2026-12-29 01:39:54.604573+00:00
+  modified_at: 2026-12-29 01:39:54.604573+00:00
   session_id: 01a2bf70192e
 - id: 01a2bf74-bb00-7b61-bda8-82d67a2b0ac8
   author: joe
-  content: |-
-    ADVISOR RULING, slice 1 round 3 of 4 (2026-12-28, head eafe79a4). Only these two points, no other program change:
+  content: 'ADVISOR RULING, slice 1 round 3 of 4 (2026-12-28, head eafe79a4). Only these two points, no other program change:
+
     1. `review_marker::clear` tells three answers apart: removed, no claim there, could not be changed (with the reason). Lock not got within 2 seconds: the claim stays, `aida review claim --release` says that the claim could not be changed and to try again, exit code not 0. A missing folder or file: "no review claim", exit code 0, as today. The caller after a recorded verdict (review_commands.rs ~2505) prints a warning in the third case and does not stop. Test from argv: another process holds the lock, claim present: text, exit code, claim still there; and no claim: as today.
-    2. `lock_markers` opens the folder as a directory only and without waiting (O_DIRECTORY and O_NONBLOCK), so that a pipe or a file in its place is refused at once; the 2 seconds count from before the open. Test: a pipe without a writer in place of the folder; release, write and the guard's drop return promptly, with a deadline in a child process so that a hang turns the test red.
+
+    2. `lock_markers` opens the folder as a directory only and without waiting (O_DIRECTORY and O_NONBLOCK), so that a pipe or a file in its place is refused at once; the 2 seconds count from before the open. Test: a pipe without a writer in place of the folder; release, write and the guard''s drop return promptly, with a deadline in a child process so that a hang turns the test red.
+
     Must fail, each alone: the third answer treated as "no claim" (1); the plain open put back (2).
-    The three deferred findings go into a slice of their own (1b) BEFORE slice 2, proof first for each: (a) the claim of a codex review started by the watch carries no session, because the launcher removes the session variable, so it is not released; this is the main case of criterion 1; (b) the refusal rereads the claim and can name a replacement for the same head; (c) an inherited AIDA_REVIEW_WATCH_HEAD without a reservation still ends with exit code 0.
-  created_at: 2026-12-29T01:40:27.637237Z
-  modified_at: 2026-12-29T01:40:27.637237Z
+
+    The three deferred findings go into a slice of their own (1b) BEFORE slice 2, proof first for each: (a) the claim of a codex review started by the watch carries no session, because the launcher removes the session variable, so it is not released; this is the main case of criterion 1; (b) the refusal rereads the claim and can name a replacement for the same head; (c) an inherited AIDA_REVIEW_WATCH_HEAD without a reservation still ends with exit code 0.'
+  created_at: 2026-12-29 01:40:27.637237+00:00
+  modified_at: 2026-12-29 01:40:27.637237+00:00
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2bf75-fedf-7af0-b652-b981460f87bb
   author: joe
   content: 'Advisor ruling: PR 6702: Slice 1 round 3 of 4: only the two points of the advisor''s ruling of 2026-12-28 on BUG-3078 (three answers of clear; open the folder as a directory without waiting).'
-  created_at: 2026-12-29T01:41:50.943541Z
-  modified_at: 2026-12-29T01:41:50.943541Z
+  created_at: 2026-12-29 01:41:50.943541+00:00
+  modified_at: 2026-12-29 01:41:50.943541+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2bf76-2850-7771-917f-69a6c744c5b2
   author: joe
-  content: |-
-    REVIEW FINDINGS TO ADDRESS (PR #6702):
+  content: 'REVIEW FINDINGS TO ADDRESS (PR #6702):
+
     Verdict: CHANGES REQUESTED
+
     Reviewed commit: eafe79a4aebb
+
     Recorded: 2026-12-29T01:39:42.732861487+00:00
+
     Findings:
-    1. BUG-3078 manual release regression. Keep a live PR-7 claim and hold the marker directory flock for more than two seconds without changing the claim, as in bug_3078_r2_busy_directory_refuses_mutations. On pinned main 865baffa45fb, gate/review_marker.rs:412 directly unlinks PR-7 despite that advisory lock. The new clear at :429 returns false on timeout. review_commands.rs:2526–2534 converts that into 'no review claim on PR-7 — nothing to release' and exit 0 while the claim still blocks pickup. Preserve the lock and distinguish absence from a retryable failure. Test the CLI result and retained marker.
+
+    1. BUG-3078 manual release regression. Keep a live PR-7 claim and hold the marker directory flock for more than two seconds without changing the claim, as in bug_3078_r2_busy_directory_refuses_mutations. On pinned main 865baffa45fb, gate/review_marker.rs:412 directly unlinks PR-7 despite that advisory lock. The new clear at :429 returns false on timeout. review_commands.rs:2526–2534 converts that into ''no review claim on PR-7 — nothing to release'' and exit 0 while the claim still blocks pickup. Preserve the lock and distinguish absence from a retryable failure. Test the CLI result and retained marker.
+
     2. BUG-3078 bounded cleanup regression. If .aida/review-in-progress is a FIFO with no writer, explicit release on pinned main 865baffa45fb returns promptly because remove_file on its PR-7 child fails with ENOTDIR. The new gate/review_marker.rs:376–378 opens the parent for reading before starting the lock deadline. On Linux that open waits indefinitely, so clear at :430 and guard drop at :647 can hang. Open a directory-only, nonblocking handle and test prompt refusal for a non-directory parent with a child deadline.
-    3. BUG-3078 AC1, 'the claim that this attempt left for the same PR and head is released'. A fresh native Codex watch worker runs review claim for the pinned head and exits without a verdict. queue_cmd/work.rs:7090–7092 and :7429 put the lease ID in the guard and the launcher's environment. The fresh command in session/headless.rs:518–586 never sets it explicitly. vendors/profile.rs:235–239 removes unassigned TOOL_ENV keys, including AIDA_SESSION_ID (codex_tool_env.rs:15). review_commands.rs:2582–2587 therefore writes an empty session, which gate/review_marker.rs:660–662 correctly retains. Main 865baffa45fb also left the claim. Bind the launched lease explicitly and cover the Codex path alongside the Claude restart fixture. Keep unknown sessions held.
-    4. BUG-3078 AC3, 'says who holds it, since when, and until when'. The round 2 body promises a generic refusal for a changed claim. In the AFTER_MARKER_SNAPSHOT seam replace live A with B for the same head, a different holder and a start time older than B's TTL. A blocks, but review_watch.rs:2571–2582 rereads B and reports B as the holder with zero minutes left. Main 865baffa45fb gave a generic refusal. Use the validated blocking snapshot or check exact snapshot equality. The new different-head test misses this same-head replacement.
-    5. BUG-3078 AC3, 'A start by hand that is refused because of a claim ... does not end with exit code 0.' Start by hand with an inherited nonempty AIDA_REVIEW_WATCH_HEAD equal to the live marker head and no watch reservation. review_watch.rs:2529–2532 and :2572–2592 classify it as a watch child solely from the variable, so queue_cmd/work.rs:6718–6721 still prints the terse line and exits 0. Main 865baffa45fb also returned zero. Distinguish an actual watch pickup from inherited context, preserving the genuine watch refusal protocol. The new CLI fixture sets only this variable and has no reservation.
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
-  created_at: 2026-12-29T01:42:01.552627Z
-  modified_at: 2026-12-29T01:42:01.552627Z
+
+    3. BUG-3078 AC1, ''the claim that this attempt left for the same PR and head is released''. A fresh native Codex watch worker runs review claim for the pinned head and exits without a verdict. queue_cmd/work.rs:7090–7092 and :7429 put the lease ID in the guard and the launcher''s environment. The fresh command in session/headless.rs:518–586 never sets it explicitly. vendors/profile.rs:235–239 removes unassigned TOOL_ENV keys, including AIDA_SESSION_ID (codex_tool_env.rs:15). review_commands.rs:2582–2587 therefore writes an empty session, which gate/review_marker.rs:660–662 correctly retains. Main 865baffa45fb also left the claim. Bind the launched lease explicitly and cover the Codex path alongside the Claude restart fixture. Keep unknown sessions held.
+
+    4. BUG-3078 AC3, ''says who holds it, since when, and until when''. The round 2 body promises a generic refusal for a changed claim. In the AFTER_MARKER_SNAPSHOT seam replace live A with B for the same head, a different holder and a start time older than B''s TTL. A blocks, but review_watch.rs:2571–2582 rereads B and reports B as the holder with zero minutes left. Main 865baffa45fb gave a generic refusal. Use the validated blocking snapshot or check exact snapshot equality. The new different-head test misses this same-head replacement.
+
+    5. BUG-3078 AC3, ''A start by hand that is refused because of a claim ... does not end with exit code 0.'' Start by hand with an inherited nonempty AIDA_REVIEW_WATCH_HEAD equal to the live marker head and no watch reservation. review_watch.rs:2529–2532 and :2572–2592 classify it as a watch child solely from the variable, so queue_cmd/work.rs:6718–6721 still prints the terse line and exits 0. Main 865baffa45fb also returned zero. Distinguish an actual watch pickup from inherited context, preserving the genuine watch refusal protocol. The new CLI fixture sets only this variable and has no reservation.
+
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
+  created_at: 2026-12-29 01:42:01.552627+00:00
+  modified_at: 2026-12-29 01:42:01.552627+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2bf76-2cf2-7483-998d-db4699ac19e4
   author: joe
   content: 'PR 6702: review of eafe79a4 requested changes: clear hides a busy lock, the folder open can wait for ever'
-  created_at: 2026-12-29T01:42:02.738158Z
-  modified_at: 2026-12-29T01:42:02.738158Z
+  created_at: 2026-12-29 01:42:02.738158+00:00
+  modified_at: 2026-12-29 01:42:02.738158+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2bfa5-d155-7e42-b72c-a6075b01a495
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3078-claim-ends` at head `243caf05c3dc29e76ab274f492a708e8bb48e3df`.'
-  created_at: 2026-12-29T02:34:05.013202Z
-  modified_at: 2026-12-29T02:34:05.013202Z
+  created_at: 2026-12-29 02:34:05.013202+00:00
+  modified_at: 2026-12-29 02:34:05.013202+00:00
   session_id: 01a2bf77dbeb
 - id: 01a2bffe-de93-7c40-9bed-bad707323060
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3078-codex-session` at head `1a8e63a4a0987a09c56b18c3eb190932d05cf7f1`.'
-  created_at: 2026-12-29T04:11:21.107489Z
-  modified_at: 2026-12-29T04:11:21.107489Z
+  created_at: 2026-12-29 04:11:21.107489+00:00
+  modified_at: 2026-12-29 04:11:21.107489+00:00
   session_id: 01a2bfe2343d
 - id: 01a2bfff-3843-7220-a781-b36df54ac6f2
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `bug-3078-codex-session` at head `1a8e63a4a0987a09c56b18c3eb190932d05cf7f1`.'
-  created_at: 2026-12-29T04:11:44.067568Z
-  modified_at: 2026-12-29T04:11:44.067568Z
+  created_at: 2026-12-29 04:11:44.067568+00:00
+  modified_at: 2026-12-29 04:11:44.067568+00:00
   session_id: 01a2bfe2343d
 - id: 01a2c034-bb63-7c61-97aa-eab5a949df32
   author: aida-auto-bump
-  content: |-
-    [aida:refs-landing] 1a8e63a4a098
-    A reference merge (commit 1a8e63a4a098, `(Refs BUG-3078)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
-  created_at: 2026-12-29T05:10:11.043227438Z
-  modified_at: 2026-12-29T05:10:11.043227438Z
+  content: '[aida:refs-landing] 1a8e63a4a098
+
+    A reference merge (commit 1a8e63a4a098, `(Refs BUG-3078)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
+  created_at: 2026-12-29 05:10:11.043227+00:00
+  modified_at: 2026-12-29 05:10:11.043227+00:00
 - id: 01a2c077-4e80-75a1-aa23-394a810a5e0d
   author: dirtlab
-  content: |-
-    ## Implementer self-review
+  content: '## Implementer self-review
+
     Reviewed HEAD: d2990d0bef60b5d3727918085dbe1e8651de258e (slice 1b, Refs). Base origin/main b6f377c1565 merges without conflict.
 
-    AC1 (Codex claim released) [evidence: behavioral-test]: queue_cmd/work.rs passes Some(&lease.id) into run_standalone_reviewer. All four Codex reviewer arms bind it with review_authority::bind_worker_env before the grant and the finalizer: headless fresh through spawn_vendor_headless_with_seat_granted's customize hook, headless resume before finalize_codex, interactive fresh in spawn_reviewer_launch_plan_granted, interactive resume before finalize_codex_resume. Every other caller passes None and is unchanged. Tests: bug_3078_s1b_codex_claim_ends_with_lease and claude_claim_ends_with_lease (CLI), reviewer_child_gets_lease_not_parent_session (lib). Authority: independent_approval_records_review_lease covers (i) and (iii) for both vendors; codex_author_cannot_approve_own_head covers (ii). Neither (i) nor (ii) differs from today.
+
+    AC1 (Codex claim released) [evidence: behavioral-test]: queue_cmd/work.rs passes Some(&lease.id) into run_standalone_reviewer. All four Codex reviewer arms bind it with review_authority::bind_worker_env before the grant and the finalizer: headless fresh through spawn_vendor_headless_with_seat_granted''s customize hook, headless resume before finalize_codex, interactive fresh in spawn_reviewer_launch_plan_granted, interactive resume before finalize_codex_resume. Every other caller passes None and is unchanged. Tests: bug_3078_s1b_codex_claim_ends_with_lease and claude_claim_ends_with_lease (CLI), reviewer_child_gets_lease_not_parent_session (lib). Authority: independent_approval_records_review_lease covers (i) and (iii) for both vendors; codex_author_cannot_approve_own_head covers (ii). Neither (i) nor (ii) differs from today.
+
 
     AC3 [evidence: behavioral-test]: blocks_review_dispatch returns the judged snapshot and the reread is gone (s1b_same_head_reports_only_checked_holder). claim_pickup_in decides watch_child once with the own rule (s1b_inherited_head_is_manual; watch_child_keeps_exit_and_last_line still gets its last line and exit 0).
 
+
     AC2: N/A, slice 2.
+
 
     Probes: the multiplicity of attempts stays as on main. The salvage had changed the reservation filter so that it skipped every same-head attempt; I reverted that to !own(a). A None lease leaves the customize hook None, so other launches are byte for byte the same. No gate or approval logic changed and no test was removed. Three round-2 and BUG-2913 expectations changed by design (points 2 and 3); the PR names them.
 
+
     Faults: five faults, each alone behind a file switch. Each turned its named test red, and the diff was cmp-identical after removal. After the vendor-literal ratchet refactor, F1 and F2 were run again.
+
 
     Gates: build ok, fmt ok, ci-guards 58/58, the lib filter 933 passed with 2 lane-only failures (bug_2398 ForeignNamespace; contained_headless_args_use_strict_sandbox_settings, Claude argv, untouched), CLI bug_3078 20/20. check-ci-fast is in the PR body.
 
-    Residual: the Claude headless and interactive resumes still inherit the lease from the launcher's export rather than binding it explicitly (same value).
-  created_at: 2026-12-29T06:22:54.080448767Z
-  modified_at: 2026-12-29T06:22:54.080448767Z
+
+    Residual: the Claude headless and interactive resumes still inherit the lease from the launcher''s export rather than binding it explicitly (same value).'
+  created_at: 2026-12-29 06:22:54.080448+00:00
+  modified_at: 2026-12-29 06:22:54.080448+00:00
   session_id: 01a2c0094dd2
   harness_version: 2.1.337 (Claude Code)
 - id: 01a2c087-3efc-77e3-8e81-fe1198dfed57
   author: joe
   content: 'ADVISOR RULING, slice 1b, round 2 of 4 (2026-12-28, head d2990d0b): tests only. Each of the three other Codex launch paths of a review (fresh interactive, resumed interactive, resumed headless) gets a test with three different values for parent session, conversation and review lease, and checks that the tools get exactly the lease; each binding taken out alone turns its test red. The program part is agreed.'
-  created_at: 2026-12-29T06:40:18.389588956Z
-  modified_at: 2026-12-29T06:40:18.389588956Z
+  created_at: 2026-12-29 06:40:18.389588+00:00
+  modified_at: 2026-12-29 06:40:18.389588+00:00
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c087-467f-75d2-a0aa-91fd742eed23
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3078-codex-session` at head `d2990d0bef60b5d3727918085dbe1e8651de258e`.'
-  created_at: 2026-12-29T06:40:20.607376865Z
-  modified_at: 2026-12-29T06:40:20.607376865Z
+  created_at: 2026-12-29 06:40:20.607376+00:00
+  modified_at: 2026-12-29 06:40:20.607376+00:00
   session_id: 01a2c0094dd2
 - id: 01a2c087-d966-7ce2-8ffe-1a8f7b7fc025
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3078-codex-session` at head `unavailable`.'
-  created_at: 2026-12-29T06:40:58.214150193Z
-  modified_at: 2026-12-29T06:40:58.214150193Z
+  created_at: 2026-12-29 06:40:58.214150+00:00
+  modified_at: 2026-12-29 06:40:58.214150+00:00
   session_id: 01a2c0094dd2
 - id: 01a2c0ab-bc8c-7023-ab06-bf4eb4267067
   author: joe
   content: 'Slice 1b is on main (PR 6711). Slice 2 (a review ended by the provider''s content filter is named and held at once) goes to a Claude lane from the start: the order quotes the filter''s own event lines and codex was ended twice on this spec. It completes the spec.'
-  created_at: 2026-12-29T07:20:09.785260672Z
-  modified_at: 2026-12-29T07:20:09.785260672Z
+  created_at: 2026-12-29 07:20:09.785260+00:00
+  modified_at: 2026-12-29 07:20:09.785260+00:00
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c0e5-3890-74a2-8ca7-5d8087742998
   author: aida-auto-bump
-  content: |-
-    [aida:refs-landing] 4a809df0fd50
-    A reference merge (commit 4a809df0fd50, `(Refs BUG-3078)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
-  created_at: 2026-12-29T08:22:57.424286568Z
-  modified_at: 2026-12-29T08:22:57.424286568Z
+  content: '[aida:refs-landing] 4a809df0fd50
+
+    A reference merge (commit 4a809df0fd50, `(Refs BUG-3078)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
+  created_at: 2026-12-29 08:22:57.424286+00:00
+  modified_at: 2026-12-29 08:22:57.424286+00:00
 - id: 01a2c0e6-6377-7fc3-be59-5bfbfb23a2d1
   author: aida-auto-bump
-  content: |-
-    [aida:refs-landing] 4a809df0fd50
-    A reference merge (commit 4a809df0fd50, `(Refs BUG-3078)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
-  created_at: 2026-12-29T08:24:13.943332590Z
-  modified_at: 2026-12-29T08:24:13.943332590Z
+  content: '[aida:refs-landing] 4a809df0fd50
+
+    A reference merge (commit 4a809df0fd50, `(Refs BUG-3078)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
+  created_at: 2026-12-29 08:24:13.943332+00:00
+  modified_at: 2026-12-29 08:24:13.943332+00:00
 - id: 01a2c10d-a5f2-7d30-9db9-185aeed3d79c
   author: joe
   content: 'SIGNED by the core advisor (2026-12-29): the brief is now sha256 7107fd7371d3 (replaces 123a430149cd). One line more: four quick checks first, before any long run. Nothing else differs.'
-  created_at: 2026-12-29T09:07:06.603406889Z
-  modified_at: 2026-12-29T09:07:06.603406889Z
+  created_at: 2026-12-29 09:07:06.603406+00:00
+  modified_at: 2026-12-29 09:07:06.603406+00:00
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c19d-a86e-7533-9f8e-5e25f122c163
   author: dirtlab
-  content: |-
-    ## Implementer self-review
+  content: '## Implementer self-review
+
     Reviewed HEAD: a17ce9e42717cc772310078d067c5bd0677a4e8e (slice 2, PR #6720). It merges cleanly with origin/main (merge-tree rc 0, not merged).
 
+
     AC2 [evidence: behavioral-test]:
-    - Recognition: vendors/usage_limit.rs refused_by_filter reads only the last line of the run's own log (codex turn.failed/error, 'content was flagged', not a usage limit). Tests: bug_3078_s2_last_event_is_a_refusal, bug_3078_s2_only_the_last_event_counts.
-    - Recording: queue_cmd/work.rs calls review_watch::note_filter_refusal with the reviewer's own log_path, and only this worker's Running attempt is marked (bug_3078_s2_only_the_refused_attempt_is_marked).
+
+    - Recognition: vendors/usage_limit.rs refused_by_filter reads only the last line of the run''s own log (codex turn.failed/error, ''content was flagged'', not a usage limit). Tests: bug_3078_s2_last_event_is_a_refusal, bug_3078_s2_only_the_last_event_counts.
+
+    - Recording: queue_cmd/work.rs calls review_watch::note_filter_refusal with the reviewer''s own log_path, and only this worker''s Running attempt is marked (bug_3078_s2_only_the_refused_attempt_is_marked).
+
     - Hold: no_verdict_blocker holds after one attempt with its own reason, and select, facts.retry_exhausted and retry_blockers all take it from there. A restart still holds, a new head gets codex, a verdict frees it (bug_3078_s2_a_refusal_holds_its_head_at_once, bug_3078_s2_a_recorded_verdict_frees_the_head).
+
     - Notice: one notice to seat:advisor, or the operator without one; a failed send retries; ReviewFilterRefused wakes aida watch (bug_3078_s2_one_notice_to_the_advisor_and_a_wake_event).
+
     - Command: names an enabled, independent vendor and never the writer; with none left it gives the other text (bug_3078_s2_the_command_names_an_independent_enabled_vendor).
+
     - Status in text and JSON, and state compatibility: bug_3078_s2_status_names_the_refusal_in_text_and_json, bug_3078_s2_state_of_today_and_of_an_older_reader_load.
 
-    Deviation: the brief's 'aida queue work --review PR-N' does not parse, so the notice prints 'aida queue work PR-N --role reviewer --vendor <name>'. A test parses it with the real command line.
+
+    Deviation: the brief''s ''aida queue work --review PR-N'' does not parse, so the notice prints ''aida queue work PR-N --role reviewer --vendor <name>''. A test parses it with the real command line.
+
 
     Probes: the refusal is keyed on the exact head and worker identity, so 0 or N parallel attempts stay separate. A missing or broken log means no refusal, as today. No approval, gate or merge-hold path changed, and no test was weakened. One existing struct literal gained the new field. The vendor-literal ratchet asked for vendor names as strings outside vendors/. The store-writer inventory was regenerated.
 
+
     Faults: five faults, each alone behind a file switch, each turned only its named test red; the tree was identical to the commit afterwards.
+
 
     Gates: fmt ok; the lib filter passed 502 (the four bug_3078_s1b tests failed on one earlier run only because that lane job had no built CLI); ci-guards 61/61; build ok; check-ci-fast 50 gates.
 
-    Residual: a notice delivered whose event write then fails is sent again on the next pass. About 200 program lines, over the 120 limit (event kind plumbing, the moved status body); the PR body explains.
-  created_at: 2026-12-29T11:44:24.686397969Z
-  modified_at: 2026-12-29T11:44:24.686397969Z
+
+    Residual: a notice delivered whose event write then fails is sent again on the next pass. About 200 program lines, over the 120 limit (event kind plumbing, the moved status body); the PR body explains.'
+  created_at: 2026-12-29 11:44:24.686397+00:00
+  modified_at: 2026-12-29 11:44:24.686397+00:00
   session_id: 01a2c1222ea2
   harness_version: 2.1.337 (Claude Code)
 - id: 01a2c1a6-c5fe-7610-a1f7-089819766c90
   author: aida-publication-done
   content: Implementer push a17ce9e42717 declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-12-29T11:54:22.078422433Z
-  modified_at: 2026-12-29T11:54:22.078422433Z
+  created_at: 2026-12-29 11:54:22.078422+00:00
+  modified_at: 2026-12-29 11:54:22.078422+00:00
   session_id: 01a2c1222ea2
 - id: 01a2c1a7-1bb8-7dc1-ae63-b7b9580c8a1d
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:6a55a33f
+  content: '## Deferred review finding — finding-hash:6a55a33f
+
 
     from-review:BUG-3078
+
     Reviewed sha: a17ce9e42717cc772310078d067c5bd0677a4e8e
 
-    ac42652d, “with a command that works as it is printed”. In the PR's own test at bug_3078_s2_filter_refusal_tests.rs:265–273, a Claude-authored head, a Codex refusal and all three vendors enabled produce `aida queue work PR-12 --role reviewer --vendor agy`. The new review_watch.rs:3833 selector checks only configuration and authorship. The printed command is interactive, and queue_cmd/work.rs:6922 calls preflight_launch_vendor(agy, true), which always refuses at session/headless.rs:1116. Even headless AGY is currently barred by launch/agy.rs:15. An enabled but absent or out-of-service Claude also passes the selector and fails at work.rs:5481 or 6922. Check launch eligibility for the actual command and give the no-candidate message when necessary. Test the printed argv through launch preflight, including the existing AGY fixture.
-  created_at: 2026-12-29T11:54:44.024437074Z
-  modified_at: 2026-12-29T11:54:44.024437074Z
+
+    ac42652d, “with a command that works as it is printed”. In the PR''s own test at bug_3078_s2_filter_refusal_tests.rs:265–273, a Claude-authored head, a Codex refusal and all three vendors enabled produce `aida queue work PR-12 --role reviewer --vendor agy`. The new review_watch.rs:3833 selector checks only configuration and authorship. The printed command is interactive, and queue_cmd/work.rs:6922 calls preflight_launch_vendor(agy, true), which always refuses at session/headless.rs:1116. Even headless AGY is currently barred by launch/agy.rs:15. An enabled but absent or out-of-service Claude also passes the selector and fails at work.rs:5481 or 6922. Check launch eligibility for the actual command and give the no-candidate message when necessary. Test the printed argv through launch preflight, including the existing AGY fixture.'
+  created_at: 2026-12-29 11:54:44.024437+00:00
+  modified_at: 2026-12-29 11:54:44.024437+00:00
   session_id: 01a2c1a0a18c
 - id: 01a2c1a7-1c57-7370-93a6-931e3b98965d
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:7e8cba06
+  content: '## Deferred review finding — finding-hash:7e8cba06
+
 
     from-review:BUG-3078
+
     Reviewed sha: a17ce9e42717cc772310078d067c5bd0677a4e8e
 
-    ac42652d, “tells the advisor seat once”. With AIDA_EVENTS_DISABLE=1, mail succeeds and events.rs:1378 returns Err. review_watch.rs:3849–3884 returns before notified is saved, so every pass sends another message with a new UUID (mailbox_cmd.rs:521). A failed receipt write or two watchers after the pass claim is released at 5754 has the same duplicate-delivery window. Use a stable per-repository/change/head delivery identity and durable receipt, with separate event retry. The existing stale notice at 3248–3298 illustrates no-clobber delivery. Test post-send failure and overlapping passes.
-  created_at: 2026-12-29T11:54:44.183907243Z
-  modified_at: 2026-12-29T11:54:44.183907243Z
+
+    ac42652d, “tells the advisor seat once”. With AIDA_EVENTS_DISABLE=1, mail succeeds and events.rs:1378 returns Err. review_watch.rs:3849–3884 returns before notified is saved, so every pass sends another message with a new UUID (mailbox_cmd.rs:521). A failed receipt write or two watchers after the pass claim is released at 5754 has the same duplicate-delivery window. Use a stable per-repository/change/head delivery identity and durable receipt, with separate event retry. The existing stale notice at 3248–3298 illustrates no-clobber delivery. Test post-send failure and overlapping passes.'
+  created_at: 2026-12-29 11:54:44.183907+00:00
+  modified_at: 2026-12-29 11:54:44.183907+00:00
   session_id: 01a2c1a0a18c
 - id: 01a2c1a7-1cf2-7a23-91a4-2d6acf0d5ddf
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:9acbb457
+  content: '## Deferred review finding — finding-hash:9acbb457
+
 
     from-review:BUG-3078
+
     Reviewed sha: a17ce9e42717cc772310078d067c5bd0677a4e8e
 
-    ac42652d, “after the first refusal the watch starts no review of that head by itself, with any vendor”. A refuses, B is pushed and dispatched, then the branch is reset to A. The new refusal exists only on Attempt, which select_with_probes clears at review_watch.rs:2398 when B dispatches. A is then eligible again, even with a different --vendor. Closing or drafting and reopening A also loses the hold and notice receipt through settle at 1016–1040. Keep refusal and delivery evidence keyed by change and exact head across attempt replacement/pruning, with explicit release and conclusive-verdict handling. Test A→B→A and reopen.
-  created_at: 2026-12-29T11:54:44.338553733Z
-  modified_at: 2026-12-29T11:54:44.338553733Z
+
+    ac42652d, “after the first refusal the watch starts no review of that head by itself, with any vendor”. A refuses, B is pushed and dispatched, then the branch is reset to A. The new refusal exists only on Attempt, which select_with_probes clears at review_watch.rs:2398 when B dispatches. A is then eligible again, even with a different --vendor. Closing or drafting and reopening A also loses the hold and notice receipt through settle at 1016–1040. Keep refusal and delivery evidence keyed by change and exact head across attempt replacement/pruning, with explicit release and conclusive-verdict handling. Test A→B→A and reopen.'
+  created_at: 2026-12-29 11:54:44.338553+00:00
+  modified_at: 2026-12-29 11:54:44.338553+00:00
   session_id: 01a2c1a0a18c
 - id: 01a2c1a7-1d8a-7702-9660-ddad0c5e8331
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:ac6996dc
+  content: '## Deferred review finding — finding-hash:ac6996dc
+
 
     from-review:BUG-3078
+
     Reviewed sha: a17ce9e42717cc772310078d067c5bd0677a4e8e
 
-    ac42652d, “the watch starts no review of that head by itself, with any vendor”. With a shared admission hub, node A records a filter refusal locally, then finish_admission at review_watch.rs:3496–3515 publishes ordinary NoVerdict evidence. Node B has no local Attempt for this head. gate/review_publication/admission.rs:211–245 and 553–573 accept a Retry for that terminal, allowing a second automatic reviewer. Main uses the same ordinary retry for generic exits. Carry the new refusal through shared admission and test two independent runtimes against one hub.
-  created_at: 2026-12-29T11:54:44.490280790Z
-  modified_at: 2026-12-29T11:54:44.490280790Z
+
+    ac42652d, “the watch starts no review of that head by itself, with any vendor”. With a shared admission hub, node A records a filter refusal locally, then finish_admission at review_watch.rs:3496–3515 publishes ordinary NoVerdict evidence. Node B has no local Attempt for this head. gate/review_publication/admission.rs:211–245 and 553–573 accept a Retry for that terminal, allowing a second automatic reviewer. Main uses the same ordinary retry for generic exits. Carry the new refusal through shared admission and test two independent runtimes against one hub.'
+  created_at: 2026-12-29 11:54:44.490280+00:00
+  modified_at: 2026-12-29 11:54:44.490280+00:00
   session_id: 01a2c1a0a18c
 - id: 01a2c1a7-1e27-7843-bd12-72dcdac060d3
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:dc145fa2
+  content: '## Deferred review finding — finding-hash:dc145fa2
+
 
     from-review:BUG-3078
+
     Reviewed sha: a17ce9e42717cc772310078d067c5bd0677a4e8e
 
-    ac42652d, “tells the advisor seat once”. A Codex refusal followed by an active outage for the configured vendor before the next pass leaves the advisor with zero notices. admit_change returns at review_watch.rs:5574–5595 before reaching the only filter_refusal_notice call at 5761. A stale-base follow-up or failed base probe also bypasses it. Process pending refusal notices independently of eligibility for another launch. Exercise the full pass with a refused head and a vendor outage.
-  created_at: 2026-12-29T11:54:44.647210102Z
-  modified_at: 2026-12-29T11:54:44.647210102Z
+
+    ac42652d, “tells the advisor seat once”. A Codex refusal followed by an active outage for the configured vendor before the next pass leaves the advisor with zero notices. admit_change returns at review_watch.rs:5574–5595 before reaching the only filter_refusal_notice call at 5761. A stale-base follow-up or failed base probe also bypasses it. Process pending refusal notices independently of eligibility for another launch. Exercise the full pass with a refused head and a vendor outage.'
+  created_at: 2026-12-29 11:54:44.647210+00:00
+  modified_at: 2026-12-29 11:54:44.647210+00:00
   session_id: 01a2c1a0a18c
 - id: 01a2c1a7-1ec1-76c0-af54-b1d1a0e5ac0c
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:db0a8fb6
+  content: '## Deferred review finding — finding-hash:db0a8fb6
+
 
     from-review:BUG-3078
+
     Reviewed sha: a17ce9e42717cc772310078d067c5bd0677a4e8e
 
-    ac42652d, “after the first refusal the watch starts no review of that head by itself”. If the state lock stays busy for the five-second retry deadline at review_watch.rs:96,3571, note_filter_refusal at 3776–3784 prints an error and returns success to the caller. Once the lock clears, the dispatcher persists a normal Exited attempt without the refusal, and the next due pass retries it. Preserve a recoverable refusal receipt or keep automatic retry fenced until the outcome is known. Test contention through the terminal transition.
-  created_at: 2026-12-29T11:54:44.801095578Z
-  modified_at: 2026-12-29T11:54:44.801095578Z
+
+    ac42652d, “after the first refusal the watch starts no review of that head by itself”. If the state lock stays busy for the five-second retry deadline at review_watch.rs:96,3571, note_filter_refusal at 3776–3784 prints an error and returns success to the caller. Once the lock clears, the dispatcher persists a normal Exited attempt without the refusal, and the next due pass retries it. Preserve a recoverable refusal receipt or keep automatic retry fenced until the outcome is known. Test contention through the terminal transition.'
+  created_at: 2026-12-29 11:54:44.801095+00:00
+  modified_at: 2026-12-29 11:54:44.801095+00:00
   session_id: 01a2c1a0a18c
 - id: 01a2c1a7-1f57-79b0-a82c-d55f3c0124c1
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:35fd6af9
+  content: '## Deferred review finding — finding-hash:35fd6af9
+
 
     from-review:BUG-3078
+
     Reviewed sha: a17ce9e42717cc772310078d067c5bd0677a4e8e
 
-    The supplied untraced list includes accbd4ab and ac6ee8a2. The base has marker and CLI tests, but the diff adds neither criterion-specific trace nor a production watch-exit test connecting the new log read to claim release, foreign-claim preservation and manual refusal. Link the existing evidence to the exact criteria and cover the new exit path with a real watched reviewer fixture. The new tests call mark_filter_refusal directly and synthesize Exited state.
-  created_at: 2026-12-29T11:54:44.951437222Z
-  modified_at: 2026-12-29T11:54:44.951437222Z
+
+    The supplied untraced list includes accbd4ab and ac6ee8a2. The base has marker and CLI tests, but the diff adds neither criterion-specific trace nor a production watch-exit test connecting the new log read to claim release, foreign-claim preservation and manual refusal. Link the existing evidence to the exact criteria and cover the new exit path with a real watched reviewer fixture. The new tests call mark_filter_refusal directly and synthesize Exited state.'
+  created_at: 2026-12-29 11:54:44.951437+00:00
+  modified_at: 2026-12-29 11:54:44.951437+00:00
   session_id: 01a2c1a0a18c
 - id: 01a2c1a7-1fef-7963-9f0f-1af979773dd9
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:604005ba
+  content: '## Deferred review finding — finding-hash:604005ba
+
 
     from-review:BUG-3078
+
     Reviewed sha: a17ce9e42717cc772310078d067c5bd0677a4e8e
 
-    The supplied untraced ac42652d has new BUG-3078-level tests but no criterion trace or end-to-end evidence of the actual advisor delivery and command launch. The sender is a callback, the command check only parses Claude argv, and the hold test always selects Codex. Add a traced watch-to-mailbox regression with actual pickup preflight, a second vendor, and the retry cases above.
-  created_at: 2026-12-29T11:54:45.103675651Z
-  modified_at: 2026-12-29T11:54:45.103675651Z
+
+    The supplied untraced ac42652d has new BUG-3078-level tests but no criterion trace or end-to-end evidence of the actual advisor delivery and command launch. The sender is a callback, the command check only parses Claude argv, and the hold test always selects Codex. Add a traced watch-to-mailbox regression with actual pickup preflight, a second vendor, and the retry cases above.'
+  created_at: 2026-12-29 11:54:45.103675+00:00
+  modified_at: 2026-12-29 11:54:45.103675+00:00
   session_id: 01a2c1a0a18c
 - id: 01a2c1a7-67b3-71e0-a0ae-ade659f2b0a9
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-12-29T11:55:03.475306154Z
-  modified_at: 2026-12-29T11:55:03.475306154Z
+  created_at: 2026-12-29 11:55:03.475306+00:00
+  modified_at: 2026-12-29 11:55:03.475306+00:00
   session_id: 01a2c1a0a18c
 - id: 01a2c1a8-3718-7781-beaf-213cfb3cb861
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3078-filter-refusal` at head `a17ce9e42717cc772310078d067c5bd0677a4e8e`.'
-  created_at: 2026-12-29T11:55:56.568524326Z
-  modified_at: 2026-12-29T11:55:56.568524326Z
+  created_at: 2026-12-29 11:55:56.568524+00:00
+  modified_at: 2026-12-29 11:55:56.568524+00:00
   session_id: 01a2c1222ea2
 - id: 01a2c1a8-7499-7903-a061-e7f9acf6ca3e
   author: joe
   content: 'ADVISOR RULING after the first review of PR 6720 (2026-12-29): the refusal must not live on the attempt. Slice 2A (this PR, Refs): a file per change and exact head, written by the worker without the state lock, never pruned with an attempt; hold with any vendor; status in text and JSON, no command; safe bounded read of the log. Slice 2B (own PR): the one notice with a fixed identity, the event, a command that passed the launch preflight, the shared hub. Criterion 2 is open until 2B.'
-  created_at: 2026-12-29T11:56:12.043411290Z
-  modified_at: 2026-12-29T11:56:12.043411290Z
+  created_at: 2026-12-29 11:56:12.043411+00:00
+  modified_at: 2026-12-29 11:56:12.043411+00:00
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2be9b-3130-7ee0-a8e5-bc8ded3dc69c
   author: aida-session-start
-  timestamp: 2026-12-28T21:42:51.440693Z
+  timestamp: 2026-12-28 21:42:51.440693+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2bf18-1f78-7141-a902-288672ca5f58
   author: joe
-  timestamp: 2026-12-28T23:59:18.904317Z
+  timestamp: 2026-12-28 23:59:18.904317+00:00
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -551,55 +649,73 @@ history:
     new_value: Approved
 - id: 01a2bf1f-6a7d-7d73-be98-3f76cfd3e102
   author: aida-session-start
-  timestamp: 2026-12-29T00:07:16.861911Z
+  timestamp: 2026-12-29 00:07:16.861911+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2bf6f-1ab4-75d1-9a15-126f39845cce
   author: joe
-  timestamp: 2026-12-29T01:34:19.316565Z
+  timestamp: 2026-12-29 01:34:19.316565+00:00
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
   changes: []
 - id: 01a2bf70-d129-7f73-a966-8167a0560167
   author: joe
-  timestamp: 2026-12-29T01:36:11.561302Z
+  timestamp: 2026-12-29 01:36:11.561302+00:00
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
   changes:
   - field_name: description
-    old_value: |-
-      ORIGIN (agent, 2026-12-28 13:42): the review of PR #6694 stood still for 7 minutes unnoticed; the third review today that had to be started again by hand after such an end.
+    old_value: 'ORIGIN (agent, 2026-12-28 13:42): the review of PR #6694 stood still for 7 minutes unnoticed; the third review today that had to be started again by hand after such an end.
+
 
       ## Problem
-      A reviewer that ends without a verdict (here: the provider's content filter ended the codex turn after 5 minutes) leaves its review claim behind. When the claim holds no process number (pid 0, time limit 30 minutes), `blocks_review_dispatch` in review_watch.rs counts it as live until the time is over. So the watch says every 12 seconds "live reviewer already holds PR-N", although its own record of the same attempt says `exited`, and a start by hand is refused with "a review is already running (marker)" and exit code 0. Nobody is told.
+
+      A reviewer that ends without a verdict (here: the provider''s content filter ended the codex turn after 5 minutes) leaves its review claim behind. When the claim holds no process number (pid 0, time limit 30 minutes), `blocks_review_dispatch` in review_watch.rs counts it as live until the time is over. So the watch says every 12 seconds "live reviewer already holds PR-N", although its own record of the same attempt says `exited`, and a start by hand is refused with "a review is already running (marker)" and exit code 0. Nobody is told.
+
 
       ## Acceptance Criteria
+
       - [ ] When a review attempt of the watch ends without a verdict, the claim that this attempt left for the same PR and head is released; a claim of another reviewer stays.
-      - [ ] A refusal by the provider's content filter is named as such in `aida review watch status`, and the watch does not start the same vendor again on that head: it uses the configured other vendor, or says once that a reviewer must be chosen.
+
+      - [ ] A refusal by the provider''s content filter is named as such in `aida review watch status`, and the watch does not start the same vendor again on that head: it uses the configured other vendor, or says once that a reviewer must be chosen.
+
       - [ ] A start by hand that is refused because of a claim says who holds it, since when, and until when, and does not end with exit code 0.
 
+
       ## Limits
+
       - A claim is released only when the attempt it belongs to is proven ended; unknown stays held.
-      - No change of what counts as an approval, and none of the merge holds.
-    new_value: |
-      ORIGIN (agent, 2026-12-28 13:42): the review of PR #6694 stood still for 7 minutes unnoticed; the third review today that had to be started again by hand after such an end.
+
+      - No change of what counts as an approval, and none of the merge holds.'
+    new_value: 'ORIGIN (agent, 2026-12-28 13:42): the review of PR #6694 stood still for 7 minutes unnoticed; the third review today that had to be started again by hand after such an end.
+
 
       ## Problem
-      A reviewer that ends without a verdict (here: the provider's content filter ended the codex turn after 5 minutes) leaves its review claim behind. When the claim holds no process number (pid 0, time limit 30 minutes), `blocks_review_dispatch` in review_watch.rs counts it as live until the time is over. So the watch says every 12 seconds "live reviewer already holds PR-N", although its own record of the same attempt says `exited`, and a start by hand is refused with "a review is already running (marker)" and exit code 0. Nobody is told.
+
+      A reviewer that ends without a verdict (here: the provider''s content filter ended the codex turn after 5 minutes) leaves its review claim behind. When the claim holds no process number (pid 0, time limit 30 minutes), `blocks_review_dispatch` in review_watch.rs counts it as live until the time is over. So the watch says every 12 seconds "live reviewer already holds PR-N", although its own record of the same attempt says `exited`, and a start by hand is refused with "a review is already running (marker)" and exit code 0. Nobody is told.
+
 
       ## Acceptance Criteria
+
       - [ ] When a review attempt of the watch ends without a verdict, the claim that this attempt left for the same PR and head is released; a claim of another reviewer stays.
-      - [ ] A refusal by the provider's content filter is named as such in `aida review watch status`, and after the first refusal the watch starts no review of that head by itself, with any vendor: it tells the advisor seat once that a reviewer must be chosen, with a command that works as it is printed.
+
+      - [ ] A refusal by the provider''s content filter is named as such in `aida review watch status`, and after the first refusal the watch starts no review of that head by itself, with any vendor: it tells the advisor seat once that a reviewer must be chosen, with a command that works as it is printed.
+
       - [ ] A start by hand that is refused because of a claim says who holds it, since when, and until when, and does not end with exit code 0.
 
+
       ## Limits
+
       - A claim is released only when the attempt it belongs to is proven ended; unknown stays held.
+
       - No change of what counts as an approval, and none of the merge holds.
+
+      '
 - id: 01a2bf74-f5eb-79c0-a07f-00bb7f69b1c3
   author: joe
-  timestamp: 2026-12-29T01:40:43.115426Z
+  timestamp: 2026-12-29 01:40:43.115426+00:00
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -608,14 +724,14 @@ history:
     new_value: Approved
 - id: 01a2bf78-2b27-7023-9637-6280922b8cf2
   author: aida-session-start
-  timestamp: 2026-12-29T01:44:13.351283Z
+  timestamp: 2026-12-29 01:44:13.351283+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2bfde-8428-7c00-a516-8240a1bb48d9
   author: joe
-  timestamp: 2026-12-29T03:36:00.808697Z
+  timestamp: 2026-12-29 03:36:00.808697+00:00
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -624,21 +740,21 @@ history:
     new_value: Approved
 - id: 01a2bfe2-7f94-75b2-a449-cdcfca8dbc2d
   author: aida-session-start
-  timestamp: 2026-12-29T03:40:21.780054Z
+  timestamp: 2026-12-29 03:40:21.780054+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2c002-e26a-75a2-a61b-fefbd60ff41b
   author: lane-recovery
-  timestamp: 2026-12-29T04:15:44.234789Z
+  timestamp: 2026-12-29 04:15:44.234789+00:00
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
 - id: 01a2c003-5fae-7fe1-8024-2ad1a51effe0
   author: joe
-  timestamp: 2026-12-29T04:16:16.302116Z
+  timestamp: 2026-12-29 04:16:16.302116+00:00
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -647,20 +763,20 @@ history:
     new_value: Approved
 - id: 01a2c009-97a9-7323-a038-1e6f1308d035
   author: aida-session-start
-  timestamp: 2026-12-29T04:23:03.849065892Z
+  timestamp: 2026-12-29 04:23:03.849065+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2c087-4da8-72c3-9e6e-84c4224e9362
   author: joe
-  timestamp: 2026-12-29T06:40:22.440109212Z
+  timestamp: 2026-12-29 06:40:22.440109+00:00
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
   changes: []
 - id: 01a2c0ab-c959-79f1-990f-ad3cfa2adbdf
   author: joe
-  timestamp: 2026-12-29T07:20:13.401039780Z
+  timestamp: 2026-12-29 07:20:13.401039+00:00
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -669,55 +785,75 @@ history:
     new_value: Approved
 - id: 01a2c122-706a-7b92-82fb-b7e638992395
   author: aida-session-start
-  timestamp: 2026-12-29T09:29:49.418966443Z
+  timestamp: 2026-12-29 09:29:49.418966+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2c123-0e15-74a2-a53d-1aa942314b66
   author: dirtlab
-  timestamp: 2026-12-29T09:30:29.781761499Z
+  timestamp: 2026-12-29 09:30:29.781761+00:00
   session_id: 01a2c1222ea2
   harness_version: 2.1.337 (Claude Code)
   changes: []
 - id: 01a2c1a2-ed0c-7df2-bed5-2be715832f9b
   author: joe
-  timestamp: 2026-12-29T11:50:09.932715052Z
+  timestamp: 2026-12-29 11:50:09.932715+00:00
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
   changes:
   - field_name: description
-    old_value: |
-      ORIGIN (agent, 2026-12-28 13:42): the review of PR #6694 stood still for 7 minutes unnoticed; the third review today that had to be started again by hand after such an end.
+    old_value: 'ORIGIN (agent, 2026-12-28 13:42): the review of PR #6694 stood still for 7 minutes unnoticed; the third review today that had to be started again by hand after such an end.
+
 
       ## Problem
-      A reviewer that ends without a verdict (here: the provider's content filter ended the codex turn after 5 minutes) leaves its review claim behind. When the claim holds no process number (pid 0, time limit 30 minutes), `blocks_review_dispatch` in review_watch.rs counts it as live until the time is over. So the watch says every 12 seconds "live reviewer already holds PR-N", although its own record of the same attempt says `exited`, and a start by hand is refused with "a review is already running (marker)" and exit code 0. Nobody is told.
+
+      A reviewer that ends without a verdict (here: the provider''s content filter ended the codex turn after 5 minutes) leaves its review claim behind. When the claim holds no process number (pid 0, time limit 30 minutes), `blocks_review_dispatch` in review_watch.rs counts it as live until the time is over. So the watch says every 12 seconds "live reviewer already holds PR-N", although its own record of the same attempt says `exited`, and a start by hand is refused with "a review is already running (marker)" and exit code 0. Nobody is told.
+
 
       ## Acceptance Criteria
+
       - [ ] When a review attempt of the watch ends without a verdict, the claim that this attempt left for the same PR and head is released; a claim of another reviewer stays.
-      - [ ] A refusal by the provider's content filter is named as such in `aida review watch status`, and after the first refusal the watch starts no review of that head by itself, with any vendor: it tells the advisor seat once that a reviewer must be chosen, with a command that works as it is printed.
+
+      - [ ] A refusal by the provider''s content filter is named as such in `aida review watch status`, and after the first refusal the watch starts no review of that head by itself, with any vendor: it tells the advisor seat once that a reviewer must be chosen, with a command that works as it is printed.
+
       - [ ] A start by hand that is refused because of a claim says who holds it, since when, and until when, and does not end with exit code 0.
 
+
       ## Limits
+
       - A claim is released only when the attempt it belongs to is proven ended; unknown stays held.
+
       - No change of what counts as an approval, and none of the merge holds.
-    new_value: |
-      ORIGIN (agent, 2026-12-28 13:42): the review of PR #6694 stood still for 7 minutes unnoticed; the third review today that had to be started again by hand after such an end.
+
+      '
+    new_value: 'ORIGIN (agent, 2026-12-28 13:42): the review of PR #6694 stood still for 7 minutes unnoticed; the third review today that had to be started again by hand after such an end.
+
 
       ## Problem
-      A reviewer that ends without a verdict (here: the provider's content filter ended the codex turn after 5 minutes) leaves its review claim behind. When the claim holds no process number (pid 0, time limit 30 minutes), `blocks_review_dispatch` in review_watch.rs counts it as live until the time is over. So the watch says every 12 seconds "live reviewer already holds PR-N", although its own record of the same attempt says `exited`, and a start by hand is refused with "a review is already running (marker)" and exit code 0. Nobody is told.
+
+      A reviewer that ends without a verdict (here: the provider''s content filter ended the codex turn after 5 minutes) leaves its review claim behind. When the claim holds no process number (pid 0, time limit 30 minutes), `blocks_review_dispatch` in review_watch.rs counts it as live until the time is over. So the watch says every 12 seconds "live reviewer already holds PR-N", although its own record of the same attempt says `exited`, and a start by hand is refused with "a review is already running (marker)" and exit code 0. Nobody is told.
+
 
       ## Acceptance Criteria
+
       - [x] When a review attempt of the watch ends without a verdict, the claim that this attempt left for the same PR and head is released; a claim of another reviewer stays.
-      - [x] A refusal by the provider's content filter is named as such in `aida review watch status`, and after the first refusal the watch starts no review of that head by itself, with any vendor: it tells the advisor seat once that a reviewer must be chosen, with a command that works as it is printed.
+
+      - [x] A refusal by the provider''s content filter is named as such in `aida review watch status`, and after the first refusal the watch starts no review of that head by itself, with any vendor: it tells the advisor seat once that a reviewer must be chosen, with a command that works as it is printed.
+
       - [x] A start by hand that is refused because of a claim says who holds it, since when, and until when, and does not end with exit code 0.
 
+
       ## Limits
+
       - A claim is released only when the attempt it belongs to is proven ended; unknown stays held.
+
       - No change of what counts as an approval, and none of the merge holds.
+
+      '
 - id: 01a2c1a6-c5fe-7610-a1f7-0885efe38ee2
   author: aida-publication-done
-  timestamp: 2026-12-29T11:54:22.078416598Z
+  timestamp: 2026-12-29 11:54:22.078416+00:00
   session_id: 01a2c1222ea2
   changes:
   - field_name: status
@@ -725,7 +861,7 @@ history:
     new_value: Done
 - id: 01a2c1a7-67b3-71e0-a0ae-add5922908f5
   author: aida-orchestrator
-  timestamp: 2026-12-29T11:55:03.475301764Z
+  timestamp: 2026-12-29 11:55:03.475301+00:00
   session_id: 01a2c1a0a18c
   changes:
   - field_name: status
@@ -733,7 +869,7 @@ history:
     new_value: NeedsAttention
 - id: 01a2c1a8-65f5-7ba0-b2ab-6c59c97eebc6
   author: joe
-  timestamp: 2026-12-29T11:56:08.565630015Z
+  timestamp: 2026-12-29 11:56:08.565630+00:00
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -742,46 +878,71 @@ history:
     new_value: InProgress
 - id: 01a2c1a8-6765-73f3-b115-3f620b20a5f2
   author: joe
-  timestamp: 2026-12-29T11:56:08.933858194Z
+  timestamp: 2026-12-29 11:56:08.933858+00:00
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
   changes:
   - field_name: description
-    old_value: |
-      ORIGIN (agent, 2026-12-28 13:42): the review of PR #6694 stood still for 7 minutes unnoticed; the third review today that had to be started again by hand after such an end.
+    old_value: 'ORIGIN (agent, 2026-12-28 13:42): the review of PR #6694 stood still for 7 minutes unnoticed; the third review today that had to be started again by hand after such an end.
+
 
       ## Problem
-      A reviewer that ends without a verdict (here: the provider's content filter ended the codex turn after 5 minutes) leaves its review claim behind. When the claim holds no process number (pid 0, time limit 30 minutes), `blocks_review_dispatch` in review_watch.rs counts it as live until the time is over. So the watch says every 12 seconds "live reviewer already holds PR-N", although its own record of the same attempt says `exited`, and a start by hand is refused with "a review is already running (marker)" and exit code 0. Nobody is told.
+
+      A reviewer that ends without a verdict (here: the provider''s content filter ended the codex turn after 5 minutes) leaves its review claim behind. When the claim holds no process number (pid 0, time limit 30 minutes), `blocks_review_dispatch` in review_watch.rs counts it as live until the time is over. So the watch says every 12 seconds "live reviewer already holds PR-N", although its own record of the same attempt says `exited`, and a start by hand is refused with "a review is already running (marker)" and exit code 0. Nobody is told.
+
 
       ## Acceptance Criteria
+
       - [x] When a review attempt of the watch ends without a verdict, the claim that this attempt left for the same PR and head is released; a claim of another reviewer stays.
-      - [x] A refusal by the provider's content filter is named as such in `aida review watch status`, and after the first refusal the watch starts no review of that head by itself, with any vendor: it tells the advisor seat once that a reviewer must be chosen, with a command that works as it is printed.
+
+      - [x] A refusal by the provider''s content filter is named as such in `aida review watch status`, and after the first refusal the watch starts no review of that head by itself, with any vendor: it tells the advisor seat once that a reviewer must be chosen, with a command that works as it is printed.
+
       - [x] A start by hand that is refused because of a claim says who holds it, since when, and until when, and does not end with exit code 0.
 
+
       ## Limits
+
       - A claim is released only when the attempt it belongs to is proven ended; unknown stays held.
+
       - No change of what counts as an approval, and none of the merge holds.
-    new_value: |
-      ORIGIN (agent, 2026-12-28 13:42): the review of PR #6694 stood still for 7 minutes unnoticed; the third review today that had to be started again by hand after such an end.
+
+      '
+    new_value: 'ORIGIN (agent, 2026-12-28 13:42): the review of PR #6694 stood still for 7 minutes unnoticed; the third review today that had to be started again by hand after such an end.
+
 
       ## Problem
-      A reviewer that ends without a verdict (here: the provider's content filter ended the codex turn after 5 minutes) leaves its review claim behind. When the claim holds no process number (pid 0, time limit 30 minutes), `blocks_review_dispatch` in review_watch.rs counts it as live until the time is over. So the watch says every 12 seconds "live reviewer already holds PR-N", although its own record of the same attempt says `exited`, and a start by hand is refused with "a review is already running (marker)" and exit code 0. Nobody is told.
+
+      A reviewer that ends without a verdict (here: the provider''s content filter ended the codex turn after 5 minutes) leaves its review claim behind. When the claim holds no process number (pid 0, time limit 30 minutes), `blocks_review_dispatch` in review_watch.rs counts it as live until the time is over. So the watch says every 12 seconds "live reviewer already holds PR-N", although its own record of the same attempt says `exited`, and a start by hand is refused with "a review is already running (marker)" and exit code 0. Nobody is told.
+
 
       ## Acceptance Criteria
+
       - [x] When a review attempt of the watch ends without a verdict, the claim that this attempt left for the same PR and head is released; a claim of another reviewer stays.
-      - [ ] A refusal by the provider's content filter is named as such in `aida review watch status`, and after the first refusal the watch starts no review of that head by itself, with any vendor: it tells the advisor seat once that a reviewer must be chosen, with a command that works as it is printed.
+
+      - [ ] A refusal by the provider''s content filter is named as such in `aida review watch status`, and after the first refusal the watch starts no review of that head by itself, with any vendor: it tells the advisor seat once that a reviewer must be chosen, with a command that works as it is printed.
+
       - [x] A start by hand that is refused because of a claim says who holds it, since when, and until when, and does not end with exit code 0.
 
+
       ## Limits
+
       - A claim is released only when the attempt it belongs to is proven ended; unknown stays held.
+
       - No change of what counts as an approval, and none of the merge holds.
+
+      '
 - id: 01a2c1a8-9e32-7b52-9654-1cf87247e536
   author: aida-pull-merge
-  timestamp: 2026-12-29T11:56:22.962037228Z
+  timestamp: 2026-12-29 11:56:22.962037+00:00
   changes:
   - field_name: implementation_info
     old_value: '{"implemented":false,"reopened_at_sha":"0144349e9da500f7ad7cbbfe3da6721dbee8922a"}'
     new_value: 'null'
+- id: 01a2c1a8-d4ac-7c32-bb3f-e8b449e5ad74
+  author: dirtlab
+  timestamp: 2026-12-29 11:56:36.908093+00:00
+  session_id: 01a2c1222ea2
+  changes: []
 filed_at:
   code_sha: 7bfa72b4ab5a42b39a915ee175970e0465ecbbae
   branch: main
@@ -791,3 +952,9 @@ filed_at:
   vendor: claude
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a2c1a8-77b4-7e63-b01f-b07d932b2783
+  created_at: 2026-12-29 11:56:33.256025+00:00
+  created_by: dirtlab
