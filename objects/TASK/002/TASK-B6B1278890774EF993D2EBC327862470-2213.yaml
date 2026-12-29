@@ -10,12 +10,12 @@ description: |
   - A ledger by file holds today's uses with a count and a reason, and may only get shorter.
   - Starting list: ONE real writer, aida-tui/src/redesign/store.rs `SpecStore::open` using `CachedGitBackend` (open, list_summaries). The reason: it goes through core's own library and its locks, and writes only the derived cache, never the store. Of aida-tui's other aida_core::db and mailbox uses, none writes in production: the cache_refresh read scope, note and terminal-owner flag, the mail types, and write_local_message only in test code.
   - Approved by the core advisor 2026-12-28; codex, about the size of TASK-4424. Brief: the integration seat's AC3 brief.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:58:31.267536835Z
-modified_at: 2026-12-29T06:13:36.374128379Z
+modified_at: 2026-12-29T06:18:55.379331490Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -95,6 +95,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2c073-aa13-7201-b36a-49279e34018f
+  author: aida-session-start
+  timestamp: 2026-12-29T06:18:55.379330702Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 47248201a2de3eba3a61d7150e93b5737fb84bda
   branch: integration
