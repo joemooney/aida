@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:58:31.267536835Z
-modified_at: 2026-12-29T07:04:23.315630118Z
+modified_at: 2026-12-29T07:17:53.589078345Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0e29a171
@@ -270,6 +270,28 @@ comments:
   modified_at: 2026-12-29T06:58:25.002550083Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c0a9-a7a3-77a3-80c4-7083cd993e57
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 33391daf973409430bee426321515a0b16ee2af2. Native checkout merges the requested branch head 7915b2bb with origin/main. Reviewed origin/main...HEAD, git diff HEAD and untracked paths. Only the checker and its test file are pending. The two-file diff applies directly to 7915b2bb.
+
+    AC1 [evidence: behavioral-test] PASS. scripts/check-separated-crate-deps.py:112–154 and tests/test_separated_crate_deps.py:125–141 cover production mod tests, cfg(test), required all terms and optional any terms.
+    AC2 [evidence: behavioral-test] PASS. Checker lines 184–188, 218–222, 299–303 and 331–343 resolve the writer method through exports and aliases. Tests lines 147–164 cover five writer spellings and the reader.
+    AC3 [evidence: behavioral-test] PASS. Checker lines 69–94 and test line 166 reject direct and target-specific inherited renames.
+    AC4 [evidence: behavioral-test] PASS. Checker lines 51–66, 244–284 and 355 reject outside targets, active build scripts and escaping paths. Tests lines 175–198 cover refusals and in-source controls.
+    AC5 [evidence: behavioral-test] PASS. Checker line 37 and test line 200 cover both mailbox wrappers. The transitive experiment caught seat_clone_root and detect_store_conflicts, so the fixed list names individual forwarding writers.
+    AC6 [evidence: behavioral-test] PASS. Checker line 173 and test line 208 exclude read_only type and function rows.
+    Ledger [evidence: behavioral-test] PASS. Checker lines 401–412 and tests lines 261–274 enforce changed reasons with branch subject IDs. The exact branch archive and merged checkout each reported 8 edges across 2 entries. All six independent reversions failed their designated tests. git diff --no-index matched the pre-switch snapshots. All 27 tests passed.
+    CI [evidence: configuration-validation] PASS. .github/workflows/ci.yml:1480 and scripts/ci-gate-tiers.toml:139 route the gate through FAST with the PR or merge-group base. make check-ci-fast with umask 022 passed 51 gates. The portability gate reported a DNS lookup failure and returned success.
+
+    Probe 1. Compared dependency keys, canonical trait aliases, ledger targets and commit subjects. Probe 2. Checked workspace inheritance, raw path literals, cfg_attr and grouped imports. Probe 3. Checked empty, single and repeated sites and count increases. Probe 4. Tested any(test, unix), nested all, a disabled build script, a nested in-source path and an escaping path. Probe 5. No runtime authority changes. Refusals cover renamed dependencies, outside targets, core globs and unjustified ledger growth. Replaced the old unconditional mod tests allowance with a production refusal. Probe 6. No contract blocks in the diff.
+
+    Residual limits. Core globs always refuse, inventoried string truncation counts, separately declared test module files are scanned and same-name local aliases can over-count. New forwarding writers need explicit list maintenance. Clean independent approval is required before landing PR 6713.
+  created_at: 2026-12-29T07:17:53.589078345Z
+  modified_at: 2026-12-29T07:17:53.589078345Z
+  session_id: 01a2c09b8e83
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bfbc-cb6a-7e72-9e35-a11f621f84a5
   author: joe
