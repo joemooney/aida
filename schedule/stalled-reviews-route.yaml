@@ -1,8 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-29T02:41:26.445022374Z
+last_run: 2026-12-29T03:02:20.080523880Z
 last_by:
   seat: advisor
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: known drafts
+note: known drafts 6696/6700/6702/6706, all have an owner
