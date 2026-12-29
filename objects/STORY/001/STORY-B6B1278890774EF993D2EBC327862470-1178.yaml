@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-29T09:52:55.272412982Z
+modified_at: 2026-12-29T09:53:14.426376362Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1262,6 +1262,32 @@ comments:
   content: 'Advisor ruling: PR 6714: advisor ruling round 2 of 4 on STORY-4595 incl. 2a to 2d, signed brief 11ea44b24f02'
   created_at: 2026-12-29T09:52:55.088208725Z
   modified_at: 2026-12-29T09:52:55.088208725Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c137-c82f-7e23-945a-e1ee8bcaadce
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6714):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 5827a887138a
+    Recorded: 2026-12-29T09:24:15.031912249+00:00
+    Findings:
+    1. STORY-4595 D2 condition e. At main 799ba544c2f an otherwise complete inbox with exactly 65,536 top-level entries within the other budgets can read the source. Work::open in mailbox_purge_delete.rs:464–481 adds .purge before the first move. PinnedDir::names in aida-core/src/mailbox_logical.rs:2166–2205 charges it before filtering, so the same source now fails OverBudget and loses all its rows, even with no mail moved. This can persist after interruption. Exclude the reserved directory from the mail entry budget, retaining a bounded scan. Test the exact boundary through the logical inbox. The new full-folder test at story_4595_mailbox_purge_delete.rs:754 only compares a small fixture.
+    2. STORY-4595 D2 running readers. At main 799ba544c2f purge never removes a listed message. Interleave an inbox listing with Work::take at mailbox_purge_delete.rs:519 for an old message while a fresh unread message remains. The logical reader sees the old name, then ENOENT. mailbox_logical.rs:1180–1196,2401–2413 discards the entire source as SourceChanged. mailbox_cmd.rs:776–780,825–856 can show nothing and return an incomplete-read error. The 5,000-message test at story_4595_mailbox_purge_delete.rs:808–842 calls only tolerant read_local_messages implementations. Cover the actual inbox and ensure the concurrent removal cannot hide unrelated mail or acknowledge an incomplete view.
+    3. STORY-4595 AC6 “With mail in the store branch as well, the command refuses and says why, instead of deleting only one of two copies.” During the number prompt run mailbox sync --all-local-mail and let it commit the selected local message. The expected refusal becomes a local deletion. mailbox_purge.rs:622–633 checks the store once, and mailbox_purge_delete.rs:232–263 only repeats select. The local permit allows canonical publication (store_push_pull.rs:783–803). The resulting store copy also blocks the advertised restore. Main 799ba544c2f only archives. Recheck store evidence at deletion and coordinate with concurrent publication, including an already captured digest.
+    4. STORY-4595 AC3 “Never taken ... a thread with a newer mail.” Start with one eligible old m0. At the folder hook in mailbox_purge_delete.rs:247–253, before any rename, deliver a current message with thread_id m0. Both should stay. The second select has already run and the loop at 259–263 checks only the cached choice and m0 bytes, so it deletes m0. This window precedes removal of any file. The test at story_4595_mailbox_purge_delete.rs:318 adds the new thread member at typed, before reselection. Main 799ba544c2f leaves both. Close the pre-move window or coordinate selection with delivery.
+    5. STORY-4595 AC2 “The archive is written first, outside the repository and readable by its owner only” and AC5 “Listing and restoring from the archive work without other tools.” Change the checked archive mode from 0600 to 0644 at the typed hook. The command should stop with the mail intact. Archive::same at mailbox_purge_delete.rs:397–405 accepts unchanged bytes and inode, then fresh deletes. The normal list and restore reject the sole backup at mailbox_purge.rs:396–400. Main 799ba544c2f keeps the mail. Revalidate the private file policy on the held file and path before deleting, including recovery.
+    6. STORY-4595 recovery. Interrupt at folder with m0.json and its receipt still live. In finish at mailbox_purge_delete.rs:626–659 a transient EIO on symlink_metadata(m0.json) in the second gone scan is treated as absence. The code removes the matching receipt while the mail remains, even after a prompt for zero files. Main 799ba544c2f has no destructive recovery. Use pinned statat, accept only ENOENT as absence and stop on other errors. Test the failure after confirmation.
+    7. STORY-4595 record ownership. At mailbox_purge_delete.rs:263–280 write a replacement m0.json via the normal atomic marker writer at the mail hook, after Took::Deleted but before pass 2. The stale deleted set still removes the unchanged receipt and delivery record of the live replacement. A replacement arriving before the first stat is protected by Took::Replaced. This later arrival can make a read mail unread or leave a seat message without its sidecar. Main 799ba544c2f preserves the records. Coordinate writers with cleanup and exercise this interleaving, including finish:655–659.
+    8. STORY-4595 recovery. mailbox_purge_delete.rs:447–449,495–501,615–624 accepts an impossible encoded receipt path such as .read-receipts%2F..%2Fnote.txt in an archive-shaped run directory. With .read-receipts present and no matching row, finish follows the parent component and moves the foreign entry into mailbox/note.txt instead of refusing the run. Main 799ba544c2f has no such move. Apply the same component restrictions as mailbox_purge.rs:435–444, validate exact writer shapes and reject foreign entries before changing anything.
+    9. STORY-4595 D2 condition d. Work::equals at mailbox_purge_delete.rs:566–584 consumes the File in a temporary Take, which closes at the end of read_to_end before the name check. Work::settle then unlinks by name at 547. A replacement reusing the freed inode can pass the dev/ino check. Main 799ba544c2f performs no unlink. Retain the open handle through the final check and unlink, and test a replacement after reading.
+    10. STORY-4595 recovery prompt at mailbox_purge_delete.rs:631–637 counts distinct owners with records as files. Interrupt after deleting m0 in the old(root, 1) fixture. The prompt asks for 1 file although it removes the receipt, delivery and handover, three files. Count the actual files or explicitly ask for moved files plus mail IDs with pending records. Test the prompt directly instead of echoing it in finish_it.
+    11. STORY-4595 reader stress test at story_4595_mailbox_purge_delete.rs:808–843 starts a background loop but only sets its stop flag after the deletion unwrap succeeds. A deletion failure leaves the detached reader running, potentially spinning on a removed fixture for the rest of the test suite. Stop and join on all exits and synchronize the first read with the deletion.
+    12. STORY-4595 D2 signed sketch and condition i. The help and PR describe irreversible deletion, but the diff supplies no operator documentation and mailbox read/thread still give only the missing-ID error (mailbox_cmd.rs:1132,1290–1292,1373). Add the promised --list <ID> discovery hint when the archive folder exists and document the archive-only recovery path and repeat-notice limit.
+    13. STORY-4595 mailbox_purge_delete.rs:172–175,202–204 creates the archive directory and delete.lock before checking for zero candidates, then says no file was written. The new zero-mail test only counts gz files. Say no archive was written and no mail was deleted, or defer lock creation for an empty run.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-29T09:53:08.143926561Z
+  modified_at: 2026-12-29T09:53:08.143926561Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
