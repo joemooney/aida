@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 """Keep separated crates outside core's store writers and gate modules (ADR-602)."""
 # trace:TASK-4425 | ai:codex
+# Ledger growth requires a changed reason naming a spec ID in this branch's
+# commit subjects. Known limits of the lexical check:
+# - Every aida_core glob is refused, regardless of its exports.
+# - Writer rows count even when the only sink is string truncation.
+# - A file module declared under cfg(test) elsewhere is still scanned.
+# - Reusing a local alias in two functions of one module may over-count.
 import argparse
 from bisect import bisect_right
 from collections import defaultdict
@@ -26,10 +32,38 @@ NOT_SEPARATED = {
 }
 # Both the gate decisions and their ledger reader belong to the engine.
 GATES = {'aida_core::gates', 'aida_core::gate_ledger_read'}
+# A transitive same-file call walk also flags readers such as seat_clone_root.
+# Keep explicit forwarding writers whose bodies lack their own inventory row.
+FORWARDERS = {
+    'db::cache_lock::reclaim_dead_lock_info',  # delegates removal to reclaim_dead_lock_info_probed
+    'db::redo::commit',  # commits via commit_with_fault
+    'fs_atomic::write_atomic_mode_owner',  # writes via write_mode_owner_seq
+    'fs_atomic::write_atomic_mode',  # delegates to write_atomic_mode_owner
+    'mailbox::write_local_message',  # writes via write_local_message_with_deliveries
+    'mailbox::write_local_message_quiet',  # calls write_local_message in both cfg branches
+}
 SPEC = re.compile(r'(?<![\w-])[A-Z]+-[A-Z0-9-]*[0-9]+(?![\w-])')
 spec = importlib.util.spec_from_file_location('exec_lexer', ROOT / 'scripts/check-exec-context.py')
 lexer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(lexer)
+
+
+def require_inside(src, path, location):
+    if not path.resolve().is_relative_to(src.resolve()):
+        raise ValueError(f'{location}: {path.relative_to(ROOT) if path.is_relative_to(ROOT) else path} outside src/')
+
+
+def check_layout(file, manifest):
+    src = file.parent / 'src'
+    package = manifest.get('package', {})
+    build = package.get('build', True)
+    if build is not False:
+        script = build if isinstance(build, str) else 'build.rs'
+        if 'build' in package or (file.parent / script).is_file():
+            raise ValueError(f'{file}: build script {script} refused')
+    for target in (manifest.get('lib', {}), *manifest.get('bin', [])):
+        if 'path' in target:
+            require_inside(src, file.parent / target['path'], file)
 
 
 def workspace():
@@ -40,17 +74,24 @@ def workspace():
             if member in excluded:
                 continue
             crate = member.relative_to(ROOT).as_posix()
-            if crate in SEPARATED or crate in NOT_SEPARATED:
+            if crate in NOT_SEPARATED:
                 continue
-            manifest = tomllib.loads((member / 'Cargo.toml').read_text())
+            file = member / 'Cargo.toml'
+            manifest = tomllib.loads(file.read_text())
+            if crate in SEPARATED:
+                check_layout(file, manifest)
             for section in (manifest, *manifest.get('target', {}).values()):
                 for key in ('dependencies', 'build-dependencies', 'dev-dependencies'):
                     for name, dep in section.get(key, {}).items():
                         if isinstance(dep, dict) and dep.get('workspace'):
                             dep = config['dependencies'][name]
                         package = dep.get('package', name) if isinstance(dep, dict) else name
-                        if package == 'aida-core':
+                        if package != 'aida-core':
+                            continue
+                        if crate not in SEPARATED:
                             raise ValueError(f'{crate} depends on aida-core without a classification')
+                        if name != package:
+                            raise ValueError(f'{file}: renamed aida-core dependency {name} refused')
 
 
 def module_path(relative):
@@ -68,26 +109,45 @@ def closing(ts, start):
     raise ValueError('unclosed Rust delimiter')
 
 
+def test_condition(ts, start):
+    """A test predicate must be required, not merely an option in any()."""
+    if ts[start] == 'test':
+        return ts[start + 1] in {',', ')'}
+    if ts[start:start + 2] != ['all', '(']:
+        return False
+    i = start + 2
+    while ts[i] != ')':
+        if test_condition(ts, i):
+            return True
+        while ts[i] not in {',', ')'}:
+            i = closing(ts, i) + 1 if ts[i] == '(' else i + 1
+        if ts[i] == ',':
+            i += 1
+    return False
+
+
 def production(source):
     offsets = []
     ts = lexer.tokens(source, offsets=offsets)
     keep = []
     i = 0
     while i < len(ts):
-        if ts[i:i + 7] == ['#', '[', 'cfg', '(', 'test', ')', ']']:
-            i += 7
+        if ts[i:i + 4] == ['#', '[', 'cfg', '('] and test_condition(ts, i + 4):
+            i = closing(ts, i + 1) + 1
             while ts[i:i + 2] == ['#', '[']:
                 i = closing(ts, i + 1) + 1
             # A grouped import's braces belong to the use item, which ends
             # at its semicolon.
+            if ts[i] == 'pub':
+                i += 1
+                if ts[i] == '(':
+                    i = closing(ts, i) + 1
             if ts[i] == 'use':
                 i = ts.index(';', i) + 1
                 continue
             while ts[i] not in {';', '{'}:
                 i = closing(ts, i) + 1 if ts[i] in {'(', '['} else i + 1
             i = (closing(ts, i) if ts[i] == '{' else i) + 1
-        elif ts[i:i + 3] == ['mod', 'tests', '{']:
-            i = closing(ts, i + 2) + 1
         else:
             keep.append(i)
             i += 1
@@ -105,36 +165,12 @@ def imports(ts, start):
                  for (alias, path), pos in zip(leaves, positions, strict=True)]
 
 
-def writer_functions(file, names):
-    # The inventory follows qualified calls. Recognize a bare forwarding
-    # expression such as mailbox::write_local_message's single tail call.
-    # A general call graph would also pull in unrelated readers of the same files.
-    if not file.is_file():
-        return
-    ts, _ = production(file.read_text())
-    calls = {}
-    depth = 0
-    for i, token in enumerate(ts):
-        if not depth and token == 'fn':
-            start = ts.index('{', i)
-            end = closing(ts, start)
-            if ts[start + 2] == '(' and closing(ts, start + 2) == end - 1:
-                calls[ts[i + 1]] = ts[start + 1]
-        depth += (token == '{') - (token == '}')
-    while True:
-        wrappers = {name for name, called in calls.items() if called in names} - names
-        if not wrappers:
-            return
-        names.update(wrappers)
-
-
 def targets():
-    functions = defaultdict(set)
-    types = set()
+    forbidden = {('aida_core', *name.split('::')): 'function' for name in FORWARDERS}
     inventory = tomllib.loads((ROOT / 'scripts/store-writers.toml').read_text())
     for row in inventory['writer']:
         path, item = row['path'], row['item']
-        if not path.startswith('aida-core/src/'):
+        if not path.startswith('aida-core/src/') or row.get('disposition') == 'read_only':
             continue
         relative = Path(path).relative_to('aida-core/src')
         parts = (*relative.with_suffix('').parts, *item.split('::'))
@@ -144,15 +180,14 @@ def targets():
         if item.startswith('impl '):
             header = item[5:].rsplit('::', 1)[0].split(' for ')[-1]
             name = re.sub(r'<[^<>]*>', '', header).strip()
-            types.add((*module, *name.split('::')))
+            forbidden[*module, *name.split('::')] = 'type'
+        elif item.startswith('trait '):
+            trait, method = item[6:].rsplit('::', 1)
+            owner = (*module, *trait.split('::'))
+            forbidden[owner] = 'trait'
+            forbidden[*owner, method] = 'trait_method'
         elif '::' not in item and item.isidentifier():
-            functions[relative].add(item)
-
-    forbidden = {path: 'type' for path in types}
-    for relative, names in functions.items():
-        writer_functions(ROOT / 'aida-core/src' / relative, names)
-        for name in names:
-            forbidden['aida_core', *module_path(relative), name] = 'function'
+            forbidden[*module, item] = 'function'
     for gate in GATES:
         forbidden[tuple(gate.split('::'))] = 'gate'
 
@@ -180,6 +215,11 @@ def targets():
             if path in identities:
                 identities[alias] = identities[path]
                 changed = True
+            elif path[:-1] in identities and identities[path[:-1]][0] == 'trait':
+                method = (*identities[path[:-1]][1], path[-1])
+                if method in identities:
+                    identities[alias] = identities[method]
+                    changed = True
             elif path[:2] in identities and identities[path[:2]][0] == 'gate':
                 identities[alias] = ('gate_item', path[:3])
                 changed = True
@@ -201,23 +241,46 @@ def relative_path(module, path):
     return module + path
 
 
+def module_file(literal, location):
+    raw = re.fullmatch(r'r(#*)"(.*)"\1', literal, re.DOTALL)
+    if raw:
+        return raw[2]
+    # Rust escapes can spell separators or dots. Refuse unfamiliar spellings
+    # rather than checking a different path from the one rustc will open.
+    if not literal.startswith('"') or '\\' in literal:
+        raise ValueError(f'{location}: unsupported module path {literal}')
+    return literal[1:-1]
+
+
 def references(file, src):
     """Collect import bindings and reference sites before resolving forward exports."""
     source = file.read_text()
     ts, offsets = production(source)
     newlines = [i for i, char in enumerate(source) if char == '\n']
     module = ('crate', *module_path(file.relative_to(src)))
+    directory = file.parent
+    module_dir = directory if file.stem in {'lib', 'main', 'mod'} else file.with_suffix('')
+    explicit_dir = None
     stack = []
     bindings, sites = [], []
     i = 0
     while i < len(ts):
         token = ts[i]
-        if token == '{':
-            stack.append(module)
+        if ts[i:i + 2] == ['path', '='] and ts[i - 1] in {'[', ','}:
+            line = bisect_right(newlines, offsets[i]) + 1
+            location = f'{file.relative_to(ROOT)}:{line}'
+            explicit_dir = directory / module_file(ts[i + 2], location)
+            require_inside(src, explicit_dir, location)
+        elif token == '{':
+            stack.append((module, directory, module_dir))
             if i >= 2 and ts[i - 2] == 'mod':
                 module = (*module, lexer.identifier_name(ts[i - 1]))
+                directory = module_dir = explicit_dir or module_dir / module[-1]
+                explicit_dir = None
         elif token == '}':
-            module = stack.pop()
+            module, directory, module_dir = stack.pop()
+        elif token == ';':
+            explicit_dir = None
         elif token == 'use':
             i, leaves = imports(ts, i + 1)
             for alias, path, pos in leaves:
@@ -233,6 +296,11 @@ def references(file, src):
             while i + 2 < len(ts) and ts[i + 1] == '::' and lexer.is_ident(ts[i + 2]):
                 path.append(lexer.identifier_name(ts[i + 2]))
                 i += 2
+            # In <T as Trait>::method the closing angle separates the trait
+            # from its method without changing the resolved path.
+            if ts[i + 1:i + 3] == ['>', '::'] and i + 3 < len(ts) and lexer.is_ident(ts[i + 3]):
+                path.append(lexer.identifier_name(ts[i + 3]))
+                i += 3
             sites.append((module, tuple(path), bisect_right(newlines, offsets[start]) + 1))
         i += 1
     return bindings, sites
@@ -267,6 +335,11 @@ def target_for(path, identities):
         kind, target = identities[path[:i]]
         if kind == 'gate':
             return '::'.join((*target, *path[i:i + 1]))
+        if kind == 'trait':
+            method = (*target, *path[i:i + 1])
+            if identities.get(method, (None,))[0] != 'trait_method':
+                return None
+            target = method
         return '::'.join(target)
     return None
 
@@ -279,6 +352,7 @@ def scan():
         src = ROOT / crate / 'src'
         aliases, sites = defaultdict(set), {}
         for file in sorted(src.rglob('*.rs')):
+            require_inside(src, file, file.relative_to(ROOT))
             imports_here, sites[str(file.relative_to(ROOT))] = references(file, src)
             for name, path in imports_here:
                 aliases[name].add(path)
