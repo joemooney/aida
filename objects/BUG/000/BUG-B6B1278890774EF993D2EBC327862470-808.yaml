@@ -32,7 +32,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:21:44.067699677Z
-modified_at: 2026-12-29T02:49:17.963685573Z
+modified_at: 2026-12-29T02:50:12.155125850Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:458859a2
@@ -71,6 +71,13 @@ comments:
     The deferred point (a bare statement that ignores the result) is left out: the result is a Result, and the compiler already warns on it.
   created_at: 2026-12-29T02:49:11.762644206Z
   modified_at: 2026-12-29T02:49:11.762644206Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2bfb4-944f-7571-9898-52bdd8717bb3
+  author: joe
+  content: 'ADVISOR, correction of the round 2 ruling (2026-12-28 19:51): the deferred point is part of round 2 after all. The guard also counts a bare statement that ignores the result, with one fixture; the list of today''s places does not grow. My reason for leaving it out was wrong: CI does not fail on the compiler''s warning.'
+  created_at: 2026-12-29T02:50:12.155125850Z
+  modified_at: 2026-12-29T02:50:12.155125850Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 history:
