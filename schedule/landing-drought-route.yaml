@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'same: #6696, draft since 14:52'
+due_since: 2026-12-29T07:39:26.543169568Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-29T07:33:55.094736141Z
+  job: landing-drought
+  error: 'exit 1: '

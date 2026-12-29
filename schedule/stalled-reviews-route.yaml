@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Nothing stalled: #6696 and #6713 have armed landings, #6712 is in its second round.'
+due_since: 2026-12-29T07:39:26.543169568Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-29T07:33:55.094736141Z
+  job: stalled-reviews
+  error: 'exit 1: '
