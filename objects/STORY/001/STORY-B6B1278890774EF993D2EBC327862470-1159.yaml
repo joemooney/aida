@@ -30,7 +30,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-29T18:59:02.375321190Z
+modified_at: 2026-12-29T19:12:29.829026975Z
 req_type: Story
 tags:
 - antigravity
@@ -107,6 +107,74 @@ comments:
   created_at: 2026-12-29T18:59:02.375321190Z
   modified_at: 2026-12-29T18:59:02.375321190Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c337-e5d7-7da0-990c-5ae4e8624a45
+  author: joe
+  content: |
+    SKETCH STORY-4551: one working Antigravity (agy) seat (product, 2026-12-29; reading only, on main b20cd22f, after the probe and the full-screen test)
+
+    IN SHORT
+    - More is there than the spec says: identity, hooks and handoff for agy were built under STORY-4089. Missing are: a wait that ENDS, the seat name at the launch, the look for a forgotten wait, and rotation.
+    - Proposal: first seat = PRODUCT, not advisor, without rotation. Two slices make it work, three more make it lasting.
+    - One question only a person can decide (section 6, question 1): the consent to run without containment, for one session or for a seat across rotations.
+
+    1. WAITING FOR MAIL
+    What there is: `aida watch --emit-wakes` prints a line for each event that matters and never ends. agy is woken when a background command ENDS. Every seat has its own script around it today, for the same reason.
+    New, for all vendors: `aida watch --until-wake [--for <time>] [--seat <seat>]`
+     - ends at the first wake line (it collects the lines of the next 20 seconds) with exit code 0; at the end of `--for` (standard 2 hours) with "no event" and exit code 0.
+     - FIRST looks whether mail came in between two waits: unread mail for this seat that the last wait did not name: ends at once. Mail it has named already does not end it again; else a seat that leaves a mail unread would be woken without end.
+     - last line of its output: the command that starts the wait again. That is what the model reads at each wake.
+     - while it runs it holds a lock file of its own for this seat and session. So "is a wait running?" is a look at a lock, not at a process list. A second wait of the same session ends at once and says so.
+    WHO STARTS IT AGAIN: the model, each time. The opening text of the seat says so, and the last line of each wake.
+    IF IT FORGETS: agy's Stop hook fires at each end of a turn and says `fullyIdle`. True and no lock held means: the seat sleeps and nothing wakes it.
+     - The hook writes that state for the seat (one word and a time; never `lastUserInput`, never the CSRF token, nothing else of its input).
+     - `aida agent list`, `aida status` and the warning at sending ("has no reader") show "not waiting for mail".
+     - The hook's input has a field `continuationActive`. That suggests a Stop hook can make agy go on, as Claude's can. NOT PROBED. If so, the hook answers once "start the wait: <command>", and only once per stop, so that it can not turn in a circle. Probe first (15 minutes, throwaway folder, no person needed).
+     - If not: it stays visible, and the next typed line or a relaunch heals it.
+
+    2. START, IDENTITY, HANDOFF, ROTATION
+     | part | there | missing |
+     |---|---|---|
+     | start | `aida agent new antigravity --role <role>`; runs through the same launch code as Claude and Codex | `--seat` is refused (vendors/mod.rs ~106); `agent_new_antigravity` does not pass it on |
+     | own grant | `preflight_agent_new_delegation` asks by ROLE, not by vendor: the child gets its grant from the person's parent grant | a test that proves it for agy; today none starts agy with a seat role and looks at the grant |
+     | containment | none for agy (`require_conformance` always refuses); a person types "uncontained" at each start, or has chosen it in the committed configuration | nothing in this story; it is shown at the start and in the list |
+     | identity | the hook binds the conversation ID to the seat's generation, first one wins (`bind_hook_conversation`); IDs are checked | only for supervised starts. Without rotation: take it from `ANTIGRAVITY_CONVERSATION_ID` in the tool shell, checked by `checked_conversation_id` |
+     | handoff | `aida session handoff --seat` works; the writer knows agy | nothing |
+     | context ceiling | reader for Claude's and Codex's transcripts, with a limit and without following links | the form of agy's transcript (`input_tokens`, `cache_read_tokens`), opened as the review of PR 5932 asked: no links, regular file, limit, path below agy's own folder |
+     | rotation | Stop and PreInvocation hooks, the binding, the supervisor knows `is_agy` | `rotation_supported` says no; the ceiling; consent for the relaunch (question 1). Until then `--rotate` is REFUSED with these reasons, no longer "warning: ignores" |
+     | resume | refused | stays refused in this story |
+     | mail state | "unsupported" for each agy row | a third state: "waits by a command of its own", shown only while the lock is held |
+
+    3. WHAT AN AGY SEAT MAY NOT DO
+     - No advisor seat in this story: `--seat advisor` and `--role advisor` with a seat stay refused for agy, with the reason. An advisor approves landings of trust-boundary code and acts under mandates; agy is refused for that work today, and that stays.
+     - No act under a mandate and no recording of approvals from an agy seat. To check while building: a refusal by the vendor in the grant's row is worth little, because a session without containment can claim another vendor. So what binds is the ROLE of the grant: a product grant allows neither. The vendor is only shown.
+     - No lanes for trust-boundary code, as today. No change to containment.
+
+    4. SLICES, each at most 300 changed lines
+     | # | what | on | about |
+     |---|---|---|---|
+     | 1 | `aida watch --until-wake` with lock, look for missed mail, tests; the discipline texts name it in place of scripts | codex | 280 |
+     | 2 | agy holds the product seat: `--seat product`, grant proven by a test, opening text with the wait, mail state in the list, `--rotate` refused with its reasons, advisor refused | Claude, strict (grants) | 260 |
+     | 3 | Stop hook: "not waiting" is noticed and shown; if the probe says yes, the one reminder | codex if it touches no grant code | 200 |
+     | 4 | context ceiling from agy's transcript, safe opening; a line for the seat "write your handoff now" | Claude, strict (reads a path from outside) | 280 |
+     | 5 | `--rotate` for agy | Claude, strict; only after question 1 | 300 |
+     After slice 2 there is ONE WORKING SEAT; a person restarts it by hand when its context is full, with the handoff.
+
+    5. HOW A PERSON CHECKS IT (after slice 2; about five minutes, at a terminal, in a project for trying things)
+     1. `aida agent new antigravity --role product --seat product`; type "uncontained" when asked. The start shows seat, grant, and "no containment".
+     2. Wait until it says that it is waiting for mail. In a second terminal: `aida agent list` shows the seat with "waits for mail".
+     3. There: `aida mailbox send --to product "Answer with the word teal"`. Touch nothing in the agy window.
+     4. Within a minute agy reads the mail and answers by mail. `aida agent list` shows "waits for mail" again.
+     5. A second mail. The answer to the SECOND one is the real test: it shows that the wait was started again.
+
+    6. QUESTIONS, with my recommendation
+     1. FOR A PERSON: a rotation starts a new agy session without containment. Does one "uncontained", typed at the start of the seat, count for all its later sessions? Not needed before slice 5. I recommend yes, limited to this seat, its worktree and the lifetime of its grant, and shown at each relaunch. This is a permission: typed only.
+     2. First seat product, advisor refused in this story? Yes. AC2 of the spec names both; I would take the advisor out into a spec of its own.
+     3. Slice 1 now, before the others? Yes: it helps every seat, touches no grant, and ends three private scripts.
+     4. May I run the small probe on `continuationActive` and the hook's answer? Yes, same rules as the first probe.
+  created_at: 2026-12-29T19:12:29.829026975Z
+  modified_at: 2026-12-29T19:12:29.829026975Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
