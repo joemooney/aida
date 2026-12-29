@@ -4183,6 +4183,7 @@ fn mailbox_cli_policy(matches: &clap::ArgMatches) -> crate::cmdkit::CmdPolicy {
                     | MailboxCommand::Purge(Purge {
                         archive: false,
                         restore: None,
+                        delete: false,
                         ..
                     })
                     | MailboxCommand::Retention {

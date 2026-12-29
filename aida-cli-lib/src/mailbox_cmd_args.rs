@@ -369,7 +369,7 @@ pub enum MailboxCommand {
         phantoms: bool,
     },
 
-    /// Report and archive old mail in a file outside the project, or bring it back from there.
+    /// Report, archive and delete old mail, or bring it back from its archive.
     // trace:STORY-4595 | ai:claude
     Purge(Purge),
 
@@ -462,4 +462,22 @@ pub(crate) struct Purge {
     /// records, not the rest of its thread.
     #[clap(long, requires = "restore", value_parser = clap::builder::NonEmptyStringValueParser::new())]
     pub id: Option<String>,
+    /// Delete old mail for good; the archive it writes first is the only way
+    /// back. Only for mail older than 7 days, after the person types the
+    /// number of mails.
+    ///
+    /// Nobody but a person at a plain terminal can run it: not a seat, not
+    /// with a seat grant, not headless, not as a deputy job and not
+    /// contained. A program that imitates a terminal is not seen by this
+    /// check. The choice is made twice, before the archive and after the
+    /// number, but not again for each mail: an answer that arrives while the
+    /// files are being removed no longer saves an old mail of its thread; the
+    /// archive holds it. A notice whose event still lasts after more than 30
+    /// days can come once more. An interrupted deletion leaves
+    /// `.aida/mailbox/.purge/<archive>`; the other forms name it, --restore
+    /// refuses, and the next --delete finishes it first: a file that equals
+    /// the archive is removed, any other is put back.
+    // trace:STORY-4595 | ai:claude
+    #[clap(long, conflicts_with_all = ["json", "list", "restore", "id", "archive"])]
+    pub delete: bool,
 }
