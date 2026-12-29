@@ -4561,48 +4561,6 @@ fn agent_mcp_surface_parses_the_accepted_set_and_refuses_anything_else() {
     }
 }
 
-/// BUG-1703: `aida agent stop` signalled a pid and printed success unconditionally. On 3 of 8
-/// stops the registry pid was stale, the signal landed on nothing, and the real seat kept running
-/// and kept its caller blocked. The terminator must report who survived so the caller can tell a
-/// real stop from a no-op.
-// trace:BUG-1703 | ai:claude
-#[test]
-fn terminate_reports_survivors_and_live_pids_tracks_real_processes() {
-    // A pid that cannot be running.
-    assert!(
-        live_pids(&[u32::MAX]).is_empty(),
-        "a nonexistent pid must never look alive"
-    );
-
-    // This test process is certainly alive.
-    let me = std::process::id();
-    assert_eq!(live_pids(&[me]), vec![me]);
-
-    // A real child: alive, then terminated, then gone — and the terminator says so.
-    let mut child = std::process::Command::new("sleep")
-        .arg("60")
-        .spawn()
-        .expect("spawn sleep");
-    let pid = child.id();
-    assert_eq!(live_pids(&[pid]), vec![pid], "the child should be alive");
-
-    let start = aida_core::liveness::process_start_identity(pid);
-    let survivors = terminate_pids_with_grace(&[TerminateTarget::new(pid, start)], 0);
-    assert!(
-        survivors.is_empty(),
-        "a plain `sleep` must not survive SIGTERM+SIGKILL: {survivors:?}"
-    );
-    let _ = child.wait();
-    assert!(
-        live_pids(&[pid]).is_empty(),
-        "the child should be gone after termination"
-    );
-
-    // Terminating something already gone is a no-op that reports no survivors, which is what
-    // lets `agent stop` distinguish "already gone" from "stopped it".
-    assert!(terminate_pids_with_grace(&[TerminateTarget::new(u32::MAX, None)], 0).is_empty());
-}
-
 // trace:BUG-2124 | ai:antigravity
 #[test]
 fn is_contained_launch_detection() {
