@@ -30,7 +30,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-29T18:45:02.878403527Z
+modified_at: 2026-12-29T18:59:02.375321190Z
 req_type: Story
 tags:
 - antigravity
@@ -99,6 +99,13 @@ comments:
   content: 'Advisor 2026-12-29: probe accepted, criterion 1 is answered except for one thing, the wake on the full screen; that question went to the operator (three steps, two minutes). The sketch waits for the answer. For the sketch already: the wait for mail as a background command must be started again after every wake; say how a forgotten start is noticed (the Stop hook with fullyIdle true and no wait running), and keep ANTIGRAVITY_CSRF_TOKEN and lastUserInput out of every log and handoff.'
   created_at: 2026-12-29T18:45:02.878403527Z
   modified_at: 2026-12-29T18:45:02.878403527Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c32b-9470-7920-9073-4303c280bf23
+  author: joe
+  content: 'RESULT, 2026-12-29 11:58: the full-screen wake test was done by a person at a terminal, in a plain agy session (not started by aida agent new), agy as installed. agy started ''sleep 60; echo teal'' as a background command and ended its turn; when the command ended, agy began a new turn by itself and answered ''teal'', with no key pressed. So a wait for mail that runs as agy''s own background command wakes an agy seat in the full screen as well as headless. Seen beside it: text typed while a command blocks the session is not lost, it is taken up afterwards. A command started with ''!'' by the person blocks and is not a wake. Next: the sketch.'
+  created_at: 2026-12-29T18:59:02.375321190Z
+  modified_at: 2026-12-29T18:59:02.375321190Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
