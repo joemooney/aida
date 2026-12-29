@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:09:34.833919577Z
-modified_at: 2026-12-29T19:23:30.148694755Z
+modified_at: 2026-12-29T20:58:50.300404756Z
 req_type: Bug
 comments:
 - id: 01a2c33a-4e2d-71a1-8513-8179255b8d65
@@ -33,6 +33,20 @@ comments:
   modified_at: 2026-12-29T19:15:07.688939523Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c399-40d5-7840-9a99-733741964744
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD a3bc318aae3743bc52fe789705d20ebe4c4f4a82 and its 299-line native worktree diff. No untracked additions.
+    AC1 [evidence: behavioral-test] bug_3105_options exercises the flag and refused combinations. queue_cmd/work.rs checks the resolved route before session setup.
+    AC2 [evidence: behavioral-test] bug_3105_keeps_work checks dirty and committed seats, the exact result, live ship refusal, manual ship after exit, failure code 17, origin refs and concurrent status changes. The kept return in standalone_implementer.rs precedes both publishers and salvage. session_start.rs skips the claim status bump. The lease lock covers from-seat, native declarations and direct ship.
+    AC3 [evidence: documentation-inspection] Both help snapshot sections and docs/cli/03-work-autonomy.md describe the fresh headless implementer mode. The draft change is outside the binding brief.
+    Five independent faults failed as expected. The native path punted, the self-publisher pushed, live ship succeeded, salvage added a ref and the status changed to InProgress. Restored the code. Portability, ratchets, writer inventory, formatting, 2 new tests, 93 regression tests, 61 CI guards and the checkout fast gate passed.
+    Reviewed resolved roles, positional batches, concurrent status changes, seat identity and lock expiry. The live test calls the host ship handler. Raw Git commands outside the host publication path remain subject to the existing sandbox. Read-only Git metadata leaves the fresh fetch, merge-tree and post-commit gate to the host.
+  created_at: 2026-12-29T20:58:50.300404756Z
+  modified_at: 2026-12-29T20:58:50.300404756Z
+  session_id: 01a2c34173b6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c33a-14e7-7650-b82b-15da3aa317c3
   author: joe
