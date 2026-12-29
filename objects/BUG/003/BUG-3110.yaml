@@ -30,8 +30,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T23:20:51.015337864Z
-modified_at: 2026-12-29T23:22:21.763285653Z
+modified_at: 2026-12-29T23:22:22.786236649Z
 req_type: Bug
+comments:
+- id: 01a2c41c-ac12-7ad0-858b-b5cf39e70bd9
+  author: joe
+  content: 'Advisor 2026-12-29: approved as a small codex filler, test code only. The child lives until the test ends it; the time of the check is given, not taken from the clock. No longer sleep as a repair.'
+  created_at: 2026-12-29T23:22:22.786236649Z
+  modified_at: 2026-12-29T23:22:22.786236649Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c41c-a6c3-79c0-9770-296982d9b67f
   author: joe
