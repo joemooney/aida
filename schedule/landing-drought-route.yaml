@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '09:34 sweep: 6726 in full CI, 6729 6730 6731 approved in line; 6729''s red is replaced by its full run (BUG-3097)'
+due_since: 2026-12-29T16:34:02.536813597Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-29T16:31:28.792764134Z
+  job: landing-drought
+  error: 'exit 1: '
