@@ -1,0 +1,35 @@
+id: 01a2c323-a0af-79d2-b68a-afcb09748084
+spec_id: STORY-4656
+agreed_id: STORY-4656
+title: 'Engine trial: the mailbox area as engine functions with a thin command line'
+description: |
+  Step 1 of the plan for an engine library and a thin command line: the mailbox area is the trial. It builds on EPIC-613 and ADR-601 and starts only when PR 6714 (STORY-4595) is on main, because both change the same files.
+
+  GOAL: the mail functions that decide or change state take a request and return an answer or a typed refusal (kind, reason, next command). They never print, never parse arguments, never end the program. The command line turns text into a request and an answer into text. MCP calls the same functions.
+
+  RULES FOR EVERY SLICE
+  1. Output and exit codes stay the same, byte for byte. A slice moves code and changes no behaviour.
+  2. At most 400 changed lines, one slice at a time, no other change in the mail area meanwhile.
+  3. Mail deletion and read receipts come last, with their tests moved unchanged first.
+
+  ACCEPTANCE
+  - AC1: A sketch on this story, signed by the advisor before any code: the files and printing places counted on the main of that day, the request, answer and refusal types, the order of the slices.
+  - AC2: A list "engine" with a CI check: a listed file does not print, use argument types or end the program, and uses no file that is not listed (exceptions named in the sketch, the number may only fall).
+  - AC3: The mail files that decide or change state are on the list; command line and MCP call the same functions.
+  - AC4: Tests compare the output of the mail commands before and after, text and JSON, and refusals too.
+  - AC5: A result note on this story: working hours, defects, changed lines, CI and build time before and after. The operator and the advisor then decide whether and how to go on with other areas.
+
+  NOT PART OF IT: other areas, a new crate, a separate repository, new mail features.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T18:50:21.743107890Z
+modified_at: 2026-12-29T18:50:21.743107890Z
+req_type: Story
+filed_at:
+  aida_version: 0.17.0
+  aida_build_sha: a8fd44301ff
+  vendor: claude
+  session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)

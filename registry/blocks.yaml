@@ -1357,7 +1357,7 @@ blocks:
   type_prefix: STORY
   range_start: 4649
   range_end: 5148
-  next: 4656
+  next: 4657
   allocated_at: 2026-12-28T05:56:25.337479289Z
 - node_id: b6b1278890774ef993d2ebc327862470
   owner: joe
