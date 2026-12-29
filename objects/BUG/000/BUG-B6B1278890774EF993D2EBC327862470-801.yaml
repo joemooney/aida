@@ -21,13 +21,16 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T20:41:30.023582Z
-modified_at: 2026-12-29T01:34:08.905499Z
+modified_at: 2026-12-29T01:39:54.604577232Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2cc41cd3
+- deferred-comment:finding-hash:39439014
 - deferred-comment:finding-hash:561342c1
 - deferred-comment:finding-hash:78bde074
+- deferred-comment:finding-hash:78cf1cbc
 - deferred-comment:finding-hash:af497ef1
+- deferred-comment:finding-hash:fd8c0b7e
 comments:
 - id: 01a2be78-fe68-74b3-8aaf-5c5123e4b461
   author: joe
@@ -198,6 +201,42 @@ comments:
   created_at: 2026-12-29T01:35:05.968079Z
   modified_at: 2026-12-29T01:35:05.968079Z
   session_id: 01a2bf1f0ce6
+- id: 01a2bf74-36d3-7f92-b330-76402019e55f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fd8c0b7e
+
+    from-review:PR-6702
+    Reviewed sha: eafe79a4aebb74435260597f26d868136c120589
+
+    BUG-3078 AC1, 'the claim that this attempt left for the same PR and head is released'. A fresh native Codex watch worker runs review claim for the pinned head and exits without a verdict. queue_cmd/work.rs:7090–7092 and :7429 put the lease ID in the guard and the launcher's environment. The fresh command in session/headless.rs:518–586 never sets it explicitly. vendors/profile.rs:235–239 removes unassigned TOOL_ENV keys, including AIDA_SESSION_ID (codex_tool_env.rs:15). review_commands.rs:2582–2587 therefore writes an empty session, which gate/review_marker.rs:660–662 correctly retains. Main 865baffa45fb also left the claim. Bind the launched lease explicitly and cover the Codex path alongside the Claude restart fixture. Keep unknown sessions held.
+  created_at: 2026-12-29T01:39:54.195853441Z
+  modified_at: 2026-12-29T01:39:54.195853441Z
+  session_id: 01a2bf70192e
+- id: 01a2bf74-37a0-7702-b651-3e63697e85c9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:39439014
+
+    from-review:PR-6702
+    Reviewed sha: eafe79a4aebb74435260597f26d868136c120589
+
+    BUG-3078 AC3, 'says who holds it, since when, and until when'. The round 2 body promises a generic refusal for a changed claim. In the AFTER_MARKER_SNAPSHOT seam replace live A with B for the same head, a different holder and a start time older than B's TTL. A blocks, but review_watch.rs:2571–2582 rereads B and reports B as the holder with zero minutes left. Main 865baffa45fb gave a generic refusal. Use the validated blocking snapshot or check exact snapshot equality. The new different-head test misses this same-head replacement.
+  created_at: 2026-12-29T01:39:54.400375810Z
+  modified_at: 2026-12-29T01:39:54.400375810Z
+  session_id: 01a2bf70192e
+- id: 01a2bf74-386c-7c33-a878-21bc9fd2eefc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:78cf1cbc
+
+    from-review:PR-6702
+    Reviewed sha: eafe79a4aebb74435260597f26d868136c120589
+
+    BUG-3078 AC3, 'A start by hand that is refused because of a claim ... does not end with exit code 0.' Start by hand with an inherited nonempty AIDA_REVIEW_WATCH_HEAD equal to the live marker head and no watch reservation. review_watch.rs:2529–2532 and :2572–2592 classify it as a watch child solely from the variable, so queue_cmd/work.rs:6718–6721 still prints the terse line and exits 0. Main 865baffa45fb also returned zero. Distinguish an actual watch pickup from inherited context, preserving the genuine watch refusal protocol. The new CLI fixture sets only this variable and has no reservation.
+  created_at: 2026-12-29T01:39:54.604573174Z
+  modified_at: 2026-12-29T01:39:54.604573174Z
+  session_id: 01a2bf70192e
 history:
 - id: 01a2be9b-3130-7ee0-a8e5-bc8ded3dc69c
   author: aida-session-start
