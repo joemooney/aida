@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 23:03 lanes checked, load 3
+due_since: 2026-12-29T07:05:01.839448449Z
+due_reason: every 1h
