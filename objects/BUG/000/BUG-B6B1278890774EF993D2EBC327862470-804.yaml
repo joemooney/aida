@@ -16,12 +16,12 @@ description: |-
   - The rows are read as `QueueEntry`, not by a key in text.
   - A broken queue file or an unreadable mailbox folder makes `queue.depth`, `mail.unread` and `mail.oldest_unread_age` unknown (the reason names the file), in the tick and in the listings.
   - Gate before the brief (advisor): the effect of a right count on `product-wave-relaunch` is on this spec, and the advisor has decided whether its `when` becomes a `while`, so that it comes only with ready work.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T22:35:09.636882204Z
-modified_at: 2026-12-29T05:38:34.756540800Z
+modified_at: 2026-12-29T05:38:38.993775649Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:61fefe95
@@ -224,6 +224,15 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: InProgress
+- id: 01a2c04e-cb11-7201-b485-19691e651170
+  author: joe
+  timestamp: 2026-12-29T05:38:38.993755022Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 filed_at:
   code_sha: f883abcd11f7aa8f56c7f5fc946353c370cc01c6
   branch: main
@@ -233,3 +242,6 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-29T05:38:38.788921313Z
