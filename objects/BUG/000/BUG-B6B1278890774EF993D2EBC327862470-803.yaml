@@ -20,7 +20,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T22:24:03.561875289Z
-modified_at: 2026-12-29T07:03:53.754173967Z
+modified_at: 2026-12-29T07:04:11.459857600Z
 req_type: Bug
 comments:
 - id: 01a2c091-7dfc-7a40-af18-bba54528a6f1
@@ -41,6 +41,12 @@ comments:
   content: 'Lane recovery: no open PR; retained branch `bug-3080-cache-start` at head `e42938170d6c9bcfac6110f3e6569e6548111048`.'
   created_at: 2026-12-29T07:03:53.754164475Z
   modified_at: 2026-12-29T07:03:53.754164475Z
+  session_id: 01a2c0900f57
+- id: 01a2c09d-1bc3-7e50-ad0c-b6ef41f76766
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3080-cache-start` at head `unavailable`.'
+  created_at: 2026-12-29T07:04:11.459854293Z
+  modified_at: 2026-12-29T07:04:11.459854293Z
   session_id: 01a2c0900f57
 history:
 - id: 01a2bec1-a2bd-7ae0-ba8d-7d097ba2ae0b
