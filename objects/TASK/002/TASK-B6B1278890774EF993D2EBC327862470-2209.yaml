@@ -24,9 +24,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T21:26:18.876231465Z
-modified_at: 2026-12-29T09:48:40.580163973Z
+modified_at: 2026-12-29T09:54:03.963843813Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:0b884f02
+- deferred-comment:finding-hash:195471e6
+- deferred-comment:finding-hash:68f32ac2
 - deferred-comment:finding-hash:8de9a5c2
 relationships:
 - rel_type:
@@ -140,6 +143,42 @@ comments:
   created_at: 2026-12-29T09:47:47.596528688Z
   modified_at: 2026-12-29T09:47:47.596528688Z
   session_id: 01a2c10654f8
+- id: 01a2c138-a0d6-70b0-ab70-dcc7ee98a8bd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:195471e6
+
+    from-review:TASK-4421
+    Reviewed sha: 63b1d282c4ba7d5ab211ae50a90e65a207146943
+
+    TASK-4421.acaec3b2 — “The steps that use the network have a limit of about 6 minutes each”. A slow but progressing package download in the new sandbox or lib-2 job can still run at minute seven. .github/workflows/ci.yml:429–438 allows 12 minutes for the network install and setup together. The PR acknowledges it. Main 8c0b685edd1616431378651a77c24bf5cb4d5910 already allowed 12 minutes on existing lanes. Separate the bounded network portion from local setup or obtain an explicit scope change, and update tests/test_self_hosted_runner.py:811 accordingly.
+  created_at: 2026-12-29T09:54:03.606601252Z
+  modified_at: 2026-12-29T09:54:03.606601252Z
+  session_id: 01a2c132a577
+- id: 01a2c138-a18e-7a41-b6d7-a913d5812679
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:68f32ac2
+
+    from-review:TASK-4421
+    Reviewed sha: 63b1d282c4ba7d5ab211ae50a90e65a207146943
+
+    TASK-4421.acaec3b2 — tests/test_ci_test_shards.py:422 checks only timeout-minutes > 0. Changing the newly bounded SPEC-ID fetch from 6 to 30 leaves that guard green. Assert the upper bound and exercise that mutation. The existing package helper also retries internally, so distinguish its behavior from a workflow step retry.
+  created_at: 2026-12-29T09:54:03.790250108Z
+  modified_at: 2026-12-29T09:54:03.790250108Z
+  session_id: 01a2c132a577
+- id: 01a2c138-a23b-7df2-89df-2e944f6516bc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0b884f02
+
+    from-review:TASK-4421
+    Reviewed sha: 63b1d282c4ba7d5ab211ae50a90e65a207146943
+
+    TASK-4421.ac7dbc72 — “The check ‘every gate in exactly one shard’ covers the new shards, with a must-fail.” In the new nine-lane matrix, change the Check formatting condition at ci.yml:1326 to select gates or sandbox during FULL. The new test at tests/test_ci_test_shards.py:388 ignores that gate, and the local classification check sees one step name. Both jobs would run it. Main 8c0b685edd1616431378651a77c24bf5cb4d5910 had no sandbox lane. Check the ownership of every single-shard gate across the matrix, separately from shared setup and test steps, and demonstrate failure on duplicate and missing assignments.
+  created_at: 2026-12-29T09:54:03.963839745Z
+  modified_at: 2026-12-29T09:54:03.963839745Z
+  session_id: 01a2c132a577
 history:
 - id: 01a2be8f-2165-7e13-b281-0b5b88417b6c
   author: joe
