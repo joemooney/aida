@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 'dell1 4 lanes (4595 D2, 3085 s2 claude; 3090 r2, 3080 codex), load 16, 261 GB free; reviews: 6713; nothing stuck'
+due_since: 2026-12-29T08:35:52.015714768Z
+due_reason: every 1h
