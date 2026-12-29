@@ -8,11 +8,11 @@ description: |
   Counted on 2026-12-27 in this store: 5,709 specs have only a global number, 5,624 have a global and a local one. In 5,615 of those the two numbers differ, and the bare local number can belong to another spec: STORY-HOME-1189 is STORY-4638, while STORY-1189 is an old review entry.
 
   ## Acceptance Criteria
-  - [ ] A spec filed with `aida add` on the root clone gets one number at filing: the next reserved global one. It is its only ID; no local number is made beside it, so no output can show two.
-  - [ ] A block is refilled before it runs out, when a hub can be reached. Gaps are fine.
-  - [ ] Without a hub and without a reserved number, `aida add` does what the project's setting says: refuse with one clear sentence, or give a local ID as today and say so.
-  - [ ] No number is ever given to a second spec, also when two machines reserve at the same time.
-  - [ ] The merge gate never gives a spec a number that lies inside a reserved block.
+  - [x] A spec filed with `aida add` on the root clone gets one number at filing: the next reserved global one. It is its only ID; no local number is made beside it, so no output can show two.
+  - [x] A block is refilled before it runs out, when a hub can be reached. Gaps are fine.
+  - [x] Without a hub and without a reserved number, `aida add` does what the project's setting says: refuse with one clear sentence, or give a local ID as today and say so.
+  - [x] No number is ever given to a second spec, also when two machines reserve at the same time.
+  - [x] The merge gate never gives a spec a number that lies inside a reserved block.
 
   ## Limits, chosen on purpose
   - Specs filed another way (review entries, findings, burndown, reports, docs, init) are STORY-4655.
@@ -30,7 +30,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T05:43:16.811920Z
-modified_at: 2026-12-28T20:43:24.487190200Z
+modified_at: 2026-12-29T08:08:51.807925981Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:1f0700fa
@@ -714,6 +714,59 @@ history:
   session_id: 01a2be1eab22
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2c0d8-515f-7cc3-989e-b86b6eb2dc2d
+  author: joe
+  timestamp: 2026-12-29T08:08:51.807917920Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (person, 2026-12-27 22:42, made precise 22:43): from now on new specs use only reserved global numbers, even if that leaves gaps, instead of a second local number. This is about future specs, not about the existing ones.
+
+      Counted on 2026-12-27 in this store: 5,709 specs have only a global number, 5,624 have a global and a local one. In 5,615 of those the two numbers differ, and the bare local number can belong to another spec: STORY-HOME-1189 is STORY-4638, while STORY-1189 is an old review entry.
+
+      ## Acceptance Criteria
+      - [ ] A spec filed with `aida add` on the root clone gets one number at filing: the next reserved global one. It is its only ID; no local number is made beside it, so no output can show two.
+      - [ ] A block is refilled before it runs out, when a hub can be reached. Gaps are fine.
+      - [ ] Without a hub and without a reserved number, `aida add` does what the project's setting says: refuse with one clear sentence, or give a local ID as today and say so.
+      - [ ] No number is ever given to a second spec, also when two machines reserve at the same time.
+      - [ ] The merge gate never gives a spec a number that lies inside a reserved block.
+
+      ## Limits, chosen on purpose
+      - Specs filed another way (review entries, findings, burndown, reports, docs, init) are STORY-4655.
+      - A clone that is not the root and holds a granted block keeps two numbers, until such a clone is really in use.
+      - The add that finds the block used up still gives a local ID: it holds the store lock, and a claim needs the network. The next add refills the block.
+      - One exception to a single number: without a hub AND without a reserved number, under the default setting, a spec gets a local ID now and its global number at the next push.
+      - Existing specs keep their numbers, files and names; old local IDs stay valid as input, because commits, comments and trace lines name them. Nothing is released or converted.
+      - Other nodes keep their own reserved blocks.
+      - Starts after BUG-3068. The sketch comes first: what else relies on the local number today, and where blocks are claimed.
+
+      - Before the save the add looks once more whether a file of that name exists, and refuses. The search for taken numbers before it already finds every such file, so this second look can not be reached through the program: its function has committed tests, the call is proved once by hand with the search made blind, and the output stands in the pull request. No test seam in the program for it.
+      - The root's first claim of a new type may lie inside its own used shared block. That is safe without a change to the claim: one clone, adds one after the other under the store lock, and numbers in use are skipped. A test holds exactly this order.
+    new_value: |
+      ORIGIN (person, 2026-12-27 22:42, made precise 22:43): from now on new specs use only reserved global numbers, even if that leaves gaps, instead of a second local number. This is about future specs, not about the existing ones.
+
+      Counted on 2026-12-27 in this store: 5,709 specs have only a global number, 5,624 have a global and a local one. In 5,615 of those the two numbers differ, and the bare local number can belong to another spec: STORY-HOME-1189 is STORY-4638, while STORY-1189 is an old review entry.
+
+      ## Acceptance Criteria
+      - [x] A spec filed with `aida add` on the root clone gets one number at filing: the next reserved global one. It is its only ID; no local number is made beside it, so no output can show two.
+      - [x] A block is refilled before it runs out, when a hub can be reached. Gaps are fine.
+      - [x] Without a hub and without a reserved number, `aida add` does what the project's setting says: refuse with one clear sentence, or give a local ID as today and say so.
+      - [x] No number is ever given to a second spec, also when two machines reserve at the same time.
+      - [x] The merge gate never gives a spec a number that lies inside a reserved block.
+
+      ## Limits, chosen on purpose
+      - Specs filed another way (review entries, findings, burndown, reports, docs, init) are STORY-4655.
+      - A clone that is not the root and holds a granted block keeps two numbers, until such a clone is really in use.
+      - The add that finds the block used up still gives a local ID: it holds the store lock, and a claim needs the network. The next add refills the block.
+      - One exception to a single number: without a hub AND without a reserved number, under the default setting, a spec gets a local ID now and its global number at the next push.
+      - Existing specs keep their numbers, files and names; old local IDs stay valid as input, because commits, comments and trace lines name them. Nothing is released or converted.
+      - Other nodes keep their own reserved blocks.
+      - Starts after BUG-3068. The sketch comes first: what else relies on the local number today, and where blocks are claimed.
+
+      - Before the save the add looks once more whether a file of that name exists, and refuses. The search for taken numbers before it already finds every such file, so this second look can not be reached through the program: its function has committed tests, the call is proved once by hand with the search made blind, and the output stands in the pull request. No test seam in the program for it.
+      - The root's first claim of a new type may lie inside its own used shared block. That is safe without a change to the claim: one clone, adds one after the other under the store lock, and numbers in use are skipped. A test holds exactly this order.
 filed_at:
   code_sha: 17e59cd04a37904e696578b2661b8319d35035d6
   branch: main
