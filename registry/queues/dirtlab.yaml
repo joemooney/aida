@@ -75,43 +75,11 @@
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
 - user_id: dirtlab
-  requirement_id: 01a2bf72-aa94-77f2-84d7-b2ca519c8eaf
-  position: 4054000
-  added_by: dirtlab
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-29T01:40:03.309753Z
-  for_role: reviewer
-  added_by_machine: disrad-dvp98b3puw
-- user_id: dirtlab
-  requirement_id: 01a2be5c-7b1b-77a0-adad-4bb208e80b2f
-  position: 4055000
-  added_by: dirtlab
-  note: auto-queue retry reused canonical review story; covers 1 spec
-  added_at: 2026-12-29T02:10:17.951661Z
-  for_role: reviewer
-  added_by_machine: disrad-dvp98b3puw
-- user_id: dirtlab
   requirement_id: 01a2becb-13c4-7461-8c5b-167f7781dfdb
   position: 4056000
   added_by: dirtlab
   added_at: 2026-12-29T02:40:34.360110Z
   for_role: implementer
-- user_id: dirtlab
-  requirement_id: 01a2bf10-a88d-7d70-9f79-8c757fe64586
-  position: 4057000
-  added_by: dirtlab
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-29T02:42:22.987044Z
-  for_role: reviewer
-  added_by_machine: disrad-dvp98b3puw
-- user_id: dirtlab
-  requirement_id: 01a2bfe5-fc4f-76f2-971c-87ada1f28ffb
-  position: 4058000
-  added_by: dirtlab
-  note: auto-queued by `session end` (01a2bf64); covers 0 specs
-  added_at: 2026-12-29T03:44:28.619769168Z
-  for_role: reviewer
-  added_by_machine: disrad-dvp98b3puw
 - user_id: dirtlab
   requirement_id: 01a2bfec-7c17-7863-96e0-a5d59e702eab
   position: 4059000
