@@ -1,0 +1,39 @@
+id: 01a2c2bd-5852-7370-8de1-9f30a0f06b9f
+spec_id: BUG-3098
+agreed_id: BUG-3098
+title: aida add can take a number from a refused block after skipping an occupied last number
+description: |-
+  ORIGIN (agent, 2026-12-29 10:01): deferred finding of the independent review of PR 6728 (BUG-3085), round 3. Read in the source, not run yet.
+
+  ## Problem
+  Since PR 6728 `aida add` does not take a number from the block of a claim that was refused and could not be taken back. It checks the block it selects first. If the number that block offers is already used by an existing item, a loop skips it. When that was the last number of the block, the loop goes on into the NEXT block, and that block is not checked. So the refused, unpublished block still gives a number, which another clone may get too.
+
+  Example: FAQ-5 is the last number of an older, published block, and an item FAQ-5 already exists. The refill FAQ-6..55 was refused, its claim commit is still there. The next `aida add` skips FAQ-5 and files FAQ-6.
+
+  It was the same before that PR (main d05faee9): every block without a hub stamp was spent there.
+
+  Places: aida-cli-lib/src/requirements_cli.rs, the check at ~3445 to 3453 and the skip loop at ~3545 to 3555; aida-core/src/node.rs ~1175 to 1181 (selects the next block).
+
+  ## Acceptance
+  - [ ] When the skip loop reaches another block, that block goes through the same check as the first one, before a number is taken.
+  - [ ] Test through the real `aida add`: the example above. With `blocks-then-fallback` a node-local ID, with `blocks-only` a refusal; the cursor of the refused block stays where it was, in both cases.
+  - [ ] A next block that may be spent (published, or offline without a refused claim) is still used after the skip: short ID.
+  - [ ] Must fail: the check at the block boundary left out.
+
+  Relates to BUG-3085. Not part of its slice 3.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T16:58:38.546892033Z
+modified_at: 2026-12-29T16:58:38.546892033Z
+req_type: Bug
+filed_at:
+  code_sha: a8022bec3b6cb5818a22641e270ff75062e4a2df
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: a8022bec3b6
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
