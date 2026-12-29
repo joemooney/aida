@@ -25,7 +25,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-29T22:59:32.520464817Z
+modified_at: 2026-12-29T22:59:33.584450455Z
 req_type: Story
 relationships:
 - rel_type: Child
@@ -162,6 +162,13 @@ comments:
   content: 'Advisor sign-off 2026-12-29: only the text on known red tests was taken out: slice 1 now 8fa72f0e4d74, slice 2 db4001786557.'
   created_at: 2026-12-29T21:14:44.242963425Z
   modified_at: 2026-12-29T21:14:44.242963425Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c407-c765-73c0-81c6-a8a1b5b43d86
+  author: joe
+  content: 'Advisor 2026-12-29: slices 1 and 2 (tests and a check only) may start now, before the smaller deletion has landed; confirmed by the operator. Briefs 8fa72f0e4d74 and db4001786557 are signed. Slices 6 to 10 only after the operator has seen the note after slice 5.'
+  created_at: 2026-12-29T22:59:33.584450455Z
+  modified_at: 2026-12-29T22:59:33.584450455Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
