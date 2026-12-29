@@ -22,12 +22,12 @@ description: |
   AC5. After the wave: lines of aida-cli-lib and the number of top-level commands, before and after, are recorded here.
 
   Architecture change: sketch and advisor signature before any code.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-28T23:31:49.695080210Z
+modified_at: 2026-12-29T00:04:11.696321236Z
 req_type: Story
 tags:
 - architecture
@@ -3033,6 +3033,11 @@ comments:
   created_at: 2026-12-28T23:31:49.695074160Z
   modified_at: 2026-12-28T23:31:49.695074160Z
   session_id: 01a2bebfb1fb
+- id: 01a2bf1c-9730-7eb1-a559-9db4a4e6556d
+  author: lane-recovery
+  content: Reference merge `f883abcd11f7aa8f56c7f5fc946353c370cc01c6` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-29T00:04:11.696312759Z
+  modified_at: 2026-12-29T00:04:11.696312759Z
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
@@ -3550,6 +3555,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2bf1c-9730-7eb1-a559-9dc154bb6c9d
+  author: lane-recovery
+  timestamp: 2026-12-29T00:04:11.696321075Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 2bb3ab03ee8228e55beba800ba5d40801b0d2165
