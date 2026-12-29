@@ -112,9 +112,15 @@ fn archive_reads(f: impl FnOnce()) -> usize {
     ARCHIVE_READS.get()
 }
 
-/// (a) Presented and archived: its own reason with the live text, no seat,
-/// by both verdicts on a presented grant; an in-date one is `Retired`, never
-/// valid. `ended_only` is no such verdict: `Unreadable`, as for an unknown id.
+/// `PutAway` around `reason`.
+fn put_away_as(reason: GrantRejection) -> GrantRejection {
+    GrantRejection::PutAway(Some(Box::new(reason)))
+}
+
+/// (a) Presented and archived: `PutAway` around the live record's own
+/// reason, with the live text word for word, no seat, by both verdicts on a
+/// presented grant; an in-date one is `PutAway(None)`, never valid.
+/// `ended_only` is no such verdict: `Unreadable`, as for an unknown id.
 #[test]
 fn story_4458_archived_grant_is_refused_with_its_own_reason() {
     let mut fx = fixture();
@@ -131,7 +137,7 @@ fn story_4458_archived_grant_is_refused_with_its_own_reason() {
         put_away(&id);
         for check in [fx.check(&id), fx.present(&id, Utc::now())] {
             let reason = refusal(&check);
-            assert_eq!(reason, live);
+            assert_eq!(reason, put_away_as(live.clone()));
             assert_eq!(reason.to_string(), live.to_string());
         }
     }
@@ -139,7 +145,7 @@ fn story_4458_archived_grant_is_refused_with_its_own_reason() {
     assert!(matches!(fx.live_check(&in_date), GrantCheck::Valid(_)));
     put_away(&in_date);
     for check in [fx.check(&in_date), fx.present(&in_date, Utc::now())] {
-        assert_eq!(refusal(&check), GrantRejection::Retired);
+        assert_eq!(refusal(&check), GrantRejection::PutAway(None));
         assert!(check
             .rejection_sentence()
             .unwrap()
@@ -257,7 +263,7 @@ fn story_4458_odd_archive_entries_are_refused() {
     let mut big = serde_json::to_vec(&record(4, &|_| {})).unwrap();
     big.resize(64 * 1024 + 1, b' ');
     std::fs::write(archived_path(&id(4)), big).unwrap();
-    // Exactly 64 KiB still is read: in date, so `Retired`.
+    // Exactly 64 KiB still is read: in date, so `PutAway(None)`.
     let mut edge = serde_json::to_vec(&record(5, &|_| {})).unwrap();
     edge.resize(64 * 1024, b' ');
     std::fs::write(archived_path(&id(5)), edge).unwrap();
@@ -269,7 +275,7 @@ fn story_4458_odd_archive_entries_are_refused() {
         (2, GrantRejection::Unreadable),
         (3, GrantRejection::Unreadable),
         (4, GrantRejection::Malformed),
-        (5, GrantRejection::Retired),
+        (5, GrantRejection::PutAway(None)),
         (6, GrantRejection::Malformed),
         (7, GrantRejection::Malformed),
     ] {
@@ -362,7 +368,8 @@ fn story_4458_readers_never_open_the_archive() {
     assert_eq!(renewal, empty_renewal);
 }
 
-/// (f) The callers that treat `Expired` and `Revoked` specially.
+/// (f) The callers that treat `Expired` and `Revoked` specially see a
+/// put-away record as a missing one.
 #[test]
 fn story_4458_special_callers_refuse_an_archived_grant() {
     let mut fx = fixture();
@@ -381,13 +388,14 @@ fn story_4458_special_callers_refuse_an_archived_grant() {
             code: "grant",
             why: "refused".into(),
         };
-        // On the presented verdict the forecast says it would be refused.
+        // On the presented verdict `PutAway` is a missing record: the
+        // forecast is "claim unknown", as for `Unreadable` (still refused at
+        // submission).
         let forecast =
             crate::deputy_shell_cmd::grant_forecast(Err(refused()), Some(&fx.check(&id)), false);
-        assert!(forecast.starts_with("would be refused"), "{forecast}");
+        assert!(forecast.starts_with("claim unknown"), "{forecast}");
         // The deputy's own check reads the live folder only, as on main:
-        // `Unreadable`, so its forecast is "claim unknown" (still refused
-        // at submission).
+        // `Unreadable`, so its forecast is "claim unknown" too.
         let deputy = grant_check_for_principal(&fx.root, &id, USER);
         assert_eq!(refusal(&deputy), GrantRejection::Unreadable);
         let forecast =
@@ -420,8 +428,9 @@ fn story_4458_writers_leave_an_archived_record_alone() {
 
 /// (i) The archive's reason is judged at the time handed to the verdict, not
 /// at the wall clock: a second before the expiry an archived record is
-/// `Retired`, a second after it is `Expired` with the live text; the same
-/// with the expiry in the past and in the future of the wall clock.
+/// `PutAway(None)`, a second after it is `PutAway` around the live `Expired`,
+/// with the live text; the same with the expiry in the past and in the
+/// future of the wall clock.
 #[test]
 fn story_4458_archived_reason_uses_the_verdicts_time() {
     let mut fx = fixture();
@@ -448,9 +457,12 @@ fn story_4458_archived_reason_uses_the_verdicts_time() {
         };
         assert_eq!(live_after, GrantRejection::Expired { at: expiry });
         put_away(&id);
-        assert_eq!(refusal(&fx.present(&id, before)), GrantRejection::Retired);
+        assert_eq!(
+            refusal(&fx.present(&id, before)),
+            GrantRejection::PutAway(None)
+        );
         let archived_after = refusal(&fx.present(&id, after));
-        assert_eq!(archived_after, live_after);
+        assert_eq!(archived_after, put_away_as(live_after.clone()));
         assert_eq!(archived_after.to_string(), live_after.to_string());
     }
 }

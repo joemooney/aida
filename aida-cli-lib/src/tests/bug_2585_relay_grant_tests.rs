@@ -248,10 +248,27 @@ fn relay_outcome(root: &Path) -> (Option<Hold>, bool, usize, String) {
     (held, proceeded, ticks, String::from_utf8(out).unwrap())
 }
 
+/// Whether the rotation loop would count down and retry: the decision
+/// `agent_launch` makes on the error of the child grant its launch issues.
+fn parent_expired_for_launch(root: &Path) -> bool {
+    let error = crate::launch::issue_launch_child_with_delegation(
+        root,
+        "implementer",
+        "relay-child",
+        false,
+        &[],
+    )
+    .expect_err("the presented grant is expired or gone");
+    authority::ChildGrantRefused::is_parent_expired(&error)
+}
+
 /// STORY-4458: to the relay an archived grant is an absent one. A live
 /// child whose expired parent of another seat lies only in the archive, and
 /// an expired presented grant that was itself put away: no hold, no renewal
-/// command, no wait; the same as when the record is simply deleted.
+/// command, no wait; the same as when the record is simply deleted. On the
+/// launch's own decision the expired presented grant counts as expired while
+/// it is live, and as missing once it is put away or deleted: the relay ends
+/// with the refusal, as on main.
 // trace:STORY-4458 | ai:claude
 #[test]
 fn story_4458_an_archived_grant_does_not_hold_the_relay() {
@@ -273,12 +290,20 @@ fn story_4458_an_archived_grant_does_not_hold_the_relay() {
         let own = mint_grant_for(root, SUBJECT, "advisor", &["implementer"]);
         env.set_key(GRANT_ENV, &own);
         expire(&own);
+        assert!(parent_expired_for_launch(root), "live and expired");
         gone(&own, archive);
         let GrantCheck::Rejected { reason, .. } = authority::grant_check(root) else {
             panic!("a grant that is gone is refused");
         };
-        // Only the presented grant's own verdict names the archive's reason.
-        assert_eq!(reason.expired_at().is_some(), archive, "{reason:?}");
+        // Only the presented grant's own verdict names the archive, and as a
+        // record of its own type: never `Expired`.
+        assert_eq!(
+            matches!(reason, authority::GrantRejection::PutAway(Some(_))),
+            archive,
+            "{reason:?}"
+        );
+        assert_eq!(reason.expired_at(), None, "{reason:?}");
+        assert!(!parent_expired_for_launch(root), "archive={archive}");
         outcomes.push(relay_outcome(root));
     }
     for outcome in &outcomes {

@@ -201,9 +201,10 @@ fn task_3870_fold_needs_the_same_advisor_grant_at_the_lease_write() {
     assert_no_staging(&p.fx.main);
 }
 
-/// STORY-4458: revoked, then put away, before the lease write. The presented
-/// check passes a revocation on to the locked check, and that one reads only
-/// the live folder, so no lease is written.
+/// STORY-4458: revoked, then put away, before the lease write. To the
+/// presented check `PutAway` is a missing record, not a revocation to pass
+/// on to the locked check: it refuses there, as for `Unreadable`, and no
+/// lease is written.
 // trace:STORY-4458 | ai:claude
 #[test]
 fn story_4458_fold_writes_no_lease_for_an_archived_grant() {
@@ -221,6 +222,7 @@ fn story_4458_fold_writes_no_lease_for_an_archived_grant() {
     });
     let err = refused(&p, "--fold TASK-938702");
     assert!(err.contains("no lease was written"), "{err}");
+    assert!(err.contains("is refused: PutAway(Some(Revoked"), "{err}");
     assert!(lead_lease(&p.fx.main).is_none());
     assert_no_staging(&p.fx.main);
 }

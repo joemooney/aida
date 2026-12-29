@@ -749,10 +749,13 @@ pub(crate) enum GrantRejection {
     KeyringUnavailable {
         bound_to: String,
     },
-    /// STORY-4458: the record was put away in the grant archive, yet it would
-    /// still pass its own lifetime (only a hand-made file can). Never valid.
+    /// STORY-4458: the presented record lies only in the grant archive. To
+    /// every caller that acts on a reason this is a missing record; only the
+    /// text differs. `Some` is why the record itself is refused at the time
+    /// of the verdict (revoked or expired), `None` that it would still pass
+    /// its lifetime (only a hand-made file can). Never valid.
     // trace:STORY-4458 | ai:claude
-    Retired,
+    PutAway(Option<Box<GrantRejection>>),
 }
 
 /// Where this process's presented subject came from, in
@@ -806,6 +809,8 @@ impl GrantRejection {
         match self {
             Self::Expired { at } => Some(*at),
             Self::Parent(inner) => inner.expired_at(),
+            // A put-away record is a missing one, as on main. trace:STORY-4458 | ai:claude
+            Self::PutAway(_) => None,
             _ => None,
         }
     }
@@ -903,7 +908,8 @@ impl std::fmt::Display for GrantRejection {
                 "the session keyring is unavailable to this process, so it cannot show it holds the grant's key, and it does not run under {bound_to}"
             ),
             // trace:STORY-4458 | ai:claude
-            Self::Retired => write!(
+            Self::PutAway(Some(reason)) => write!(f, "{reason}"),
+            Self::PutAway(None) => write!(
                 f,
                 "it was put away with the old grants and can no longer be used"
             ),
@@ -1053,13 +1059,16 @@ fn archived_record(id: &str) -> Result<SeatGrant, GrantRejection> {
 }
 
 /// STORY-4458: why a put-away grant is refused at `now`, the time of the
-/// verdict: revoked or expired as its live record would say,
-/// [`GrantRejection::Retired`] if it would still pass its lifetime. Always a
-/// refusal.
+/// verdict: [`GrantRejection::PutAway`] around the reason its live record
+/// would give, or around none if it would still pass its lifetime; never a
+/// bare `Expired` or `Revoked`. Not in the archive, or odd: `Unreadable` or
+/// `Malformed`. Always a refusal.
 // trace:STORY-4458 | ai:claude
 fn archived_refusal(id: &str, now: DateTime<Utc>) -> GrantRejection {
-    let lifetime = archived_record(id).and_then(|grant| check_lifetime(&grant, now));
-    lifetime.err().unwrap_or(GrantRejection::Retired)
+    match archived_record(id) {
+        Ok(grant) => GrantRejection::PutAway(check_lifetime(&grant, now).err().map(Box::new)),
+        Err(reason) => reason,
+    }
 }
 
 /// STORY-4458: the archive is asked only here, on the finished verdict on

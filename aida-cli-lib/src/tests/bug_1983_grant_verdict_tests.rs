@@ -359,7 +359,7 @@ fn same_check(reason: &GrantRejection) -> String {
         GrantRejection::ForeignNamespace { .. } => "ForeignNamespace".into(),
         GrantRejection::KeyringUnavailable { .. } => "KeyringUnavailable".into(),
         // trace:STORY-4458 | ai:claude — reached from the archive only.
-        GrantRejection::Retired => "Retired".into(),
+        GrantRejection::PutAway(_) => "PutAway".into(),
     }
 }
 
