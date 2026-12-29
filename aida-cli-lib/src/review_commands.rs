@@ -4678,23 +4678,61 @@ mod bug_3083 {
         }
     }
 
+    fn record() -> crate::gate::review_verdict::JsonObj {
+        serde_json::json!({"verdict":"request-changes","reviewed_sha":"a".repeat(40)})
+            .as_object()
+            .unwrap()
+            .clone()
+    }
+
+    fn on_change(root: &Path, n: u64, spec: Option<&str>, time: u64) {
+        let change = ledger::ChangeKey::pr(n);
+        let mut event =
+            ledger::GateEvent::new(change, ledger::EventBody::Verdict { record: record() });
+        event.head = Some("a".repeat(40));
+        event.spec = spec.map(str::to_string);
+        ledger::store::append_one(root, event).unwrap();
+        set_time(&ledger::store::ledger_file(root, change), time);
+    }
+
+    fn on_spec_only(root: &Path, spec: &str, time: u64) {
+        let key = ledger::GateSpec::with_key(spec, None);
+        ledger::store::append_unbound(root, &key, &record()).unwrap();
+        set_time(&ledger::store::unbound_file(root, spec), time);
+    }
+
+    #[test]
+    fn bug_3083_review_recorded_only_under_the_spec() {
+        let dir = project(30);
+        on_spec_only(dir.path(), "TASK-7", 31);
+        let (table, notice) = run(dir.path(), &[]);
+        let mut want = vec!["TASK-7".to_string()];
+        want.extend(expected(2, 30));
+        assert_eq!(rows(&table), want);
+        assert!(notice.starts_with("30 of 31 reviewed keys looked at,"));
+        let (table, _) = run(dir.path(), &["--limit", "1"]);
+        assert_eq!(rows(&table), ["TASK-7"]);
+    }
+
+    #[test]
+    fn bug_3083_spec_follows_its_bound_change() {
+        let dir = project(4);
+        let root = dir.path();
+        on_change(root, 9, Some("BUG-1"), 10);
+        on_change(root, 8, None, 9);
+        on_spec_only(root, "TASK-7", 8);
+        assert_eq!(
+            newest_review_keys(root),
+            ["BUG-1", "PR-9", "PR-8", "TASK-7", "BUG-4", "BUG-3", "BUG-2"]
+        );
+    }
+
     #[test]
     fn bug_3083_ledger_and_legacy_times() {
         let dir = project(3);
         let root = dir.path();
         for (n, time) in [(1, 5), (2, 4), (3, 1)] {
-            let change = ledger::ChangeKey::pr(n);
-            let record =
-                serde_json::json!({"verdict":"request-changes","reviewed_sha":"a".repeat(40)});
-            let mut event = ledger::GateEvent::new(
-                change,
-                ledger::EventBody::Verdict {
-                    record: record.as_object().unwrap().clone(),
-                },
-            );
-            event.head = Some("a".repeat(40));
-            ledger::store::append_one(root, event).unwrap();
-            set_time(&ledger::store::ledger_file(root, change), time);
+            on_change(root, n, None, time);
         }
         for (key, time) in [("PR-2", 1), ("PR-3", 6)] {
             let path = verdict_path(root, key);
@@ -5097,15 +5135,27 @@ fn newest_review_keys(root: &std::path::Path) -> Vec<String> {
     use std::cmp::Reverse;
 
     let ledger_root = ledger::store_root(root).ok();
-    let modified = |path| std::fs::symlink_metadata(path).ok()?.modified().ok();
+    let modified = |path: std::path::PathBuf| std::fs::symlink_metadata(path).ok()?.modified().ok();
+    // Every ledger file the verdict of a key can come from.
+    let ledgers = |root: &std::path::Path, key: &str, change: Option<ledger::ChangeKey>| {
+        let Some(change) = change else {
+            let bound = ledger::bindings::bound_changes_lossy(root, key).unwrap_or_default();
+            let mut files = vec![ledger::store::unbound_file(root, key)];
+            files.extend(
+                bound
+                    .into_iter()
+                    .map(|c| ledger::store::ledger_file(root, c)),
+            );
+            return files;
+        };
+        vec![ledger::store::ledger_file(root, change)]
+    };
     let mut keys = review_verdict::verdict_keys(root);
     keys.sort_by_cached_key(|key| {
         let change = ledger::ChangeKey::parse(key);
         let legacy = modified(review_verdict::verdict_path(root, key));
-        let ledger = change
-            .zip(ledger_root.as_ref())
-            .and_then(|(change, root)| modified(ledger::store::ledger_file(root, change)));
-        let time = legacy.max(ledger);
+        let files = ledger_root.iter().flat_map(|r| ledgers(r, key, change));
+        let time = files.filter_map(modified).max().max(legacy);
         let number = change.filter(|_| time.is_none()).map(|c| c.number);
         (Reverse(time), Reverse(number), key.clone())
     });
