@@ -1,14 +1,8 @@
 job: watchdog-route
-last_run: 2026-12-29T14:53:20.904291725Z
+last_run: 2026-12-29T14:57:00.850590833Z
 last_by:
   seat: advisor
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: 'advisor session, 16 compactions in 24h: event work, no loop; handoff and restart planned after 6726 lands'
-due_since: 2026-12-29T14:54:03.626207240Z
-due_reason: on CronJobFailed:watchdog
-due_failure:
-  trip_id: watchdog@2026-12-29T14:51:00.701965890Z
-  job: watchdog
-  error: 'exit 1: '
+note: 'same finding as 07:53: leftover red of a cancelled run / advisor session compactions, restart planned after 6726'
