@@ -15,12 +15,12 @@ description: |-
   - `aida schedule status` and `aida schedule list` with a cache that can not be opened print their rows, exit 0, and give the reason for each condition that can not be evaluated.
   - With a good cache the output of all three commands is as before.
   - A command of `aida schedule` that writes still refuses when its store can not be opened.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T22:24:03.561875289Z
-modified_at: 2026-12-29T09:08:12.624702580Z
+modified_at: 2026-12-29T09:23:58.397440473Z
 req_type: Bug
 comments:
 - id: 01a2c091-7dfc-7a40-af18-bba54528a6f1
@@ -80,6 +80,12 @@ comments:
   modified_at: 2026-12-29T09:08:12.624702580Z
   session_id: 01a2c0b90128
   harness_version: codex-cli 0.167.0
+- id: 01a2c11d-153d-73f2-b4b8-e63f2548de29
+  author: aida-publication-done
+  content: Implementer push c413726826ec declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-29T09:23:58.397439819Z
+  modified_at: 2026-12-29T09:23:58.397439819Z
+  session_id: 01a2c0b90128
 history:
 - id: 01a2bec1-a2bd-7ae0-ba8d-7d097ba2ae0b
   author: joe
@@ -124,6 +130,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c11d-153d-73f2-b4b8-e6248fbb45a6
+  author: aida-publication-done
+  timestamp: 2026-12-29T09:23:58.397437652Z
+  session_id: 01a2c0b90128
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 2f5e1b261c4df28dc1e8d87299cc606229d8164e
   branch: main
