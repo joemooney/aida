@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-29T17:19:48.191508881Z
+modified_at: 2026-12-29T17:20:03.960226133Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1447,6 +1447,13 @@ comments:
   created_at: 2026-12-29T17:15:38.597481547Z
   modified_at: 2026-12-29T17:15:38.597481547Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c2d0-f4f2-7f20-83ee-ad67bcf1c6e2
+  author: joe
+  content: 'Advisor ruling: PR 6714: ADVISOR RULING, D2 round 4 of 4 on STORY-4595: no program change, changed agreement for readers, two tests, named limit'
+  created_at: 2026-12-29T17:20:03.826720091Z
+  modified_at: 2026-12-29T17:20:03.826720091Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
