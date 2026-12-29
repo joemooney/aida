@@ -1770,6 +1770,25 @@ pub fn commit_paths(repo: &Path, message: &str, paths: &[&str]) -> Result<()> {
     Ok(())
 }
 
+/// Under the store write lock, commit only the paths just written and staged.
+/// Git reads these paths from the worktree. A no-op has no rollback target.
+// trace:BUG-3085 | ai:codex
+pub fn commit_own_paths(repo: &Path, message: &str, paths: &[&str]) -> Result<Option<String>> {
+    if paths.is_empty() {
+        return Ok(None);
+    }
+    let mut args = vec!["diff", "--cached", "--quiet", "--"];
+    args.extend_from_slice(paths);
+    let diff = git(repo, &args)?;
+    match diff.code {
+        Some(0) => return Ok(None),
+        Some(1) => {}
+        _ => anyhow::bail!("cannot inspect the staged paths: {}", diff.stderr),
+    }
+    commit_paths(repo, message, paths)?;
+    Ok(Some(head_sha(repo)?))
+}
+
 /// Run one `git commit` argv, first clearing a stale `index.lock` (one no live
 /// git process holds) and clearing it again before each lock-contention
 /// retry, so an abandoned lock cannot fail every later store commit.
@@ -6935,7 +6954,7 @@ pub fn register_node_full_identity(
         // trace:TASK-1930 | ai:agy
         let (node_id, node_name, committed_sha) = crate::db::with_store_write_lock(
             aida_repo,
-            || -> Result<(String, String, String)> {
+            || -> Result<(String, String, Option<String>)> {
                 // Step 1: Pull latest (skip on first attempt if no remote)
                 if attempt > 0 && !local_only {
                     // trace:BUG-2490 | ai:codex — preserve pending changes before publication retry.
@@ -7024,8 +7043,7 @@ pub fn register_node_full_identity(
                     "chore(registry): register node {} for user {} ({})",
                     node_id, user_id, hostname
                 );
-                commit(aida_repo, &msg)?;
-                let sha = head_sha(aida_repo)?;
+                let sha = commit_own_paths(aida_repo, &msg, &["registry/nodes.toml"])?;
                 Ok((node_id, node_name, sha))
             },
         )?;
@@ -7035,52 +7053,35 @@ pub fn register_node_full_identity(
         // the registration commit lives on the local orphan branch and
         // will be uploaded when the user later adds a remote and runs
         // `aida push`. trace:BUG-40 | ai:claude
-        if local_only {
-            let config = NodeConfig {
-                node_id: node_id.clone(),
-                user_id,
-                hostname: hostname.to_string(),
-                email: email.clone(),
-                name: Some(node_name.clone()),
-                user: identity.user.clone(),
-                registered_at: chrono::Utc::now(),
-            };
-            let node_config_path = aida_repo.join(".aida").join("node.toml");
-            config.save(&node_config_path)?;
-            return Ok(node_id);
-        }
-        match push_exact(aida_repo, "origin", &committed_sha, &branch) {
-            Ok(true) => {
-                // Success! Save local node config
-                let config = NodeConfig {
-                    node_id: node_id.clone(),
-                    user_id,
-                    hostname: hostname.to_string(),
-                    email: email.clone(),
-                    name: Some(node_name.clone()),
-                    user: identity.user.clone(),
-                    registered_at: chrono::Utc::now(),
-                };
-                let node_config_path = aida_repo.join(".aida").join("node.toml");
-                config.save(&node_config_path)?;
-
-                return Ok(node_id);
-            }
-            Ok(false) => {
-                // Take back our stale registration before retrying. Preserve pending edits.
-                // trace:BUG-1-069 | ai:claude
-                // trace:TASK-1981 | ai:agy
-                rollback_commit_if_head_matches(aida_repo, &committed_sha)?;
-                eprintln!(
-                    "Node registration: push rejected (attempt {}), retrying...",
-                    attempt + 1
-                );
-                continue;
-            }
-            Err(e) => {
-                anyhow::bail!("Node registration failed: {}", e);
+        if let Some(sha) = committed_sha.filter(|_| !local_only) {
+            match push_exact(aida_repo, "origin", &sha, &branch) {
+                Ok(true) => {}
+                Ok(false) => {
+                    // Take back our stale registration before retrying. Preserve pending edits.
+                    // trace:BUG-1-069 | ai:claude
+                    // trace:TASK-1981 | ai:agy
+                    rollback_commit_if_head_matches(aida_repo, &sha)?;
+                    eprintln!(
+                        "Node registration: push rejected (attempt {}), retrying...",
+                        attempt + 1
+                    );
+                    continue;
+                }
+                Err(e) => anyhow::bail!("Node registration failed: {}", e),
             }
         }
+        let config = NodeConfig {
+            node_id: node_id.clone(),
+            user_id,
+            hostname: hostname.to_string(),
+            email: email.clone(),
+            name: Some(node_name.clone()),
+            user: identity.user.clone(),
+            registered_at: chrono::Utc::now(),
+        };
+        let node_config_path = aida_repo.join(".aida").join("node.toml");
+        config.save(&node_config_path)?;
+        return Ok(node_id);
     }
 
     anyhow::bail!(
@@ -7124,7 +7125,7 @@ pub fn register_node_remote_only(
 
     for attempt in 0..MAX_CAS_RETRIES {
         // trace:TASK-1930 | ai:agy
-        let committed_sha = crate::db::with_store_write_lock(aida_repo, || -> Result<String> {
+        let committed_sha = crate::db::with_store_write_lock(aida_repo, || {
             // Step 1: Pull latest (skip on first attempt if no remote)
             if attempt > 0 && !local_only {
                 // trace:BUG-2490 | ai:codex — preserve pending changes before publication retry.
@@ -7169,17 +7170,16 @@ pub fn register_node_remote_only(
                 "chore(registry): backfill node {} for user {} ({}) [remote-only]",
                 id, user_id, hostname
             );
-            commit(aida_repo, &msg)?;
-            head_sha(aida_repo)
+            commit_own_paths(aida_repo, &msg, &["registry/nodes.toml"])
         })?;
 
         // Step 5: Push (skip when there's no remote — the commit lives on the
         // local orphan branch and uploads on the next `aida push`). Crucially,
         // NO local node.toml is ever written on any path — the running clone
         // keeps its own identity. trace:FR-265 | ai:claude
-        if local_only {
+        let Some(committed_sha) = committed_sha.filter(|_| !local_only) else {
             return Ok(id);
-        }
+        };
         match push_exact(aida_repo, "origin", &committed_sha, &branch) {
             Ok(true) => return Ok(id),
             Ok(false) => {
@@ -7303,10 +7303,7 @@ pub fn set_node_identity_field(
                     "chore(registry): set node {} {} = {}",
                     id, field_label, value
                 );
-                if !commit(aida_repo, &msg)? {
-                    return Ok(None);
-                }
-                Ok(Some(head_sha(aida_repo)?))
+                commit_own_paths(aida_repo, &msg, &["registry/nodes.toml"])
             },
         )?;
         let Some(committed_sha) = committed_sha else {
@@ -7392,7 +7389,7 @@ pub fn hijack_node(
         let (outcome, recomputed_name, recomputed_user, committed_sha) =
             crate::db::with_store_write_lock(
                 aida_repo,
-                || -> Result<(HijackOutcome, String, Option<String>, String)> {
+                || -> Result<(HijackOutcome, String, Option<String>, Option<String>)> {
                     if attempt > 0 {
                         // trace:BUG-2490 | ai:codex — preserve pending changes before publication retry.
                         pull_rebase_store_retry(aida_repo, "origin", &branch)?;
@@ -7497,13 +7494,16 @@ pub fn hijack_node(
                         "chore(registry): hijack node {} for user {} ({})",
                         target_id, user_id, hostname
                     );
-                    commit(aida_repo, &msg)?;
-                    let sha = head_sha(aida_repo)?;
+                    let sha = commit_own_paths(aida_repo, &msg, &["registry/nodes.toml"])?;
                     Ok((outcome, recomputed_name, recomputed_user, sha))
                 },
             )?;
 
-        match push_exact(aida_repo, "origin", &committed_sha, &branch) {
+        let pushed = match &committed_sha {
+            Some(sha) => push_exact(aida_repo, "origin", sha, &branch),
+            None => Ok(true),
+        };
+        match pushed {
             Ok(true) => {
                 // Save local NodeConfig so this clone now claims the id.
                 let config = NodeConfig {
@@ -7532,7 +7532,9 @@ pub fn hijack_node(
                     let _ = std::fs::remove_file(marker_path);
                 }
                 // trace:TASK-1981 | ai:agy
-                rollback_commit_if_head_matches(aida_repo, &committed_sha)?;
+                if let Some(sha) = committed_sha {
+                    rollback_commit_if_head_matches(aida_repo, &sha)?;
+                }
                 continue;
             }
             Err(e) => anyhow::bail!("Hijack push failed: {}", e),
@@ -7565,7 +7567,7 @@ pub fn unregister_node(aida_repo: &Path, node_id: &str) -> Result<bool> {
     for attempt in 0..MAX_CAS_RETRIES {
         // trace:TASK-1930 | ai:agy
         let committed_sha =
-            crate::db::with_store_write_lock(aida_repo, || -> Result<Option<String>> {
+            crate::db::with_store_write_lock(aida_repo, || -> Result<Option<Option<String>>> {
                 if attempt > 0 {
                     // trace:BUG-2490 | ai:codex — preserve pending changes before publication retry.
                     pull_rebase_store_retry(aida_repo, "origin", &branch)?;
@@ -7577,14 +7579,17 @@ pub fn unregister_node(aida_repo: &Path, node_id: &str) -> Result<bool> {
                 }
                 registry.save(&registry_path)?;
                 add(aida_repo, &["registry/nodes.toml"])?;
-                commit(
+                Ok(Some(commit_own_paths(
                     aida_repo,
                     &format!("chore(registry): unregister node {}", node_id),
-                )?;
-                Ok(Some(head_sha(aida_repo)?))
+                    &["registry/nodes.toml"],
+                )?))
             })?;
         let Some(committed_sha) = committed_sha else {
             return Ok(false);
+        };
+        let Some(committed_sha) = committed_sha else {
+            return Ok(true);
         };
 
         match push_exact(aida_repo, "origin", &committed_sha, &branch) {
@@ -15050,6 +15055,50 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
         std::fs::write(repo.join("writer"), "committed").unwrap();
         run_git(repo, &["commit", "-qam", "writer"]);
         dir
+    }
+
+    #[test]
+    fn bug_3085_own_paths_exclude_foreign_index_entries() {
+        let dir = bug_3085_repo();
+        let repo = dir.path();
+        for name in ["foreign-delete", "own-delete", "same"] {
+            std::fs::write(repo.join(name), "base").unwrap();
+        }
+        run_git(repo, &["add", "."]);
+        run_git(repo, &["commit", "-qm", "base files"]);
+        let before = head_sha(repo).unwrap();
+        std::fs::write(repo.join("seed"), b"foreign\0edit").unwrap();
+        std::fs::write(repo.join("foreign-new"), "foreign").unwrap();
+        std::fs::remove_file(repo.join("foreign-delete")).unwrap();
+        run_git(repo, &["add", "seed", "foreign-new", "foreign-delete"]);
+        let staged = run_git(repo, &["diff", "--cached", "--name-status"]);
+        assert_eq!(staged, "D\tforeign-delete\nA\tforeign-new\nM\tseed");
+        crate::db::with_store_write_lock(repo, || {
+            assert_eq!(
+                commit_own_paths(repo, "no change", &["same", "writer"])?,
+                None
+            );
+            assert_eq!(head_sha(repo)?, before);
+            let paths = ["own-new", "own-delete", "same"];
+            std::fs::write(repo.join("own-new"), "mine")?;
+            std::fs::remove_file(repo.join("own-delete"))?;
+            add(repo, &paths)?;
+            let sha = commit_own_paths(repo, "mine", &paths)?.unwrap();
+            assert_eq!(sha, head_sha(repo)?);
+            assert_eq!(
+                run_git(repo, &["diff", "--name-status", &before, &sha]),
+                "D\town-delete\nA\town-new"
+            );
+            assert_eq!(run_git(repo, &["show", "HEAD:own-new"]), "mine");
+            assert_eq!(
+                run_git(repo, &["diff", "--cached", "--name-status"]),
+                staged
+            );
+            assert_eq!(commit_own_paths(repo, "no change", &["same"])?, None);
+            assert_eq!(head_sha(repo)?, sha);
+            Ok(())
+        })
+        .unwrap();
     }
 
     #[test]

@@ -409,14 +409,11 @@ pub(crate) fn write_cas_opts(
                     job,
                     next.result.as_deref().unwrap_or("update")
                 );
-                if !git_ops::commit(store_root, &msg)? {
-                    // Nothing staged (identical bytes) — treat as written.
-                    return Ok(StepOutcome::Return(true));
+                let sha = git_ops::commit_own_paths(store_root, &msg, &[rel.as_str()])?;
+                match sha.filter(|_| !local_only) {
+                    Some(sha) => Ok(StepOutcome::NeedPush(sha)),
+                    None => Ok(StepOutcome::Return(true)),
                 }
-                if local_only {
-                    return Ok(StepOutcome::Return(true));
-                }
-                Ok(StepOutcome::NeedPush(git_ops::head_sha(store_root)?))
             }) {
                 Ok(step) => step,
                 Err(err) => {
@@ -581,13 +578,11 @@ pub(crate) fn write_batch_cas_opts(
                 let refs = rels.iter().map(String::as_str).collect::<Vec<_>>();
                 git_ops::add(store_root, &refs)?;
                 let msg = format!("schedule: tick ({} jobs)", writes.len());
-                if !git_ops::commit(store_root, &msg)? || local_only {
-                    return Ok(BatchStepOutcome::Return(writes.len()));
+                let sha = git_ops::commit_own_paths(store_root, &msg, &refs)?;
+                match sha.filter(|_| !local_only) {
+                    Some(sha) => Ok(BatchStepOutcome::NeedPush(writes.len(), sha)),
+                    None => Ok(BatchStepOutcome::Return(writes.len())),
                 }
-                Ok(BatchStepOutcome::NeedPush(
-                    writes.len(),
-                    git_ops::head_sha(store_root)?,
-                ))
             },
         ) {
             Ok(step) => step,
