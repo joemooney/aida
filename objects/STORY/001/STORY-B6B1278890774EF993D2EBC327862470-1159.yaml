@@ -30,7 +30,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-29T19:29:10.630878373Z
+modified_at: 2026-12-29T19:37:18.230508780Z
 req_type: Story
 tags:
 - antigravity
@@ -214,6 +214,13 @@ comments:
   content: 'Advisor sign-off 2026-12-29: slice 1, brief sha 859708498f4b (replaces 25caeed5edf7).'
   created_at: 2026-12-29T19:29:10.630878373Z
   modified_at: 2026-12-29T19:29:10.630878373Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c34e-9b89-71c3-8cd4-bb8ca1409029
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: slice 2, brief sha 4b0eedb353e9 (Claude, strict, after slice 1). The refusal of an agy advisor stays in this slice, no change of its own before: only a person can start such a session, and none runs.'
+  created_at: 2026-12-29T19:37:18.230508780Z
+  modified_at: 2026-12-29T19:37:18.230508780Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
