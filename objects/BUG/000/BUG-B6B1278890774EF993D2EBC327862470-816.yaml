@@ -39,8 +39,16 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T07:57:59.367071442Z
-modified_at: 2026-12-29T07:57:59.367071442Z
+modified_at: 2026-12-29T07:58:45.610402752Z
 req_type: Bug
+comments:
+- id: 01a2c0cf-12b3-7691-908b-53fd7a925381
+  author: joe
+  content: 'ADVISOR RULING (2026-12-29): the narrower rule. A mark counts only while the job still has the trigger that set it (the trigger kept in the ledger is compared with the current line). A void mark is not due in any listing and is dropped by the next tick, so that a later event can set a new one. BUG-3076 stays as it is: a mark set by a trigger the job still has remains until the seat reports it done, also when `while` turns false. The other way (no mark while `while` is false) is rejected: it would lose the trace of an event.'
+  created_at: 2026-12-29T07:58:45.610402752Z
+  modified_at: 2026-12-29T07:58:45.610402752Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 filed_at:
   code_sha: e42938170d6c9bcfac6110f3e6569e6548111048
   branch: main
