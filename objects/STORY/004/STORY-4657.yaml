@@ -1,0 +1,36 @@
+id: 01a2c343-3f4a-7010-9876-89a3f303da1a
+spec_id: STORY-4657
+agreed_id: STORY-4657
+title: 'Antigravity as advisor seat: decide the limits first'
+description: |-
+  ORIGIN (agent, 2026-12-29 12:27): split off from STORY-4551, whose first seat is the product seat.
+
+  ## Need
+  An Antigravity session can not hold the advisor seat, and today nothing says why at the start. The advisor approves landings of trust-boundary code and acts under mandates. An Antigravity session runs without AIDA's containment and is refused for trust-boundary work.
+
+  ## Before anything is built
+  - [ ] STORY-4551 slices 1 and 2 are on main, and a product seat on Antigravity has worked for a week.
+  - [ ] A person has decided whether an uncontained session may hold the advisor seat at all, and with which limits (landings of ordinary code only? no mandate? no recording of approvals?).
+
+  ## Acceptance (only after that decision)
+  - [ ] The limits hold through the grant and its role, not through the vendor's name in a record, because an uncontained session can name another vendor. A test names another vendor and is still refused.
+  - [ ] Until then `--seat advisor` for Antigravity is refused with one plain sentence that gives the reason.
+
+  ## Not in it
+  Containment for Antigravity (a story of its own); rotation (STORY-4551).
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T19:24:53.962275616Z
+modified_at: 2026-12-29T19:24:53.962275616Z
+req_type: Story
+filed_at:
+  code_sha: b20cd22fa6f83342cc9a660fbf96ec0a28ea5814
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b20cd22fa6f
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
