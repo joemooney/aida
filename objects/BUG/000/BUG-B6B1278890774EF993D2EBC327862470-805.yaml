@@ -15,13 +15,23 @@ description: |-
   3. The prompt says what was counted (how many specs are ready).
   4. The sketch on this spec says why the interval is 5 minutes, or proposes a longer one, before the brief.
   Not part of it: changing the config of another project from here; each belongs to its own seats.
-status: Draft
+status: Superseded
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T22:44:00.411359168Z
-modified_at: 2026-12-28T22:44:00.411359168Z
+modified_at: 2026-12-29T14:45:32.050759663Z
 req_type: Bug
+history:
+- id: 01a2c243-7b12-7553-9970-ab310c1aa676
+  author: joe
+  timestamp: 2026-12-29T14:45:32.050755699Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Superseded
 filed_at:
   code_sha: f883abcd11f7aa8f56c7f5fc946353c370cc01c6
   branch: main
