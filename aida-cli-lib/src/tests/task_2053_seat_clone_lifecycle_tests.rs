@@ -1192,18 +1192,16 @@ fn bwrap_shim_path(fx: &Fixture, arm: &str) -> String {
     )
 }
 
-// No other process of the machine decides how it ends.
-// trace:TASK-4419 | ai:claude
+// Needs no bubblewrap: the refusal comes before any clone is read.
 // trace:BUG-3090 | ai:codex
 #[test]
-fn bug_3090_explicit_hint_ends_only_the_named_clone() {
+fn bug_3090_refusal_names_the_clone() {
     if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
         return;
     }
     let fx = fixture();
-    let id = "c0ffee003090";
-    let clone = seat(&fx, "named", id);
-    let peer = seat(&fx, "other", "c0ffee003091");
+    seat(&fx, "named", "c0ffee003090");
+    seat(&fx, "other", "c0ffee003091");
     let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
     let leases = crate::list_leases(&fx.main);
     let err = crate::resolve_session_to_end(None, None, None, &leases, true).unwrap_err();
@@ -1214,6 +1212,25 @@ fn bug_3090_explicit_hint_ends_only_the_named_clone() {
             .contains(&format!("aida session end {}", leases[0].id)),
         "{hint}"
     );
+}
+
+// No other process of the machine decides how it ends.
+// trace:TASK-4419 | ai:claude
+// trace:BUG-3090 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn task_2053_bwrap_bug_3090_explicit_hint_ends_only_the_named_clone() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    if !bwrap_live() {
+        return;
+    }
+    let fx = fixture();
+    let id = "c0ffee003090";
+    let clone = seat(&fx, "named", id);
+    let peer = seat(&fx, "other", "c0ffee003091");
+    let _ambient = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
     end_session(id, false).unwrap();
     assert!(!clone.exists() && !crate::lease_path(&fx.main, id).exists());
     assert!(peer.is_dir() && crate::lease_path(&fx.main, "c0ffee003091").exists());

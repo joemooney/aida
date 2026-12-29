@@ -3,6 +3,7 @@
 #[path = "support/test_git.rs"]
 mod test_git;
 
+use aida_core::exec_context::Environment;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -255,6 +256,24 @@ fn outside(rule: &str) -> (Project, String) {
     (p, command)
 }
 
+/// Whether the program can read a seat clone with the bubblewrap on `path`.
+/// The live gate (`AIDA_REQUIRE_BWRAP_LIVE`) does not accept a no.
+// trace:BUG-3090 | ai:claude
+fn bwrap_usable(env: &Environment, path: &std::ffi::OsStr) -> bool {
+    let usable = Command::new("bwrap")
+        .env("PATH", path)
+        .args(["--unshare-all", "--new-session", "--die-with-parent"])
+        .args(["--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc"])
+        .args(["--tmpfs", "/dev/shm", "true"])
+        .output()
+        .is_ok_and(|out| out.status.success());
+    assert!(
+        usable || env.get("AIDA_REQUIRE_BWRAP_LIVE").is_none(),
+        "AIDA_REQUIRE_BWRAP_LIVE=1 but bwrap is absent or cannot unshare namespaces here"
+    );
+    usable
+}
+
 #[cfg(target_os = "linux")]
 fn execute_hint(rule: &str) {
     let (p, command) = outside(rule);
@@ -269,23 +288,41 @@ fn execute_hint(rule: &str) {
     let mut shell = Command::new("sh");
     isolated(&mut shell, &p.repo, &p.home);
     std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_aida"), p.home.join("aida")).unwrap();
+    // The check and the program find bubblewrap on the same PATH.
+    let env = Environment::capture();
+    let mut path = p.home.clone().into_os_string();
+    path.push(":");
+    path.push(env.get("PATH").unwrap());
     let out = shell
-        .env("PATH", format!("{}:/usr/bin:/bin", p.home.display()))
+        .env("PATH", &path)
         .args(["-c", &format!("{command} --yes")])
         .output()
         .unwrap();
 
-    // The host's mail writers can still prevent removal after selection.
+    // With bubblewrap the command names the session it is about to end; the
+    // host's mail writers can still prevent removal after that. Without it
+    // the clone cannot be read, and the refusal names the folder: the two IDs
+    // share the eight characters that a refusal shows.
     let stderr = String::from_utf8(out.stderr).unwrap();
     let selected: Vec<_> = stderr
         .lines()
         .filter(|line| line.starts_with("About to end session "))
         .collect();
-    assert_eq!(
-        selected,
-        [format!("About to end session {ID}:")],
-        "{stderr}"
-    );
+    if bwrap_usable(&env, &path) {
+        let expected = format!("About to end session {ID}:");
+        assert_eq!(selected, [expected], "{stderr}");
+    } else {
+        let refusal = format!(
+            "works in the seat clone {}, whose state could not be read",
+            p.seat.display()
+        );
+        assert!(
+            !out.status.success() && selected.is_empty() && stderr.contains(&refusal),
+            "{stderr}"
+        );
+        assert!(!stderr.contains(peer.to_str().unwrap()), "{stderr}");
+        assert!(p.seat.is_dir() && p.lease_path(ID).exists());
+    }
     if let Some((lease, marker)) = before {
         assert_eq!(fs::read(other_lease).unwrap(), lease);
         assert_eq!(fs::read_to_string(marker).unwrap(), "other session");
