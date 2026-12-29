@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:58:31.267536835Z
-modified_at: 2026-12-29T09:59:35.238697011Z
+modified_at: 2026-12-29T10:00:51.887663300Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0e29a171
@@ -485,6 +485,13 @@ comments:
   created_at: 2026-12-29T09:59:13.906691873Z
   modified_at: 2026-12-29T09:59:13.906691873Z
   session_id: 01a2c1394a5d
+- id: 01a2c13e-dd09-7c90-a95d-8551f7b066bb
+  author: joe
+  content: 'ADVISOR RULING (2026-12-29), PR 6713 at 110ada16: the script and the rules have no finding left. One reason in the starting ledger was not true: opening CachedGitBackend creates the empty objects folder when a store folder has none. The sentence is corrected in the ledger and the PR text, one line, and a review confirms the new head; nothing else changes. With it every reason of the starting ledger is honest and the task is completed by this PR.'
+  created_at: 2026-12-29T10:00:51.887663300Z
+  modified_at: 2026-12-29T10:00:51.887663300Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bfbc-cb6a-7e72-9e35-a11f621f84a5
   author: joe
