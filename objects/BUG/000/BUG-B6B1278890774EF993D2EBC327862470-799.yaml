@@ -23,12 +23,12 @@ description: |+
   - A flagged job goes before criterion 1 on purpose: otherwise a job that a seat already works on would vanish and come back. A seat can therefore still get a job whose condition was true when the tick flagged it and is false now.
   - A value that needs the cache is "cannot be evaluated" when the cache cannot be opened, never 0.
 
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T18:10:01.834752367Z
-modified_at: 2026-12-29T01:57:26.173714500Z
+modified_at: 2026-12-29T02:08:16.947013689Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:48454f55
@@ -464,6 +464,12 @@ comments:
   modified_at: 2026-12-29T01:57:26.173714500Z
   session_id: 01a2bf2987a7
   harness_version: codex-cli 0.167.0
+- id: 01a2bf8e-3233-7d30-9e8c-77e65e02f3c1
+  author: aida-publication-done
+  content: Implementer push d1fd53477267 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-29T02:08:16.947013081Z
+  modified_at: 2026-12-29T02:08:16.947013081Z
+  session_id: 01a2bf2987a7
 history:
 - id: 01a2bdd8-9dde-73e1-9c89-2f977b4dffc8
   author: joe
@@ -774,6 +780,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2bf8e-3233-7d30-9e8c-77d654eb98ec
+  author: aida-publication-done
+  timestamp: 2026-12-29T02:08:16.947010520Z
+  session_id: 01a2bf2987a7
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: ec1a76f981488694d77c19668fb7337774d28776
   branch: main
