@@ -5097,8 +5097,14 @@ fn bug_3076_notice_labels_stale_rows_and_delivers_mail() {
         queue_total: 0,
         agents: Vec::new(),
     };
-    let report =
-        crate::status_awaiting::collect_awaiting_report_inner(root, &pinned, &ctx, true, true);
+    let report = crate::status_awaiting::collect_awaiting_report_inner(
+        root,
+        &pinned,
+        &ctx,
+        true,
+        true,
+        crate::status_awaiting::AwaitingView::Meter,
+    );
     let meter = crate::statusbar_cmd::you_channels(&report);
     assert!(!meter.iter().any(|(_, label)| label == "cron"), "{meter:?}");
     assert!(!scanned(), "status meter scanned objects");
@@ -5582,6 +5588,23 @@ fn bug_3080_statusbar_without_store_or_cache() {
     assert_eq!(plain(), quiet);
 }
 
+// trace:BUG-3080 | ai:codex
+#[cfg(target_os = "linux")]
+fn bug_3080_meter_without_object_opens(root: &Path) -> String {
+    let objects = store_root(root).join("objects");
+    let paths = aida_core::object_store::list_objects(&objects).unwrap();
+    let mut opened = vec![bug_3076_watch_opens(&objects)];
+    for (_, path) in paths {
+        opened.push(bug_3076_watch_opens(&path));
+    }
+    let meter = bug_3080_stdout(root, &["statusbar", "--plain"]);
+    assert!(
+        !opened.iter_mut().any(|watch| watch()),
+        "statusbar opened objects"
+    );
+    meter
+}
+
 #[cfg(target_os = "linux")]
 #[test]
 fn bug_3080_statusbar_stale_snapshot_skips_objects() {
@@ -5595,18 +5618,165 @@ fn bug_3080_statusbar_stale_snapshot_skips_objects() {
     bug_3080_finding(root);
     bug_3076_move_history(&store);
     bug_3080_finding(root);
-    let objects = store.join("objects");
-    let paths = aida_core::object_store::list_objects(&objects).unwrap();
-    let mut opened = vec![bug_3076_watch_opens(&objects)];
-    for (_, path) in paths {
-        opened.push(bug_3076_watch_opens(&path));
-    }
-    let meter = bug_3080_stdout(root, &["statusbar", "--plain"]);
-    assert!(
-        !opened.iter_mut().any(|watch| watch()),
-        "statusbar opened objects"
+    assert_eq!(
+        bug_3080_meter_without_object_opens(root),
+        "aida · q:0 · live:0 · you:1 (1 finding)\n"
     );
-    assert_eq!(meter, "aida · q:0 · live:0 · you:1 (1 finding)\n");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3080_missing_escalation_counts_without_scanning() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    bug_3076_project(root, &[]);
+    let store = store_root(root);
+    let backend = crate::test_env::home_fixture_backend(&store).unwrap();
+    let mut req = aida_core::Requirement::new("escalation".into(), "body".into());
+    req.status = aida_core::RequirementStatus::NeedsAttention;
+    let req = backend.add_requirement(req).unwrap();
+    bug_3080_finding(root);
+    bug_3076_move_history(&store);
+    let path =
+        aida_core::object_store::relative_object_path(req.spec_id.as_deref().unwrap()).unwrap();
+    std::fs::remove_file(store.join(path)).unwrap();
+    let meter = bug_3080_meter_without_object_opens(root);
+    assert!(
+        meter.contains("you:2") && meter.contains("1 punt") && meter.contains("1 finding"),
+        "{meter}"
+    );
+}
+
+#[cfg(target_os = "linux")]
+fn bug_3080_lease(root: &Path, spec: &str, pid: u32, driver: Option<String>) {
+    let worktree = root.join("lane");
+    if !worktree.exists() {
+        git(
+            root,
+            &["worktree", "add", "-q", "-b", "feature", "lane", "main"],
+        );
+    }
+    write_role_lease(root, &worktree, "implementer");
+    let path = crate::lease_path(root, "lease-impl");
+    let mut lease = crate::leases::list_leases(root).pop().unwrap();
+    lease.scope = spec.to_owned();
+    lease.branch = "feature".into();
+    lease.started_at = Utc::now();
+    lease.active_pid = Some(pid);
+    lease.active_pid_start_time = aida_core::liveness::process_start_identity(pid);
+    lease.driver = driver;
+    std::fs::write(path, toml::to_string_pretty(&lease).unwrap()).unwrap();
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3080_statusbar_preserves_integration_standing() {
+    use aida_core::driver_registry::{self, DriverKind, Registration};
+    use aida_core::RequirementStatus::{Completed, Done, InProgress};
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    bug_3076_project(root, &[]);
+    let pid = std::process::id();
+    let relay = driver_registry::register(
+        root,
+        Registration {
+            kind: DriverKind::Relay,
+            id: "batch".into(),
+            pid,
+            selector: None,
+            seat: None,
+            handoff: None,
+            ttl_secs: None,
+        },
+        aida_core::liveness::process_start_identity(pid),
+        Utc::now(),
+    )
+    .unwrap();
+    let backend = crate::test_env::home_fixture_backend(&store_root(root)).unwrap();
+    for (status, branch, owner, live) in [
+        (InProgress, "integration", i32::MAX as u32, false),
+        (Done, "feature", i32::MAX as u32, false),
+        (Completed, "feature", i32::MAX as u32, false),
+        (InProgress, "integration", pid, true),
+    ] {
+        let mut req = aida_core::Requirement::new("work".into(), "body".into());
+        req.status = status;
+        let req = backend.add_requirement(req).unwrap();
+        let spec = req.agreed_id.as_ref().or(req.spec_id.as_ref()).unwrap();
+        bug_3080_lease(root, spec, owner, Some(relay.label()));
+        let verdict = crate::gate::review_verdict::verdict_path(root, spec);
+        std::fs::create_dir_all(verdict.parent().unwrap()).unwrap();
+        std::fs::write(
+            verdict,
+            serde_json::json!({"verdict":"approve","reviewed_branch":branch}).to_string(),
+        )
+        .unwrap();
+        bug_3080_stdout(root, &["cache", "rebuild"]);
+        let ps: serde_json::Value =
+            serde_json::from_str(&bug_3080_stdout(root, &["ps", "--json"])).unwrap();
+        let row = &ps["sessions"][0];
+        assert_eq!(row["live"], live, "{ps}");
+        if !live {
+            assert_eq!(row["dispatch_state"], "awaiting-integration", "{ps}");
+        }
+        let meter = bug_3080_meter_without_object_opens(root);
+        let expected = if live { "live:1" } else { "live:0 · STALE:1" };
+        assert!(meter.contains(expected), "{:?} {ps} {meter}", req.status);
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3080_blocked_seat_only_in_notice() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    bug_3076_project(root, &[]);
+    bug_3080_finding(root);
+    let cache = bug_3076_move_history(&store_root(root));
+    let db = rusqlite::Connection::open(cache).unwrap();
+    assert_eq!(
+        db.execute(
+            "UPDATE cache_meta SET value = '1' WHERE key = 'schema_version'",
+            []
+        )
+        .unwrap(),
+        1
+    );
+    drop(db);
+    bug_3080_lease(root, "TASK-9999", std::process::id(), None);
+    let manifest = crate::session_manifest::SessionManifest {
+        session_id: "lease-impl".into(),
+        planned_at: Utc::now(),
+        plan_source: "test".into(),
+        claude_session_id: Some("blocked-session".into()),
+        batch_name: None,
+        agent_name: None,
+        plan: None,
+        seat: None,
+        items: Vec::new(),
+    };
+    crate::session_manifest::save(
+        &crate::session_manifest::manifest_path(root, "lease-impl"),
+        &manifest,
+    )
+    .unwrap();
+    crate::pending_approval::write_marker(root, "blocked-session", Some("Bash"), None, Utc::now())
+        .unwrap();
+    assert_eq!(
+        bug_3080_meter_without_object_opens(root),
+        "aida · q:0 · live:1 · you:1 (1 finding)\n"
+    );
+    let notice = bug_3080_stdout(root, &["awaiting", "--notice"]);
+    assert!(notice.contains("1 BLOCKED seat"), "{notice}");
 }
 
 #[cfg(target_os = "linux")]
@@ -5614,7 +5784,16 @@ fn bug_3080_statusbar_stale_snapshot_skips_objects() {
 fn bug_3080_statusbar_loop_sees_another_commands_refresh() {
     use std::io::{BufRead, BufReader};
     use std::os::fd::AsRawFd;
-    use std::process::Stdio;
+    use std::process::{Child, Stdio};
+    use std::time::{Duration, Instant};
+
+    struct StopChild(Child);
+    impl Drop for StopChild {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
 
     if crate::test_env::run_path_isolated_test() {
         return;
@@ -5624,33 +5803,58 @@ fn bug_3080_statusbar_loop_sees_another_commands_refresh() {
     bug_3076_project(root, &[]);
     bug_3080_finding(root);
     bug_3080_stdout(root, &["cache", "rebuild"]);
-    let mut child = bug_3076_command(root, &["statusbar", "--interval", "2"])
-        .stdout(Stdio::piped())
-        .spawn()
-        .unwrap();
-    let mut stdout = BufReader::new(child.stdout.take().unwrap());
-    let mut title = || {
+    let mut child = StopChild(
+        bug_3076_command(root, &["statusbar", "--interval", "2"])
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap(),
+    );
+    let mut stdout = BufReader::new(child.0.stdout.take().unwrap());
+    let mut title = |deadline: Instant| {
         let mut fd = libc::pollfd {
             fd: stdout.get_ref().as_raw_fd(),
             events: libc::POLLIN,
             revents: 0,
         };
         let mut line = Vec::new();
-        if !stdout.buffer().is_empty() || unsafe { libc::poll(&mut fd, 1, 10000) } == 1 {
-            stdout.read_until(7, &mut line).unwrap();
+        loop {
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            assert!(!remaining.is_zero(), "timed out waiting for title");
+            if stdout.buffer().is_empty() {
+                assert_eq!(
+                    unsafe { libc::poll(&mut fd, 1, remaining.as_millis() as i32) },
+                    1,
+                    "timed out waiting for title"
+                );
+            }
+            let bytes = stdout.fill_buf().unwrap();
+            assert!(!bytes.is_empty(), "statusbar exited");
+            let count = bytes
+                .iter()
+                .position(|b| *b == 7)
+                .map_or(bytes.len(), |i| i + 1);
+            line.extend_from_slice(&bytes[..count]);
+            stdout.consume(count);
+            if line.last() == Some(&7) {
+                return String::from_utf8(line).unwrap();
+            }
         }
-        String::from_utf8(line).unwrap()
     };
-    let first = title();
+    let deadline = || Instant::now() + Duration::from_secs(60);
+    let old = "\x1b]2;aida · q:0 · live:0 · you:1 (1 finding)\x07";
+    let fresh = "\x1b]2;aida · q:0 · live:0 · you:2 (2 findings)\x07";
+    assert_eq!(title(deadline()), old);
     bug_3080_finding(root);
-    let stale = title();
+    assert_eq!(title(deadline()), old);
     bug_3080_stdout(root, &["cache", "rebuild"]);
-    let fresh = title();
-    child.kill().unwrap();
-    child.wait().unwrap();
-    assert_eq!(first, "\x1b]2;aida · q:0 · live:0 · you:1 (1 finding)\x07");
-    assert_eq!(stale, first);
-    assert_eq!(fresh, "\x1b]2;aida · q:0 · live:0 · you:2 (2 findings)\x07");
+    let until = deadline();
+    loop {
+        let observed = title(until);
+        if observed == fresh {
+            break;
+        }
+        assert_eq!(observed, old);
+    }
 }
 
 fn bug_3080_ready_project(root: &Path) {

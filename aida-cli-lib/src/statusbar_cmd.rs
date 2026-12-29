@@ -219,8 +219,8 @@ fn collect_meter(
         .filter(|r| matches!(r.state, LeaseState::Stale))
         .count();
 
-    // Needs-you — the cheap (no_ci, notice_fast) awaiting report, mirroring
-    // the per-turn notice path EXACTLY: a lightweight context (role from
+    // Needs-you — the cheap (no_ci, notice_fast) awaiting report with
+    // meter-specific reads and a lightweight context (role from
     // env, empty queue head) AND `notice_fast: true`, so the summaries reads
     // hit the unrefreshed cache snapshot (`backend.cache().list_summaries`)
     // instead of `backend.list_summaries()`, which freshness-checks and can
@@ -244,6 +244,7 @@ fn collect_meter(
                 &ctx,
                 true,
                 true,
+                crate::status_awaiting::AwaitingView::Meter,
             ))
         })
         .unwrap_or_default();

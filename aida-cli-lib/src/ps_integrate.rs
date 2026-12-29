@@ -967,7 +967,11 @@ pub(crate) fn ps_apply_integration_standing(
 /// requirement lookup for those rows' specs plus their local review-verdict
 /// files. No forge call.
 // trace:BUG-1681 | ai:claude
-pub(crate) fn ps_overlay_integration_standing(project_root: &std::path::Path, rows: &mut [PsRow]) {
+fn ps_overlay_integration_standing(
+    project_root: &std::path::Path,
+    rows: &mut [PsRow],
+    finished_scopes: impl FnOnce(&[String]) -> std::collections::HashSet<String>,
+) {
     let candidates: Vec<String> = rows
         .iter()
         .filter(|r| {
@@ -980,7 +984,7 @@ pub(crate) fn ps_overlay_integration_standing(project_root: &std::path::Path, ro
     if candidates.is_empty() {
         return;
     }
-    let finished = session_reap::finished_scopes(project_root, &candidates);
+    let finished = finished_scopes(&candidates);
     for row in rows.iter_mut() {
         let Some(spec) = row.spec.clone() else {
             continue;
@@ -2194,10 +2198,24 @@ fn gather_work(
     // riding an integration PR) is waiting on the integrator — reframe it
     // before anything prints a resume hint for work that already landed.
     // trace:BUG-1681 | ai:claude
-    // Only the dispatch hint needs the finished-scope lookup.
-    if snapshot.is_none() {
-        ps_overlay_integration_standing(project_root, &mut rows);
-    }
+    // trace:BUG-3080 | ai:codex
+    ps_overlay_integration_standing(project_root, &mut rows, |candidates| {
+        let Some(summaries) = snapshot else {
+            return session_reap::finished_scopes(project_root, candidates);
+        };
+        summaries
+            .iter()
+            .filter(|s| {
+                s.status.eq_ignore_ascii_case("done") || s.status.eq_ignore_ascii_case("completed")
+            })
+            .flat_map(|s| {
+                [s.agreed_id.as_ref(), s.spec_id.as_ref()]
+                    .into_iter()
+                    .flatten()
+            })
+            .map(|id| id.to_ascii_uppercase())
+            .collect()
+    });
     orphans.retain(|orphan| drain_state::live_drain_spec(project_root, &orphan.spec).is_none());
     // BUG-2010: a live registered agent (Codex, Antigravity, Claude) working a spec
     // keeps the row live even if the lease recorded a dead or transient pid.
