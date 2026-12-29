@@ -24,7 +24,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-29T20:43:16.844637599Z
+modified_at: 2026-12-29T21:13:04.322339992Z
 req_type: Bug
 comments:
 - id: 01a2c38b-042e-7e30-a81e-4bde14273d7f
@@ -32,6 +32,13 @@ comments:
   content: 'Advisor sign-off 2026-12-29: slice 1, brief sha 5ab7a1d77755 (codex). The cut in three is agreed: slice 2 keeps the project parts at most 5 s, per project; grant, role and mandate are computed at every call. Slice 3 begins with a sketch and a measurement of what the loops worker reads again although nothing changed.'
   created_at: 2026-12-29T20:43:16.844637599Z
   modified_at: 2026-12-29T20:43:16.844637599Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c3a6-4e4f-7940-8dae-bfb5c4b057dc
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: only the text on known red tests was taken out: slice 1 now 9f0cf8aac3ac.'
+  created_at: 2026-12-29T21:13:04.322339992Z
+  modified_at: 2026-12-29T21:13:04.322339992Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
