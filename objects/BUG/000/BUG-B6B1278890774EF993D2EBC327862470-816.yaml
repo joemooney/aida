@@ -34,12 +34,12 @@ description: |-
   - [ ] The docs passage that recommends the change says in one sentence what happens to an old mark.
 
   Low: `aida schedule done <job>` clears it. After BUG-3080 (same file).
-status: InProgress
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T07:57:59.367071442Z
-modified_at: 2026-12-29T09:34:25.363830191Z
+modified_at: 2026-12-29T11:03:13.683414077Z
 req_type: Bug
 comments:
 - id: 01a2c0cf-12b3-7691-908b-53fd7a925381
@@ -63,6 +63,27 @@ comments:
   modified_at: 2026-12-29T09:07:09.691733805Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c177-d2a8-7220-9c25-29e66f9d35e6
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 8c0b685edd1616431378651a77c24bf5cb4d5910 and its pending native-seat diff. The merge-base diff was empty. The pending diff has three files and no untracked additions.
+
+    AC1: [evidence: behavioral-test] maintenance_schedule.rs:2568,2609,3211 and maintenance_schedule_tests.rs:4752,4916. Status explains the false condition before the tick. The seat CLI, notice and pickup readers omit the job. A fresh interval omits the stale timestamp, failure and report. The mail reader skips the old failure even before cleanup.
+    AC2: [evidence: behavioral-test] maintenance_schedule.rs:1778,1939 and maintenance_schedule_tests.rs:4772,4780. The tick clears the old mark, preserves the episode and sends one wake when the interval holds. The next tick adds none.
+    AC3: [evidence: behavioral-test] maintenance_schedule.rs:467 and maintenance_schedule_tests.rs:4808,4886. Edited intervals, changed events and the three guard routes keep their marks, including guard failure evidence. The BUG-3076 fixtures are intact. The final run failed this criterion at bug_3076_flagged_until_done, so publication is blocked.
+    AC4: [evidence: behavioral-test] maintenance_schedule_tests.rs:4849 covers absent and unknown reasons, each trigger kind and a combined reason.
+    AC5: [evidence: documentation-inspection] docs/cli/03-work-autonomy.md:643 explains the next tick after the change to while.
+
+    The writer and reader use the same case, spaces and join delimiter. The guard exception matches the complete job name. The gate still uses parsed TOML and the existing ledger format. Empty, single and multiple trigger cases use the same check. The tick skips disabled jobs, quiet jobs and unsupported hook work before cleanup. I checked the reader paths for an old mark with a newly due interval, a different job name and a missing reason. The change adds no authority checks or contract clauses. The existing batch writer still handles concurrent changes.
+
+    The four isolated mutations failed at the intended assertions for status, cleanup, legacy reasons and guard evidence. Each restoration matched the saved diff by cmp. The build, portability, 37 Python checks, rustfmt on 158 workspace targets and 50 fast gates passed. The final library run passed 261 and failed one. All six BUG-3093 tests passed.
+
+    The BUG-3093 brief requires stopping if a BUG-3076 test needs an edit. bug_3076_flagged_until_done adds on PrMerged only to the in-memory task at maintenance_schedule_tests.rs:4651. The persisted registry has every and while only. The interval is gated off when the event fires, so the mark is solely on PrMerged. The due reader reloads the registry and correctly omits that mark under way A. The assertion at line 4686 expects two jobs and sees one. The fixture needs to persist the on trigger to test the intended case. I left the test intact.
+  created_at: 2026-12-29T11:03:04.999547510Z
+  modified_at: 2026-12-29T11:03:04.999547510Z
+  session_id: 01a2c1266463
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c0cf-1e46-7822-bba9-f71a3e394a57
   author: joe
@@ -80,6 +101,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c178-02d5-7452-af91-77374e35bc32
+  author: dirtlab
+  timestamp: 2026-12-29T11:03:17.461102304Z
+  session_id: 01a2c1266463
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: e42938170d6c9bcfac6110f3e6569e6548111048
   branch: main
@@ -89,3 +119,8 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+attention_reason:
+  category: blocked-dependency
+  detail: The BUG-3093 brief requires stopping if a BUG-3076 test needs an edit. bug_3076_flagged_until_done adds on PrMerged only to the in-memory task at maintenance_schedule_tests.rs:4651. The persisted registry has every and while only. The interval is gated off when the event fires, so the mark is solely on PrMerged. The due reader reloads the registry and correctly omits that mark under way A. The assertion at line 4686 expects two jobs and sees one. The fixture needs to persist the on trigger to test the intended case. I left the test intact.
+  raised_by: implementer
+  raised_at: 2026-12-29T11:03:13.683414077Z
