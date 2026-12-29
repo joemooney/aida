@@ -48,8 +48,42 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:32:37.781602711Z
-modified_at: 2026-12-29T10:19:39.295254081Z
+modified_at: 2026-12-29T10:34:16.615004985Z
 req_type: Task
+comments:
+- id: 01a2c15d-9585-7ad3-9637-fc5f13f24a7f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 8c0b685edd1616431378651a77c24bf5cb4d5910 and the native worktree diff. Remote main matched HEAD. The merge-base diff was empty and there were no untracked additions.
+
+    AC1: [evidence: documentation-inspection] Verified all 43 listed occurrences and checked the surrounding symbols against the Rust definitions. The parity guide now identifies the vendor-aware launcher. The coordination guide names the actual tests.
+    AC2: [evidence: configuration-validation] Updated the four template sources and propagated matching passages to the two diverged guide copies. make sync-templates updated the symlinks and stopped on the read-only .agents directory. make check-templates returned 0 and reported the portable pack absent.
+    AC3: [evidence: manual-inspection] The diff contains exactly the 18 listed Markdown files. No plan or frozen record changed.
+    AC4: [evidence: documentation-inspection] The PR text below gives the script results and the source choices.
+
+    Checked path spelling and case, Markdown links and table delimiters, repeated references and bare filenames. Rechecked the missing session file, split MCP transport and test fixtures, and the two build scripts. git diff --check and the lane job for make check-ci-fast returned 0. The host needs to repeat the gates after the commit and run the fetch and merge-tree checks because Git metadata is read-only in this seat.
+
+    ## PR body
+    I checked the paths in all 18 guides against the tracked files on this branch. A Python script counted each missing Rust or docs Markdown reference once per occurrence, including bare Rust filenames absent from the tree. It found 56 before and 0 after. All 43 references in the task list were among those 56.
+
+    - Parity guide and template, line 104. session/headless.rs contains resolve_headless_vendor and spawn_claude_headless, which delegates to the selected vendor.
+    - Parity guide and template, line 108. session/headless.rs contains claude_headless_args and headless_vendor_args.
+    - Parity guide and template, line 224. session/headless.rs holds the launch helpers and session/containment.rs holds the os_wrap helpers.
+    - Environment guide, line 110. session/headless.rs reads AIDA_HEADLESS_VENDOR in resolve_headless_vendor.
+    - Environment guide, line 111. session/containment.rs resolves AIDA_AGENT_CMD in resolve_agent_program.
+    - Environment guide, line 479. session/inline_tests.rs checks AIDA_REQUIRE_BWRAP_LIVE in bwrap_write_confinement_live_or_fail_closed.
+    - Environment guide, line 550. session/containment.rs handles AIDA_OS_WRAP through os_wrap_enabled and os_wrap_env_override.
+    - Onboarding template line 33 and guide line 37. aida-mcp/src/mcp.rs serves tools/list and aida-cli-lib/src/mcp_schema.rs defines its input schemas.
+    - Core API guide, line 54. aida-mcp/src/mcp.rs implements the server.
+    - Coordination guide, line 105. aida-cli-lib/src/tests/mcp_tests.rs contains the concurrency, partial-line and failed-rename tests.
+    - Environment guide, lines 41 and 457. aida-cli-lib/build.rs emits the timestamp and includes the Git stamp helpers.
+    - Autonomous drain, line 217. aida-cli-lib/build.rs is a build script that can run during a test.
+    - Core API guide line 162 and repository guide lines 90 and 364. aida-core/build.rs embeds the templates.
+  created_at: 2026-12-29T10:34:16.615004985Z
+  modified_at: 2026-12-29T10:34:16.615004985Z
+  session_id: 01a2c14f1e81
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c14f-9225-7400-8261-11ac03879b97
   author: aida-session-start
