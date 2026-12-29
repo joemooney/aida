@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:09:34.833919577Z
-modified_at: 2026-12-29T21:24:20.297911656Z
+modified_at: 2026-12-29T21:24:23.523714864Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:069df0d6
@@ -311,6 +311,26 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: FAIL BUG-3105, round 1. The host retains ordinary clean exits, but the documented command requires an extra flag, the exit comment is missing, and host leftovers still open a regular PR. Explicit punt and hold outcomes are lost. Request changes.. No triage reason was given.'
   created_at: 2026-12-29T21:24:20.297905662Z
   modified_at: 2026-12-29T21:24:20.297905662Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c3b0-a651-7752-af84-ead14ae080fb
+  author: joe
+  content: |-
+    Advisor ruling 2026-12-29 on the review of PR 6744 (round 2 of 4). The spec text is corrected where the brief had already ruled otherwise (which options go together; no draft for host-made commits, that is a spec of its own).
+    In round 2:
+    1. Punt and hold keep their own result line and exit code (32, 33); nothing is committed or pushed.
+    2. The start text for this mode contains no order to commit, push or open anything, also for research specs; the text on local tests (`aida lane job run`, wait) is in it, without its sentences on commit, push and final gate. PROJECT_NEUTRAL_JOB_CONTRACT unchanged. Both resume texts (work done in the background, time run out) follow the mode too.
+    3. `aida pr hold` inside such a lane pushes nothing; it writes its local signal and says so.
+    4. An open pull request to be reworked, together with the option: refused before anything is set up.
+    5. A seat whose work can not be counted (submodules): the kept line with its path and `unknown` for the counts; the exit code of the vendor stays.
+    6. `untested` in the result record comes from what was really run.
+    7. A comment on the spec at the end: ended without publishing, where the work is (name of the seat, no home path).
+    8. Tests for the entry points: native declaration, and ship from an ordinary linked worktree, each against a live lane with the option: no intent, commit, push or pull request; both work again after its end. Each lock taken out alone must turn a test red. One test starts from the command line (pickup, status, comment).
+    9. The lock file goes when the lease is torn down, together with the other files of the lease.
+    Not in it: a publication by hand that is already running while the lane is being started (said in the spec).
+    If this does not fit into about 250 program and 400 test lines: stop with the count, no squeezing.
+  created_at: 2026-12-29T21:24:23.523714864Z
+  modified_at: 2026-12-29T21:24:23.523714864Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
