@@ -1864,6 +1864,7 @@ fn bug_2140_id_allocation_deferral_and_doctor_check_and_host_commit() {
         "BUG",
         100,
         crate::db_block::BlockClaimReason::OnFirstAdd,
+        &mut false,
     );
     std::fs::set_permissions(&objects_git, orig_perms).unwrap();
     let claimed_label =

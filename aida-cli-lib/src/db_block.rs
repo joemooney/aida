@@ -1027,6 +1027,7 @@ pub(crate) fn auto_allocate_block_with_size(
         type_prefix,
         size,
         BlockClaimReason::OnAcquire,
+        &mut false,
     )
 }
 
@@ -1049,6 +1050,7 @@ pub(crate) fn auto_allocate_block_for_type(
         type_prefix,
         100,
         BlockClaimReason::OnAcquire,
+        &mut false,
     )
 }
 
@@ -1063,8 +1065,13 @@ pub(crate) fn auto_allocate_block_for_type(
 /// claims a fresh block alongside any existing ones (the TASK-281 auto-
 /// claim refill).
 ///
+/// `taken_back` turns true when, after a claim commit was taken back, the
+/// pull before the next try was refused over pending store changes:
+/// nothing of this claim is left then.
+///
 /// trace:FR-271 | ai:claude
 /// trace:TASK-281 | ai:claude
+// trace:BUG-3085 | ai:claude
 pub(crate) fn auto_allocate_block_inner(
     store_path: &std::path::Path,
     node_id: &str,
@@ -1073,6 +1080,7 @@ pub(crate) fn auto_allocate_block_inner(
     type_prefix: &str,
     size: u32,
     reason: BlockClaimReason,
+    taken_back: &mut bool,
 ) -> Result<Option<String>> {
     // trace:BUG-2017 | ai:codex
     // trace:STORY-B6B1278890774EF993D2EBC327862470-164 | ai:claude
@@ -1102,7 +1110,9 @@ pub(crate) fn auto_allocate_block_inner(
             store_path,
             || -> Result<Option<(String, Option<String>)>> {
                 if attempt > 0 && !local_only {
-                    pull_unless_refused(store_path, &remote, &branch)?;
+                    pull_unless_refused(store_path, &remote, &branch).inspect_err(|e| {
+                        *taken_back = aida_core::git_ops::is_dirty_store_refusal(e);
+                    })?;
                 }
                 // trace:STORY-B6B1278890774EF993D2EBC327862470-105 | ai:claude
                 aida_core::allocation_authority::refuse_retired_node(store_path, node_id)?;
@@ -1205,7 +1215,18 @@ pub(crate) fn auto_allocate_block_inner(
                 // trace:BUG-2194 | ai:claude
                 aida_core::git_ops::rollback_commit_if_head_matches(store_path, &committed_sha)
                     .with_context(|| {
-                        block_rollback_message(store_path, &remote, &branch, &committed_sha)
+                        let mut text =
+                            block_rollback_message(store_path, &remote, &branch, &committed_sha);
+                        // The next `aida add` must not spend this block.
+                        // trace:BUG-3085 | ai:claude
+                        if let Err(e) = aida_core::allocation_authority::record_refused_claim(
+                            store_path,
+                            &label,
+                            &committed_sha,
+                        ) {
+                            text.push_str(&format!(" The refused claim could not be recorded ({e}), so a later `aida add` may spend {label}: do not add before this is solved."));
+                        }
+                        ClaimRollbackRefused(text)
                     })?;
                 continue;
             }
@@ -1217,6 +1238,44 @@ pub(crate) fn auto_allocate_block_inner(
         type_prefix,
         max_retries
     );
+}
+
+/// The refused push of a block claim whose rollback was refused: the claim
+/// commit and the edit that blocked the rollback are both still there.
+/// Displays as the rollback context did; the cause chain names the file.
+// trace:BUG-3085 | ai:claude
+#[derive(Debug)]
+pub(crate) struct ClaimRollbackRefused(String);
+
+impl std::fmt::Display for ClaimRollbackRefused {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+/// After a claim was taken back nothing of ours is staged, so what is staged
+/// is somebody's edit, and the new item's commit would take it along: stop
+/// before anything is filed, file and index untouched.
+// trace:BUG-3085 | ai:claude
+pub(crate) fn refuse_staged_after_take_back(store_path: &std::path::Path) -> Result<()> {
+    let out = aida_core::git_ops::host_git_command(store_path)
+        .args(["diff", "--cached", "--name-only"])
+        .output()?;
+    anyhow::ensure!(
+        out.status.success(),
+        "could not read what is staged in the store: {}",
+        String::from_utf8_lossy(&out.stderr).trim()
+    );
+    let staged = String::from_utf8_lossy(&out.stdout);
+    let files: Vec<&str> = staged.lines().collect();
+    anyhow::ensure!(
+        files.is_empty(),
+        "Nothing was added: staged changes in the store {} would go out with the new item: {}. \
+         Commit or unstage them, then run the command again.",
+        store_path.display(),
+        files.join(", ")
+    );
+    Ok(())
 }
 
 /// Read the `[block_allocation]` section (and any `[block_allocation.<type>]`
@@ -1335,7 +1394,8 @@ pub(crate) fn global_auto_claim_summary(cfg: &aida_core::BlockAllocationConfig) 
     )
 }
 
-/// A successful auto-claim and the information needed for its notice.
+/// A successful auto-claim and the information needed for its notice, or a
+/// claim that was taken back.
 // trace:STORY-4648 | ai:codex
 pub(crate) enum AutoClaimOutcome {
     First(String),
@@ -1345,6 +1405,11 @@ pub(crate) enum AutoClaimOutcome {
         previous_remaining: u32,
         new_remaining: u32,
     },
+    /// The claim was taken back and somebody's edit stopped the next try.
+    /// The warning is set. The caller spends no block in this call: one that
+    /// is in the file now is not ours.
+    // trace:BUG-3085 | ai:claude
+    TakenBack,
 }
 
 /// Check the configured threshold and claim a block of the configured size.
@@ -1443,6 +1508,7 @@ pub(crate) fn ensure_block_capacity(
         &effective_prefix,
         size,
         BlockClaimReason::OnThresholdCross,
+        &mut false,
     ) {
         Ok(label) => label,
         // The hub's granted pool is spent: there is nothing to refill from,
@@ -1536,6 +1602,7 @@ pub(crate) fn claim_first_block(
     let pre_head = aida_core::git_ops::head_sha(store_path).ok();
     let email = aida_core::git_ops::git_config_get("user.email").ok();
     let hn = hostname();
+    let mut taken_back = false;
     let claimed = auto_allocate_block_inner(
         store_path,
         node_id,
@@ -1544,13 +1611,21 @@ pub(crate) fn claim_first_block(
         type_prefix,
         size,
         reason,
+        &mut taken_back,
     );
     let label = match claimed {
         Ok(Some(label)) => label,
         Ok(None) => return Ok(None),
         Err(e) if e.downcast_ref::<PoolExhausted>().is_some() => return Ok(None),
+        // Our claim commit and somebody's edit are both still there: stop,
+        // clean nothing up. trace:BUG-3085 | ai:claude
+        Err(e) if e.downcast_ref::<ClaimRollbackRefused>().is_some() => return Err(e),
         Err(e) => {
-            rollback_unpushed_claim(store_path, pre_head.as_deref(), node_id, type_prefix);
+            // Taken back already: a clean-up could take a later edit of
+            // registry/blocks.yaml. trace:BUG-3085 | ai:claude
+            if !taken_back {
+                rollback_unpushed_claim(store_path, pre_head.as_deref(), node_id, type_prefix);
+            }
             *warning = Some(format!(
                 "{} Could not claim a {} id block ({}). \
                  Run `aida db block claim --type {} --size 100` once online.",
@@ -1563,7 +1638,7 @@ pub(crate) fn claim_first_block(
                     .trim(),
                 crate::shell_quote(type_prefix),
             ));
-            return Ok(None);
+            return Ok(taken_back.then_some(AutoClaimOutcome::TakenBack));
         }
     };
     Ok(Some(if reason == BlockClaimReason::OnUsedUp {
