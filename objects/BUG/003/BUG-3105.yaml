@@ -18,12 +18,12 @@ description: |-
 
   ## Not in it
   Which files a lane may leave; the salvage of a lane that crashed.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:09:34.833919577Z
-modified_at: 2026-12-29T19:15:07.688939523Z
+modified_at: 2026-12-29T19:23:30.148694755Z
 req_type: Bug
 comments:
 - id: 01a2c33a-4e2d-71a1-8513-8179255b8d65
@@ -52,6 +52,13 @@ history:
   - field_name: priority
     old_value: Medium
     new_value: High
+- id: 01a2c341-f7e4-75e1-9d5b-14df0addebaa
+  author: aida-session-start
+  timestamp: 2026-12-29T19:23:30.148692370Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: b20cd22fa6f83342cc9a660fbf96ec0a28ea5814
   branch: main
