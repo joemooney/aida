@@ -808,6 +808,130 @@ fn sandbox_config_lock_category_routes_from_alias_to_heal() {
     assert!(!lock.exists());
 }
 
+// trace:TASK-4422 | ai:codex
+const TASK_4422_WHEN: &str = r#"when = "drain.lock_free == true && queue.drain_mode_ready > 0""#;
+const TASK_4422_WHILE: &str = r#"while = "drain.lock_free == true && queue.drain_mode_ready > 0""#;
+
+fn task_4422_old_job() -> String {
+    format!(
+        r#"[[schedule.jobs]]
+name = "product-wave-relaunch"
+seats = ["product"]
+prompt = "Work is queued."
+enabled = true
+every = "5m"
+{TASK_4422_WHEN}
+"#
+    )
+}
+
+#[test]
+fn task_4422_doctor_reports_one_manual_change_and_preserves_bytes() {
+    if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+        let stdout = String::from_utf8(out.stdout).unwrap();
+        let mut reports = serde_json::Deserializer::from_str(&stdout[stdout.find('{').unwrap()..])
+            .into_iter::<serde_json::Value>();
+        for _ in 0..2 {
+            let report = reports.next().unwrap().unwrap();
+            assert_eq!(report["total"], 1, "{report}");
+            let finding = &report["findings"][0];
+            assert_eq!(finding["category"], "schedule");
+            assert_eq!(finding["id"], "product-wave-relaunch");
+            assert_eq!(finding["safe_heal"], false);
+            assert!(finding["summary"]
+                .as_str()
+                .unwrap()
+                .contains("every 5 minutes"));
+            let action = finding["action"].as_str().unwrap();
+            assert!(action.contains(".aida/config.toml"));
+            assert!(action.lines().any(|line| line == TASK_4422_WHEN));
+            assert!(action.lines().any(|line| line == TASK_4422_WHILE));
+        }
+        return;
+    }
+    let (dir, _) = integrity_fixture();
+    let root = dir.path();
+    std::fs::create_dir(root.join(".aida")).unwrap();
+    let path = root.join(".aida/config.toml");
+    let original = task_4422_old_job();
+    std::fs::write(&path, &original).unwrap();
+    std::env::set_current_dir(root).unwrap();
+    for heal in [false, true] {
+        let mut argv = vec!["aida", "doctor", "--category", "schedule", "--json"];
+        if heal {
+            argv.extend(["--heal", "--yes"]);
+        }
+        let cli = crate::TEST_CLI.try_parse_from(argv).unwrap();
+        let args = cli.command.registered::<DoctorArgs>();
+        handle_doctor_command(
+            args.heal,
+            args.yes,
+            args.category.as_deref(),
+            args.json,
+            args.force,
+            args.all,
+            args.since.as_deref(),
+            args.cmd.as_ref(),
+        )
+        .unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), original.as_bytes());
+    }
+    let finding = scan_product_wave(root).unwrap();
+    let replacement = finding.action.lines().last().unwrap();
+    std::fs::write(&path, original.replace(TASK_4422_WHEN, replacement)).unwrap();
+    assert!(scan_product_wave(root).is_none());
+}
+
+#[test]
+fn task_4422_only_the_shipped_project_condition() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let home = tempfile::tempdir().unwrap();
+    let _home = crate::test_env::EnvVarGuard::set("AIDA_HOME", home.path());
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    std::fs::create_dir(root.join(".aida")).unwrap();
+    let path = root.join(".aida/config.toml");
+    let old = task_4422_old_job();
+    let padded = old
+        .replace("drain.lock_free", "  drain.lock_free")
+        .replace(" > 0", " > 0  ");
+    std::fs::write(&path, padded.replace("5m", "17s")).unwrap();
+    assert!(scan_product_wave(root)
+        .unwrap()
+        .summary
+        .contains("every 17 seconds"));
+    for (case, body) in [
+        ("while", format!("{old}{TASK_4422_WHILE}\n")),
+        ("disabled", old.replace("enabled = true", "enabled = false")),
+        ("contains", old.replace(" > 0", " > 0 && queue.depth > 0")),
+        (
+            "other condition",
+            old.replace(TASK_4422_WHEN, r#"when = "queue.depth > 0""#),
+        ),
+        ("no interval", old.replace(r#"every = "5m""#, "")),
+        ("other job", old.replace("product-wave-relaunch", "other")),
+        ("no jobs", "[schedule]\n".into()),
+        ("no schedule", "[project]\n".into()),
+        ("malformed", "[schedule".into()),
+        (
+            "init",
+            crate::init_cmd::init_schedule_config_section().into(),
+        ),
+    ] {
+        std::fs::write(&path, body).unwrap();
+        assert!(scan_product_wave(root).is_none(), "{case}");
+    }
+    std::fs::remove_file(&path).unwrap();
+    std::fs::create_dir(home.path().join(".aida")).unwrap();
+    std::fs::write(home.path().join(".aida/schedule.toml"), old).unwrap();
+    assert!(crate::maintenance_schedule::scheduled_seats(root)
+        .unwrap()
+        .contains(&"product".to_string()));
+    assert!(scan_product_wave(root).is_none(), "global only");
+}
+
 /// A full `aida doctor --category config-lock` run reports the planted
 /// placeholder, so the scan stays wired into `doctor_multi_agent`. Runs in
 /// its own process because it changes the working directory.

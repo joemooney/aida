@@ -5131,6 +5131,24 @@ pub(crate) fn jobs_running_command(project_root: &Path, command: &str) -> Vec<(S
         .collect()
 }
 
+// trace:TASK-4422 | ai:codex
+pub(crate) fn project_interval_with_when(
+    project_root: &Path,
+    name: &str,
+    condition: &str,
+) -> Option<Duration> {
+    let registry = load_registry(project_root).ok()??;
+    registry.tasks.iter().find_map(|job| {
+        (job.source == JobSource::Project
+            && job.name == name
+            && job.enabled
+            && job.while_.is_none()
+            && job.when_raw.as_deref().map(str::trim) == Some(condition))
+        .then_some(job.interval)
+        .flatten()
+    })
+}
+
 /// Shortest interval of the enabled jobs whose command is `command`; `None`
 /// without such a job, without an interval, or when the registry fails to
 /// parse. A job held back by `while` or quiet hours keeps no regular interval
