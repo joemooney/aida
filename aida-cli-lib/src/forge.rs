@@ -1521,30 +1521,6 @@ pub(crate) fn train_gh_stdout(repo: &Path, args: &[&str]) -> Result<String> {
     Ok(String::from_utf8_lossy(&out.stdout).trim_end().to_string())
 }
 
-/// Read the train owner/body for abandoned-owner cleanup; not a generic gh runner.
-// trace:STORY-2401 | ai:codex
-pub(crate) fn observe_train_body(root: &Path, id: u64) -> Observed<String> {
-    let Some(gh) = crate::resolve_gh_binary() else {
-        return Observed::Transient("gh executable unavailable".into());
-    };
-    let mut cmd = Command::new(gh);
-    cmd.current_dir(root)
-        .args([
-            "pr",
-            "view",
-            &id.to_string(),
-            "--json",
-            "body",
-            "--jq",
-            ".body",
-        ])
-        .stdin(std::process::Stdio::null());
-    crate::forge_observed::observe_gh_stdout(crate::command_output_with_timeout(
-        cmd,
-        std::time::Duration::from_secs(15),
-    ))
-}
-
 /// Read a condition's PR merge state through the shared forge boundary.
 /// Missing tools, failed reads and malformed states provide no settled answer.
 // trace:STORY-2402 | ai:codex
