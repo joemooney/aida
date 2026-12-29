@@ -1313,13 +1313,6 @@ impl TerminateTarget {
             recorded_start_time,
         }
     }
-
-    pub(crate) fn from_live_process(pid: u32) -> Self {
-        Self {
-            pid,
-            recorded_start_time: aida_core::liveness::process_start_identity(pid),
-        }
-    }
 }
 
 /// BUG-61: SIGTERM each pid, sleep `grace_secs`, then SIGKILL any that

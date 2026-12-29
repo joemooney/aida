@@ -515,17 +515,6 @@ pub(crate) fn with_driver_columns(
     fields
 }
 
-/// The human status-cell suffix for one row: ` · relay:lib-split`.
-pub(crate) fn status_suffix(
-    drivers: &HashMap<uuid::Uuid, DerivedDriver>,
-    r: &aida_core::RequirementSummary,
-) -> String {
-    drivers
-        .get(&r.id)
-        .map(|d| format!(" · {}", d.label()))
-        .unwrap_or_default()
-}
-
 #[cfg(test)]
 mod tests {
     // trace:STORY-1653 | ai:claude
