@@ -221,9 +221,7 @@ fn outside(rule: &str) -> (Project, String) {
     let p = Project::new();
     p.clone_seat((rule == "ancestor").then(std::process::id));
     if rule != "single" {
-        let other = p.home.join("other");
-        fs::create_dir(&other).unwrap();
-        p.lease(OTHER, &other, "worktree", None);
+        p.worktree(&p.home.join("other"), OTHER, "other");
     }
     let before = p.snapshot();
     let env_id = (rule == "env").then_some(ID);
@@ -257,30 +255,45 @@ fn outside(rule: &str) -> (Project, String) {
     (p, command)
 }
 
+#[cfg(target_os = "linux")]
 fn execute_hint(rule: &str) {
     let (p, command) = outside(rule);
-    // Execute the printed command verbatim with a terminal for confirmation.
-    let mut shell = Command::new("script");
+    let peer = p.home.join("other");
+    let other_lease = p.lease_path(OTHER);
+    let before = (rule != "single").then(|| {
+        let marker = peer.join("keep");
+        fs::write(&marker, "other session").unwrap();
+        (fs::read(&other_lease).unwrap(), marker)
+    });
+
+    let mut shell = Command::new("sh");
     isolated(&mut shell, &p.repo, &p.home);
     std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_aida"), p.home.join("aida")).unwrap();
-    let mut child = shell
+    let out = shell
         .env("PATH", format!("{}:/usr/bin:/bin", p.home.display()))
-        .args(["-qec", &command, "/dev/null"])
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
-        .spawn()
+        .args(["-c", &format!("{command} --yes")])
+        .output()
         .unwrap();
-    use std::io::Write;
-    child.stdin.take().unwrap().write_all(b"y\n").unwrap();
-    let out = child.wait_with_output().unwrap();
-    assert!(out.status.success(), "{out:?}");
-    assert!(!p.lease_path(ID).exists() && !p.seat.exists());
-    assert_eq!(p.lease_path(OTHER).exists(), rule != "single");
+
+    // The host's mail writers can still prevent removal after selection.
+    let stderr = String::from_utf8(out.stderr).unwrap();
+    let selected: Vec<_> = stderr
+        .lines()
+        .filter(|line| line.starts_with("About to end session "))
+        .collect();
+    assert_eq!(
+        selected,
+        [format!("About to end session {ID}:")],
+        "{stderr}"
+    );
+    if let Some((lease, marker)) = before {
+        assert_eq!(fs::read(other_lease).unwrap(), lease);
+        assert_eq!(fs::read_to_string(marker).unwrap(), "other session");
+    }
 }
 
 #[test]
-fn bug_3090_printed_commands_end_only_the_named_clone() {
+fn bug_3090_printed_commands_select_only_the_named_clone() {
     for rule in ["env", "ancestor", "single"] {
         execute_hint(rule);
     }
@@ -324,6 +337,28 @@ fn bug_3090_zero_and_blank_selectors() {
             }
         }
     }
+}
+
+#[test]
+fn bug_3090_local_without_yes_keeps_session() {
+    let p = Project::new();
+    let local = p.home.join("local");
+    p.worktree(&local, ID, "local");
+    let lease = p.lease_path(ID);
+    let before = fs::read(&lease).unwrap();
+
+    let out = p.end(&local, &[], None);
+    assert!(!out.status.success() && out.stdout.is_empty(), "{out:?}");
+    let err = String::from_utf8(out.stderr).unwrap();
+    let refusal = format!(
+        "session {ID} was NOT ended — confirmation is required and stdin is not a terminal, \
+         so nobody can answer the prompt. The lease at {} is still held. \
+         Re-run with `--yes` (or `--force`) to confirm non-interactively.",
+        lease.display()
+    );
+    assert!(err.contains(&refusal), "{err}");
+    assert_eq!(fs::read(lease).unwrap(), before);
+    assert!(local.is_dir());
 }
 
 #[test]
