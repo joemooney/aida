@@ -8736,6 +8736,10 @@ pub(crate) fn run_standalone_reviewer(
         guard.waited = true;
         lease_id = &guard.session;
     }
+    // trace:BUG-3078 | ai:claude
+    if let Some(log) = &log_path {
+        crate::review_watch::note_filter_refusal(launch_vendor.as_str(), log);
+    }
     // TASK-1460: the skill wrote the verdict file with a heredoc, outside
     // the record path — archive its round by reviewed commit the same way a
     // recorded verdict is. Best-effort; the current file is left as written.
