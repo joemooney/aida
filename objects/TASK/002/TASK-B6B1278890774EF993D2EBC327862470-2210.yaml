@@ -1,0 +1,32 @@
+id: 01a2bf94-8748-7940-a72f-c9bf9ff1b62f
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2210
+agreed_id: TASK-4422
+title: aida doctor names a project whose wave job still wakes product without ready work
+description: |-
+  ORIGIN (agent, 2026-12-28 19:15): asked for by the advisor with the decision on BUG-3081; existing projects keep the schedule line they were given at init.
+
+  Projects initialised before BUG-3081 have the job `product-wave-relaunch` with `every` and `when`: two separate triggers, so product is told every 5 minutes that work is queued, also with none.
+
+  ## Acceptance Criteria
+  - [ ] `aida doctor` names the job when its `when` is still the shipped one, and prints the exact line to replace and the new one.
+  - [ ] A job that somebody changed by hand, a disabled job and a project without it give no finding.
+  - [ ] Doctor changes nothing in the configuration itself.
+
+  ## Limits
+  - After BUG-3081 is on main.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T02:15:11.944547529Z
+modified_at: 2026-12-29T02:15:11.944547529Z
+req_type: Task
+filed_at:
+  code_sha: 865baffa45fbf18779c9c67a68f7e307b8fd3c67
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 865baffa45f
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
