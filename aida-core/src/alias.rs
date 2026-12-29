@@ -231,8 +231,9 @@ pub fn link_cas(store_root: &Path, a: &str, b: &str) -> std::io::Result<bool> {
 
     for attempt in 0..MAX_RETRIES {
         // trace:TASK-1930 | ai:agy
-        let committed_sha =
-            crate::db::with_store_write_lock(store_root, || -> anyhow::Result<Option<String>> {
+        let committed_sha = crate::db::with_store_write_lock(
+            store_root,
+            || -> anyhow::Result<Option<Option<String>>> {
                 // Step 1: pull latest (skip first attempt / solo).
                 if attempt > 0 && !local_only {
                     git_ops::pull_rebase_store_retry(store_root, "origin", &branch)?;
@@ -253,12 +254,19 @@ pub fn link_cas(store_root: &Path, a: &str, b: &str) -> std::io::Result<bool> {
                     canonical_user_id(a),
                     canonical_user_id(b)
                 );
-                git_ops::commit(store_root, &msg)?;
-                Ok(Some(git_ops::head_sha(store_root)?))
-            })
-            .map_err(io_err)?;
+                Ok(Some(git_ops::commit_own_paths(
+                    store_root,
+                    &msg,
+                    &["registry/aliases.toml"],
+                )?))
+            },
+        )
+        .map_err(io_err)?;
         let Some(committed_sha) = committed_sha else {
             return Ok(false);
+        };
+        let Some(committed_sha) = committed_sha else {
+            return Ok(true);
         };
 
         // Step 4: push (or stop here when solo).

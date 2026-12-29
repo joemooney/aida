@@ -279,6 +279,133 @@ fn bug_2194_lock_claim_push_error_is_not_unavailable_after_rollback_error() {
 }
 
 // trace:BUG-3085 | ai:codex
+#[test]
+fn bug_3085_own_refused_push_keeps_foreign_edit() {
+    use aida_core::{advisor_goal, alias, allocation_lineage, git_ops, node_alias, team};
+    type Writer = fn(&Fixture) -> anyhow::Result<()>;
+    let cases: &[(&str, Writer)] = &[
+        ("git_ops", |f| {
+            git_ops::set_node_identity_field(
+                &f.store,
+                "n1",
+                git_ops::NodeIdentityField::Owner,
+                "new",
+            )?;
+            Ok(())
+        }),
+        ("db_block", |f| {
+            handle_block_command(
+                &BlockCommand::Claim {
+                    r#type: "FR".into(),
+                    size: 50,
+                },
+                &f.store,
+            )
+        }),
+        ("schedule_ledger", |f| {
+            crate::schedule_ledger::write_cas_opts(&f.store, "job", true, |l| {
+                l.note = Some("tick".into())
+            })?;
+            Ok(())
+        }),
+        ("coordination", |f| {
+            crate::coordination::acquire_claim(
+                &f.store,
+                "TASK-3085",
+                &f.project,
+                "implementer",
+                false,
+                false,
+            )?;
+            Ok(())
+        }),
+        ("team", |f| {
+            team::set_role_cas(&f.store, "alice", "advisor")?;
+            Ok(())
+        }),
+        ("alias", |f| {
+            alias::link_cas(&f.store, "alice", "alice@example.com")?;
+            Ok(())
+        }),
+        ("allocation_lineage", |f| {
+            allocation_lineage::enroll_root(&f.store, "n1")?;
+            Ok(())
+        }),
+        ("node_alias", |f| {
+            node_alias::mutate_cas(&f.store, "label", |map| {
+                map.set("LAB", "12345678901234567890123456789012")
+            })?;
+            Ok(())
+        }),
+        ("advisor_goal", |f| {
+            advisor_goal::set_cas(
+                &f.store,
+                advisor_goal::AdvisorGoal {
+                    text: "goal".into(),
+                    clauses: vec![],
+                    set_by: "alice".into(),
+                    set_at: chrono::Utc::now(),
+                    scope: "main".into(),
+                },
+            )
+        }),
+    ];
+    for &(name, write) in cases {
+        let fx = fixture();
+        let edit = b"foreign edit\n\x00\xff";
+        if name == "coordination" {
+            // Admission drains the index before refresh. Stage the foreign edit
+            // after the lease is added, before the writer asks Git to commit.
+            std::fs::write(fx.store.join(".git/edit"), edit).unwrap();
+            crate::test_exec::write_executable(
+                &fx.store.join(".git/hooks/post-index-change"),
+                "#!/bin/sh\nset -eu\nif test -d coordination/leases && test -f .git/edit; then\n  mv .git/edit seed.txt\n  git add seed.txt\nfi\n",
+            );
+        } else {
+            std::fs::write(fx.store.join("seed.txt"), edit).unwrap();
+            git_test(&fx.store, &["add", "seed.txt"]);
+        }
+        bug_3085_change_on_push(&fx, ":");
+        let result = write(&fx);
+        let sha = std::fs::read_to_string(fx.store.join(".git/claim-head"))
+            .unwrap_or_else(|e| panic!("{name}: no push ({e}), {result:?}"));
+        assert_eq!(
+            std::fs::read(fx.store.join("seed.txt")).unwrap(),
+            edit,
+            "{name}: {result:?}"
+        );
+        let changed = git_test(
+            &fx.store,
+            &[
+                "diff-tree",
+                "--no-commit-id",
+                "--name-only",
+                "-r",
+                sha.trim(),
+            ],
+        );
+        assert!(
+            !changed.is_empty() && !changed.contains("seed.txt"),
+            "{name}: {changed}"
+        );
+        let head = git_test(&fx.store, &["rev-parse", "HEAD"]);
+        if name == "coordination" {
+            // A lease is never taken back over other uncommitted changes:
+            // the claim commit and the edit both stay.
+            let error = format!("{:#}", result.expect_err("the lease rollback refuses"));
+            assert!(error.contains("other uncommitted changes"), "{error}");
+            assert_eq!(head, sha.trim(), "{name}");
+        } else if name == "node_alias" {
+            // Only a non-fast-forward is taken back; a hook refusal keeps the
+            // label committed and reports origin as unreached.
+            assert!(result.is_ok(), "{name}: {result:?}");
+            assert_eq!(head, sha.trim(), "{name}");
+        } else {
+            assert_ne!(head, sha.trim(), "{name}: {result:?}");
+        }
+    }
+}
+
 fn bug_3085_edit_on_push(fx: &Fixture) {
     bug_3085_change_on_push(fx, "printf '\\n# pending edit\\n' >> \"$file\"");
 }
