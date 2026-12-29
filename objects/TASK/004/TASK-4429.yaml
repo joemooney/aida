@@ -21,9 +21,9 @@ description: |-
   Keep it with a reason in the code, or remove it. Git keeps the code either way; the plan stays as a record. Product recommends: remove part 1 (its epic is completed and the work goes another way now); keep part 2 only as long as STORY-2661 stays deferred and is not rejected.
 
   ## Acceptance Criteria
-  - [ ] For each part a decision stands on this spec.
-  - [ ] What is removed goes with its tests and its entries in the lists, one pull request per part, without a change in behaviour.
-  - [ ] What stays has one comment line with the story that needs it.
+  - [x] For each part a decision stands on this spec.
+  - [x] What is removed goes with its tests and its entries in the lists, one pull request per part, without a change in behaviour.
+  - [x] What stays has one comment line with the story that needs it.
 status: Done
 priority: Low
 owner: joe.mooney@gmail.com
@@ -168,6 +168,57 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2c2fc-27da-7f13-84d8-e6bb187bda1a
+  author: joe
+  timestamp: 2026-12-29T18:07:14.906527974Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |-
+      ORIGIN (agent, 2026-12-29 06:20): found while counting unused code for TASK-4417. Two parts of the CLI library have no caller in the program and are groundwork for plans that stand still. This is a decision, not clean-up.
+
+      ## 1. Product recommendations in `autopilot.rs`
+      - What: tags like `from-product:` and `recommend:` read as evidence for the autopilot (`parse_product_input` to `evaluate_with_product_evidence`), about 215 lines, and about 550 lines of tests in the same file.
+      - From: TASK-1019 (2026-07-21), plan `docs/plans/2026-06-29-epic-0428-product-role-integration.md`; EPIC-428 is completed.
+      - No caller since the day it was written: the plan left the wiring for later on purpose.
+      - To use it: a groom pass that acts by itself (`groom --autopilot`), which does not exist. Today the product seat sends its recommendations to the advisor by message.
+
+      ## 2. Park and resume in `park_runtime.rs`
+      - What: the record and the lock for a lane that asks a question, ends, and is resumed with the answer; 330 lines, 8 or more entries in `scripts/store-writers.toml`.
+      - From: STORY-2661 slice 1 (2026-11-10), sketch `docs/plans/2026-11-08-story-2661-park-resume-sketch.md`; the story is deferred.
+      - No caller since the day it was written: slice 1 says so.
+      - To use it: the lane end that parks, the check before a slot is taken again, the start with the answer, and one part per vendor.
+
+      ## The question, for each part
+      Keep it with a reason in the code, or remove it. Git keeps the code either way; the plan stays as a record. Product recommends: remove part 1 (its epic is completed and the work goes another way now); keep part 2 only as long as STORY-2661 stays deferred and is not rejected.
+
+      ## Acceptance Criteria
+      - [ ] For each part a decision stands on this spec.
+      - [ ] What is removed goes with its tests and its entries in the lists, one pull request per part, without a change in behaviour.
+      - [ ] What stays has one comment line with the story that needs it.
+    new_value: |-
+      ORIGIN (agent, 2026-12-29 06:20): found while counting unused code for TASK-4417. Two parts of the CLI library have no caller in the program and are groundwork for plans that stand still. This is a decision, not clean-up.
+
+      ## 1. Product recommendations in `autopilot.rs`
+      - What: tags like `from-product:` and `recommend:` read as evidence for the autopilot (`parse_product_input` to `evaluate_with_product_evidence`), about 215 lines, and about 550 lines of tests in the same file.
+      - From: TASK-1019 (2026-07-21), plan `docs/plans/2026-06-29-epic-0428-product-role-integration.md`; EPIC-428 is completed.
+      - No caller since the day it was written: the plan left the wiring for later on purpose.
+      - To use it: a groom pass that acts by itself (`groom --autopilot`), which does not exist. Today the product seat sends its recommendations to the advisor by message.
+
+      ## 2. Park and resume in `park_runtime.rs`
+      - What: the record and the lock for a lane that asks a question, ends, and is resumed with the answer; 330 lines, 8 or more entries in `scripts/store-writers.toml`.
+      - From: STORY-2661 slice 1 (2026-11-10), sketch `docs/plans/2026-11-08-story-2661-park-resume-sketch.md`; the story is deferred.
+      - No caller since the day it was written: slice 1 says so.
+      - To use it: the lane end that parks, the check before a slot is taken again, the start with the answer, and one part per vendor.
+
+      ## The question, for each part
+      Keep it with a reason in the code, or remove it. Git keeps the code either way; the plan stays as a record. Product recommends: remove part 1 (its epic is completed and the work goes another way now); keep part 2 only as long as STORY-2661 stays deferred and is not rejected.
+
+      ## Acceptance Criteria
+      - [x] For each part a decision stands on this spec.
+      - [x] What is removed goes with its tests and its entries in the lists, one pull request per part, without a change in behaviour.
+      - [x] What stays has one comment line with the story that needs it.
 - id: 01a2c2fc-3c66-7c72-b0bf-473bdcd8bd4a
   author: dirtlab
   timestamp: 2026-12-29T18:07:20.166767262Z
