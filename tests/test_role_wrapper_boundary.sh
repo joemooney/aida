@@ -6,7 +6,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 fixture=$(mktemp -d)
 trap 'rm -rf "$fixture"' EXIT
 mkdir -p "$fixture/home" "$fixture/bin"
-sed -n '/^pub(crate) const SHELL_HELPERS: &str = r#"/,$p' "$root/aida-cli-lib/src/dev_cmd.rs" |
+sed -n '/^pub(crate) const SHELL_HELPERS: &str = r#"/,$p' "$root/aida-cli-lib/src/shell_wrapper.rs" |
     sed '1s/^[^"]*r#"//; /^"#;$/,$d' > "$fixture/helpers"
 cat > "$fixture/bin/aida" <<'STUB'
 #!/bin/sh

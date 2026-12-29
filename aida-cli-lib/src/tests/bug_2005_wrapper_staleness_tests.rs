@@ -3,11 +3,11 @@
 //! wrappers are current.
 // trace:BUG-2005 | ai:antigravity
 
-use crate::dev_cmd::{
-    classify_wrapper, format_shell_wrapper_status, installed_helpers_are_current, WrapperState,
-    SHELL_HELPERS,
-};
+use crate::dev_cmd::format_shell_wrapper_status;
 use crate::shell_eval::{EVAL_BLOCK_CAP, ZSH_LOCALOPTS_CAP};
+use crate::shell_wrapper::{
+    classify_wrapper, installed_helpers_are_current, WrapperState, SHELL_HELPERS,
+};
 use crate::shell_wrapper_harness::{shell_args, wrapper_shells};
 use sha2::{Digest, Sha256};
 

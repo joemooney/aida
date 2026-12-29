@@ -242,7 +242,7 @@ mod tests {
 
     #[test]
     fn bug_3026_shell_commands_match_helper() {
-        let (_, cases) = crate::dev_cmd::SHELL_HELPERS
+        let (_, cases) = crate::shell_wrapper::SHELL_HELPERS
             .split_once("case \"$_aida_cmd\" in")
             .unwrap();
         let (arm, _) = cases.split_once(')').unwrap();

@@ -2534,7 +2534,7 @@ pub(crate) fn resolve_build_repo_from(cwd: &Path) -> Result<PathBuf> {
     if let Some(found) = cwd.ancestors().find(|p| crate::is_aida_repo(p)) {
         return Ok(found.canonicalize()?);
     }
-    if let Some(repo) = crate::dev_cmd::env_dev_repo() {
+    if let Some(repo) = crate::checkout_env::env_dev_repo() {
         if crate::is_aida_repo(&repo) {
             return Ok(repo.canonicalize()?);
         }

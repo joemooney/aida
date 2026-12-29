@@ -18,8 +18,8 @@
 // trace:TASK-1171 | ai:claude
 // trace:TASK-1174 | ai:claude
 
-use crate::dev_cmd::{classify_wrapper, WrapperState};
 use crate::shell_eval::{EVAL_BEGIN, EVAL_BLOCK_CAP, EVAL_END};
+use crate::shell_wrapper::{classify_wrapper, WrapperState};
 use crate::shell_wrapper_harness::{run_wrapper_in, wrapper_shells};
 
 // trace:BUG-1806 | ai:codex
@@ -184,7 +184,7 @@ fn binary_emits_a_bare_payload_to_a_stale_or_absent_wrapper() {
     assert!(!crate::shell_eval::marker_speaks_eval_block(None));
     // And the current wrapper does advertise it.
     assert!(crate::shell_eval::marker_speaks_eval_block(Some(
-        crate::dev_cmd::SHELL_HELPERS
+        crate::shell_wrapper::SHELL_HELPERS
             .lines()
             .find_map(|l| l.strip_prefix("export AIDA_SHELL_WRAPPER="))
             .expect("the wrapper exports its capability list")
@@ -221,7 +221,7 @@ fn wrapper_state_is_classified_for_the_operator() {
 // trace:TASK-1171 | ai:claude
 #[test]
 fn wrapper_shell_and_rust_constants_agree() {
-    let helpers = crate::dev_cmd::SHELL_HELPERS;
+    let helpers = crate::shell_wrapper::SHELL_HELPERS;
     assert!(
         helpers.contains(EVAL_BEGIN),
         "the wrapper must slice on the same begin marker the binary emits"
