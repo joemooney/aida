@@ -10,12 +10,12 @@ description: |
   - A ledger by file holds today's uses with a count and a reason, and may only get shorter.
   - Starting list: ONE real writer, aida-tui/src/redesign/store.rs `SpecStore::open` using `CachedGitBackend` (open, list_summaries). The reason: it goes through core's own library and its locks, and writes only the derived cache, never the store. Of aida-tui's other aida_core::db and mailbox uses, none writes in production: the cache_refresh read scope, note and terminal-owner flag, the mail types, and write_local_message only in test code.
   - Approved by the core advisor 2026-12-28; codex, about the size of TASK-4424. Brief: the integration seat's AC3 brief.
-status: NeedsAttention
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:58:31.267536835Z
-modified_at: 2026-12-29T06:56:00.151207204Z
+modified_at: 2026-12-29T06:56:03.132537785Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0e29a171
@@ -256,6 +256,13 @@ comments:
   modified_at: 2026-12-29T06:56:00.151207204Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c095-a83c-7961-9915-94d04e25aef6
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: TASK-4425 FAIL, round 1. Reviewed the entire six-file landed diff on main e42938170d6c9bcfac6110f3e6569e6548111048, tree f22ea03f4cb45fd69201be53e871a6006cb1cc7f, for original head 7915b2bb79f13cfa21671c897c17549a2b02549b. Merge base b6f377c15655ac94ca5044e8ca0654c5525cab55. The head is two commits behind. The three intervening inventory rows are all aida-cli-lib entries, outside targets(). The cited core rows are present on both bases. No finding depends on those intervening changes. The worksheet uses the task title and description. The advisor''s second entry supersedes the original one-entry list.. No triage reason was given.'
+  created_at: 2026-12-29T06:56:03.132532096Z
+  modified_at: 2026-12-29T06:56:03.132532096Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bfbc-cb6a-7e72-9e35-a11f621f84a5
   author: joe
@@ -331,6 +338,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2c095-a83c-7961-9915-94c2bc36f9fb
+  author: joe
+  timestamp: 2026-12-29T06:56:03.132514449Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 filed_at:
   code_sha: 47248201a2de3eba3a61d7150e93b5737fb84bda
   branch: integration
@@ -340,27 +356,3 @@ filed_at:
   vendor: claude
   session: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    TASK-4425 FAIL, round 1. Reviewed the entire six-file landed diff on main e42938170d6c9bcfac6110f3e6569e6548111048, tree f22ea03f4cb45fd69201be53e871a6006cb1cc7f, for original head 7915b2bb79f13cfa21671c897c17549a2b02549b. Merge base b6f377c15655ac94ca5044e8ca0654c5525cab55. The head is two commits behind. The three intervening inventory rows are all aida-cli-lib entries, outside targets(). The cited core rows are present on both bases. No finding depends on those intervening changes. The worksheet uses the task title and description. The advisor's second entry supersedes the original one-entry list.
-
-    AC3 dependency half, CI routing for aida-tui and aida-porcelain — verified by .github/workflows/ci.yml:1480, scripts/ci-gate-tiers.toml:139, scan() and hosted FAST job 162308314371 at the reviewed SHA. All 51 gates passed, including python3 -m unittest tests/test_separated_crate_deps.py (18 tests). FULL gates share the step.
-    New production uses of gate modules and store writers refused — unverified. Production modules named tests, Cargo-renamed dependencies and non-src binary targets escape the check.
-    Non-test aida-core writer functions and types determined from scripts/store-writers.toml — unverified. The task's inventory includes trait methods and explicit read-only rows.
-    Reading types and functions allowed — unverified. The scanner rejects read-only rows, in-memory truncation and harmless globs.
-    Use imports and aliases resolved — unverified. The hosted grouped import, re-export and renamed import fixtures pass, but local bindings leak between functions.
-    cfg(test) excluded — unverified. The fixture conflates module naming with conditional compilation and omits external modules and compound conditions.
-    Per-file counts, reasons and pruning — verified by the hosted count, duplicate-key, missing-spec and reduction fixtures and scripts/separated-crate-deps.json.
-    Ledger may only get shorter — unverified. The branch-subject fixture explicitly permits growth.
-    Starting CachedGitBackend entry and derived-cache reason — verified by store.rs lines 25, 192, 205, 208 and the hosted eight-edge result.
-    Advisor-approved RequirementsStore entry and in-memory reason — verified by store.rs lines 26, 405, 407, 714 and TASK-4425 comment 3.
-    Other production TUI cache_refresh and mailbox uses remain readers, with write_local_message confined to tests — verified by the hosted real-tree result and mail.rs lines 250–251, 521, 522, 582, 675.
-    STORY-3962 top-level command check — not-applicable-because TASK-4425 covers the dependency half only.
-
-    The failed aggregate 162308852996 had TIER, BUILD, GATES and COMPILE all cancelled. Separate FULL CI was running at review time. The findings below follow from static inspection of the new checker and its fixtures. No local tests were run. The pinned base lacks this checker. The current PR title and sole commit subject both end in (TASK-4425). Request changes for the completing trailers while criteria remain unmet. TASK-4425 is Done from publication. If landing a partial slice, the advisor must restore in-progress before landing because BUG-2696 can complete a Done spec even with Refs.
-  recovery_hint: address the review findings, move TASK-4425 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-29T06:55:17.259624282Z
