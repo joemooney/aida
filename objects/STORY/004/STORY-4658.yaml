@@ -2,7 +2,7 @@ id: 01a2c435-c62d-7861-b766-a6935ff7f621
 spec_id: STORY-4658
 agreed_id: STORY-4658
 title: A paused project starts no new implementer lane on this computer
-description: |-
+description: |
   ORIGIN (request of the aida-desk project, handoff ho-80824c0c, 2026-12-29): the desk page gets a button that pauses a project on this computer.
 
   ## Need
@@ -15,16 +15,28 @@ description: |-
   `{"schema_version":1,"paused":true,"since":"2026-12-29T23:40:00Z","by":"person","source":"<message id>"}`
   Later perhaps `until` and `agents` (single agents); for a lane only the top `paused` counts. Unknown fields are ignored.
 
+  ## New work and work under way
+
+  A change is UNDER WAY if it has an open change request or its lane worktree already exists. It goes on, also with `--resume`. Everything else is new and is refused during a pause, also a start by a person at the terminal; there is no override.
+
   ## Acceptance
 
-  - One check at the one place where an implementer lane is admitted; queue work, drain, scheduler and dispatch all pass there. A test shows each of the four ways refused by the same check.
-  - No file, or `paused` false: everything as today.
-  - `paused` true: no new implementer lane starts. The message says that the project is paused on this computer, since when and by whom. The change keeps its status and its place in the queue and starts after the pause.
-  - Reviews, landings and repair rounds of a change that already has an open PR go on.
+  Slice 1 (queue work and session start):
+  - One check, asked at every door where an implementer lane starts. There is no single place today: queue work, the drain, the session start behind `agent new --spec`, and the dispatch verb `impl` are doors of their own.
+  - No file, or `paused` false: everything as today, and not one extra forge call.
+  - `paused` true: no new implementer lane starts. The message says that the project is paused on this computer, since when and by whom, and that other hosts are not part of it. The change keeps its status and its place in the queue and starts after the pause.
+  - Reviews and landings go on. Work under way goes on.
   - A file that cannot be read, is no valid JSON or has an unknown `schema_version`: nothing new starts, and the message names the file.
+  - During a pause, if the forge cannot be read and no lane worktree exists: refused, with that reason.
   - A lane started from a worktree or seat clone reads the file of the project's main checkout on this computer.
-  - The pause applies to this computer only; the message says so. Other hosts are not part of this.
   - `.aida/paused.json` is ignored by git in new and existing projects.
+
+  Slice 2 (drain, dispatch, scheduler):
+  - A drain asks before it queues a change or changes its status. It ends after the first refusal; no change is marked, no failure is counted.
+  - A refused dispatch request stays waiting and is not used up. The verb `take` (has a change request) goes on, `impl` is refused, for every vendor.
+  - A test shows each of the four ways (queue work, drain, scheduler, dispatch) refused by the same check.
+
+  The desk page does not write the file before slice 2 is installed.
 
   ## Not part of it
 
@@ -34,7 +46,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-29T23:55:39.309229073Z
+modified_at: 2026-12-29T23:57:04.039325061Z
 req_type: Story
 comments:
 - id: 01a2c43b-22d7-7991-8335-1e6c557d2c88
@@ -44,6 +56,80 @@ comments:
   modified_at: 2026-12-29T23:55:39.309229073Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+history:
+- id: 01a2c43c-6ca7-72e0-91c3-1bd987892a1a
+  author: joe
+  timestamp: 2026-12-29T23:57:04.039324313Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |-
+      ORIGIN (request of the aida-desk project, handoff ho-80824c0c, 2026-12-29): the desk page gets a button that pauses a project on this computer.
+
+      ## Need
+
+      A person can pause one project: the change under way is finished, no new work starts, until the pause ends. Seats follow it by mail; work that aida starts by itself (queue work, drain, the scheduler, dispatch) asks no seat and so needs a check of its own. No such switch for a whole project exists today.
+
+      ## The file
+
+      `<project>/.aida/paused.json`, not in git, written only by the desk page:
+      `{"schema_version":1,"paused":true,"since":"2026-12-29T23:40:00Z","by":"person","source":"<message id>"}`
+      Later perhaps `until` and `agents` (single agents); for a lane only the top `paused` counts. Unknown fields are ignored.
+
+      ## Acceptance
+
+      - One check at the one place where an implementer lane is admitted; queue work, drain, scheduler and dispatch all pass there. A test shows each of the four ways refused by the same check.
+      - No file, or `paused` false: everything as today.
+      - `paused` true: no new implementer lane starts. The message says that the project is paused on this computer, since when and by whom. The change keeps its status and its place in the queue and starts after the pause.
+      - Reviews, landings and repair rounds of a change that already has an open PR go on.
+      - A file that cannot be read, is no valid JSON or has an unknown `schema_version`: nothing new starts, and the message names the file.
+      - A lane started from a worktree or seat clone reads the file of the project's main checkout on this computer.
+      - The pause applies to this computer only; the message says so. Other hosts are not part of this.
+      - `.aida/paused.json` is ignored by git in new and existing projects.
+
+      ## Not part of it
+
+      No new command, no writing of the file by aida, no stop of running lanes.
+    new_value: |
+      ORIGIN (request of the aida-desk project, handoff ho-80824c0c, 2026-12-29): the desk page gets a button that pauses a project on this computer.
+
+      ## Need
+
+      A person can pause one project: the change under way is finished, no new work starts, until the pause ends. Seats follow it by mail; work that aida starts by itself (queue work, drain, the scheduler, dispatch) asks no seat and so needs a check of its own. No such switch for a whole project exists today.
+
+      ## The file
+
+      `<project>/.aida/paused.json`, not in git, written only by the desk page:
+      `{"schema_version":1,"paused":true,"since":"2026-12-29T23:40:00Z","by":"person","source":"<message id>"}`
+      Later perhaps `until` and `agents` (single agents); for a lane only the top `paused` counts. Unknown fields are ignored.
+
+      ## New work and work under way
+
+      A change is UNDER WAY if it has an open change request or its lane worktree already exists. It goes on, also with `--resume`. Everything else is new and is refused during a pause, also a start by a person at the terminal; there is no override.
+
+      ## Acceptance
+
+      Slice 1 (queue work and session start):
+      - One check, asked at every door where an implementer lane starts. There is no single place today: queue work, the drain, the session start behind `agent new --spec`, and the dispatch verb `impl` are doors of their own.
+      - No file, or `paused` false: everything as today, and not one extra forge call.
+      - `paused` true: no new implementer lane starts. The message says that the project is paused on this computer, since when and by whom, and that other hosts are not part of it. The change keeps its status and its place in the queue and starts after the pause.
+      - Reviews and landings go on. Work under way goes on.
+      - A file that cannot be read, is no valid JSON or has an unknown `schema_version`: nothing new starts, and the message names the file.
+      - During a pause, if the forge cannot be read and no lane worktree exists: refused, with that reason.
+      - A lane started from a worktree or seat clone reads the file of the project's main checkout on this computer.
+      - `.aida/paused.json` is ignored by git in new and existing projects.
+
+      Slice 2 (drain, dispatch, scheduler):
+      - A drain asks before it queues a change or changes its status. It ends after the first refusal; no change is marked, no failure is counted.
+      - A refused dispatch request stays waiting and is not used up. The verb `take` (has a change request) goes on, `impl` is refused, for every vendor.
+      - A test shows each of the four ways (queue work, drain, scheduler, dispatch) refused by the same check.
+
+      The desk page does not write the file before slice 2 is installed.
+
+      ## Not part of it
+
+      No new command, no writing of the file by aida, no stop of running lanes.
 filed_at:
   code_sha: 8f229cc2473f9291bf82f041bb8d3e54594ea2f1
   branch: main
