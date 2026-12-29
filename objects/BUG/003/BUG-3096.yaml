@@ -16,8 +16,26 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T12:44:43.479915930Z
-modified_at: 2026-12-29T13:20:16.795583431Z
+modified_at: 2026-12-29T14:13:27.861000482Z
 req_type: Bug
+comments:
+- id: 01a2c226-1f41-7041-adaa-4673d31eded4
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD c982d45f11457be266f2a5f7970a28812f56cef3 and the pending two-line diff on bug-3096-notice-budget. The local origin/main matches HEAD. No untracked files remain.
+
+    AC1: [evidence: behavioral-test] PASS. maintenance_schedule_tests.rs:4409 sets the existing override. With a 1,500 ms sleep immediately after watchdog arm, the cold-start test assertions failed on a date-only line with the override removed and passed with it enabled. The stale-cache mail test at line 5069 passed while the refresh lock was held.
+    AC2: [evidence: behavioral-test] PASS. Suppressing cold notice delivery with the override enabled failed the original escalation assertion with a date-only line.
+    AC3: [evidence: manual-inspection] PASS. The final diff changes only the test command builder. The probe source and files are gone, and the diff matches the saved patch byte for byte.
+
+    Deep pass. The key matches the parser and existing protocol fixtures exactly, and the literal 0 parses as the watchdog-off value. The per-child setting follows env_clear and covers all three content call paths, including the blocked-seat check at line 5780. Empty, whitespace and inherited values cannot reach the child for this key. Assertions are unchanged. No authority paths or inline contracts are touched.
+
+    Portability, 37 Python ratchet tests, the agent CLI build, formatting and all 26 focused Rust tests passed. make check-ci-fast passed on the pending patch, including its Cargo formatting check. Native Git metadata is read-only. The host owns fetch, merge-tree, commit, push and PR creation.
+  created_at: 2026-12-29T14:13:27.861000482Z
+  modified_at: 2026-12-29T14:13:27.861000482Z
+  session_id: 01a2c1f45892
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c1ee-2538-7102-812a-f98031e90a01
   author: joe

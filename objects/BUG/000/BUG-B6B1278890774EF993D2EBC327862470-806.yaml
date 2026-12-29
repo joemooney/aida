@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:01:26.967867661Z
-modified_at: 2026-12-29T12:42:39.394554178Z
+modified_at: 2026-12-29T14:05:50.526268431Z
 req_type: Bug
 comments:
 - id: 01a2c1cb-7155-7f00-bf9c-35f65d85fd4c
@@ -36,6 +36,20 @@ comments:
   modified_at: 2026-12-29T12:34:24.799775425Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c21f-252b-7061-9df2-207bb3110c12
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 202ff518a0183592ef93bee2198d6b60ca15df99 and native pending diff. The merge-base diff was empty. Four modified files, no untracked additions.
+    AC1: [evidence: behavioral-test] review_commands.rs:5095 and :5124 rank keys by the later file modification time, then select the bounded slice before resolution. bug_3083_newest_first, bug_3083_ledger_and_legacy_times, bug_3083_published_only_and_ties and bug_3083_rejects_invalid_limits passed. review_cmd_args.rs:9 and review_cmd.rs:330 wire the parsed flags.
+    AC2: [evidence: behavioral-test] review_commands.rs:5147 and :5155 write the notice separately. bug_3083_omission_notice and bug_3083_json_stdout passed, including all four JSON fields.
+    AC3: [evidence: behavioral-test] bug_3083_git_process_count passed. BUG-2540 and BUG-2543 lacked a Git counter, so I used the BUG-3007 isolated Git wrapper pattern. The final single-build switch run failed exactly the four named tests. Unbounded resolution started 83 Git processes for 40 keys versus 13 for five. Oldest-first returned keys 1 through 30, an omitted notice left stderr empty and misplaced text broke JSON parsing. The saved diff matched after cleanup.
+    AC4: [evidence: behavioral-test] bug_3083_small_and_broken passed for three keys, a skipped broken verdict and an empty JSON array within a one-key budget. The same shared reader supplies all rows.
+    Probes covered numeric and lexical ties, malformed JSON, conflicting flags, empty results, shared ledger paths and ignored symlink targets during ranking. Concurrent file changes can affect which keys appear in a single listing. No gate or authority changes. The fast gate flagged Vec::truncate as a writer, so I used a bounded slice. The frozen test tree required copying the generator output from a temporary path. The restored snapshot test passed. Portability, 37 Python ratchets, CLI build, formatting, 61 guard tests, 109 targeted tests and all 50 fast gates passed. One existing timing benchmark was ignored.
+  created_at: 2026-12-29T14:05:50.526268431Z
+  modified_at: 2026-12-29T14:05:50.526268431Z
+  session_id: 01a2c1d1e015
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c1cc-503f-70d1-bf69-b7340e44de95
   author: joe

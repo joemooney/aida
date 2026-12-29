@@ -21,7 +21,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T04:46:38.204595868Z
-modified_at: 2026-12-29T13:24:54.658920883Z
+modified_at: 2026-12-29T14:02:57.080465723Z
 req_type: Task
 comments:
 - id: 01a2bb5b-c5b1-7993-9c02-5d32e605231c
@@ -38,6 +38,24 @@ comments:
   modified_at: 2026-12-28T06:44:40.415535468Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c21c-7f73-7732-b924-4cdce58376b8
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: be730836bbc860873575c21f656b87bb8c37409a and pending native diff. The merge-base diff is empty. git diff HEAD shows 26 deletions in pr_lookup.rs and no untracked additions.
+
+    AC1: [evidence: manual-inspection] git grep -nw over all tracked Rust code, including macro sites and tests, found definitions at base lines 633, 642 and 1175 and one internal call at 638. The lib.rs:463 glob has no consumer of these names. A canonical object search found only a completed bug mentioning the helper. No scripts ledger entries. The lane refused cargo rustc before and after, so forced lint counts remain unverified.
+    AC2: [evidence: manual-inspection] The removed wrappers have no authority, lock, launch, seat or gate paths.
+    AC3: [evidence: behavioral-test] 40 filtered tests passed including bug_2400_commit_paging_head_binding_and_schema, bug_2400_saturation_and_duplicate_enumeration, bug_2400_real_resolver_deadlines_and_errors and bug_2583_a_pr_over_the_commit_endpoint_ceiling_is_paged_by_compare. The CLI build, portability, 37 Python tests, 61 CI guards and direct rustfmt checks on 159 target roots passed. The lane refused cargo fmt.
+    AC4: [evidence: manual-inspection] Deferred to the final slice.
+
+    Probes in order. The remaining GitHub caller at pr_lookup.rs:1177 uses the same ID matching and the shared commit path at 1125. Head binding, malformed schema and pagination still use the same parser. Empty, single and multiple matches retain first and all collection paths at 1147 and 1200. Mixed case, ID prefixes and unreadable evidence still go through the existing checks. No authority or test changes, no contract blocks. No defects found or follow-up edits needed.
+
+    make check-ci-fast passed on the pending edits, including the workspace formatting gate. The host must refresh main and run the write-tree merge check before publication.
+  created_at: 2026-12-29T14:02:57.080465723Z
+  modified_at: 2026-12-29T14:02:57.080465723Z
+  session_id: 01a2c1f8aa58
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bafb-68ed-71c2-9a10-36c8b8b51e0d
   author: joe
