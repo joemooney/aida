@@ -21,7 +21,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T04:46:38.204595868Z
-modified_at: 2026-12-29T21:26:06.743404973Z
+modified_at: 2026-12-29T22:06:48.264148704Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0edfcae4
@@ -256,6 +256,24 @@ comments:
   modified_at: 2026-12-29T21:14:46.904762195Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c3d7-7ab9-7523-bb49-e00ef8c44858
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 539a308fefc27a3fecc836342176240154648fec plus the native working diff. origin/main...HEAD empty, seven tracked edits, no untracked additions.
+
+    AC1: [evidence: manual-inspection] Searched the repository and AIDA for the removed names. No open dependency found. On the base queue_cmd/work.rs:6242 passed None and :3085 was test-only with None. The fetch, wrapper, prompt formatter and test rev_parse helper had no independent use. Shared dependencies still have callers including queue_cmd/integrate.rs:995.
+    AC2: [evidence: manual-inspection] No launch, gate, seat or lock logic removed. Checked queue_cmd/work.rs:918 and :7179 and rework_direction.rs:177. The host still owns merge preparation and the agent gate still returns the original input.
+    AC3: [evidence: behavioral-test] Pickup-only production cleanup. tests/rework_direction_tests.rs:66,508,529,568 cover CI ordering, exact undirected prompt and navigation, suppression of a real ruling and clean/conflicting merge-tree results including f.txt. All 275 filtered tests passed. Review follow-ups at config_cmd.rs:4996 and deep_link.rs:178,185 passed in the additional 11 tests. Ownership ratchet passed after dropping the obsolete live_pids entry. CLI build, 61 CI guards, standalone portability, 37 ratchet tests and store-writer check passed.
+    AC4: N/A for this Refs slice. Blanket lint changes deferred. The lane refused cargo rustc for a forced dead-code count.
+
+    Checked references, JSON keys and policy sources, encoded length at equality and expansion, absent and present direction, and multiple host files. Kept the advisor presence check and used a real ruling so the gate assertion cannot pass just because the direction is empty. No changed authority paths, contract clauses or outstanding code findings.
+
+    make check-ci-fast passed all 51 gates on the native working tree including cargo fmt --all -- --check, which the runner refused as a standalone job. Two optional fetches logged sandbox DNS failures. Fresh origin/main merge-tree verification remains with the publishing host.
+  created_at: 2026-12-29T22:06:48.264148704Z
+  modified_at: 2026-12-29T22:06:48.264148704Z
+  session_id: 01a2c3b1995b
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2bafb-68ed-71c2-9a10-36c8b8b51e0d
   author: joe
