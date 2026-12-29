@@ -763,6 +763,92 @@ mod tests {
         assert!(run(store));
     }
 
+    // trace:TASK-4414 | ai:codex
+    #[test]
+    fn task_4414_open_child_takes_precedence_over_refs() {
+        let mut parent = spec("STORY-1", RequirementStatus::InProgress);
+        let child = spec("TASK-2", RequirementStatus::Approved);
+        parent.relationships.push(parent_edge(child.id));
+        let mut store = RequirementsStore::new();
+        store.requirements = vec![parent, child];
+        for subject in ["work (Refs STORY-1)", "work (STORY-1)"] {
+            let note = crate::ship_from_seat::completion_loss_note(
+                7,
+                Some("work (STORY-1)"),
+                "work (Refs STORY-1)",
+                subject,
+                Some(&store),
+                "STORY-1",
+            );
+            assert_eq!(
+                note.as_deref(),
+                Some("PR-7 completed STORY-1 until now and no longer does, because the spec still has open parts.")
+            );
+        }
+    }
+
+    #[test]
+    fn task_4414_partial_declaration_and_host_veto() {
+        let mut store = RequirementsStore::new();
+        store.requirements = vec![spec("STORY-1", RequirementStatus::Approved)];
+        let note = |subject: &str| {
+            crate::ship_from_seat::completion_loss_note(
+                7,
+                Some("work (STORY-1)"),
+                "work (Refs STORY-1)",
+                subject,
+                Some(&store),
+                "STORY-1",
+            )
+        };
+        assert_eq!(
+            note("repair (Refs STORY-1)").as_deref(),
+            Some("PR-7 completed STORY-1 until now and no longer does, because this push was declared a partial slice. If only this repair round is partial, publish again without --partial-slice.")
+        );
+        assert_eq!(
+            note("repair (STORY-1)").as_deref(),
+            Some("PR-7 completed STORY-1 until now and no longer does, because the host did not confirm that the spec is complete.")
+        );
+    }
+
+    #[test]
+    fn task_4414_only_a_previously_completing_title_loses_completion() {
+        let mut store = RequirementsStore::new();
+        store.requirements = vec![
+            spec("STORY-1", RequirementStatus::Approved),
+            spec("TASK-2", RequirementStatus::Approved),
+        ];
+        let complete = "work (STORY-1)";
+        let refs = "work (Refs STORY-1)";
+        for (old, new, subject) in [
+            (None, refs, refs),
+            (Some("work"), refs, refs),
+            (Some(refs), refs, refs),
+            (Some(refs), complete, complete),
+            (Some(complete), complete, complete),
+            (Some("work (TASK-2)"), "work (Refs TASK-2)", refs),
+            (Some(complete), "work (Refs TASK-2)", refs),
+            (Some("work (STORY-1 TASK-2)"), refs, refs),
+            (Some("work (STORY-1 Refs TASK-2)"), refs, refs),
+            (Some("work (TASK-2) (STORY-1)"), refs, refs),
+            (Some("work (Refs STORY-1) (STORY-1)"), refs, refs),
+            (Some(complete), "work (Refs STORY-1 TASK-2)", refs),
+        ] {
+            assert_eq!(
+                crate::ship_from_seat::completion_loss_note(
+                    7,
+                    old,
+                    new,
+                    subject,
+                    Some(&store),
+                    "STORY-1",
+                ),
+                None,
+                "{old:?} -> {new}"
+            );
+        }
+    }
+
     // D2: a rework push re-derives the existing PR title's trailer.
     #[test]
     fn bug_2696_rework_title_follows_the_tip_trailer() {

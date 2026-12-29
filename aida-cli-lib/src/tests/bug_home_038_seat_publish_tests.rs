@@ -6975,6 +6975,61 @@ fn bug_2648_failed_queue_exit_preserves_seat_then_clean_exit_can_publish() {
 // BUG-2696 round 2: fail-closed completion (advisor amendments A1, A2).
 // ---------------------------------------------------------------------------
 
+// trace:TASK-4414 | ai:codex
+#[cfg(unix)]
+#[test]
+fn task_4414_partial_push_retitles_open_pr_once() {
+    let fx = fixture();
+    let branch = "seat-partial";
+    let subject = "fix: repair (Refs BUG-1)";
+    let clone = seat_with_publication_pending(&fx, "partial", "c0ffee441401", branch);
+    test_commit(&fx.main, &clone, branch, subject)
+        .unwrap()
+        .unwrap();
+    let old = "fix: work (BUG-1)";
+    let forge = crate::forge::fake::RecordingForge {
+        open_for_branch: crate::forge::ChangeLookup::Found(crate::forge::ChangeRef {
+            id: 7,
+            url: "https://example.test/pull/7".into(),
+            branch: branch.into(),
+            base: "main".into(),
+            title: Some(old.into()),
+        }),
+        metadata_branch: branch.into(),
+        ..crate::forge::fake::RecordingForge::new()
+    };
+    crate::ship_from_seat::run_from(
+        &fx.main,
+        opts(&clone, false, false),
+        &crate::ship_from_seat::Deps {
+            bundle: &test_bundle,
+            commit: &no_commit,
+            forge: &|_| Box::new(forge.clone()),
+            after_open: &|_, _| {},
+        },
+    )
+    .unwrap();
+    assert!(forge.opened.lock().unwrap().is_empty());
+    let titles = forge.retitled.lock().unwrap();
+    assert_eq!(
+        titles.as_slice(),
+        [(7, "fix: work (Refs BUG-1)".to_string())]
+    );
+    let store = crate::load_store_for_lookup(&fx.main);
+    let note = crate::ship_from_seat::completion_loss_note(
+        7,
+        Some(old),
+        &titles[0].1,
+        subject,
+        store.as_ref(),
+        "BUG-1",
+    );
+    assert_eq!(
+        note.as_deref(),
+        Some("PR-7 completed BUG-1 until now and no longer does, because this push was declared a partial slice. If only this repair round is partial, publish again without --partial-slice.")
+    );
+}
+
 fn bug_1_status(fx: &Fixture) -> aida_core::RequirementStatus {
     aida_core::Storage::new(fx.main.join("requirements.yaml"))
         .load()

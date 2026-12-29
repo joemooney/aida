@@ -16692,7 +16692,9 @@ Options:
       --partial-slice
           With a native -m declaration: this publication is one slice of the spec, not all of it.
           The commit trailer becomes `(Refs ID)` and the spec is not marked Done. Without it, the
-          publication completes the spec unless child slices are still outstanding
+          publication completes the spec unless child slices are still outstanding. Omit this option
+          when repairing a PR that completes the spec, since it applies to the spec and not the
+          round
 
   -h, --help
           Print help (see a summary with '-h')
@@ -50546,7 +50548,7 @@ Working on aida itself
       {
         "name": "partial-slice",
         "takes_value": false,
-        "help": "With a native -m declaration: this publication is one slice of the spec, not all of it. The commit trailer becomes `(Refs ID)` and the spec is not marked Done. Without it, the publication completes the spec unless child slices are still outstanding"
+        "help": "With a native -m declaration: this publication is one slice of the spec, not all of it. The commit trailer becomes `(Refs ID)` and the spec is not marked Done. Without it, the publication completes the spec unless child slices are still outstanding. Omit this option when repairing a PR that completes the spec, since it applies to the spec and not the round"
       }
     ],
     "hidden": false

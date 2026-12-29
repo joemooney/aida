@@ -138,10 +138,12 @@ inside its sandbox. In that seat, `aida ship -m '[AI:codex] feat(scope): work (<
 records a publication declaration without committing or publishing. Supply the
 complete subject and exactly one live non-epic lease spec. The declaration
 records whether the publication completes the spec: it does unless you pass
-`--partial-slice` or the spec still has child slices that are not finished. The
-commit and PR trailer is derived from that answer, `(ID)` when it completes and
-`(Refs ID)` otherwise; a hand-written `(Refs ID)` is still read as a partial
-slice. `--dry-run` validates without recording.
+`--partial-slice` or the spec still has child slices that are not finished.
+Omit this option when repairing a PR that completes the spec, since it applies
+to the spec and not the round. The commit and PR trailer is derived from that
+answer, `(ID)` when it completes and `(Refs ID)` otherwise; a hand-written
+`(Refs ID)` is still read as a partial slice. `--dry-run` validates without
+recording.
 
 Only child specs count as a slice plan: a spec's outgoing parent links to its
 children (what `aida decompose` and `aida add --parent` record). A plan written
