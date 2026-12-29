@@ -46,6 +46,36 @@ fn matching_store(head: Option<&str>, remote: Option<&str>) -> bool {
     head.is_some_and(|sha| !sha.is_empty()) && head == remote
 }
 
+// trace:BUG-3100 | ai:codex
+fn git_identity_check(name: Option<&str>, email: Option<&str>) -> Check {
+    let mut missing = Vec::new();
+    let mut commands = Vec::new();
+    if name.is_none_or(|value| value.trim().is_empty()) {
+        missing.push("user.name");
+        commands.push(r#"git config --local user.name "<name>""#);
+    }
+    if email.is_none_or(|value| value.trim().is_empty()) {
+        missing.push("user.email");
+        commands.push(r#"git config --local user.email "<address>""#);
+    }
+    if missing.is_empty() {
+        return check(
+            "git-identity",
+            true,
+            false,
+            "user.name and user.email are set",
+            "",
+        );
+    }
+    check(
+        "git-identity",
+        false,
+        false,
+        format!("missing {}", missing.join(" and ")),
+        &format!("run in the main checkout: {}", commands.join(" && ")),
+    )
+}
+
 fn git(root: &Path, args: &[&str]) -> Option<String> {
     fn read(mut cmd: Command) -> Option<String> {
         let (status, bytes) = aida_core::transport_policy::bounded(
@@ -528,6 +558,10 @@ fn inspect(root: &Path, live_store: bool) -> Vec<Check> {
         )
     });
     checks.extend(behind);
+    // trace:BUG-3100 | ai:codex
+    let name = git(root, &["config", "--get", "user.name"]);
+    let email = git(root, &["config", "--get", "user.email"]);
+    checks.push(git_identity_check(name.as_deref(), email.as_deref()));
     let store = root.join(".aida-store");
     let head = git(&store, &["rev-parse", "HEAD"]);
     let remote = live_store
@@ -665,6 +699,122 @@ pub(crate) fn run(root: &Path, fix: bool, json: bool) -> Result<()> {
 mod tests {
     use super::*;
     use crate::vendors::host_diagnostics::{auth_check, codex_config_check};
+
+    // trace:BUG-3100 | ai:codex
+    #[test]
+    fn bug_3100_identity_reports_only_missing_keys() {
+        let name = "Quasar 3100 Fiddlehead";
+        let email = "quasar-3100@example.test";
+        let missing = git_identity_check(None, None);
+        assert!(missing.required && !missing.containment && !missing.pass);
+        assert_eq!(missing.detail, "missing user.name and user.email");
+        assert_eq!(
+            missing.fix,
+            r#"run in the main checkout: git config --local user.name "<name>" && git config --local user.email "<address>""#
+        );
+        let no_email = git_identity_check(Some(name), None);
+        assert!(!no_email.pass);
+        assert_eq!(no_email.detail, "missing user.email");
+        assert_eq!(
+            no_email.fix,
+            r#"run in the main checkout: git config --local user.email "<address>""#
+        );
+        let blank = git_identity_check(Some(" \t\n"), Some(email));
+        assert!(!blank.pass);
+        assert_eq!(blank.detail, "missing user.name");
+        assert_eq!(
+            blank.fix,
+            r#"run in the main checkout: git config --local user.name "<name>""#
+        );
+        let ready = git_identity_check(Some(name), Some(email));
+        assert!(ready.pass);
+        assert_eq!(ready.detail, "user.name and user.email are set");
+        for row in [missing, no_email, blank, ready] {
+            assert_eq!(row.id, "git-identity");
+            for output in [check_text(&row), serde_json::to_string(&row).unwrap()] {
+                assert!(!output.contains(name) && !output.contains(email));
+            }
+        }
+    }
+
+    #[test]
+    fn bug_3100_inspect_reads_main_checkout_config() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let temp = tempfile::tempdir().unwrap();
+        let main = temp.path().join("main");
+        let linked = temp.path().join("linked");
+        let home = temp.path().join("home");
+        std::fs::create_dir(&main).unwrap();
+        std::fs::create_dir(&home).unwrap();
+        let global = home.join("gitconfig");
+        let mut ambient = crate::test_env::AmbientGuard::hermetic_and(
+            &linked,
+            None,
+            &[
+                ("HOME", home.to_str()),
+                ("AIDA_HOME", home.to_str()),
+                ("GIT_CONFIG_GLOBAL", global.to_str()),
+                ("GIT_CONFIG_NOSYSTEM", Some("1")),
+                ("GIT_CONFIG_COUNT", None),
+                ("GIT_CONFIG_PARAMETERS", None),
+                ("GIT_DIR", None),
+                ("GIT_WORK_TREE", None),
+                ("GIT_INDEX_FILE", None),
+                ("GIT_AUTHOR_NAME", None),
+                ("GIT_AUTHOR_EMAIL", None),
+                ("GIT_COMMITTER_NAME", None),
+                ("GIT_COMMITTER_EMAIL", None),
+            ],
+        );
+        crate::test_git::commit_fixture(&main);
+        let git = crate::test_git::submodule::git;
+        git(
+            &main,
+            &[
+                "worktree",
+                "add",
+                "-q",
+                "--detach",
+                linked.to_str().unwrap(),
+            ],
+        );
+        let identity = || {
+            let root = crate::main_worktree_root_from(&crate::find_project_root().unwrap());
+            assert_eq!(root, main);
+            inspect(&root, false)
+                .into_iter()
+                .find(|row| row.id == "git-identity")
+                .expect("missing git-identity check")
+        };
+        assert!(!identity().pass);
+        git(&main, &["config", "--local", "user.name", "Fixture"]);
+        assert!(!identity().pass);
+        git(
+            &main,
+            &["config", "--local", "user.email", "fixture@example.test"],
+        );
+        assert!(identity().pass);
+
+        git(&main, &["config", "extensions.worktreeConfig", "true"]);
+        git(&linked, &["config", "--worktree", "user.email", " "]);
+        assert!(identity().pass);
+        git(&main, &["config", "--local", "--remove-section", "user"]);
+        git(&main, &["config", "--global", "user.name", "Fixture"]);
+        git(
+            &main,
+            &["config", "--global", "user.email", "fixture@example.test"],
+        );
+        assert!(identity().pass);
+
+        std::fs::remove_file(global).unwrap();
+        ambient.set_key("GIT_AUTHOR_NAME", "Fixture");
+        ambient.set_key("GIT_AUTHOR_EMAIL", "fixture@example.test");
+        ambient.set_key("GIT_COMMITTER_NAME", "Fixture");
+        ambient.set_key("GIT_COMMITTER_EMAIL", "fixture@example.test");
+        assert!(!identity().pass);
+    }
 
     // trace:TASK-3961 | ai:claude
     #[test]
