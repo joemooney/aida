@@ -21,8 +21,22 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T23:27:29.679779966Z
-modified_at: 2026-12-28T23:28:21.079986361Z
+modified_at: 2026-12-29T00:25:07.324220112Z
 req_type: Bug
+comments:
+- id: 01a2bf2f-c108-7212-b4ce-43ea16bca593
+  author: joe
+  content: |-
+    Read further (agent, 2026-12-28 17:27, main 12dc9be5; not reproduced). How an unpublished claim can stay in the store:
+    - NOT by the automatic claim at the first add or when a block is used up: when its push fails, rollback_unpushed_claim (db_block.rs 1561) takes the commit back, or at least restores blocks.yaml.
+    - By hand: 'aida db block claim' with the network down ends with 'Push failed' and leaves its commit (db_block.rs, the Err arm of handle_block_command). The next add while still offline finds the block active and takes a number from it. This is the way to prove it: no race and no rollback is needed.
+    - To check: the refill at a threshold (BlockClaimReason::OnThresholdCross) uses the same inner function; who takes its commit back?
+    Which clones: an authoritative clone in a store without a declared hub and without registry/root.yaml. With a root record only the root claims, so two clones cannot claim one range.
+    Two possible repairs, to be decided before a brief: the claim by hand takes itself back like the automatic one (smaller; nothing is claimed offline), or the add asks whether the claim is published. The first alone does not cover a claim that a refused rollback leaves (BUG-3085).
+  created_at: 2026-12-29T00:25:07.324220112Z
+  modified_at: 2026-12-29T00:25:07.324220112Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2befb-c657-7041-bfdf-7f9fb6576865
   author: joe
