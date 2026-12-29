@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Only #6696: approved draft, waits on purpose for #6700; #6711 is in its second round with product.'
+due_since: 2026-12-29T06:51:30.193859521Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-29T06:47:37.024815757Z
+  job: stalled-reviews
+  error: 'exit 1: '
