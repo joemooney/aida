@@ -125,6 +125,14 @@
   added_at: 2026-12-29T19:14:43.495907038Z
   for_role: implementer
 - user_id: dirtlab
+  requirement_id: 01a2c339-7822-70e3-bb5a-c677ff8b0ec6
+  position: 4119000
+  added_by: dirtlab
+  note: auto-queued by `aida pr` (01a2c327); covers 1 spec
+  added_at: 2026-12-29T19:15:19.044410898Z
+  for_role: reviewer
+  added_by_machine: disrad-dvp98b3puw
+- user_id: dirtlab
   requirement_id: 01a2c31f-1ec9-75e2-8e3f-2ce368afb4c4
   position: 4119000
   added_by: dirtlab
