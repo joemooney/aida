@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: known drafts 6696/6700/6706, each has an owner; 6702 approved, CI runs
+due_since: 2026-12-29T03:33:59.709617168Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-29T03:24:34.135015608Z
+  job: stalled-reviews
+  error: 'exit 1: '
