@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-29T14:45:25.306196499Z
+modified_at: 2026-12-29T14:45:26.656463411Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1369,6 +1369,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-29T14:45:25.069912208Z
   modified_at: 2026-12-29T14:45:25.069912208Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c243-64db-74a1-9372-18906b97b2d3
+  author: joe
+  content: 'PR 6714: review of 6c01133d: six points on what is looked at before a removal'
+  created_at: 2026-12-29T14:45:26.363805133Z
+  modified_at: 2026-12-29T14:45:26.363805133Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
