@@ -48,6 +48,7 @@ tags:
 - deferred-comment:finding-hash:5039236c
 - deferred-comment:finding-hash:52af9fe9
 - deferred-comment:finding-hash:5570594f
+- deferred-comment:finding-hash:57395f4b
 - deferred-comment:finding-hash:5883958c
 - deferred-comment:finding-hash:5b426b53
 - deferred-comment:finding-hash:5ce74e34
@@ -970,6 +971,18 @@ comments:
   created_at: 2026-12-29T03:44:35.164758565Z
   modified_at: 2026-12-29T03:44:35.164758565Z
   session_id: 01a2bf640411
+- id: 01a2bfe8-0d4f-7ef3-bec3-772fa8f5fe9a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:57395f4b
+
+    from-review:PR-6707
+    Reviewed sha: 3e74fd4c692f1ea97b2d31c0123fb16a0b8aa290
+
+    STORY-4595 deferred follow-up. In aida-cli-lib/src/mailbox_purge.rs:442, a private format-2 archive with a valid old.json row renamed to "old\nextra.json" and mode -1 passes the path and size checks. The new impossible-mode diagnostic embeds the raw name. Plain --list prints an extra line via list_text, and --restore includes the same raw cause. On main 1a8e63a4a0987a09c56b18c3eb190932d05cf7f1 this particular row passed the metadata check without displaying the name in --list. Keep the new refusal and escape the name with escape_debug() as in the differing-mail report. Add a damaged-archive listing fixture with a newline in the path.
+  created_at: 2026-12-29T03:46:25.743906060Z
+  modified_at: 2026-12-29T03:46:25.743906060Z
+  session_id: 01a2bfe073b3
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
