@@ -448,6 +448,80 @@ fn bug_3079_refusing_hook_quoting_a_table_keeps_commit_and_edit() {
     assert_eq!(readme, "seeduncommitted edit\n");
 }
 
+/// Installs a pre-push hook that appends `line` to `file` and passes, in a
+/// store whose origin has really moved on (a true non-fast-forward race).
+// trace:BUG-3079 | ai:claude
+#[cfg(all(feature = "native", unix))]
+fn bug_3079_passing_hook_on_moved_origin(
+    file: &str,
+    line: &str,
+) -> (tempfile::TempDir, tempfile::TempDir, String) {
+    use std::os::unix::fs::PermissionsExt;
+    let (hub, store) = bug_2876_diverged_origin();
+    let repo = store.path();
+    let seed = run_git(repo, &["rev-parse", "HEAD"]);
+    let hook = repo.join(".git/hooks/pre-push");
+    std::fs::write(
+        &hook,
+        format!("#!/bin/sh\nprintf '%s\\n' '{line}' >> '{file}'\nexit 0\n"),
+    )
+    .unwrap();
+    std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+    (hub, store, seed)
+}
+
+/// A passing pre-push hook edits another tracked file while the remote ref
+/// really moved: our commit is taken back, the edit is kept byte for byte, and
+/// the retry stops at the pending-changes refusal instead of dropping it.
+// trace:BUG-3079 | ai:claude
+#[cfg(all(feature = "native", unix))]
+#[test]
+fn bug_3079_passing_hook_editing_another_file_keeps_the_edit_on_a_real_race() {
+    let (_hub, store, seed) = bug_3079_passing_hook_on_moved_origin("README.md", "hook edit");
+    let repo = store.path();
+    let err = mutate_cas(repo, "label node test", |map| map.set("HOME", NODE_A)).unwrap_err();
+    assert!(crate::git_ops::is_dirty_store_refusal(&err), "{err:#}");
+    let msg = err.to_string();
+    assert!(msg.contains("pending store changes"), "{msg}");
+    assert!(
+        msg.ends_with(
+            "Review and commit the pending store changes on the host, then retry the command"
+        ),
+        "{msg}"
+    );
+    assert_eq!(run_git(repo, &["rev-parse", "HEAD"]), seed);
+    assert_eq!(NodeAliasMap::load(repo), NodeAliasMap::default());
+    let readme = std::fs::read(repo.join("README.md")).unwrap();
+    assert_eq!(readme, b"seedhook edit\n");
+}
+
+/// A passing pre-push hook edits the alias file itself while the remote ref
+/// really moved: taking the commit back would lose that edit, so both the
+/// commit and the edit stay and the refusal names the file and the commit.
+// trace:BUG-3079 | ai:claude
+#[cfg(all(feature = "native", unix))]
+#[test]
+fn bug_3079_passing_hook_editing_the_alias_file_keeps_commit_and_edit() {
+    let (_hub, store, seed) =
+        bug_3079_passing_hook_on_moved_origin(NODE_ALIASES_TOML_REL, "# hook edit");
+    let repo = store.path();
+    let err = mutate_cas(repo, "label node test", |map| map.set("HOME", NODE_A)).unwrap_err();
+    assert!(crate::git_ops::is_dirty_store_refusal(&err), "{err:#}");
+    let msg = err.to_string();
+    let head = run_git(repo, &["rev-parse", "HEAD"]);
+    assert_ne!(head, seed, "our commit must stay");
+    for detail in [
+        "rollback failed without conflict",
+        NODE_ALIASES_TOML_REL,
+        &head[..10],
+    ] {
+        assert!(msg.contains(detail), "{detail} missing: {msg}");
+    }
+    assert!(run_git(repo, &["show", &format!("HEAD:{NODE_ALIASES_TOML_REL}")]).contains(NODE_A));
+    let alias = std::fs::read_to_string(repo.join(NODE_ALIASES_TOML_REL)).unwrap();
+    assert!(alias.ends_with("# hook edit\n"), "{alias}");
+}
+
 #[cfg(feature = "native")]
 fn bug_2876_diverged_origin() -> (tempfile::TempDir, tempfile::TempDir) {
     let hub = tempfile::tempdir().unwrap();
