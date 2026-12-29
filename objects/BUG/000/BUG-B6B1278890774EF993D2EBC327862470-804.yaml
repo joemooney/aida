@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T22:35:09.636882204Z
-modified_at: 2026-12-29T05:13:44.784509435Z
+modified_at: 2026-12-29T05:38:34.756540800Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:61fefe95
@@ -131,6 +131,13 @@ comments:
   created_at: 2026-12-29T05:13:44.784505320Z
   modified_at: 2026-12-29T05:13:44.784505320Z
   session_id: 01a2c0355da1
+- id: 01a2c04e-bc03-7d22-9385-82c253382c06
+  author: joe
+  content: 'Landed as #6708 (0c02dc15a39), approved by the independent review at 2b2dfd11. Known limit, left by the review as a later point: tick names an unreadable file for every job, the status and list views name it only for jobs whose condition is a while; a job with nothing but a when condition shows pending there without the file. The two views do not evaluate when conditions at all, before and after this change. A project that already has its own product-wave-relaunch job must change when to while in its config itself; new projects get it from init.'
+  created_at: 2026-12-29T05:38:34.756540800Z
+  modified_at: 2026-12-29T05:38:34.756540800Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bece-914c-71d2-b63f-de1a0696cf30
   author: joe
