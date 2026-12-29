@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:58:31.267536835Z
-modified_at: 2026-12-29T09:21:05.039418240Z
+modified_at: 2026-12-29T09:59:13.906695605Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0e29a171
@@ -31,6 +31,7 @@ tags:
 - deferred-comment:finding-hash:a5195bd0
 - deferred-comment:finding-hash:bad34f10
 - deferred-comment:finding-hash:d33e0724
+- deferred-comment:finding-hash:d4ce4de6
 - deferred-comment:finding-hash:d8bdbfe5
 - deferred-comment:finding-hash:db1e4919
 - deferred-comment:finding-hash:e74441b3
@@ -472,6 +473,18 @@ comments:
   modified_at: 2026-12-29T09:21:05.039418240Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c13d-5cf2-79c3-97d4-cb224df776fc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d4ce4de6
+
+    from-review:TASK-4425
+    Reviewed sha: 110ada16fbf021f075578654aa33b2b8f7436a26
+
+    TASK-4425, “Starting ledger: today's uses, one honest reason each.” scripts/separated-crate-deps.json:73 claims CachedGitBackend “writes only the derived SQLite cache, never the store”. In a writable project without transport enrollment, set store_path = ".aida-store" and leave that directory present without objects/. The reason predicts no store change. SpecStore::open accepts the directory at aida-tui/src/redesign/store.rs:204–208, 873–879. CachedGitBackend::open calls GitBackend::new at aida-core/src/db/cached_git_backend.rs:79–81. The guard permits an unenrolled root (transport_policy.rs:247–251,284–289), then git_backend.rs:725–734 creates .aida-store/objects, even before cache open. scripts/store-writers.toml:2997 inventories this exact mkdir. Explain this initialization in the ledger and PR, distinguishing it from spec writes. Main 8c0b685edd1616431378651a77c24bf5cb4d5910 already creates the directory and has no ledger. Previous head 82ef978bbf2a94c2353a303320b6dfce7c54560f also fails, with the identical reason and call path.
+  created_at: 2026-12-29T09:59:13.906691873Z
+  modified_at: 2026-12-29T09:59:13.906691873Z
+  session_id: 01a2c1394a5d
 history:
 - id: 01a2bfbc-cb6a-7e72-9e35-a11f621f84a5
   author: joe
