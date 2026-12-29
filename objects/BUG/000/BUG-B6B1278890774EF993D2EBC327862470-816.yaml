@@ -34,12 +34,12 @@ description: |-
   - [ ] The docs passage that recommends the change says in one sentence what happens to an old mark.
 
   Low: `aida schedule done <job>` clears it. After BUG-3080 (same file).
-status: NeedsAttention
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T07:57:59.367071442Z
-modified_at: 2026-12-29T11:07:48.113977899Z
+modified_at: 2026-12-29T11:07:53.084649505Z
 req_type: Bug
 comments:
 - id: 01a2c0cf-12b3-7691-908b-53fd7a925381
@@ -103,6 +103,13 @@ comments:
   modified_at: 2026-12-29T11:07:48.113977899Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c17c-377c-76b2-835f-c83435b77b0d
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: The BUG-3093 brief requires stopping if a BUG-3076 test needs an edit. bug_3076_flagged_until_done adds on PrMerged only to the in-memory task at maintenance_schedule_tests.rs:4651. The persisted registry has every and while only. The interval is gated off when the event fires, so the mark is solely on PrMerged. The due reader reloads the registry and correctly omits that mark under way A. The assertion at line 4686 expects two jobs and sees one. The fixture needs to persist the on trigger to test the intended case. I left the test intact.. No triage reason was given.'
+  created_at: 2026-12-29T11:07:53.084639524Z
+  modified_at: 2026-12-29T11:07:53.084639524Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c0cf-1e46-7822-bba9-f71a3e394a57
   author: joe
@@ -129,6 +136,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2c17c-377c-76b2-835f-c82fc41e4d4c
+  author: joe
+  timestamp: 2026-12-29T11:07:53.084620577Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: e42938170d6c9bcfac6110f3e6569e6548111048
   branch: main
@@ -138,8 +154,3 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
-attention_reason:
-  category: blocked-dependency
-  detail: The BUG-3093 brief requires stopping if a BUG-3076 test needs an edit. bug_3076_flagged_until_done adds on PrMerged only to the in-memory task at maintenance_schedule_tests.rs:4651. The persisted registry has every and while only. The interval is gated off when the event fires, so the mark is solely on PrMerged. The due reader reloads the registry and correctly omits that mark under way A. The assertion at line 4686 expects two jobs and sees one. The fixture needs to persist the on trigger to test the intended case. I left the test intact.
-  raised_by: implementer
-  raised_at: 2026-12-29T11:03:13.683414077Z
