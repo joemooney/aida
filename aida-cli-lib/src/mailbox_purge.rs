@@ -35,16 +35,72 @@ const HEADER: usize = 16 << 10;
 /// The watermark inputs before the shared reader opens them: the mailbox
 /// folder and `.read` must be owned folders, and every entry of `.read` an
 /// owned regular file, opened without following a link or waiting on a pipe.
-fn check_marks(dir: &Path) -> Result<()> {
+/// The watermarks, from the bytes read here: `<reader>.txt` holding a number.
+fn check_marks(dir: &Path) -> Result<HashMap<String, i64>> {
     for folder in [dir.to_path_buf(), dir.join(".read")] {
         let meta = folder.symlink_metadata();
         let ours = meta.map_or(true, |m| m.is_dir() && crate::show_negative::owned(&m));
         ensure!(ours, "{} is a link or not your folder", folder.display());
     }
+    let mut marks = HashMap::new();
     for path in entries(&dir.join(".read"))? {
-        open(&path).with_context(|| format!("read mark {} refused", path.display()))?;
+        let refused = || format!("read mark {} refused", path.display());
+        let txt = path.extension() == Some("txt".as_ref());
+        let Some(reader) = path.file_stem().and_then(|s| s.to_str()).filter(|_| txt) else {
+            open(&path).with_context(refused)?;
+            continue;
+        };
+        let bytes = read_owned_regular_file(&path, 4096, |_| true).with_context(refused)?;
+        #[cfg(test)]
+        tests::hook("marks");
+        let text = std::str::from_utf8(&bytes).ok();
+        let mark = text.and_then(|t| t.trim().parse::<i64>().ok());
+        marks.extend(mark.map(|n| (reader.to_owned(), n)));
     }
-    Ok(())
+    Ok(marks)
+}
+
+// trace:STORY-4595 | ai:claude
+/// The names in the mailboxes of the other work folders of this repository,
+/// and whether every one could be listed. Nothing in them is opened.
+fn elsewhere(root: &Path, dir: &Path) -> (HashSet<std::ffi::OsString>, bool) {
+    let own = fs::metadata(dir).map(|m| (m.dev(), m.ino())).ok();
+    let folders = aida_core::git_ops::list_worktree_paths(root);
+    let (mut names, mut complete) = (HashSet::new(), !folders.is_empty());
+    let mut count = 0;
+    for folder in folders {
+        let other = mailbox_dir(&folder);
+        match fs::metadata(&other) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            // The main mailbox itself, also through a link.
+            Ok(m) if own == Some((m.dev(), m.ino())) => continue,
+            _ => (),
+        }
+        let Ok(list) = fs::read_dir(&other) else {
+            complete = false;
+            continue;
+        };
+        for entry in list {
+            count += 1;
+            match entry {
+                Ok(_) if count > names_limit() => return (names, false),
+                Ok(entry) => names.insert(entry.file_name()),
+                Err(_) => {
+                    complete = false;
+                    break;
+                }
+            };
+        }
+    }
+    (names, complete)
+}
+
+fn names_limit() -> usize {
+    #[cfg(test)]
+    let limit = tests::SMALL_NAMES.get();
+    #[cfg(not(test))]
+    let limit = 200_000;
+    limit
 }
 
 // trace:STORY-4595 | ai:claude
@@ -55,15 +111,16 @@ fn check_marks(dir: &Path) -> Result<()> {
 fn select(root: &Path, store: &Path, cutoff: i64) -> Result<(Value, Vec<Value>)> {
     let dir = mailbox_dir(root);
     ensure!(!root.join(".aida").is_symlink(), "linked mailbox parent");
-    check_marks(&dir)?;
+    let marks = check_marks(&dir)?;
     let readers = entries(&dir.join(".read-receipts"))?;
     let (mut stay, mut mail) = (BTreeMap::new(), Vec::new());
-    let mut recent = HashSet::new();
+    let (mut recent, mut unsafe_names) = (HashSet::new(), Vec::new());
     for path in entries(&dir)? {
         if path.extension() != Some("json".as_ref()) {
             continue;
         }
         let Ok(row) = record(&dir, &path) else {
+            unsafe_names.extend(path.file_name().map(|n| n.to_string_lossy().into_owned()));
             *stay.entry("unsafe_or_unreadable").or_insert(0) += 1;
             continue;
         };
@@ -88,7 +145,10 @@ fn select(root: &Path, store: &Path, cutoff: i64) -> Result<(Value, Vec<Value>)>
                 // with a larger thread ID is too large itself, and stays.
                 let raw = serde_json::from_str::<Value>(content).unwrap_or_default();
                 let thread = raw["thread_id"].as_str().filter(|t| t.len() <= HEADER);
-                recent.extend(thread.map(str::to_owned));
+                // trace:STORY-4595 | ai:claude
+                // Without one, the thread it may have begun: named after its ID.
+                let own = path.file_stem().and_then(|s| s.to_str());
+                recent.extend(thread.or(own).map(str::to_owned));
                 let reasons = ["cannot_be_parsed", "header_too_large"];
                 *stay.entry(reasons[usize::from(large)]).or_insert(0) += 1;
             }
@@ -106,7 +166,8 @@ fn select(root: &Path, store: &Path, cutoff: i64) -> Result<(Value, Vec<Value>)>
     // Both add only mail with a positive proof, so mail whose lookup failed
     // ("partial") already counts as unread; the report names it.
     let (mut reads, mut partial) = seat_reads(root, store, &copies, &roles);
-    let evidence = ReadEvidence::load(root)?;
+    // The watermarks as checked, never read again by path.
+    let evidence = ReadEvidence::load_with(root, marks);
     partial |= evidence.add_handle_reads(root, &copies, &mut reads) || evidence.partial();
     drop(copies);
     // Loaded once for the run, read-only: who is a person.
@@ -141,6 +202,9 @@ fn select(root: &Path, store: &Path, cutoff: i64) -> Result<(Value, Vec<Value>)>
         let mut others = keys.iter().filter(|k| !own(k));
         others.any(|k| evidence.list_read_by(k, m, &reads))
     };
+    // trace:STORY-4595 | ai:claude
+    // A mail another work folder also holds may still be needed there.
+    let (held, listed) = elsewhere(root, &dir);
     let mut replies: HashMap<&str, Vec<&Message>> = HashMap::new();
     for m in mail.iter().filter(|m| !m.deleted && !m.retracted) {
         let to = m.in_reply_to.as_deref().unwrap_or("");
@@ -181,6 +245,8 @@ fn select(root: &Path, store: &Path, cutoff: i64) -> Result<(Value, Vec<Value>)>
             Some("unanswered_question_to_a_person")
         } else if open.contains(&m.thread_id) {
             Some("open_question_in_its_thread")
+        } else if held.contains(std::ffi::OsStr::new(&format!("{}.json", m.id))) {
+            Some("also_in_a_work_folder")
         } else {
             None
         };
@@ -235,11 +301,16 @@ fn select(root: &Path, store: &Path, cutoff: i64) -> Result<(Value, Vec<Value>)>
     // Receipt lookups inside the loop can find the evidence partial too.
     partial |= evidence.partial();
     let bytes: u64 = files.iter().map(|r| r["size"].as_u64().unwrap()).sum();
+    // trace:STORY-4595 | ai:claude
+    let complete = unsafe_names.is_empty() && listed && !partial && roster;
+    unsafe_names.sort();
+    let unsafe_names = &unsafe_names[..unsafe_names.len().min(10)];
     let report = json!({
         "cutoff": cutoff, "mails": times.len(), "bytes": bytes, "unanswered": {"between_seats": unanswered[0], "person_to_seat": unanswered[1], "to_everybody": unanswered[2]},
         "stay": stay.values().sum::<usize>(), "reasons": stay, "files": files.len(),
         "oldest": times.iter().min(), "newest": times.iter().max(), "unread": unread_going,
-        "senders": senders, "partial": partial, "people_unreadable": !roster
+        "senders": senders, "partial": partial, "people_unreadable": !roster,
+        "unsafe": unsafe_names, "complete": complete
     });
     Ok((report, files))
 }
@@ -446,11 +517,23 @@ fn report_text(r: &Value) -> String {
     if r["people_unreadable"] == true {
         out += "\nThe list of people could not be read; bare names count as people.";
     }
+    // trace:STORY-4595 | ai:claude
+    let names: Vec<_> = r["unsafe"].as_array().into_iter().flatten().collect();
+    if !names.is_empty() {
+        let n = &r["reasons"]["unsafe_or_unreadable"];
+        let each = |s: &&Value| s.as_str().unwrap_or_default().escape_debug().to_string();
+        let shown = names.iter().map(each).collect::<Vec<_>>().join(", ");
+        out += &format!("\n{n} files could not be read safely, for example: {shown}.");
+    }
     out += &format!("\n{} mails stay:", r["stay"]);
     for (reason, n) in r["reasons"].as_object().into_iter().flatten() {
         out += &format!("\n  {n}: {}", reason.replace('_', " "));
     }
-    out + "\nNothing was changed."
+    out += "\nNothing was changed.";
+    if r["complete"] == false {
+        out += "\nNot everything could be checked: some mail counted to be archived may still be needed, so more may have to stay.";
+    }
+    out
 }
 
 fn list_text(rows: &Value) -> String {
@@ -541,6 +624,8 @@ pub(super) fn run(root: &Path, store: &Path, args: &Purge) -> Result<String> {
     }
     // The header holds nothing whose size a sender chooses.
     report.as_object_mut().unwrap().remove("senders");
+    // trace:STORY-4595 | ai:claude
+    report.as_object_mut().unwrap().remove("unsafe");
     report["format"] = json!(2);
     report["project"] = json!(project);
     report["identity"] = json!(identity);
