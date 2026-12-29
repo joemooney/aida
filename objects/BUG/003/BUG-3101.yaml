@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:22:28.146659Z
-modified_at: 2026-12-29T19:15:10.050300959Z
+modified_at: 2026-12-29T19:34:24.355735255Z
 req_type: Bug
 tags:
 - gitlab
@@ -456,6 +456,13 @@ comments:
   created_at: 2026-12-29T19:11:46.357970Z
   modified_at: 2026-12-29T19:11:46.357970Z
   session_id: 01a2c313a5e3
+- id: 01a2c34b-f5f9-7063-9878-bd5be2f63ca8
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: slice 1, brief sha ace8f9ff3a04 (Claude, strict, after slice 0), with one clarification to point 3: whether a refusal under PR-n is still open is judged by today''s rules within that file, so a later approval of the same head there closes that refusal; it does so without counting as an approval for the landing. One test: refusal, then approval under PR-n, no record under MR-n: refused for the missing approval, not for the refusal.'
+  created_at: 2026-12-29T19:34:24.355735255Z
+  modified_at: 2026-12-29T19:34:24.355735255Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c313-f608-7cd2-ab7a-c304f97c88a5
   author: aida-session-start
