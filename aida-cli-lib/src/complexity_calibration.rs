@@ -99,18 +99,6 @@ impl AssistanceLevel {
             AssistanceLevel::Human => "human",
         }
     }
-
-    // TASK-552: kept for STORY-439 tag/import consumers; current write paths
-    // use clap `ValueEnum`, while persisted/freeform inputs still need this.
-    #[allow(dead_code)]
-    pub fn parse_str(raw: &str) -> Option<Self> {
-        match raw.trim().to_ascii_lowercase().as_str() {
-            "none" | "no" => Some(AssistanceLevel::None),
-            "advisor" => Some(AssistanceLevel::Advisor),
-            "human" => Some(AssistanceLevel::Human),
-            _ => None,
-        }
-    }
 }
 
 impl std::fmt::Display for AssistanceLevel {
@@ -182,27 +170,6 @@ pub const COMPLEXITY_TAG_PREFIX: &str = "complexity:";
 /// Tag prefix carrying the pickup-time assistance estimate:
 /// `estimated-assistance:none|advisor|human`.
 pub const ASSISTANCE_TAG_PREFIX: &str = "estimated-assistance:";
-
-/// Parse the first `complexity:*` tag, when present. Mirrors the scan
-/// idiom in `crate::findings::pr_number_from_tag`.
-// TASK-552: reserved for STORY-439 calibration readers that derive estimates
-// from existing spec tags during mismatch/reporting flows.
-#[allow(dead_code)]
-pub fn complexity_from_tags(tags: &[String]) -> Option<ComplexityLevel> {
-    tags.iter()
-        .find_map(|t| t.strip_prefix(COMPLEXITY_TAG_PREFIX))
-        .and_then(ComplexityLevel::parse_str)
-}
-
-/// Parse the first `estimated-assistance:*` tag, when present.
-// TASK-552: reserved alongside `complexity_from_tags` for calibration
-// reporting/import paths that consume existing `estimated-assistance:*` tags.
-#[allow(dead_code)]
-pub fn assistance_est_from_tags(tags: &[String]) -> Option<AssistanceLevel> {
-    tags.iter()
-        .find_map(|t| t.strip_prefix(ASSISTANCE_TAG_PREFIX))
-        .and_then(AssistanceLevel::parse_str)
-}
 
 /// Replace any existing `complexity:*` tag with `level`. Returns `true`
 /// when the tag set was actually mutated (so the caller can short-circuit
@@ -563,14 +530,8 @@ mod tests {
             AssistanceLevel::Advisor,
             AssistanceLevel::Human,
         ] {
-            assert_eq!(AssistanceLevel::parse_str(lvl.as_str()), Some(lvl));
             assert_eq!(format!("{lvl}"), lvl.as_str());
         }
-        assert_eq!(
-            AssistanceLevel::parse_str("HUMAN"),
-            Some(AssistanceLevel::Human)
-        );
-        assert!(AssistanceLevel::parse_str("magic").is_none());
     }
 
     #[test]
@@ -607,19 +568,6 @@ mod tests {
         assert!(mutated);
         assert!(tags.contains("estimated-assistance:advisor"));
         assert!(!tags.contains("estimated-assistance:none"));
-    }
-
-    #[test]
-    fn complexity_from_tags_returns_none_when_absent() {
-        let tags = vec!["metrics".to_string(), "batch:x".to_string()];
-        assert_eq!(complexity_from_tags(&tags), None);
-        assert_eq!(assistance_est_from_tags(&tags), None);
-    }
-
-    #[test]
-    fn complexity_from_tags_reads_first_matching() {
-        let tags = vec!["complexity:high".to_string(), "complexity:low".to_string()];
-        assert_eq!(complexity_from_tags(&tags), Some(ComplexityLevel::High));
     }
 
     #[test]

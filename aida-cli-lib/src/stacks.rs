@@ -23,7 +23,7 @@
 use anyhow::{Context, Result};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
 /// One entry in `.aida/stacks.json`: a stacked branch + what it was
@@ -220,27 +220,6 @@ fn walk_paths<'a>(
     }
 }
 
-/// Entries whose `parent_branch` is in `merged_branches` — i.e. whose
-/// base just merged into main and needs rebasing onto main. Returned in
-/// bottom-up order (chain-root-adjacent first) so the cascade can rebase
-/// dependencies before dependents.
-// TASK-552: retained as the pure selection helper for stacked-PR cascade
-// callers; current implementation computes equivalent state inline.
-#[allow(dead_code)]
-pub fn parents_merged_in(graph: &StackGraph, merged_branches: &HashSet<String>) -> Vec<StackEntry> {
-    let mut hits: Vec<StackEntry> = graph
-        .entries
-        .values()
-        .filter(|e| merged_branches.contains(&e.parent_branch))
-        .cloned()
-        .collect();
-    // Sort by created_at ascending — older first means an entry's parent
-    // is processed (if it's also a hit) before the entry itself, which
-    // matches the bottom-up cascade order.
-    hits.sort_by_key(|e| e.created_at);
-    hits
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -378,27 +357,6 @@ mod tests {
         assert_eq!(g.get("task-y").unwrap().parent_branch_sha, "newsha");
         // task-z's parent is task-y, untouched.
         assert_eq!(g.get("task-z").unwrap().parent_branch, "task-y");
-    }
-
-    #[test]
-    fn parents_merged_in_filters_and_orders() {
-        let mut g = StackGraph::default();
-        let mut y = entry("task-y", "task-x", "1");
-        y.created_at = Utc::now() - chrono::Duration::seconds(10);
-        let mut z = entry("task-z", "task-y", "2");
-        z.created_at = Utc::now();
-        // task-w is NOT affected (its parent isn't in the merged set).
-        let mut w = entry("task-w", "feature-zoo", "3");
-        w.created_at = Utc::now();
-        add(&mut g, y);
-        add(&mut g, z);
-        add(&mut g, w);
-        let mut merged = HashSet::new();
-        merged.insert("task-x".to_string());
-        merged.insert("task-y".to_string());
-        let hits = parents_merged_in(&g, &merged);
-        let names: Vec<&str> = hits.iter().map(|e| e.branch.as_str()).collect();
-        assert_eq!(names, vec!["task-y", "task-z"]); // bottom-up by created_at
     }
 
     #[test]
