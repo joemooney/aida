@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:58:29.031480549Z
-modified_at: 2026-12-29T19:16:37.004952625Z
+modified_at: 2026-12-29T20:35:54.529822545Z
 req_type: Bug
 comments:
 - id: 01a2c32d-b5a3-75d2-9233-58a034bec764
@@ -42,6 +42,24 @@ comments:
   modified_at: 2026-12-29T19:01:21.329331040Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c384-441d-7971-ba6c-f33dd64d2abe
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a3bc318aae3743bc52fe789705d20ebe4c4f4a82
+    Native lane. origin/main...HEAD was empty. Reviewed git diff HEAD for all five pending files and checked for untracked additions (none).
+
+    AC1: [evidence: behavioral-test] dev_build.rs:639 and dev_autopromote.rs:446 use one porcelain v1 result. story_1689_dev_autopromote_tests.rs:108–145 covers untracked docs, crate paths, tracked docs and a mixed count of one, including quoted newlines, nested paths, case and prefix lookalikes. Manual build totals are unchanged.
+    AC2: [evidence: behavioral-test] dev_autopromote.rs:704–750,772,956 and story_1689_dev_autopromote_tests.rs:162–219 exercise injected times at 23, 24 and 25 hours, one-line stderr, the typed failure exit, changed reasons, repeated skips, busy ticks, unchanged and build launch. Busy ticks preserve earlier observations because alternating lock contention hid the original incident.
+    AC3: [evidence: configuration-validation] .aida/config.toml:524 and aida schedule list show every 2h. Compared the old 15m listing and verified the CronJobFailed route is unchanged.
+
+    Probes checked exact path and reason matching, JSON and TOML parsing, multiple entries, unusual names, multiline diagnostics and serialization under the existing lock. The inventory check identified three new operations. Registered them as host-only in scripts/store-writers.toml:550–552 and verified all 4066 sites. No new promotion authority, weakened tests or inline contract changes. The include scan and both build scripts found no untracked docs build input. Six docs referenced by tests are tracked.
+
+    All 51 fast gates and 82 filtered Rust tests passed. Temporarily reversing the checkout rules, shortening the threshold and disabling reason/reset and suppression checks made all nine new tests fail. Restored the byte-identical passing diff. No live build or scheduler delivery was triggered. The operator cron script and docs were untouched.
+  created_at: 2026-12-29T20:35:54.529822545Z
+  modified_at: 2026-12-29T20:35:54.529822545Z
+  session_id: 01a2c33b009c
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2c32d-8550-7de3-ae8f-3abd020b7ac1
   author: joe
