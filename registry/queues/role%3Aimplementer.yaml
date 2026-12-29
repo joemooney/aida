@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2bef5-b783-7e53-9650-4ec8a9bf61d1
+  position: -2638000
+  added_by: role:implementer
+  note: 'PR 6706: two texts say more than is known'
+  added_at: 2026-12-29T02:51:25.791697644Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2bdd8-57ea-7021-af6c-8f422a5b047e
   position: -2637000
   added_by: role:implementer
