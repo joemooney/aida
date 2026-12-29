@@ -17,12 +17,12 @@ description: |-
 
   DECISION (agent, 2026-12-29 11:15): criterion 2 changed at the approval; the text here follows it since 12:35.
   Why: seat_clone.rs reads the configuration of the main checkout, so a host with only the variables would pass the doctor and its lane would still fail.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:14:15.020460553Z
-modified_at: 2026-12-29T21:12:44.255000279Z
+modified_at: 2026-12-29T21:32:18.539098227Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2f170f49
@@ -214,6 +214,12 @@ comments:
   modified_at: 2026-12-29T21:12:44.255000279Z
   session_id: 01a2c3865784
   harness_version: codex-cli 0.167.0
+- id: 01a2c3b7-e4eb-7393-aad0-44b6e835379d
+  author: aida-publication-done
+  content: Implementer push 7ec19d1615c3 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-29T21:32:18.539097302Z
+  modified_at: 2026-12-29T21:32:18.539097302Z
+  session_id: 01a2c3865784
 history:
 - id: 01a2c303-5549-7131-86d5-9ed2c07522e9
   author: joe
@@ -302,6 +308,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c3b7-e4eb-7393-aad0-44ae0ec7c1e3
+  author: aida-publication-done
+  timestamp: 2026-12-29T21:32:18.539087653Z
+  session_id: 01a2c3865784
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 43078bb388cf4a63471466dcffb565bad58653ee
   branch: main
