@@ -20,8 +20,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T18:05:52.383682903Z
-modified_at: 2026-12-29T18:08:53.610707479Z
+modified_at: 2026-12-29T18:09:03.063143947Z
 req_type: Bug
+comments:
+- id: 01a2c2fd-cfa2-7c31-8e8c-7fa5bedecdd4
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: brief-BUG-3099.md, sha 360e0005cde9 (codex, one Python test file). The program''s search through the parent folders is right and stays; the test controls what it can see.'
+  created_at: 2026-12-29T18:09:03.063143947Z
+  modified_at: 2026-12-29T18:09:03.063143947Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c2fd-a96a-7903-b4e5-933647cadf8b
   author: joe
