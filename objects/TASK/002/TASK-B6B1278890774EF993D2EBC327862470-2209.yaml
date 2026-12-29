@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T21:26:18.876231465Z
-modified_at: 2026-12-29T09:46:13.758679205Z
+modified_at: 2026-12-29T09:47:29.339276162Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:8de9a5c2
@@ -127,6 +127,12 @@ comments:
   content: Implementer push 63b1d282c4ba declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-29T09:45:21.530411665Z
   modified_at: 2026-12-29T09:45:21.530411665Z
+  session_id: 01a2c10654f8
+- id: 01a2c132-9cbb-71d3-b367-e3ba07822f91
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4421-shards` at head `63b1d282c4ba7d5ab211ae50a90e65a207146943`.'
+  created_at: 2026-12-29T09:47:29.339270285Z
+  modified_at: 2026-12-29T09:47:29.339270285Z
   session_id: 01a2c10654f8
 history:
 - id: 01a2be8f-2165-7e13-b281-0b5b88417b6c
