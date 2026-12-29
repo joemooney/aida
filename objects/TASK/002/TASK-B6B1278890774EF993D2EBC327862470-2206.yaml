@@ -21,7 +21,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T04:46:38.204595868Z
-modified_at: 2026-12-29T16:10:40.155245344Z
+modified_at: 2026-12-29T17:38:11.000876782Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:3b4704f8
@@ -140,6 +140,13 @@ comments:
   created_at: 2026-12-29T16:10:40.155245344Z
   modified_at: 2026-12-29T16:10:40.155245344Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c2e1-8dc7-7b12-a608-24ea056f9dbf
+  author: joe
+  content: 'ADVISOR SIGNOFF (2026-12-29): fourth slice, brief-TASK-4417-s4.md sha 7be7b041105b: the old conflict forecast of the pickup goes. Read in the code: the one program call passes conflict None, because the host prepares the merge before the launch (STORY-2475, PR 3398). Addition: codegraph.rs (about 725) builds PickupInputs too and loses the field with the others. About 200 removed lines in one connected part are accepted for this slice. Starts when slice 3 is on main.'
+  created_at: 2026-12-29T17:38:11.000876782Z
+  modified_at: 2026-12-29T17:38:11.000876782Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bafb-68ed-71c2-9a10-36c8b8b51e0d
