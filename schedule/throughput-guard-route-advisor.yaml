@@ -5,4 +5,10 @@ last_by:
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: '6717: approved, landing armed; waits for the fresh full CI run 52507081027 (first pair had a red on the old main)'
+note: '[STUCK-MERGE-RED] #6713 is approved at 9fd50eb7 but its CI is red (Build (ubuntu-latest) run 52516271004 attempt 1 tier FULL conclusion failure (selected, not superseded), CI (gates) run 52516271004 attempt 1 tier FULL conclusion failure (selected, not superseded); base not fresh: CI run 52516271004 tested base 8c0b685edd16, current base is 202ff518a018), for 55 min; failing tests: not named; cause undetermined: the log of `Build (ubuntu-latest)` names no failing test; the log of `CI (gates)` names no failing test -> read the failed job on #6713: rerun it once if the failure is unrelated to the change, otherwise route rework'
+due_since: 2026-12-29T12:25:12.597424605Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-29T12:25:12Z
+  job: throughput-guard
+  error: '[STUCK-MERGE-RED] #6713 is approved at 9fd50eb7 but its CI is red (Build (ubuntu-latest) run 52516271004 attempt 1 tier FULL conclusion failure (selected, not superseded), CI (gates) run 52516271004 attempt 1 tier FULL conclusion failure (selected, not superseded); base not fresh: CI run 52516271004 tested base 8c0b685edd16, current base is 202ff518a018), for 55 min; failing tests: not named; cause undetermined: the log of `Build (ubuntu-latest)` names no failing test; the log of `CI (gates)` names no failing test -> read the failed job on #6713: rerun it once if the failure is unrelated to the change, otherwise route rework'
