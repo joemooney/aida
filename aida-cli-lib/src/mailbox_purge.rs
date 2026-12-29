@@ -63,10 +63,26 @@ fn check_marks(dir: &Path) -> Result<HashMap<String, i64>> {
 // trace:STORY-4595 | ai:claude
 /// The names in the mailboxes of the other work folders of this repository,
 /// and whether every one could be listed. Nothing in them is opened.
+/// A list that git could not give, or that does not hold this checkout, is
+/// not complete.
 fn elsewhere(root: &Path, dir: &Path) -> (HashSet<std::ffi::OsString>, bool) {
-    let own = fs::metadata(dir).map(|m| (m.dev(), m.ino())).ok();
-    let folders = aida_core::git_ops::list_worktree_paths(root);
-    let (mut names, mut complete) = (HashSet::new(), !folders.is_empty());
+    match aida_core::mailbox_logical::worktree_paths(root) {
+        Ok(folders) => elsewhere_in(root, dir, folders),
+        Err(_) => (HashSet::new(), false),
+    }
+}
+
+/// [`elsewhere`] on a given list of work folders.
+fn elsewhere_in(
+    root: &Path,
+    dir: &Path,
+    folders: Vec<PathBuf>,
+) -> (HashSet<std::ffi::OsString>, bool) {
+    let id = |p: &Path| fs::metadata(p).map(|m| (m.dev(), m.ino())).ok();
+    let (own, this) = (id(dir), id(root));
+    // trace:STORY-4595 | ai:claude
+    let holds_this = this.is_some() && folders.iter().any(|f| id(f) == this);
+    let (mut names, mut complete) = (HashSet::new(), holds_this);
     let mut count = 0;
     for folder in folders {
         let other = mailbox_dir(&folder);
@@ -433,19 +449,22 @@ fn read_archive(
             Some(false) => content.as_bytes().to_vec(),
             None => anyhow::bail!("invalid encoding"),
         };
+        // trace:STORY-4595 | ai:claude
+        // A name from a damaged archive reaches the terminal escaped.
+        let shown = name.escape_debug();
         let numbers = ["mode", "mtime", "size"].iter().all(|k| row[k].is_i64());
         let sized = numbers && row["size"] == bytes.len();
-        ensure!(sized, "{name}: wrong size, or no mode or time");
+        ensure!(sized, "{shown}: wrong size, or no mode or time");
         // trace:STORY-4595 | ai:claude
         let mode = row["mode"].as_i64().filter(|m| (0..=0o7777).contains(m));
         let possible = mode.is_some() && file_time(&row).is_some();
-        ensure!(possible, "{name}: impossible mode or time");
+        ensure!(possible, "{shown}: impossible mode or time");
         total += bytes.len();
         let hash = format!("{:x}", Sha256::digest(&bytes));
         ensure!(row["sha256"] == hash, "wrong hash");
         let now = live.map(|dir| record(dir, &dir.join(name)).ok());
         let same = now.is_none_or(|n| n.as_ref() == Some(&row));
-        ensure!(same, "{name} changed");
+        ensure!(same, "{shown} changed");
         each(&row, &bytes)?;
     }
     let small = lines.into_inner().limit() > 0;
@@ -583,11 +602,7 @@ pub(super) fn run(root: &Path, store: &Path, args: &Purge) -> Result<String> {
     let mut git = aida_core::git_ops::host_fetch_git_command(store);
     // trace:STORY-4595 | ai:claude
     // Inherited selectors would ask another repository, as `merge_head_present` knows.
-    let selectors = "GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_NAMESPACE";
-    for key in selectors
-        .split(' ')
-        .chain(["GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_INDEX_FILE"])
-    {
+    for key in aida_core::mailbox_logical::GIT_REPOSITORY_SELECTORS {
         git.env_remove(key);
     }
     let tree = git.args(["ls-tree", "HEAD", "--", "mailbox"]).output()?;
@@ -671,7 +686,8 @@ pub(super) fn run(root: &Path, store: &Path, args: &Purge) -> Result<String> {
         let same = row.as_ref().is_ok_and(|r| r["sha256"] == chosen["sha256"]);
         ensure!(
             same,
-            "not verified, run it again: {name} changed; nothing was deleted"
+            "not verified, run it again: {} changed; nothing was deleted",
+            name.escape_debug()
         );
         writeln!(gzip, "{}", row?)?;
     }
