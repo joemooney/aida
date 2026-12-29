@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-29T18:56:37.995730657Z
+modified_at: 2026-12-29T18:58:02.966119072Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1545,6 +1545,13 @@ comments:
     6714 stays a draft for reference and is closed when the new PR is open; its branch stays.
   created_at: 2026-12-29T18:56:37.995730657Z
   modified_at: 2026-12-29T18:56:37.995730657Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c32a-ab62-7291-a59e-a27812d65bf7
+  author: joe
+  content: 'ADVISOR SIGN-OFF, 2026-12-29: the sketch DELETE IN PLACE (sha 36fc95093144) is agreed. (1) The moment between the last look at the name and the removal is accepted as a named limit: the writers of a local mail file hold no lock today that the deletion could share, the time is microseconds, and the archive holds the version before; the help text and the docs page say it in one plain sentence. (2) Leftover receipts after a stopped run stay, and the end text says so. (3) The acceptance text of D2 point 2 as in the sketch. Added: the last look at the name and the removal stand directly beside each other in ONE function, nothing between them (no print, no hashing); the comparison with the archive comes before. A test replaces the file by a rename after the comparison and before the last look: it stays and is counted. A test with a listing taken again and again beside a run proves that a mail that stays is in every listing. git diff of aida-core/src/mailbox_logical.rs against main is empty, or holds test hooks only, named in the PR text.'
+  created_at: 2026-12-29T18:58:02.966119072Z
+  modified_at: 2026-12-29T18:58:02.966119072Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
