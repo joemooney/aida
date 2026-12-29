@@ -21,8 +21,12 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T04:46:38.204595868Z
-modified_at: 2026-12-29T16:06:38.198025730Z
+modified_at: 2026-12-29T16:10:06.172512626Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:3b4704f8
+- deferred-comment:finding-hash:f7172b96
+- deferred-comment:finding-hash:feaf96d0
 comments:
 - id: 01a2bb5b-c5b1-7993-9c02-5d32e605231c
   author: joe
@@ -94,6 +98,42 @@ comments:
   created_at: 2026-12-29T16:06:38.198021442Z
   modified_at: 2026-12-29T16:06:38.198021442Z
   session_id: 01a2c25f172e
+- id: 01a2c290-e6b4-7bf2-9c9c-544eb32f85e0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:feaf96d0
+
+    from-review:PR-6731
+    Reviewed sha: e3e3abe7a4ca5e7bc4b57e4bf7ad7bdf89d3e805
+
+    TASK-4417 AC1 requires that “the pull request names the check.” For the removals in e3e3abe7a4ca, PR 6731 names a failed job and a fast-gate marker but omits the git grep and spec-store search described in the implementer's proposed PR text. Add those checks to the PR description.
+  created_at: 2026-12-29T16:10:05.876715441Z
+  modified_at: 2026-12-29T16:10:05.876715441Z
+  session_id: 01a2c28e38a4
+- id: 01a2c290-e748-7603-a5b3-57a23affeb12
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f7172b96
+
+    from-review:PR-6731
+    Reviewed sha: e3e3abe7a4ca5e7bc4b57e4bf7ad7bdf89d3e805
+
+    TASK-4417 AC3 says “Each pull request covers one module and changes no behaviour.” The landed diff spans complexity_calibration, driver_view, headless_tail, output_format, stacks, status_sections and team. Reconcile the seven-file brief with the task and keep future slices to one module unless the scope is revised.
+  created_at: 2026-12-29T16:10:06.024834064Z
+  modified_at: 2026-12-29T16:10:06.024834064Z
+  session_id: 01a2c28e38a4
+- id: 01a2c290-e7dc-7380-92ac-b8abfe101e72
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3b4704f8
+
+    from-review:PR-6731
+    Reviewed sha: e3e3abe7a4ca5e7bc4b57e4bf7ad7bdf89d3e805
+
+    aida-cli-lib/src/complexity_calibration.rs:527 still calls the test assistance_level_parse_and_display_round_trip after the parser and parsing assertions were removed. Rename it to reflect the remaining Display versus as_str comparison.
+  created_at: 2026-12-29T16:10:06.172508613Z
+  modified_at: 2026-12-29T16:10:06.172508613Z
+  session_id: 01a2c28e38a4
 history:
 - id: 01a2bafb-68ed-71c2-9a10-36c8b8b51e0d
   author: joe
