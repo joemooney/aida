@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: '09:04 sweep: 6727 in full CI, 6726 6729 approved in line, 6730 review running, lanes alive'
+due_since: 2026-12-29T17:05:15.021567716Z
+due_reason: every 1h
