@@ -1,0 +1,36 @@
+id: 01a2c335-38f1-72f2-b3e1-59009200428a
+spec_id: BUG-3105
+agreed_id: BUG-3105
+title: A lane that must publish nothing is published anyway, and its spec becomes Done
+description: |-
+  ORIGIN (agent, 2026-12-29 12:15): found when a lane whose brief said "publish nothing" was published.
+
+  ## Problem
+  A lane that only has to prove or sketch something has no way to end without a pull request. At the end of `aida queue work` the host commits whatever lies uncommitted in the lane's worktree ("committed the work lane ... left pending") and publishes it ("the lane committed without pushing; publishing its seat"). The commit gets the title of the spec as if it were its repair, the pull request is open and not a draft, and the push sets the spec to Done although nothing of it is built.
+
+  Seen once: a file with proof tests, left uncommitted as the brief asked, became a pull request titled as the repair of a bug in the landing gates. It would have been possible to land it and close the bug.
+
+  ## Acceptance
+  - [ ] `aida queue work <ID> --no-publish` (name open): at the end nothing is committed, pushed or opened; the worktree stays, and the output says where it is and that nothing was published.
+  - [ ] In this mode the spec does not become Done; it goes back to the state it had before the lane, with a comment that the lane ended without publishing.
+  - [ ] Without the option everything stays as it is, with one difference: a commit the HOST made of leftovers is published as a draft, and its text says that the host committed it and that the lane did not.
+  - [ ] A test for each point, with a made-up vendor program.
+
+  ## Not in it
+  Which files a lane may leave; the salvage of a lane that crashed.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T19:09:34.833919577Z
+modified_at: 2026-12-29T19:09:34.833919577Z
+req_type: Bug
+filed_at:
+  code_sha: b20cd22fa6f83342cc9a660fbf96ec0a28ea5814
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: a8fd44301ff
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
