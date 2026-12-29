@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:58:29.031480549Z
-modified_at: 2026-12-29T21:07:57.883113438Z
+modified_at: 2026-12-29T21:08:45.114044862Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -71,6 +71,12 @@ comments:
   content: Implementer push 96ce5663058d declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-29T21:06:50.735496853Z
   modified_at: 2026-12-29T21:06:50.735496853Z
+  session_id: 01a2c33b009c
+- id: 01a2c3a2-53ba-7761-994d-37b4606494b8
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3104-autopromote-docs` at head `96ce5663058d26c0d58f1c518187a541f2228c6c`.'
+  created_at: 2026-12-29T21:08:45.114039265Z
+  modified_at: 2026-12-29T21:08:45.114039265Z
   session_id: 01a2c33b009c
 history:
 - id: 01a2c32d-8550-7de3-ae8f-3abd020b7ac1
