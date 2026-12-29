@@ -26,7 +26,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T19:11:13.966785664Z
-modified_at: 2026-12-29T19:18:24.152159533Z
+modified_at: 2026-12-29T19:19:02.340612940Z
 req_type: Bug
 comments:
 - id: 01a2c33d-4da0-7f53-9595-cae50fca271c
@@ -35,6 +35,13 @@ comments:
   created_at: 2026-12-29T19:18:24.152159533Z
   modified_at: 2026-12-29T19:18:24.152159533Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c33d-e2c4-7d41-bfba-960249523abd
+  author: joe
+  content: 'Advisor addition, signed with brief 4a7b3ac96581: fail closed. If it cannot be read whether another full run is active, or what the merge commit''s first parent is, nothing is promoted in this pass and the line says why. Acceptance: one test where a gh read fails (runs or merge parent) and no PR is promoted, with the reason on the line.'
+  created_at: 2026-12-29T19:19:02.340612940Z
+  modified_at: 2026-12-29T19:19:02.340612940Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c33a-3e27-7cc0-8661-375aabf35bb0
