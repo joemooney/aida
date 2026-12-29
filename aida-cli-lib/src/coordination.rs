@@ -1750,7 +1750,9 @@ fn held_claim_message(
     expected: &Claim,
     scope: &str,
 ) -> anyhow::Error {
-    if read_claim(path).as_ref() != Some(expected) {
+    // Bounded and without waiting: a pipe in its place must not hold up the error.
+    let raw = crate::gate::dispatch_io::read_bounded_regular_file(path, 64 * 1024, false);
+    if raw.ok().and_then(|raw| parse_claim(&raw)).as_ref() != Some(expected) {
         return error;
     }
     let root = aida_core::work_binding::shell_quote(&store.to_string_lossy());
@@ -1799,9 +1801,10 @@ fn rollback_claim_commit(store_root: &Path, expected_head: &str, expected: &Clai
             && read_claim(&path).as_ref() == Some(expected),
             "claim rollback identity changed at {}; inspect `aida session leases --all` and the store history", rel.display());
         if aida_core::git_ops::has_changes_checked(store_root)? {
+            let root = aida_core::work_binding::shell_quote(&store_root.to_string_lossy());
             return Err(aida_core::git_ops::DirtyStoreRefusal(format!(
-                "claim rollback kept concurrent store changes at {}; the edit and local commit {} are both still there. Inspect the store history",
-                rel.display(), &expected_head[..10]
+                "claim rollback stopped because the store has other uncommitted changes; `git -C {root} status` shows them. They and local commit {} are both still there. The claim file is {}",
+                &expected_head[..10], rel.display()
             )).into());
         }
         aida_core::git_ops::rollback_commit_if_head_matches(store_root, expected_head)?;

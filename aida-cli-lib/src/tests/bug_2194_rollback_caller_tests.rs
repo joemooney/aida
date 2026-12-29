@@ -481,3 +481,85 @@ fn bug_3085_r2_changed_claim(lock: bool) {
         );
     }
 }
+
+// trace:BUG-3085 | ai:claude
+#[test]
+fn bug_3085_r3_lock_replaced_by_a_pipe_answers_promptly() {
+    const CHILD: &str = "AIDA_BUG_3085_LOCK_PIPE_CHILD";
+    if aida_core::exec_context::Environment::capture()
+        .get(CHILD)
+        .is_none()
+    {
+        let module = module_path!().split_once("::").unwrap().1;
+        let test = format!("{module}::bug_3085_r3_lock_replaced_by_a_pipe_answers_promptly");
+        return crate::gate::review_marker::tests::run_test_child_with_deadline(
+            &test,
+            CHILD,
+            std::time::Duration::from_secs(60),
+        );
+    }
+    let fx = fixture();
+    let before = arm(&fx, Failure::Rejected);
+    let file =
+        crate::coordination::lock_claim_path(&fx.store, crate::coordination::LockKind::Drain);
+    let hook = fx.store.join(".git/hooks/pre-push");
+    let script = std::fs::read_to_string(&hook).unwrap();
+    let path = file.display();
+    crate::test_exec::write_executable(
+        &hook,
+        format!("{script}rm \"{path}\"\nmkfifo \"{path}\"\n"),
+    );
+    let error = acquire_lock(&fx).unwrap_err();
+    let rendered = format!("{error:#}");
+    assert!(
+        rendered.starts_with("drain claim push was rejected and its rollback failed"),
+        "{rendered}"
+    );
+    assert!(
+        !rendered.contains("held") && !rendered.contains("revert"),
+        "{rendered}"
+    );
+    use std::os::unix::fs::FileTypeExt;
+    assert!(std::fs::symlink_metadata(&file)
+        .unwrap()
+        .file_type()
+        .is_fifo());
+    assert_preserved(&fx, &before, error, "lock claim (pipe)");
+}
+
+#[test]
+fn bug_3085_r3_lease_refusal_points_to_the_other_edit() {
+    let fx = fixture();
+    bug_3085_change_on_push(&fx, "echo pending >> seed.txt");
+    let scope = "TASK-3085";
+    let error = crate::coordination::acquire_claim(
+        &fx.store,
+        scope,
+        &fx.project,
+        "implementer",
+        false,
+        false,
+    )
+    .unwrap_err();
+    let rendered = format!("{error:#}");
+    let file = crate::coordination::claim_path(&fx.store, scope);
+    let rel = file.strip_prefix(&fx.store).unwrap().to_str().unwrap();
+    assert!(
+        rendered.contains("has other uncommitted changes; `git -C ")
+            && rendered.contains(" status` shows them")
+            && rendered.contains(&format!("The claim file is {rel}")),
+        "{rendered}"
+    );
+    assert!(!rendered.contains("changes at"), "{rendered}");
+    assert!(rendered.contains("lease TASK-3085 as held"), "{rendered}");
+    assert_eq!(
+        std::fs::read_to_string(fx.store.join("seed.txt")).unwrap(),
+        "seed\npending\n"
+    );
+    assert_eq!(
+        aida_core::git_ops::head_sha(&fx.store).unwrap(),
+        std::fs::read_to_string(fx.store.join(".git/claim-head"))
+            .unwrap()
+            .trim()
+    );
+}

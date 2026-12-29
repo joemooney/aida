@@ -242,7 +242,7 @@ fn block_rollback_message(
     let store = shell_quote(&store.to_string_lossy());
     let remote = shell_quote(remote);
     let branch = shell_quote(branch);
-    format!("The block claim push was refused and its rollback failed. It is unknown whether the block is published because another clone may have published this commit already. Save your edit. Before claiming another block, run `git -C {store} fetch {remote} {branch}` and, if it succeeds, run `git -C {store} merge-base --is-ancestor {sha} FETCH_HEAD`. Exit code 0 means the block is published and 1 means it is not.")
+    format!("The block claim push was refused and its rollback failed. It is unknown whether the block is published because another clone may have published this commit already. Save your edit. Before claiming another block, run `git -C {store} fetch {remote} {branch}` and, if it succeeds, run `git -C {store} merge-base --is-ancestor {sha} FETCH_HEAD`. Exit code 0 means this exact commit is published there. Any other answer does not prove that the block is unpublished: ask before claiming another one.")
 }
 
 /// A block-claim retry's refresh: transport failures stay best-effort (the

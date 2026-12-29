@@ -406,6 +406,11 @@ fn bug_3085_block_claim(edit_registry: bool, publish_claim: bool) {
                 .unwrap();
             out.status.code().unwrap()
         };
+        assert!(
+            output.contains("this exact commit is published there")
+                && output.contains("does not prove that the block is unpublished"),
+            "{output}"
+        );
         assert_eq!(run(commands[0]), 0);
         assert_eq!(run(commands[1]), if publish_claim { 0 } else { 1 });
         assert!(output.contains("registry/blocks.yaml"), "{output}");
