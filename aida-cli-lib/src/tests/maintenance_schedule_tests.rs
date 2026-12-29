@@ -5181,6 +5181,163 @@ fn bug_3076_notice_skips_session_scan_and_preserves_flag() {
     assert!(opened(), "positive control: session scan opens the cache");
 }
 
+// trace:BUG-3076 | ai:codex
+#[test]
+fn bug_3076_listings_skip_reviewer_forge_until_tick() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let bin = tmp.path();
+    let project = bin.join("project");
+    let root = project.as_path();
+    std::fs::create_dir(root).unwrap();
+    let condition = "sessions.finished_unreaped > 0";
+    bug_3076_project(root, &[("reap-review", "advisor", condition)]);
+    let config = root.join(aida_core::adoption_projection::CONFIG);
+    let body = std::fs::read_to_string(config).unwrap();
+    crate::test_env::write_project_config_fixture(
+        root,
+        &format!("[forge]\nprovider = \"github\"\n{body}"),
+    );
+    git(root, &["clone", "-q", "--bare", ".", "../remote"]);
+    git(root, &["remote", "add", "origin", "../remote"]);
+    let review = bin.join("review");
+    git(
+        root,
+        &[
+            "worktree",
+            "add",
+            "-q",
+            "-b",
+            "review/pr-42",
+            review.to_str().unwrap(),
+        ],
+    );
+    let head = crate::test_git::submodule::git(&review, &["rev-parse", "HEAD"]);
+    let mut child = ProcessCommand::new("true").spawn().unwrap();
+    let pid = child.id();
+    child.wait().unwrap();
+    let lease = crate::lease_path(root, "01a15ac30042");
+    std::fs::create_dir_all(lease.parent().unwrap()).unwrap();
+    std::fs::write(
+        lease,
+        toml::to_string(&serde_json::json!({
+            "id": "01a15ac30042",
+            "slug": "pr-42",
+            "scope": "PR-42",
+            "owner": "fixture",
+            "branch": "review/pr-42",
+            "role": "reviewer",
+            "review_verb": true,
+            "worktree_path": review,
+            "pr_head_sha": head,
+            "started_at": Utc::now(),
+            "hostname": crate::coordination::hostname(),
+            "pid_namespace": crate::agent_registry::current_pid_namespace(),
+            "creator_pid": pid,
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+
+    let log = bin.join("calls");
+    crate::test_exec::write_executable(
+        &bin.join("gh"),
+        format!(
+            r#"#!/bin/sh
+printf 'gh %s\n' "$*" >> "$CALLS"
+if [ "$1 $2 $3" = 'pr view 42' ]; then
+    echo '{{"state":"MERGED","headRefOid":"{head}","baseRefName":"main","headRefName":"feature"}}'
+else
+    echo '[]'
+fi
+"#
+        ),
+    );
+    crate::test_exec::write_executable(
+        &bin.join("git"),
+        r#"#!/bin/sh
+case " $* " in
+    *" fetch "*) printf 'git %s\n' "$*" >> "$CALLS" ;;
+esac
+exec /usr/bin/git "$@"
+"#,
+    );
+    let run = |args: &[&str]| {
+        std::fs::write(&log, "").unwrap();
+        let out = bug_3076_command(root, args)
+            .env("AIDA_OUTPUT_FORMAT", "human")
+            .env("PATH", format!("{}:/usr/bin:/bin", bin.display()))
+            .env("CALLS", &log)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{args:?}: {out:?}");
+        let calls = std::fs::read_to_string(&log).unwrap();
+        (String::from_utf8(out.stdout).unwrap(), calls)
+    };
+    let listings: &[&[&str]] = &[
+        &["awaiting", "--no-ci"],
+        &["awaiting"],
+        &["schedule", "due", "--seat", "advisor"],
+        &["schedule", "status"],
+        &["status", "--no-ci"],
+        &["status", "--awaiting", "--no-ci"],
+    ];
+    for flagged in [false, true] {
+        if flagged {
+            let (tick, calls) = run(&["schedule", "tick"]);
+            assert!(calls.contains("gh pr view 42 "), "{calls}");
+            assert!(calls.contains(" fetch "), "{calls}");
+            assert!(tick.contains("reap-review due"), "{tick}");
+        }
+        for &args in listings {
+            let (out, calls) = run(args);
+            assert!(
+                !calls.contains("gh pr view 42 ") && !calls.contains(" fetch "),
+                "{args:?}: {calls}"
+            );
+            match args {
+                ["status", "--no-ci"] => (),
+                ["schedule", "status"] => {
+                    let row = out
+                        .lines()
+                        .find(|line| line.starts_with("reap-review"))
+                        .unwrap();
+                    assert!(
+                        row.contains(if flagged { "due" } else { "pending" }),
+                        "{out}"
+                    );
+                    if !flagged {
+                        let reason = "counted only on a timer tick; the job shows here once the tick has set it due";
+                        assert!(out.contains(reason), "{out}");
+                    }
+                }
+                _ => assert_eq!(out.contains("reap-review"), flagged, "{args:?}: {out}"),
+            }
+        }
+    }
+}
+
+#[test]
+fn bug_3076_listing_short_circuits_finished_sessions() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    bug_3076_project(
+        root,
+        &[(
+            "free-drain",
+            "advisor",
+            "drain.lock_free == true || sessions.finished_unreaped > 0",
+        )],
+    );
+    let due = due_seat_jobs(root, Some("advisor"));
+    assert_eq!(due[0].name, "free-drain");
+}
+
 #[test]
 fn bug_3076_failed_reads_are_unknown() {
     if crate::test_env::run_path_isolated_test() {

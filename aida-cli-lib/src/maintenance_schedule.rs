@@ -4416,6 +4416,19 @@ fn needs_backend(field: &Field) -> bool {
 }
 
 fn listing_snapshot(root: &Path, fields: &BTreeSet<Field>, backend: Backend<'_>) -> Snapshot {
+    let mut fields = fields.clone();
+    let timer_only = fields.remove(&Field::SessionsFinishedUnreaped);
+    let mut snap = local_snapshot(root, &fields, backend);
+    if timer_only {
+        snap.unknown.insert(
+            Field::SessionsFinishedUnreaped,
+            "counted only on a timer tick; the job shows here once the tick has set it due".into(),
+        );
+    }
+    snap
+}
+
+fn local_snapshot(root: &Path, fields: &BTreeSet<Field>, backend: Backend<'_>) -> Snapshot {
     if backend.is_some() || !fields.iter().any(needs_backend) {
         return collect_snapshot(root, fields, backend);
     }
