@@ -30,7 +30,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-29T18:43:32.253080177Z
+modified_at: 2026-12-29T18:45:02.878403527Z
 req_type: Story
 tags:
 - antigravity
@@ -93,6 +93,13 @@ comments:
   created_at: 2026-12-29T18:43:32.253080177Z
   modified_at: 2026-12-29T18:43:32.253080177Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c31e-c4b4-7ee0-bd5d-93f5a08a702b
+  author: joe
+  content: 'Advisor 2026-12-29: probe accepted, criterion 1 is answered except for one thing, the wake on the full screen; that question went to the operator (three steps, two minutes). The sketch waits for the answer. For the sketch already: the wait for mail as a background command must be started again after every wake; say how a forgotten start is noticed (the Stop hook with fullyIdle true and no wait running), and keep ANTIGRAVITY_CSRF_TOKEN and lastUserInput out of every log and handoff.'
+  created_at: 2026-12-29T18:45:02.878403527Z
+  modified_at: 2026-12-29T18:45:02.878403527Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
