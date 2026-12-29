@@ -220,6 +220,7 @@ fn bug_2194_auto_allocate_stops_on_rollback_error() {
         "FR",
         50,
         BlockClaimReason::OnAcquire,
+        &mut false,
     )
     .unwrap_err();
     assert_preserved(&fx, &before, error, "auto allocate");

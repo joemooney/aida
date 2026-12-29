@@ -3371,6 +3371,19 @@ fn run_add(
                                         }
                                     }
                                 }
+                                // The claim commit and the edit are both still
+                                // there; the cause chain names the edited file.
+                                // trace:BUG-3085 | ai:claude
+                                Err(e)
+                                    if e.downcast_ref::<crate::db_block::ClaimRollbackRefused>(
+                                    )
+                                    .is_some() =>
+                                {
+                                    return Err(e.context(format!(
+                                        "auto-claim failed before dispensing a new {type_prefix} id. \
+                                         Refusing to continue with a potentially stale local block"
+                                    )));
+                                }
                                 Err(e) => {
                                     anyhow::bail!(
                                         "auto-claim failed before dispensing a new {} id: {}\n\

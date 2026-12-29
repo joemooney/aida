@@ -764,8 +764,10 @@ fn home_claims(
 /// Why `block` may not be spent in single-hub mode although the dispenser
 /// found it active: it carries the hub's pool id but the identical claim is
 /// not on the hub's store ref (committed locally and never pushed, or only
-/// present in an imported store). `None` outside single-hub mode, for a
-/// block that is not hub-stamped, and for a claim that is on the hub. This
+/// present in an imported store). `None` outside single-hub mode and for a
+/// claim that is on the hub; a block that is not hub-stamped is checked
+/// against the remote this clone's store push goes to instead
+/// ([`unpublished_claim`]). This
 /// is the check an authoritative (legacy root) clone's dispense applies;
 /// a non-root clone gets it through [`delegated_block_in`].
 // trace:STORY-B6B1278890774EF993D2EBC327862470-164 | ai:claude
@@ -778,7 +780,7 @@ pub fn unpushed_hub_claim(
         .as_deref()
         .and_then(crate::store_hubs::parse_hub_pool_id)
     else {
-        return Ok(None);
+        return unpublished_claim(root, block); // trace:BUG-3085 | ai:claude
     };
     if !typ.eq_ignore_ascii_case(&block.type_prefix) {
         return Ok(None);
@@ -799,6 +801,64 @@ pub fn unpushed_hub_claim(
     Ok(Some(crate::allocation_lineage::Unusable::NotOnHub {
         type_prefix: block.type_prefix.to_ascii_uppercase(),
         hub: name.to_string(),
+    }))
+}
+
+/// [`unpushed_hub_claim`] for a block without a hub stamp: a claim that was
+/// committed here and never published (a refused claim push whose rollback
+/// was refused leaves one). `None` when the remote this clone's store push
+/// goes to has no tracking ref for the store branch (nothing to check
+/// against), or when any remote-tracking ref of the branch records the same
+/// claim or holds the same `registry/blocks.yaml` as `HEAD`.
+// trace:BUG-3085 | ai:claude
+// remote-creds-ok(TASK-2001): reads local refs only; no network
+fn unpublished_claim(
+    root: &Path,
+    block: &crate::node::AgreedIdBlock,
+) -> Result<Option<crate::allocation_lineage::Unusable>> {
+    let branch = crate::git_ops::current_branch(root).unwrap_or_else(|_| "aida-store".into());
+    let remote = claim_authority(root)
+        .map(|a| a.remote().to_string())
+        .unwrap_or_else(|_| "origin".to_string());
+    let target = crate::git_ops::store_pull_remote(root, &remote, &branch);
+    if resolve_literal_ref(root, &format!("refs/remotes/{target}/{branch}"))?.is_none() {
+        return Ok(None);
+    }
+    let git = |args: &[&str]| crate::git_ops::host_git_command(root).args(args).output();
+    let listed = git(&["for-each-ref", "--format=%(refname)", "refs/remotes/"])?;
+    for tracking in String::from_utf8_lossy(&listed.stdout).lines() {
+        let on_branch = tracking
+            .strip_prefix("refs/remotes/")
+            .and_then(|rest| rest.split_once('/'))
+            .is_some_and(|(name, rest)| !name.is_empty() && rest == branch);
+        let Some(commit) = on_branch
+            .then(|| resolve_literal_ref(root, tracking))
+            .transpose()?
+            .flatten()
+        else {
+            continue;
+        };
+        let same_file = git(&[
+            "diff",
+            "--quiet",
+            &commit,
+            "HEAD",
+            "--",
+            "registry/blocks.yaml",
+        ])?
+        .status
+        .success();
+        if same_file
+            || ref_blocks(root, tracking)?
+                .iter()
+                .any(|b| crate::allocation_lineage::same_claim(b, block))
+        {
+            return Ok(None);
+        }
+    }
+    Ok(Some(crate::allocation_lineage::Unusable::NotOnHub {
+        type_prefix: block.type_prefix.to_ascii_uppercase(),
+        hub: target,
     }))
 }
 
