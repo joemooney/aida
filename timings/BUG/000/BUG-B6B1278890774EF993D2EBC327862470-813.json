@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-B6B1278890774EF993D2EBC327862470-813",
+  "publishes": [
+    {
+      "at": "2026-12-29T09:32:16.260731669Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-29T06:51:06.696867673Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-813",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-29T06:51:06.717391502Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-813",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-29T06:52:04.503773376Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-813",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-29T09:32:00.904805573Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-813",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-29T09:32:01.013249395Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-813",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-29T09:32:15.714720590Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-813",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-29T09:32:15.717614411Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-813",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
