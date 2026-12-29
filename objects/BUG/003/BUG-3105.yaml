@@ -18,12 +18,12 @@ description: |-
 
   ## Not in it
   Which files a lane may leave; the salvage of a lane that crashed.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:09:34.833919577Z
-modified_at: 2026-12-29T20:58:50.300404756Z
+modified_at: 2026-12-29T21:10:06.985473131Z
 req_type: Bug
 comments:
 - id: 01a2c33a-4e2d-71a1-8513-8179255b8d65
@@ -47,6 +47,12 @@ comments:
   modified_at: 2026-12-29T20:58:50.300404756Z
   session_id: 01a2c34173b6
   harness_version: codex-cli 0.167.0
+- id: 01a2c3a3-9389-7dd1-a430-bfd8d834296d
+  author: aida-publication-done
+  content: Implementer push 841639ab5e4d declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-29T21:10:06.985472145Z
+  modified_at: 2026-12-29T21:10:06.985472145Z
+  session_id: 01a2c34173b6
 history:
 - id: 01a2c33a-14e7-7650-b82b-15da3aa317c3
   author: joe
@@ -73,6 +79,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c3a3-9389-7dd1-a430-bfcd8921c17d
+  author: aida-publication-done
+  timestamp: 2026-12-29T21:10:06.985469866Z
+  session_id: 01a2c34173b6
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: b20cd22fa6f83342cc9a660fbf96ec0a28ea5814
   branch: main
