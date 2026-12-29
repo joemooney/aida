@@ -1,0 +1,29 @@
+id: 01a2c1a1-cb0d-7f11-9adf-486558d7402d
+spec_id: BUG-3095
+agreed_id: BUG-3095
+title: CI skips the tests that read a changed template or guide, because the change counts as docs-only
+description: |
+  FOUND by the advisor on 2026-12-29 while landing PR 6718 (texts only, five of its files are templates).
+
+  The CI job counts every change that touches only `docs/**` and `**/*.md` as "docs-only" (ci.yml, step "Detect full-CI changes") and skips build and tests, on the pull request and again on main. But some of these files are program input: `aida-core/templates/**/*.md` is embedded in the program, and tests read templates and guides by include_str or from the tree (for example drain_state.rs `autonomous_drain_guide_matches_pipeline_depth_default`, task_2238_review_sweep_tests.rs, gate/tests/review_verdict_tests.rs, scaffolding tests). Such a change can land with every check green while a test on main is broken; the next pull request with code then shows a red that is not its own.
+
+  ## Acceptance
+  - [ ] A change to a file that is embedded in the program or read by a test runs the tests that read it, before it lands; at least everything under `aida-core/templates/`.
+  - [ ] A guard fails when a test or the program begins to read an `.md` file that the docs-only rule would skip (the list comes from the sources, not by hand).
+  - [ ] A change of plain documents that nothing reads stays as short as today, shown by one run.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T11:48:55.693994413Z
+modified_at: 2026-12-29T11:48:55.693994413Z
+req_type: Bug
+filed_at:
+  code_sha: 0144349e9da500f7ad7cbbfe3da6721dbee8922a
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 8c0b685edd1
+  vendor: claude
+  session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
