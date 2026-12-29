@@ -304,6 +304,13 @@ comments:
   modified_at: 2026-12-29T20:30:36.975030157Z
   session_id: 01a2c329c5a6
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2c380-5ce9-71c0-8cac-46dab745077a
+  author: joe
+  content: 'Advisor 2026-12-29: PR 6733 round 2 read at 756cdc80, agreed: the archive is asked only on the finished verdict on the presented grant; review started. For PR 2: the mover leaves in place, besides parents of live children, every grant that a running relay presents, also an expired one; with a test. Otherwise that relay counts down without end.'
+  created_at: 2026-12-29T20:31:38.186943659Z
+  modified_at: 2026-12-29T20:31:38.186943659Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 - id: 01a2c380-6b74-7a81-90e8-8c1fb9b23877
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4458-archive-lookup` at head `756cdc80692744960176649e63ee14dda9c73f8b`.'
