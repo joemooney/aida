@@ -24,13 +24,23 @@ description: |-
   - [ ] For each part a decision stands on this spec.
   - [ ] What is removed goes with its tests and its entries in the lists, one pull request per part, without a change in behaviour.
   - [ ] What stays has one comment line with the story that needs it.
-status: Draft
+status: Approved
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T13:20:41.292301311Z
-modified_at: 2026-12-29T13:20:41.292301311Z
+modified_at: 2026-12-29T13:34:58.907730567Z
 req_type: Task
+history:
+- id: 01a2c202-e35b-74c0-9a9d-a769b0b86860
+  author: joe
+  timestamp: 2026-12-29T13:34:58.907722904Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 202ff518a0183592ef93bee2198d6b60ca15df99
   branch: main
