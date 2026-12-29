@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-29T07:13:30.890064182Z
+last_run: 2026-12-29T07:33:38.801922327Z
 last_by:
   seat: advisor
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: 'Only #6696: approved draft, waits on purpose for #6700, whose landing is armed.'
-due_since: 2026-12-29T07:14:37.549833330Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-29T07:11:03.467513317Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 'Nothing stalled: #6696 and #6713 have armed landings, #6712 is in its second round.'
