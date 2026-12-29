@@ -30,7 +30,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-29T19:12:29.829026975Z
+modified_at: 2026-12-29T19:15:29.097535952Z
 req_type: Story
 tags:
 - antigravity
@@ -175,6 +175,13 @@ comments:
   created_at: 2026-12-29T19:12:29.829026975Z
   modified_at: 2026-12-29T19:12:29.829026975Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c33a-a1e4-7ae2-8f42-68306bee522d
+  author: joe
+  content: 'ADVISOR SIGN-OFF, 2026-12-29: the sketch (sha df6b7e11a4fe) is agreed. (1) Consent for the relaunch without containment: only a person decides it, asked before slice 5, not before. (2) First seat is PRODUCT. Acceptance 2 is narrowed: the advisor seat leaves this story and gets a spec of its own, because an advisor approves trust-boundary landings and acts under mandates, and agy has no containment. (3) Slice 1 now, codex, for all vendors. (4) The probe on the Stop hook: yes, same rules as the first one. ADDED for slice 1: the wait must not lose an event between the end of one wait and the start of the next; the test does exactly that, with mail that comes in that moment. The last line (the command that starts it again) is printed also at the end of --for and after an error, so that a seat never sleeps for good because of one failure. ADDED for slice 2: what a product seat of agy may not do is refused by the ROLE of its grant, shown by a test that names another vendor and is still refused. After slice 2 a person does the five steps of section 5.'
+  created_at: 2026-12-29T19:15:29.097535952Z
+  modified_at: 2026-12-29T19:15:29.097535952Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
