@@ -23,9 +23,10 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T17:30:55.503636115Z
-modified_at: 2026-12-29T13:53:07.692041441Z
+modified_at: 2026-12-29T13:55:14.500151452Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:3f89e2c1
 - deferred-comment:finding-hash:b7537144
 - deferred-comment:finding-hash:dfd5517f
 relationships:
@@ -115,6 +116,18 @@ comments:
   modified_at: 2026-12-29T13:53:07.692032192Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c215-6fc4-7b42-a454-39ae69acd237
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3f89e2c1
+
+    from-review:TASK-4414
+    Reviewed sha: 07240a2e6f982c114b286a3d5402fc0af408e063
+
+    TASK-b6b1278890774ef993d2ebc327862470-2203.ac19f88d — “`aida ship --partial-slice` on a branch whose open pull request completes the spec prints one line: the pull request completed <spec> until now and no longer does; in a repair round leave the option out.” With known BUG-1 and TASK-2, no open children, PR-7 titled “fix: keep UTF-8 (see TASK-2) (BUG-1)” and a partial push “fix: repair (Refs BUG-1)”, expect the loss line and advice after the successful retitle. Only BUG-1 is claimed. pr_lookup.rs:2493–2525 stops at prose beginning with “see” and pr_ship.rs:753 reads the BUG-1 trailer. Instead ship_from_seat.rs:3165–3173 scans each adjacent parenthesis for ID-shaped text, resolves TASK-2 and returns None. Only the retitle message appears. Apply the claim-group discriminator before counting IDs and cover this case alongside the adjacent real claims. Main e51b922a40a4a25e8e5cdcee75652e9bd1d0c84e has the same retitle without a warning.
+  created_at: 2026-12-29T13:55:14.500147454Z
+  modified_at: 2026-12-29T13:55:14.500147454Z
+  session_id: 01a2c212f736
 history:
 - id: 01a2b88f-a4da-7671-83a9-dc0d4146b622
   author: joe
