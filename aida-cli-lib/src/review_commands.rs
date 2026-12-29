@@ -4556,6 +4556,280 @@ pub(crate) fn handle_review_verdict_show(spec: &str, json: bool) -> Result<()> {
 // The display path composed with every postprocessing step, so a test can
 // drive exactly what the handler prints. Only the forge observations (which
 // PR a branch has open, what the train check sees for it) are injected.
+// trace:BUG-3083 | ai:codex
+#[cfg(test)]
+mod bug_3083 {
+    use super::newest_review_keys;
+    use crate::gate::{ledger, review_verdict::verdict_path};
+    use crate::review_cmd::{ReviewArgs, ReviewCommand};
+    use std::fs;
+    use std::path::Path;
+    use std::time::{Duration, UNIX_EPOCH};
+
+    const NOTICE: &str = "30 of 40 reviewed keys looked at, newest first; `aida review list --all` shows every one (slow).\n";
+
+    fn set_time(path: &Path, seconds: u64) {
+        fs::File::open(path)
+            .unwrap()
+            .set_modified(UNIX_EPOCH + Duration::from_secs(seconds))
+            .unwrap();
+    }
+
+    fn project(count: u64) -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        fs::create_dir_all(root.join(".aida/review-verdicts")).unwrap();
+        for n in 1..=count {
+            let path = verdict_path(root, &format!("BUG-{n}"));
+            fs::write(&path, r#"{"verdict":"request-changes"}"#).unwrap();
+            set_time(&path, n);
+        }
+        dir
+    }
+
+    fn run(root: &Path, flags: &[&str]) -> (String, String) {
+        let argv = ["aida", "review", "list"]
+            .into_iter()
+            .chain(flags.iter().copied());
+        let cli = crate::TEST_CLI.try_parse_from(argv).unwrap();
+        let Some(ReviewCommand::List(args)) = cli.command.registered::<ReviewArgs>().cmd else {
+            panic!("expected review list");
+        };
+        let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+        args.write_list(root, &mut stdout, &mut stderr).unwrap();
+        (
+            String::from_utf8(stdout).unwrap(),
+            String::from_utf8(stderr).unwrap(),
+        )
+    }
+
+    fn rows(table: &str) -> Vec<&str> {
+        assert!(table.starts_with("Spec ID"), "{table}");
+        table
+            .lines()
+            .skip(1)
+            .map(|line| line.split_whitespace().next().unwrap())
+            .collect()
+    }
+
+    fn expected(first: u64, last: u64) -> Vec<String> {
+        (first..=last).rev().map(|n| format!("BUG-{n}")).collect()
+    }
+
+    #[test]
+    fn bug_3083_newest_first() {
+        let dir = project(40);
+        let (table, _) = run(dir.path(), &[]);
+        assert_eq!(rows(&table), expected(11, 40));
+        let (table, notice) = run(dir.path(), &["--limit", "5"]);
+        assert_eq!(rows(&table), expected(36, 40));
+        assert_eq!(notice, NOTICE.replacen("30", "5", 1));
+        let (table, notice) = run(dir.path(), &["--all"]);
+        assert_eq!(rows(&table), expected(1, 40));
+        assert!(notice.is_empty());
+    }
+
+    #[test]
+    fn bug_3083_omission_notice() {
+        let dir = project(40);
+        let (table, notice) = run(dir.path(), &[]);
+        assert_eq!(notice, NOTICE);
+        assert!(!table.contains("reviewed keys looked at"));
+    }
+
+    #[test]
+    fn bug_3083_json_stdout() {
+        let dir = project(40);
+        let (json, notice) = run(dir.path(), &["--json"]);
+        let values: Vec<serde_json::Value> = serde_json::from_str(&json).unwrap();
+        assert_eq!(values.len(), 30);
+        for (value, key) in values.iter().zip(expected(11, 40)) {
+            assert_eq!(value["spec_id"], key);
+            assert_eq!(value.as_object().unwrap().len(), 4);
+            for field in ["verdict", "actionability", "sha"] {
+                assert!(value[field].is_string());
+            }
+        }
+        assert_eq!(notice, NOTICE);
+    }
+
+    #[test]
+    fn bug_3083_small_and_broken() {
+        let dir = project(3);
+        let (table, notice) = run(dir.path(), &[]);
+        assert_eq!(rows(&table), expected(1, 3));
+        assert!(notice.is_empty());
+        let broken = verdict_path(dir.path(), "BUG-3");
+        fs::write(&broken, "{").unwrap();
+        set_time(&broken, 3);
+        let (table, notice) = run(dir.path(), &["--limit", "2"]);
+        assert_eq!(rows(&table), ["BUG-2"]);
+        assert!(notice.starts_with("2 of 3 reviewed keys looked at,"));
+        let (json, notice) = run(dir.path(), &["--limit", "1", "--json"]);
+        assert_eq!(json, "[]\n");
+        assert!(notice.starts_with("1 of 3 reviewed keys looked at,"));
+    }
+
+    #[test]
+    fn bug_3083_rejects_invalid_limits() {
+        for flags in [["--limit", "0", "--json"], ["--limit", "5", "--all"]] {
+            let argv = ["aida", "review", "list"].into_iter().chain(flags);
+            assert!(crate::TEST_CLI.try_parse_from(argv).is_err());
+        }
+    }
+
+    fn record() -> crate::gate::review_verdict::JsonObj {
+        serde_json::json!({"verdict":"request-changes","reviewed_sha":"a".repeat(40)})
+            .as_object()
+            .unwrap()
+            .clone()
+    }
+
+    fn on_change(root: &Path, n: u64, spec: Option<&str>, time: u64) {
+        let change = ledger::ChangeKey::pr(n);
+        let mut event =
+            ledger::GateEvent::new(change, ledger::EventBody::Verdict { record: record() });
+        event.head = Some("a".repeat(40));
+        event.spec = spec.map(str::to_string);
+        ledger::store::append_one(root, event).unwrap();
+        set_time(&ledger::store::ledger_file(root, change), time);
+    }
+
+    fn on_spec_only(root: &Path, spec: &str, time: u64) {
+        let key = ledger::GateSpec::with_key(spec, None);
+        ledger::store::append_unbound(root, &key, &record()).unwrap();
+        set_time(&ledger::store::unbound_file(root, spec), time);
+    }
+
+    #[test]
+    fn bug_3083_review_recorded_only_under_the_spec() {
+        let dir = project(30);
+        on_spec_only(dir.path(), "TASK-7", 31);
+        let (table, notice) = run(dir.path(), &[]);
+        let mut want = vec!["TASK-7".to_string()];
+        want.extend(expected(2, 30));
+        assert_eq!(rows(&table), want);
+        assert!(notice.starts_with("30 of 31 reviewed keys looked at,"));
+        let (table, _) = run(dir.path(), &["--limit", "1"]);
+        assert_eq!(rows(&table), ["TASK-7"]);
+    }
+
+    #[test]
+    fn bug_3083_spec_follows_its_bound_change() {
+        let dir = project(4);
+        let root = dir.path();
+        on_change(root, 9, Some("BUG-1"), 10);
+        on_change(root, 8, None, 9);
+        on_spec_only(root, "TASK-7", 8);
+        assert_eq!(
+            newest_review_keys(root),
+            ["BUG-1", "PR-9", "PR-8", "TASK-7", "BUG-4", "BUG-3", "BUG-2"]
+        );
+    }
+
+    #[test]
+    fn bug_3083_ledger_and_legacy_times() {
+        let dir = project(3);
+        let root = dir.path();
+        for (n, time) in [(1, 5), (2, 4), (3, 1)] {
+            on_change(root, n, None, time);
+        }
+        for (key, time) in [("PR-2", 1), ("PR-3", 6)] {
+            let path = verdict_path(root, key);
+            fs::write(&path, r#"{"verdict":"request-changes"}"#).unwrap();
+            set_time(&path, time);
+        }
+        let (table, notice) = run(root, &[]);
+        assert_eq!(
+            rows(&table),
+            ["PR-3", "PR-1", "PR-2", "BUG-3", "BUG-2", "BUG-1"]
+        );
+        assert!(notice.is_empty());
+    }
+
+    #[test]
+    fn bug_3083_published_only_and_ties() {
+        let dir = project(2);
+        let root = dir.path();
+        set_time(&verdict_path(root, "BUG-1"), 2);
+        let store = root.join(".aida-store");
+        fs::write(
+            root.join(".aida/config.toml"),
+            "[deployment]\nstore_path = '.aida-store'\n",
+        )
+        .unwrap();
+        let changes = store.join("reviews/v1/changes");
+        fs::create_dir_all(&changes).unwrap();
+        for key in ["PR-9", "MR-10", "PR-10"] {
+            fs::write(changes.join(key), "").unwrap();
+        }
+        crate::test_git::commit_fixture(&store);
+        let git = |args: &[&str]| {
+            assert!(crate::test_git::git_command()
+                .current_dir(&store)
+                .args(args)
+                .status()
+                .unwrap()
+                .success());
+        };
+        git(&["add", "reviews"]);
+        git(&[
+            "-c",
+            "user.name=fixture",
+            "-c",
+            "user.email=fixture@localhost",
+            "commit",
+            "-qm",
+            "published",
+        ]);
+        assert_eq!(
+            newest_review_keys(root),
+            ["BUG-1", "BUG-2", "MR-10", "PR-10", "PR-9"]
+        );
+    }
+
+    #[test]
+    fn bug_3083_git_process_count() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let dir = project(40);
+        let root = dir.path();
+        let store = root.join(".aida-store");
+        fs::create_dir(&store).unwrap();
+        crate::test_git::commit_fixture(&store);
+        fs::write(
+            root.join(".aida/config.toml"),
+            "[deployment]\nstore_path = '.aida-store'\n",
+        )
+        .unwrap();
+        let bin = tempfile::tempdir().unwrap();
+        let calls = bin.path().join("calls");
+        crate::test_exec::write_executable(
+            &bin.path().join("git"),
+            format!(
+                "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nPATH=${{PATH#*:}} exec git \"$@\"\n",
+                calls.display()
+            ),
+        );
+        let _path = crate::test_env::EnvVarGuard::prepend_path(bin.path());
+        let count = || {
+            fs::write(&calls, "").unwrap();
+            let (table, _) = run(root, &["--limit", "5"]);
+            assert_eq!(rows(&table), expected(36, 40));
+            let log = fs::read_to_string(&calls).unwrap();
+            assert!(log.contains("reviews/v1/specs"), "{log}");
+            log.lines().count()
+        };
+        let many = count();
+        for n in 1..=35 {
+            fs::remove_file(verdict_path(root, &format!("BUG-{n}"))).unwrap();
+        }
+        let five = count();
+        assert!(many <= five, "40 keys: {many} git calls, 5 keys: {five}");
+    }
+}
+
 // trace:STORY-2893 | ai:claude
 pub(crate) fn review_verdict_show_with_next_actor(
     root: &std::path::Path,
@@ -4848,22 +5122,106 @@ pub(crate) fn review_verdict_show_body_with_coverage(
 
 // trace:TASK-1590 | ai:antigravity
 pub(crate) fn handle_review_list(json: bool) -> Result<()> {
-    let project_root = find_project_root()?;
-    let verdicts = crate::gate::review_verdict::list_active_verdicts(&project_root);
+    crate::review_cmd::ReviewListArgs {
+        json,
+        ..Default::default()
+    }
+    .run_list()
+}
 
+// trace:BUG-3083 | ai:codex
+fn newest_review_keys(root: &std::path::Path) -> Vec<String> {
+    use crate::gate::{ledger, review_verdict};
+    use std::cmp::Reverse;
+
+    let ledger_root = ledger::store_root(root).ok();
+    let modified = |path: std::path::PathBuf| std::fs::symlink_metadata(path).ok()?.modified().ok();
+    // Every ledger file the verdict of a key can come from.
+    let ledgers = |root: &std::path::Path, key: &str, change: Option<ledger::ChangeKey>| {
+        let Some(change) = change else {
+            let bound = ledger::bindings::bound_changes_lossy(root, key).unwrap_or_default();
+            let mut files = vec![ledger::store::unbound_file(root, key)];
+            files.extend(
+                bound
+                    .into_iter()
+                    .map(|c| ledger::store::ledger_file(root, c)),
+            );
+            return files;
+        };
+        vec![ledger::store::ledger_file(root, change)]
+    };
+    let mut keys = review_verdict::verdict_keys(root);
+    keys.sort_by_cached_key(|key| {
+        let change = ledger::ChangeKey::parse(key);
+        let legacy = modified(review_verdict::verdict_path(root, key));
+        let files = ledger_root.iter().flat_map(|r| ledgers(r, key, change));
+        let time = files.filter_map(modified).max().max(legacy);
+        let number = change.filter(|_| time.is_none()).map(|c| c.number);
+        (Reverse(time), Reverse(number), key.clone())
+    });
+    keys
+}
+
+impl crate::review_cmd::ReviewListArgs {
+    pub(crate) fn run_list(&self) -> Result<()> {
+        self.write_list(
+            &find_project_root()?,
+            &mut std::io::stdout().lock(),
+            &mut std::io::stderr().lock(),
+        )
+    }
+
+    fn write_list(
+        &self,
+        root: &std::path::Path,
+        stdout: &mut impl std::io::Write,
+        stderr: &mut impl std::io::Write,
+    ) -> Result<()> {
+        let keys = newest_review_keys(root);
+        let total = keys.len();
+        let limit = if self.all {
+            total
+        } else {
+            self.limit.map_or(30, |n| n.get()).min(total)
+        };
+        let keys = &keys[..limit];
+        let mut resolved: std::collections::HashMap<_, _> =
+            crate::gate::review_verdict::active_verdicts_for(root, keys.iter().cloned())
+                .into_iter()
+                .collect();
+        // The shared reader returns alphabetical results. Keep the original selection order.
+        let verdicts = keys
+            .iter()
+            .filter_map(|key| resolved.remove_entry(key))
+            .collect();
+        write_review_verdicts(root, verdicts, self.json, stdout)?;
+        if keys.len() < total {
+            writeln!(stderr, "{} of {total} reviewed keys looked at, newest first; `aida review list --all` shows every one (slow).", keys.len())?;
+        }
+        Ok(())
+    }
+}
+
+fn write_review_verdicts(
+    project_root: &std::path::Path,
+    verdicts: Vec<(String, crate::gate::review_verdict::RecordedVerdict)>,
+    json: bool,
+    stdout: &mut impl std::io::Write,
+) -> Result<()> {
     if verdicts.is_empty() {
         if json {
-            println!("[]");
+            writeln!(stdout, "[]")?;
         } else {
-            println!(
+            writeln!(
+                stdout,
                 "{} No active review verdicts found.",
                 crate::glyph(crate::glyphs::Glyph::InfoAlt).cyan()
-            );
+            )?;
         }
         return Ok(());
     }
 
-    let branch = current_branch_at(&project_root);
+    let branch = current_branch_at(project_root);
     let mut entries: Vec<(String, String, String, String, String, colored::Color)> = Vec::new();
     let mut json_out = Vec::new();
 
@@ -4874,9 +5232,9 @@ pub(crate) fn handle_review_list(json: bool) -> Result<()> {
 
     for (spec, v) in verdicts {
         let relation =
-            verdict_tip_relation(&project_root, branch.as_deref(), v.reviewed_sha.as_deref());
+            verdict_tip_relation(project_root, branch.as_deref(), v.reviewed_sha.as_deref());
         let actionability = crate::gate::review_verdict::review_actionability(
-            &project_root,
+            project_root,
             &spec,
             Some(&v),
             relation,
@@ -4922,11 +5280,12 @@ pub(crate) fn handle_review_list(json: bool) -> Result<()> {
     }
 
     if json {
-        println!("{}", serde_json::to_string_pretty(&json_out)?);
+        writeln!(stdout, "{}", serde_json::to_string_pretty(&json_out)?)?;
         return Ok(());
     }
 
-    println!(
+    writeln!(
+        stdout,
         "{:<spec_w$}  {:<verdict_w$}  {:<action_w$}  {:<sha_w$}",
         "Spec ID".bold(),
         "Verdict".bold(),
@@ -4936,10 +5295,11 @@ pub(crate) fn handle_review_list(json: bool) -> Result<()> {
         verdict_w = max_verdict,
         action_w = max_action,
         sha_w = max_sha,
-    );
+    )?;
 
     for (spec, verdict, action, sha, _ignored, color) in entries {
-        println!(
+        writeln!(
+            stdout,
             "{:<spec_w$}  {:<verdict_w$}  {:<action_w$}  {:<sha_w$}",
             spec,
             verdict,
@@ -4949,7 +5309,7 @@ pub(crate) fn handle_review_list(json: bool) -> Result<()> {
             verdict_w = max_verdict,
             action_w = max_action,
             sha_w = max_sha,
-        );
+        )?;
     }
 
     Ok(())
