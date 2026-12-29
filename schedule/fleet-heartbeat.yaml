@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: dell1 5 lanes load 67 by 3 compiles + hand runs, no new start; dell2 1 lane; 6747 in full CI; 6 PRs in fix rounds, all with a running or ordered lane
+due_since: 2026-12-29T23:35:27.042550540Z
+due_reason: every 1h
