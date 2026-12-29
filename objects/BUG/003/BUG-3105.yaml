@@ -11,19 +11,19 @@ description: |-
   Seen once: a file with proof tests, left uncommitted as the brief asked, became a pull request titled as the repair of a bug in the landing gates. It would have been possible to land it and close the bug.
 
   ## Acceptance
-  - [ ] `aida queue work <ID> --no-publish` (name open): at the end nothing is committed, pushed or opened; the worktree stays, and the output says where it is and that nothing was published.
+  - [ ] `aida queue work <ID> --role implementer --no-human --no-publish` (only for a fresh lane without a person; refused with a drain, a batch, a resume or a rework of an open PR): at the end nothing is committed, pushed or opened; the worktree stays, and the output says where it is and that nothing was published.
   - [ ] In this mode the spec does not become Done; it goes back to the state it had before the lane, with a comment that the lane ended without publishing.
-  - [ ] Without the option everything stays as it is, with one difference: a commit the HOST made of leftovers is published as a draft, and its text says that the host committed it and that the lane did not.
+  - [ ] Without the option everything stays as it is.
   - [ ] A test for each point, with a made-up vendor program.
 
   ## Not in it
-  Which files a lane may leave; the salvage of a lane that crashed.
+  The draft for commits the host made of leftovers (a spec of its own). A publication by hand that is already running in the seconds in which the lane is being started. Which files a lane may leave; the salvage of a lane that crashed.
 status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:09:34.833919577Z
-modified_at: 2026-12-29T21:22:06.281597630Z
+modified_at: 2026-12-29T21:24:19.241848488Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:069df0d6
@@ -353,6 +353,45 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2c3b0-94a9-79c0-a12c-f09920ea2ddd
+  author: joe
+  timestamp: 2026-12-29T21:24:19.241074037Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |-
+      ORIGIN (agent, 2026-12-29 12:15): found when a lane whose brief said "publish nothing" was published.
+
+      ## Problem
+      A lane that only has to prove or sketch something has no way to end without a pull request. At the end of `aida queue work` the host commits whatever lies uncommitted in the lane's worktree ("committed the work lane ... left pending") and publishes it ("the lane committed without pushing; publishing its seat"). The commit gets the title of the spec as if it were its repair, the pull request is open and not a draft, and the push sets the spec to Done although nothing of it is built.
+
+      Seen once: a file with proof tests, left uncommitted as the brief asked, became a pull request titled as the repair of a bug in the landing gates. It would have been possible to land it and close the bug.
+
+      ## Acceptance
+      - [ ] `aida queue work <ID> --no-publish` (name open): at the end nothing is committed, pushed or opened; the worktree stays, and the output says where it is and that nothing was published.
+      - [ ] In this mode the spec does not become Done; it goes back to the state it had before the lane, with a comment that the lane ended without publishing.
+      - [ ] Without the option everything stays as it is, with one difference: a commit the HOST made of leftovers is published as a draft, and its text says that the host committed it and that the lane did not.
+      - [ ] A test for each point, with a made-up vendor program.
+
+      ## Not in it
+      Which files a lane may leave; the salvage of a lane that crashed.
+    new_value: |-
+      ORIGIN (agent, 2026-12-29 12:15): found when a lane whose brief said "publish nothing" was published.
+
+      ## Problem
+      A lane that only has to prove or sketch something has no way to end without a pull request. At the end of `aida queue work` the host commits whatever lies uncommitted in the lane's worktree ("committed the work lane ... left pending") and publishes it ("the lane committed without pushing; publishing its seat"). The commit gets the title of the spec as if it were its repair, the pull request is open and not a draft, and the push sets the spec to Done although nothing of it is built.
+
+      Seen once: a file with proof tests, left uncommitted as the brief asked, became a pull request titled as the repair of a bug in the landing gates. It would have been possible to land it and close the bug.
+
+      ## Acceptance
+      - [ ] `aida queue work <ID> --role implementer --no-human --no-publish` (only for a fresh lane without a person; refused with a drain, a batch, a resume or a rework of an open PR): at the end nothing is committed, pushed or opened; the worktree stays, and the output says where it is and that nothing was published.
+      - [ ] In this mode the spec does not become Done; it goes back to the state it had before the lane, with a comment that the lane ended without publishing.
+      - [ ] Without the option everything stays as it is.
+      - [ ] A test for each point, with a made-up vendor program.
+
+      ## Not in it
+      The draft for commits the host made of leftovers (a spec of its own). A publication by hand that is already running in the seconds in which the lane is being started. Which files a lane may leave; the salvage of a lane that crashed.
 filed_at:
   code_sha: b20cd22fa6f83342cc9a660fbf96ec0a28ea5814
   branch: main
