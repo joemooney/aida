@@ -329,6 +329,13 @@ comments:
   modified_at: 2026-12-29T06:22:54.080448767Z
   session_id: 01a2c0094dd2
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2c087-3efc-77e3-8e81-fe1198dfed57
+  author: joe
+  content: 'ADVISOR RULING, slice 1b, round 2 of 4 (2026-12-28, head d2990d0b): tests only. Each of the three other Codex launch paths of a review (fresh interactive, resumed interactive, resumed headless) gets a test with three different values for parent session, conversation and review lease, and checks that the tools get exactly the lease; each binding taken out alone turns its test red. The program part is agreed.'
+  created_at: 2026-12-29T06:40:18.389588956Z
+  modified_at: 2026-12-29T06:40:18.389588956Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 - id: 01a2c087-467f-75d2-a0aa-91fd742eed23
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3078-codex-session` at head `d2990d0bef60b5d3727918085dbe1e8651de258e`.'
