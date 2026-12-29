@@ -10,12 +10,12 @@ description: |
   - [x] The goal is named with yes or no: the longest job under 18 minutes.
   - [x] Said with numbers: does a third pull request wait longer now, because one run takes nine machines?
   - [x] If the goal is missed or the waiting eats the gain: one proposal, no change without a ruling.
-status: Approved
+status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T09:48:22.342977173Z
-modified_at: 2026-12-29T14:07:43.240385771Z
+modified_at: 2026-12-29T14:07:44.593527722Z
 req_type: Task
 comments:
 - id: 01a2c212-596f-7152-a59f-85509f59c84e
@@ -122,6 +122,15 @@ history:
       - [x] The goal is named with yes or no: the longest job under 18 minutes.
       - [x] Said with numbers: does a third pull request wait longer now, because one run takes nine machines?
       - [x] If the goal is missed or the waiting eats the gain: one proposal, no change without a ruling.
+- id: 01a2c220-e1d1-7453-adf1-a61de31a0ec7
+  author: joe
+  timestamp: 2026-12-29T14:07:44.593522170Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 filed_at:
   code_sha: 799ba544c2fee9465489c9d3e31066fa32bf5ffc
   branch: main
@@ -131,3 +140,6 @@ filed_at:
   vendor: claude
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-29T14:07:44.422587643Z
