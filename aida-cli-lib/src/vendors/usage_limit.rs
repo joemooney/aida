@@ -23,11 +23,7 @@ fn from_event(vendor: HeadlessVendor, event: &Value) -> Option<Outage> {
     match vendor {
         // `{"type":"turn.failed","error":{"message":"You've hit your usage limit ... try again at <time>."}}`
         HeadlessVendor::Codex => {
-            let message = match event["type"].as_str()? {
-                "turn.failed" => event["error"]["message"].as_str()?,
-                "error" => event["message"].as_str()?,
-                _ => return None,
-            };
+            let message = codex_message(event)?;
             let hit = message.to_ascii_lowercase().contains("usage limit");
             hit.then(|| Outage::new(name, codex_reset_time(message, Utc::now()), message.into()))
         }
@@ -45,6 +41,51 @@ fn from_event(vendor: HeadlessVendor, event: &Value) -> Option<Outage> {
         }
         HeadlessVendor::Agy => None,
     }
+}
+
+fn codex_message(event: &Value) -> Option<&str> {
+    match event["type"].as_str()? {
+        "turn.failed" => event["error"]["message"].as_str(),
+        "error" => event["message"].as_str(),
+        _ => None,
+    }
+}
+
+/// Whether `vendor`'s headless `log` ends with its provider's content-filter
+/// refusal. Only codex names one, and the vendor is asked before the log is
+/// opened; only the last non-empty line counts, never free text or an earlier
+/// event, and a usage limit stays a usage limit. The log is read as a regular
+/// file, without following a link or blocking, and only its bounded tail.
+// trace:BUG-3078 | ai:claude
+pub(crate) fn refused_by_filter(vendor: &str, log: &std::path::Path) -> bool {
+    if HeadlessVendor::parse(vendor) != Some(HeadlessVendor::Codex) {
+        return false;
+    }
+    let text = log_tail(log).unwrap_or_default();
+    let last = text.lines().map(str::trim).rfind(|l| !l.is_empty());
+    let event = last.and_then(|l| serde_json::from_str::<Value>(l).ok());
+    let message = event
+        .as_ref()
+        .and_then(codex_message)
+        .map(str::to_lowercase);
+    message.is_some_and(|m| m.contains("content was flagged") && !m.contains("usage limit"))
+}
+
+fn log_tail(log: &std::path::Path) -> Option<String> {
+    use std::io::{Read, Seek, SeekFrom};
+    use std::os::unix::fs::OpenOptionsExt;
+    const TAIL: u64 = 64 * 1024;
+    let mut file = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(log)
+        .ok()?;
+    let meta = file.metadata().ok().filter(std::fs::Metadata::is_file)?;
+    file.seek(SeekFrom::Start(meta.len().saturating_sub(TAIL)))
+        .ok()?;
+    let mut bytes = Vec::new();
+    file.take(TAIL).read_to_end(&mut bytes).ok()?;
+    Some(String::from_utf8_lossy(&bytes).into_owned())
 }
 
 /// Parse codex's `try again at Nov 29th[,] [2026] 10:41 AM[ UTC].` as the next

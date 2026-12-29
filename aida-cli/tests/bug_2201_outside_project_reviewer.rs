@@ -521,53 +521,39 @@ fn bug_3078_restart(caller: Option<&str>) {
     }
 }
 
-// trace:BUG-3078 | ai:codex
-fn bug_3078_s1b_launch(vendor: &str, action: &str) -> (Fixture, String, String) {
+// A native codex whose fake runs the claude fixture script with the tool
+// environment of its -c overrides. trace:BUG-3078 | ai:codex
+fn bug_3078_native_codex(fx: &Fixture) {
     use std::os::unix::fs::PermissionsExt;
-    let fx = bug_3078_fixture();
-    std::fs::write(fx.base.join("check-lease"), "").unwrap();
-    bug_3078_reviewer(&fx, action);
-    if !action.is_empty() {
-        let author = serde_json::json!({
-            "scope": fx.spec, "branch": "fixture-head", "lease_id": "123456789abc",
-            "tokens": ["session:original-author"], "recorded_at": "2026-01-01T00:00:00Z"
-        });
-        std::fs::write(
-            fx.repo.join(".aida/review-authorship.jsonl"),
-            format!("{author}\n"),
-        )
-        .unwrap();
-    }
-    if vendor == "codex" {
-        let config = ".aida/config.toml";
-        let existing = std::fs::read_to_string(fx.repo.join(config)).unwrap();
-        let native = existing.replace("enabled = [\"claude\"]", "enabled = [\"codex\"]");
-        std::fs::write(
-            fx.repo.join(config),
-            format!("{native}\n[contained.vendors]\ncodex = \"native\"\n"),
-        )
-        .unwrap();
-        let home = fx.home.join(".codex");
-        std::fs::create_dir_all(&home).unwrap();
-        std::fs::write(home.join("config.toml"), "sandbox_mode='workspace-write'\napproval_policy='never'\n[sandbox_workspace_write]\nnetwork_access=true\nwritable_roots=[]\n").unwrap();
-        git(&fx.repo, &["add", "-f", config]);
-        git(&fx.repo, &["commit", "-qm", "trusted native policy"]);
-        git(&fx.repo, &["push", "-q", "origin", "main"]);
-        git(
-            &fx.repo,
-            &[
-                "symbolic-ref",
-                "refs/remotes/origin/HEAD",
-                "refs/remotes/origin/main",
-            ],
-        );
-        // The fake runs the real seat probe with the tool environment Codex
-        // receives from its -c overrides, then runs the same claim as Claude.
-        let codex = fx.bin.join("codex");
-        std::fs::write(
-            &codex,
-            format!(
-                r#"#!/usr/bin/python3
+    let config = ".aida/config.toml";
+    let existing = std::fs::read_to_string(fx.repo.join(config)).unwrap();
+    let native = existing.replace("enabled = [\"claude\"]", "enabled = [\"codex\"]");
+    std::fs::write(
+        fx.repo.join(config),
+        format!("{native}\n[contained.vendors]\ncodex = \"native\"\n"),
+    )
+    .unwrap();
+    let home = fx.home.join(".codex");
+    std::fs::create_dir_all(&home).unwrap();
+    std::fs::write(home.join("config.toml"), "sandbox_mode='workspace-write'\napproval_policy='never'\n[sandbox_workspace_write]\nnetwork_access=true\nwritable_roots=[]\n").unwrap();
+    git(&fx.repo, &["add", "-f", config]);
+    git(&fx.repo, &["commit", "-qm", "trusted native policy"]);
+    git(&fx.repo, &["push", "-q", "origin", "main"]);
+    git(
+        &fx.repo,
+        &[
+            "symbolic-ref",
+            "refs/remotes/origin/HEAD",
+            "refs/remotes/origin/main",
+        ],
+    );
+    // The fake runs the real seat probe with the tool environment Codex
+    // receives from its -c overrides, then runs the same claim as Claude.
+    let codex = fx.bin.join("codex");
+    std::fs::write(
+        &codex,
+        format!(
+            r#"#!/usr/bin/python3
 import os, sys, tomllib
 args = sys.argv[1:]
 if '--version' in args:
@@ -583,11 +569,31 @@ if 'sandbox' in args:
     os.execve(command[0], command, env)
 os.execve('{script}', ['reviewer'], env)
 "#,
-                script = fx.bin.join("claude").display()
-            ),
+            script = fx.bin.join("claude").display()
+        ),
+    )
+    .unwrap();
+    std::fs::set_permissions(codex, std::fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+// trace:BUG-3078 | ai:codex
+fn bug_3078_s1b_launch(vendor: &str, action: &str) -> (Fixture, String, String) {
+    let fx = bug_3078_fixture();
+    std::fs::write(fx.base.join("check-lease"), "").unwrap();
+    bug_3078_reviewer(&fx, action);
+    if !action.is_empty() {
+        let author = serde_json::json!({
+            "scope": fx.spec, "branch": "fixture-head", "lease_id": "123456789abc",
+            "tokens": ["session:original-author"], "recorded_at": "2026-01-01T00:00:00Z"
+        });
+        std::fs::write(
+            fx.repo.join(".aida/review-authorship.jsonl"),
+            format!("{author}\n"),
         )
         .unwrap();
-        std::fs::set_permissions(codex, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    if vendor == "codex" {
+        bug_3078_native_codex(&fx);
     }
     let out = bug_3078_start_with(&fx, vendor)
         .env("CODEX_HOME", fx.home.join(".codex"))
@@ -613,6 +619,127 @@ os.execve('{script}', ['reviewer'], env)
         assert!(!bug_3078_marker(&fx).exists(), "{log}");
     }
     (fx, lease, log)
+}
+
+// The real last lines of a refused codex run, word for word.
+const BUG_3078_ERROR: &str = r#"{"type":"error","message":"This content was flagged for possible cybersecurity risk. If this seems wrong, try rephrasing your request. If you’re doing authorized security work that requires more cyber permissive safeguards, apply for Daybreak access via https://platform.openai.com/settings/organization/status-and-access before retrying."}"#;
+const BUG_3078_FAILED: &str = r#"{"type":"turn.failed","error":{"message":"This content was flagged for possible cybersecurity risk. If this seems wrong, try rephrasing your request. If you’re doing authorized security work that requires more cyber permissive safeguards, apply for Daybreak access via https://platform.openai.com/settings/organization/status-and-access before retrying."}}"#;
+
+/// The watch's state for PR-7: `attempts` as given.
+fn bug_3078_s2a_state(fx: &Fixture, attempts: serde_json::Value) {
+    use std::os::unix::fs::PermissionsExt;
+    let state = fx.repo.join(".aida/review-watch/state.json");
+    std::fs::create_dir_all(state.parent().unwrap()).unwrap();
+    let data = serde_json::json!({
+        "version": 1, "repository": "github:github.com/test/repo", "max_concurrent": 2,
+        "entries": if attempts.is_null() { serde_json::json!({}) }
+            else { serde_json::json!({"PR-7": {"notices": {}, "attempts": attempts}}) }
+    });
+    std::fs::write(&state, data.to_string()).unwrap();
+    std::fs::set_permissions(state, std::fs::Permissions::from_mode(0o600)).unwrap();
+}
+
+/// A review the watch started (its queue work at the reserved head) with a
+/// fake codex that claims the review, ends with the refusal and exits 1.
+// trace:BUG-3078 | ai:claude
+fn bug_3078_s2a_refused(claim: &str) -> (Fixture, String) {
+    let fx = bug_3078_fixture();
+    // A watch reads the change's author.
+    let gh = fx.bin.join("gh");
+    let script = std::fs::read_to_string(&gh).unwrap();
+    let authored = r#""author":{"login":"writer"},"files":["#;
+    std::fs::write(&gh, script.replace(r#""files":["#, authored)).unwrap();
+    bug_3078_reviewer(
+        &fx,
+        &format!("{claim}\nprintf '%s\\n' '{BUG_3078_ERROR}' '{BUG_3078_FAILED}'\nexit 1"),
+    );
+    bug_3078_native_codex(&fx);
+    bug_3078_s2a_state(
+        &fx,
+        serde_json::json!([{
+            "head": fx.sha, "phase": "running", "spawning": true, "vendor": "codex",
+            "identity": {"pid": std::process::id(), "start": "dispatcher", "boot": "fixture"},
+            "token": "00000000-0000-4000-8000-000000000007"
+        }]),
+    );
+    let out = bug_3078_start_with(&fx, "codex")
+        .env("AIDA_REVIEW_WATCH_HEAD", &fx.sha)
+        .env("CODEX_HOME", fx.home.join(".codex"))
+        .output()
+        .unwrap();
+    let log = text(&out);
+    let held = fx
+        .repo
+        .join(format!(".aida/review-watch/refused-PR-7-{}.json", fx.sha));
+    assert!(held.is_file(), "the refusal is remembered: {log}");
+    (fx, log)
+}
+
+// After the first refusal the watch starts no review of that head by itself,
+// with any vendor: the refused review's claim ends, the head is held, and the
+// next passes start nothing.
+#[test]
+fn bug_3078_s2a_refused_watch_review_holds_its_head() {
+    let (fx, log) = bug_3078_s2a_refused("");
+    assert!(
+        !bug_3078_marker(&fx).exists(),
+        "the claim is released: {log}"
+    );
+    let status = as_advisor(&fx)
+        .args(["review", "watch", "status", "--format", "json"])
+        .output()
+        .unwrap();
+    let json: serde_json::Value =
+        serde_json::from_slice(&status.stdout).unwrap_or_else(|_| panic!("{}", text(&status)));
+    let rows = json["filter_refusals"].as_array().unwrap();
+    assert_eq!(rows.len(), 1, "{json}");
+    assert_eq!(rows[0]["head"], fx.sha.as_str(), "{json}");
+    assert_eq!(rows[0]["vendor"], "codex", "{json}");
+    // No attempt is left, as after a close and reopen; two passes follow.
+    bug_3078_s2a_state(&fx, serde_json::Value::Null);
+    let gh = fx.bin.join("gh");
+    let script = std::fs::read_to_string(&gh).unwrap();
+    let row = serde_json::json!([{"number": 7, "headRefOid": fx.sha, "headRefName": "fixture-head",
+        "baseRefName": "main", "isDraft": false, "state": "OPEN", "author": {"login": "writer"},
+        "title": format!("Review ({})", fx.spec)}]);
+    std::fs::write(
+        &gh,
+        script.replace(
+            "case \"$*\" in",
+            &format!("case \"$*\" in\n*\"pr list\"*) echo '{row}' ;;"),
+        ),
+    )
+    .unwrap();
+    for pass in 0..2 {
+        let out = as_advisor(&fx)
+            .args(["review", "watch", "--once"])
+            .output()
+            .unwrap();
+        let log = text(&out);
+        assert!(
+            log.contains("held: the content filter of codex refused its review"),
+            "pass {pass}: {log}"
+        );
+        let state = std::fs::read_to_string(fx.repo.join(".aida/review-watch/state.json")).unwrap();
+        let state: serde_json::Value = serde_json::from_str(&state).unwrap();
+        let attempts = state["entries"]["PR-7"]["attempts"].as_array();
+        assert!(
+            attempts.is_none_or(Vec::is_empty),
+            "pass {pass} started a review: {state}"
+        );
+    }
+}
+
+// After the first refusal the watch starts no review of that head by itself,
+// with any vendor; a claim of somebody else stays.
+#[test]
+fn bug_3078_s2a_refused_watch_review_keeps_another_claim() {
+    let (fx, log) = bug_3078_s2a_refused(
+        "AIDA_SESSION_ID=other '{aida}' review claim --pr 7 --sha '{sha}' >&2",
+    );
+    let marker = std::fs::read_to_string(bug_3078_marker(&fx))
+        .unwrap_or_else(|_| panic!("the other claim stays: {log}"));
+    assert!(marker.contains("session=other"), "{marker}");
 }
 
 #[test]
