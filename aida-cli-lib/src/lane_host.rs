@@ -76,22 +76,23 @@ fn git_identity_check(name: Option<&str>, email: Option<&str>) -> Check {
     )
 }
 
+fn read_git(mut cmd: Command) -> Option<String> {
+    let (status, bytes) = aida_core::transport_policy::bounded(
+        {
+            cmd.env("GIT_TERMINAL_PROMPT", "0");
+            cmd
+        },
+        &[],
+        16384,
+        Instant::now() + Duration::from_secs(8),
+    )
+    .ok()?;
+    status
+        .success()
+        .then(|| String::from_utf8_lossy(&bytes).trim().to_owned())
+}
+
 fn git(root: &Path, args: &[&str]) -> Option<String> {
-    fn read(mut cmd: Command) -> Option<String> {
-        let (status, bytes) = aida_core::transport_policy::bounded(
-            {
-                cmd.env("GIT_TERMINAL_PROMPT", "0");
-                cmd
-            },
-            &[],
-            16384,
-            Instant::now() + Duration::from_secs(8),
-        )
-        .ok()?;
-        status
-            .success()
-            .then(|| String::from_utf8_lossy(&bytes).trim().to_owned())
-    }
     let mut config = Command::new("git");
     config
         .current_dir(root)
@@ -100,13 +101,13 @@ fn git(root: &Path, args: &[&str]) -> Option<String> {
     let ssh = env
         .get("GIT_SSH_COMMAND")
         .map(|s| s.to_string_lossy().into_owned())
-        .or_else(|| read(config))
+        .or_else(|| read_git(config))
         .unwrap_or_else(|| "ssh".into());
     let mut cmd = Command::new("git");
     cmd.current_dir(root)
         .args(args)
         .env("GIT_SSH_COMMAND", batch_ssh(&ssh));
-    read(cmd)
+    read_git(cmd)
 }
 
 fn batch_ssh(command: &str) -> String {
@@ -559,8 +560,14 @@ fn inspect(root: &Path, live_store: bool) -> Vec<Check> {
     });
     checks.extend(behind);
     // trace:BUG-3100 | ai:codex
-    let name = git(root, &["config", "--get", "user.name"]);
-    let email = git(root, &["config", "--get", "user.email"]);
+    let identity = |key: &str| {
+        let mut cmd = Command::new("git");
+        cmd.current_dir(root).args(["config", "--get", key]);
+        crate::review_watch::forge::clear_routing(&mut cmd);
+        read_git(cmd)
+    };
+    let name = identity("user.name");
+    let email = identity("user.email");
     checks.push(git_identity_check(name.as_deref(), email.as_deref()));
     let store = root.join(".aida-store");
     let head = git(&store, &["rev-parse", "HEAD"]);
@@ -789,6 +796,16 @@ mod tests {
                 .expect("missing git-identity check")
         };
         assert!(!identity().pass);
+        let other = crate::test_git::submodule::repo();
+        ambient.set_key("GIT_DIR", other.path().join(".git").to_str().unwrap());
+        let row = inspect(&main, false)
+            .into_iter()
+            .find(|row| row.id == "git-identity")
+            .unwrap();
+        assert!(!row.pass);
+        assert_eq!(row.detail, "missing user.name and user.email");
+        ambient.unset_key("GIT_DIR");
+
         git(&main, &["config", "--local", "user.name", "Fixture"]);
         assert!(!identity().pass);
         git(
