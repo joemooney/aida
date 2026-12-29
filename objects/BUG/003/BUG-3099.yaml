@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:05:52.383682903Z
-modified_at: 2026-12-29T21:08:25.066107449Z
+modified_at: 2026-12-29T21:08:29.141456078Z
 req_type: Bug
 comments:
 - id: 01a2c2fd-cfa2-7c31-8e8c-7fa5bedecdd4
@@ -126,6 +126,12 @@ history:
       - [x] A made-up parent folder with another wrapper in its `.cargo/config.toml` stands above the test's folder: red without the repair, green with it.
       - [x] The other tests of the file are checked for the same dependence, and named.
       - [x] No change to scripts/check-ci-gates.py.
+- id: 01a2c3a2-1a70-79b1-b329-50d5afe8c70e
+  author: joe
+  timestamp: 2026-12-29T21:08:30.448113944Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 43078bb388cf4a63471466dcffb565bad58653ee
   branch: main
