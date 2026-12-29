@@ -21,7 +21,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T04:46:38.204595868Z
-modified_at: 2026-12-29T19:08:17.357933910Z
+modified_at: 2026-12-29T19:11:34.511141507Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0edfcae4
@@ -212,6 +212,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-29 on PR 6736, round 2 (small, codex): (1) test of the row aida_registered with a hand-written .mcp.json: no/Default and yes/ProjectMcpJson. (2) DeepLink::render: 5000 ASCII bytes do not exceed, 5000 spaces do. (3) the row live_pids goes out of scripts/ownership-liveness-legacy.json. (4) SIZE: removing about 300 lines over ten files in one slice is allowed for this spec when every removed item has no caller and nothing else changes; that replaces the 150 lines and the one module per PR in AC3. Rule for all later slices: a test may go only with the code it tests; a check in it on code that stays moves to another test first.'
   created_at: 2026-12-29T19:08:17.357933910Z
   modified_at: 2026-12-29T19:08:17.357933910Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c337-0d72-7a70-8c73-66249726f6ad
+  author: joe
+  content: 'Advisor 2026-12-29: the final verdict on PR 6736 at d91b4896 is approved, so it lands as it is; points 1 to 3 of the ruling before become the first part of slice 4. Point 4 and the rule on tests stay.'
+  created_at: 2026-12-29T19:11:34.511141507Z
+  modified_at: 2026-12-29T19:11:34.511141507Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
