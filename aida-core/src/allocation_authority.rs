@@ -806,10 +806,12 @@ pub fn unpushed_hub_claim(
 
 /// [`unpushed_hub_claim`] for a block without a hub stamp: a claim that was
 /// committed here and never published (a refused claim push whose rollback
-/// was refused leaves one). `None` when the remote this clone's store push
-/// goes to has no tracking ref for the store branch (nothing to check
-/// against), or when any remote-tracking ref of the branch records the same
-/// claim or holds the same `registry/blocks.yaml` as `HEAD`.
+/// was refused leaves one), or that somebody else has just written into the
+/// file. `None` when the remote this clone's store push goes to has no
+/// tracking ref for the store branch (nothing to check against), when any
+/// remote-tracking ref of the branch records the claim, or when `HEAD` does
+/// not record it in a session that leaves its store commits to the host,
+/// which commits the claim later.
 // trace:BUG-3085 | ai:claude
 // remote-creds-ok(TASK-2001): reads local refs only; no network
 fn unpublished_claim(
@@ -821,40 +823,32 @@ fn unpublished_claim(
         .map(|a| a.remote().to_string())
         .unwrap_or_else(|_| "origin".to_string());
     let target = crate::git_ops::store_pull_remote(root, &remote, &branch);
-    if resolve_literal_ref(root, &format!("refs/remotes/{target}/{branch}"))?.is_none() {
+    let target_ref = format!("refs/remotes/{target}/{branch}");
+    if resolve_literal_ref(root, &target_ref)?.is_none() {
         return Ok(None);
     }
-    let git = |args: &[&str]| crate::git_ops::host_git_command(root).args(args).output();
-    let listed = git(&["for-each-ref", "--format=%(refname)", "refs/remotes/"])?;
+    let records = |git_ref: &str| -> Result<bool> {
+        Ok(ref_blocks(root, git_ref)?
+            .iter()
+            .any(|b| crate::allocation_lineage::same_claim(b, block)))
+    };
+    if records(&target_ref)? {
+        return Ok(None);
+    }
+    let listed = crate::git_ops::host_git_command(root)
+        .args(["for-each-ref", "--format=%(refname)", "refs/remotes/"])
+        .output()?;
+    // A remote's name may hold a slash, so the branch is matched from the end.
+    let suffix = format!("/{branch}");
     for tracking in String::from_utf8_lossy(&listed.stdout).lines() {
-        let on_branch = tracking
-            .strip_prefix("refs/remotes/")
-            .and_then(|rest| rest.split_once('/'))
-            .is_some_and(|(name, rest)| !name.is_empty() && rest == branch);
-        let Some(commit) = on_branch
-            .then(|| resolve_literal_ref(root, tracking))
-            .transpose()?
-            .flatten()
-        else {
-            continue;
-        };
-        let same_file = git(&[
-            "diff",
-            "--quiet",
-            &commit,
-            "HEAD",
-            "--",
-            "registry/blocks.yaml",
-        ])?
-        .status
-        .success();
-        if same_file
-            || ref_blocks(root, tracking)?
-                .iter()
-                .any(|b| crate::allocation_lineage::same_claim(b, block))
-        {
+        if tracking.ends_with(&suffix) && records(tracking)? {
             return Ok(None);
         }
+    }
+    if crate::git_ops::store_commit_deferred_to_host(root)
+        && !records(&format!("refs/heads/{branch}"))?
+    {
+        return Ok(None);
     }
     Ok(Some(crate::allocation_lineage::Unusable::NotOnHub {
         type_prefix: block.type_prefix.to_ascii_uppercase(),

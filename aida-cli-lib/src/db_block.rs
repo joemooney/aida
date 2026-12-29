@@ -1363,7 +1363,8 @@ pub(crate) fn global_auto_claim_summary(cfg: &aida_core::BlockAllocationConfig) 
     )
 }
 
-/// A successful auto-claim and the information needed for its notice.
+/// A successful auto-claim and the information needed for its notice, or a
+/// claim that was taken back.
 // trace:STORY-4648 | ai:codex
 pub(crate) enum AutoClaimOutcome {
     First(String),
@@ -1373,6 +1374,11 @@ pub(crate) enum AutoClaimOutcome {
         previous_remaining: u32,
         new_remaining: u32,
     },
+    /// The claim was taken back and somebody's edit stopped the next try.
+    /// The warning is set. The caller spends no block in this call: one that
+    /// is in the file now is not ours.
+    // trace:BUG-3085 | ai:claude
+    TakenBack,
 }
 
 /// Check the configured threshold and claim a block of the configured size.
@@ -1601,7 +1607,7 @@ pub(crate) fn claim_first_block(
                     .trim(),
                 crate::shell_quote(type_prefix),
             ));
-            return Ok(None);
+            return Ok(taken_back.then_some(AutoClaimOutcome::TakenBack));
         }
     };
     Ok(Some(if reason == BlockClaimReason::OnUsedUp {
