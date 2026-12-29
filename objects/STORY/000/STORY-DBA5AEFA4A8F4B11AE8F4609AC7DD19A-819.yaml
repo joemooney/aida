@@ -1,0 +1,34 @@
+id: 01a2c01b-61b3-7112-9291-50eac78869d0
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-819
+title: 'Review PR-6708: [AI:codex] fix(schedule): product is told of ready work only when there is some (BUG-3081)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2bfac`) for branch `bug-3081-ready-count`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6708>
+  - Branch: `bug-3081-ready-count` → `main`
+
+  ## Covers
+
+  - BUG-3081
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6708` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T04:42:29.683485320Z
+modified_at: 2026-12-29T04:42:29.683485320Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 64db9be74943bfda94c6c411ecf7267ca702e3a4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 64db9be7494
+  session: 01a2bfac50ea
