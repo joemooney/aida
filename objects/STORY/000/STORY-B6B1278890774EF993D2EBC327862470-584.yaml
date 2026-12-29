@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-08T02:58:08.667753563Z
-modified_at: 2026-12-07T12:57:14.626474221Z
+modified_at: 2026-12-29T13:39:54.891379608Z
 req_type: Story
 tags:
 - area:human-wait
@@ -656,6 +656,13 @@ comments:
   modified_at: 2026-12-07T12:49:31.491128620Z
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2c207-6887-7593-870d-2414ea88587c
+  author: joe
+  content: 'The unused record and lock of slice 1 (park_runtime.rs, commit d9775a320d8, PR-3748) leaves the program with TASK-4429: seven weeks without a caller. Whoever takes this story up again brings the file and its tests back from that commit. The fields in the format of stored questions (question_id, park_binding) stay.'
+  created_at: 2026-12-29T13:39:54.891379608Z
+  modified_at: 2026-12-29T13:39:54.891379608Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a1b9c5-1aa6-78e3-9355-9af12a0ce44c
   author: joe
