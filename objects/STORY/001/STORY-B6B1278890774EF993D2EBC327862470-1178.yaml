@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-29T18:56:07.406824267Z
+modified_at: 2026-12-29T18:56:37.995730657Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1525,6 +1525,27 @@ comments:
   created_at: 2026-12-29T18:56:07.406824267Z
   modified_at: 2026-12-29T18:56:07.406824267Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c329-6010-79f2-8703-b5db82aeb027
+  author: joe
+  content: |-
+    ADVISOR RULING, 2026-12-29: PR 6714 IS PARKED after round 4 (head 98b6242f, two blocking points, both on the readers). No fifth round. The deletion is built again, smaller, in a new PR from main.
+
+    WHY. Four rounds failed on the same thing: the readers were taught to pass over a file that a deletion takes, so that a read beside a deletion ends without an error. That needs a watch on the run folder, a second look, exceptions for receipts and a bound for all of it, in code every seat uses all day, for a run that takes seconds and that only a person starts. And because files are first moved away and may come back, a mail can be missing from a view without a message.
+
+    THE CUT
+    1. NO CHANGE IN THE READERS, receipts or marking: mailbox_logical.rs, mailbox_view.rs and the inbox stay as on main. Main's reader already stops with "source changed" when a listed file is gone. That is the wanted answer.
+    2. AGREEMENT D2 point 2, new: while a deletion runs, a reader may end with an error or call its view incomplete; it marks nothing as read that it did not show; run it again. A mail that is not deleted is never missing from a view without a message.
+    3. NO MOVING AWAY AND BACK. Each file is looked at in place (same bytes as in the archive, same size, times and links, archive still the checked one) and removed directly after that. What differs stays where it is and is named. So there is no folder .aida/mailbox-purge, no putting back, no finishing of an old run, no refusal of --restore because of one.
+    4. AN INTERRUPTED RUN leaves the rest of the files in place; everything removed is in the archive. The next --delete is an ordinary new run. Receipts and delivery records go after their mail; those left over by an interruption are harmless and are taken by the next run, or stay: say which.
+    5. STAYS as agreed: a person at a terminal, the typed number, the choice of what goes, the archive written and checked before the first removal, the checks of person, archive and store, a receipt only if no mail of its name is there.
+    6. NAMED LIMIT, as before: a change between the last look and the removal is not seen. Before that is accepted: do the writers of a mail file on this machine (retract, archive, sync) hold a lock that the deletion can hold too for each file? If yes, it holds it.
+
+    FIRST A SKETCH (reading only): what of 6714 is kept unchanged with its tests, what goes, the size (aim: about 300 program lines), the answer to 6, and which of the review points of all four rounds still apply, one line each. No lane before it is signed.
+    6714 stays a draft for reference and is closed when the new PR is open; its branch stays.
+  created_at: 2026-12-29T18:56:37.995730657Z
+  modified_at: 2026-12-29T18:56:37.995730657Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
