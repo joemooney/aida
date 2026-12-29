@@ -20,7 +20,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T22:24:03.561875289Z
-modified_at: 2026-12-29T09:40:32.361716095Z
+modified_at: 2026-12-29T09:40:43.359184894Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3117fbc8
@@ -197,6 +197,25 @@ comments:
   content: 'Advisor ruling: PR 6715: advisor ruling round 2 of 4 on BUG-3080, signed brief e1725e33731b'
   created_at: 2026-12-29T09:40:32.215093497Z
   modified_at: 2026-12-29T09:40:32.215093497Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c12c-6a12-7dd0-b816-776987f704f2
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3080):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: c413726826ec
+    Recorded: 2026-12-29T09:33:25.963743696+00:00
+    Findings:
+    1. BUG-3080.acabd138 “With a good cache the output of all three commands is as before.” With one In Progress spec, a dead PID on a clean worktree, a live relay named by the lease, and an approving verdict naming a different integration branch, pinned main 799ba544c2fee9465489c9d3e31066fa32bf5ffc runs ps_overlay_integration_standing before the driver overlay. dispatch_health_ps.rs:189,232 accepts the batch branch even for unfinished specs and changes Stalled to AwaitingIntegration. driver_view.rs:322 preserves the stale lease. The new snapshot guard in ps_integrate.rs:2199 skips the entire overlay, so the same driver lifts Stalled to Live. The plain meter changes from live:0 · STALE:1 to live:1. Preserve the integration state using snapshot facts and local verdicts, and cover the batch case with a meter test.
+    2. BUG-3080.ac847f2e “`aida statusbar --plain` on a stale cache that would need a full rebuild prints the meter without scanning the objects folder.” Cache a NeedsAttention spec, then remove its YAML in a rewritten store history like the stale fixture. The new pinned backend in statusbar_cmd.rs:306 keeps that row. status_awaiting.rs:966 calls get_requirement, which on a missing locator invokes cached_git_backend.rs:678–696 and object_store.rs:404 to enumerate objects and parse other YAMLs. The meter should print without that walk. Main 799ba544c2fee9465489c9d3e31066fa32bf5ffc already allowed this fallback. Use a scan-free lookup for the meter and extend the inotify fixture with a missing escalation.
+    3. BUG-3080.ac847f2e “`aida statusbar --plain` on a stale cache that would need a full rebuild prints the meter without scanning the objects folder.” Use a structurally compatible populated cache with an older schema stamp, divergent HEAD and an active pending-approval marker. The snapshot opened by statusbar_cmd.rs:306 is readable, but status_awaiting.rs:1258 reaches ps_integrate.rs:2302, which calls gather_running_work with no snapshot. The ordinary backend refuses pending migration under the zero advisory budget (cached_git_backend.rs:939). running_work_spec_index then calls load_store_for_lookup at ps_integrate.rs:1982, loading the entire store in gate/dispatch_deps.rs:153. This second gather also existed on main 799ba544c2fee9465489c9d3e31066fa32bf5ffc. Reuse the meter rows or skip the unused blocked-seat channel and test with an active marker.
+    4. maintenance_schedule_tests.rs:5614–5653 assumes the cache rebuild finishes between the second and third titles. If rebuilding takes more than two seconds on a loaded worker, a valid stale title is already buffered as the third read and the assertion fails. A delayed first fixture write can likewise leave an extra old title. Use a bounded deadline to observe the refreshed title, allowing intervening unchanged titles, or synchronize the rounds.
+    5. The PR title and sole commit c413726826ec both end in (BUG-3080) despite the unmet criteria. Fix the criteria or use (Refs BUG-3080) in both the title and commit subject for a partial landing.
+    6. aida show BUG-3080 reports done. If this lands as a partial Refs change, the advisor should return BUG-3080 to in-progress before landing because db_reconcile.rs:2770 can complete a Done spec even on a Refs landing under BUG-2696.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-29T09:40:43.154176222Z
+  modified_at: 2026-12-29T09:40:43.154176222Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
