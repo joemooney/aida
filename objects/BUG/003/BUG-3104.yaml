@@ -1,0 +1,45 @@
+id: 01a2c32b-1027-79f2-9b2f-86897ce68ede
+spec_id: BUG-3104
+agreed_id: BUG-3104
+title: Scheduled dev-autopromote skipped for 38 days on untracked docs and still said ok
+description: |
+  ## Problem
+
+  The scheduled `dev-autopromote` job (`aida dev build --if-main-green`) has not built a live binary on the developer host since 2026-11-21, 38 days. Of its last 400 outcomes in `~/.aida/dev-autopromote.log`, 193 are `skip dirty` and 192 are `skip in-flight` (an external build holding the lock). "Dirty" is `checkout_skip` in `dev_autopromote.rs` (~line 445): `state.untracked > 0` refuses the promote. The primary checkout holds 28 untracked paths, ALL under `docs/` (seat plan drafts and one showcase page). Nobody moves or deletes them.
+
+  Each skip returns Ok, so the tick logs "dev-autopromote ok" and the `dev-autopromote-route` (CronJobFailed) never fires. A job that has not done its work for 38 days looked healthy the whole time.
+
+  ## Change
+
+  1. In `checkout_skip`, an UNTRACKED path under `docs/` (repository-relative, top-level `docs/` folder) does not count. Every other untracked path still stops the job, and every changed TRACKED path, under `docs/` too, still stops it. The skip detail names how many untracked paths outside `docs/` it counted.
+     - Why that is safe: no build input reads an untracked file under `docs/`. `aida-core/build.rs` embeds only `aida-core/templates/...` (including `templates/docs/...`); `aida-cli-lib/build.rs` reads `templates/`. Every `include_str!` of a `docs/` file is inside `#[cfg(test)]` or a test file, and names a tracked file. The implementer re-checks this with `rg` and puts the result in the PR.
+  2. A job that skips for the SAME reason (the same `Skip::reason()` token) for more than 24 hours, from its first such skip, reports it ONCE through its failure route (the tick exits non-zero for that run, so `dev-autopromote-route` fires), with the reason, the detail and the time since the first skip. Then it stays quiet until the reason changes or a build runs. `in-flight` (another build holds the lock) and `unchanged` (live at origin/main) never count as stuck. Keep the first-skip time and the reported flag in the existing state file beside the live pair, or a small new one.
+  3. In `.aida/config.toml`, `dev-autopromote` gets `every = "2h"` (was `"15m"`). The route entry stays as it is.
+
+  ## Not in this change
+
+  The cron autobuild script on the developer host, and the 28 files. When the job has built once by itself, the operator side removes the cron line.
+
+  ## Acceptance
+
+  - `checkout_skip` tests: an untracked file in `docs/` allows the build; an untracked file in a crate folder (e.g. `aida-core/src/x.rs`) stops it as `dirty`; a changed tracked file in `docs/` stops it as `dirty`; an untracked file in `docs/` plus one at the root stops it, and the detail counts 1.
+  - Stuck-skip tests with an injected clock: the same reason for 23 h is not reported; for over 24 h it is reported once (non-zero, reason in the message); the next run with the same reason is quiet again; a changed reason starts a new 24 h; `in-flight` never reports.
+  - `aida schedule list` shows `dev-autopromote` with `every 2h`.
+
+  Vendor: codex. Small.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T18:58:29.031480549Z
+modified_at: 2026-12-29T18:58:29.031480549Z
+req_type: Bug
+filed_at:
+  code_sha: a8fd44301ff79e737696fbaef394d7ca1e73126a
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: a8fd44301ff
+  vendor: claude
+  session: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
