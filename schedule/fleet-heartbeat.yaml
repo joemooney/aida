@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: '12:13: 5 open PRs (6732 next, 6734 6735 6736 behind; 6733 rework); landed 6728 12:09; 6714 parked, smaller cut signed; 6737 closed; BUG-3101 warning sent to 7 projects; lanes: 3 places codex, Claude slice 0 next; waits on person: nothing urgent'
+due_since: 2026-12-29T20:21:48.941667384Z
+due_reason: every 1h
