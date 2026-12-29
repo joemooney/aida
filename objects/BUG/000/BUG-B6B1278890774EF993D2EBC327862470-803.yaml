@@ -20,8 +20,13 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T22:24:03.561875289Z
-modified_at: 2026-12-29T09:26:31.738965992Z
+modified_at: 2026-12-29T09:33:42.849260731Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:3117fbc8
+- deferred-comment:finding-hash:36c4a1b6
+- deferred-comment:finding-hash:dae2146b
+- deferred-comment:finding-hash:e4d7c8b4
 relationships:
 - rel_type:
     custom: implemented-by
@@ -98,6 +103,54 @@ comments:
   created_at: 2026-12-29T09:26:31.738960716Z
   modified_at: 2026-12-29T09:26:31.738960716Z
   session_id: 01a2c0b90128
+- id: 01a2c125-fd09-7d91-a113-c53436e420a1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dae2146b
+
+    from-review:BUG-3080
+    Reviewed sha: c413726826ec1fec8f00e6793d9dacd3e373fa78
+
+    BUG-3080.ac847f2e “`aida statusbar --plain` on a stale cache that would need a full rebuild prints the meter without scanning the objects folder.” Cache a NeedsAttention spec, then remove its YAML in a rewritten store history like the stale fixture. The new pinned backend in statusbar_cmd.rs:306 keeps that row. status_awaiting.rs:966 calls get_requirement, which on a missing locator invokes cached_git_backend.rs:678–696 and object_store.rs:404 to enumerate objects and parse other YAMLs. The meter should print without that walk. Main 799ba544c2fee9465489c9d3e31066fa32bf5ffc already allowed this fallback. Use a scan-free lookup for the meter and extend the inotify fixture with a missing escalation.
+  created_at: 2026-12-29T09:33:42.025040219Z
+  modified_at: 2026-12-29T09:33:42.025040219Z
+  session_id: 01a2c11f2e37
+- id: 01a2c125-fe16-7491-bcbf-a87f6487dc01
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:36c4a1b6
+
+    from-review:BUG-3080
+    Reviewed sha: c413726826ec1fec8f00e6793d9dacd3e373fa78
+
+    BUG-3080.ac847f2e “`aida statusbar --plain` on a stale cache that would need a full rebuild prints the meter without scanning the objects folder.” Use a structurally compatible populated cache with an older schema stamp, divergent HEAD and an active pending-approval marker. The snapshot opened by statusbar_cmd.rs:306 is readable, but status_awaiting.rs:1258 reaches ps_integrate.rs:2302, which calls gather_running_work with no snapshot. The ordinary backend refuses pending migration under the zero advisory budget (cached_git_backend.rs:939). running_work_spec_index then calls load_store_for_lookup at ps_integrate.rs:1982, loading the entire store in gate/dispatch_deps.rs:153. This second gather also existed on main 799ba544c2fee9465489c9d3e31066fa32bf5ffc. Reuse the meter rows or skip the unused blocked-seat channel and test with an active marker.
+  created_at: 2026-12-29T09:33:42.294228282Z
+  modified_at: 2026-12-29T09:33:42.294228282Z
+  session_id: 01a2c11f2e37
+- id: 01a2c125-ff2f-77d0-883f-bff7ccbe6ff2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e4d7c8b4
+
+    from-review:BUG-3080
+    Reviewed sha: c413726826ec1fec8f00e6793d9dacd3e373fa78
+
+    maintenance_schedule_tests.rs:5614–5653 assumes the cache rebuild finishes between the second and third titles. If rebuilding takes more than two seconds on a loaded worker, a valid stale title is already buffered as the third read and the assertion fails. A delayed first fixture write can likewise leave an extra old title. Use a bounded deadline to observe the refreshed title, allowing intervening unchanged titles, or synchronize the rounds.
+  created_at: 2026-12-29T09:33:42.575049377Z
+  modified_at: 2026-12-29T09:33:42.575049377Z
+  session_id: 01a2c11f2e37
+- id: 01a2c126-0041-7b62-984e-4118c89e7ee1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3117fbc8
+
+    from-review:BUG-3080
+    Reviewed sha: c413726826ec1fec8f00e6793d9dacd3e373fa78
+
+    aida show BUG-3080 reports done. If this lands as a partial Refs change, the advisor should return BUG-3080 to in-progress before landing because db_reconcile.rs:2770 can complete a Done spec even on a Refs landing under BUG-2696.
+  created_at: 2026-12-29T09:33:42.849256069Z
+  modified_at: 2026-12-29T09:33:42.849256069Z
+  session_id: 01a2c11f2e37
 history:
 - id: 01a2bec1-a2bd-7ae0-ba8d-7d097ba2ae0b
   author: joe
