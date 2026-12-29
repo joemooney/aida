@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T04:36:30.968592022Z
-modified_at: 2026-12-29T08:28:19.294287602Z
+modified_at: 2026-12-29T08:29:56.036598285Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00de61d9
@@ -251,6 +251,18 @@ comments:
   created_at: 2026-12-29T08:28:19.541727575Z
   modified_at: 2026-12-29T08:28:19.541727575Z
   session_id: 01a2c0e653f5
+- id: 01a2c0eb-9cbf-7482-8ed1-c7b508f5d1dc
+  author: joe
+  content: |-
+    ADVISOR RULING, round 3 of 4 for PR 6712 (2026-12-29, head 45e76fa1, request-changes). Both findings are right: two tests need a working bubblewrap and do not say so. The program, the texts and the other tests stay as they are. Tests only, two places, no change to .github or scripts.
+    1. The library test becomes `task_2053_bwrap_bug_3090_explicit_hint_ends_only_the_named_clone`. With this name the live gate of CI picks it up by itself and requires that it ran, as for `task_2053_bwrap_bug_2966_...`. The two refusals at its start need no bubblewrap: they move to a test of their own (`bug_3090_refusal_names_the_clone`) without a guard. Then, after the isolation and before the first live step, `if !bwrap_live() { return; }`, as in its neighbour.
+    2. The command test (`execute_hint`) is NOT skipped. It asks once whether bubblewrap is usable, with the check of aida-cli/tests/bug_1934_bwrap_presenter.rs. Usable: exactly one line `About to end session <ID>:`, as now. Not usable: the program refuses because it can not read the clone; then the refusal has to name the folder of the NAMED clone and not the other one. The two IDs share their first eight characters, so the folder is compared, not the short ID. With AIDA_REQUIRE_BWRAP_LIVE set and bubblewrap not usable the test fails. The check that the other session's lease and folder are untouched holds in both cases.
+    Must fail: the ID of the other session in the printed command, red in both cases (with bubblewrap, and with a PATH in which bwrap is missing).
+    Proof in the PR text: both tests once with bubblewrap, and once with a PATH without bwrap. The same second run for the whole file bug_3090_session_end.
+  created_at: 2026-12-29T08:29:56.036598285Z
+  modified_at: 2026-12-29T08:29:56.036598285Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c023-7f55-77c3-aa9a-dcf07011f7b7
   author: aida-session-start
