@@ -5,4 +5,10 @@ last_by:
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: 6713 parked for the operator; 6721 last CI jobs; 6719 round 3 with product
+note: '[STUCK-MERGE] #6723 is approved at 429fb374 and has not landed for 33 min (approved at 429fb3743a4b) -> land #6723 (the reconciler shows BLOCKED: wait)'
+due_since: 2026-12-29T14:40:08.024843149Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-29T14:40:08Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #6723 is approved at 429fb374 and has not landed for 33 min (approved at 429fb3743a4b) -> land #6723 (the reconciler shows BLOCKED: wait)'
