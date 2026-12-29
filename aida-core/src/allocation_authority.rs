@@ -765,8 +765,7 @@ fn home_claims(
 /// found it active: it carries the hub's pool id but the identical claim is
 /// not on the hub's store ref (committed locally and never pushed, or only
 /// present in an imported store). `None` outside single-hub mode, for a
-/// claim that is on the hub; a block that is not hub-stamped is checked
-/// against origin instead ([`unpublished_origin_claim`]). This
+/// block that is not hub-stamped, and for a claim that is on the hub. This
 /// is the check an authoritative (legacy root) clone's dispense applies;
 /// a non-root clone gets it through [`delegated_block_in`].
 // trace:STORY-B6B1278890774EF993D2EBC327862470-164 | ai:claude
@@ -779,7 +778,7 @@ pub fn unpushed_hub_claim(
         .as_deref()
         .and_then(crate::store_hubs::parse_hub_pool_id)
     else {
-        return unpublished_origin_claim(root, block); // trace:BUG-3085 | ai:claude
+        return Ok(None);
     };
     if !typ.eq_ignore_ascii_case(&block.type_prefix) {
         return Ok(None);
@@ -800,39 +799,6 @@ pub fn unpushed_hub_claim(
     Ok(Some(crate::allocation_lineage::Unusable::NotOnHub {
         type_prefix: block.type_prefix.to_ascii_uppercase(),
         hub: name.to_string(),
-    }))
-}
-
-/// [`unpushed_hub_claim`] for any block and `origin`: the block file differs
-/// from origin's tracking ref, which records no such claim (a refused
-/// publication that was not taken back left it here). `None` without that ref.
-// trace:BUG-3085 | ai:claude
-fn unpublished_origin_claim(
-    root: &Path,
-    block: &crate::node::AgreedIdBlock,
-) -> Result<Option<crate::allocation_lineage::Unusable>> {
-    let branch = crate::git_ops::current_branch(root).unwrap_or_else(|_| "aida-store".into());
-    let tracking = format!("refs/remotes/origin/{branch}");
-    let Some(published) = resolve_literal_ref(root, &tracking)? else {
-        return Ok(None);
-    };
-    let unchanged = crate::git_ops::host_git_command(root)
-        .args(["diff", "--quiet", published.as_str(), "HEAD", "--"])
-        .arg("registry/blocks.yaml")
-        .status()?;
-    let on_origin = ref_blocks(root, &tracking)?;
-    if unchanged.success()
-        || on_origin
-            .iter()
-            .any(|b| crate::allocation_lineage::same_claim(b, block))
-    {
-        return Ok(None);
-    }
-    let type_prefix = block.type_prefix.to_ascii_uppercase();
-    let hub = "origin".to_string();
-    Ok(Some(crate::allocation_lineage::Unusable::NotOnHub {
-        type_prefix,
-        hub,
     }))
 }
 

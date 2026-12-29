@@ -3371,14 +3371,6 @@ fn run_add(
                                         }
                                     }
                                 }
-                                // The refusal keeps its cause chain: it names the edited file.
-                                // trace:BUG-3085 | ai:claude
-                                Err(e) if aida_core::git_ops::is_dirty_store_refusal(&e) => {
-                                    return Err(e.context(format!(
-                                        "auto-claim failed before dispensing a new {type_prefix} id. \
-                                         Refusing to continue with a potentially stale local block"
-                                    )));
-                                }
                                 Err(e) => {
                                     anyhow::bail!(
                                         "auto-claim failed before dispensing a new {} id: {}\n\

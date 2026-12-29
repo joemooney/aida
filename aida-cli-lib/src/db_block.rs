@@ -1549,8 +1549,6 @@ pub(crate) fn claim_first_block(
         Ok(Some(label)) => label,
         Ok(None) => return Ok(None),
         Err(e) if e.downcast_ref::<PoolExhausted>().is_some() => return Ok(None),
-        // trace:BUG-3085 | ai:codex — the claim and the overlapping edit must survive together.
-        Err(e) if aida_core::git_ops::is_dirty_store_refusal(&e) => return Err(e),
         Err(e) => {
             rollback_unpushed_claim(store_path, pre_head.as_deref(), node_id, type_prefix);
             *warning = Some(format!(
