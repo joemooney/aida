@@ -87,9 +87,15 @@ def classify(run: dict) -> tuple[str, list[int]]:
     builds = [j for j in jobs if j["name"].startswith((BUILD_JOB_PREFIX, "CI ("))]
     if not builds:
         return "no-build-job", []
-    # The lib lane split in two (TASK-1979); older runs keep the single lane.
+    # The sandbox job also identifies a three-part run if a lib job is missing.
     # trace:TASK-1979 | ai:claude
-    lib = ('lib-0', 'lib-1') if any(j['name'] == 'CI (lib-0)' for j in builds) else ('lib',)
+    names = {job['name'] for job in builds}
+    if 'CI (lib-2)' in names or 'CI (sandbox)' in names:
+        lib = ('lib-0', 'lib-1', 'lib-2')
+    elif 'CI (lib-0)' in names or 'CI (lib-1)' in names:
+        lib = ('lib-0', 'lib-1')
+    else:
+        lib = ('lib',)
     expected = {f"CI ({lane})" for lane in (*lib, 'cli-0', 'cli-1', 'rest')}
     sharded = any(j['name'].startswith('CI (') for j in builds)
     # Matrix gate lanes also have a skipped Run tests step. They are not test

@@ -7,10 +7,10 @@ halves deterministic and spreads the long binaries. Unbudgeted targets follow
 in name order. --compile is the same workspace union, without running tests.
 trace:TASK-1949 | ai:codex
 
-The aida-cli-lib unit binary is one target, so its halves split it by test
-name: lib-N lists the binary's tests and runs its half of the top-level modules
+The aida-cli-lib unit binary is one target, so its parts split it by test
+name: lib-N lists the binary's tests and runs its share of the top-level modules
 as libtest filters. Filters are substrings, so modules whose `<module>::` filter
-also matches another module's tests share a half; the halves are disjoint and
+also matches another module's tests share a part; the parts are disjoint and
 cover every listed test, or the lane fails. Before running anything, every lane
 checks that the shards' union is cargo test --workspace's target set.
 trace:TASK-1979 | ai:claude
@@ -41,7 +41,8 @@ import xml.etree.ElementTree as ET
 
 from ci_resource_watch import ResourceWatch, run_watched
 
-SHARDS = ('lib-0', 'lib-1', 'cli-0', 'cli-1', 'rest')
+LIB_PARTS = 3
+SHARDS = ('lib-0', 'lib-1', 'lib-2', 'cli-0', 'cli-1', 'rest')
 _spec = importlib.util.spec_from_file_location('test_touched', Path(__file__).with_name('test-touched.py'))
 _touched = sys.modules.setdefault('test_touched', importlib.util.module_from_spec(_spec))
 _spec.loader.exec_module(_touched)
@@ -85,8 +86,8 @@ def matched(filters, names):
     return {n for n in names if any(f in n for f in filters)}
 
 
-def lib_halves(names, seconds=None):
-    """Two disjoint filter lists over the lib's test names, balanced by time.
+def lib_parts(names, seconds, count):
+    """Disjoint filter lists over the lib's test names, balanced by time.
 
     `seconds` maps a top-level module to its measured test seconds (summed
     per-test, from CI logs; see --lib-weights). A module without an entry
@@ -94,6 +95,8 @@ def lib_halves(names, seconds=None):
     test count, then module name, so the split is deterministic.
     trace:TASK-1979 | ai:claude
     """
+    if count < 1:
+        raise ValueError("lib part count must be positive")
     seconds = seconds or {}
     names = sorted(set(names))
     modules = sorted({module_of(n) for n in names})
@@ -112,30 +115,31 @@ def lib_halves(names, seconds=None):
     groups = {}
     for n in names:
         groups.setdefault(root(module_of(n)), set()).add(module_of(n))
-    count = collections.Counter(module_of(n) for n in names)
+    sizes = collections.Counter(module_of(n) for n in names)
     known = [m for m in modules if m in seconds]
-    mean = sum(seconds[m] for m in known) / max(1, sum(count[m] for m in known)) if known else 1.0
-    cost = {m: seconds.get(m, count[m] * mean) for m in modules}
-    weight = {g: (sum(cost[m] for m in ms), sum(count[m] for m in ms)) for g, ms in groups.items()}
-    halves, totals = ([], []), [(0, 0), (0, 0)]
+    mean = sum(seconds[m] for m in known) / max(1, sum(sizes[m] for m in known)) if known else 1.0
+    cost = {m: seconds.get(m, sizes[m] * mean) for m in modules}
+    weight = {g: (sum(cost[m] for m in ms), sum(sizes[m] for m in ms)) for g, ms in groups.items()}
+    parts = [[] for _ in range(count)]
+    totals = [(0, 0)] * count
     for g in sorted(groups, key=lambda g: (-weight[g][0], -weight[g][1], g)):
-        side = 0 if totals[0] <= totals[1] else 1
-        halves[side].extend(filters[m] for m in sorted(groups[g]))
+        side = min(range(count), key=totals.__getitem__)
+        parts[side].extend(filters[m] for m in sorted(groups[g]))
         totals[side] = (totals[side][0] + weight[g][0], totals[side][1] + weight[g][1])
-    runs = [matched(h, names) for h in halves]
-    if runs[0] & runs[1] or runs[0] | runs[1] != set(names) or not all(halves):
-        raise ValueError('lib halves are not a disjoint cover of the listed tests')
-    return tuple(sorted(h) for h in halves)
+    runs = [matched(part, names) for part in parts]
+    if not all(runs) or set().union(*runs) != set(names) or sum(map(len, runs)) != len(names):
+        raise ValueError('lib parts are not a disjoint cover of the listed tests')
+    return tuple(sorted(part) for part in parts)
 
 
 def commands(shard, packages, budgets):
-    """The four disjoint selections cover cargo test --workspace's default set."""
+    """The disjoint selections cover cargo test --workspace's default set."""
     cli = next(p for p in packages if p['name'] == 'aida-cli')
     lib = next(p for p in packages if p['name'] == 'aida-cli-lib')
     cli_tests = [t for t in cli['targets'] if 'test' in t['kind'] and t['test']]
     base = ['cargo', 'test', '--no-fail-fast']
     if shard.startswith('lib-'):
-        return [base + LIB_UNIT]  # main() appends this half's filters.
+        return [base + LIB_UNIT]  # main() appends this part's filters.
     if shard.startswith('cli-'):
         targets = cli_halves(cli_tests, budgets)[int(shard[-1])]
         if not targets:
@@ -259,13 +263,12 @@ def union_problems(packages, budgets):
     """(gaps, repeats): targets cargo test --workspace runs that no shard
     selects, and targets more than one shard selects.
 
-    lib-1 runs the same unit binary as lib-0 under the other half's filters
-    (checked disjoint when the lanes run), so the pair counts once.
+    The lib parts run one unit binary with disjoint filters, so count it once.
     trace:TASK-1979 | ai:claude
     """
     seen = {}
     for shard in SHARDS:
-        if shard == 'lib-1':
+        if shard.startswith('lib-') and shard != 'lib-0':
             continue
         for command in commands(shard, packages, budgets):
             for unit in selected(command, packages):
@@ -439,14 +442,14 @@ def main(argv=None):
     status, reports = 0, 0
     watch = ResourceWatch(args.shard)
     for shard in SHARDS if args.shard == 'all' else [args.shard]:
-        if shard == 'lib-1' and args.shard == 'all':
+        if shard.startswith('lib-') and shard != 'lib-0' and args.shard == 'all':
             continue  # lib-0 ran the whole binary.
         for selection in commands(shard, packages, budgets):
             filters = []
             if shard.startswith('lib-') and args.shard != 'all':
                 try:
                     names = lib_test_names(root, profile, watch)
-                    filters = lib_halves(names, module_seconds)[int(shard[-1])]
+                    filters = lib_parts(names, module_seconds, LIB_PARTS)[int(shard.removeprefix('lib-'))]
                 except ValueError as err:
                     print(f'::error::cannot plan {shard}: {err}', file=sys.stderr)
                     return 1
@@ -456,7 +459,7 @@ def main(argv=None):
                     print('::error::scripts/test-time-budget.toml names tests that do not exist '
                           '(correct the name, or remove the entry): ' + ', '.join(unknown), file=sys.stderr)
                     status = 1
-                # nextest reports the other half's tests as skipped; --totals
+                # nextest reports the other parts' tests as skipped; --totals
                 # takes this count back out. trace:TASK-1957 | ai:claude
                 excluded = len(names) - len(matched(filters, names))
                 print(f'# {shard}: {len(filters)} module filters, {excluded} tests filtered out', flush=True)

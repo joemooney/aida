@@ -225,7 +225,7 @@ TEST_PROFILE ?= agent
 test: ## Run all tests the way CI's test lanes do (agent profile; the full suite is CI's job, not a pre-push gate)
 	python3 scripts/ci-test-shards.py --runner nextest --shard all --profile $(TEST_PROFILE)
 
-test-lane: ## Run one CI test lane locally: make test-lane LANE=lib-0|lib-1|cli-0|cli-1|rest
+test-lane: ## Run one CI test lane locally: make test-lane LANE=lib-0|lib-1|lib-2|cli-0|cli-1|rest
 	python3 scripts/ci-test-shards.py --runner nextest --shard $(LANE) --profile $(TEST_PROFILE)
 
 # The STANDARD tier's local tests: targeted `cargo test --profile agent` runs

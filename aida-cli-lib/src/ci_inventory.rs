@@ -742,7 +742,7 @@ mod tests {
             "aida-core/templates/gitlab-ci-merge-hold-gate.yml".into(),
             include_bytes!("../../aida-core/templates/gitlab-ci-merge-hold-gate.yml").to_vec(),
         );
-        // The seven literal adapter names must be admitted by the production
+        // The nine literal adapter names must be admitted by the production
         // relay reader, including its local-include and template expansion.
         // trace:STORY-2606 | ai:codex
         files.insert(
@@ -754,11 +754,13 @@ mod tests {
         for lane in [
             "lib-0",
             "lib-1",
+            "lib-2",
             "cli-0",
             "cli-1",
             "rest",
             "gates",
             "contracts",
+            "sandbox",
         ] {
             expected.insert(format!("gdma-ci: [{lane}]"));
         }

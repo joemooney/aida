@@ -1,6 +1,6 @@
 # cargo-nextest configuration (STORY-1853 S2).
 #
-# CI's gating test lanes (lib-0, lib-1, cli-0, cli-1, rest in
+# CI's gating test lanes (lib-0, lib-1, lib-2, cli-0, cli-1, rest in
 # .github/workflows/ci.yml) run the `ci` profile through
 # scripts/ci-test-shards.py --runner nextest, and so do `make test` and
 # `make check-ci` locally. Doctests stay on `cargo test`: nextest does not run

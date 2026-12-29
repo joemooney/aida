@@ -326,11 +326,13 @@ pub(crate) fn judge(
                         c.name.as_str(),
                         "CI (lib-0)"
                             | "CI (lib-1)"
+                            | "CI (lib-2)"
                             | "CI (cli-0)"
                             | "CI (cli-1)"
                             | "CI (rest)"
                             | "CI (gates)"
                             | "CI (contracts)"
+                            | "CI (sandbox)"
                             | "CI (fast gates)"
                             | "CI (fast compile)"
                             | "ci-tier: fast"
