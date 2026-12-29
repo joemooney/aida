@@ -19,12 +19,12 @@ description: |-
 
   ## Limits
   - One PR, strict (landing gate). After BUG-3079, BUG-3076 and STORY-4595 D1; no reason to hold any of them. A sketch of half a page to the advisor before the brief.
-status: NeedsAttention
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T21:26:18.876231465Z
-modified_at: 2026-12-29T09:58:38.186016073Z
+modified_at: 2026-12-29T09:58:42.444180603Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0b884f02
@@ -197,6 +197,13 @@ comments:
     Tests and PR text only; ci.yml stays as it is, so that the run at 63b1d282 gives the first real minutes.
   created_at: 2026-12-29T09:58:38.186016073Z
   modified_at: 2026-12-29T09:58:38.186016073Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c13c-e20c-7531-a9d6-f8749209ada2
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: TASK-4421 (TASK-b6b1278890774ef993d2ebc327862470-2209) — FAIL, request changes. Round 1 reviewed all 21 files in the 59,329-byte landing diff against main 8c0b685edd1616431378651a77c24bf5cb4d5910, tree 2dba77e446a82231c50ed3273a7073b448283cc3. Merge base 799ba544c2fee9465489c9d3e31066fa32bf5ffc. The one intervening main commit changes session handling and related tests. No finding depends on that commit. CI pending at review time. FULL run 52494293214 listed all nine jobs. Source review and existing CI artifacts only.. No triage reason was given.'
+  created_at: 2026-12-29T09:58:42.444172186Z
+  modified_at: 2026-12-29T09:58:42.444172186Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 history:
@@ -387,6 +394,15 @@ history:
 
       ## Limits
       - One PR, strict (landing gate). After BUG-3079, BUG-3076 and STORY-4595 D1; no reason to hold any of them. A sketch of half a page to the advisor before the brief.
+- id: 01a2c13c-e20c-7531-a9d6-f863350c46e7
+  author: joe
+  timestamp: 2026-12-29T09:58:42.444152585Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 filed_at:
   code_sha: 7bfa72b4ab5a42b39a915ee175970e0465ecbbae
   branch: main
@@ -399,23 +415,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 799ba544c2fee9465489c9d3e31066fa32bf5ffc
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    TASK-4421 (TASK-b6b1278890774ef993d2ebc327862470-2209) — FAIL, request changes. Round 1 reviewed all 21 files in the 59,329-byte landing diff against main 8c0b685edd1616431378651a77c24bf5cb4d5910, tree 2dba77e446a82231c50ed3273a7073b448283cc3. Merge base 799ba544c2fee9465489c9d3e31066fa32bf5ffc. The one intervening main commit changes session handling and related tests. No finding depends on that commit. CI pending at review time. FULL run 52494293214 listed all nine jobs. Source review and existing CI artifacts only.
-
-    Worksheet, using the supplied untraced IDs and current acceptance text
-    ac5e92f7 — verified by ci.yml:760,819 and tests/test_ci_test_shards.py:388. Only sandbox selects both live steps, with workspace preparation, prebuilt CLI and the 15-minute watchdog.
-    ac0d1f49 — verified by scripts/ci-test-shards.py:89,452, tests/test_ci_test_shards.py:142–174 and the PR's three-part table. The shared planner groups overlapping substring filters and checks a nonempty disjoint cover.
-    acaec3b2 — unverified. The new six-minute limits cover explicit fetches and actions, but the full Linux install allows 12 minutes. The new guard checks only positivity.
-    acc4927a — verified by comparing every ordered build step name and command body on the pinned trees, checking the nine changed selectors and independently comparing the sorted name lists with multiplicity from both JUnit artifacts in run 52378288745. Both plans cover the identical 17,278 names once. The two live steps move together, the other single-owner gate selectors stay in place and the six test lanes retain the workspace union.
-    ac7dbc72 — unverified. The reported duplicate-live-build mutation covers that step only. A different gate can run twice without failing the new check.
-    ac58f473 — unverified. The PR names the local list, FAST, hosted routing, GitLab and reporting changes. The landing and train checks still accept a sparse green run. The matrix mutation tests do not exercise admission.
-    ac7e551a — verified by the PR table and independent replay of the two JUnit name lists with committed weights. The maximum falls from 3,681.76 to 2,454.53 weighted seconds. The current worksheet and advisor ruling assign the three before/after wall-time runs and the 18-minute decision to TASK-4428.
-
-    The missing coverage and timeout exceptions are measured against the new claims. Main already had the longer install and aggregate-only admission. The title and sole commit both complete TASK-4421 despite the open criteria. AIDA reports in-progress.
-  recovery_hint: address the review findings, move TASK-4421 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-29T09:54:24.494446266Z
