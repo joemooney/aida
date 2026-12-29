@@ -48,7 +48,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:32:37.781602711Z
-modified_at: 2026-12-29T10:45:23.372569588Z
+modified_at: 2026-12-29T10:47:00.251493065Z
 req_type: Task
 relationships:
 - rel_type:
@@ -95,6 +95,12 @@ comments:
   content: Implementer push fc9c0c302988 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-29T10:44:05.647206337Z
   modified_at: 2026-12-29T10:44:05.647206337Z
+  session_id: 01a2c14f1e81
+- id: 01a2c169-199b-7de2-a50c-3f6ad7b6b906
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4423-guide-paths` at head `fc9c0c3029885550ca81bba001e04f35dda97426`.'
+  created_at: 2026-12-29T10:47:00.251489326Z
+  modified_at: 2026-12-29T10:47:00.251489326Z
   session_id: 01a2c14f1e81
 history:
 - id: 01a2c14f-9225-7400-8261-11ac03879b97
