@@ -1,0 +1,36 @@
+id: 01a2bfe5-fc4f-76f2-971c-87ada1f28ffb
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-817
+title: 'Review PR-6707: [AI:claude] fix(mailbox): a restore prepares a missing mailbox like the message writer (Refs STORY-4595)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a2bf64`) for branch `story-4595-restore-source`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6707>
+  - Branch: `story-4595-restore-source` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-4595
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6707` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T03:44:10.319286161Z
+modified_at: 2026-12-29T03:44:10.319286161Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 64db9be74943bfda94c6c411ecf7267ca702e3a4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 64db9be7494
+  session: 01a2bf640411
