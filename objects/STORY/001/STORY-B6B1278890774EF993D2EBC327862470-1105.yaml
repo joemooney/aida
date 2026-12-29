@@ -25,10 +25,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586Z
-modified_at: 2026-12-29T20:36:09.933006934Z
+modified_at: 2026-12-29T20:37:31.204634034Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
+- deferred-comment:finding-hash:2ad8ac54
 - deferred-comment:finding-hash:4869164b
 - deferred-comment:finding-hash:7f1cab8e
 - deferred-comment:finding-hash:8fe8a911
@@ -331,6 +332,18 @@ comments:
   modified_at: 2026-12-29T20:36:09.933006934Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c385-bbc4-7902-8392-63deef30377a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2ad8ac54
+
+    from-review:PR-6733
+    Reviewed sha: 756cdc80692744960176649e63ee14dda9c73f8b
+
+    STORY-4458 follow-up. The first brief asks for “Retired dropped (an in-date record falls through)” and round 2 retains the applicable faults. The PR table documents archive-as-Valid but gives no separate fall-through result. Report the red assertion when the in-date fallback in seat_authority.rs:1062 returns Unreadable instead of Retired. The in-date assertion in story_4458_archive_lookup_tests.rs:139–146 should catch it.
+  created_at: 2026-12-29T20:37:31.204620500Z
+  modified_at: 2026-12-29T20:37:31.204620500Z
+  session_id: 01a2c3826bc9
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
   author: joe
