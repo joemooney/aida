@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586Z
-modified_at: 2026-12-29T18:30:29.244015355Z
+modified_at: 2026-12-29T18:55:13.268898673Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -260,6 +260,13 @@ comments:
   created_at: 2026-12-29T18:30:29.244015355Z
   modified_at: 2026-12-29T18:30:29.244015355Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c328-1293-7cc3-9bff-d122cebf66c9
+  author: joe
+  content: 'Advisor ruling: PR 6733: Ruling for round 2 of PR 6733: the four findings are right. The cause is one: the archive is asked by the shared reader, so everything that uses it (parents, relay, status, renewal) sees archived records. The archive is asked only for the grant a process PRESENTS, in one place, with the time of that verdict. Everything else behaves as on main.'
+  created_at: 2026-12-29T18:55:13.043153850Z
+  modified_at: 2026-12-29T18:55:13.043153850Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
