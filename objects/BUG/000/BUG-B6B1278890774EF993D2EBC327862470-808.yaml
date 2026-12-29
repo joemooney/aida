@@ -32,7 +32,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:21:44.067699677Z
-modified_at: 2026-12-29T14:37:58.468905329Z
+modified_at: 2026-12-29T14:43:35.414741191Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03085a10
@@ -345,6 +345,12 @@ comments:
   modified_at: 2026-12-29T14:37:58.468905329Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c241-b376-76d1-a767-a9f43e55cb0a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3085-add-claim` at head `45d11ff42c6cc322d8e88064fdbe9c3227056cc9`.'
+  created_at: 2026-12-29T14:43:35.414734072Z
+  modified_at: 2026-12-29T14:43:35.414734072Z
+  session_id: 01a2c1ad015e
 history:
 - id: 01a2bef6-5978-7c80-87be-f0891a34d5ec
   author: joe
