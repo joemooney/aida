@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586Z
-modified_at: 2026-12-29T20:31:42.964365895Z
+modified_at: 2026-12-29T20:34:46.215340579Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -317,6 +317,13 @@ comments:
   created_at: 2026-12-29T20:31:42.964361616Z
   modified_at: 2026-12-29T20:31:42.964361616Z
   session_id: 01a2c329c5a6
+- id: 01a2c383-3ade-7203-83cc-2e665166bd78
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: PR 2 (the mover), brief sha 5ea12185c69b, Claude, strict, after PR 6733, with two changes. (1) Rule 5d is agreed at 30 days and holds for every record without a binding that names a PROCESS: a record bound only to a key or a session id says as little about who presents it as one without any binding. One more case in test a (bound to a key only, 29 days: stays; 31 days: moved). (2) The skip reason in the output reads: names no process, younger than 30 days. Checked in the code of today: the renewal never revives (extend_one asks check_lifetime for the grant and each ancestor, and again under the lock), a revoke only shortens, and the relay-parent receipts carry IDs only and do not read the old record. The lane confirms the same for the remaining writers of a grant.'
+  created_at: 2026-12-29T20:34:46.215340579Z
+  modified_at: 2026-12-29T20:34:46.215340579Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
   author: joe
