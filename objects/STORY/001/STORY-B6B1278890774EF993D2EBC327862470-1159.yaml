@@ -30,7 +30,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-25T13:27:06.125976143Z
+modified_at: 2026-12-29T18:23:06.200123994Z
 req_type: Story
 tags:
 - antigravity
@@ -45,6 +45,14 @@ relationships:
   target_id: 01a26d9a-d460-7582-942e-d955009a8e50
   created_at: 2026-12-25T13:27:05.934643252Z
   created_by: joe
+comments:
+- id: 01a2c30a-ae64-7ec3-868f-23d1f2d1960e
+  author: joe
+  content: '2026-12-29: chosen by the operator on the desk page as the next work here (question ae957649-2926-4f51-8789-f213c48ae5eb, checked with ''aida desk --confirmed'': yes, 11:17). Known price: other work waits, and the probe may show that an idle seat cannot be woken for mail. Order: criterion 1 (the probe) first, alone, no program change; its answers go on this spec; then a sketch; nothing of 2 to 6 before the advisor''s sign-off.'
+  created_at: 2026-12-29T18:23:06.200123994Z
+  modified_at: 2026-12-29T18:23:06.200123994Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
   author: joe
