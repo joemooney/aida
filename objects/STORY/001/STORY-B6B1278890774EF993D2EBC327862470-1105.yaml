@@ -292,6 +292,12 @@ comments:
   created_at: 2026-12-29 18:27:17.864338+00:00
   modified_at: 2026-12-29 18:27:17.864338+00:00
   session_id: 01a2c2c10314
+- id: 01a2c30e-df72-7bc2-9d1e-be4a23bb5c74
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-4458-archive-lookup` at head `unavailable`.'
+  created_at: 2026-12-29 18:27:41.554186+00:00
+  modified_at: 2026-12-29 18:27:41.554186+00:00
+  session_id: 01a2c2c10314
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
   author: joe
