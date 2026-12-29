@@ -19,7 +19,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:15:11.944547529Z
-modified_at: 2026-12-29T13:08:36.762985755Z
+modified_at: 2026-12-29T13:10:40.318484377Z
 req_type: Task
 relationships:
 - rel_type:
@@ -67,6 +67,12 @@ comments:
   content: Implementer push 30746aaee200 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-29T13:07:17.574689211Z
   modified_at: 2026-12-29T13:07:17.574689211Z
+  session_id: 01a2c17e50ed
+- id: 01a2c1ec-a1be-7823-87f2-cee79705c420
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4422-doctor-wave` at head `30746aaee20086852f4e035240684c7895d49398`.'
+  created_at: 2026-12-29T13:10:40.318479675Z
+  modified_at: 2026-12-29T13:10:40.318479675Z
   session_id: 01a2c17e50ed
 history:
 - id: 01a2bf95-7c2a-7463-a2b6-c8fa037fc4b6
