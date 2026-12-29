@@ -250,11 +250,11 @@ jobs:
     # 2026-10-14: green runs now take 17-25 min, so a 25-min cap was cancelling
     # healthy builds (e.g. #2541 at 25m18s). 40 keeps the hang guard with headroom.
     timeout-minutes: 40
-    # Gates and contracts build the workspace binary first, so their test
+    # Gates, contracts and sandbox build the workspace binary first, so their test
     # scripts skip `cargo build -p aida-cli`, whose different feature set
     # recompiled the CLI for 1-2 min per lane. trace:TASK-1979 | ai:claude
     env:
-      AIDA_CI_PREBUILT_CLI: ${{ (matrix.shard == 'gates' || matrix.shard == 'contracts') && '1' || '' }}
+      AIDA_CI_PREBUILT_CLI: ${{ (matrix.shard == 'gates' || matrix.shard == 'contracts' || matrix.shard == 'sandbox') && '1' || '' }}
       # One package list drives both the install and the cache key. trace:BUG-2668 | ai:codex
       APT_PACKAGES: protobuf-compiler libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libssl-dev libgtk-3-dev bubblewrap ripgrep
     strategy:
@@ -265,14 +265,15 @@ jobs:
         # trace:TASK-1723 | ai:claude
         os: [ubuntu-latest]
         # trace:TASK-1949 | ai:codex
-        # lib-0/lib-1 split aida-cli-lib's unit tests by module. trace:TASK-1979 | ai:claude
-        shard: [lib-0, lib-1, cli-0, cli-1, rest, gates, contracts]
+        # lib-0/lib-1/lib-2 split aida-cli-lib's unit tests by module. trace:TASK-1979 | ai:claude
+        shard: [lib-0, lib-1, lib-2, cli-0, cli-1, rest, gates, contracts, sandbox]
 
     steps:
       # dell1 never checks out: the host controller prepared the admitted
       # head's exact source before releasing this job (see the next step).
       # trace:STORY-2695 | ai:claude
       - uses: actions/checkout@v5
+        timeout-minutes: 6
         if: runner.environment != 'self-hosted'
 
       # The dell1 controller extracts the admitted SHA into AIDA_CI_WORKSPACE
@@ -335,6 +336,7 @@ jobs:
       # files, lockfiles, and Rust sources) opts back into full CI.
       # trace:TASK-1217 | ai:codex
       - name: Detect full-CI changes
+        timeout-minutes: 6
         id: paths
         if: runner.environment != 'self-hosted'
         uses: dorny/paths-filter@v4
@@ -368,6 +370,7 @@ jobs:
       # (seconds, no compilation), so this costs docs-only PRs little.
       # trace:TASK-1447 | ai:claude
       - name: Install Rust toolchain
+        timeout-minutes: 6
         if: runner.environment != 'self-hosted'
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -382,6 +385,7 @@ jobs:
       # elsewhere) via `shell: bash`, which GitHub provides on all
       # runners. trace:BUG-103 | ai:claude
       - name: Pin stable toolchain & verify cargo
+        timeout-minutes: 6
         if: runner.environment != 'self-hosted'
         shell: bash
         run: |
@@ -413,6 +417,7 @@ jobs:
           printf 'cache-prefix=%s\ncache-key=%s\n' "$cache_prefix" "$cache_prefix$utc_day" >> "$GITHUB_OUTPUT"
 
       - name: Restore Linux dependency archives
+        timeout-minutes: 6
         id: linux-dependency-cache
         if: steps.changes.outputs.full_ci == 'true' && runner.os == 'Linux' && runner.environment != 'self-hosted'
         uses: actions/cache/restore@v4
@@ -458,7 +463,8 @@ jobs:
       # APT can reuse an existing archive by size. Seed the shared cache from
       # main immediately after setup, before running repository tests.
       - name: Save Linux dependency archives
-        if: steps.changes.outputs.full_ci == 'true' && runner.os == 'Linux' && runner.environment != 'self-hosted' && github.ref == 'refs/heads/main' && steps.linux-dependency-cache.outputs.cache-hit != 'true'
+        timeout-minutes: 6
+        if: steps.changes.outputs.full_ci == 'true' && runner.os == 'Linux' && runner.environment != 'self-hosted' && matrix.shard != 'sandbox' && matrix.shard != 'lib-2' && github.ref == 'refs/heads/main' && steps.linux-dependency-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: /var/cache/apt/archives/*.deb
@@ -486,9 +492,9 @@ jobs:
           bash scripts/runner/check-prerequisites.sh
           echo "AIDA_REQUIRE_BWRAP_LIVE=1" >> "$GITHUB_ENV"
 
-      # The test lanes compile test binaries and dev-deps that gates never
-      # builds, so each lane group (lib, cli, rest) saves its own cache;
-      # gates and contracts keep the shared one. The suffix goes on
+      # Each test group (lib, cli, rest) has its own cache for test binaries;
+      # gates, contracts and sandbox share the base key. The suffix goes on
+      # Only gates saves the base key and only lib-0 saves the lib key.
       # shared-key: rust-cache ignores `key` when shared-key is set.
       # trace:TASK-1979 | ai:claude
       # dell1 builds only from its host-published local cache: no remote
@@ -497,11 +503,12 @@ jobs:
       # Hosted lib lanes build without debug info (see "Build aida binary
       # for lib unit tests"), so their cache is a separate key. trace:BUG-2768 | ai:claude
       - name: Cache Rust dependencies
+        timeout-minutes: 6
         if: runner.environment != 'self-hosted'
         uses: Swatinem/rust-cache@v2
         with:
           shared-key: ci-dev-profile${{ (startsWith(matrix.shard, 'lib-') && '-lib-nodebug') || (startsWith(matrix.shard, 'cli-') && '-cli') || (matrix.shard == 'rest' && '-rest') || '' }}
-          save-if: ${{ matrix.shard != 'contracts' }}
+          save-if: ${{ matrix.shard != 'contracts' && matrix.shard != 'sandbox' && (!startsWith(matrix.shard, 'lib-') || matrix.shard == 'lib-0') }}
 
       # Check the feature-disabled stubs separately: a workspace build can
       # unify the TUI feature back in and hide errors in those branches.
@@ -511,7 +518,7 @@ jobs:
         run: cargo check -p aida-cli --no-default-features
 
       - name: Build all packages
-        if: ${{ (matrix.shard == 'gates' || matrix.shard == 'contracts') && (steps.changes.outputs.full_ci == 'true') }}
+        if: ${{ (matrix.shard == 'gates' || matrix.shard == 'contracts' || matrix.shard == 'sandbox') && (steps.changes.outputs.full_ci == 'true') }}
         # TASK-1204: compile the PR drain path once in the dev profile. The
         # MCP stdio and bwrap gates already exercise dev-profile artifacts, and
         # the later binary gates below now use target/debug too.
@@ -545,7 +552,8 @@ jobs:
       # Pinned action commit (v2.87.22) and nextest version: a prebuilt
       # binary, no `cargo install`. trace:TASK-1957 | ai:claude
       - name: Install cargo-nextest
-        if: ${{ matrix.shard != 'gates' && matrix.shard != 'contracts' && (steps.changes.outputs.full_ci == 'true') }}
+        timeout-minutes: 6
+        if: ${{ matrix.shard != 'gates' && matrix.shard != 'contracts' && matrix.shard != 'sandbox' && (steps.changes.outputs.full_ci == 'true') }}
         uses: taiki-e/install-action@83ac0ad63c0167e6f06796fab0fce28db1bf3db0 # v2.87.22
         with:
           tool: cargo-nextest@0.9.146
@@ -573,7 +581,7 @@ jobs:
       # Marker enumeration makes the external-prose inventory a generated,
       # reviewable contract rather than a best-effort audit. trace:TASK-1300
       - name: Run tests
-        if: ${{ matrix.shard != 'gates' && matrix.shard != 'contracts' && (steps.changes.outputs.full_ci == 'true') }}
+        if: ${{ matrix.shard != 'gates' && matrix.shard != 'contracts' && matrix.shard != 'sandbox' && (steps.changes.outputs.full_ci == 'true') }}
         # cargo-nextest runs each lane's selection (.config/nextest.toml `ci`
         # profile: no fail-fast, no retries, the serial test-group, a per-test
         # hang guard); doctests stay on cargo test. The shadow period showed
@@ -604,7 +612,7 @@ jobs:
 
       # trace:TASK-1949 | ai:codex
       - name: Test shard root hygiene
-        if: ${{ !cancelled() && matrix.shard != 'gates' && matrix.shard != 'contracts' && steps.changes.outputs.full_ci == 'true' }}
+        if: ${{ !cancelled() && matrix.shard != 'gates' && matrix.shard != 'contracts' && matrix.shard != 'sandbox' && steps.changes.outputs.full_ci == 'true' }}
         run: python3 scripts/ci-test-shards.py --check-root
 
       # Per-test timings (job summary + artifact) and the slow-test budget,
@@ -620,7 +628,8 @@ jobs:
       # test no PR edited stops ejecting unrelated PRs. No parent reachable:
       # the strict gate. trace:BUG-2414 | ai:claude
       - name: Test time budget
-        if: ${{ matrix.shard != 'gates' && matrix.shard != 'contracts' && (!cancelled() && steps.changes.outputs.full_ci == 'true' && runner.os == 'Linux') }}
+        timeout-minutes: 6
+        if: ${{ matrix.shard != 'gates' && matrix.shard != 'contracts' && matrix.shard != 'sandbox' && (!cancelled() && steps.changes.outputs.full_ci == 'true' && runner.os == 'Linux') }}
         run: |
           # trace:BUG-2671 | ai:codex
           if [[ ! -f "$RUNNER_TEMP/aida-tests-started" || ! -f target/test-run.log ]]; then
@@ -651,7 +660,8 @@ jobs:
             --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Upload test timings
-        if: ${{ matrix.shard != 'gates' && matrix.shard != 'contracts' && (!cancelled() && steps.changes.outputs.full_ci == 'true' && runner.os == 'Linux') }}
+        timeout-minutes: 6
+        if: ${{ matrix.shard != 'gates' && matrix.shard != 'contracts' && matrix.shard != 'sandbox' && (!cancelled() && steps.changes.outputs.full_ci == 'true' && runner.os == 'Linux') }}
         uses: actions/upload-artifact@v5
         with:
           name: test-timings-${{ matrix.shard }}
@@ -748,7 +758,7 @@ jobs:
       # reruns aida-cli-lib's build script. integration-30 found the cause.
       # trace:BUG-2792 | ai:claude
       - name: Build live bwrap test binaries
-        if: ${{ matrix.shard == 'gates' && (steps.changes.outputs.full_ci == 'true' && runner.os == 'Linux') }}
+        if: ${{ matrix.shard == 'sandbox' && (steps.changes.outputs.full_ci == 'true' && runner.os == 'Linux') }}
         # Plain-text cargo output, the same as the gate's. trace:TASK-3971 | ai:claude
         env:
           CARGO_PROFILE_DEV_DEBUG: ${{ runner.environment != 'self-hosted' && 'line-tables-only' || 'full' }}
@@ -807,7 +817,7 @@ jobs:
       # Legacy clone hygiene/reap regression must also run live.
       # trace:BUG-2473 | ai:codex
       - name: Live bwrap OS-wrap confinement gate
-        if: ${{ matrix.shard == 'gates' && (steps.changes.outputs.full_ci == 'true' && runner.os == 'Linux') }}
+        if: ${{ matrix.shard == 'sandbox' && (steps.changes.outputs.full_ci == 'true' && runner.os == 'Linux') }}
         # A stall fails here, not at the 45-min job timeout. trace:BUG-2788 | ai:claude
         timeout-minutes: 15
         # Same value as the prebuild step, so the gate reuses its binaries.
@@ -1105,6 +1115,7 @@ jobs:
       # commits with no trailer are exempt by the existing audited rule.
       # trace:STORY-498 | ai:claude
       - name: Validate commit SPEC-ID references (trace gate)
+        timeout-minutes: 6
         if: ${{ matrix.shard == 'gates' && (steps.changes.outputs.full_ci == 'true' && github.event_name == 'pull_request') }}
         run: |
           git fetch --no-tags origin aida-store:refs/remotes/origin/aida-store
@@ -1155,6 +1166,7 @@ jobs:
       # still touch the skill/command surface dirs above, so it must run
       # there too. trace:STORY-603 trace:TASK-1447 | ai:claude
       - name: Doc-intent gate (surface changes mark doc-impact)
+        timeout-minutes: 6
         if: ${{ matrix.shard == 'gates' && (github.event_name == 'pull_request') }}
         run: |
           git fetch --no-tags origin aida-store:refs/remotes/origin/aida-store
@@ -1330,6 +1342,7 @@ jobs:
       # `fast` so `make check-ci-fast` runs it before every push.
       # trace:TASK-B6B1278890774EF993D2EBC327862470-125 | ai:claude
       - name: Help golden snapshot co-change guard
+        timeout-minutes: 6
         if: matrix.shard == 'gates'
         run: |
           bash tests/test_check_help_golden_cochange.sh
@@ -1350,6 +1363,7 @@ jobs:
       # verifier is loaded from the trusted base revision so comparison-only
       # edits cannot bypass it. trace:TASK-1205 BUG-1301 | ai:codex
       - name: Check Rust test portability ratchet
+        timeout-minutes: 6
         if: matrix.shard == 'gates'
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
@@ -1398,6 +1412,7 @@ jobs:
 
       # Exact sites, not per-directory exemptions. trace:STORY-2538 | ai:codex
       - name: ExecContext environment ratchet
+        timeout-minutes: 6
         if: matrix.shard == 'gates'
         env:
           EXEC_CONTEXT_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
@@ -1412,6 +1427,7 @@ jobs:
 
       # trace:TASK-3428 | ai:codex
       - name: Crate glob import ratchet
+        timeout-minutes: 6
         if: matrix.shard == 'gates'
         env:
           CRATE_GLOBS_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
@@ -1455,6 +1471,7 @@ jobs:
 
       # trace:TASK-3785 | ai:codex
       - name: Gate downward dependency ratchet
+        timeout-minutes: 6
         if: matrix.shard == 'gates'
         env:
           GATE_DEPENDENCIES_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}

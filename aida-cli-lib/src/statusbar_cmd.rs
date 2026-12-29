@@ -17,9 +17,8 @@
 use anyhow::Result;
 
 use crate::{
-    advance_backend, awaiting_you, collect_awaiting_report_inner, detect_distributed_store,
-    find_main_worktree_root, find_project_root, gather_running_work, read_queue_depth,
-    resolve_effective_role, statusline_cmd, UserStatusContext,
+    awaiting_you, collect_awaiting_report_inner, detect_distributed_store, find_main_worktree_root,
+    find_project_root, read_queue_depth, resolve_effective_role, statusline_cmd, UserStatusContext,
 };
 use aida_core::liveness::LeaseState;
 
@@ -209,7 +208,8 @@ fn collect_meter(
 
     // Live / STALE — the same running-work gather `aida ps` renders, so the
     // meter and the table can never disagree about what is genuinely running.
-    let (rows, _orphans) = gather_running_work(project_root);
+    // trace:BUG-3080 | ai:codex
+    let (rows, _orphans) = crate::ps_integrate::gather_meter_work(project_root, backend);
     let live = rows
         .iter()
         .filter(|r| matches!(r.state, LeaseState::Live))
@@ -219,8 +219,8 @@ fn collect_meter(
         .filter(|r| matches!(r.state, LeaseState::Stale))
         .count();
 
-    // Needs-you — the cheap (no_ci, notice_fast) awaiting report, mirroring
-    // the per-turn notice path EXACTLY: a lightweight context (role from
+    // Needs-you — the cheap (no_ci, notice_fast) awaiting report with
+    // meter-specific reads and a lightweight context (role from
     // env, empty queue head) AND `notice_fast: true`, so the summaries reads
     // hit the unrefreshed cache snapshot (`backend.cache().list_summaries`)
     // instead of `backend.list_summaries()`, which freshness-checks and can
@@ -244,6 +244,7 @@ fn collect_meter(
                 &ctx,
                 true,
                 true,
+                crate::status_awaiting::AwaitingView::Meter,
             ))
         })
         .unwrap_or_default();
@@ -299,24 +300,21 @@ pub(crate) fn handle_statusbar_command(
 ) -> Result<()> {
     let project_root =
         find_project_root().unwrap_or_else(|_| std::env::current_dir().unwrap_or_default());
-    // Self-resolve the store like `aida integrate`: an unattached or offline
-    // clone degrades to the queue + lease half of the meter, never an error —
-    // an ambient meter that crashes the prompt/status bar is worse than one
-    // that under-reports.
-    let backend = detect_distributed_store().and_then(|sp| advance_backend(&sp).ok());
+    // Drop each pinned snapshot before sleeping so the next round sees
+    // another command's refresh. Without a cache, show the queue and leases.
+    // trace:BUG-3080 | ai:codex
+    let meter = || {
+        let backend = detect_distributed_store()
+            .and_then(|store| aida_core::CachedGitBackend::open_existing_snapshot(&store).ok());
+        render_meter(&collect_meter(&project_root, backend.as_ref()))
+    };
 
     if plain {
-        println!(
-            "{}",
-            render_meter(&collect_meter(&project_root, backend.as_ref()))
-        );
+        println!("{}", meter());
         return Ok(());
     }
     if once {
-        emit_title(&render_meter(&collect_meter(
-            &project_root,
-            backend.as_ref(),
-        )));
+        emit_title(&meter());
         return Ok(());
     }
 
@@ -330,10 +328,7 @@ pub(crate) fn handle_statusbar_command(
         let _ = std::io::stdout().flush();
     }
     while !stop.load(std::sync::atomic::Ordering::SeqCst) {
-        emit_title(&render_meter(&collect_meter(
-            &project_root,
-            backend.as_ref(),
-        )));
+        emit_title(&meter());
         // Sleep in short slices so a stop signal is honored promptly.
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(interval);
         while std::time::Instant::now() < deadline

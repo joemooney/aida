@@ -1,4 +1,4 @@
-# Seven literal jobs preserve the matrix display names for the closed relay
+# Nine literal jobs preserve the matrix display names for the closed relay
 # inventory. Shell commands remain owned by .github/workflows/ci.yml.
 # trace:STORY-2606 | ai:codex
 .gdma-job:
@@ -42,6 +42,11 @@
   variables:
     GDMA_LANE: lib-1
 
+"gdma-ci: [lib-2]":
+  extends: .gdma-job
+  variables:
+    GDMA_LANE: lib-2
+
 "gdma-ci: [cli-0]":
   extends: .gdma-job
   variables:
@@ -66,3 +71,8 @@
   extends: .gdma-job
   variables:
     GDMA_LANE: contracts
+
+"gdma-ci: [sandbox]":
+  extends: .gdma-job
+  variables:
+    GDMA_LANE: sandbox

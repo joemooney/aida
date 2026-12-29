@@ -542,7 +542,21 @@ pub(crate) fn collect_awaiting_report(
     ctx: &UserStatusContext,
     no_ci: bool,
 ) -> awaiting_you::AwaitingReport {
-    collect_awaiting_report_inner(project_root, backend, ctx, no_ci, false)
+    collect_awaiting_report_inner(
+        project_root,
+        backend,
+        ctx,
+        no_ci,
+        false,
+        AwaitingView::Report,
+    )
+}
+
+// trace:BUG-3080 | ai:codex
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum AwaitingView {
+    Report,
+    Meter,
 }
 
 pub(crate) fn collect_awaiting_report_inner(
@@ -551,6 +565,7 @@ pub(crate) fn collect_awaiting_report_inner(
     ctx: &UserStatusContext,
     no_ci: bool,
     notice_fast: bool,
+    view: AwaitingView,
 ) -> awaiting_you::AwaitingReport {
     collect_awaiting_report_with_mail_facts(
         project_root,
@@ -558,6 +573,7 @@ pub(crate) fn collect_awaiting_report_inner(
         ctx,
         no_ci,
         notice_fast,
+        view,
         None,
         crate::collect_mail_identity_facts,
     )
@@ -718,6 +734,7 @@ pub(crate) fn collect_awaiting_report_with_mail_facts(
     ctx: &UserStatusContext,
     no_ci: bool,
     notice_fast: bool,
+    view: AwaitingView,
     mail_bind: Option<crate::mailbox_view::BindWait>,
     mail_facts: impl FnOnce() -> MailIdentityFacts,
 ) -> awaiting_you::AwaitingReport {
@@ -963,8 +980,18 @@ pub(crate) fn collect_awaiting_report_with_mail_facts(
             .unwrap_or_else(|| "?".to_string());
         // Display labels can collide after sync; classify this summary's UUID.
         // trace:BUG-2477 | ai:codex
-        match backend.get_requirement(&s.id) {
-            Ok(Some(req)) if req.failure_reason.is_some() => {
+        // The meter may read only the cached locator, even if it went stale.
+        // trace:BUG-3080 | ai:codex
+        let requirement = match view {
+            AwaitingView::Report => backend.get_requirement(&s.id).ok().flatten(),
+            AwaitingView::Meter => s.spec_id.as_deref().and_then(|id| {
+                aida_core::object_store::read_object(&backend.inner().path().join("objects"), id)
+                    .ok()
+                    .filter(|req| req.id == s.id)
+            }),
+        };
+        match requirement {
+            Some(req) if req.failure_reason.is_some() => {
                 shelved_total += 1;
             }
             _ => escalations.push(awaiting_you::EscalationItem {
@@ -1252,10 +1279,12 @@ pub(crate) fn collect_awaiting_report_with_mail_facts(
     let (unowned_failing_prs, (orphaned_in_progress, idle_in_progress)) =
         beside(unowned_section, orphan_section);
 
-    // TASK-1454: cheap on every path (see doc comment) — computed
-    // unconditionally, including on the notice-fast path, unlike
-    // `orphaned_in_progress` above.
-    let blocked_seats = collect_blocked_seat_items(project_root);
+    // The meter already gathered running work and displays no blocked seats.
+    // trace:BUG-3080 | ai:codex
+    let blocked_seats = match view {
+        AwaitingView::Report => collect_blocked_seat_items(project_root),
+        AwaitingView::Meter => Vec::new(),
+    };
 
     // Failed deputy jobs nobody acknowledged: the reading session's own when
     // it has a session id, all of them in the operator's shell. File reads
@@ -1856,6 +1885,7 @@ pub(crate) fn handle_awaiting_command(
             &ctx,
             true,
             true,
+            AwaitingView::Report,
             Some(crate::mailbox_view::BindWait::Notice),
             crate::collect_mail_identity_facts,
         );

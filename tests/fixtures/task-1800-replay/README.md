@@ -18,7 +18,7 @@ blobs as the real pair, so the production collector sees the same evidence.
 Commit metadata is fixed, so each commit ID depends only on the real diff.
 
 `task_1800_audited_cases_replay_from_the_vendored_bundle`
-(`aida-cli-lib/src/tests/task_1800_trace_replay_tests.rs`) fetches the bundle
+(`aida-cli-lib/src/gate/tests/task_1800_trace_replay_tests.rs`) fetches the bundle
 into a temporary repository and runs the production collector once, with
 `diff.renames` unset. It checks each case's scoped digest, fallback set and
 changed paths against `docs/internal/testing/task-1800-trace-exclusions.json` and the

@@ -640,6 +640,8 @@ notifies product only if the drain lock is free and `queue.drain_mode_ready`
 is positive. That count includes each Approved or Planned drain-mode spec once
 across the project’s queue files, for rows with no role or the implementer role.
 For an existing project, change the job’s `when` to `while` to gate the interval.
+The next tick that handles the job clears an old due mark from `when`; in quiet
+hours the mark stays until they are over.
 `aida doctor` names the project and shows both lines if its enabled `product-wave-relaunch` job still uses the original `when` with an interval and no `while`. <!-- trace:TASK-4422 | ai:codex -->
 
 A missing own queue or mailbox folder contributes zero. A broken or unreadable

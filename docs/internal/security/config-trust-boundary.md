@@ -61,15 +61,15 @@ not by AIDA's drain code, and are likewise not checked into the branch.
 
 ## Where it lives in code
 
-- `aida-cli/src/trusted_config.rs` — the trust anchor:
+- `aida-cli-lib/src/trusted_config.rs` — the trust anchor:
   `trusted_default_branch_sha` (resolve `origin/<default>` → SHA) and
   `read_trusted_config_toml` (`git show <sha>:.aida/config.toml`, `None`
   fail-closed). Does not interpret fields; each consumer keeps its own
   executing-vs-not classification.
-- `aida-cli/src/pr_rebase.rs` — `read_pr_rebase_config` now sources
+- `aida-cli-lib/src/pr_rebase.rs` — `read_pr_rebase_config` now sources
   `smoke_check` through `trusted_config`; `pr_rebase_config_from_trusted` is
   the pure, unit-tested `Some(body)→parse / None→fail-closed` selection.
-- `aida-cli/src/main.rs` — `pr_rebase_handler` step 7 runs the resolved
+- `aida-cli-lib/src/pr_cmd/rebase.rs` — `pr_rebase_handler` runs the resolved
   `smoke_check`; the comment there points back to this boundary.
 
 ## Adding a new code-executing config field
@@ -85,10 +85,10 @@ program name, or a path to a script the drain executes:
 
 ## Tests
 
-- `aida-cli/src/trusted_config.rs` — a real-git fixture proves the trusted
+- `aida-cli-lib/src/trusted_config.rs` — a real-git fixture proves the trusted
   read returns the **default-branch** body even when the checked-out branch's
   working copy holds a hostile `smoke_check`, plus fail-closed cases (no git
   repo; file absent on the default branch).
-- `aida-cli/src/pr_rebase.rs` — `pr_rebase_config_from_trusted` selection:
+- `aida-cli-lib/src/pr_rebase.rs` — `pr_rebase_config_from_trusted` selection:
   trusted body is honored; `None` fail-closes to the default config; a hostile
   command can only reach execution via the trusted body (which it cannot).

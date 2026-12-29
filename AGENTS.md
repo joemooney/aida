@@ -113,7 +113,7 @@ set; counter migration refuses newly active unconfirmed blocks. See the
 
 Ordinary GitHub PRs default to FAST source guards plus workspace/test compilation.
 `ci:full` or `AIDA_PR_CI_TIER=full` selects FULL; main/train, merge groups and
-scheduled/manual runs always use FULL's seven lanes. The required aggregate
+scheduled/manual runs always use FULL's nine lanes. The required aggregate
 `Build (ubuntu-latest)` validates the selected tier. Direct ship requires FULL;
 FAST PRs use the train. Each full test shard retains its timing and root hygiene
 checks. See [CI tiers](docs/internal/testing/ci-test-shards.md).

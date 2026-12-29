@@ -24,7 +24,7 @@ fn check(name: &str, outcome: CheckOutcome, run: &str) -> CommitCheck {
     }
 }
 
-/// A run's checks: every test shard, gates, contracts and the aggregate,
+/// A run's checks: every test shard, gates, contracts, sandbox and the aggregate,
 /// red where named (`red_other` adds or turns red any other check).
 fn run_checks(run: &str, red_shards: &[&str], red_other: &[&str]) -> Vec<CommitCheck> {
     let mut rows: Vec<CommitCheck> = TEST_SHARDS
@@ -38,7 +38,7 @@ fn run_checks(run: &str, red_shards: &[&str], red_other: &[&str]) -> Vec<CommitC
             check(&format!("CI ({s})"), outcome, run)
         })
         .collect();
-    for lane in ["CI (gates)", "CI (contracts)"] {
+    for lane in ["CI (gates)", "CI (contracts)", "CI (sandbox)"] {
         if !red_other.contains(&lane) {
             rows.push(check(lane, CheckOutcome::Passed, run));
         }
@@ -321,7 +321,12 @@ fn a_failure_in_a_shard_green_at_p_refuses() {
 // trace:STORY-2912.acd07159 | ai:claude
 #[test]
 fn different_failures_in_gates_or_contracts_refuse() {
-    for lane in ["CI (contracts)", "CI (gates)", "CI (fast gates)"] {
+    for lane in [
+        "CI (contracts)",
+        "CI (gates)",
+        "CI (sandbox)",
+        "CI (fast gates)",
+    ] {
         let mut f = same_failure();
         f.checks
             .insert(C.into(), Ok(run_checks("200", &["lib-0"], &[lane])));
@@ -935,7 +940,10 @@ fn failed_job_steps_are_read_from_the_run() {
 fn shards_match_the_ci_workflow() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let ci = std::fs::read_to_string(root.join(".github/workflows/ci.yml")).unwrap();
-    let matrix = format!("shard: [{}, gates, contracts]", TEST_SHARDS.join(", "));
+    let matrix = format!(
+        "shard: [{}, gates, contracts, sandbox]",
+        TEST_SHARDS.join(", ")
+    );
     assert!(ci.contains(&matrix), "ci.yml matrix is not `{matrix}`");
     assert!(ci.contains("name: CI (${{ matrix.shard }})"));
     assert!(ci.contains(&format!("- name: {TEST_STEP}\n")));
@@ -948,7 +956,9 @@ fn shards_match_the_ci_workflow() {
     assert!(script.contains("print('+ ' + ' '.join(command), flush=True)"));
     assert_eq!(report_artifact("lib-0"), "test-timings-lib-0");
     assert_eq!(shard_of_check("CI (lib-0)"), Some("lib-0"));
+    assert_eq!(shard_of_check("CI (lib-2)"), Some("lib-2"));
     assert_eq!(shard_of_check("CI (gates)"), None);
+    assert_eq!(shard_of_check("CI (sandbox)"), None);
 }
 
 // trace:TASK-HOME-2161 | ai:codex
