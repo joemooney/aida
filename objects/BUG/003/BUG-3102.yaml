@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:45:26.345266785Z
-modified_at: 2026-12-29T21:18:57.099470321Z
+modified_at: 2026-12-29T21:19:47.609621540Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -81,6 +81,12 @@ comments:
   content: Implementer push 2d67b5e517dd declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-29T21:17:53.582792126Z
   modified_at: 2026-12-29T21:17:53.582792126Z
+  session_id: 01a2c33cfd67
+- id: 01a2c3ac-6f99-7bf1-89d9-8ee271d2855d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3102-usage-tail` at head `2d67b5e517ddd420c11a7c860fbc755ed69e0679`.'
+  created_at: 2026-12-29T21:19:47.609614331Z
+  modified_at: 2026-12-29T21:19:47.609614331Z
   session_id: 01a2c33cfd67
 history:
 - id: 01a2c32d-9ff1-7180-a048-41bc01300e10
