@@ -20,12 +20,12 @@ description: |
 
   ## Limits
   - Strict path (deletion of folders): lands only on a clean independent approval. What `session end` does once the session is chosen does not change.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T04:36:30.968592022Z
-modified_at: 2026-12-29T07:07:13.183577345Z
+modified_at: 2026-12-29T07:09:22.619129858Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00de61d9
@@ -258,6 +258,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2c0a1-db3b-7cc3-923b-28793e30fd3c
+  author: aida-session-start
+  timestamp: 2026-12-29T07:09:22.619128240Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 64db9be74943bfda94c6c411ecf7267ca702e3a4
   branch: main
