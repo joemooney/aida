@@ -23,8 +23,27 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T17:30:55.503636115Z
-modified_at: 2026-12-29T11:19:52.845358687Z
+modified_at: 2026-12-29T12:55:26.590602149Z
 req_type: Task
+comments:
+- id: 01a2c1de-b156-7872-944e-fb41164f2e32
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 0144349e9da500f7ad7cbbfe3da6721dbee8922a. The merge-base diff is empty. I reviewed the pending diff and the new CLI test in the native seat.
+
+    AC1: [evidence: behavioral-test] ship_from_seat.rs:3016 and :3142. The fake forge recorded one edit in task_4414_partial_push_retitles_open_pr_once. The forge has no stderr capture, so the test checks the returned line with the recorded title. The pure tests cover the exact three messages and open-child precedence.
+    AC2: [evidence: behavioral-test] pr_cmd/mod.rs:3630 and task_4414_ship_help.rs:3. The CLI help test and golden comparison passed. The sandbox blocked the snapshot writer, so I updated the two option entries by hand. The manual at docs/cli/04-git-lifecycle.md:142 matches the help.
+    AC3: [evidence: behavioral-test] publication_completion.rs:815. Missing, unchanged, upgraded, unrelated and multi-spec titles returned no note. New PRs use open_seat_pr and bypass the note. The existing forge failure path returns before stderr.
+    AC4: [evidence: behavioral-test] task_4414_ship_help_explains_partial_slice ran the binary with ship --help.
+
+    I checked the shared trailer parsers, aliases, mixed and adjacent groups, and a completing subject with a host veto. I added the mixed and adjacent cases after finding that the trailing parser can return just the first completing ID. The existing branch and forge checks precede the note. No authority or contract clauses changed. In a single build the independent file switches made task_4414_only_a_previously_completing_title_loses_completion and task_4414_open_child_takes_precedence_over_refs fail as expected. The restored diff matched the saved diff byte for byte and git grep found no switch folder references.
+
+    Portability, 37 Python ratchets, the CLI build, 61 CI guards, the CLI test and 64 targeted library tests passed. All 50 make check-ci-fast gates passed on the pending source, including cargo fmt --all -- --check. The broader direct rustfmt scan found six files identical to origin/main. The launcher reported a stale target overlay after the library and fast checks, both of which exited zero. The host handles the commit, fresh main comparison and publication.
+  created_at: 2026-12-29T12:55:26.590602149Z
+  modified_at: 2026-12-29T12:55:26.590602149Z
+  session_id: 01a2c18601ba
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2b88f-a4da-7671-83a9-dc0d4146b622
   author: joe

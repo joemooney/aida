@@ -19,8 +19,43 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:15:11.944547529Z
-modified_at: 2026-12-29T11:11:28.535894080Z
+modified_at: 2026-12-29T12:55:29.987767643Z
 req_type: Task
+comments:
+- id: 01a2c1de-bea8-7040-a42a-2ae533860929
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0144349e9da500f7ad7cbbfe3da6721dbee8922a and the pending native diff. The origin/main merge-base diff is empty and the worktree has seven modified files with no untracked additions.
+
+    AC1: [evidence: behavioral-test] doctor_cmd.rs:1173,2171 and doctor_root.rs:1635 route the manual schedule warning. task_4422_doctor_reports_one_manual_change_and_preserves_bytes parses the doctor flags and checks one JSON finding, the project file and both exact lines. Pasting the replacement silences the warning.
+    AC2: [evidence: behavioral-test] maintenance_schedule.rs:5135 reads the effective registry. task_4422_only_the_shipped_project_condition checks project versus global source, disabled, interval absence, a second predicate, altered text, missing or malformed config, current init and padded text with a 17-second interval. One build with independently switched tests failed on while, disabled and contains as expected. The restored diff matched the saved diff and git grep found no switch references.
+    AC3: [evidence: behavioral-test] The CLI test compared the original config bytes after ordinary doctor and doctor --heal --yes. The action is manual and has no repair handler.
+    Docs: [evidence: documentation-inspection] 03-work-autonomy.md:643 and 07-project-setup.md:411 explain the schedule check.
+
+    Probes: init_cmd.rs:2881 and doctor_cmd.rs share the predicate and TOML quoting. Registry parsing handles outer whitespace and case-sensitive equality, and the source filter excludes global-only jobs. find_map returns at most one finding for repeated matches. Invalid configurations yield no schedule finding. The category adds no authority or writes. CI guards caught a duplicate config path literal, replaced with CONFIG_REL_PATH. No new contract clauses.
+
+    Validation: portability, 37 ratchet tests, CLI build, 61 CI guards and make check-ci-fast passed. The fast gate ran cargo fmt --all -- --check successfully. The separate rustfmt scan of every tracked Rust file flagged six unchanged files. The requested suite passed 593 tests and failed three. All three reproduced with the patch removed on origin/main at the same assertions. BUG-1749 performance_failure_stdout_is_one_parseable_toon_document and json_spellings_match_and_human_pin_stays_on_stderr failed on the total and heading. BUG-2513 run_init_adoption_precedes_local_choices hit the read-only checkout. The final diff matches the saved patch after restoration.
+
+    Suggested PR body
+
+    Older projects can still tell product that work is queued on every interval, even when the queue is empty. The schedule check shows the project file and the two lines to swap. The change is manual, even with --heal.
+
+    Example from a five-minute job
+
+    ```text
+    product-wave-relaunch tells product every 5 minutes that work is queued, even when there is none.
+    In /work/example/.aida/config.toml, replace this line
+    when = "drain.lock_free == true && queue.drain_mode_ready > 0"
+    with
+    while = "drain.lock_free == true && queue.drain_mode_ready > 0"
+    ```
+
+    The tests check the exact replacement, the current init defaults and the unchanged file bytes. Three existing test failures also reproduced on main in this lane.
+  created_at: 2026-12-29T12:55:29.987767643Z
+  modified_at: 2026-12-29T12:55:29.987767643Z
+  session_id: 01a2c17e50ed
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bf95-7c2a-7463-a2b6-c8fa037fc4b6
   author: joe
