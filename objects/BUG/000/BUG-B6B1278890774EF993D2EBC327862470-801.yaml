@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T20:41:30.023582Z
-modified_at: 2026-12-29T13:58:50.035701064Z
+modified_at: 2026-12-29T14:38:47.881788078Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2cc41cd3
@@ -544,6 +544,25 @@ comments:
   created_at: 2026-12-29T11:56:50.923727Z
   modified_at: 2026-12-29T11:56:50.923727Z
   session_id: 01a2c1222ea2
+- id: 01a2c23d-5049-7010-b04a-5756603d83c4
+  author: dirtlab
+  content: |-
+    ## Slice 2A size: over the 150-line limit of the brief (implementer, claude)
+
+    Branch `bug-3078-filter-held`, local commit a694bf212be. Program code beside tests: +265 / -52 lines without comments or blank lines, about 213 net. The brief expected about 120 and said to stop above 150, so I report it here. I am holding the PR for a person to decide, not opening it for review.
+
+    What makes it larger:
+    - The refusal file (`review_watch_refusal.rs`, 125 lines): name check, a write that never replaces a file, a bounded checked read whose broken file still holds, the listing that release and the 30-day sweep share, and the status rows. The status rows (about 30 lines) are the largest single part: each row has to tell a broken refusal file from a broken history file and still show every other head.
+    - Status in text has to be testable, so `pause::run`'s Status branch became `pause::status(store, json) -> String`. That is 34 lines of `println!` turned into `writeln!`, which changes no behaviour, plus the JSON branch.
+    - The log reader (`usage_limit.rs`, 37 lines): `codex_message` is shared with the usage-limit parser, and a reader of its own opens the log with `O_NOFOLLOW | O_NONBLOCK`, checks it is a regular file and reads a bounded tail, so `tail_events` keeps its behaviour.
+    - `no_verdict_blocker` gets an optional folder. Without one, the three-attempt rule must keep working for the PR-state snapshot, so the snapshot now carries the folder.
+    - `Store::release` now returns (attempts, holds), and its callers changed with it.
+
+    Ways to make it smaller, if wanted: give status in text no testable function (keep `println!`, about -30 lines, but text status then has no unit test), or drop the separate error rows for a broken history file (about -10 lines, but that is criterion g).
+  created_at: 2026-12-29T14:38:47.881788078Z
+  modified_at: 2026-12-29T14:38:47.881788078Z
+  session_id: 01a2c2184f6a
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2be9b-3130-7ee0-a8e5-bc8ded3dc69c
   author: aida-session-start
