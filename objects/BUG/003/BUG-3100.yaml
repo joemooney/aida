@@ -19,8 +19,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T18:14:15.020460553Z
-modified_at: 2026-12-29T18:15:05.289999031Z
+modified_at: 2026-12-29T18:15:06.398733488Z
 req_type: Bug
+comments:
+- id: 01a2c303-5aae-72a0-beb0-13c5fd474c2d
+  author: joe
+  content: 'Advisor 2026-12-29, approved with a change to acceptance 2: only what ''git config --get user.name / user.email'' gives in the MAIN checkout counts (local or global). Values that come only from GIT_AUTHOR_ or GIT_COMMITTER_ variables do NOT count: seat_clone.rs (commit_pending, merge_publication_head, prepare_rework_merge_with_base) reads the config of the main checkout and nothing else, so such a host would pass the doctor and its lane would still fail. One more test: only the variables set, no config: FAIL.'
+  created_at: 2026-12-29T18:15:06.398733488Z
+  modified_at: 2026-12-29T18:15:06.398733488Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c303-5549-7131-86d5-9ed2c07522e9
   author: joe
