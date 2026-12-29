@@ -2667,10 +2667,13 @@ impl RealPhaseDriver {
             Ok(()) => self.implementer_lease = None,
             Err(e) => {
                 if !self.json {
-                    eprintln!(
-                        "no-change confirmed, but ending the implementer session failed ({}); release it manually: aida session end",
-                        e.reason
+                    if let Some(lease) = self.implementer_lease.as_deref() {
+                        eprintln!(
+                        "no-change confirmed, but ending the implementer session failed ({}); release it manually: aida session end {}",
+                        e.reason,
+                        crate::shell_quote(lease)
                     );
+                    }
                 }
             }
         }

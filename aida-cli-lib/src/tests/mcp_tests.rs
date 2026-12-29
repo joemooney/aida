@@ -4188,6 +4188,7 @@ fn release_task_refuses_non_mcp_lease() {
         started_at: Utc::now().to_rfc3339(),
         hostname: "imac".to_string(),
         role: Some("implementer".to_string()),
+        creator_pid: None,
         mcp_claim: false,
     };
     let dir_leases = leases_dir(dir.path());
@@ -5908,6 +5909,9 @@ fn session_start_peek_quotes_unsafe_args() {
 
 #[test]
 fn session_end_is_a_peek_with_command() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
     let dir = tempdir().unwrap();
     let server = mk_git_server(dir.path());
 
@@ -5916,8 +5920,16 @@ fn session_end_is_a_peek_with_command() {
     assert!(none.contains("nothing to end"), "none: {none}");
 
     seed_lease(dir.path(), "ffffffff6666", "EPIC-27", "implementer");
-    let peek = server.tool_session_end(&json!({})).unwrap();
-    assert!(peek.contains("aida session end ffffffff"), "peek: {peek}");
+    let hint = server.tool_session_end(&json!({})).unwrap_err();
+    assert!(
+        hint.contains("aida session end ffffffff6666"),
+        "hint: {hint}"
+    );
+    let peek = server.tool_session_end(&json!({"id": "ffffffff"})).unwrap();
+    assert!(
+        peek.contains("aida session end ffffffff6666"),
+        "peek: {peek}"
+    );
     // Lease still present (peek did not remove it).
     assert!(!list_leases(&server.project_root).is_empty());
 
@@ -5932,7 +5944,55 @@ fn session_end_is_a_peek_with_command() {
     let err = server
         .tool_session_end(&json!({}))
         .expect_err("ambiguous end");
-    assert!(err.contains("multiple active sessions"), "err: {err}");
+    assert!(
+        err.contains("no session of its own") && err.contains("EPIC-99"),
+        "err: {err}"
+    );
+}
+
+// trace:BUG-3090 | ai:codex
+#[test]
+fn bug_3090_mcp_end_only_peeks_at_the_current_folder() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    let dir = tempdir().unwrap();
+    let server = mk_git_server(dir.path());
+    let id = "123456789abc";
+    seed_lease(dir.path(), id, "TASK-3090", "implementer");
+    let path = dir.path().join(".aida/sessions/123456789abc.toml");
+    let body = std::fs::read_to_string(&path).unwrap();
+    let check = || {
+        let err = server.tool_session_end(&json!({})).unwrap_err();
+        assert!(
+            err.contains("no session of its own") && err.contains("aida session end 123456789abc"),
+            "{err}"
+        );
+    };
+    let _guard = crate::test_env::EnvVarGuard::unset("AIDA_SESSION_ID");
+    check();
+    seed_lease(dir.path(), "99999999aaaa", "TASK-3091", "reviewer");
+    std::fs::write(
+        &path,
+        format!("{body}creator_pid = {}\n", std::process::id()),
+    )
+    .unwrap();
+    check();
+    std::fs::write(&path, &body).unwrap();
+    drop(_guard);
+    let _guard = crate::test_env::EnvVarGuard::set("AIDA_SESSION_ID", id);
+    check();
+    for key in ["id", "spec"] {
+        assert!(server.tool_session_end(&json!({(key): "  "})).is_err());
+    }
+    let cwd = std::env::current_dir().unwrap();
+    std::fs::write(
+        &path,
+        body.replace("/nonexistent/wt-TASK-3090", &cwd.to_string_lossy()),
+    )
+    .unwrap();
+    let peek = server.tool_session_end(&json!({})).unwrap();
+    assert!(peek.contains("aida session end 123456789abc"), "{peek}");
 }
 
 #[test]

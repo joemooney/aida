@@ -1423,7 +1423,7 @@ fn session_tool_descriptors() -> Value {
         },
         {
             "name": "session_end",
-            "description": "PEEK ONLY (does not end anything): resolve the lease `aida session end` would target and return the CLI command to run. Mirrors `aida session end` selectors. The actual act — removing the git worktree, terminating live `claude` processes, probing PR/CI state, filing reviewer follow-ups — is a subprocess-driven act the MCP server intentionally does NOT perform. Pass `id` (8-char prefix) or `spec` (scope) to target; optional when exactly one session is active.",
+            "description": "PEEK ONLY (does not end anything): resolve the lease `aida session end` would target and return the CLI command to run. Mirrors `aida session end` selectors. The actual act — removing the git worktree, terminating live `claude` processes, probing PR/CI state, filing reviewer follow-ups — is a subprocess-driven act the MCP server intentionally does NOT perform. Pass `id` (8-char prefix) or `spec` (scope) to target; omit both to select only the session of the server’s current Git worktree.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -1432,7 +1432,7 @@ fn session_tool_descriptors() -> Value {
                 }
             },
             "outputSchema": text_envelope_output_schema(
-                "a note explaining the peek plus a `Run:` block with the `aida session end <id>` command. On an ambiguous/absent selector with multiple sessions, the envelope sets `isError: true`."
+                "a note explaining the peek plus a `Run:` block with the `aida session end <id>` command. With an ambiguous selector or no selector outside a session folder, the envelope sets `isError: true` if sessions are active."
             )
         }
     ])
