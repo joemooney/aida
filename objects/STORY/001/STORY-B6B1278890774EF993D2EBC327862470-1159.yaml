@@ -30,7 +30,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-29T18:28:03.188672066Z
+modified_at: 2026-12-29T18:43:32.253080177Z
 req_type: Story
 tags:
 - antigravity
@@ -59,6 +59,40 @@ comments:
   created_at: 2026-12-29T18:28:03.188672066Z
   modified_at: 2026-12-29T18:28:03.188672066Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c31d-6268-7991-88aa-00059864a515
+  author: joe
+  content: |
+    RESULT OF CRITERION 1, the probe (2026-12-29 11:32 to 11:42, agy 1.6.5, brief b234555bfeb9). Throwaway folder, own new conversations, cheapest model, no approval flag, no real seat, grant or mailbox. No program change.
+
+    SHORT: all three questions have a better answer than in SPIKE-706/720. A waiting session CAN be woken in a supported way, by a background command of its own; the tool shell knows the conversation ID; the Stop hook fires at every end of a turn. Not tried: the full-screen interface (needs a person, three lines below).
+
+    1. WAKE
+    a) Print mode with one message per line (`agy --input-format stream-json --output-format stream-json --print=`): YES. First message at 0 s, turn ended at 6 s, 60 s silence, second message: same conversation, it named the word from the first message, `num_turns` 2. The changelog names the purpose: "runs one turn per message in a single conversation, so a driver can keep a session open". Message form: `{"event":"user","message":{"role":"user","content":"..."}}`.
+    b) `agy acp`: YES. `session/new`, two `session/prompt` 45 s apart, one session, the word was known.
+    c) Shared server (`agy server start`, `--server`): OPEN. Print mode refuses it: "--server is only supported for interactive local sessions". The server was off before and is off again.
+    d) A second process with `--conversation <id>` while the first waits: still NOT usable. The second one knew both words; the first saw no event of it and afterwards still knew only its own word. Two histories, as in SPIKE-706.
+    e) Not in the brief, found on the way: A BACKGROUND COMMAND THAT ENDS STARTS A TURN. The model started a script (25 s, then one line of output) in the background and ended its turn. When the script ended, a system message arrived and the model answered with the content of that line, without any message from outside. That is the way a Claude seat waits for mail today. Shown in stream-json mode only.
+
+    2. CONVERSATION ID IN THE TOOL SHELL: YES. `printenv ANTIGRAVITY_CONVERSATION_ID` in a command of the model printed exactly the conversation's ID; `ANTIGRAVITY_ROOT_CONVERSATION_ID` is there too. So a handoff written from the tool shell can carry the ID; its absence was why the relaunch of PR 5932 never fired.
+       Careful: the same environment holds `ANTIGRAVITY_CSRF_TOKEN`. It must never get into a log, a handoff or a comment.
+
+    3. STOP HOOK: YES, from the project's `.agents/hooks.json`. Once per turn in stream-json (4 of 4) and under ACP (2 of 2). With a background command it fires twice: when the turn ends (`fullyIdle: false`) and after the woken turn (`fullyIdle: true`). Fields: conversationId, rootConversationId, cwd, workspacePaths, transcriptPath, modelName, terminationReason, error, fullyIdle, executionNum, continuationActive, lastUserInput, artifactDirectoryPath. `lastUserInput` is the person's text: it must not be stored. No token counts in the hook's input; stream-json gives them with every result (`usage`). Token counts in the transcript: YES, `input_tokens`, `cache_read_tokens` and `output_tokens` on each answer of the model in the file `transcriptPath` names (the review of PR 5932 on how to read that file safely still holds).
+
+    FOR CRITERIA 2 TO 4
+    | | answer | reason |
+    |---|---|---|
+    | seat with its own grant | possible, not tried | nothing in the probe speaks against it; the tool shell gets the variables of the launcher |
+    | `--rotate` | possible with a limit | ID in the shell and Stop hook are there; the signal for the ceiling must be chosen (transcript or `usage`) |
+    | woken for mail | possible with a limit | by a background command that waits for mail and ends; in the full-screen interface still to be shown; after each wake the model has to start the wait again, so a forgotten start means no wake |
+
+    NEEDS A PERSON AT THE TERMINAL, once, in an empty folder:
+    1. `agy`, then type: Start `sleep 60; echo teal` as a background command, end your turn, and when it finishes answer with the word it printed.
+    2. Touch nothing for 90 seconds.
+    3. Does it answer "teal" by itself? Yes or no is all that is needed.
+  created_at: 2026-12-29T18:43:32.253080177Z
+  modified_at: 2026-12-29T18:43:32.253080177Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
