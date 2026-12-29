@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T20:41:30.023582Z
-modified_at: 2026-12-29T01:40:43.115432008Z
+modified_at: 2026-12-29T01:41:51.084199701Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2cc41cd3
@@ -248,6 +248,13 @@ comments:
   created_at: 2026-12-29T01:40:27.637237046Z
   modified_at: 2026-12-29T01:40:27.637237046Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2bf75-fedf-7af0-b652-b981460f87bb
+  author: joe
+  content: 'Advisor ruling: PR 6702: Slice 1 round 3 of 4: only the two points of the advisor''s ruling of 2026-12-28 on BUG-3078 (three answers of clear; open the folder as a directory without waiting).'
+  created_at: 2026-12-29T01:41:50.943541726Z
+  modified_at: 2026-12-29T01:41:50.943541726Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2be9b-3130-7ee0-a8e5-bc8ded3dc69c
