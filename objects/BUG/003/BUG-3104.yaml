@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:58:29.031480549Z
-modified_at: 2026-12-29T21:35:04.143772199Z
+modified_at: 2026-12-29T21:35:10.593582260Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:98967776
@@ -163,6 +163,24 @@ comments:
   content: 'Advisor ruling: PR 6743: Round 2 of 4, brief 79e3d3b2bb8a: the five findings'
   created_at: 2026-12-29T21:34:58.892181474Z
   modified_at: 2026-12-29T21:34:58.892181474Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c3ba-8432-7272-b0ec-f8c7a44960b1
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3104):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 96ce5663058d
+    Recorded: 2026-12-29T21:12:34.014062837+00:00
+    Findings:
+    1. BUG-3104 regression in aida-cli-lib/src/dev_autopromote.rs:766–775. With a readable .promoted naming checkout A and a read-only live directory, run the tick from checkout B. Pinned main 539a308fefc27a3fecc836342176240154648fec returns Skipped(NotLiveSource) before any write at run_tick:694. The PR calls try_lock first, which opens .autopromote.lock for writing or creates it at lines 517–528. Permission denial now propagates through handle_if_main_green as a failed job. Preserve the read-only early skip for a foreign checkout and revalidate ownership under the lock before mutating state. Extend not_live_source_skips_before_any_fetch to cover a live directory where the lock cannot be opened.
+    2. BUG-3104 dev_autopromote.rs:710–738,774–775. The new streak is shared across checkouts through default_live_dir. If A skips dirty at hour 0, B skips not-live-source at hour 1, and A skips dirty again at hour 26, B replaces A’s first timestamp. A starts over and never reports with alternating ticks. B can also rearm an already reported streak. log_outcome:1126 explicitly treats foreign clones as unrelated to the live binary. Isolate streaks by checkout or keep foreign skips out of the live source’s streak. Exercise interleaved ticks with a shared live directory.
+    3. BUG-3104 dev_autopromote.rs:718–722. A malformed autopromote-skip.json makes every ordinary skip return a parse error before any replacement is possible. A persistently dirty checkout then fires the failure route every two hours. Recover an invalid streak under the lock with a diagnostic and a fresh first observation. Cover repeated ticks after an invalid record.
+    4. BUG-3104 docs/cli/11-dev.md:44 and docs/internal/agents/aida-repository-guide.md:225 still direct operators to expect 15-minute ticks and remove all untracked files. Update both for the two-hour interval, top-level untracked docs exception and persistent-skip alert.
+    5. BUG-3104.acc4a177 has direct CLI evidence but no automated test in the diff. Add a schedule listing regression covering the project dev-autopromote interval and existing route binding.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-29T21:35:10.386433970Z
+  modified_at: 2026-12-29T21:35:10.386433970Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
