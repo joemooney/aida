@@ -144,14 +144,18 @@ fn read_messages_in(dir: &Path) -> Result<Vec<Message>> {
 
 // trace:BUG-3015 | ai:codex
 fn read_messages_with_failures(dir: &Path) -> Result<(Vec<Message>, Vec<std::ffi::OsString>)> {
-    aida_core::mailbox::mailbox_dir_guard(dir)?; // trace:STORY-1843 | ai:claude
-    if !dir.exists() {
-        return Ok((Vec::new(), Vec::new()));
-    }
+    // trace:BUG-3081 | ai:codex
+    let entries = match aida_core::mailbox::mailbox_dir_guard(dir)
+        .and_then(|()| std::fs::read_dir(dir))
+    {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok((Vec::new(), Vec::new())),
+        Err(e) => return Err(e).with_context(|| format!("reading {}", dir.display())),
+    };
     let mut out = Vec::new();
     let mut unreadable = Vec::new();
-    for entry in std::fs::read_dir(dir).with_context(|| format!("reading {}", dir.display()))? {
-        let entry = entry?;
+    for entry in entries {
+        let entry = entry.with_context(|| format!("reading {}", dir.display()))?;
         let path = entry.path();
         if path.extension().and_then(|e| e.to_str()) != Some("json") {
             continue;
