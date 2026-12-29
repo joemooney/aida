@@ -20,11 +20,13 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T22:24:03.561875289Z
-modified_at: 2026-12-29T11:00:45.760357252Z
+modified_at: 2026-12-29T12:01:44.680683005Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:1633d8e2
 - deferred-comment:finding-hash:3117fbc8
 - deferred-comment:finding-hash:36c4a1b6
+- deferred-comment:finding-hash:7c818c94
 - deferred-comment:finding-hash:dae2146b
 - deferred-comment:finding-hash:e4d7c8b4
 relationships:
@@ -266,6 +268,30 @@ comments:
   created_at: 2026-12-29T11:00:45.760351706Z
   modified_at: 2026-12-29T11:00:45.760351706Z
   session_id: 01a2c12f8184
+- id: 01a2c1ad-864a-7da3-b11f-895b026c3c0c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1633d8e2
+
+    from-review:BUG-3080
+    Reviewed sha: 5e2b5bf622aa7a8b993684e30fab11376d8eb8bd
+
+    BUG-3080.ac847f2e “`aida statusbar --plain` on a stale cache that would need a full rebuild prints the meter without scanning the objects folder.” Combine the stalled spec lease from maintenance_schedule_tests.rs:5676 with the rewritten history from :4923 and a committed reviews/v1/specs entry for any spec. Publication creates these entries at gate/review_publication.rs:832. The meter should use the pinned rows without enumerating objects. In the changed ps_integrate.rs:2202 the snapshot path calls ps_overlay_integration_standing, which at :996 reads the spec verdict even for unfinished work. gate/review_alias.rs:641 calls review_publication::current. Its spec_change at review_publication.rs:1199–1210 sees the index and calls Snapshot::at_head before checking whether the lease's spec has a publication. gate/canon.rs:404–446 runs git ls-tree -r over objects, reads the entire batch and parses each YAML. This scans the committed objects folder even when no publication matches. The inotify fixture at :5594 watches only the checkout and cannot see Git blob reads. Main a22c45eb2fec65cf6fcc48d332444f0dcc1b3680 already takes this verdict path at ps_integrate.rs:2165, so this is an unmet criterion, not a regression. Preserve the integration result without a whole-tree inventory and cover an indexed project with a stale cache.
+  created_at: 2026-12-29T12:01:44.522739831Z
+  modified_at: 2026-12-29T12:01:44.522739831Z
+  session_id: 01a2c1a95476
+- id: 01a2c1ad-86e8-7761-810c-0f88d531ef9b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7c818c94
+
+    from-review:BUG-3080
+    Reviewed sha: 5e2b5bf622aa7a8b993684e30fab11376d8eb8bd
+
+    BUG-3080 is Done according to aida show BUG-3080. If the change lands partially with Refs, the advisor should return the spec to In Progress before landing. BUG-2696 in db_reconcile.rs can complete a Done spec even on a Refs landing.
+  created_at: 2026-12-29T12:01:44.680679614Z
+  modified_at: 2026-12-29T12:01:44.680679614Z
+  session_id: 01a2c1a95476
 history:
 - id: 01a2bec1-a2bd-7ae0-ba8d-7d097ba2ae0b
   author: joe
