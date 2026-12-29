@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-29T12:50:53.369320102Z
+last_run: 2026-12-29T13:03:29.622771367Z
 last_by:
   seat: advisor
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: 6713 parked for the operator, 6719 back in round 3, 6721 in full CI
-due_since: 2026-12-29T12:51:54.665222898Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-29T12:49:23.248357819Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 6713 parked, question with the operator since 05:56
