@@ -190,6 +190,7 @@ fn contained_launch_refused_on(launch: QueueWorkLaunch, no_human: bool, errno: i
         true,
         session::HeadlessVendor::Claude,
         crate::seat_clone::launcher_main().as_deref(),
+        None,
         &mut None,
     );
     crate::grant_keyring::FORCE_INSTALL_ERRNO.with(|e| e.set(None));

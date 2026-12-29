@@ -65,7 +65,7 @@ fn task_3104_run(
     let out = if resume && codex {
         let target = crate::session::HeadlessResume { vendor, session_id: sid, resume_id: "t" };
         let spawn = crate::session::spawn_vendor_headless_resume_granted;
-        spawn(host, &target, "go", &log, &seat, &tee, false, "implementer").map(|_| ())
+        spawn(host, &target, "go", &log, &seat, &tee, false, "implementer", None).map(|_| ())
     } else if resume {
         crate::session::spawn_claude_headless_resume_granted(
             host, "go", sid, &log, &seat, &tee, false, "implementer",
@@ -74,7 +74,7 @@ fn task_3104_run(
     } else {
         use aida_core::agents_config::AgentSeat::Implementer;
         let spawn = crate::session::spawn_vendor_headless_with_seat_granted;
-        spawn(host, vendor, Implementer, "go", sid, &log, &tee, false).map(|_| ())
+        spawn(host, vendor, Implementer, "go", sid, &log, &tee, false, None).map(|_| ())
     };
     (out, marker.exists(), grants() - before)
 }

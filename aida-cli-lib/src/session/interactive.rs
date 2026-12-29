@@ -1699,7 +1699,7 @@ pub(crate) fn spawn_reviewer_launch_plan(
     plan: &ReviewerLaunchPlan,
     project_root: &std::path::Path,
 ) -> Result<std::process::ExitStatus> {
-    spawn_reviewer_launch_plan_granted(plan, project_root).map(|(status, _)| status)
+    spawn_reviewer_launch_plan_granted(plan, project_root, None).map(|(status, _)| status)
 }
 
 /// BUG-2149: [`spawn_reviewer_launch_plan`], also returning the id of the
@@ -1708,6 +1708,8 @@ pub(crate) fn spawn_reviewer_launch_plan(
 pub(crate) fn spawn_reviewer_launch_plan_granted(
     plan: &ReviewerLaunchPlan,
     project_root: &std::path::Path,
+    // The launched lease of an `aida queue work` reviewer. trace:BUG-3078 | ai:claude
+    lease_id: Option<&str>,
 ) -> Result<(std::process::ExitStatus, String)> {
     // Reject a stale/uncontained plan before issuing any launch authority.
     // Builders inherit containment; direct callers cannot bypass that boundary.
@@ -1754,6 +1756,9 @@ pub(crate) fn spawn_reviewer_launch_plan_granted(
         crate::launch::LaunchContext::resolve(&exec, req)
     }?;
     let mut cmd = crate::launch::spawn_agent(&ctx)?;
+    if let Some(id) = lease_id {
+        crate::gate::review_authority::bind_worker_env(&mut cmd, id);
+    }
     // A contained reviewer's tool calls run in a sandbox, where only a
     // keyring-held key presents its grant: refuse before the review is spent.
     // trace:BUG-b6b1278890774ef993d2ebc327862470-045 | ai:claude

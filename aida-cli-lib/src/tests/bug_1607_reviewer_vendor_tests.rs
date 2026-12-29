@@ -147,6 +147,7 @@ fn run_standalone_reviewer_with_codex_only_project_launches_codex_after_worktree
         false,
         launch_vendor,
         crate::seat_clone::launcher_main().as_deref(),
+        None,
         &mut None,
     );
     // BUG-2149: the mock records no verdict, so the launch reports that —
@@ -283,6 +284,7 @@ fn assert_interactive_resume_policy(vendor: crate::session::HeadlessVendor) {
         false,
         vendor,
         crate::seat_clone::launcher_main().as_deref(),
+        None,
         &mut None,
     );
     let error = result.expect_err("the argv mock records no verdict");

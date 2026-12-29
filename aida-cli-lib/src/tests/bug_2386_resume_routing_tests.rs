@@ -527,6 +527,7 @@ fn headless_resume_refuses_agy_by_name() {
         &tee,
         false,
         "implementer",
+        None,
     )
     .expect_err("agy has no resume");
     assert!(format!("{err:#}").contains("agy session cannot be resumed"));
@@ -588,6 +589,7 @@ fn headless_codex_resume_gets_grant_role_native_posture_and_no_aida_contained() 
         &tee,
         false,
         "implementer",
+        None,
     )
     .unwrap();
     assert!(status.success());
@@ -651,6 +653,7 @@ hostname = "test"
         &tee,
         false,
         "implementer",
+        None,
     )
     .unwrap();
     assert!(status.success());
@@ -727,6 +730,7 @@ fn bug_3054_each_run_of_an_implementer_logs_its_start() {
             &tee,
             false,
             seat,
+            None,
         )
         .unwrap();
         assert!(status.success());
