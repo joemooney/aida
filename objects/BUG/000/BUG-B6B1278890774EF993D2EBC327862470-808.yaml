@@ -32,7 +32,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:21:44.067699677Z
-modified_at: 2026-12-29T15:45:56.012383228Z
+modified_at: 2026-12-29T15:46:55.928472575Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03085a10
@@ -385,6 +385,18 @@ comments:
     Round 4 would be the last. If anything here does not fit the code, stop and ask before building something else.
   created_at: 2026-12-29T15:45:56.012383228Z
   modified_at: 2026-12-29T15:45:56.012383228Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c27b-b23a-7703-987d-aa2cfa4be5c9
+  author: joe
+  content: |-
+    ADVISOR ADDITION to the ruling for round 3 of PR 6728 (1bfad74b81d7), after product's own proposal, which crossed with it.
+    1. The guard stays with the RECORD (the local ref written by the stop), not with the subject of the commit. Reasons: a clone that claimed its first block while it had no remote, and got one later, has exactly such an unpublished "claim first" commit, and main spends that block; and a refused rollback of a claim on acquire or on threshold cross has another subject and would be missed. The ref is exact in both. A process killed between commit and push stays as on main.
+    2. The stop for staged files is product's version A and replaces "registry/blocks.yaml is staged" in point 3: if ANYTHING is staged in the store after the take-back, `aida add` stops, nothing filed, exit code not 0, the files named, "commit or unstage them, then run again". Condition: one test shows that a take-back with an edit that is not staged leaves nothing of our own staged, so that this stop never comes from ourselves.
+    3. One more test: a store without a remote claims its first block, then gets a remote with a fetched tracking ref: the short number, as on main.
+    Everything else in the ruling stays, also the look at the hub's tree and not only at the local commit.
+  created_at: 2026-12-29T15:46:55.928472575Z
+  modified_at: 2026-12-29T15:46:55.928472575Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 history:
