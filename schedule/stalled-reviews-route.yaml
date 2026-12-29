@@ -1,8 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-29T06:03:37.548589830Z
+last_run: 2026-12-29T06:25:25.776042416Z
 last_by:
   seat: advisor
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: 6696 waits on purpose for 6700; 6706 r4 in review
+note: 6696 waits on purpose for 6700; others approved
