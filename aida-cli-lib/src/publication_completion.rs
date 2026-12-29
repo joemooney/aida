@@ -812,6 +812,30 @@ mod tests {
     }
 
     #[test]
+    fn task_4414_only_the_claim_at_the_end_counts() {
+        let mut store = RequirementsStore::new();
+        store.requirements = vec![
+            spec("STORY-1", RequirementStatus::Approved),
+            spec("TASK-2", RequirementStatus::Approved),
+        ];
+        for old in [
+            "fix: preserve UTF-8 (STORY-1)",
+            "fix: check SHA-256 (UTF-8) (STORY-1) (#12)",
+            "work follows TASK-2 (STORY-1)",
+        ] {
+            let note = crate::ship_from_seat::completion_loss_note(
+                7,
+                Some(old),
+                "work (Refs STORY-1)",
+                "work (Refs STORY-1)",
+                Some(&store),
+                "STORY-1",
+            );
+            assert!(note.is_some(), "{old}");
+        }
+    }
+
+    #[test]
     fn task_4414_only_a_previously_completing_title_loses_completion() {
         let mut store = RequirementsStore::new();
         store.requirements = vec![

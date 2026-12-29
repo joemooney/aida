@@ -6976,17 +6976,18 @@ fn bug_2648_failed_queue_exit_preserves_seat_then_clean_exit_can_publish() {
 // ---------------------------------------------------------------------------
 
 // trace:TASK-4414 | ai:codex
+// trace:TASK-4414 | ai:claude
 #[cfg(unix)]
-#[test]
-fn task_4414_partial_push_retitles_open_pr_once() {
+fn task_4414_publish(
+    old: &str,
+    retitle_error: Option<&str>,
+) -> (anyhow::Result<()>, Vec<(u64, String)>) {
     let fx = fixture();
     let branch = "seat-partial";
-    let subject = "fix: repair (Refs BUG-1)";
     let clone = seat_with_publication_pending(&fx, "partial", "c0ffee441401", branch);
-    test_commit(&fx.main, &clone, branch, subject)
+    test_commit(&fx.main, &clone, branch, "fix: repair (Refs BUG-1)")
         .unwrap()
         .unwrap();
-    let old = "fix: work (BUG-1)";
     let forge = crate::forge::fake::RecordingForge {
         open_for_branch: crate::forge::ChangeLookup::Found(crate::forge::ChangeRef {
             id: 7,
@@ -6996,9 +6997,10 @@ fn task_4414_partial_push_retitles_open_pr_once() {
             title: Some(old.into()),
         }),
         metadata_branch: branch.into(),
+        retitle_error: retitle_error.map(str::to_string),
         ..crate::forge::fake::RecordingForge::new()
     };
-    crate::ship_from_seat::run_from(
+    let result = crate::ship_from_seat::run_from(
         &fx.main,
         opts(&clone, false, false),
         &crate::ship_from_seat::Deps {
@@ -7007,27 +7009,50 @@ fn task_4414_partial_push_retitles_open_pr_once() {
             forge: &|_| Box::new(forge.clone()),
             after_open: &|_, _| {},
         },
-    )
-    .unwrap();
+    );
     assert!(forge.opened.lock().unwrap().is_empty());
-    let titles = forge.retitled.lock().unwrap();
-    assert_eq!(
-        titles.as_slice(),
-        [(7, "fix: work (Refs BUG-1)".to_string())]
-    );
-    let store = crate::load_store_for_lookup(&fx.main);
-    let note = crate::ship_from_seat::completion_loss_note(
-        7,
-        Some(old),
-        &titles[0].1,
-        subject,
-        store.as_ref(),
-        "BUG-1",
-    );
-    assert_eq!(
-        note.as_deref(),
-        Some("PR-7 completed BUG-1 until now and no longer does, because this push was declared a partial slice. If only this repair round is partial, publish again without --partial-slice.")
-    );
+    let titles = forge.retitled.lock().unwrap().clone();
+    (result, titles)
+}
+
+#[cfg(unix)]
+#[test]
+fn task_4414_partial_push_prints_the_loss_once() {
+    if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+        let printed = String::from_utf8(out.stderr).unwrap();
+        let lines: Vec<_> = printed
+            .lines()
+            .filter(|l| l.contains("retitled") || l.contains("until now"))
+            .collect();
+        assert_eq!(
+            lines,
+            [
+                "  retitled PR-7 to match the push: fix: keep UTF-8 (Refs BUG-1)",
+                "PR-7 completed BUG-1 until now and no longer does, because this push was declared a partial slice. If only this repair round is partial, publish again without --partial-slice.",
+            ],
+            "{printed}"
+        );
+        return;
+    }
+    let (result, titles) = task_4414_publish("fix: keep UTF-8 (BUG-1)", None);
+    result.unwrap();
+    assert_eq!(titles, [(7, "fix: keep UTF-8 (Refs BUG-1)".to_string())]);
+}
+
+#[cfg(unix)]
+#[test]
+fn task_4414_no_line_without_a_lost_completion() {
+    if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+        let printed = String::from_utf8(out.stderr).unwrap();
+        assert!(!printed.contains("until now"), "{printed}");
+        return;
+    }
+    let (result, titles) = task_4414_publish("fix: work (BUG-1)", Some("title refused"));
+    assert!(format!("{:#}", result.unwrap_err()).contains("title refused"));
+    assert!(titles.is_empty());
+    let (result, titles) = task_4414_publish("fix: work (Refs BUG-1)", None);
+    result.unwrap();
+    assert!(titles.is_empty());
 }
 
 fn bug_1_status(fx: &Fixture) -> aida_core::RequirementStatus {

@@ -3157,11 +3157,21 @@ pub(crate) fn completion_loss_note(
     let old = old?;
     if extract_trailing_spec_ids_from_subject(old) != refs
         || !crate::pr_ship::refs_spec_ids_in_text(old).is_empty()
-        || crate::pr_ship::extract_spec_ids_from_text(old).len() != 1
     {
         return None;
     }
     let target = store?.get_requirement_unambiguous(spec).ok()??;
+    // Only the groups at the end claim specs; the prose may name others.
+    let mut tail = old;
+    while let Some((head, group)) = crate::pr_ship::trailing_paren_group(tail) {
+        for claimed in crate::pr_ship::extract_spec_ids_from_text(group) {
+            let known = store?.get_requirement_unambiguous(&claimed).ok()?;
+            if known.is_some_and(|r| r.id != target.id) {
+                return None;
+            }
+        }
+        tail = head;
+    }
     if store?.get_requirement_unambiguous(id).ok()??.id != target.id {
         return None;
     }

@@ -824,7 +824,7 @@ fn append_spec_ids_before_pr_suffix(subject: &str, joined_ids: &str) -> String {
     format!("{subject} ({joined_ids})")
 }
 
-fn trailing_paren_group(line: &str) -> Option<(&str, &str)> {
+pub(crate) fn trailing_paren_group(line: &str) -> Option<(&str, &str)> {
     let trimmed = line.trim();
     if !trimmed.ends_with(')') {
         return None;
