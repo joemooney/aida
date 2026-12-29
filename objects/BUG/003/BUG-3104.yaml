@@ -27,12 +27,12 @@ description: |
   - `aida schedule list` shows `dev-autopromote` with `every 2h`.
 
   Vendor: codex. Small.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:58:29.031480549Z
-modified_at: 2026-12-29T20:35:54.529822545Z
+modified_at: 2026-12-29T21:06:50.735498284Z
 req_type: Bug
 comments:
 - id: 01a2c32d-b5a3-75d2-9233-58a034bec764
@@ -60,6 +60,12 @@ comments:
   modified_at: 2026-12-29T20:35:54.529822545Z
   session_id: 01a2c33b009c
   harness_version: codex-cli 0.180.0
+- id: 01a2c3a0-94ef-7130-af64-a419ac9409ff
+  author: aida-publication-done
+  content: Implementer push 96ce5663058d declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-29T21:06:50.735496853Z
+  modified_at: 2026-12-29T21:06:50.735496853Z
+  session_id: 01a2c33b009c
 history:
 - id: 01a2c32d-8550-7de3-ae8f-3abd020b7ac1
   author: joe
@@ -77,6 +83,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c3a0-94ef-7130-af64-a40a3b9724c6
+  author: aida-publication-done
+  timestamp: 2026-12-29T21:06:50.735492472Z
+  session_id: 01a2c33b009c
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: a8fd44301ff79e737696fbaef394d7ca1e73126a
   branch: main
