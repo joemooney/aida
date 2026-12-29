@@ -26,12 +26,20 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T18:22:28.146659877Z
-modified_at: 2026-12-29T18:22:28.146659877Z
+modified_at: 2026-12-29T18:24:04.820724172Z
 req_type: Bug
 tags:
 - gitlab
 - landing
 - strict
+comments:
+- id: 01a2c30b-92ae-7dc2-a032-015cf3936c13
+  author: joe
+  content: 'Also from the reports (handoffs ho-f7960b39, ho-adc4d900, ho-382c9cf6), read in the code by them, to be checked in the sketch: land.rs approval_subject() passes a bare number while rounds() (~1347) builds the key with the forge, so ''aida land stalls'' and ''land status'' name the wrong reason; the fixed 0 in the mandate''s message is in gate/mandate.rs ~1815; gate/approval.rs ~291 and ~710 and gate_state_cmd.rs ~196 have not been followed. The rework hold of a partial change ''(Refs ID)'' that an approval can not clear is a separate question (covered specs missing) and not part of this bug. This bug blocks an approved change in another project; no work-around by recording a verdict under another name.'
+  created_at: 2026-12-29T18:24:04.820724172Z
+  modified_at: 2026-12-29T18:24:04.820724172Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: 43078bb388c
