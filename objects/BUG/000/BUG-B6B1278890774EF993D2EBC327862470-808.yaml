@@ -32,7 +32,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:21:44.067699677Z
-modified_at: 2026-12-29T07:19:07.230459008Z
+modified_at: 2026-12-29T09:28:20.084965080Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03085a10
@@ -215,6 +215,29 @@ comments:
   modified_at: 2026-12-29T07:10:30.086130229Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c121-1374-7931-85ed-c314a6082468
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0aad1a7448b (slice 2, branch bug-3085-own-paths)
+
+    Acceptance evidence: commit_own_paths (git_ops.rs) asks git diff --cached --quiet first, then commit_paths. All rollback-followed commits use it (git_ops x5, db_block x2, schedule_ledger x2, coordination x2, alias, allocation_lineage x2, node_alias, team x3, advisor_goal). Tests bug_3085_own_* a-e are green. Every must-fail fault was red alone, from one build with file switches (table in the PR). Test a on main: claim reported success after one retry, and the 18-byte staged edit was back at 5 bytes. Test c on main: the peer's unpublished file is gone.
+
+    Probe findings / fixes made on top of the codex salvage:
+    1. aida add flattened the refusal with bail!({e}), so the file name was lost: the refusal is now passed as context.
+    2. BUG-372: a second aida add handed out FAQ-1/FAQ-3 from the unpublished block. unpushed_hub_claim now also checks non-stamped blocks against origin's tracking ref. That is about 30 lines, over the ~25 the brief named; flagged in the PR.
+    3. The clean-refusal fixture refused every push.
+    4. Lease and node_alias cases: the commit is kept by design.
+    5. A stray re-indent was removed.
+    6. 14 stale store-writer inventory rows were deleted.
+
+    Residual risks: the origin check fails open when git diff errors (exit 128 is treated as different, so it refuses; a missing tracking ref skips the check). A store whose tracking ref is stale beyond a successful push_exact would issue node-aware IDs until it fetches.
+
+    Lane-only reds: bug_2381_unpinned_store_discovery_never_starts_in_the_workspace_checkout (known) and team::task_2223_the_workspace_target_passes_the_guard (EROFS on workspace target/ in the sandbox).
+  created_at: 2026-12-29T09:28:20.084965080Z
+  modified_at: 2026-12-29T09:28:20.084965080Z
+  session_id: 01a2c0a9f7cd
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2bef6-5978-7c80-87be-f0891a34d5ec
   author: joe
