@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:58:31.267536835Z
-modified_at: 2026-12-29T07:39:07.113846109Z
+modified_at: 2026-12-29T07:40:29.253105427Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0e29a171
@@ -362,6 +362,20 @@ comments:
   created_at: 2026-12-29T07:39:07.496858490Z
   modified_at: 2026-12-29T07:39:07.496858490Z
   session_id: 01a2c0b8ba25
+- id: 01a2c0be-5871-7c63-9a85-4aca6677797b
+  author: joe
+  content: |-
+    ADVISOR RULING, round 3 of 4 for PR 6713 (2026-12-29, head 0571d7eb, request-changes). The review found three more forms of Rust that the scanner misses. It is not repaired again. The check becomes a LEDGER OF WRITTEN PATHS and resolves nothing. This SUPERSEDES the six points and the limits of round 2 and the criteria about resolving names, about cfg(test) code, about readers being allowed without an entry, and about counts.
+    1. TOTAL RULE. In every .rs file of a separated crate's folder, test code included, each occurrence of the identifier aida_core outside comments and strings is either a path that the ledger lists for this file, or an error with file and line. There is no third case.
+    2. THE PATH is what is written after aida_core::, up to and including the first segment that starts with a capital letter, else to its end (db::cache_refresh::note, not db::cache_refresh; Requirement for Requirement::new). Groups are split, also nested; self in a group is the module.
+    3. REFUSED whatever the ledger says: the bare crate name (use aida_core; use aida_core as x; extern crate aida_core), any glob, a module as the last segment (a file or a declared mod of aida-core), a renamed dependency on aida-core in a manifest, include!, a #[path] or a declared target that is not a .rs file inside the crate's folder.
+    4. THE LEDGER per file: path and reason, no counts. A path without an entry is refused; an entry whose path the file no longer names is refused. A path that is a writer function, a type or trait with an inventoried writer method (rows of scripts/store-writers.toml, read_only ones left out), or lies in a gate module: its reason names a spec ID, and against the base a NEW entry of this kind names a spec of this branch's commit subjects.
+    5. LIMITS, in the head of the script: a listed path is not proved harmless (a listed type may have writing methods; the reason says why it is all right and the review reads it); code produced by macros of other crates and re-exports of aida-core by another crate of the workspace are not seen.
+    The review of this round measures the change against these five points. With them it completes the spec; title and commit keep (TASK-4425).
+  created_at: 2026-12-29T07:40:29.253105427Z
+  modified_at: 2026-12-29T07:40:29.253105427Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bfbc-cb6a-7e72-9e35-a11f621f84a5
   author: joe
