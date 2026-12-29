@@ -1,0 +1,30 @@
+id: 01a2c320-793f-78b2-9caa-977835a308a3
+spec_id: BUG-3103
+agreed_id: BUG-3103
+title: The prerequisite fixture of the runner is red when TMPDIR lies below the runner's home folder
+description: |-
+  ORIGIN (agent, 2026-12-29 11:55): seen while the fast gates of another change ran on a build host; red there on main a8fd44301ff too.
+
+  ## Problem
+  `test_prerequisite_refusals` (tests/test_self_hosted_runner.py), case `auth`, fails with "0 == 0" when the temporary folder lies below the home folder that `scripts/runner/check-prerequisites.sh` names. The test puts its own path into the script in two steps: first the path of the login file, then the home folder. The second step also finds the home folder at the start of the path just put in and replaces it by a path that does not exist, so the guard finds nothing to refuse. On a lane host whose lanes keep their temporary files below the home folder every `make check-ci-fast` ends red for this reason.
+
+  ## Acceptance
+  - [ ] The test gives the same result wherever TMPDIR lies; shown by a run with TMPDIR below a folder with exactly the name the script uses, made up for the test, or by a test of the replacement itself.
+  - [ ] Each case still turns red when its guard is taken out of the script.
+  - [ ] No change of the script and of other cases.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T18:46:55.039800548Z
+modified_at: 2026-12-29T18:46:55.039800548Z
+req_type: Bug
+filed_at:
+  code_sha: a8fd44301ff79e737696fbaef394d7ca1e73126a
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: a8fd44301ff
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
