@@ -32,7 +32,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:21:44.067699677Z
-modified_at: 2026-12-29T02:48:40.765975588Z
+modified_at: 2026-12-29T02:49:11.762644206Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:458859a2
@@ -61,6 +61,18 @@ comments:
   created_at: 2026-12-29T02:48:40.765971292Z
   modified_at: 2026-12-29T02:48:40.765971292Z
   session_id: 01a2bfae1d70
+- id: 01a2bfb3-a8f6-7fa3-9444-283fa8752f1a
+  author: joe
+  content: |-
+    ADVISOR RULING, slice 1 round 2 of 4 (2026-12-28, head 8cbea6a1). The rollback itself is right and does not change. Only these two texts:
+    1. LEASE and LOCK (coordination.rs, the four places that use held_claim_message): the text "the local store still shows ... as held" and its revert command are added only when the claim file on disk, read after the failed rollback, still is the claim that this caller wrote. File deleted, replaced or unreadable: the error of the rollback goes out as it is, with no sentence about held and no revert command. Tests: the claim file deleted after the commit, and replaced by another holder's claim, each with a refused push, for a lease and for a lock; the appended comment of round 1 stays.
+    2. BLOCK (db_block.rs, both places): not "The block is not published". A refused push does not prove that: another clone may have published a descendant of the claim first. The text says that the push was refused, that it is not known whether the block is published, and which existing commands to run, in order, to find out before claiming another one. The commands must exist and work in that state (the person saves the edit first). Test: a peer has published a commit on top of the claim, registry/blocks.yaml is edited, the push is refused: the text does not call the block unpublished.
+    Must fail, each alone: the held text without the check (1); the old block text (2).
+    The deferred point (a bare statement that ignores the result) is left out: the result is a Result, and the compiler already warns on it.
+  created_at: 2026-12-29T02:49:11.762644206Z
+  modified_at: 2026-12-29T02:49:11.762644206Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bef6-5978-7c80-87be-f0891a34d5ec
   author: joe
