@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-29T18:58:02.966119072Z
+modified_at: 2026-12-29T18:59:51.213610922Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1553,6 +1553,72 @@ comments:
   created_at: 2026-12-29T18:58:02.966119072Z
   modified_at: 2026-12-29T18:58:02.966119072Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c32c-525c-72c0-a582-d6af4a885b94
+  author: joe
+  content: |
+    SKETCH 2, STORY-4595: DELETE IN PLACE, UNDER THE WRITERS' LOCK (product, 2026-12-29; reading only; answers the ruling of today; REPLACES the sketch of 12:00, whose "price" is gone for every registered writer)
+
+    FIRST, AS ASKED: CAN LOOKING IN PLACE LOSE MAIL THAT IS NOT IN THE ARCHIVE?
+    - By a writer of this program: no, if the deletion holds the lock of section 1.
+    - By something that writes a mail file WITHOUT a permit: yes, if it does so between the last look and the removal, two system calls apart. That is: a program from before the write permits; a writer that gave up on the lock after 2 seconds and wrote "uncovered"; a person with an editor. NAMED LIMIT. `aida mailbox activate` reports programs of the first kind; the end text need not.
+
+    1. THE LOCK (point 6 of the ruling): YES, IT EXISTS.
+    - Every local mail file is written through ONE function, `write_local_message_with_deliveries` (aida-core/src/mailbox.rs ~1323): send, retract, delete marker, archive marker, gc, the watchers, the lease notice; restore and the late delivery records take the same permit by themselves. The function takes a permit first: a short hold of the Lifecycle lock (`mailbox_lifecycle::lock`), a row in the record of this mailbox, lock released, write, row removed.
+    - So whoever HOLDS that lock and sees NO row but its own knows: no registered writer is writing, and none can start before the lock is released.
+    - New, in aida-core, about 45 lines with its text: `LocalPermit::while_quiet(&self, deadline, f)`: takes the lock (bounded), drops rows of writers proven dead as admission does, and runs `f` under the lock when only the own row is there; a living or unknown writer: release, wait 20 ms, again, until the deadline (10 s), then a refusal that says how many. `quiesce` in retire.rs is the pattern. It runs `f` for ONE mail, then releases.
+    - The hold is short: bytes are read and compared BEFORE it, with the file open; under it only look-ups and removals, no reading of whole files, no flush. A writer waits up to 2 seconds for the lock and then writes uncovered; so a test with many mails must show that a writer beside the deletion always gets its permit.
+    - Lock order: never while the Store write lock is held (the lock refuses that itself).
+
+    2. ONE MAIL, START TO END
+     a) outside the lock: open without following a link; own, regular, one link; bytes and size equal the archive line; remember the stamp (device, inode, size, both times, links); keep it open.
+     b) in `while_quiet`: archive still the checked one (stamp and privacy); the name still is the open file and its stamp is unchanged; `unlinkat`. Then its records (receipts, delivery, handover), each looked at in the same way, only if no file with the mail's name is there. The lock keeps a new mail of that name out until the records are done.
+     c) anything that differs stays where it is, untouched, and is counted.
+     Mail and records together replaces "all mails, then all records": an interruption leaves the records of at most ONE mail behind.
+    3. AN INTERRUPTED RUN: every file is there or gone. The next `--delete` is an ordinary new run. Leftover records of that one mail STAY (a new run finds records through their mail); they have no effect; the documentation says so.
+    4. BEFORE THE FIRST REMOVAL nothing changes: person at a terminal (looked at twice), archive written, flushed, read back, private; typed number; second choice; store looked at again; lock against a second deletion or restore.
+
+    5. KEPT FROM 6714 WITH ITS TESTS (heads of functions): person, typed, incomplete, lock, checked, Archive::same, stamp, holds, fresh without its folder part; the args, help, documentation, `private_archive`, `shape`, `--list <ID>` hint. Tests kept: restore brings back every byte; person check at both places; exact number; what changes between archive and removal stays (hooks renamed); beside another run or a restore; archive changed, no longer private, replaced between two mails; refuses before reading and without a permit; incomplete choice; store mail after the number; records stay while a new mail has the name; file replaced after its reading; mail written in place after its reading; unknown ID names the list.
+     GONE, code: work_dir, unfinished, note, finish, abandon, end, encode, decode, NoReplace, take, settle, the put-back; all 318 changed lines in mailbox_logical.rs and 92 in its tests; the readers' test file (453) except two cases; the refusal of --restore for an unfinished run. GONE, tests: every stop finished by the next run; archive gone or damaged puts all back; foreign names in the folder; new file in the place of the moved one; without noreplace; full purge folder; other file system; work folder beside the mailbox; an error stops the finishing; number to finish; finishing touches only its plan; store mail at the finishing question.
+     NEW TESTS: a registered writer cannot get between look and removal (hook inside the lock: its write waits, then succeeds, and the new mail stays); a living foreign permit past the deadline stops the run with nothing half done; a dead writer's row does not; a writer beside 2,000 deletions never writes uncovered; interrupted after any one step: a new run finishes, restore brings all back; a reader beside the deletion says "incomplete", marks nothing it did not show, the next read is complete.
+     SIZE: about 340 program lines in mailbox_purge_delete.rs (830 today), 45 in aida-core, 90 in the other files; tests about 850 (1,980 today). The aim of 300 is met for the deletion without its person and question part, not with it.
+
+    6. THE REVIEW POINTS OF ALL FOUR ROUNDS
+     Round 1 (5827a887)
+     - run folder counts as an entry of the mailbox: GONE, no folder
+     - running reader loses the whole source: ANSWERED by agreement D2.2 new: it says incomplete
+     - publication to the store beside the deletion: STAYS: store looked at again before the first removal; a publication holds a row in the same record (kind Canonical), so `while_quiet` waits for it as well
+     - new mail in the thread after the second choice: STAYS as a limit, see question 1
+     - archive no longer private: STAYS, in `same`
+     - transient error taken for absence in the finishing: GONE; the rule "only ENOENT is absence" stays for the two look-ups
+     - replacement mail loses its records: CLOSED by the lock (2b)
+     - impossible names in the run folder: GONE
+     - handle closed before the removal: STAYS, 2a keeps it open
+     - number to finish counts mails: GONE
+     - test thread not stopped on failure: STAYS as a rule for the tests
+     - help and documentation, --list hint: KEPT
+     - "no file was written" with zero mails: KEPT as repaired
+     Round 2 (6c01133d)
+     - written in place through an open descriptor: STAYS: the stamp is compared under the lock; a writer without a permit after that is the named limit
+     - confirmed number differs at the finishing; store check at the finishing: GONE, both
+     - replacement mail after its record moved: CLOSED by the lock
+     - reader sees a file with no link left: ANSWERED by D2.2 new
+     - ordinary file in the run folder's parent: GONE
+     Round 3 (ba27b94d)
+     - receipt race of a reader: GONE with the readers' change; main's behaviour holds. To be shown by the reader test: it marks nothing it did not show
+     Round 4 (98b6242f)
+     - mail put back that a reader had skipped: GONE, nothing is away for a moment
+     - unbounded look into the run folder: GONE
+
+    7. QUESTIONS, with my recommendation
+     1. A new mail that arrives in an old thread after the second choice does not save the old mail of that thread. Leave as a limit? YES: the old mail is in the archive, and the window is the run itself (seconds). To close it, the choice would have to be made again for each mail.
+     2. 10 seconds waiting for a living writer, then stop? YES; the end text says how many mails were deleted and that the same command goes on.
+     3. Leftover records of one mail stay? YES.
+
+    8. STORY-4656 COUNTED AGAIN without the deletion (main b20cd22f): mailbox_purge.rs is about 830 lines without its file for deletion, mailbox_logical.rs is untouched by either. Slices 1 to 9 stay as they are. Slice 10 is then report, archive and restore on main plus the smaller deletion: about 150 changed lines, not 200. Slices 1 and 2 can start before the deletion: slice 1 leaves out `purge --delete`, slice 2 does not list the purge files.
+  created_at: 2026-12-29T18:59:51.213610922Z
+  modified_at: 2026-12-29T18:59:51.213610922Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
