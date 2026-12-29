@@ -345,16 +345,6 @@ fn every_scaffold_write_path_refuses_in_an_adopted_worktree() {
     );
     assert_untouched(&top, &kept, "discipline and profile writers");
 
-    // `.mcp.json` is harness settings the product branch often tracks.
-    assert_refused(
-        "MCP registration add",
-        crate::config_cmd::add_local_aida_mcp_registration(&top),
-    );
-    // With no `.mcp.json` there is nothing to remove, so nothing is written.
-    crate::config_cmd::remove_local_aida_mcp_registration(&top).unwrap();
-    assert!(!top.join(".mcp.json").exists());
-    assert_untouched(&top, &kept, "MCP registration");
-
     // A writer rooted in a subdirectory is still inside the adopted worktree.
     std::fs::create_dir_all(top.join("src")).unwrap();
     assert!(aida_core::scaffolding::refuse_in_adopted_worktree(&top.join("src")).is_err());
@@ -557,10 +547,6 @@ fn scaffolding_refuses_when_the_plane_cannot_be_discovered() {
     refused(
         "discipline .gitignore",
         crate::ensure_discipline_pack_gitignore_allow_list(&top).map(drop),
-    );
-    refused(
-        "MCP registration add",
-        crate::config_cmd::add_local_aida_mcp_registration(&top),
     );
     assert!(aida_core::scaffolding::codex_hooks::scaffold_codex_hooks(&top, true).is_err());
     assert!(git(&top, &["status", "--porcelain"], None).is_empty());

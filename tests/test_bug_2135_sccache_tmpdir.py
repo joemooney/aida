@@ -32,6 +32,21 @@ check_ci = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(check_ci)
 
 
+def cargo_config_scope(root):
+    """Keep Cargo's ancestor search inside the fixture even under a linked TMPDIR.
+
+    trace:BUG-3099 | ai:codex
+    """
+    root = root.resolve()
+
+    def fixture_open(path, *args, **kwargs):
+        if not Path(path).resolve().is_relative_to(root):
+            raise FileNotFoundError(path)
+        return open(path, *args, **kwargs)
+
+    return mock.patch.object(check_ci, "open", fixture_open, create=True)
+
+
 class TestSccacheTmpdirDetection(unittest.TestCase):
     def setUp(self):
         self.env_backup = dict(os.environ)
@@ -305,7 +320,12 @@ class TestTask2772ProbesCargosWrapper(unittest.TestCase):
 
     def test_configured_wrapper_wins_over_path(self):
         with tempfile.TemporaryDirectory() as td:
-            root = Path(td)
+            above = Path(td) / "above"
+            (above / ".cargo").mkdir(parents=True)
+            (above / ".cargo" / "config.toml").write_text(
+                '[build]\nrustc-wrapper = "/opt/machine-sccache"\n'
+            )
+            root = above / "work"
             refused = root / "cargo-home" / "bin" / "sccache"
             refused.parent.mkdir(parents=True)
             refused.write_text("#!/bin/bash\nexit 2\n")
@@ -318,6 +338,11 @@ class TestTask2772ProbesCargosWrapper(unittest.TestCase):
             (shim_dir / "sccache").write_text("#!/bin/bash\nexit 0\n")
             (shim_dir / "sccache").chmod(0o755)
             env = {"CARGO_HOME": str(root / "cargo-home"), "PATH": str(shim_dir)}
+            # Cargo normally finds the parent before CARGO_HOME.
+            self.assertEqual(
+                check_ci.configured_rustc_wrapper(env, cwd=root), "/opt/machine-sccache"
+            )
+            self.enterContext(cargo_config_scope(root))
             self.assertEqual(check_ci.configured_rustc_wrapper(env, cwd=root), str(refused))
             self.assertEqual(check_ci.sccache_probe_bin(env, cwd=root), str(refused))
             # The nearest project config overrides CARGO_HOME's.
@@ -459,7 +484,8 @@ class TestTask2790FailureHints(unittest.TestCase):
             )
             # No sccache on PATH or in CARGO_HOME: only the supplied root has it.
             env = {"CARGO_HOME": str(Path(td) / "empty"), "PATH": ""}
-            with mock.patch.dict(os.environ, env, clear=True), \
+            with cargo_config_scope(Path(td)), \
+                 mock.patch.dict(os.environ, env, clear=True), \
                  mock.patch.object(check_ci, "ensure_sccache_server", return_value=True):
                 result = check_ci.gate_env(root)
             self.assertEqual(result["RUSTC_WRAPPER"], "")

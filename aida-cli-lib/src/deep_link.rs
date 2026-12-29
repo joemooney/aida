@@ -22,9 +22,7 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 /// Maximum length of the `q` parameter's encoded value (per Claude Code
-/// docs). The caller MUST check `would_exceed_q_limit` before passing
-/// large prompts — we surface this rather than truncate so the operator
-/// sees the boundary.
+/// docs). Check `RenderedDeepLink::exceeds` before using the rendered URL.
 pub const Q_MAX: usize = 5000;
 
 /// One claude-cli:// open URL.
@@ -92,21 +90,13 @@ impl DeepLink {
 }
 
 #[derive(Debug)]
-#[allow(dead_code)] // q_len + would_exceed_q_limit are part of the module's
-                    // public surface for future callers (ultraplan deep
-                    // links, etc.); current consumers read only `exceeds`.
 pub struct RenderedDeepLink {
     pub url: String,
     /// Length of the encoded `q` value (0 when q is absent).
+    #[allow(dead_code)] // Callers currently check only `exceeds`.
     pub q_len: usize,
     /// True iff `q_len` > Q_MAX.
     pub exceeds: bool,
-}
-
-/// Quick check before assembling the link.
-#[allow(dead_code)]
-pub fn would_exceed_q_limit(prompt: &str) -> bool {
-    percent_encode(prompt).len() > Q_MAX
 }
 
 /// Percent-encode per RFC 3986: unreserved (alpha / digit / `-_.~`)
@@ -181,22 +171,6 @@ mod tests {
             .render();
         assert!(r.url.contains("repo=acme%2Fpayments"));
         assert!(r.url.contains("q=review%20open%20PRs"));
-    }
-
-    #[test]
-    fn q_max_boundary_is_5000() {
-        // Pure ASCII that doesn't get percent-encoded.
-        let s: String = "a".repeat(5000);
-        assert!(!would_exceed_q_limit(&s));
-        let s: String = "a".repeat(5001);
-        assert!(would_exceed_q_limit(&s));
-    }
-
-    #[test]
-    fn q_max_counts_encoded_bytes_not_chars() {
-        // 5000 spaces → 15000 chars encoded → over limit.
-        let s: String = " ".repeat(5000);
-        assert!(would_exceed_q_limit(&s));
     }
 
     #[test]
