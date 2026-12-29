@@ -150,6 +150,12 @@ comments:
   created_at: 2026-12-29 19:11:34.722638+00:00
   modified_at: 2026-12-29 19:11:34.722638+00:00
   session_id: 01a2c313a5e3
+- id: 01a2c337-3ab5-73c3-8909-f91fa9d5610a
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-3101-forge-key` at head `unavailable`.'
+  created_at: 2026-12-29 19:11:46.357970+00:00
+  modified_at: 2026-12-29 19:11:46.357970+00:00
+  session_id: 01a2c313a5e3
 history:
 - id: 01a2c313-f608-7cd2-ab7a-c304f97c88a5
   author: aida-session-start
