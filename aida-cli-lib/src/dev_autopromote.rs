@@ -432,7 +432,8 @@ pub(crate) fn live_source_skip(layout: &DevLayout) -> Option<Skip> {
 }
 
 /// PURE: the checkout gate. Primary checkout, on `main`, and nothing
-/// modified or untracked (an untracked file is treated as dirty too).
+/// modified or untracked except untracked paths under top-level docs/.
+// trace:BUG-3104 | ai:codex
 pub(crate) fn checkout_skip(state: &CheckoutState) -> Option<Skip> {
     if state.is_linked_worktree {
         return Some(Skip::Worktree);
@@ -442,13 +443,13 @@ pub(crate) fn checkout_skip(state: &CheckoutState) -> Option<Skip> {
         Some(other) => return Some(Skip::OffMain(format!("on branch `{other}`"))),
         None => return Some(Skip::OffMain("HEAD is detached".into())),
     }
-    if !state.tracked_changes.is_empty() || state.untracked > 0 {
+    let outside_docs = state.untracked - state.untracked_docs;
+    if !state.tracked_changes.is_empty() || outside_docs > 0 {
         // trace:STORY-1689 | ai:claude
         return Some(Skip::Dirty(format!(
-            "{} modified and {} untracked path(s); untracked files count too, so remove or \
+            "{} modified and {outside_docs} untracked path(s) outside docs/; remove or \
              ignore them for the scheduled promote to run",
             state.tracked_changes.len(),
-            state.untracked
         )));
     }
     None
@@ -680,6 +681,76 @@ pub(crate) fn budget_skip(deadline: Instant, need: Duration, what: &str) -> Opti
     })
 }
 
+// trace:BUG-3104 | ai:codex
+const SKIP_FILE: &str = "autopromote-skip.json";
+
+#[derive(Serialize, Deserialize)]
+struct SkipStreak {
+    reason: String,
+    first: chrono::DateTime<chrono::Utc>,
+    reported: bool,
+}
+
+fn clear_skip(live: &Path) -> Result<()> {
+    match std::fs::remove_file(live.join(SKIP_FILE)) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
+        _ => Ok(()),
+    }
+}
+
+/// Called under the tick lock. Busy ticks have no checkout observation and
+/// must not mask a persistent blocker between competing builds.
+// trace:BUG-3104 | ai:codex
+fn record_skip(
+    live: &Path,
+    skip: Skip,
+    at: chrono::DateTime<chrono::Utc>,
+    err: &mut dyn Write,
+) -> Result<TickOutcome> {
+    match skip {
+        Skip::InFlight(_) => return Ok(TickOutcome::Skipped(skip)),
+        Skip::Unchanged => {
+            clear_skip(live)?;
+            return Ok(TickOutcome::Skipped(skip));
+        }
+        _ => {}
+    }
+    let path = live.join(SKIP_FILE);
+    let previous = match std::fs::read(&path) {
+        Ok(bytes) => Some(serde_json::from_slice::<SkipStreak>(&bytes)?),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return Err(e.into()),
+    };
+    let streak = match previous {
+        Some(mut s) if s.reason == skip.reason() => {
+            if s.reported || at - s.first <= chrono::Duration::hours(24) {
+                return Ok(TickOutcome::Skipped(skip));
+            }
+            s.reported = true;
+            s
+        }
+        _ => SkipStreak {
+            reason: skip.reason().into(),
+            first: at,
+            reported: false,
+        },
+    };
+    aida_core::fs_atomic::write_atomic(&path, serde_json::to_vec(&streak)?)?;
+    if streak.reported {
+        // CronJobFailed carries only the last stderr line.
+        let age = at - streak.first;
+        let detail = skip.detail().replace(['\r', '\n'], " ");
+        let message = format!(
+            "dev-autopromote skipped {} for {}h ({}s): {detail}",
+            streak.reason,
+            age.num_hours(),
+            age.num_seconds()
+        );
+        return Err(report_failure(&message, err));
+    }
+    Ok(TickOutcome::Skipped(skip))
+}
+
 /// One scheduled tick. Never builds: it decides, fast-forwards and
 /// launches the detached child. `deadline` ends the tick's budget; the
 /// fast-forward starts only with [`FF_RESERVE`] of it left.
@@ -691,9 +762,6 @@ pub(crate) fn run_tick(
 ) -> Result<TickOutcome> {
     let repo = &layout.repo;
     let live = &layout.live_dir;
-    if let Some(skip) = live_source_skip(layout) {
-        return Ok(TickOutcome::Skipped(skip));
-    }
     // The lock is held for every check, the fast-forward and the launch.
     let Some(lock) = try_lock(live, Duration::ZERO)? else {
         return Ok(TickOutcome::Skipped(Skip::InFlight(
@@ -701,10 +769,14 @@ pub(crate) fn run_tick(
         )));
     };
     let at = now();
+    // trace:BUG-3104 | ai:codex
+    let skipped = |s| record_skip(live, s, at, &mut std::io::stderr());
+    if let Some(skip) = live_source_skip(layout) {
+        return skipped(skip);
+    }
     if let Some(outcome) = settle_previous(live, steps, at)? {
         return Ok(outcome);
     }
-    let skipped = |s: Skip| Ok(TickOutcome::Skipped(s));
     let build_lock = if repo.join(".git").is_dir() {
         let Some(lock) = crate::dev_build::try_checkout_build_lock(repo)? else {
             return skipped(Skip::InFlight("build in progress in this checkout".into()));
@@ -880,6 +952,8 @@ pub(crate) fn run_tick(
                     write_state(live, &state)?;
                 }
             }
+            // trace:BUG-3104 | ai:codex
+            clear_skip(live)?;
             // The child takes the state lock before the checkout lock.
             drop(build_lock);
             drop(lock);

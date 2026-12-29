@@ -70,6 +70,154 @@ fn clean_main() -> CheckoutState {
     }
 }
 
+// trace:BUG-3104 | ai:codex
+fn checkout_with(paths: &[&str]) -> CheckoutState {
+    let f = fixture();
+    let repo = &f.layout.repo;
+    // Keep docs/ expanded so Git quotes unusual file names in porcelain v1.
+    fs::create_dir(repo.join("docs")).unwrap();
+    fs::write(repo.join("docs/tracked"), "original").unwrap();
+    for args in [
+        &["add", "docs/tracked"][..],
+        &[
+            "-c",
+            "user.name=test",
+            "-c",
+            "user.email=test@example.org",
+            "commit",
+            "-qm",
+            "docs",
+        ],
+    ] {
+        assert!(crate::test_git::git_command()
+            .current_dir(repo)
+            .args(args)
+            .status()
+            .unwrap()
+            .success());
+    }
+    for path in paths {
+        let file = repo.join(path);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, "changed").unwrap();
+    }
+    probe_checkout(repo).unwrap()
+}
+
+#[test]
+fn bug_3104_untracked_docs_allow_promotion() {
+    let state = checkout_with(&["docs/draft", "docs/a\nb", "docs/plans/note"]);
+    assert_eq!(state.untracked, 3);
+    assert_eq!(checkout_skip(&state), None);
+}
+
+#[test]
+fn bug_3104_untracked_crate_stops_promotion() {
+    for path in [
+        "aida-core/src/x.rs",
+        "docs-old/x",
+        "nested/docs/x",
+        "Docs/x",
+    ] {
+        assert!(
+            matches!(checkout_skip(&checkout_with(&[path])), Some(Skip::Dirty(_))),
+            "{path}"
+        );
+    }
+}
+
+#[test]
+fn bug_3104_tracked_docs_stop_promotion() {
+    assert!(matches!(
+        checkout_skip(&checkout_with(&["docs/tracked"])),
+        Some(Skip::Dirty(_))
+    ));
+}
+
+#[test]
+fn bug_3104_mixed_counts_only_outside_docs() {
+    let skip = checkout_skip(&checkout_with(&["docs/draft", "root"])).unwrap();
+    assert_eq!(skip.reason(), "dirty");
+    assert!(
+        skip.detail().contains("1 untracked path(s) outside docs/"),
+        "{skip:?}"
+    );
+}
+
+// trace:BUG-3104 | ai:codex
+fn skip_at(f: &Fixture, hours: i64, skip: Skip) -> Option<String> {
+    let at = chrono::DateTime::UNIX_EPOCH + chrono::Duration::hours(hours);
+    let mut stderr = Vec::new();
+    match record_skip(&f.layout.live_dir, skip, at, &mut stderr) {
+        Ok(TickOutcome::Skipped(_)) => {
+            assert!(stderr.is_empty());
+            None
+        }
+        Err(e) if e.is::<crate::TypedPayloadEmitted>() => Some(String::from_utf8(stderr).unwrap()),
+        other => panic!("unexpected result {other:?}"),
+    }
+}
+
+#[test]
+fn bug_3104_no_alert_through_24_hours() {
+    let f = fixture();
+    for h in [0, 23, 24] {
+        assert_eq!(skip_at(&f, h, Skip::Dirty("modified".into())), None);
+    }
+}
+
+#[test]
+fn bug_3104_stuck_reports_once_after_a_day() {
+    let f = fixture();
+    let dirty = |h| skip_at(&f, h, Skip::Dirty(format!("detail {h}\nmore")));
+    assert_eq!(dirty(0), None);
+    let message = dirty(25).unwrap();
+    assert_eq!(message.lines().count(), 1);
+    for part in ["dirty", "detail 25", "more", "25h"] {
+        assert!(message.contains(part), "{message}");
+    }
+    assert_eq!(dirty(51), None);
+}
+
+#[test]
+fn bug_3104_changed_reason_restarts_clock_and_reporting() {
+    let f = fixture();
+    let dirty = |h| skip_at(&f, h, Skip::Dirty("modified".into()));
+    let off = |h| skip_at(&f, h, Skip::OffMain("branch".into()));
+    assert_eq!(dirty(0), None);
+    assert_eq!(off(26), None);
+    assert_eq!(off(49), None);
+    assert!(off(51).unwrap().contains("off-main"));
+    assert_eq!(dirty(52), None);
+    assert!(dirty(77).is_some());
+}
+
+#[test]
+fn bug_3104_in_flight_never_reports_or_hides_a_stuck_skip() {
+    let f = fixture();
+    for hour in [1, 27, 53] {
+        assert_eq!(skip_at(&f, hour, Skip::InFlight("busy".into())), None);
+    }
+    assert_eq!(skip_at(&f, 54, Skip::Worktree), None);
+    assert_eq!(skip_at(&f, 72, Skip::InFlight("busy".into())), None);
+    assert!(skip_at(&f, 79, Skip::Worktree).is_some());
+}
+
+#[test]
+fn bug_3104_unchanged_and_launch_clear_the_clock() {
+    let f = fixture();
+    assert_eq!(skip_at(&f, 0, Skip::Worktree), None);
+    for hour in [25, 50] {
+        assert_eq!(skip_at(&f, hour, Skip::Unchanged), None);
+    }
+    assert_eq!(skip_at(&f, 51, Skip::Worktree), None);
+    assert!(matches!(
+        tick(&f, &mut Fake::green()),
+        TickOutcome::Launched { .. }
+    ));
+    assert_eq!(skip_at(&f, 80, Skip::Worktree), None);
+}
+
 /// Fake tick steps: every call is recorded by name.
 struct Fake {
     probes: Vec<CheckoutState>,
