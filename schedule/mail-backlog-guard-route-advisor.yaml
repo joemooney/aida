@@ -1,14 +1,8 @@
 job: mail-backlog-guard-route-advisor
-last_run: 2026-12-29T00:28:00.267267685Z
+last_run: 2026-12-29T01:52:56.915472785Z
 last_by:
   seat: advisor
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: 'advisor: unread [request] from schedule, 47m old: Scheduled check failed: stalled-reviews'
-due_since: 2026-12-29T01:40:07.031566270Z
-due_reason: on CronJobFired:mail-backlog-guard-route-advisor
-due_failure:
-  trip_id: mail-backlog-guard-route-advisor@2026-12-29T01:40:07Z
-  job: mail-backlog
-  error: 'advisor: unread [request] from schedule, 47m old: Scheduled check failed: stalled-reviews'
+note: inbox read 18:54; the old unread one was the known stalled-reviews alarm
