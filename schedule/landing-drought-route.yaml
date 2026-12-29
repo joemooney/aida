@@ -1,8 +1,8 @@
 job: landing-drought-route
-last_run: 2026-12-29T14:56:57.665497430Z
+last_run: 2026-12-29T15:05:08.361409163Z
 last_by:
   seat: advisor
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: 'same finding as 07:53: leftover red of a cancelled run / advisor session compactions, restart planned after 6726'
+note: leftover red marks of cancelled runs; 6725 in full CI, others wait for their turn
