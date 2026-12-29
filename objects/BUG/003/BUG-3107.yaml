@@ -1,0 +1,39 @@
+id: 01a2c336-bc2e-7c22-9e9e-1728a7b3eb79
+spec_id: BUG-3107
+agreed_id: BUG-3107
+title: Approved-heads pass starts full CI for several PRs at once and on old-main merges
+description: |
+  ## Problem
+
+  `aida review --promote-approved-heads` (schedule job `approved-head-full-ci`) starts a full CI for any approved PR it finds, even while another PR's full CI runs, and on a GitHub merge commit built on an old main. That costs runners at every landing.
+
+  ## Change (no gate/ file; review_watch.rs promotion_pass and full_tier.rs)
+
+  Seen at 11:40: three minutes after PR 6730 landed, the pass started a full CI for PR 6732, although PR 6728 was before it in line. That run tested the merge with the OLD main (a8fd4430, while main was b20cd22f). With main's own run, all 20 runners were taken, and 6728's full run waited 8 minutes until it was cancelled.
+
+  - At most ONE open PR has a full CI running at a time (main's own run does not count). The next one is promoted only when that run has ended, or its PR is merged, closed or a draft. Order: the order the pass already uses for approved PRs.
+  - A PR is promoted only when GitHub's merge commit for it has today's `origin/main` as its first parent (the same check as setup-head.sh). Otherwise it waits for the next pass, with no reopen and no push.
+  - Each case prints its reason on the PR's line: "skipped (full CI already running for PR-N)", "skipped (merge commit is on old main X, main is Y)".
+
+  Acceptance:
+  - Two approved PRs: one is promoted, the other is skipped with the "already running" reason.
+  - An approved PR whose merge commit has an old first parent: none promoted, with the "old main" reason.
+  - A finished, merged or closed running PR frees the place on the next pass.
+
+  Vendor: codex. When this and the bounded-read bug are both on main, `approved-head-full-ci` goes back from every 10m to every 2m.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T19:11:13.966785664Z
+modified_at: 2026-12-29T19:11:13.966785664Z
+req_type: Bug
+filed_at:
+  code_sha: b20cd22fa6f83342cc9a660fbf96ec0a28ea5814
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b20cd22fa6f
+  vendor: claude
+  session: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
