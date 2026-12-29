@@ -1691,6 +1691,16 @@ pub(crate) fn acquire_claim_bound(
         let committed_sha = commit_sha
             .as_deref()
             .context("missing claim commit identity")?;
+        let held = |error| {
+            held_claim_message(
+                error,
+                store_root,
+                committed_sha,
+                &path,
+                &written,
+                &format!("lease {scope}"),
+            )
+        };
         match aida_core::git_ops::push_exact(store_root, "origin", committed_sha, &branch) {
             Ok(true) => {
                 failed.committed = None;
@@ -1698,9 +1708,7 @@ pub(crate) fn acquire_claim_bound(
             }
             Ok(false) => {
                 // Take back the claim before retrying. A refused rollback ends the loop.
-                drop_unpushed_claim_commit(store_root, committed_sha, &written).with_context(
-                    || held_claim_message(store_root, committed_sha, &format!("lease {scope}")),
-                )?;
+                drop_unpushed_claim_commit(store_root, committed_sha, &written).map_err(held)?;
                 continue;
             }
             Err(e) => {
@@ -1711,7 +1719,7 @@ pub(crate) fn acquire_claim_bound(
                 if let Err(rollback) =
                     drop_unpushed_claim_commit(store_root, committed_sha, &written)
                 {
-                    eprintln!("warning: the unpushed lease claim commit was kept: {rollback:#}");
+                    eprintln!("warning: {:#}", held(rollback));
                 }
                 failed.committed = None;
                 return Ok((
@@ -1733,9 +1741,19 @@ pub(crate) fn acquire_claim_bound(
 // A failed acquisition may precede the local session or lock guard.
 // Undo the local claim commit only after saving edits and checking its contents.
 // trace:BUG-3085 | ai:codex
-fn held_claim_message(store: &Path, sha: &str, scope: &str) -> String {
+fn held_claim_message(
+    error: anyhow::Error,
+    store: &Path,
+    sha: &str,
+    path: &Path,
+    expected: &Claim,
+    scope: &str,
+) -> anyhow::Error {
+    if read_claim(path).as_ref() != Some(expected) {
+        return error;
+    }
     let root = aida_core::work_binding::shell_quote(&store.to_string_lossy());
-    format!("the local store still shows {scope} as held. Save your edits and check the commit, then run `git -C {root} revert --no-edit {sha}` to undo it")
+    error.context(format!("the local store still shows {scope} as held. Save your edits and check the commit, then run `git -C {root} revert --no-edit {sha}` to undo it"))
 }
 
 // Drop this acquisition's own unpushed claim commit after a rejected or
@@ -2581,6 +2599,16 @@ pub(crate) fn acquire_lock_claim(
             } => (outcome_note, sha),
         };
 
+        let held = |error| {
+            held_claim_message(
+                error,
+                store_root,
+                &committed_sha,
+                &path,
+                &ours,
+                &format!("{} lock", kind.label()),
+            )
+        };
         match aida_core::git_ops::push_exact(store_root, "origin", &committed_sha, &branch) {
             Ok(true) => {
                 return Ok(match outcome_note {
@@ -2592,17 +2620,7 @@ pub(crate) fn acquire_lock_claim(
                 // A failed rollback leaves our claim commit in an unclean
                 // store: stop, never retry. trace:BUG-2194 | ai:claude
                 aida_core::git_ops::rollback_commit_if_head_matches(store_root, &committed_sha)
-                    .with_context(|| {
-                        format!(
-                            "{} claim push was rejected and its rollback failed. {}",
-                            kind.label(),
-                            held_claim_message(
-                                store_root,
-                                &committed_sha,
-                                &format!("{} lock", kind.label())
-                            )
-                        )
-                    })?;
+                    .map_err(held)?;
                 continue;
             }
             Err(e) => {
@@ -2610,17 +2628,7 @@ pub(crate) fn acquire_lock_claim(
                 // once our unpushed claim commit is really gone.
                 // trace:BUG-2194 | ai:claude
                 aida_core::git_ops::rollback_commit_if_head_matches(store_root, &committed_sha)
-                    .with_context(|| {
-                        format!(
-                            "could not push {} claim ({e}) and its rollback failed. {}",
-                            kind.label(),
-                            held_claim_message(
-                                store_root,
-                                &committed_sha,
-                                &format!("{} lock", kind.label())
-                            )
-                        )
-                    })?;
+                    .map_err(held)?;
                 return Ok(LockAcquireOutcome::Unavailable(format!(
                     "could not push {} claim ({e})",
                     kind.label()

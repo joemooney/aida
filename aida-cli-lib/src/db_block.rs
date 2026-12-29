@@ -231,6 +231,20 @@ pub(crate) fn fold_run(run: &[&aida_core::AgreedIdBlock]) -> MergedBlockRow {
     }
 }
 
+// trace:BUG-3085 | ai:codex
+fn block_rollback_message(
+    store: &std::path::Path,
+    remote: &str,
+    branch: &str,
+    sha: &str,
+) -> String {
+    use aida_core::work_binding::shell_quote;
+    let store = shell_quote(&store.to_string_lossy());
+    let remote = shell_quote(remote);
+    let branch = shell_quote(branch);
+    format!("The block claim push was refused and its rollback failed. It is unknown whether the block is published because another clone may have published this commit already. Save your edit. Before claiming another block, run `git -C {store} fetch {remote} {branch}` and, if it succeeds, run `git -C {store} merge-base --is-ancestor {sha} FETCH_HEAD`. Exit code 0 means the block is published and 1 means it is not.")
+}
+
 /// A block-claim retry's refresh: transport failures stay best-effort (the
 /// push retry decides), but a store-sync refusal (hypothesis evidence or
 /// allocation claims) stops the claim before it commits or publishes.
@@ -472,7 +486,9 @@ pub(crate) fn handle_block_command(cmd: &BlockCommand, store_path: &std::path::P
                             store_path,
                             &committed_sha,
                         )
-                        .context("block claim push was rejected and its rollback failed. The block is not published")?;
+                        .with_context(|| {
+                            block_rollback_message(store_path, &remote, &branch, &committed_sha)
+                        })?;
                         if attempt + 1 == max_retries {
                             anyhow::bail!(
                                 "Could not push block claim after {} attempts. Run `aida db sync --pull` and retry.",
@@ -1179,7 +1195,9 @@ pub(crate) fn auto_allocate_block_inner(
             Ok(false) => {
                 // trace:BUG-2194 | ai:claude
                 aida_core::git_ops::rollback_commit_if_head_matches(store_path, &committed_sha)
-                    .context("block claim push was rejected and its rollback failed. The block is not published")?;
+                    .with_context(|| {
+                        block_rollback_message(store_path, &remote, &branch, &committed_sha)
+                    })?;
                 continue;
             }
             Err(e) => anyhow::bail!("Push failed: {}", e),

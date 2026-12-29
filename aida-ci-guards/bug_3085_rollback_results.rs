@@ -29,6 +29,13 @@ fn rollback(expr: &Expr) -> bool {
 struct Discarded(usize);
 
 impl<'ast> Visit<'ast> for Discarded {
+    fn visit_stmt(&mut self, stmt: &'ast syn::Stmt) {
+        if matches!(stmt, syn::Stmt::Expr(expr, Some(_)) if rollback(expr)) {
+            self.0 += 1;
+        }
+        visit::visit_stmt(self, stmt);
+    }
+
     fn visit_local(&mut self, local: &'ast syn::Local) {
         if matches!(local.pat, Pat::Wild(_))
             && local.init.as_ref().is_some_and(|init| rollback(&init.expr))
@@ -78,6 +85,14 @@ fn matches_legacy(actual: &BTreeMap<String, usize>) -> bool {
         && LEGACY
             .iter()
             .all(|(path, count)| actual.get(*path) == Some(count))
+}
+
+#[test]
+fn bug_3085_r2_counts_bare_rollback_statement() {
+    assert_eq!(
+        count("fn f() { crate::git_ops::rollback_commit_if_head_matches(repo, sha); }"),
+        1
+    );
 }
 
 #[test]
