@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T04:04:25.845262977Z
-modified_at: 2026-12-29T06:13:52.810857443Z
+modified_at: 2026-12-29T06:14:10.437883634Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -54,6 +54,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3089-latency-test` at head `6688094b69cbd20153e927b296c01baa67a7b5bd`.'
   created_at: 2026-12-29T06:13:52.810854015Z
   modified_at: 2026-12-29T06:13:52.810854015Z
+  session_id: 01a2c055a543
+- id: 01a2c06f-5105-7071-849c-3d60cbd5b964
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3089-latency-test` at head `unavailable`.'
+  created_at: 2026-12-29T06:14:10.437880073Z
+  modified_at: 2026-12-29T06:14:10.437880073Z
   session_id: 01a2c055a543
 history:
 - id: 01a2c055-ed72-7c10-8acb-c37185c1a676
