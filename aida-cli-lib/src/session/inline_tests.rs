@@ -3935,7 +3935,7 @@ mod tests {
         .unwrap();
         assert!(plan.contained);
         assert!(plan.args.iter().any(|a| a == "--settings"));
-        let (status, grant) = spawn_reviewer_launch_plan_granted(&plan, tmp.path()).unwrap();
+        let (status, grant) = spawn_reviewer_launch_plan_granted(&plan, tmp.path(), None).unwrap();
         assert!(status.success());
         revoke_headless_child_grant(&grant);
         let output = std::fs::read_to_string(&capture).unwrap();
@@ -4804,6 +4804,7 @@ mod tests {
             &spawn_log,
             &tee,
             false,
+            None,
         )
         .unwrap();
         assert!(status.success());
@@ -4828,6 +4829,59 @@ mod tests {
             std::fs::read_to_string(&resume_log).unwrap().trim(),
             "HV=claude 9.9.9"
         );
+    }
+
+    // The fresh headless reviewer carries the launched lease, never the
+    // parent's session; without a lease the key is not set.
+    // trace:BUG-3078 | ai:claude
+    #[test]
+    fn bug_3078_s1b_reviewer_child_gets_lease_not_parent_session() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let root = tempfile::tempdir().unwrap();
+        let codex = root.path().join("codex");
+        crate::test_exec::write_executable(
+            &codex,
+            crate::test_exec::codex_probe_script(
+                "#!/bin/sh\n[ \"$1\" = --version ] && { echo 'codex 9.9.9'; exit 0; }\nprintf 'session=%s\\n' \"${AIDA_SESSION_ID-unset}\"\n",
+            ),
+        );
+        let _ambient = crate::test_env::AmbientGuard::hermetic_with_seat_and(
+            root.path(),
+            "advisor",
+            &["reviewer"],
+            &[
+                ("AIDA_CONTAINED", None),
+                ("AIDA_OS_WRAP", None),
+                ("AIDA_AGENT_CMD", codex.to_str()),
+                ("AIDA_SESSION_ID", Some("parent-session")),
+            ],
+        );
+        std::env::set_current_dir(root.path()).unwrap();
+        for (lease, expected) in [
+            (None, "session=unset"),
+            (Some("review-lease"), "session=review-lease"),
+        ] {
+            let log = root.path().join("spawn.log");
+            let (status, _) = spawn_vendor_headless_with_seat_granted(
+                None,
+                HeadlessVendor::Codex,
+                aida_core::agents_config::AgentSeat::Reviewer,
+                "prompt",
+                "conversation",
+                &log,
+                &crate::headless_tee::TeeOptions {
+                    enabled: false,
+                    label: None,
+                },
+                false,
+                lease,
+            )
+            .unwrap();
+            assert!(status.success());
+            assert_eq!(std::fs::read_to_string(log).unwrap().trim(), expected);
+        }
     }
 
     // trace:TASK-3225 | ai:codex

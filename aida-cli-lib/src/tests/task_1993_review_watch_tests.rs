@@ -318,10 +318,34 @@ mod reviewer_marker_admission {
             ("AIDA_REVIEW_VERDICT_FILE", None),
         ]);
         let target = Some((crate::session_start::ReviewForge::GitHub, c.id));
-        crate::queue_cmd::reviewer_pickup_claim(root, target, "reviewer", false).unwrap()
+        crate::queue_cmd::reviewer_pickup_claim(root, target, "reviewer", false)
+            .unwrap()
+            .map_err(|refusal| refusal.line)
     }
 
-    // trace:BUG-3078 | ai:codex
+    // The refusal describes the claim that was judged, never a replacement
+    // read afterwards. trace:BUG-3078 | ai:claude
+    #[test]
+    fn bug_3078_s1b_same_head_reports_only_checked_holder() {
+        let (temp, _) = pinned_fixture();
+        let c = change(7, 1, false);
+        let mut marker = Marker::for_this_process(c.id, Some(&c.head), None, "first");
+        marker.pid = 0;
+        marker.by = "checked-holder".into();
+        review_marker::write(temp.path(), &marker).unwrap();
+        AFTER_MARKER_SNAPSHOT.set(Some(|root, pr| {
+            let mut replacement = review_marker::read(root, pr).unwrap();
+            replacement.by = "replacement".into();
+            replacement.started_at = 1;
+            review_marker::write(root, &replacement).unwrap();
+        }));
+        let line = pickup(temp.path(), &c, None).unwrap_err();
+        assert!(!line.contains("replacement"), "{line}");
+        assert!(line.contains("checked-holder"), "{line}");
+        assert!(line.contains("expires in 120m"), "{line}");
+        assert!(!line.contains("expires in 0m"), "{line}");
+    }
+
     #[test]
     fn bug_3078_r2_changed_head_refuses_without_naming_replacement() {
         fn replace(root: &Path, pr: u64) {
@@ -337,10 +361,8 @@ mod reviewer_marker_admission {
         review_marker::write(temp.path(), &marker).unwrap();
         AFTER_MARKER_SNAPSHOT.set(Some(replace));
         let line = pickup(temp.path(), &c, None).unwrap_err();
-        assert!(
-            line.contains("a claim that has just changed; try again"),
-            "{line}"
-        );
+        // BUG-3078 slice 1b: the claim that blocked is the one described.
+        assert!(line.contains("first started reviewing"), "{line}");
         assert!(!line.contains("replacement"), "{line}");
     }
 
@@ -364,11 +386,10 @@ mod reviewer_marker_admission {
         }));
         review_marker::write(temp.path(), &marker).unwrap();
         let line = pickup(temp.path(), &c, None).unwrap_err();
-        assert!(
-            line.contains("a claim that has just changed; try again"),
-            "{line}"
-        );
-        assert!(!line.contains("started reviewing"), "{line}");
+        // BUG-3078 slice 1b: the valid claim that blocked is described, not
+        // the zero-time one written after it was judged.
+        assert!(line.contains("holder started reviewing"), "{line}");
+        assert!(line.contains("expires in 120m"), "{line}");
     }
 
     #[test]
@@ -491,18 +512,16 @@ mod reviewer_marker_admission {
         assert!(hand.contains("since an unknown time"));
         assert!(hand.contains("until the attempt ends"));
         assert!(hand.contains("aida review watch status"));
-        let line = pickup(temp.path(), &c, Some(&c.head)).unwrap_err();
-        assert_eq!(
-            line,
-            pickup_refusal_line("PR-2913", &c.head, "review-watch reservation PR-2913")
-        );
+        // BUG-3078: the inherited head alone, with no running attempt of the
+        // watch for it, is a start by hand. trace:BUG-3078 | ai:claude
+        assert_eq!(pickup(temp.path(), &c, Some(&c.head)).unwrap_err(), hand);
         assert!(review_marker::read(temp.path(), c.id).is_none());
         assert_eq!(
             pickup_refusal_line("PR-7", &c.head, "pid 42"),
             "PR-7 at 000000000: a review is already running (pid 42); not launching"
         );
         assert_eq!(
-            line,
+            pickup_refusal_line("PR-2913", &c.head, "review-watch reservation PR-2913"),
             "PR-2913 at 000000000: a review is already running (review-watch reservation PR-2913); not launching"
         );
     }

@@ -1986,6 +1986,7 @@ mod containment_tests {
                 label: None
             },
             true,
+            None,
         )
         .is_err());
         assert!(session::spawn_claude_headless_resume_granted(
