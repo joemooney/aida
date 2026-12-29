@@ -13,7 +13,6 @@ use anyhow::{anyhow, bail, Context, Result};
 use chrono::{DateTime, Local, Utc};
 use colored::Colorize;
 use serde_json::Value;
-use std::collections::BTreeSet;
 use std::fs;
 use std::io::{BufRead, BufReader, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
@@ -1009,16 +1008,6 @@ impl std::fmt::Display for TailOutOfRange {
 }
 
 impl std::error::Error for TailOutOfRange {}
-
-/// `aida headless tail --list` output uses these column derivations; this
-/// helper is exposed for the tests so the same code path is verified.
-#[allow(dead_code)]
-pub fn known_kinds() -> BTreeSet<&'static str> {
-    ["task", "advise", "resume", "other"]
-        .iter()
-        .copied()
-        .collect()
-}
 
 #[cfg(test)]
 mod tests {

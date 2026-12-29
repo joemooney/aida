@@ -345,15 +345,6 @@ pub(crate) enum RoleSource {
     Default,
 }
 
-pub(crate) fn allowed_seats_for_user(store_root: &Path, user_id: &str) -> Vec<String> {
-    TeamRoster::load(store_root)
-        .seats_for(user_id)
-        .unwrap_or_default()
-        .iter()
-        .map(|role| super::canonical_role_name(role))
-        .collect()
-}
-
 /// Resolve the effective role for `user_id` against the store at `store_root`,
 /// reading `AIDA_SESSION_ROLE` from the process env. Best-effort: an
 /// unreachable / unreadable store yields an empty roster, so resolution falls

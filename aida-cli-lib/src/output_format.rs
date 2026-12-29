@@ -124,9 +124,6 @@ pub(crate) fn agent_output_mode() -> bool {
 pub(crate) fn set_output_format_override(flag: Option<OutputFormat>) {
     aida_term::output_format::set_output_format_override(flag.map(to_term));
 }
-pub(crate) fn output_format_from_env() -> Option<OutputFormat> {
-    aida_term::output_format::output_format_from_env().map(from_term)
-}
 pub(crate) fn parse_output_format(raw: Option<&str>) -> Option<OutputFormat> {
     aida_term::output_format::parse_output_format(raw).map(from_term)
 }
@@ -140,7 +137,4 @@ pub(crate) fn toon_switch_hint_applies(
     err_tty: bool,
 ) -> bool {
     aida_term::output_format::toon_switch_hint_applies(pin.map(to_term), env, out_tty, err_tty)
-}
-pub(crate) fn maybe_emit_toon_switch_hint() {
-    aida_term::output_format::maybe_emit_toon_switch_hint(hint_context);
 }
