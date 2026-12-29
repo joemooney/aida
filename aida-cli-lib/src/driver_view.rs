@@ -203,21 +203,23 @@ fn parse_ts(s: &str) -> Option<DateTime<Utc>> {
         .map(|t| t.with_timezone(&Utc))
 }
 
-/// Upper-cased spec id → facts, from the cache summaries (cache-fast path).
-fn spec_facts(project_root: &Path) -> HashMap<String, SpecFacts> {
-    let mut out = HashMap::new();
+// trace:BUG-3080 | ai:codex
+fn load_summaries(project_root: &Path) -> Vec<aida_core::RequirementSummary> {
     let Some(store_path) = crate::detect_distributed_store_from(project_root) else {
-        return out;
+        return Vec::new();
     };
     let Ok(backend) = crate::advance_backend(&store_path) else {
-        return out;
+        return Vec::new();
     };
-    let filter = aida_core::ListFilter {
-        archive: aida_core::ArchiveFilter::Both,
-        defer: aida_core::DeferFilter::Both,
-        ..Default::default()
-    };
-    for s in backend.list_summaries(&filter).unwrap_or_default() {
+    backend
+        .list_summaries(&crate::ps_integrate::running_work_filter())
+        .unwrap_or_default()
+}
+
+/// Upper-cased spec id → facts, from the cache summaries (cache-fast path).
+fn index_facts(summaries: &[aida_core::RequirementSummary]) -> HashMap<String, SpecFacts> {
+    let mut out = HashMap::new();
+    for s in summaries {
         let facts = SpecFacts {
             tags: s.tags.clone(),
             modified_at: parse_ts(&s.modified_at),
@@ -246,12 +248,16 @@ pub(crate) fn overlay_running_work(
     rows: &mut [PsRow],
     orphans: &mut Vec<PsOrphan>,
     now: DateTime<Utc>,
+    snapshot: Option<&[aida_core::RequirementSummary]>,
 ) {
     if rows.iter().all(|r| r.spec.is_none()) && orphans.is_empty() {
         return;
     }
     let ctx = DriverContext::load(project_root, now);
-    let facts = spec_facts(project_root);
+    let facts = match snapshot {
+        Some(rows) => index_facts(rows),
+        None => index_facts(&load_summaries(project_root)),
+    };
     apply_overlay(&ctx, &facts, leases, rows, orphans);
 }
 

@@ -1981,11 +1981,14 @@ pub(crate) fn handle_git_backend_command(
         Err(e) => {
             if let Some(args) = command.args::<crate::maintenance_schedule::ScheduleArgs>() {
                 let reason = format!("{}: {e:#}", cache_path.display());
-                crate::maintenance_schedule::report_cache_failure(
+                // trace:BUG-3080 | ai:codex
+                if crate::maintenance_schedule::report_cache_failure(
                     &args.inner,
                     store_path,
                     &reason,
-                )?;
+                )? {
+                    return Ok(());
+                }
             }
             return Err(e);
         }

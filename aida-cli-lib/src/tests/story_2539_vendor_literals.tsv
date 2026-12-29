@@ -375,7 +375,6 @@ aida-cli-lib/src/phase_driver_trait.rs|punt_resume_vendor|typed:HeadlessVendor	2
 aida-cli-lib/src/phase_gates.rs|PhaseWatchdog|typed:HeadlessVendor	1
 aida-cli-lib/src/phase_gates.rs|impl(PhaseWatchdog:)::new_for_phase|typed:HeadlessVendor	1
 aida-cli-lib/src/phase_gates.rs|impl(PhaseWatchdog:)::new|typed:HeadlessVendor	1
-aida-cli-lib/src/ps_integrate.rs|gather_running_work|literal:claude	1
 aida-cli-lib/src/questions.rs|build_questions_clarify_command|typed:HeadlessVendor	1
 aida-cli-lib/src/queue_cmd/work.rs|ReworkConflictLaunch|typed:HeadlessVendor	1
 aida-cli-lib/src/queue_cmd/work.rs|apply_rework_conflict_route|typed:HeadlessVendor	1
