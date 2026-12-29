@@ -16,12 +16,12 @@ description: |-
   2. The count takes its limits from the caller. The status line gives `passive_limits()` as today; tests that assert mail which must be there give a wide limit. Every one of the 18 places above is looked at, and the PR text says for each group: changed, or why not.
   3. One test keeps the short deadline on purpose: an expired read gives None and does not block.
   4. No longer deadline in the product, no retry in a test, no change of what the status line shows.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:04:49.450125059Z
-modified_at: 2026-12-28T23:57:09.640199790Z
+modified_at: 2026-12-29T00:05:58.964434726Z
 req_type: Bug
 comments:
 - id: 01a2bf16-26f4-7f52-b567-4fd84a04bdd3
@@ -40,6 +40,12 @@ comments:
   modified_at: 2026-12-28T23:57:09.640199790Z
   session_id: 01a2bef597b4
   harness_version: codex-cli 0.167.0
+- id: 01a2bf1e-3a34-7720-aff4-7a5fa67d228c
+  author: aida-publication-done
+  content: Implementer push d138652c55c5 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-29T00:05:58.964434155Z
+  modified_at: 2026-12-29T00:05:58.964434155Z
+  session_id: 01a2bef597b4
 history:
 - id: 01a2bee7-1307-7c70-88a9-cc8efd1e845a
   author: joe
@@ -63,6 +69,14 @@ history:
   session_id: 01a2bef597b4
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2bf1e-3a34-7720-aff4-7a4c4b33e7b3
+  author: aida-publication-done
+  timestamp: 2026-12-29T00:05:58.964431282Z
+  session_id: 01a2bef597b4
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: f883abcd11f7aa8f56c7f5fc946353c370cc01c6
   branch: main
