@@ -32,7 +32,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-11T07:08:02.520989358Z
-modified_at: 2026-12-11T07:23:53.118054463Z
+modified_at: 2026-12-29T02:46:15.599675334Z
 req_type: Decision
 tags:
 - architecture
@@ -66,6 +66,13 @@ comments:
   modified_at: 2026-12-11T07:23:19.556432156Z
   session_id: 01a263fa-d8ec-77b3-9446-14b08879f689
   harness_version: 2.1.345 (Claude Code)
+- id: 01a2bfb0-f8c2-7552-80de-d7270b8bbe9c
+  author: joe
+  content: 'EXAMPLE for point 3 and point 5 (from STORY-3962 item 4, ruled by the core advisor 2026-12-28): aida dev stays in core. Its promotion decisions use the same gate and forge functions as landing (landing_policy, gate::kernel_deps, pr_emergency_land::operator_allowed, promotion_failures, forge''s CI judgement). A part that uses gate or store-writer functions stays in core, or the function is first offered as an aida command with machine output; it is never linked into a separated program.'
+  created_at: 2026-12-29T02:46:15.599675334Z
+  modified_at: 2026-12-29T02:46:15.599675334Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a263f0-3b31-7722-bafd-5751d6988021
   author: joe
