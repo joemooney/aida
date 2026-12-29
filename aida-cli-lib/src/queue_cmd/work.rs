@@ -6713,9 +6713,9 @@ pub(crate) fn handle_queue_work(
         let mut pickup_claim =
             match reviewer_pickup_claim(&project_root, plan.review_target, &role, no_launch)? {
                 Ok(guard) => guard,
-                Err(line) => {
-                    println!("{line}");
-                    if !crate::review_watch::watch_child() {
+                Err(refusal) => {
+                    println!("{}", refusal.line);
+                    if !refusal.watch_child {
                         std::process::exit(crate::orchestrator_leases::named_exit_code(44));
                     }
                     return Ok(());
@@ -9220,7 +9220,7 @@ pub(crate) fn reviewer_pickup_claim(
     review_target: Option<(ReviewForge, u64)>,
     role: &str,
     no_launch: bool,
-) -> Result<std::result::Result<Option<crate::gate::review_marker::MarkerGuard>, String>> {
+) -> Result<std::result::Result<Option<crate::gate::review_marker::MarkerGuard>, crate::review_watch::PickupRefusal>> {
     let Some((_, pr)) = review_target
         .filter(|_| !no_launch && is_standalone_reviewer(role, review_target.is_some()))
     else {

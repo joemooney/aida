@@ -323,6 +323,26 @@ mod reviewer_marker_admission {
 
     // trace:BUG-3078 | ai:codex
     #[test]
+    fn bug_3078_s1b_same_head_reports_only_checked_holder() {
+        let (temp, _) = pinned_fixture();
+        let c = change(7, 1, false);
+        let mut marker = Marker::for_this_process(c.id, Some(&c.head), None, "first");
+        marker.pid = 0;
+        marker.by = "checked-holder".into();
+        review_marker::write(temp.path(), &marker).unwrap();
+        AFTER_MARKER_SNAPSHOT.set(Some(|root, pr| {
+            let mut replacement = review_marker::read(root, pr).unwrap();
+            replacement.by = "replacement".into();
+            replacement.started_at = 1;
+            review_marker::write(root, &replacement).unwrap();
+        }));
+        let line = pickup(temp.path(), &c, None).unwrap_err();
+        assert!(!line.contains("replacement"), "{line}");
+        assert!(line.contains("checked-holder"), "{line}");
+        assert!(line.contains("expires in 30m"), "{line}");
+    }
+
+    #[test]
     fn bug_3078_r2_changed_head_refuses_without_naming_replacement() {
         fn replace(root: &Path, pr: u64) {
             let mut marker = review_marker::read(root, pr).unwrap();
