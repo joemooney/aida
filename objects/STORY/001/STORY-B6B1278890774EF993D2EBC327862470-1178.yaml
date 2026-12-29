@@ -29,12 +29,12 @@ description: |
   - No lock on the mailbox: if mails change during the run beyond what a second reading catches, the archive is reported as not verified, with the advice to run it again.
   - If an old mail can come back from an ended work folder, part 1 names the path and does not repair it.
   - Part 1 has no restore. It comes before anything can be deleted, at the latest in the same pull request.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-29T01:18:05.163362850Z
+modified_at: 2026-12-29T01:22:34.024044350Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0bbea79b
@@ -1272,6 +1272,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2bf64-57a8-7fa0-9d92-0d31a39d8421
+  author: aida-session-start
+  timestamp: 2026-12-29T01:22:34.024042722Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
