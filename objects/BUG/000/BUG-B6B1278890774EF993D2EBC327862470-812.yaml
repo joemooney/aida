@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T04:04:25.845262977Z
-modified_at: 2026-12-29T06:12:41.875152115Z
+modified_at: 2026-12-29T06:13:52.810857443Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -48,6 +48,12 @@ comments:
   content: Implementer push 6688094b69cb declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-29T06:12:03.257179906Z
   modified_at: 2026-12-29T06:12:03.257179906Z
+  session_id: 01a2c055a543
+- id: 01a2c06f-0c2a-70d3-9e0a-475e15a13820
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3089-latency-test` at head `6688094b69cbd20153e927b296c01baa67a7b5bd`.'
+  created_at: 2026-12-29T06:13:52.810854015Z
+  modified_at: 2026-12-29T06:13:52.810854015Z
   session_id: 01a2c055a543
 history:
 - id: 01a2c055-ed72-7c10-8acb-c37185c1a676
