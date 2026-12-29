@@ -3,19 +3,22 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-2213
 agreed_id: TASK-4425
 title: A CI check refuses a new use of a store-writer or gate item of aida-core by a separated crate (aida-tui, aida-porcelain)
 description: |
-  STORY-3962 AC3, dependency half (ADR-602 points 5 and 7): a CI check refuses a NEW use, by a separated crate of this workspace (today aida-tui and aida-porcelain), of a store-writer item or a gate module of aida-core.
+  STORY-3962 AC3, dependency half (ADR-602 points 5 and 7): a CI check lets a separated crate of this workspace (today aida-tui and aida-porcelain) name only those paths of aida-core that a ledger lists for the file.
 
-  - Writers are told apart by scripts/store-writers.toml (aida-core rows, non-test), not by module names: a writer function, or a type with an inventoried writer method. Reading types and functions are allowed.
-  - Names are resolved through `use` imports and aliases (the lexer of scripts/check-exec-context.py, as scripts/check-gate-dependencies.py uses it), not only literal `aida_core::x::` paths. cfg(test) code is left out.
-  - A ledger by file holds today's uses with a count and a reason, and may only get shorter.
-  - Starting list: ONE real writer, aida-tui/src/redesign/store.rs `SpecStore::open` using `CachedGitBackend` (open, list_summaries). The reason: it goes through core's own library and its locks, and writes only the derived cache, never the store. Of aida-tui's other aida_core::db and mailbox uses, none writes in production: the cache_refresh read scope, note and terminal-owner flag, the mail types, and write_local_message only in test code.
-  - Approved by the core advisor 2026-12-28; codex, about the size of TASK-4424. Brief: the integration seat's AC3 brief.
-status: Done
+  Rewritten by the core advisor on 2026-12-29 after the ruling for round 3 (the comment of that day). It replaces the first version, which resolved names, left test code out and kept counts.
+
+  - Every occurrence of the identifier `aida_core` in the .rs files of a separated crate, test code included, is a written path that the ledger lists for this file, or an error with file and line. Nothing is resolved.
+  - The path is what is written after `aida_core::`, up to and including the first segment that starts with a capital letter, else to its end; groups are split.
+  - Refused whatever the ledger says: the bare crate name, a glob, a module as the last segment, a renamed dependency, `include!`, and a `#[path]` (also inside `cfg_attr`) or a declared target that is not a .rs file inside the crate's folder.
+  - The ledger holds path and reason, no counts. A path without an entry and an entry that is not used are both refused. A writer (scripts/store-writers.toml, read_only rows left out, matched by the last segment) or a gate path names a spec ID in its reason, and a new entry of this kind names a spec of the branch's commit subjects.
+  - Starting ledger: today's uses, one honest reason each. Three known writer entries, all in aida-tui/src/redesign/store.rs (CachedGitBackend, DatabaseBackend, RequirementsStore); none of them writes the store.
+  - Limits, stated in the script and the PR: a listed path is not proved harmless, an entry counts for the whole file, and code from macros of other crates and re-exports of aida-core by another workspace crate are not seen.
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:58:31.267536835Z
-modified_at: 2026-12-29T08:56:46.827750453Z
+modified_at: 2026-12-29T09:15:34.595192749Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0e29a171
@@ -571,6 +574,41 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2c115-6435-7780-a1a0-e4460e5510bd
+  author: joe
+  timestamp: 2026-12-29T09:15:34.325243528Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: InProgress
+- id: 01a2c115-6543-72c2-8c7f-05a7fbbcd719
+  author: joe
+  timestamp: 2026-12-29T09:15:34.595184125Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      STORY-3962 AC3, dependency half (ADR-602 points 5 and 7): a CI check refuses a NEW use, by a separated crate of this workspace (today aida-tui and aida-porcelain), of a store-writer item or a gate module of aida-core.
+
+      - Writers are told apart by scripts/store-writers.toml (aida-core rows, non-test), not by module names: a writer function, or a type with an inventoried writer method. Reading types and functions are allowed.
+      - Names are resolved through `use` imports and aliases (the lexer of scripts/check-exec-context.py, as scripts/check-gate-dependencies.py uses it), not only literal `aida_core::x::` paths. cfg(test) code is left out.
+      - A ledger by file holds today's uses with a count and a reason, and may only get shorter.
+      - Starting list: ONE real writer, aida-tui/src/redesign/store.rs `SpecStore::open` using `CachedGitBackend` (open, list_summaries). The reason: it goes through core's own library and its locks, and writes only the derived cache, never the store. Of aida-tui's other aida_core::db and mailbox uses, none writes in production: the cache_refresh read scope, note and terminal-owner flag, the mail types, and write_local_message only in test code.
+      - Approved by the core advisor 2026-12-28; codex, about the size of TASK-4424. Brief: the integration seat's AC3 brief.
+    new_value: |
+      STORY-3962 AC3, dependency half (ADR-602 points 5 and 7): a CI check lets a separated crate of this workspace (today aida-tui and aida-porcelain) name only those paths of aida-core that a ledger lists for the file.
+
+      Rewritten by the core advisor on 2026-12-29 after the ruling for round 3 (the comment of that day). It replaces the first version, which resolved names, left test code out and kept counts.
+
+      - Every occurrence of the identifier `aida_core` in the .rs files of a separated crate, test code included, is a written path that the ledger lists for this file, or an error with file and line. Nothing is resolved.
+      - The path is what is written after `aida_core::`, up to and including the first segment that starts with a capital letter, else to its end; groups are split.
+      - Refused whatever the ledger says: the bare crate name, a glob, a module as the last segment, a renamed dependency, `include!`, and a `#[path]` (also inside `cfg_attr`) or a declared target that is not a .rs file inside the crate's folder.
+      - The ledger holds path and reason, no counts. A path without an entry and an entry that is not used are both refused. A writer (scripts/store-writers.toml, read_only rows left out, matched by the last segment) or a gate path names a spec ID in its reason, and a new entry of this kind names a spec of the branch's commit subjects.
+      - Starting ledger: today's uses, one honest reason each. Three known writer entries, all in aida-tui/src/redesign/store.rs (CachedGitBackend, DatabaseBackend, RequirementsStore); none of them writes the store.
+      - Limits, stated in the script and the PR: a listed path is not proved harmless, an entry counts for the whole file, and code from macros of other crates and re-exports of aida-core by another workspace crate are not seen.
 filed_at:
   code_sha: 47248201a2de3eba3a61d7150e93b5737fb84bda
   branch: integration
@@ -580,3 +618,6 @@ filed_at:
   vendor: claude
   session: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  reopened_at_sha: 799ba544c2fee9465489c9d3e31066fa32bf5ffc
