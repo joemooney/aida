@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586Z
-modified_at: 2026-12-29T21:42:28.094343511Z
+modified_at: 2026-12-29T22:48:58.687591881Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -392,6 +392,13 @@ comments:
   created_at: 2026-12-29T21:39:37.899449845Z
   modified_at: 2026-12-29T21:39:37.899449845Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c3fe-1756-7280-ad97-213747fb265e
+  author: joe
+  content: 'Measured by another project on the same host, 2026-12-29: ''aida mandate status'' took 7.5 minutes once and 73 seconds after it; with the files in memory 1.5 seconds (1.1 s of it computing). Seen: it opens the grant records one after another (more than 18,000). Effect: every check with a time limit then reports ''not known'' or ''not ready'' although the mandate is fine. So after the mover (PR 2) the acceptance includes: ''aida mandate status'' opens only the records in the active folder; count the opened files in a test, no time measured.'
+  created_at: 2026-12-29T22:48:58.687591881Z
+  modified_at: 2026-12-29T22:48:58.687591881Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
