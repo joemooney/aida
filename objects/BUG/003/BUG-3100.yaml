@@ -17,12 +17,12 @@ description: |-
 
   DECISION (agent, 2026-12-29 11:15): criterion 2 changed at the approval; the text here follows it since 12:35.
   Why: seat_clone.rs reads the configuration of the main checkout, so a host with only the variables would pass the doctor and its lane would still fail.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:14:15.020460553Z
-modified_at: 2026-12-29T20:34:40.152842448Z
+modified_at: 2026-12-29T20:38:37.146297487Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2f170f49
@@ -280,6 +280,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2c386-bd5a-76c1-8255-6b95740f4542
+  author: aida-session-start
+  timestamp: 2026-12-29T20:38:37.146295219Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 43078bb388cf4a63471466dcffb565bad58653ee
   branch: main
