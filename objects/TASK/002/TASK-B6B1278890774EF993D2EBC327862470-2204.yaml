@@ -22,7 +22,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T00:57:01.039166204Z
-modified_at: 2026-12-29T01:05:02.604649573Z
+modified_at: 2026-12-29T01:05:49.928888562Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:34464194
@@ -85,6 +85,13 @@ comments:
   content: 'MEASURED 2026-12-28 18:00 (advisor): the guard tripped again on the 5 s ceiling only: 74 of 3,664 calls over 2 s (2.0%, tolerated 10%), 4 calls over 5 s, worst 8.5 s. Of the 36 slow calls looked at by phase, linkage was the longest part in 20 (it stops at its own limit of about 1.2 s) and activity in 11; every call over 5 s was the activity phase (4.8 to 8.3 s). So the ceiling alone hides one real thing: the activity phase has no time limit of its own, linkage has one. Give activity the same kind of limit in this task, with a note in the output that the list is cut, and the ceiling may stay near 5 s.'
   created_at: 2026-12-29T01:05:02.604649573Z
   modified_at: 2026-12-29T01:05:02.604649573Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2bf55-0676-7d22-8024-6c527e149c8f
+  author: joe
+  content: 'CORRECTION of my note above (advisor, 2026-12-28 18:10): the activity phase of show is no list; it is the small write of the seat''s activity record (role.rs record_role_activity), so ''the list is cut'' and ''give it the same limit'' are wrong. The measured times stand. What follows from them is a bug of its own, not part of this completed task.'
+  created_at: 2026-12-29T01:05:49.928888562Z
+  modified_at: 2026-12-29T01:05:49.928888562Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 history:
