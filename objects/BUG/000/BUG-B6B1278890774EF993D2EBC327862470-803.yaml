@@ -20,7 +20,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T22:24:03.561875289Z
-modified_at: 2026-12-29T12:19:20.114251695Z
+modified_at: 2026-12-29T13:06:46.458327336Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1633d8e2
@@ -325,6 +325,34 @@ comments:
   created_at: 2026-12-29T12:19:20.114247871Z
   modified_at: 2026-12-29T12:19:20.114247871Z
   session_id: 01a2c1ba1f33
+- id: 01a2c1e9-1160-7d53-8f89-f6fa11ed6a92
+  author: joe
+  content: |-
+    # SKETCH BUG-3080 slice 2: the review of a spec is looked up without reading all specs (STRICT, gate/)
+    Written by product 2026-12-29 on main c982d45f114. No code before the advisor's signature.
+    WHAT HAPPENS TODAY (`review_publication.rs`): a look-up by spec ID runs `current_for` -> `spec_change`:
+    1. `store_view`: `git rev-parse HEAD`; 2. `git ls-tree <tip> -- reviews/v1/specs`; empty: done (this project: always, no signed publications in its store);
+    3. not empty: `Snapshot::at_head` reads and parses EVERY committed spec, only to turn the ID into the key (UUID) under which the index files are kept; 4. `ls-tree` of that key's folder.
+    Costs: `aida review list` pays 1 and 2 for every key (2,800 times); a project with one published review pays 3 for every look-up, also the status bar.
+    WHAT I LOOKED AT AND LEFT: asking the index first and reading only its specs. The object files are named by ID and the index by UUID, so finding them reads all objects again. A cache of UUID to ID: a second truth next to the store. Leaving out the look-up for unfinished work (one line, ps_integrate.rs ~996): wrong, an approval on a batch branch counts for unfinished work too (`integration_standing`, BUG-1681).
+    PROPOSAL, two independent parts
+    A. A look-up BY KEY for callers that hold the spec itself. `current_for_key(root, key: SpecKey, label)`: steps 1 and 4 only; nothing in the folder: no published review, no snapshot. Something there: go on through `select_effective` as today, WITH the snapshot and all its checks (signature, coverage, head). Used ONLY by readers that show a state: the status bar and `ps` (ps_integrate.rs ~996, they have the rows with the UUID). No gate, no landing, no `queue done` uses it: these keep the way over the ID with its check for ambiguous IDs.
+    B. One view for one listing. A scope like `DiscoveryScope` (BUG-2543) holds, for the duration of one listing, the store path, the tip and "index empty or not"; inside it steps 1 and 2 run once. Only `active_verdicts_for` opens it. The tip is pinned for the listing: a review published during it shows in the next one. Gates never open it.
+    WHAT CAN GO WRONG: A key of a spec whose ID moved to another spec: A answers for the spec of the row, which is the one shown. A row older than the store: the state shown is one round old, as the whole bar. An unreadable index: as today, an unreadable review, never "none".
+    TESTS: a store with 300 specs and one published review, not of the spec asked: the bar starts no `cat-file --batch` and no recursive `ls-tree` over objects (count the git calls, not only file watches); the same spec with a published refusal: shown as today; broken signature, wrong head: as today; two IDs for one spec; a listing of 40 keys: one `rev-parse` and one `ls-tree` instead of 40; a gate inside the same process after the listing: reads anew.
+    SIZE: A about 40 lines, B about 30. Two PRs, A first (it is the open criterion of BUG-3080). After the bound of BUG-3083 the need for B is small (30 keys): I would do B only if a listing still takes more than about 3 seconds.
+
+    RULING OF THE ADVISOR (2026-12-29 06:04; it goes before the text above)
+    Part A signed with one limit, part B not now (only if a listing still takes more than about 3 seconds after BUG-3083, then with its own sketch).
+    1. The look-up by key is used ONLY on the way with the pinned snapshot, that is the status bar (`AwaitingView::Meter`). `gather_running_work` without a snapshot also serves session_hygiene.rs ~300 and land_housekeeping.rs ~467, which ACT on the rows: they, and `ps`, keep the look-up by ID with its check for ambiguous IDs.
+    2. Visible in the types: `current_for_key` takes the view of the snapshot, or a small type only that path can build, not a bare key. A ratchet or the type alone, whichever is smaller; the PR says which.
+    3. Something in the folder of the key: `select_effective` with the full snapshot and all checks. An index that can not be read: an unreadable review, never "none". One test for each.
+    4. Two specs that share a display ID: the bar answers for the row's own key; the way over the ID still reports the ambiguity.
+    Order: behind BUG-3078 slice 2A, STORY-4458 slice 3A and BUG-3086. The brief is written when its turn comes.
+  created_at: 2026-12-29T13:06:46.458327336Z
+  modified_at: 2026-12-29T13:06:46.458327336Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bec1-a2bd-7ae0-ba8d-7d097ba2ae0b
   author: joe
