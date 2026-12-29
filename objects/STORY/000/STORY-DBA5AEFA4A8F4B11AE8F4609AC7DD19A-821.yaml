@@ -1,0 +1,34 @@
+id: 01a2c06d-c16d-7d31-854f-c4e345adb5b4
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-821
+title: 'Review PR-6710: [AI:codex] fix(tests): the show latency test waits for its own refresh workers (BUG-3089)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2c055`) for branch `bug-3089-latency-test`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6710>
+  - Branch: `bug-3089-latency-test` → `main`
+
+  ## Covers
+
+  - BUG-3089
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6710` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T06:12:28.141726567Z
+modified_at: 2026-12-29T06:12:28.141726567Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 32a035e5814dbb2abf4b8e85189ed0b1bcff6e1e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 32a035e5814
+  session: 01a2c055a543
