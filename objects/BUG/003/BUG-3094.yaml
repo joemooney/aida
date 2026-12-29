@@ -13,9 +13,9 @@ description: |-
   The red looks like a defect of session end or of the change under test. Local live runs often have TMPDIR elsewhere, because /tmp of a lane host is small.
 
   ## Acceptance Criteria
-  - [ ] The test is green with TMPDIR below /tmp and with TMPDIR elsewhere, with `AIDA_REQUIRE_BWRAP_LIVE=1`.
-  - [ ] It still shows that no untagged host git ran in either clone; a run where the shim could not write its log must not pass as "nothing ran".
-  - [ ] No change in program code.
+  - [x] The test is green with TMPDIR below /tmp and with TMPDIR elsewhere, with `AIDA_REQUIRE_BWRAP_LIVE=1`.
+  - [x] It still shows that no untagged host git ran in either clone; a run where the shim could not write its log must not pass as "nothing ran".
+  - [x] No change in program code.
 
   Low. Test only.
 status: Done
@@ -23,7 +23,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T09:12:43.111821561Z
-modified_at: 2026-12-29T12:24:32.140362110Z
+modified_at: 2026-12-29T12:52:15.781340766Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -100,6 +100,45 @@ history:
   timestamp: 2026-12-29T12:21:42.015082299Z
   session_id: 01a2c16cd8ab
   changes: []
+- id: 01a2c1db-c724-7432-8b4c-33d09545b4f5
+  author: joe
+  timestamp: 2026-12-29T12:52:15.780654226Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |-
+      ORIGIN (agent, 2026-12-29 01:50): seen by product in the live runs for BUG-3090, on a machine whose TMPDIR is not below /tmp.
+
+      ## Problem
+      The test `task_2053_bwrap_session_end_and_dismiss_run_no_host_git_and_never_follow_a_clone_aida_link` (aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs) is red whenever TMPDIR lies outside /tmp: 3 of 3 red there, 3 of 3 green with TMPDIR=/tmp, same binary (main 799ba544 plus tests of BUG-3090).
+      Its `git` shim writes a log file beside the fixture. The salvage step runs that shim inside bubblewrap, where the file system is read-only and only /tmp is writable. So the shim ends with "cannot create .../git.log: Read-only file system", the salvage fails, and the clone is kept (`assertion failed: !ended.exists()`).
+
+      ## Why it matters
+      The red looks like a defect of session end or of the change under test. Local live runs often have TMPDIR elsewhere, because /tmp of a lane host is small.
+
+      ## Acceptance Criteria
+      - [ ] The test is green with TMPDIR below /tmp and with TMPDIR elsewhere, with `AIDA_REQUIRE_BWRAP_LIVE=1`.
+      - [ ] It still shows that no untagged host git ran in either clone; a run where the shim could not write its log must not pass as "nothing ran".
+      - [ ] No change in program code.
+
+      Low. Test only.
+    new_value: |-
+      ORIGIN (agent, 2026-12-29 01:50): seen by product in the live runs for BUG-3090, on a machine whose TMPDIR is not below /tmp.
+
+      ## Problem
+      The test `task_2053_bwrap_session_end_and_dismiss_run_no_host_git_and_never_follow_a_clone_aida_link` (aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs) is red whenever TMPDIR lies outside /tmp: 3 of 3 red there, 3 of 3 green with TMPDIR=/tmp, same binary (main 799ba544 plus tests of BUG-3090).
+      Its `git` shim writes a log file beside the fixture. The salvage step runs that shim inside bubblewrap, where the file system is read-only and only /tmp is writable. So the shim ends with "cannot create .../git.log: Read-only file system", the salvage fails, and the clone is kept (`assertion failed: !ended.exists()`).
+
+      ## Why it matters
+      The red looks like a defect of session end or of the change under test. Local live runs often have TMPDIR elsewhere, because /tmp of a lane host is small.
+
+      ## Acceptance Criteria
+      - [x] The test is green with TMPDIR below /tmp and with TMPDIR elsewhere, with `AIDA_REQUIRE_BWRAP_LIVE=1`.
+      - [x] It still shows that no untagged host git ran in either clone; a run where the shim could not write its log must not pass as "nothing ran".
+      - [x] No change in program code.
+
+      Low. Test only.
 filed_at:
   code_sha: 799ba544c2fee9465489c9d3e31066fa32bf5ffc
   branch: main
