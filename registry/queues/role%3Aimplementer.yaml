@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2bdd8-57ea-7021-af6c-8f422a5b047e
+  position: -2637000
+  added_by: role:implementer
+  note: 'PR 6695: review of 9daaa58b: a listing can call the forge'
+  added_at: 2026-12-29T00:16:20.440093709Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2be63-04a7-7d30-90bf-a89d286789b4
   position: -2636000
   added_by: role:implementer
@@ -11,13 +18,6 @@
   added_by: role:implementer
   note: 'PR 6698: one test collides with approved PR 6696'
   added_at: 2026-12-28T22:19:41.716438266Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2bdd8-57ea-7021-af6c-8f422a5b047e
-  position: -2634000
-  added_by: role:implementer
-  note: 'PR 6695: changes requested, round 2 of 4'
-  added_at: 2026-12-28T20:52:38.269731902Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2bd18-eb04-7933-b891-f7e00870a8cd
