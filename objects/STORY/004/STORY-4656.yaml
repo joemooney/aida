@@ -25,7 +25,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-29T19:28:24.750613035Z
+modified_at: 2026-12-29T20:31:31.621784943Z
 req_type: Story
 relationships:
 - rel_type: Child
@@ -148,6 +148,13 @@ comments:
   content: 'Advisor sign-off 2026-12-29: briefs of slice 1 (sha c3c1c1951db3) and slice 2 (sha 21f947b37900), both codex, no program line changed. Not started before the smaller deletion of STORY-4595 is on main, unless the operator says otherwise. mailbox_resolver goes on the list now with its exceptions. For slice 1: the switch that writes the golden files anew works as the repository''s existing golden tests do it, if they have one; and purge --restore, left out here, gets its golden cases before slice 10 begins.'
   created_at: 2026-12-29T19:28:24.750613035Z
   modified_at: 2026-12-29T19:28:24.750613035Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c380-40ca-74f0-b621-9d79307150a0
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: only one repaired test was taken out of the list of known reds; briefs slice 1 now sha 0e47778f3422, slice 2 19d71cfa6180.'
+  created_at: 2026-12-29T20:31:31.621784943Z
+  modified_at: 2026-12-29T20:31:31.621784943Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
