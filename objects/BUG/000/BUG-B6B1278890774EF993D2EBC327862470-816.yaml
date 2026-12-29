@@ -39,7 +39,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T07:57:59.367071442Z
-modified_at: 2026-12-29T11:03:13.683414077Z
+modified_at: 2026-12-29T11:04:33.263522977Z
 req_type: Bug
 comments:
 - id: 01a2c0cf-12b3-7691-908b-53fd7a925381
@@ -84,6 +84,12 @@ comments:
   modified_at: 2026-12-29T11:03:04.999547510Z
   session_id: 01a2c1266463
   harness_version: codex-cli 0.167.0
+- id: 01a2c179-2aef-7071-b16a-b7a97ac15193
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3093-void-due-mark` at head `8c0b685edd1616431378651a77c24bf5cb4d5910`.'
+  created_at: 2026-12-29T11:04:33.263518512Z
+  modified_at: 2026-12-29T11:04:33.263518512Z
+  session_id: 01a2c1266463
 history:
 - id: 01a2c0cf-1e46-7822-bba9-f71a3e394a57
   author: joe
