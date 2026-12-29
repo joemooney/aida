@@ -580,9 +580,9 @@ pub(crate) fn handle_schedule_command(
                 println!("{}", outcome.join("\n"));
             }
         }
-        MaintenanceScheduleCommand::Status { json } => status(project_root, *json, backend)?,
+        MaintenanceScheduleCommand::Status { json } => status(project_root, *json, Ok(backend))?,
         MaintenanceScheduleCommand::List { seat, json } => {
-            list(project_root, seat.as_deref(), *json, backend)?
+            list(project_root, seat.as_deref(), *json, Ok(backend))?
         }
         MaintenanceScheduleCommand::Due { seat, json } => {
             due(project_root, seat.as_deref(), *json, backend)?
@@ -2648,12 +2648,13 @@ fn status_rows(
     project_root: &Path,
     tasks: &[Task],
     now: DateTime<Utc>,
-    backend: Backend<'_>,
+    backend: Result<Backend<'_>, &str>,
 ) -> Result<Vec<StatusRow>> {
     let state = load_state(project_root)?;
     let ledgers = schedule_ledger::load_all(&store_root(project_root));
-    let gate = listing_gate(tasks, &state, &ledgers, now, |fields| {
-        listing_snapshot(project_root, fields, backend)
+    let gate = listing_gate(tasks, &state, &ledgers, now, |fields| match backend {
+        Ok(backend) => listing_snapshot(project_root, fields, backend),
+        Err(reason) => failed_cache_snapshot(project_root, fields, reason),
     });
     Ok(tasks
         .iter()
@@ -2828,7 +2829,7 @@ fn schedule_table(rows: &[StatusRow], list: bool, width: usize) -> Vec<String> {
     lines
 }
 
-fn status(project_root: &Path, json: bool, backend: Backend<'_>) -> Result<()> {
+fn status(project_root: &Path, json: bool, backend: Result<Backend<'_>, &str>) -> Result<()> {
     let tasks = all_tasks(project_root)?;
     if tasks.is_empty() {
         if json {
@@ -2896,7 +2897,12 @@ fn schedule_notes(rows: &[StatusRow], status: bool) -> Result<()> {
 /// `aida schedule list [--seat <role>] [--json]`: the registry as configured,
 /// with source layer, kind, and the last reporter.
 // trace:STORY-1226 | ai:claude
-fn list(project_root: &Path, seat: Option<&str>, json: bool, backend: Backend<'_>) -> Result<()> {
+fn list(
+    project_root: &Path,
+    seat: Option<&str>,
+    json: bool,
+    backend: Result<Backend<'_>, &str>,
+) -> Result<()> {
     // trace:BUG-1289 | ai:claude
     let json = json || crate::output_format_is_json();
     let tasks: Vec<Task> = all_tasks(project_root)?
@@ -4335,6 +4341,42 @@ fn queued_work(status: Option<&aida_core::RequirementStatus>) -> bool {
     )
 }
 
+// trace:BUG-3081 | ai:codex
+fn read_schedule_queue(path: &Path) -> Result<Vec<aida_core::QueueEntry>> {
+    let content = std::fs::read_to_string(path)
+        .with_context(|| format!("cannot read queue {}", path.display()))?;
+    let document: serde_yaml::Value = serde_yaml::from_str(&content)
+        .with_context(|| format!("cannot parse queue {}", path.display()))?;
+    // Empty/null YAML is invalid evidence; only an explicit sequence
+    // can establish that an existing queue contains no work.
+    // trace:STORY-2220 | ai:codex
+    anyhow::ensure!(
+        document.is_sequence(),
+        "cannot parse queue {}: expected a YAML sequence",
+        path.display()
+    );
+    serde_yaml::from_value(document)
+        .with_context(|| format!("cannot parse queue {}", path.display()))
+}
+
+fn visit_project_queues(store: &Path, mut visit: impl FnMut(aida_core::QueueEntry)) -> Result<()> {
+    let queues = store.join("registry/queues");
+    let entries = match std::fs::read_dir(&queues) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(e).with_context(|| format!("cannot enumerate {}", queues.display())),
+    };
+    for entry in entries {
+        let path = entry
+            .with_context(|| format!("reading {}", queues.display()))?
+            .path();
+        if path.extension().and_then(|e| e.to_str()) == Some("yaml") {
+            read_schedule_queue(&path)?.into_iter().for_each(&mut visit);
+        }
+    }
+    Ok(())
+}
+
 fn project_work_idle(
     project_root: &Path,
     summaries: Vec<aida_core::RequirementSummary>,
@@ -4354,40 +4396,12 @@ fn project_work_idle(
     let counts = |id| queued_work(statuses.get(&id).and_then(Option::as_ref));
     let store = crate::store_sync::detect_distributed_store_from(project_root)
         .context("cannot resolve project queues")?;
-    let queues = store.join("registry/queues");
-    let entries = match std::fs::read_dir(&queues) {
-        Ok(entries) => Some(entries),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-        Err(e) => return Err(e).context("cannot enumerate project queues"),
-    };
-    if let Some(entries) = entries {
-        for entry in entries {
-            let path = entry?.path();
-            if path.extension().and_then(|e| e.to_str()) != Some("yaml") {
-                continue;
-            }
-            let content = std::fs::read_to_string(&path)
-                .with_context(|| format!("cannot read queue {}", path.display()))?;
-            let document: serde_yaml::Value = serde_yaml::from_str(&content)
-                .with_context(|| format!("cannot parse queue {}", path.display()))?;
-            // Empty/null YAML is invalid evidence; only an explicit sequence
-            // can establish that an existing queue contains no work.
-            // trace:STORY-2220 | ai:codex
-            anyhow::ensure!(
-                document.is_sequence(),
-                "cannot parse queue {}: expected a YAML sequence",
-                path.display()
-            );
-            let rows: Vec<aida_core::QueueEntry> = serde_yaml::from_value(document)
-                .with_context(|| format!("cannot parse queue {}", path.display()))?;
-            busy |= rows.iter().any(|row| {
-                matches!(
-                    row.for_role.as_deref(),
-                    None | Some("implementer" | "reviewer")
-                ) && counts(row.requirement_id)
-            });
-        }
-    }
+    visit_project_queues(&store, |row| {
+        busy |= matches!(
+            row.for_role.as_deref(),
+            None | Some("implementer" | "reviewer")
+        ) && counts(row.requirement_id);
+    })?;
     let project = project_root.canonicalize()?;
     let home = crate::home_dir().context("cannot resolve global queue home")?;
     for role in ["implementer", "reviewer"] {
@@ -4435,14 +4449,42 @@ fn local_snapshot(root: &Path, fields: &BTreeSet<Field>, backend: Backend<'_>) -
     let cache = crate::store_sync::detect_distributed_store_from(root)
         .context("no distributed store found")
         .and_then(|store| crate::queue_cmd::advance_backend(&store));
-    let mut snap = collect_snapshot(root, fields, cache.as_ref().ok());
-    if let Err(e) = cache {
-        for field in fields.iter().filter(|f| needs_backend(f)) {
-            snap.unknown
-                .insert(*field, format!("cannot open project cache: {e}"));
-        }
+    match cache {
+        Ok(cache) => collect_snapshot(root, fields, Some(&cache)),
+        Err(e) => failed_cache_snapshot(root, fields, &format!("{e:#}")),
+    }
+}
+
+// trace:BUG-3081 | ai:codex
+fn failed_cache_snapshot(root: &Path, fields: &BTreeSet<Field>, reason: &str) -> Snapshot {
+    let local = fields
+        .iter()
+        .copied()
+        .filter(|f| !needs_backend(f))
+        .collect();
+    let mut snap = collect_snapshot(root, &local, None);
+    for field in fields.iter().filter(|f| needs_backend(f)) {
+        snap.unknown
+            .insert(*field, format!("cannot open project cache: {reason}"));
     }
     snap
+}
+
+pub(crate) fn report_cache_failure(
+    cmd: &MaintenanceScheduleCommand,
+    store: &Path,
+    reason: &str,
+) -> Result<()> {
+    let root = store
+        .parent()
+        .context("cannot derive project root from store path")?;
+    match cmd {
+        MaintenanceScheduleCommand::Status { json } => status(root, *json, Err(reason)),
+        MaintenanceScheduleCommand::List { seat, json } => {
+            list(root, seat.as_deref(), *json, Err(reason))
+        }
+        _ => Ok(()),
+    }
 }
 
 // trace:STORY-1226 | ai:claude
@@ -4455,21 +4497,31 @@ pub(crate) fn collect_snapshot(
     let now = Utc::now();
     if fields.contains(&Field::MailUnread) || fields.contains(&Field::MailOldestUnreadAge) {
         let store = store_root(project_root);
-        let local = crate::mailbox_store::read_local_messages(project_root).unwrap_or_default();
-        let canonical = crate::mailbox_store::read_canonical_messages(&store).unwrap_or_default();
-        let merged = aida_core::mailbox::merge_dedup(&local, &canonical);
-        // trace:TASK-1492 trace:STORY-1843 | ai:claude — the same per-recipient
-        // read (watermark or receipt) the night shift's mail-latency
-        // escalation uses. Fails closed: unreadable read evidence counts the
-        // mail unread, never as zero unread.
-        let evidence = crate::mailbox_store::ReadEvidence::load_fail_closed(project_root);
-        let per_recipient = crate::mailbox_store::unread_by_recipient(&merged, &evidence);
-        let unread: i64 = per_recipient.values().map(|u| u.count).sum();
-        let oldest: Option<i64> = per_recipient.values().map(|u| u.oldest_ts).min();
-        snap.mail_unread = unread;
-        snap.mail_oldest_unread_age_secs = oldest
-            .map(|ts| ((now.timestamp_millis() - ts) / 1000).max(0))
-            .unwrap_or(0);
+        // trace:BUG-3081 | ai:codex
+        match crate::mailbox_store::read_messages_for_list(project_root, &store) {
+            Ok((local, canonical, _)) => {
+                let merged = aida_core::mailbox::merge_dedup(&local, &canonical);
+                // trace:TASK-1492 trace:STORY-1843 | ai:claude — the same per-recipient
+                // read (watermark or receipt) the night shift's mail-latency
+                // escalation uses. Fails closed: unreadable read evidence counts the
+                // mail unread, never as zero unread.
+                let evidence = crate::mailbox_store::ReadEvidence::load_fail_closed(project_root);
+                let per_recipient = crate::mailbox_store::unread_by_recipient(&merged, &evidence);
+                let unread: i64 = per_recipient.values().map(|u| u.count).sum();
+                let oldest: Option<i64> = per_recipient.values().map(|u| u.oldest_ts).min();
+                snap.mail_unread = unread;
+                snap.mail_oldest_unread_age_secs = oldest
+                    .map(|ts| ((now.timestamp_millis() - ts) / 1000).max(0))
+                    .unwrap_or(0);
+            }
+            Err(e) => {
+                for field in [Field::MailUnread, Field::MailOldestUnreadAge] {
+                    if fields.contains(&field) {
+                        snap.unknown.insert(field, e.to_string());
+                    }
+                }
+            }
+        }
     }
     if fields.contains(&Field::DrainLockFree) {
         snap.drain_lock_free = crate::drain_lock::read_pid_live_lock(project_root).is_none();
@@ -4486,7 +4538,13 @@ pub(crate) fn collect_snapshot(
         snap.dispatch_pending = crate::dispatch::pending_request_count(project_root);
     }
     if fields.contains(&Field::QueueDepth) {
-        snap.queue_depth = crate::read_queue_depth(project_root, None).unwrap_or(0) as i64;
+        let store = store_root(project_root);
+        match aida_core::db::read_user_queue(&store, &crate::current_user_id(None)) {
+            Ok(rows) => snap.queue_depth = rows.len() as i64,
+            Err(e) => {
+                snap.unknown.insert(Field::QueueDepth, e.to_string());
+            }
+        }
     }
     if fields.contains(&Field::SessionsFinishedUnreaped) {
         snap.sessions_finished_unreaped = crate::session_reap::scan_reapable(project_root)
@@ -4560,36 +4618,32 @@ pub(crate) fn collect_snapshot(
     snap
 }
 
-/// Queued specs groomed `execution_mode = drain` that are not in flight.
+/// Distinct approved or planned drain specs available to implementers.
+// trace:BUG-3081 | ai:codex
 fn drain_mode_ready_count(
     project_root: &Path,
     backend: &aida_core::CachedGitBackend,
 ) -> Result<i64> {
-    let store = store_root(project_root);
-    let user = aida_core::db::resolve_queue_user(&store, &crate::current_user_id(None));
-    let path = store.join("registry/queues").join(format!("{user}.yaml"));
-    let text = match std::fs::read_to_string(&path) {
-        Ok(text) => text,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(0),
-        Err(e) => return Err(e.into()),
-    };
-    let entries: Vec<serde_yaml::Value> = serde_yaml::from_str(&text)?;
-    entries
-        .iter()
-        .filter_map(|e| e.get("spec_id").and_then(serde_yaml::Value::as_str))
-        .try_fold(0, |count, id| {
-            let ready = matches!(
-                backend.get_requirement_by_spec_id(id)?,
-                Some(req)
-                    if req.execution_mode == Some(aida_core::ExecutionMode::Drain)
-                        && matches!(
-                            req.status,
-                            aida_core::RequirementStatus::Approved
-                                | aida_core::RequirementStatus::Planned
-                        )
-            );
-            Ok(count + i64::from(ready))
-        })
+    let mut ids = std::collections::HashSet::new();
+    visit_project_queues(&store_root(project_root), |row| {
+        if matches!(row.for_role.as_deref(), None | Some("" | "implementer")) {
+            ids.insert(row.requirement_id);
+        }
+    })?;
+    let read = backend.requirement_reader();
+    ids.iter().try_fold(0, |count, id| {
+        let spec = read(id).with_context(|| {
+            format!("reading project cache {}", backend.cache().path().display())
+        })?;
+        let ready = spec.is_some_and(|req| {
+            req.execution_mode == Some(aida_core::ExecutionMode::Drain)
+                && matches!(
+                    req.status,
+                    aida_core::RequirementStatus::Approved | aida_core::RequirementStatus::Planned
+                )
+        });
+        Ok(count + i64::from(ready))
+    })
 }
 
 // ---------------------------------------------------------------------------

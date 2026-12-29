@@ -38,10 +38,11 @@ pub(crate) enum Field {
     MailOldestUnreadAge,
     /// `drain.lock_free` — no live drain holds `.aida/drain.lock` (flag).
     DrainLockFree,
-    /// `queue.drain_mode_ready` — queued specs groomed `execution_mode = drain`
-    /// and not in flight (count).
+    /// `queue.drain_mode_ready` — distinct Approved or Planned drain specs in
+    /// project queues, unrouted or routed to implementers (count).
+    // trace:BUG-3081 | ai:codex
     QueueDrainModeReady,
-    /// `queue.depth` — queue entries routed to the seat (count).
+    /// `queue.depth` — entries in the caller's own queue (count).
     QueueDepth,
     /// Project-wide local and global feature queues; unknown evidence refuses.
     // trace:STORY-2220 | ai:codex

@@ -2910,11 +2910,12 @@ on = ["MailReceived"]
 prompt = "Triage the mailbox: read each item, answer bounded requests, and route or escalate the rest."
 enabled = true
 
+# trace:BUG-3081 | ai:codex
 [[schedule.jobs]]
 name = "product-wave-relaunch"
 seats = ["product"]
 every = "5m"
-when = "drain.lock_free == true && queue.drain_mode_ready > 0"
+while = "drain.lock_free == true && queue.drain_mode_ready > 0"
 prompt = "The drain lock is free and eligible work is queued. Verify the queue head and launch the next product wave."
 enabled = true
 

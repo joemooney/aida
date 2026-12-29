@@ -510,6 +510,15 @@ fn queue_file_path(store_root: &Path, user_id: &str) -> PathBuf {
     }
 }
 
+/// The queue `aida queue list` shows for `requested`: the same identity, file
+/// name and rule for a missing or empty file. Read-only; a file that cannot be
+/// read or parsed is an error that names it.
+// trace:BUG-3081 | ai:claude
+pub fn read_user_queue(store_root: &Path, requested: &str) -> Result<Vec<QueueEntry>> {
+    let user = resolve_queue_user(store_root, requested);
+    GitBackend::read_queue_file(&queue_file_path(store_root, &user))
+}
+
 fn queue_relative_path_for_file(store_root: &Path, path: &Path, user_id: &str) -> String {
     path.strip_prefix(store_root)
         .ok()
