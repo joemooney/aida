@@ -1,8 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-29T12:04:14.227824542Z
+last_run: 2026-12-29T12:50:53.369320102Z
 last_by:
   seat: advisor
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: report was about PR 6717, landed 04:44
+note: 6713 parked for the operator, 6719 back in round 3, 6721 in full CI
