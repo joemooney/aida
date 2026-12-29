@@ -1,0 +1,30 @@
+id: 01a2c08e-98f2-7ce0-99de-82329a453c7b
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-815
+agreed_id: BUG-3092
+title: session end without an ID refuses in the session's own folder on Windows
+description: |-
+  ORIGIN (agent, 2026-12-28 23:50): read in the review of BUG-3090.
+
+  ## Problem
+  `resolve_end_folder_at` (session_end.rs) compares the current folder with a session's folder by plain path. The older `lease_covers_cwd` (leases.rs) has a comparison of its own for Windows (`windows_path_key`), because a canonical path there has another form. So on Windows the command without an ID would refuse in the session's own folder too. It never takes a wrong folder, and it prints the full command.
+
+  ## Acceptance Criteria
+  - [ ] Both comparisons (inside the session's folder; the work folder is the session's folder) follow the rule of `lease_covers_cwd`.
+  - [ ] A test of the comparison with both forms of a Windows path.
+  - [ ] No change on Linux and macOS.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T06:48:20.466071496Z
+modified_at: 2026-12-29T06:48:20.466071496Z
+req_type: Bug
+filed_at:
+  code_sha: b6f377c15655ac94ca5044e8ca0654c5525cab55
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b6f377c1565
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
