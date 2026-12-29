@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:22:28.146659Z
-modified_at: 2026-12-29T21:43:55.124273531Z
+modified_at: 2026-12-29T21:44:53.171049005Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2788c530
@@ -568,6 +568,24 @@ comments:
   created_at: 2026-12-29T21:43:55.124270058Z
   modified_at: 2026-12-29T21:43:55.124270058Z
   session_id: 01a2c3bc9fb8
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c3c3-69bc-7f40-aa77-48863a3cb072
+  author: joe
+  content: |-
+    Advisor ruling 2026-12-29 on the review of PR 6746 (slice 0, round 2 of 4, Claude, strict). All six findings are right and go into this round, together with one point of product.
+    Tests (each shown red alone):
+    1. Refusal of the head under the hold's key, then a NEWER verdict under the same key at another commit, once as an approval and once as a refusal: the hold stays. Red when the read for this very commit is taken out.
+    2. Two different roots, the refusal of the head readable only in one of them, an older verdict in the other; both directions. Red when either root is dropped.
+    3. A table on rework_refusal: WAITING, an unknown word and rejected at the head refuse; an approval and a verdict closed by a merge do not; head not known refuses.
+    Program:
+    4. The verdict that placed the hold must be read again. If the hold names the head as its reviewed commit and no verdict at that head can be read under the name: refuse, also when an older one is readable.
+    5. A record that is there under the name but can not be read, in any root: refuse, also when another root or the archive gives a readable one. A missing file in one root is not unreadable. Test: broken current file beside a readable approval of the head in the other root.
+    6. The next command: a new review of this head by the refusing side; or a person at a terminal runs `aida merge-hold clear <n>` and then `aida pr ship <n>`. The assertion in test 1 follows.
+    7. The wording: "an approval filed under another name does not lift it", in the comment and in the message.
+    Nothing else. About 40 more program lines and 200 test lines; if that is not enough: stop with the count, no squeezing. A rework hold without verdict_ref stays as today.
+  created_at: 2026-12-29T21:44:53.171049005Z
+  modified_at: 2026-12-29T21:44:53.171049005Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c313-f608-7cd2-ab7a-c304f97c88a5
