@@ -46,7 +46,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-29T23:57:04.039325061Z
+modified_at: 2026-12-29T23:57:04.899838707Z
 req_type: Story
 comments:
 - id: 01a2c43b-22d7-7991-8335-1e6c557d2c88
@@ -55,6 +55,15 @@ comments:
   created_at: 2026-12-29T23:55:39.309229073Z
   modified_at: 2026-12-29T23:55:39.309229073Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c43c-7144-7e13-9b62-2e788f6285c5
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-29 16:57): one check asked at every door; work is under way with an open change request or an existing lane worktree; no override at the terminal.
+    Why: there is no single admission place in the code; two simple signs tell new work from old; two slices, the pause file is written only after the second is installed.
+  created_at: 2026-12-29T23:57:04.899838707Z
+  modified_at: 2026-12-29T23:57:04.899838707Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c43c-6ca7-72e0-91c3-1bd987892a1a
