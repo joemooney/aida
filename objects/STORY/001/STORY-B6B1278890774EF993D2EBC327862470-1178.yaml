@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-29T06:32:48.153613553Z
+modified_at: 2026-12-29T09:19:08.994814722Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0bbea79b
@@ -1036,6 +1036,13 @@ comments:
     A reference merge (commit b6f377c15655, `(Refs STORY-4595)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-29T06:32:48.153598098Z
   modified_at: 2026-12-29T06:32:48.153598098Z
+- id: 01a2c118-ac4a-7c22-9f5d-0920200b77a8
+  author: joe
+  content: 'ADVISOR (2026-12-29), slice D2, PR 6714 at 5827a887: the whole program part read against the signed order; no objection. SIZE: about 600 program lines instead of 350 are accepted: every part is a step of the order (a to h, the unfinished run, the addendum), and a deletion without one of them would be worse than a long one. NAMED LIMIT, no change asked: a file is moved under its path with / and % written out, so a folder of read marks with a name of more than about 195 characters would stop the run at that record (nothing is lost; the longest name today has 41). It lands only on a clean independent approval. The story stays open after it: the first real run is done by the person only, in the three steps of condition h.'
+  created_at: 2026-12-29T09:19:08.994814722Z
+  modified_at: 2026-12-29T09:19:08.994814722Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
