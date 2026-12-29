@@ -37,6 +37,17 @@ pub fn toon_local_id_cell(agreed_id: Option<&str>, spec_id: Option<&str>) -> Str
     }
 }
 
+// trace:STORY-4655 | ai:codex
+fn row_local_id_cell(r: &aida_core::RequirementSummary) -> String {
+    if r.agreed_id.as_deref().is_none_or(|id| id.trim().is_empty())
+        && aida_core::models::RequirementType::from_cache_str(&r.req_type)
+            .is_some_and(|kind| aida_core::models::is_review_entry_parts(&kind, &r.tags))
+    {
+        return String::new();
+    }
+    toon_local_id_cell(r.agreed_id.as_deref(), r.spec_id.as_deref())
+}
+
 /// Whether any row has a `local_id` cell, so the default agent list adds the
 /// column right after `id` (a store with only one-ID specs keeps its shape).
 // trace:STORY-B6B1278890774EF993D2EBC327862470-105 | ai:claude
@@ -48,9 +59,7 @@ pub fn with_local_id_column(
     if explicit_fields || selected.iter().any(|f| f == "local_id") {
         return selected;
     }
-    let any = reqs
-        .iter()
-        .any(|r| !toon_local_id_cell(r.agreed_id.as_deref(), r.spec_id.as_deref()).is_empty());
+    let any = reqs.iter().any(|r| !row_local_id_cell(r).is_empty());
     if any {
         let at = selected.iter().position(|f| f == "id").map_or(0, |i| i + 1);
         selected.insert(at, "local_id".to_string());
@@ -164,10 +173,9 @@ pub fn toon_list_cell(
                 .or(r.spec_id.as_deref())
                 .unwrap_or(""),
         ),
-        // The local ID beside the agreed one; a local-only spec says its
-        // agreed ID is pending (its `id` cell already is the local ID).
+        // A local-only review entry has its sole ID in `id`.
         // trace:STORY-B6B1278890774EF993D2EBC327862470-105 | ai:claude
-        "local_id" => toon_local_id_cell(r.agreed_id.as_deref(), r.spec_id.as_deref()),
+        "local_id" => row_local_id_cell(r),
         "title" => r.title.clone(),
         // BUG-781: the agent surface reports the TERMINAL truth for an accepted
         // decision — `accepted`, the recognized ADR verb — not the `approved`
@@ -439,4 +447,54 @@ pub fn resolve_agent_mode(
 ) -> bool {
     pin.map(|format| format != OutputFormat::Human)
         .unwrap_or_else(|| agent_output_mode_from(agent_env, stdout_is_tty))
+}
+
+// trace:STORY-4655 | ai:codex
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use aida_core::db::{Cache, ListFilter};
+    use aida_core::models::{is_review_entry, is_review_entry_parts, RequirementType};
+    use aida_core::{Requirement, RequirementsStore};
+
+    #[test]
+    fn story_4655_shown_cache_type_and_exact_tag() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = Cache::open(dir.path().join("cache.db")).unwrap();
+        let mut store = RequirementsStore::new();
+        let mut entry = Requirement::new("Review PR-7".into(), "fixture".into());
+        entry.req_type = RequirementType::Story;
+        entry.spec_id = Some("STORY-b6b1278890774ef993d2ebc327862470-7".into());
+        entry.tags.extend(["other".into(), "review-entry".into()]);
+        assert!(is_review_entry(&entry));
+        store.requirements.push(entry);
+        cache.rebuild_from_store(&store, "head").unwrap();
+        let rows = cache.list_summaries(&ListFilter::default()).unwrap();
+        let row = &rows[0];
+        assert_eq!(row.req_type, "Story");
+        let kind = RequirementType::from_cache_str(&row.req_type).unwrap();
+        assert!(is_review_entry_parts(&kind, &row.tags));
+        assert!(!is_review_entry_parts(&RequirementType::Task, &row.tags));
+        for tag in ["Review-entry", "review-entry ", "review-entry-extra"] {
+            assert!(!is_review_entry_parts(&kind, &[tag.to_owned()]));
+        }
+        assert!(!is_review_entry_parts(&kind, &[]));
+
+        let fields = vec!["id".to_owned()];
+        let entries = vec![row.clone(); 1000];
+        assert_eq!(
+            with_local_id_column(fields.clone(), false, &entries),
+            fields
+        );
+        let mut task = row.clone();
+        task.req_type = "Task".into();
+        assert_eq!(
+            toon_list_cell(&task, (false, false, false), "local_id"),
+            "(agreed id pending)"
+        );
+        assert_eq!(
+            with_local_id_column(fields, false, &[task]),
+            ["id", "local_id"]
+        );
+    }
 }

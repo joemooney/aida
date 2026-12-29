@@ -38,7 +38,7 @@ use crate::{
 use crate::mcp;
 
 use crate::doctor_root::collect_doctor_findings;
-use crate::output_format::{toon_local_id_cell, with_local_id_column};
+use crate::output_format::with_local_id_column;
 use crate::rel_cards::hostname;
 use crate::upgrade_release::confirm;
 use aida_core::id_identity::render_id;
@@ -7219,7 +7219,13 @@ fn run_show(
                                     req.agreed_id.as_deref(),
                                     req.spec_id.as_deref(),
                                 ) {
-                                    lines.push(crate::toon::scalar("agreed_id", "pending"));
+                                    // trace:STORY-4655 | ai:codex
+                                    let value = if aida_core::models::is_review_entry(&req) {
+                                        "none (review entry)"
+                                    } else {
+                                        "pending"
+                                    };
+                                    lines.push(crate::toon::scalar("agreed_id", value));
                                 }
                                 lines.push(crate::toon::scalar("title", &req.title));
                                 lines.push(crate::toon::scalar(
@@ -7537,12 +7543,13 @@ fn run_show(
                                 req.agreed_id.as_deref(),
                                 req.spec_id.as_deref(),
                             ) {
-                                println!(
-                                    "{}: {} {}",
-                                    "ID".bold(),
-                                    friendly,
-                                    "(agreed id pending)".dimmed()
-                                );
+                                // trace:STORY-4655 | ai:codex
+                                let note = if aida_core::models::is_review_entry(&req) {
+                                    "(review entry, no global number)"
+                                } else {
+                                    "(agreed id pending)"
+                                };
+                                println!("{}: {} {}", "ID".bold(), friendly, note.dimmed());
                             } else {
                                 println!(
                                     "{}: {}",
