@@ -30,7 +30,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T05:43:16.811920Z
-modified_at: 2026-12-29T08:08:51.807925981Z
+modified_at: 2026-12-29T08:08:57.039642180Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:1f0700fa
@@ -409,6 +409,13 @@ comments:
   created_at: 2026-12-28T20:43:24.487186970Z
   modified_at: 2026-12-28T20:43:24.487186970Z
   session_id: 01a2be1eab22
+- id: 01a2c0d8-67a5-7302-b247-5841f5015393
+  author: joe
+  content: 'Completed by the advisor (2026-12-29): all four slices are on main: #6671 (criterion 5, the merge gate leaves reserved ranges alone), #6681 (2 and 3, refill and the case without a hub), #6688 (4, a claim reserves its own type), #6696 at 799ba544c2 (1, one number at filing on the root clone). The new behaviour starts with the installed program.'
+  created_at: 2026-12-29T08:08:57.039642180Z
+  modified_at: 2026-12-29T08:08:57.039642180Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bb2d-04e1-7363-a0f1-fa62900de743
   author: joe
