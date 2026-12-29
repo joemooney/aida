@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-29T12:34:08.353558707Z
+last_run: 2026-12-29T13:55:18.760885148Z
 last_by:
   seat: advisor
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: 5 lanes seen on dell1, 4 still running, load 25, disk 75%; reviews idle; nothing stuck
-due_since: 2026-12-29T13:34:39.003417496Z
-due_reason: every 1h
+note: '06:56: 4 lanes working (3085, 3083, 3096, 4417), 3078 refused because 6720 is open, product told; reviews: 6724; 6713 in full CI; dell1 load 12, disk 76 percent'
