@@ -2263,12 +2263,23 @@ fn push_exact_with_route(
     // private (mode 600), removed when `trace` drops on every path, and its
     // content is never printed: its argv can hold a URL.
     // trace:BUG-3079 | ai:claude
+    // Without a file (a full or read-only temp folder) the push runs as
+    // before, and a "race" text is not trusted.
     let trace = tempfile::Builder::new()
         .prefix("aida-push-trace-")
-        .tempfile()?;
-    let trace_path = trace.path().to_string_lossy().into_owned();
+        .tempfile()
+        .ok();
     #[cfg(test)]
-    tests::LAST_PUSH_TRACE.with(|last| last.replace(Some(trace.path().to_owned())));
+    let trace = trace.filter(|_| !tests::NO_PUSH_TRACE.with(|no| no.get()));
+    let trace_path = trace
+        .as_ref()
+        .map(|t| t.path().to_string_lossy().into_owned());
+    #[cfg(test)]
+    tests::LAST_PUSH_TRACE.with(|last| last.replace(trace.as_ref().map(|t| t.path().to_owned())));
+    let mut envs = vec![("LC_ALL", "C"), ("LANGUAGE", "C")];
+    if let Some(path) = &trace_path {
+        envs.push((crate::external_tool_output::GIT_TRACE2_EVENT_ENV, path));
+    }
     // The failure is classified from stderr prose, so pin git's (and ssh's /
     // libcurl's) messages to untranslated English. trace:BUG-1969 | ai:claude
     // A store push is bounded even outside the lock: a stalled post-verdict
@@ -2276,14 +2287,7 @@ fn push_exact_with_route(
     let result = run_git_result_with_deadline(
         host_remote_git_command(repo, remote),
         &["push", "--end-of-options", remote, &refspec],
-        &[
-            ("LC_ALL", "C"),
-            ("LANGUAGE", "C"),
-            (
-                crate::external_tool_output::GIT_TRACE2_EVENT_ENV,
-                &trace_path,
-            ),
-        ],
+        &envs,
         locked_remote::deadline(),
     )
     .map_err(|err| {
@@ -2306,7 +2310,7 @@ fn push_exact_with_route(
     // trace:BUG-3079 | ai:claude
     if kind == PushFailure::NonFastForward
         && rejected_refs_moved(&result.stderr)
-        && !push_trace_allows_race(trace.path())
+        && !push_trace_allows_race(trace.as_ref().map(|t| t.path()))
     {
         kind = PushFailure::RemoteDeclined;
     }
@@ -2324,9 +2328,9 @@ fn push_exact_with_route(
 /// a race.
 // trace:BUG-3079 | ai:claude
 #[cfg(feature = "native")]
-fn push_trace_allows_race(path: &Path) -> bool {
+fn push_trace_allows_race(path: Option<&Path>) -> bool {
     use crate::external_tool_output::{GIT_TRACE2_HOOK_CLASS, GIT_TRACE2_PRE_PUSH};
-    let Ok(text) = std::fs::read_to_string(path) else {
+    let Some(Ok(text)) = path.map(std::fs::read_to_string) else {
         return false;
     };
     let mut exited = false;
@@ -14467,6 +14471,36 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
             const { std::cell::RefCell::new(None) };
     }
 
+    thread_local! {
+        pub(super) static NO_PUSH_TRACE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    }
+
+    // No trace file (a full temp folder): the push still runs, and a
+    // refusing hook's quoted table is declined. trace:BUG-3079 | ai:claude
+    #[cfg(unix)]
+    #[test]
+    fn bug_3079_no_trace_file_still_pushes_and_declines() {
+        NO_PUSH_TRACE.with(|no| no.set(true));
+        let (dir, next) = bug_3079_hooked_repo(&format!("{BUG_3079_QUOTE}exit 1\n"));
+        let repo = dir.path();
+        let refused = push_exact_outcome(repo, "origin", &next, "main").unwrap();
+        assert!(LAST_PUSH_TRACE.with(|last| last.take()).is_none());
+        std::fs::remove_file(repo.join(".git/hooks/pre-push")).unwrap();
+        let pushed = push_exact_outcome(repo, "origin", &next, "main").unwrap();
+        NO_PUSH_TRACE.with(|no| no.set(false));
+        assert!(
+            matches!(
+                &refused,
+                PushOutcome::Failed {
+                    kind: PushFailure::RemoteDeclined,
+                    ..
+                }
+            ),
+            "{refused:?}"
+        );
+        assert_eq!(pushed, PushOutcome::Pushed);
+    }
+
     fn bug_3079_last_trace_gone() -> bool {
         let path = LAST_PUSH_TRACE
             .with(|last| last.take())
@@ -14544,8 +14578,9 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
             if let Some(text) = text {
                 std::fs::write(&log, text).unwrap();
             }
-            push_trace_allows_race(&log)
+            push_trace_allows_race(Some(&log))
         };
+        assert!(!push_trace_allows_race(None));
         let start = r#"{"event":"child_start","sid":"s1","child_id":0,"child_class":"hook","hook_name":"pre-push"}"#;
         let end = |sid: &str, code: i64| {
             format!(r#"{{"event":"child_exit","sid":"{sid}","child_id":0,"code":{code}}}"#)
