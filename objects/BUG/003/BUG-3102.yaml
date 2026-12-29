@@ -29,12 +29,12 @@ description: |
   - If the doctor readers change: a test that the window tail gives the same findings as the whole-file read on a fixture that spans more than the window.
 
   Vendor: codex.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:45:26.345266785Z
-modified_at: 2026-12-29T21:04:28.557252237Z
+modified_at: 2026-12-29T21:17:53.582793704Z
 req_type: Bug
 comments:
 - id: 01a2c32d-d5ae-7d02-b8be-4afc28044917
@@ -70,6 +70,12 @@ comments:
   modified_at: 2026-12-29T21:04:28.557252237Z
   session_id: 01a2c33cfd67
   harness_version: codex-cli 0.180.0
+- id: 01a2c3aa-b22e-7de2-986a-a9769b9e8a5d
+  author: aida-publication-done
+  content: Implementer push 2d67b5e517dd declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-29T21:17:53.582792126Z
+  modified_at: 2026-12-29T21:17:53.582792126Z
+  session_id: 01a2c33cfd67
 history:
 - id: 01a2c32d-9ff1-7180-a048-41bc01300e10
   author: joe
@@ -87,6 +93,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c3aa-b22e-7de2-986a-a965dabfbaee
+  author: aida-publication-done
+  timestamp: 2026-12-29T21:17:53.582789956Z
+  session_id: 01a2c33cfd67
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: a8fd44301ff79e737696fbaef394d7ca1e73126a
   branch: main
