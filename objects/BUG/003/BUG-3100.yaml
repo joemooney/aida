@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:14:15.020460553Z
-modified_at: 2026-12-29T19:34:21.262671499Z
+modified_at: 2026-12-29T20:34:26.126880592Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2f170f49
@@ -165,6 +165,13 @@ comments:
   created_at: 2026-12-29T19:34:21.262671499Z
   modified_at: 2026-12-29T19:34:21.262671499Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c382-e7b6-73c1-a8f5-715af95ffe32
+  author: joe
+  content: 'Advisor ruling: PR 6739: round 2 as in brief-BUG-3100-r2.md; criterion 2 was corrected, the first finding is not to be done'
+  created_at: 2026-12-29T20:34:25.846793678Z
+  modified_at: 2026-12-29T20:34:25.846793678Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c303-5549-7131-86d5-9ed2c07522e9
