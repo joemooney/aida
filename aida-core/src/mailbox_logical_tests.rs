@@ -1590,3 +1590,37 @@ fn story_4595_delete_a_live_source_leaves_out_only_a_seen_deletion() {
         }
     }
 }
+
+/// A file removed while a read holds it open (zero links) is gone only to a
+/// read a watch judges; a strict read refuses it, and two links stay
+/// refused in both. trace:STORY-4595 | ai:claude
+#[test]
+fn story_4595_delete_a_file_removed_while_open_is_gone_only_to_a_watched_read() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = PinnedDir::open_root(tmp.path()).unwrap();
+    let path = tmp.path().join("open.json");
+    let name = OsStr::new("open.json");
+    let read = |watched: bool| match watched {
+        true => dir.read_watched(name, 64).map(|r| r.map(|(b, _)| b)),
+        false => dir.read_file(name, 64),
+    };
+    for watched in [true, false] {
+        std::fs::write(&path, "{}").unwrap();
+        let gone = path.clone();
+        read_hook::at_opened(&path, move || std::fs::remove_file(gone).unwrap());
+        let want = [Err(SourceErrorCode::UnsafeEntry), Ok(None)][usize::from(watched)].clone();
+        assert_eq!(read(watched), want, "watched: {watched}");
+        assert!(!path.exists(), "the hook ran");
+        std::fs::write(&path, "{}").unwrap();
+        let second = tmp.path().join("second");
+        std::fs::hard_link(&path, &second).unwrap();
+        assert_eq!(
+            read(watched),
+            Err(SourceErrorCode::UnsafeEntry),
+            "two links"
+        );
+        std::fs::remove_file(second).unwrap();
+        assert_eq!(read(watched), Ok(Some(b"{}".to_vec())), "one link");
+        std::fs::remove_file(&path).unwrap();
+    }
+}

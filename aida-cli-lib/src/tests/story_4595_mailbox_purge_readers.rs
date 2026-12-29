@@ -64,6 +64,20 @@ fn deletion(root: &Path, keep_run: bool) {
     }
 }
 
+/// A handover record of the old mail, written here; its path.
+fn handover(mailbox: &Path) -> PathBuf {
+    use aida_core::mailbox_delivery::{handover_file_name, handover_record, RecipientUuid};
+    let holder = RecipientUuid::parse("01a2ba9c-c816-79c1-adf4-255aae9bdcc0").unwrap();
+    let record = handover_record(OLD, "delivery-old", &holder);
+    let path = mailbox.join(format!(
+        ".deliveries/handover/{}",
+        handover_file_name(OLD, &holder)
+    ));
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(&path, serde_json::to_vec(&record).unwrap()).unwrap();
+    path
+}
+
 /// Sets the hook of `case` in this process. `mailbox list` reads only the
 /// delivery records through the snapshot's reader, so its deletion comes
 /// after their listing.
@@ -74,9 +88,28 @@ fn arrange(case: &str, command: &str, root: &Path) {
         "over" | "first" => ("listed", false),
         "record" => ("records", false),
         "after" => ("read", false),
-        "plain" | "unreadable" => {
+        "plain" | "unreadable" | "keep" | "file" | "link" | "run" => {
             let old = mailbox.join(format!("{OLD}.json"));
             read_hook::at(&mailbox, "listed", move || fs::remove_file(old).unwrap());
+            return;
+        }
+        // Between the opening of a file and the look at its metadata.
+        // trace:STORY-4595 | ai:claude
+        "open-mail" | "open-record" | "open-handover" | "open-plain" => {
+            let file = match case {
+                "open-record" => mailbox.join(format!(".deliveries/{OLD}.json")),
+                "open-handover" => handover(&mailbox),
+                _ => mailbox.join(format!("{OLD}.json")),
+            };
+            let (root, gone, case) = (root.to_path_buf(), file.clone(), case.to_owned());
+            read_hook::at_opened(&file, move || match case.as_str() {
+                "open-plain" => fs::remove_file(gone).unwrap(),
+                "open-handover" => {
+                    fs::remove_file(gone).unwrap();
+                    deletion(&root, true);
+                }
+                _ => deletion(&root, true),
+            });
             return;
         }
         _ => return,
@@ -163,8 +196,14 @@ fn shows_fresh(command: &str, text: &str) -> bool {
 // trace:STORY-4595 | ai:claude
 #[test]
 fn story_4595_delete_a_reader_shows_the_other_mail_during_a_deletion() {
-    for case in ["running", "over", "first", "record", "after"] {
+    let cases = ["running", "over", "first", "record", "after"];
+    let opened = ["open-mail", "open-record", "open-handover"];
+    for case in cases.into_iter().chain(opened) {
         for command in ["inbox", "list", "awaiting"] {
+            // `mailbox list` opens only the delivery records.
+            if command == "list" && ["open-mail", "open-handover"].contains(&case) {
+                continue;
+            }
             let tmp = mailbox();
             let root = tmp.path();
             if case != "first" {
@@ -196,12 +235,19 @@ fn story_4595_delete_a_reader_shows_the_other_mail_during_a_deletion() {
 // trace:STORY-4595 | ai:claude
 #[test]
 fn story_4595_delete_a_reader_without_a_seen_deletion_answers_as_before() {
-    for case in ["plain", "unreadable"] {
+    for case in ["plain", "unreadable", "open-plain", "keep", "file", "link"] {
         let tmp = mailbox();
         let root = tmp.path();
-        if case == "unreadable" {
+        let run = work(root).join("20261228T101010Z-0123abcd");
+        match case {
             // A link is no folder that can be read: no answer either.
-            std::os::unix::fs::symlink(root, work(root)).unwrap();
+            "unreadable" => std::os::unix::fs::symlink(root, work(root)).unwrap(),
+            // A stable entry that is no run folder is no sign of a deletion.
+            // trace:STORY-4595 | ai:claude
+            "keep" => stable(root, ".keep", |p| fs::write(p, "").unwrap()),
+            "file" => stable(root, &run, |p| fs::write(p, "").unwrap()),
+            "link" => stable(root, &run, |p| std::os::unix::fs::symlink(root, p).unwrap()),
+            _ => (),
         }
         let (code, text) = reads(root, case, "inbox");
         let _ = fs::remove_file(work(root));
@@ -215,6 +261,27 @@ fn story_4595_delete_a_reader_without_a_seen_deletion_answers_as_before() {
             "{case}: nothing was marked"
         );
     }
+}
+
+/// The work folder of `root` with one entry `name` made by `make`.
+fn stable(root: &Path, name: impl AsRef<Path>, make: impl FnOnce(&Path)) {
+    fs::DirBuilder::new()
+        .mode(0o700)
+        .create(work(root))
+        .unwrap();
+    make(&work(root).join(name));
+}
+
+// trace:STORY-4595 | ai:claude
+#[test]
+fn story_4595_delete_a_reader_beside_a_real_run_folder_leaves_the_mail_out() {
+    let tmp = mailbox();
+    let root = tmp.path();
+    let run = work(root).join("20261228T101010Z-0123abcd");
+    stable(root, &run, |p| fs::create_dir(p).unwrap());
+    let (code, text) = reads(root, "run", "inbox");
+    assert_eq!(code, 0, "{text}");
+    assert!(shows_fresh("inbox", &text), "{text}");
 }
 
 // trace:STORY-4595 | ai:claude

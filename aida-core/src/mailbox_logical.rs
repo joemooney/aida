@@ -2134,13 +2134,38 @@ impl PinnedDir {
         name: &OsStr,
         limit: u64,
     ) -> Result<Option<(Vec<u8>, std::fs::Metadata)>, SourceErrorCode> {
+        self.read_entry(name, limit, false)
+    }
+
+    /// [`Self::read_file_meta`] for a read a [`Watch`] judges: a file of
+    /// ours removed while it was open (zero links) is `Ok(None)`, gone.
+    // trace:STORY-4595 | ai:claude
+    fn read_watched(
+        &self,
+        name: &OsStr,
+        limit: u64,
+    ) -> Result<Option<(Vec<u8>, std::fs::Metadata)>, SourceErrorCode> {
+        self.read_entry(name, limit, true)
+    }
+
+    fn read_entry(
+        &self,
+        name: &OsStr,
+        limit: u64,
+        watched: bool,
+    ) -> Result<Option<(Vec<u8>, std::fs::Metadata)>, SourceErrorCode> {
         let fd = match openat(Some(&self.fd), name, libc::O_RDONLY) {
             Ok(fd) => fd,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(e) => return Err(errno_code(&e)),
         };
         let mut file = File::from(fd);
+        #[cfg(any(test, feature = "mailbox-test-support"))]
+        read_hook::fire_opened(&file);
         let meta = file.metadata().map_err(|_| SourceErrorCode::Unreadable)?;
+        if watched && meta.is_file() && meta.nlink() == 0 && owned_ok(&meta) {
+            return Ok(None);
+        }
         if !meta.is_file() || meta.nlink() != 1 {
             return Err(SourceErrorCode::UnsafeEntry);
         }
@@ -2417,7 +2442,7 @@ fn read_source(
             return Err(SourceErrorCode::OverBudget);
         }
         let Some((bytes, meta)) =
-            budget.file(dir.read_file_meta(OsStr::from_bytes(&name), budget.max_message_bytes))?
+            budget.file(dir.read_watched(OsStr::from_bytes(&name), budget.max_message_bytes))?
         else {
             // Listed but gone: the source changed under the read, unless a
             // deletion was seen. trace:STORY-4595 | ai:claude
@@ -2461,9 +2486,8 @@ fn read_source(
                     if budget.expired() {
                         return Err(SourceErrorCode::OverBudget);
                     }
-                    let Some(bytes) = budget
-                        .file(handover.read_file(OsStr::from_bytes(&name), DELIVERY_FILE_CAP))?
-                    else {
+                    let read = handover.read_watched(OsStr::from_bytes(&name), DELIVERY_FILE_CAP);
+                    let Some(bytes) = budget.file(read.map(|r| r.map(|(b, _)| b)))? else {
                         // trace:STORY-4595 | ai:claude
                         watch.gone()?;
                         continue;
@@ -2509,6 +2533,28 @@ fn read_source(
 /// never removed, so its mtime tells a reader that a run began or ended.
 // trace:STORY-4595 | ai:claude
 pub const PURGE_WORK_DIR: &str = "mailbox-purge";
+
+/// `20261228T101010Z-0123abcd`, as the archive step names an archive.
+// trace:STORY-4595 | ai:claude
+pub fn archive_name(n: &str) -> bool {
+    let b = n.as_bytes();
+    let digits = b.len() == 25 && b[..8].iter().chain(&b[9..15]).all(u8::is_ascii_digit);
+    let hex = b
+        .get(17..)
+        .is_some_and(|h| h.iter().all(|c| matches!(c, b'0'..=b'9' | b'a'..=b'f')));
+    digits && hex && (b[8], b[15], b[16]) == (b'T', b'Z', b'-')
+}
+
+/// Whether `path` in the work folder is the folder of one run: a real
+/// folder, no link, with the name of an archive. `Err`: no look was possible.
+// trace:STORY-4595 | ai:claude
+pub fn purge_run(path: &Path) -> std::io::Result<bool> {
+    let named = path.file_name().and_then(OsStr::to_str);
+    if !named.is_some_and(archive_name) {
+        return Ok(false);
+    }
+    Ok(path.symlink_metadata()?.is_dir())
+}
 
 /// Identity and mtime of the work folder; `None` when it does not exist.
 type Look = Option<(u64, u64, i64, i64)>;
@@ -2558,12 +2604,18 @@ impl Watch {
         if now.is_none() {
             return Ok(false);
         }
-        let mut runs = std::fs::read_dir(parent).map_err(|_| SourceErrorCode::SourceChanged)?;
-        match runs.next() {
-            None => Ok(false),
-            Some(Ok(_)) => Ok(true),
-            Some(Err(_)) => Err(SourceErrorCode::SourceChanged),
+        // Only a run folder is a sign; one gone when looked at just ended.
+        let runs = std::fs::read_dir(parent).map_err(|_| SourceErrorCode::SourceChanged)?;
+        for entry in runs {
+            let entry = entry.map_err(|_| SourceErrorCode::SourceChanged)?;
+            match purge_run(&entry.path()) {
+                Ok(false) => (),
+                Ok(true) => return Ok(true),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(true),
+                Err(_) => return Err(SourceErrorCode::SourceChanged),
+            }
         }
+        Ok(false)
     }
 
     /// A listed file is gone: left out only when a deletion was seen.
@@ -2648,6 +2700,37 @@ pub mod read_hook {
     pub fn clear(mailbox: &Path) {
         let path = mailbox.canonicalize().unwrap_or_else(|_| mailbox.into());
         hooks().retain(|(p, _, _)| *p != path);
+    }
+
+    type Opened = Vec<((u64, u64), Change)>;
+    static OPENED: Mutex<Opened> = Mutex::new(Vec::new());
+
+    fn opened() -> std::sync::MutexGuard<'static, Opened> {
+        OPENED.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// `change` runs once when a read has opened the file `path` is now,
+    /// before it looks at its metadata. trace:STORY-4595 | ai:claude
+    pub fn at_opened(path: &Path, change: impl FnOnce() + Send + 'static) {
+        use std::os::unix::fs::MetadataExt;
+        let m = std::fs::symlink_metadata(path).unwrap();
+        opened().push(((m.dev(), m.ino()), Box::new(change)));
+    }
+
+    pub(super) fn fire_opened(file: &std::fs::File) {
+        use std::os::unix::fs::MetadataExt;
+        let due = {
+            let mut all = opened();
+            if all.is_empty() {
+                return;
+            }
+            let Ok(m) = file.metadata() else { return };
+            let at = all.iter().position(|(id, _)| *id == (m.dev(), m.ino()));
+            at.map(|i| all.remove(i).1)
+        };
+        if let Some(change) = due {
+            change();
+        }
     }
 
     pub(super) fn fire(mailbox: &Path, stage: &str) {
@@ -3230,9 +3313,8 @@ fn read_sidecars(
         if budget.expired() {
             return Err(SourceErrorCode::OverBudget);
         }
-        let Some(bytes) =
-            budget.file(sidecars.read_file(OsStr::from_bytes(&name), DELIVERY_FILE_CAP))?
-        else {
+        let read = sidecars.read_watched(OsStr::from_bytes(&name), DELIVERY_FILE_CAP);
+        let Some(bytes) = budget.file(read.map(|r| r.map(|(b, _)| b)))? else {
             // trace:STORY-4595 | ai:claude
             watch.gone()?;
             continue;

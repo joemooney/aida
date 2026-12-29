@@ -138,12 +138,8 @@ pub(super) fn unfinished(root: &Path) -> Result<Option<String>> {
             .escape_debug()
             .to_string()
     };
-    let run = |p: &PathBuf| {
-        p.symlink_metadata().is_ok_and(|m| m.is_dir())
-            && p.file_name()
-                .and_then(|n| n.to_str())
-                .is_some_and(archive_name)
-    };
+    // The readers judge a run by the same function. trace:STORY-4595 | ai:claude
+    let run = |p: &PathBuf| aida_core::mailbox_logical::purge_run(p).unwrap_or(false);
     match &names[..] {
         [] => Ok(None),
         [one] if run(one) => Ok(Some(name(one))),
@@ -161,16 +157,6 @@ pub(super) fn note(root: &Path) -> Option<String> {
         Ok(Some(n)) => Some(format!("A deletion is unfinished: {} holds its files; `aida mailbox purge --delete` finishes it.", work_dir(root).join(n).display())),
         Err(e) => Some(format!("{e:#}")),
     }
-}
-
-/// `20261228T101010Z-0123abcd`, as the archive step names an archive.
-fn archive_name(n: &str) -> bool {
-    let b = n.as_bytes();
-    let digits = b.len() == 25 && b[..8].iter().chain(&b[9..15]).all(u8::is_ascii_digit);
-    let hex = b
-        .get(17..)
-        .is_some_and(|h| h.iter().all(|c| matches!(c, b'0'..=b'9' | b'a'..=b'f')));
-    digits && hex && (b[8], b[15], b[16]) == (b'T', b'Z', b'-')
 }
 
 // trace:STORY-4595 | ai:claude
@@ -252,6 +238,7 @@ fn fresh(at: &At, dir: &Path, io: &mut Io) -> Result<String> {
         .collect();
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     let mut work = Work::open(dir, name.trim_end_matches(".jsonl.gz"), true)?;
+    work.seal = Some((path.clone(), archive.stamp));
     #[cfg(test)]
     tests::hook("folder");
     // The store again, by the same look as at the start. trace:STORY-4595 | ai:claude
@@ -304,7 +291,7 @@ fn fresh(at: &At, dir: &Path, io: &mut Io) -> Result<String> {
         }
         #[cfg(test)]
         tests::hook("records");
-        work.end()
+        work.end(false)
     })();
     let shown = path.display();
     if let Err(e) = passes {
@@ -374,6 +361,7 @@ struct Line {
 struct Archive {
     file: fs::File,
     id: (u64, u64),
+    stamp: Stamp,
     hash: Vec<u8>,
     rows: Vec<(String, Line)>,
     header: Value,
@@ -400,10 +388,39 @@ fn checked(path: &Path, identity: &str) -> Result<Archive> {
     Ok(Archive {
         file,
         id: (meta.dev(), meta.ino()),
+        stamp: stamp(&meta),
         hash,
         rows,
         header,
     })
+}
+
+/// What the last look compares of a file: device, inode, size, mtime and
+/// ctime with nanoseconds, links. trace:STORY-4595 | ai:claude
+type Stamp = [i64; 8];
+
+fn stamp(m: &fs::Metadata) -> Stamp {
+    let (mtime, ctime) = ([m.mtime(), m.mtime_nsec()], [m.ctime(), m.ctime_nsec()]);
+    let ids = [m.dev(), m.ino(), m.size()].map(|n| n as i64);
+    [
+        ids[0],
+        ids[1],
+        ids[2],
+        mtime[0],
+        mtime[1],
+        ctime[0],
+        ctime[1],
+        m.nlink() as i64,
+    ]
+}
+
+/// Whether the bytes of `file`, read from its start, are those of `line`.
+fn holds(mut file: &fs::File, line: &Line) -> Result<bool> {
+    file.rewind()?;
+    let mut bytes = Vec::new();
+    file.take(CAP + 1).read_to_end(&mut bytes)?;
+    let hash = format!("{:x}", Sha256::digest(&bytes));
+    Ok(bytes.len() as u64 == line.size && hash == line.sha)
 }
 
 fn whole(mut file: &fs::File) -> Result<Vec<u8>> {
@@ -481,6 +498,8 @@ struct Work {
     name: String,
     shown: PathBuf,
     folders: HashMap<String, OwnedFd>,
+    /// The checked archive and its metadata then; `None`: nothing goes.
+    seal: Option<(PathBuf, Stamp)>,
 }
 
 impl Work {
@@ -512,6 +531,7 @@ impl Work {
             name: name.into(),
             shown,
             folders: here,
+            seal: None,
         })
     }
 
@@ -562,45 +582,67 @@ impl Work {
         self.settle(path, &encode(path), Some(line))
     }
 
-    /// A moved file: removed when it equals its line, else put back without
-    /// replacing; it stays here, named, when a new file took its place.
+    /// A moved file: removed only after the last look, made directly before
+    /// the removal; else put back without replacing. It stays here, named,
+    /// when another file has its name here or took its place there.
+    // trace:STORY-4595 | ai:claude
     fn settle(&mut self, path: &str, moved: &str, line: Option<&Line>) -> Result<Took> {
         let (folder, file) = path.rsplit_once('/').unwrap_or(("", path));
         self.folder(folder)?;
-        let from = &self.folders[folder];
-        let equal = match line {
-            Some(line) => self.equals(moved, line)?,
+        let mut stop = None;
+        let held = match line {
+            Some(line) => self.equals(moved, line)?.map(|h| (line, h)),
             None => None,
         };
-        if let Some((same, held)) = equal {
-            ensure!(
-                same,
-                "{} changed while it was compared",
-                path.escape_debug()
-            );
-            rfs::unlinkat(&self.purge, moved, AtFlags::empty())?;
-            // Held until here: an inode in use is given to no new file.
-            drop(held);
-            return match rfs::statat(from, file, AtFlags::SYMLINK_NOFOLLOW) {
-                Ok(_) => Ok(Took::Replaced),
-                Err(Errno::NOENT) => Ok(Took::Deleted),
-                Err(e) => Err(e.into()),
+        if let Some((line, (first, held))) = held {
+            // The last look, in this order. 1: the bytes again, held file.
+            let same = holds(&held, line)?;
+            #[cfg(test)]
+            tests::hook("again");
+            // 2: a record goes back while a file of its mail's name is there.
+            let mail = owner(path).filter(|_| path.contains('/'));
+            let back = match mail {
+                Some(id) => self.there(&format!("{id}.json"))?,
+                None => false,
             };
+            // 3: the archive is still the file that was checked.
+            if let Err(e) = self.sealed() {
+                stop = Some(e);
+            } else if same && !back {
+                // 4: the name is the held file, and it is as at the first look.
+                let name = rfs::statat(&self.purge, moved, AtFlags::SYMLINK_NOFOLLOW)?;
+                let name = [name.st_dev, name.st_ino].map(|n| n as i64);
+                let what = path.escape_debug();
+                ensure!(name == first[..2], "{what} changed while it was compared");
+                if stamp(&held.metadata()?) == first {
+                    rfs::unlinkat(&self.purge, moved, AtFlags::empty())?;
+                    // Held until here: an inode in use is given to no new file.
+                    drop(held);
+                    let from = &self.folders[folder];
+                    return match rfs::statat(from, file, AtFlags::SYMLINK_NOFOLLOW) {
+                        Ok(_) => Ok(Took::Replaced),
+                        Err(Errno::NOENT) => Ok(Took::Deleted),
+                        Err(e) => Err(e.into()),
+                    };
+                }
+            }
         }
-        match rfs::renameat_with(&self.purge, moved, from, file, RenameFlags::NOREPLACE) {
+        let from = &self.folders[folder];
+        let put = match rfs::renameat_with(&self.purge, moved, from, file, RenameFlags::NOREPLACE) {
             Err(Errno::EXIST) => anyhow::bail!(
                 "{} differs from the archive and a new file took its place; it stays in {}",
                 path.escape_debug(),
                 self.shown.display()
             ),
-            put => put.map(|_| Took::Kept).map_err(Into::into),
-        }
+            put => put.map(|_| Took::Kept)?,
+        };
+        stop.map_or(Ok(put), Err)
     }
 
     /// Whether the moved file equals its line, read from one handle that is
-    /// returned open; `None` when it differs. The name must still be that
-    /// handle's file.
-    fn equals(&self, moved: &str, line: &Line) -> Result<Option<(bool, fs::File)>> {
+    /// returned open with its metadata of this first look; `None` when it
+    /// differs.
+    fn equals(&self, moved: &str, line: &Line) -> Result<Option<(Stamp, fs::File)>> {
         let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC;
         let fd = match rfs::openat(&self.purge, moved, flags, Mode::empty()) {
             Err(Errno::LOOP) => return Ok(None),
@@ -611,19 +653,27 @@ impl Work {
         if !(plain && st.st_nlink == 1 && st.st_uid == unsafe { libc::geteuid() }) {
             return Ok(None);
         }
-        let (file, mut bytes) = (fs::File::from(fd), Vec::new());
-        (&file).take(CAP + 1).read_to_end(&mut bytes)?;
+        let file = fs::File::from(fd);
+        let first = stamp(&file.metadata()?);
+        let equal = holds(&file, line)?;
         #[cfg(test)]
         tests::hook("read");
-        let hash = format!("{:x}", Sha256::digest(&bytes));
-        if bytes.len() as u64 != line.size || hash != line.sha {
-            return Ok(None);
-        }
-        let now = rfs::statat(&self.purge, moved, AtFlags::SYMLINK_NOFOLLOW)?;
-        Ok(Some((
-            (now.st_dev, now.st_ino) == (st.st_dev, st.st_ino),
-            file,
-        )))
+        Ok(equal.then_some((first, file)))
+    }
+
+    /// The archive's path is still the file `checked` saw: a metadata look.
+    // trace:STORY-4595 | ai:claude
+    fn sealed(&self) -> Result<()> {
+        let Some((path, seal)) = &self.seal else {
+            anyhow::bail!("no archive was checked")
+        };
+        let now = path.symlink_metadata().ok().map(|m| stamp(&m));
+        let shown = path.display();
+        ensure!(
+            now.as_ref() == Some(seal),
+            "the archive {shown} changed after its check"
+        );
+        Ok(())
     }
 
     /// Whether a file of the mailbox path `path` is there now; only ENOENT
@@ -645,13 +695,16 @@ impl Work {
         }
     }
 
-    /// Every folder flushed, then the own run folder removed; the work
-    /// folder itself stays for good, readers watch it.
-    fn end(&self) -> Result<()> {
+    /// Every folder flushed, then the own run folder removed unless the run
+    /// `stays` unfinished; the work folder itself stays for good, readers
+    /// watch it.
+    fn end(&self, stays: bool) -> Result<()> {
         for fd in self.folders.values().chain([&self.purge, &self.top]) {
             rfs::fsync(fd)?;
         }
-        rfs::unlinkat(&self.top, self.name.as_str(), AtFlags::REMOVEDIR)?;
+        if !stays {
+            rfs::unlinkat(&self.top, self.name.as_str(), AtFlags::REMOVEDIR)?;
+        }
         Ok(rfs::fsync(&self.top)?)
     }
 
@@ -680,76 +733,88 @@ fn finish(at: &At, home: &Path, dir: &Path, name: &str, io: &mut Io) -> Result<S
         };
         moved.push((m, original));
     }
+    // Mails first, so that a record is judged after its mail.
+    moved.sort_by_key(|(_, o)| o.contains('/'));
     let rows: HashMap<String, Line> = archive.iter().flat_map(|a| a.rows.clone()).collect();
     let mut work = Work::open(dir, name, false)?;
-    // The mails that are not there.
-    let gone = |work: &mut Work| -> Result<HashSet<String>> {
-        let mut ids = HashSet::new();
-        for p in rows.keys().filter(|p| !p.contains('/')) {
-            if !work.there(p)? {
-                ids.extend(owner(p).map(str::to_owned));
-            }
+    work.seal = archive.as_ref().ok().map(|a| (path.clone(), a.stamp));
+    let mail = |p: &str| owner(p).map(|id| format!("{id}.json")).unwrap_or_default();
+    // The mails that are not there, but for one moved to be put back.
+    let mut gone = HashSet::new();
+    for p in rows.keys().filter(|p| !p.contains('/')) {
+        if !work.there(p)? {
+            gone.extend(owner(p).map(str::to_owned));
         }
-        Ok(ids)
-    };
-    // The files it will remove or put back: each moved one, and each record
-    // still there of a mail that is gone and not moved to be put back.
-    let mut orphans = gone(&mut work)?;
+    }
     for (m, original) in moved.iter().filter(|(_, o)| !o.contains('/')) {
         let line = rows.get(original);
         let equal = match line {
-            Some(line) => work.equals(m, line)?.is_some_and(|(same, _)| same),
+            Some(line) => work.equals(m, line)?.is_some(),
             None => false,
         };
         if !equal {
-            owner(original).map(|id| orphans.remove(id));
+            owner(original).map(|id| gone.remove(id));
         }
     }
-    let mut k = moved.len() as u64;
+    // The plan, one fixed list before the question: each moved file, and
+    // each record still there of such a mail. trace:STORY-4595 | ai:claude
+    let mut records = Vec::new();
     for p in rows.keys().filter(|p| p.contains('/')) {
-        if owner(p).is_some_and(|id| orphans.contains(id)) && work.there(p)? {
-            k += 1;
+        if owner(p).is_some_and(|id| gone.contains(id)) && work.there(p)? {
+            records.push(p.clone());
         }
     }
+    let k = (moved.len() + records.len()) as u64;
     let question =
         format!("Type the number of files to finish the unfinished deletion {name} ({k}): ");
     typed(io, &question, k, &path)?;
     #[cfg(test)]
     tests::hook("typed");
-    person()?;
-    if let Ok(a) = &archive {
-        a.same(&path)?;
-    }
-    let (mut removed, mut back) = (0, 0);
+    // The looks of a new deletion again, before the first change.
+    let left = format!(
+        "The unfinished deletion stays in {}. Archive: {}",
+        shown.display(),
+        path.display()
+    );
+    person()
+        .and_then(|_| archive.as_ref().map_or(Ok(()), |a| a.same(&path)))
+        .map_err(|e| anyhow::anyhow!("{e:#}\n{left}"))?;
+    let store = store_empty(at.store);
+    store.map_err(|e| anyhow::anyhow!("{e:#}; nothing was deleted. {left}"))?;
+    let (mut removed, mut back, mut stay) = (0, 0, 0);
     let mut steps = || -> Result<()> {
         for (m, original) in &moved {
-            // A record goes back while a file of its mail's name is there.
-            let mail = owner(original).map(|id| format!("{id}.json"));
-            let held = original.contains('/') && work.there(&mail.unwrap_or_default())?;
-            let line = rows.get(original).filter(|_| !held);
-            match work.settle(original, m, line)? {
+            match work.settle(original, m, rows.get(original))? {
                 Took::Kept => back += 1,
                 _ => removed += 1,
             }
         }
-        let deleted = gone(&mut work)?;
-        for p in rows.keys().filter(|p| p.contains('/')) {
-            let Some(id) = owner(p).filter(|id| deleted.contains(*id)) else {
-                continue;
-            };
-            if !work.there(&format!("{id}.json"))? {
+        // Only the records of the plan, each judged again.
+        for p in &records {
+            if !work.there(&mail(p))? {
                 if let Took::Deleted = work.take(p, &rows[p])? {
                     removed += 1;
                 }
             }
         }
-        work.end()
+        // A record whose mail went only after the number stays, for later.
+        let planned: HashSet<&String> = records.iter().collect();
+        for p in rows
+            .keys()
+            .filter(|p| p.contains('/') && !planned.contains(p))
+        {
+            if !work.there(&mail(p))? && work.there(p)? {
+                stay += 1;
+            }
+        }
+        work.end(stay > 0)
     };
     let shown = path.display();
     if let Err(e) = steps() {
         anyhow::bail!("stopped after {removed} files were removed; the rest is in place. Archive: {shown}. The same command finishes it: {e:#}");
     }
     match archive {
+        Ok(_) if stay > 0 => Ok(format!("The unfinished deletion {name}: {removed} files removed, {back} put back. Archive: {shown}.\n{stay} receipts or delivery records stay: their mail went only after the number was typed; the same command shows them again.")),
         Ok(_) => Ok(format!("The unfinished deletion {name} is finished: {removed} files removed, {back} put back. Archive: {shown}. Run the command again for a new deletion.")),
         Err(e) => Ok(format!("The archive {shown} is gone or damaged ({e:#}): all {back} files of the unfinished deletion were put back and nothing was removed.")),
     }

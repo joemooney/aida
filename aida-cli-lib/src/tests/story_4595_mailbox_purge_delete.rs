@@ -970,29 +970,7 @@ fn story_4595_delete_store_mail_after_the_number_deletes_nothing() {
         old(root, 1);
         let before = files_in(&dir, true);
         let store = root.join(".aida-store");
-        at("typed", move || {
-            let mail = store.join("mailbox/m0.json");
-            fs::create_dir_all(mail.parent().unwrap()).unwrap();
-            fs::write(&mail, "{}").unwrap();
-            if place == "branch" {
-                crate::test_git::submodule::git(&store, &["add", "mailbox/m0.json"]);
-                let commit = [
-                    "-c",
-                    "maintenance.auto=false",
-                    "-c",
-                    "gc.auto=0",
-                    "-c",
-                    "user.email=t@example.test",
-                    "-c",
-                    "user.name=test",
-                    "commit",
-                    "-qm",
-                    "mail",
-                ];
-                crate::test_git::submodule::git(&store, &commit);
-                fs::remove_file(&mail).unwrap();
-            }
-        });
+        at("typed", move || publish(&store, place == "branch"));
         let err = failed(person_runs(root, &[], "1\n"));
         assert!(
             err.contains("holds mail; nothing was deleted. Archive: "),
@@ -1004,6 +982,32 @@ fn story_4595_delete_store_mail_after_the_number_deletes_nothing() {
         );
         assert_eq!(files_in(&dir, true), before, "{place}");
         assert!(no_run(&dir), "{place}");
+    }
+}
+
+/// A copy of `m0.json` in the store folder, or published to the store
+/// branch and gone from the folder.
+fn publish(store: &Path, branch: bool) {
+    let mail = store.join("mailbox/m0.json");
+    fs::create_dir_all(mail.parent().unwrap()).unwrap();
+    fs::write(&mail, "{}").unwrap();
+    if branch {
+        crate::test_git::submodule::git(store, &["add", "mailbox/m0.json"]);
+        let commit = [
+            "-c",
+            "maintenance.auto=false",
+            "-c",
+            "gc.auto=0",
+            "-c",
+            "user.email=t@example.test",
+            "-c",
+            "user.name=test",
+            "commit",
+            "-qm",
+            "mail",
+        ];
+        crate::test_git::submodule::git(store, &commit);
+        fs::remove_file(&mail).unwrap();
     }
 }
 
@@ -1238,4 +1242,191 @@ fn story_4595_delete_an_unknown_id_names_the_archive_list() {
     assert_eq!(with, without);
     let line = "Old mail may be in an archive: aida mailbox purge --list 'gone'\"'\"'1'";
     assert_eq!(hint.as_deref(), Some(line));
+}
+
+/// The records of `id` in the mailbox `dir`.
+fn records_of(dir: &Path, id: &str) -> Vec<String> {
+    let all = names(dir).into_iter();
+    all.filter(|p| p.contains('/') && owner(p) == Some(id))
+        .collect()
+}
+
+// trace:STORY-4595 | ai:claude
+#[test]
+fn story_4595_delete_a_mail_written_in_place_after_its_reading_stays() {
+    use std::os::unix::fs::FileExt;
+    // At `read` after the first reading, at `again` after the second one.
+    for (how, stage) in [
+        ("longer", "read"),
+        ("size", "read"),
+        ("mtime", "read"),
+        ("mtime", "again"),
+    ] {
+        let tmp = fixture();
+        let root = tmp.path();
+        let dir = mailbox_dir(root);
+        old(root, 1);
+        let records = records_of(&dir, "m0");
+        let path = dir.join("m0.json");
+        let text = fs::read_to_string(&path).unwrap();
+        // A descriptor opened before the move, as a writer would hold it.
+        let held = fs::OpenOptions::new().write(true).open(&path).unwrap();
+        let mtime = held.metadata().unwrap().modified().unwrap();
+        let new = match how {
+            "longer" => text.replace("hello", "hello, longer"),
+            _ => text.replace("hello", "HELLO"),
+        };
+        assert_ne!(new, text);
+        let written = new.clone();
+        at(stage, move || {
+            held.write_all_at(written.as_bytes(), 0).unwrap();
+            if how == "mtime" {
+                held.set_modified(mtime).unwrap();
+            }
+        });
+        let out = person_runs(root, &[], "1\n").result.unwrap();
+        let at = format!("{how} at {stage}");
+        assert!(out.starts_with("0 mails deleted (0 files)"), "{at}: {out}");
+        assert!(out.contains("\n1 archived mails stay"), "{at}: {out}");
+        assert_eq!(fs::read_to_string(&path).unwrap(), new, "{at}");
+        assert_eq!(records_of(&dir, "m0"), records, "{at}");
+        assert!(no_run(&dir), "{at}");
+    }
+}
+
+// trace:STORY-4595 | ai:claude
+#[test]
+fn story_4595_delete_the_finishing_touches_only_its_plan() {
+    // The review's case: nothing moved, the mail goes after the number 0.
+    let tmp = fixture();
+    let root = tmp.path();
+    let dir = mailbox_dir(root);
+    interrupted(root, 1, "folder");
+    let records = records_of(&dir, "m0");
+    assert_eq!((to_finish(root, true), records.len()), (0, 3));
+    let mail = dir.join("m0.json");
+    at("typed", move || fs::remove_file(mail).unwrap());
+    let out = person_runs(root, &[], "0\n").result.unwrap();
+    assert!(out.contains(": 0 files removed, 0 put back"), "{out}");
+    let later = "\n3 receipts or delivery records stay: their mail went only after the number was typed; the same command shows them again.";
+    assert!(out.ends_with(later), "{out}");
+    assert_eq!(records_of(&dir, "m0"), records, "nothing removed");
+    // The same command shows them again, as a plan of their own.
+    assert_eq!(to_finish(root, true), 3);
+    assert!(finish_it(root, true).contains("finished: 3 files removed"));
+    assert_eq!(names(&dir), ["fresh.json"]);
+    // Another mail goes after the number while the plan holds files.
+    let tmp = fixture();
+    let root = tmp.path();
+    let dir = mailbox_dir(root);
+    interrupted(root, 2, "mail");
+    assert_eq!(to_finish(root, true), 3, "the records of m0");
+    let receipt = records_of(&dir, "m1");
+    assert_eq!(receipt.len(), 1);
+    let mail = dir.join("m1.json");
+    at("typed", move || fs::remove_file(mail).unwrap());
+    let out = person_runs(root, &[], "3\n").result.unwrap();
+    assert!(out.contains(": 3 files removed, 0 put back"), "{out}");
+    assert!(
+        out.contains("\n1 receipts or delivery records stay"),
+        "{out}"
+    );
+    assert_eq!(records_of(&dir, "m1"), receipt, "only the plan goes");
+    assert!(records_of(&dir, "m0").is_empty());
+}
+
+// trace:STORY-4595 | ai:claude
+#[test]
+fn story_4595_delete_store_mail_at_the_finishing_question_is_refused() {
+    let tmp = fixture();
+    let root = tmp.path();
+    let dir = mailbox_dir(root);
+    let name = interrupted(root, 1, "moved");
+    let before = (files_in(&dir, true), files_in(&run_folder(&dir), true));
+    let n = to_finish(root, true);
+    assert_eq!(n, 4, "the staged mail and its three records");
+    let store = root.join(".aida-store");
+    at("typed", move || publish(&store, true));
+    let err = failed(person_runs(root, &[], &format!("{n}\n")));
+    let stays = format!(
+        "holds mail; nothing was deleted. The unfinished deletion stays in {}. Archive: ",
+        work(&dir).join(&name).display()
+    );
+    assert!(err.contains(&stays), "{err}");
+    let after = (files_in(&dir, true), files_in(&run_folder(&dir), true));
+    assert_eq!(after, before, "everything as before");
+    assert!(unfinished(root).unwrap().is_some_and(|n| n == name));
+}
+
+// trace:STORY-4595 | ai:claude
+#[test]
+fn story_4595_delete_a_mail_back_after_its_record_moved_keeps_the_record() {
+    // A new deletion: the mail comes back once its first record is moved.
+    let tmp = fixture();
+    let root = tmp.path();
+    let dir = mailbox_dir(root);
+    old(root, 1);
+    let records = records_of(&dir, "m0");
+    let checkout = root.to_path_buf();
+    at("mail", move || {
+        at("moved", move || drop(quiet(&checkout, "m0", json!({}))));
+    });
+    let out = person_runs(root, &[], "1\n").result.unwrap();
+    assert!(out.starts_with("1 mails deleted (1 files)"), "{out}");
+    assert!(
+        out.contains("\n3 receipts or delivery records stay"),
+        "{out}"
+    );
+    assert_eq!(records_of(&dir, "m0"), records, "the record is back");
+    // The finishing of an unfinished one: the same after its number.
+    let tmp = fixture();
+    let root = tmp.path();
+    let dir = mailbox_dir(root);
+    interrupted(root, 1, "mail");
+    assert_eq!(to_finish(root, true), 3);
+    let checkout = root.to_path_buf();
+    at("typed", move || {
+        at("moved", move || drop(quiet(&checkout, "m0", json!({}))));
+    });
+    let out = person_runs(root, &[], "3\n").result.unwrap();
+    assert!(
+        out.contains("finished: 0 files removed, 0 put back"),
+        "{out}"
+    );
+    assert_eq!(records_of(&dir, "m0"), records, "the record is back");
+    assert!(no_run(&dir));
+}
+
+// trace:STORY-4595 | ai:claude
+#[test]
+fn story_4595_delete_an_archive_replaced_between_two_mails_stops() {
+    for how in ["replaced", "gone"] {
+        let tmp = fixture();
+        let root = tmp.path();
+        let dir = mailbox_dir(root);
+        old(root, 2);
+        let before = (records_of(&dir, "m0"), records_of(&dir, "m1"));
+        let place = root.to_path_buf();
+        at("mail", move || {
+            let path = newest(&place);
+            let copy = path.with_extension("copy");
+            fs::copy(&path, &copy).unwrap();
+            match how {
+                "replaced" => fs::rename(copy, path).unwrap(),
+                _ => fs::remove_file(path).unwrap(),
+            }
+        });
+        let err = failed(person_runs(root, &[], "2\n"));
+        let stop = "stopped after 1 mails were deleted; the rest is in place.";
+        assert!(err.starts_with(stop), "{how}: {err}");
+        assert!(err.contains("changed after its check"), "{how}: {err}");
+        assert!(
+            dir.join("m1.json").is_file(),
+            "{how}: the moved one is back"
+        );
+        assert!(!dir.join("m0.json").exists(), "{how}");
+        let after = (records_of(&dir, "m0"), records_of(&dir, "m1"));
+        assert_eq!(after, before, "{how}: no further removal");
+        assert_eq!(fs::read_dir(run_folder(&dir)).unwrap().count(), 0);
+    }
 }

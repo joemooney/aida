@@ -477,7 +477,11 @@ pub(crate) struct Purge {
     /// days can come once more. An interrupted deletion leaves
     /// `.aida/mailbox-purge/<archive>`; the other forms name it, --restore
     /// refuses, and the next --delete finishes it first: a file that equals
-    /// the archive is removed, any other is put back.
+    /// the archive is removed, any other is put back. Directly before each
+    /// removal the file is looked at once more; a file that differs goes
+    /// back. Not seen: a change in the moment between that last look and
+    /// the removal, and a copy that reaches the store branch after the look
+    /// at the start of the removing.
     // trace:STORY-4595 | ai:claude
     #[clap(long, conflicts_with_all = ["json", "list", "restore", "id", "archive"])]
     pub delete: bool,
