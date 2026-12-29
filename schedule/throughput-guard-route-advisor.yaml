@@ -5,4 +5,10 @@ last_by:
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: '#6696: red test caused by BUG-3079 on main (push collision); fix lane runs, then fresh full CI at the same head'
+note: '[STUCK-MERGE] #6696 is approved at abf5c5de and has not landed for 649 min (approved at abf5c5defd37) -> land #6696 (the reconciler shows STALE-CI-BASE: update branch from base)'
+due_since: 2026-12-29T07:37:00.885173047Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-29T07:37:00Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #6696 is approved at abf5c5de and has not landed for 649 min (approved at abf5c5defd37) -> land #6696 (the reconciler shows STALE-CI-BASE: update branch from base)'
