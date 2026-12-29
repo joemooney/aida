@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:11:13.966785664Z
-modified_at: 2026-12-29T20:57:21.453595152Z
+modified_at: 2026-12-29T20:57:22.533073571Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:567eeee7
@@ -224,6 +224,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-29T20:57:21.248692027Z
   modified_at: 2026-12-29T20:57:21.248692027Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c397-e87a-7e10-82fc-693385cbc1d7
+  author: joe
+  content: 'PR 6742: closed changes hold the place; compared only with main; passes overlap'
+  created_at: 2026-12-29T20:57:22.298056039Z
+  modified_at: 2026-12-29T20:57:22.298056039Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
