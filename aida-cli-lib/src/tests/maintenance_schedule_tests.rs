@@ -4594,7 +4594,7 @@ fn bug_3076_unavailable_cache_is_unknown() {
         .output()
         .unwrap();
     assert!(
-        !out.status.success() && String::from_utf8_lossy(&out.stdout).contains("cache.db"),
+        out.status.success() && String::from_utf8_lossy(&out.stdout).contains("cache.db"),
         "{out:?}"
     );
     let lines = tick_project_registry_for_test(root, at(12), &|_| unreachable!()).unwrap();
@@ -5511,12 +5511,7 @@ fn bug_3081_broken_queue_and_cache_block_ready() {
     );
     assert!(snap.unknown[&Field::QueueDrainModeReady].contains("broken.yaml"));
     std::fs::remove_dir(&broken).unwrap();
-    let cache = backend.cache().path().to_owned();
-    drop(backend);
-    std::fs::remove_file(&cache).unwrap();
-    std::fs::create_dir(&cache).unwrap();
-    let fallback = root.join("blocked");
-    std::fs::write(&fallback, "file").unwrap();
+    let fallback = bug_3080_block_cache(root, backend);
     let _guard = crate::test_env::EnvVarGuard::set("AIDA_CACHE_FALLBACK_DIR", &fallback);
     let snap = local_snapshot(root, &BTreeSet::from([Field::QueueDrainModeReady]), None);
     assert!(
@@ -5534,6 +5529,205 @@ fn bug_3081_broken_queue_and_cache_block_ready() {
             && status.contains("cache.db"),
         "{status}"
     );
+}
+
+// trace:BUG-3080 | ai:codex
+fn bug_3080_block_cache(root: &Path, backend: CachedGitBackend) -> std::path::PathBuf {
+    let cache = backend.cache().path().to_owned();
+    drop(backend);
+    std::fs::remove_file(&cache).unwrap();
+    std::fs::create_dir(&cache).unwrap();
+    let fallback = root.join("blocked");
+    std::fs::write(&fallback, "file").unwrap();
+    fallback
+}
+
+// trace:BUG-3080 | ai:codex
+fn bug_3080_stdout(root: &Path, args: &[&str]) -> String {
+    let out = bug_3076_command(root, args).output().unwrap();
+    assert!(out.status.success(), "{args:?} {out:?}");
+    String::from_utf8(out.stdout).unwrap()
+}
+
+fn bug_3080_finding(root: &Path) {
+    let backend = crate::test_env::home_fixture_backend(&store_root(root)).unwrap();
+    let mut finding = aida_core::Requirement::new("finding".into(), "body".into());
+    finding.req_type = aida_core::RequirementType::Task;
+    finding.status = aida_core::RequirementStatus::Draft;
+    finding.tags.insert("from-review:PR-1".into());
+    backend.add_requirement(finding).unwrap();
+}
+
+#[test]
+fn bug_3080_statusbar_without_store_or_cache() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let plain = || bug_3080_stdout(root, &["statusbar", "--plain"]);
+    let quiet = "aida · q:0 · live:0\n";
+    assert_eq!(
+        plain(),
+        "aida · q:0 · live:0 · ⚠ mail: view partial — some mail may be missing\n"
+    );
+    bug_3076_project(root, &[]);
+    bug_3080_finding(root);
+    let store = store_root(root);
+    let cache = CachedGitBackend::default_cache_path(&store);
+    assert_eq!(plain(), quiet);
+    assert!(!cache.exists());
+    let backend = crate::queue_cmd::advance_backend(&store).unwrap();
+    let _fallback = bug_3080_block_cache(root, backend);
+    assert_eq!(plain(), quiet);
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3080_statusbar_stale_snapshot_skips_objects() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    bug_3076_project(root, &[]);
+    let store = store_root(root);
+    bug_3080_finding(root);
+    bug_3076_move_history(&store);
+    bug_3080_finding(root);
+    let objects = store.join("objects");
+    let paths = aida_core::object_store::list_objects(&objects).unwrap();
+    let mut opened = vec![bug_3076_watch_opens(&objects)];
+    for (_, path) in paths {
+        opened.push(bug_3076_watch_opens(&path));
+    }
+    let meter = bug_3080_stdout(root, &["statusbar", "--plain"]);
+    assert!(
+        !opened.iter_mut().any(|watch| watch()),
+        "statusbar opened objects"
+    );
+    assert_eq!(meter, "aida · q:0 · live:0 · you:1 (1 finding)\n");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3080_statusbar_loop_sees_another_commands_refresh() {
+    use std::io::{BufRead, BufReader};
+    use std::os::fd::AsRawFd;
+    use std::process::Stdio;
+
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    bug_3076_project(root, &[]);
+    bug_3080_finding(root);
+    bug_3080_stdout(root, &["cache", "rebuild"]);
+    let mut child = bug_3076_command(root, &["statusbar", "--interval", "2"])
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut stdout = BufReader::new(child.stdout.take().unwrap());
+    let mut title = || {
+        let mut fd = libc::pollfd {
+            fd: stdout.get_ref().as_raw_fd(),
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        let mut line = Vec::new();
+        if !stdout.buffer().is_empty() || unsafe { libc::poll(&mut fd, 1, 10000) } == 1 {
+            stdout.read_until(7, &mut line).unwrap();
+        }
+        String::from_utf8(line).unwrap()
+    };
+    let first = title();
+    bug_3080_finding(root);
+    let stale = title();
+    bug_3080_stdout(root, &["cache", "rebuild"]);
+    let fresh = title();
+    child.kill().unwrap();
+    child.wait().unwrap();
+    assert_eq!(first, "\x1b]2;aida · q:0 · live:0 · you:1 (1 finding)\x07");
+    assert_eq!(stale, first);
+    assert_eq!(fresh, "\x1b]2;aida · q:0 · live:0 · you:2 (2 findings)\x07");
+}
+
+fn bug_3080_ready_project(root: &Path) {
+    bug_3076_project(root, &[("ready", "advisor", "queue.drain_mode_ready > 0")]);
+    let id = bug_3081_spec(
+        root,
+        aida_core::RequirementStatus::Approved,
+        aida_core::ExecutionMode::Drain,
+    );
+    bug_3081_queue(root, &id, "implementer", None);
+}
+
+#[test]
+fn bug_3080_schedule_listings_succeed_with_reason() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    bug_3080_ready_project(root);
+    let backend = crate::queue_cmd::advance_backend(&store_root(root)).unwrap();
+    let fallback = bug_3080_block_cache(root, backend);
+    for sub in ["status", "list"] {
+        let out = bug_3076_command(root, &["schedule", sub, "--json"])
+            .env("AIDA_CACHE_FALLBACK_DIR", &fallback)
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(0), "{sub} {out:?}");
+        let rows: Vec<serde_json::Value> = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0]["name"], "ready");
+        let note = rows[0]["note"].as_str().unwrap();
+        assert!(
+            note.contains("cannot be evaluated: queue.drain_mode_ready:")
+                && note.contains("cache.db"),
+            "{note}"
+        );
+    }
+}
+
+#[test]
+fn bug_3080_schedule_tick_refuses_broken_cache() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    bug_3080_ready_project(root);
+    let backend = crate::queue_cmd::advance_backend(&store_root(root)).unwrap();
+    let fallback = bug_3080_block_cache(root, backend);
+    let out = bug_3076_command(root, &["schedule", "tick"])
+        .env("AIDA_CACHE_FALLBACK_DIR", &fallback)
+        .output()
+        .unwrap();
+    assert!(!out.status.success(), "{out:?}");
+    assert!(
+        String::from_utf8_lossy(&out.stdout).contains("cache.db"),
+        "{out:?}"
+    );
+}
+
+#[test]
+fn bug_3080_good_cache_output() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    bug_3080_ready_project(root);
+    bug_3080_finding(root);
+    bug_3080_stdout(root, &["cache", "rebuild"]);
+    let meter = bug_3080_stdout(root, &["statusbar", "--plain"]);
+    assert_eq!(meter, "aida · q:0 · live:0 · you:1 (1 finding)\n");
+    let status = bug_3080_stdout(root, &["schedule", "status", "--json"]);
+    let list = bug_3080_stdout(root, &["schedule", "list", "--json"]);
+    assert_eq!(status, list);
+    assert!(status.contains("\"status\": \"due\""), "{status}");
 }
 
 #[test]
