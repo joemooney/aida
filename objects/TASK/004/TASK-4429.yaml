@@ -31,6 +31,8 @@ feature: Uncategorized
 created_at: 2026-12-29T13:20:41.292301311Z
 modified_at: 2026-12-29T15:13:40.174731786Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:33d7e7d5
 comments:
 - id: 01a2c202-f12b-7da1-bd50-5f424717f6b5
   author: joe
@@ -58,6 +60,18 @@ comments:
   created_at: 2026-12-29T15:13:40.174728081Z
   modified_at: 2026-12-29T15:13:40.174728081Z
   session_id: 01a2c230467a
+- id: 01a2c25f-90e2-7731-861e-5c1f5ca5e71c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:33d7e7d5
+
+    from-review:PR-6729
+    Reviewed sha: b7d00057fb8a9538a6386c146efbd4f485a0f171
+
+    Update the source comments at aida-cli-lib/src/autopilot_audit.rs:44, :291, :393, and :1789. On pinned main b59bd137d97ca1372f115a4127afbe4ff9370c40 the TASK-1019 producer and the TASK-1022 product-specific tests existed in autopilot.rs. This PR deletes both, but the audit comments still attribute evidence production to that path and point readers to the deleted product-specific cross-product tests. Describe the retained product marker and audit compatibility, and refer to the surviving envelope tests for headless and solo authority.
+  created_at: 2026-12-29T15:16:12.642677036Z
+  modified_at: 2026-12-29T15:16:12.642677036Z
+  session_id: 01a2c25d0824
 history:
 - id: 01a2c202-e35b-74c0-9a9d-a769b0b86860
   author: joe
