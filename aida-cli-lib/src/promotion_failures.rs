@@ -12,8 +12,8 @@
 //! and, at C, the only failed step of the shard's job is its test run. A red
 //! check that is not a CI lane (another workflow, a status) is compared by
 //! name. A red CI lane without per-test evidence (`CI (gates)`,
-//! `CI (contracts)`, `CI (fast gates)`) runs tests and gates whose individual
-//! failures cannot be read, so it refuses at C.
+//! `CI (contracts)`, `CI (sandbox)`, `CI (fast gates)`) runs tests and gates
+//! whose individual failures cannot be read, so it refuses at C.
 //!
 //! Every gap fails closed: CI that cannot be read or is still running, a
 //! missing required check, P with no CI run, and missing, partial or
@@ -30,7 +30,7 @@ use serde::{Deserialize, Serialize};
 use crate::forge::{CheckOutcome, CommitCheck, CommitChecks, CommitCi};
 
 /// AIDA's nextest test shards (`.github/workflows/ci.yml`, check `CI (<shard>)`).
-pub(crate) const TEST_SHARDS: &[&str] = &["lib-0", "lib-1", "cli-0", "cli-1", "rest"];
+pub(crate) const TEST_SHARDS: &[&str] = &["lib-0", "lib-1", "lib-2", "cli-0", "cli-1", "rest"];
 
 /// The check that fails whenever any CI lane fails (`build-result`). Its
 /// failure beside another red check says nothing of its own, so it is
@@ -407,7 +407,7 @@ fn invocations(log: &str) -> std::result::Result<Vec<Invocation>, String> {
         if let Some(cmd) = line.strip_prefix("+ cargo ") {
             let words: Vec<&str> = cmd.split_whitespace().collect();
             if words.contains(&"--list") {
-                continue; // The lib halves' test listing runs no test.
+                continue; // The lib parts' test listing runs no test.
             }
             let kind = match words.as_slice() {
                 ["nextest", "run", ..] => Kind::Nextest,

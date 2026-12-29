@@ -191,7 +191,7 @@ class WorkCiTests(unittest.TestCase):
         f.attempt, f.pipeline = 2, 42
         f.job_names = sorted(["bwrap-confinement", "test", "verify"] + [
             f"gdma-ci: [{lane}]" for lane in
-            ("lib-0", "lib-1", "cli-0", "cli-1", "rest", "gates", "contracts")])
+            ("lib-0", "lib-1", "lib-2", "cli-0", "cli-1", "rest", "gates", "contracts", "sandbox")])
         f.git(f.source, "push", "-q", str(f.home), f"{f.sha}:refs/aida/ci/2", principal="request")
         f.cli(f.home_clone, "ci", "request", "--attempt", "2", "--sha", f.sha, principal="request")
         self.assertIn("published", f.poll().stdout)
@@ -230,7 +230,7 @@ class WorkCiTests(unittest.TestCase):
             (padding / f"source-{total}.rs").write_bytes(data)
             total += len(data)
         f.job_names = sorted(["bwrap-confinement", "test", "verify"] + [
-            f"gdma-ci: [{lane}]" for lane in ("lib-0", "lib-1", "cli-0", "cli-1", "rest", "gates", "contracts")])
+            f"gdma-ci: [{lane}]" for lane in ("lib-0", "lib-1", "lib-2", "cli-0", "cli-1", "rest", "gates", "contracts", "sandbox")])
         evidence, shas, durations = [], [], []
         for attempt, result in [(2, "success"), (3, "failed"), (4, "success")]:
             (f.source / "lib.rs").write_text(f"#[test] fn checks() {{}} // revision {attempt}\n")

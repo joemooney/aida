@@ -59,16 +59,16 @@ under the merge lease. Untiered repositories and other forges retain their
 existing policy; train execution does not invoke this single-PR guard. Train
 admission has its own commit-keyed full-tier check, described above.
 
-The GitLab GDMA adapter always runs its full seven-lane inventory for retained
+The GitLab GDMA adapter always runs its full nine-lane inventory for retained
 `ci/<attempt>` relay jobs. It accepts only the exact reviewed GitHub tier gate
 and does not evaluate PR tier selection. The separate handwritten GitLab MR
 pipeline has no FAST tier yet; its verify/test/bwrap gates remain unchanged.
 
-The FULL `build` matrix runs seven Ubuntu lanes on the `ci-dev-profile` Rust
-dependency cache. Gates and contracts share the base cache, which gates saves.
-Each test-lane group (`lib`, `cli`, `rest`) saves and restores its own cache
-under a suffixed shared key (`ci-dev-profile-lib`, and so on), because the test lanes compile test binaries and dev-dependencies that
-gates never builds.
+The FULL `build` matrix runs nine Ubuntu lanes on the `ci-dev-profile` Rust
+dependency cache. Gates, contracts and sandbox share the base cache, which gates saves.
+The hosted lib jobs share `ci-dev-profile-lib-nodebug`, which only `lib-0` saves.
+The CLI and rest jobs use their own suffixed keys for test binaries and
+dev-dependencies that the workspace build leaves out.
 `build-result` retains the required `Build (ubuntu-latest)` check and runs even
 when a lane fails or is cancelled. In FULL mode it succeeds only when the whole matrix does.
 The separate merge-hold workflow is unchanged.
@@ -77,15 +77,15 @@ Optional dell1 routing for the four heavy shards is disabled by default. See
 [operator setup, trust gates and capacity acceptance](dell1-runner.md).
 <!-- trace:STORY-2672 | ai:codex -->
 
-- `lib-0` and `lib-1`: `aida-cli-lib` library unit tests, which form one test
-  binary. Each lane lists the binary's tests and runs half of the top-level
+- `lib-0`, `lib-1` and `lib-2`: `aida-cli-lib` library unit tests, which form one test
+  binary. Each lane lists the binary's tests and runs its share of the top-level
   modules as libtest name filters. Filters match substrings, so modules whose
-  `<module>::` filter also matches another module's tests share a half.
+  `<module>::` filter also matches another module's tests share a part.
   Groups are balanced by measured time, largest first: `[lib_module_seconds]`
   in `scripts/test-time-budget.toml` records each module's summed test
   seconds, derived from timestamped lane logs with
   `scripts/ci-test-shards.py --lib-weights`. A module without an entry weighs
-  its test count times the mean per test. A lane fails if the halves overlap
+  its test count times the mean per test. A lane fails if the parts overlap
   or leave a listed test out.
 - `cli-0` and `cli-1`: Cargo metadata supplies every CLI integration target.
   Targets sort by decreasing measured main-run duration, then name, and alternate
@@ -96,20 +96,19 @@ Optional dell1 routing for the four heavy shards is disabled by default. See
   and any CLI-library integration targets. The remaining workspace selection
   explicitly retains the core feature union formerly enabled by the CLI members.
 - `gates`: static/shell guards, feature-disabled and TUI checks, protobuf
-  regeneration, the live bwrap witness, clippy, and provenance/doc-intent gates.
+  regeneration, clippy, and provenance/doc-intent gates.
 - `contracts`: checks that use the built CLI, including MCP/history contracts,
   the CLI manual, monitor/templates/glossary, and distributed-store fixtures.
-  Both gate lanes build the workspace. The baseline's non-suite steps total
-  1,001 seconds, so splitting tests while leaving a serial gate lane would
-  exceed the 12-minute target.
+- `sandbox` builds and runs the live bwrap confinement tests.
+  All three gate lanes build the workspace in FULL runs.
 
 Before running anything, every test lane checks the shard union: the planned
 commands must select every target `cargo test --workspace` runs (each
 test-enabled lib, bin, integration, example, or bench target, and each
-doctest), and each exactly once (the two lib halves count as one). A target
+doctest), and each exactly once (the three lib parts count as one). A target
 that no lane selects, or that two lanes select, fails the lane and is named.
 
-Gates and contracts set `AIDA_CI_PREBUILT_CLI=1`: their shell contract tests
+Gates, contracts and sandbox set `AIDA_CI_PREBUILT_CLI=1`: their shell contract tests
 use the workspace binary those lanes already built instead of running
 `cargo build -p aida-cli`, whose different feature set recompiled the CLI.
 
