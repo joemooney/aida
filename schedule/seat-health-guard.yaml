@@ -1,8 +1,7 @@
 job: seat-health-guard
-last_run: 2026-12-29T10:52:43.363297249Z
+last_run: 2026-12-29T10:58:27.875823693Z
 last_by:
   seat: substrate
-  session: 01a2c16d5d7a
   vendor: tick
 result: ok
 failure_trips:
