@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:14:15.020460553Z
-modified_at: 2026-12-29T18:37:24.407951742Z
+modified_at: 2026-12-29T19:12:32.485811677Z
 req_type: Bug
 comments:
 - id: 01a2c303-5aae-72a0-beb0-13c5fd474c2d
@@ -36,6 +36,23 @@ comments:
   modified_at: 2026-12-29T18:35:06.419360212Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c337-ef52-7aa0-b07e-d51ba1ff3f89
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD a8fd44301ff79e737696fbaef394d7ca1e73126a and the pending diff. The branch matches origin/main and has no untracked additions.
+
+    - AC1 [evidence: behavioral-test] aida-cli-lib/src/lane_host.rs:50,564,705 verifies required non-containment status, both missing keys, single-key hints, blank input and privacy in text and JSON. The check precedes store-remote.
+    - AC2 [evidence: behavioral-test] aida-cli-lib/src/lane_host.rs:741 covers missing, local, global and environment-only settings. The linked checkout's blank override does not affect the main checkout. Removing the insertion failed at the missing row. Omitting the email lookup failed the local success assertion. Restored the tested file byte for byte.
+    - AC3 [evidence: manual-inspection] aida-cli-lib/src/doctor_cmd.rs:2928 resolves the main checkout only on the lane-host route. The fix path in lane_host.rs:663 handles permission and Cargo settings. Git calls only read config.
+    - AC4 [evidence: behavioral-test] 37 filtered library tests and the init output test passed. No existing tests changed.
+    - AC5 [evidence: documentation-inspection] docs/advanced/lane-host-checklist.md:7 puts both local commands before login. docs/cli/07-project-setup.md:1219 describes the required check.
+
+    Checked key spelling against the lane's Git reads, whitespace handling, quoted placeholders, zero, one and two missing keys, and failed reads. The Git helper returns None on failed reads, which fails the check. Output uses fixed strings. No authority changes or actionable defects found. The two reads are separate, so simultaneous edits can affect the snapshot. The host fast gate remains pending after commit.
+  created_at: 2026-12-29T19:12:32.485811677Z
+  modified_at: 2026-12-29T19:12:32.485811677Z
+  session_id: 01a2c31789ec
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c303-5549-7131-86d5-9ed2c07522e9
   author: joe
