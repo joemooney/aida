@@ -21,12 +21,12 @@ description: |
   - A finished, merged or closed running PR frees the place on the next pass.
 
   Vendor: codex. When this and the bounded-read bug are both on main, `approved-head-full-ci` goes back from every 10m to every 2m.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:11:13.966785664Z
-modified_at: 2026-12-29T20:33:26.290810033Z
+modified_at: 2026-12-29T20:42:13.279419835Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:b52868d2
@@ -88,6 +88,12 @@ comments:
   modified_at: 2026-12-29T20:33:26.290810033Z
   session_id: 01a2c34e4fbc
   harness_version: codex-cli 0.167.0
+- id: 01a2c38a-099f-7bf0-acb1-021f7898d93c
+  author: aida-publication-done
+  content: Implementer push 0b917a6e37e1 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-29T20:42:13.279418443Z
+  modified_at: 2026-12-29T20:42:13.279418443Z
+  session_id: 01a2c34e4fbc
 history:
 - id: 01a2c33a-3e27-7cc0-8661-375aabf35bb0
   author: joe
@@ -105,6 +111,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c38a-099f-7bf0-acb1-020658faa450
+  author: aida-publication-done
+  timestamp: 2026-12-29T20:42:13.279415511Z
+  session_id: 01a2c34e4fbc
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: b20cd22fa6f83342cc9a660fbf96ec0a28ea5814
   branch: main
