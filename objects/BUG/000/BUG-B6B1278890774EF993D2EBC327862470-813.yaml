@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T04:36:30.968592022Z
-modified_at: 2026-12-29T07:06:57.794481423Z
+modified_at: 2026-12-29T07:07:11.563850711Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00de61d9
@@ -177,6 +177,25 @@ comments:
   content: 'Advisor ruling: PR 6712: the advisor signed brief c0e53e0ff0f8; rulings on the spec: zero sessions stays exit 0, no tests on a made terminal'
   created_at: 2026-12-29T07:06:57.583594640Z
   modified_at: 2026-12-29T07:06:57.583594640Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c09f-da6d-7621-ba85-7d21b6c1dae8
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3090):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 274f9c965b72
+    Recorded: 2026-12-29T06:49:23.063819796+00:00
+    Findings:
+    1. BUG-3090.ac5e290a requires “Otherwise the command refuses, ends nothing, removes nothing, has a nonzero exit code, and says that this folder has no session.” In a fresh initialized project with no leases, bare session end --yes returns 0 and prints (no active sessions) at aida-cli-lib/src/session_end.rs:1125–1140, bypassing the new folder refusal. The new bug_3090_zero_and_blank_selectors at aida-cli/tests/bug_3090_session_end.rs:305–309 asserts that exception and docs/cli/06-roles-sessions.md:101 documents it. Pinned main e42938170d6c9bcfac6110f3e6569e6548111048 already has the BUG-779 no-op. Resolve the conflicting requirements explicitly, then align the CLI, wrapper, help and zero-lease test or keep the spec open.
+    2. BUG-3090.acac30f5 requires “Every caller that runs session end without an ID (code, scripts, hooks, skills, templates, shell wrapper) is listed and either passes an ID or runs in the session's own folder”. The PR's caller inventory omits aida-core/templates/skills/aida-drain-queue.md:101–115. Its review-mode /goal tells the parent loop to run bare session end after opening the PR, without establishing the picked-up worktree as cwd. From main with one sibling session, pinned main e42938170d6c9bcfac6110f3e6569e6548111048 offered the lone-session prompt. The new resolver refuses before that prompt, leaving the lease open and skipping the promised end-of-session handoff. List the skill, carry the picked-up lease ID into the command, and check cleanup success before advancing the loop. Cover the parent-folder path.
+    3. BUG-3090.ac26eb1d specifies “with and without --yes, on a terminal and without one”. The new aida-cli/tests/bug_3090_session_end.rs:220–283 and 330–369 use piped output for every implicit invocation. The sole PTY path runs the printed explicit ID. Add bare PTY cases with and without --yes, including accepting a prompt from outside and verifying no prompt or teardown. Cover local selection with confirmation, and verify that a noninteractive local call without --yes preserves the lease under BUG-776. This is a gap in the new selector evidence, not a demonstrated regression.
+    4. The new cargo test -p aida-cli --test bug_3090_session_end bug_3090_printed_commands_end_only_the_named_clone at aida-cli/tests/bug_3090_session_end.rs:260–287 asserts successful live clone removal under the host's ambient writer inventory. The PR reports a failure on an unreadable unrelated mail writer. The controlled library test exercises a separate explicit call. Make the regression deterministic by checking the printed command reaches the named target before teardown and using controlled writer evidence for deletion, preserving production admission checks.
+    5. BUG-3090 partial completion. PR #6712's title and commit 274f9c965b72 both end in (BUG-3090). The zero-lease exception and missing caller leave claimed criteria unmet. Resolve those gaps or change both trailers to (Refs BUG-3090) and verify the resulting head, including the branch-derived completion risk.
+    6. Aida show BUG-3090 reports Done. Under BUG-2696 in aida-cli-lib/src/db_reconcile.rs:2770, a Refs landing can still complete a Done spec. Ask the advisor to set BUG-3090 back to In Progress before a partial landing.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-29T07:07:11.341889679Z
+  modified_at: 2026-12-29T07:07:11.341889679Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
