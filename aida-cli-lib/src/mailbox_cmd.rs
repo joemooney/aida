@@ -1130,7 +1130,9 @@ pub(crate) fn handle_mailbox_command<'a>(
         // trace:TASK-3074 | ai:codex
         MailboxCommand::Read { message_id, json } => {
             let book = crate::mailbox_view::addressable(project_root, store_root);
-            let msg = book.resolve(message_id)?;
+            // trace:STORY-4595 | ai:claude
+            let msg = (book.resolve(message_id))
+                .inspect_err(|e| archive_hint(project_root, message_id, e))?;
             let action = crate::mailbox_action::inspect(project_root, store_root, msg);
             if *json || crate::output_format_is_json() {
                 println!(
@@ -1289,7 +1291,8 @@ pub(crate) fn handle_mailbox_command<'a>(
         MailboxCommand::Thread { thread_id } => {
             let book = crate::mailbox_view::addressable(project_root, store_root);
             let all = book.messages();
-            let resolved_thread = resolve_mailbox_thread(all, thread_id, false)?;
+            let resolved_thread = resolve_mailbox_thread(all, thread_id, false)
+                .inspect_err(|e| archive_hint(project_root, thread_id, e))?;
             let msgs = thread_view(&resolved_thread, all);
             if msgs.is_empty() {
                 anyhow::bail!("thread {resolved_thread} exists but has no visible messages");
@@ -1371,6 +1374,22 @@ fn resolve_mailbox_thread(
         }
         Err(_) if allow_new => Ok(query.to_string()),
         Err(_) => anyhow::bail!("no such mailbox message or thread: {query}"),
+    }
+}
+
+// trace:STORY-4595 | ai:claude
+/// One line on error output for an ID that is not found, when this project
+/// has an archive folder; stdout and the error itself stay as they are.
+fn archive_hint(project_root: &std::path::Path, id: &str, error: &anyhow::Error) {
+    let ambiguous = matches!(
+        error.downcast_ref::<crate::MailboxResolveFailure>(),
+        Some(crate::MailboxResolveFailure::AmbiguousPrefix { .. })
+    );
+    if let Some(line) = (!ambiguous)
+        .then(|| mailbox_purge::archive_hint(project_root, id))
+        .flatten()
+    {
+        eprintln!("{line}");
     }
 }
 

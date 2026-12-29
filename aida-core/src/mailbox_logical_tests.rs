@@ -1342,7 +1342,7 @@ fn bug2892_mailbox_and_retained_entry_limits_are_independent() {
     let mut budget = Budget::new(&limits);
     assert!(RetainedDeliveries::open(&common, &mut budget).is_ok());
     assert_eq!(budget.retained_entries_left, Some(0));
-    assert!(read_source(&r.store, &["mailbox"], &mut budget).is_ok());
+    assert!(read_source(&r.store, &["mailbox"], &mut budget, false).is_ok());
     // Without its own count the retained listing stops where the shared one
     // ends, so receipts are still checked.
     put(&r.main, &message("direct", "t", "me", 3));
@@ -1533,4 +1533,60 @@ fn bug2986_an_unlistable_retained_folder_is_partial() {
     assert!(!list().1, "listed");
     FAIL_RETAINED_LISTING.set(true);
     assert!(list().1, "d) a listing that failed");
+}
+
+// trace:STORY-4595 | ai:claude
+#[test]
+fn story_4595_delete_the_proof_of_retirement_stays_strict_beside_a_run() {
+    use super::read_hook;
+    let r = repo();
+    for id in ["kept", "going"] {
+        let mail = message(id, "t", "advisor", 1);
+        put_canonical(&r.store, &mail);
+        put(&r.sib_a, &mail);
+    }
+    let mailbox = r.sib_a.join(".aida/mailbox");
+    let verify = || retirement_message_state(&r.main.join(".git"), &mailbox);
+    verify().unwrap();
+    let run = r
+        .sib_a
+        .join(".aida/mailbox-purge/20261228T101010Z-0123abcd");
+    std::fs::create_dir_all(run).unwrap();
+    let going = mailbox.join("going.json");
+    read_hook::at(&mailbox, "listed", move || {
+        std::fs::remove_file(going).unwrap()
+    });
+    let err = verify().unwrap_err();
+    read_hook::clear(&mailbox);
+    assert!(err.contains("(SourceChanged)"), "{err}");
+}
+
+// trace:STORY-4595 | ai:claude
+#[test]
+fn story_4595_delete_a_live_source_leaves_out_only_a_seen_deletion() {
+    use super::read_hook;
+    for seen in [false, true] {
+        let r = repo();
+        for id in ["kept", "going"] {
+            put(&r.main, &message(id, "t", "advisor", 1));
+        }
+        let mailbox = r.main.join(".aida/mailbox");
+        let work = r.main.join(".aida/mailbox-purge");
+        std::fs::create_dir_all(&work).unwrap();
+        let going = mailbox.join("going.json");
+        read_hook::at(&mailbox, "listed", move || {
+            if seen {
+                std::fs::create_dir(work.join("20261228T101010Z-0123abcd")).unwrap();
+            }
+            std::fs::remove_file(going).unwrap();
+        });
+        let s = snap(&r.main, Some(&r.store), Query::Inbox);
+        read_hook::clear(&mailbox);
+        let changed = SourceStatus::Error(SourceErrorCode::SourceChanged);
+        let failed = s.sources.iter().any(|x| x.status == changed);
+        match seen {
+            true => assert_eq!((ids(&s), failed), (vec!["kept"], false)),
+            false => assert!(failed, "{:?}", s.sources),
+        }
+    }
 }

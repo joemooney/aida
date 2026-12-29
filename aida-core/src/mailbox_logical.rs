@@ -1177,10 +1177,10 @@ fn snapshot_for_policy(
                 (path, Err(code))
             }
             Ok(path) => {
-                let result = read_source(&path, &[".aida", "mailbox"], &mut budget);
+                let result = read_source(&path, &[".aida", "mailbox"], &mut budget, true);
                 limit = budget.limit.take();
                 if result.is_err() {
-                    match read_source_deliveries(&path, &[".aida", "mailbox"], &mut budget) {
+                    match read_source_deliveries(&path, &[".aida", "mailbox"], &mut budget, true) {
                         Ok(sidecars) => salvaged.extend(sidecars),
                         Err(_) => unsighted = true,
                     }
@@ -1203,7 +1203,7 @@ fn snapshot_for_policy(
     // carry a `.aida-store` alias to it.
     if let CanonicalCoverage::Store(store) = &ctx.canonical {
         let (status, identity, obs) =
-            observation(read_source(store.path(), &["mailbox"], &mut budget));
+            observation(read_source(store.path(), &["mailbox"], &mut budget, false));
         sources.push(SourceReport {
             kind: SourceKind::Canonical(store.path().to_path_buf()),
             limit: budget.limit.take(),
@@ -2272,7 +2272,8 @@ pub fn seat_list_reads(
         if budget.expired() || budget.limit.is_some() {
             break;
         }
-        let Ok(sidecars) = read_source_deliveries(path, &[".aida", "mailbox"], &mut budget) else {
+        let Ok(sidecars) = read_source_deliveries(path, &[".aida", "mailbox"], &mut budget, true)
+        else {
             partial = true;
             continue;
         };
@@ -2361,7 +2362,10 @@ fn read_source_deliveries(
     root: &Path,
     components: &[&str],
     budget: &mut Budget,
+    lenient: bool,
 ) -> Result<Vec<DeliverySidecar>, SourceErrorCode> {
+    let mailbox = root.join(components.iter().collect::<PathBuf>());
+    let watch = Watch::new(&mailbox, lenient);
     let mut dir = PinnedDir::open_root(root)?;
     for component in components.iter().copied().chain([DELIVERIES_DIR]) {
         match dir.child_dir(component)? {
@@ -2369,7 +2373,7 @@ fn read_source_deliveries(
             None => return Ok(Vec::new()),
         }
     }
-    read_sidecars(&dir, budget)
+    read_sidecars(&dir, budget, &watch)
 }
 
 // The per-file and entry caps bound the extra physical input to one stamp per entry.
@@ -2378,11 +2382,17 @@ const SESSION_STAMP_BYTES: usize = 94;
 
 /// Read every top-level `*.json` message under `root/<components…>`.
 /// `Ok(None)` when the mailbox directory (or an ancestor) does not exist.
+/// `lenient`: a live local source, whose listed file that is gone is left
+/// out when a deletion of old mail was seen beside it ([`Watch`]).
 fn read_source(
     root: &Path,
     components: &[&str],
     budget: &mut Budget,
+    lenient: bool,
 ) -> Result<Option<ObservedSource>, SourceErrorCode> {
+    let mailbox_path = root.join(components.iter().collect::<PathBuf>());
+    // Looked at before the first listing. trace:STORY-4595 | ai:claude
+    let watch = Watch::new(&mailbox_path, lenient);
     let mut dir = PinnedDir::open_root(root)?;
     for component in components {
         match dir.child_dir(component)? {
@@ -2396,9 +2406,10 @@ fn read_source(
         ino: meta.ino(),
         mtime_ns: i128::from(meta.mtime()) * 1_000_000_000 + i128::from(meta.mtime_nsec()),
     };
-    let mut messages = Vec::new();
-    let mailbox_path = root.join(components.iter().collect::<PathBuf>());
-    for name in budget.names(&dir)? {
+    let (mut messages, mut names) = (Vec::new(), Vec::new());
+    let listed = budget.names(&dir)?;
+    watch.fire("listed");
+    for name in listed {
         if !name.ends_with(b".json") || name.starts_with(b".") {
             continue;
         }
@@ -2408,8 +2419,10 @@ fn read_source(
         let Some((bytes, meta)) =
             budget.file(dir.read_file_meta(OsStr::from_bytes(&name), budget.max_message_bytes))?
         else {
-            // Listed but gone: the source changed under the read.
-            return Err(SourceErrorCode::SourceChanged);
+            // Listed but gone: the source changed under the read, unless a
+            // deletion was seen. trace:STORY-4595 | ai:claude
+            watch.gone()?;
+            continue;
         };
         // Invalid JSON becomes null and fails envelope decoding below, after charging.
         let mut value = serde_json::from_slice::<serde_json::Value>(&bytes).unwrap_or_default();
@@ -2433,9 +2446,11 @@ fn read_source(
             recorded,
             stamped,
         });
+        names.push(name);
     }
+    watch.fire("read");
     let mut handovers = Vec::new();
-    let deliveries = match dir.child_dir(DELIVERIES_DIR)? {
+    let mut deliveries = match dir.child_dir(DELIVERIES_DIR)? {
         Some(sidecars) => {
             // trace:STORY-1843 | ai:claude
             if let Some(handover) = sidecars.child_dir(HANDOVER_DIR)? {
@@ -2449,7 +2464,9 @@ fn read_source(
                     let Some(bytes) = budget
                         .file(handover.read_file(OsStr::from_bytes(&name), DELIVERY_FILE_CAP))?
                     else {
-                        return Err(SourceErrorCode::SourceChanged);
+                        // trace:STORY-4595 | ai:claude
+                        watch.gone()?;
+                        continue;
                     };
                     budget.take(bytes.len())?;
                     let name =
@@ -2460,10 +2477,12 @@ fn read_source(
                     );
                 }
             }
-            read_sidecars(&sidecars, budget)?
+            read_sidecars(&sidecars, budget, &watch)?
         }
         None => Vec::new(),
     };
+    // trace:STORY-4595 | ai:claude
+    watch.drop_deleted(&dir, &names, &mut messages, &mut deliveries, &mut handovers)?;
     // Recheck that the path still names the directory that was read.
     let mut again = PinnedDir::open_root(root)?;
     for component in components {
@@ -2481,6 +2500,170 @@ fn read_source(
         deliveries,
         handovers,
     }))
+}
+
+// ── A deletion of old mail beside a live source ─────────────────────────────
+
+/// The folder beside a local mailbox (`.aida/mailbox-purge/`) where
+/// `aida mailbox purge --delete` keeps one folder per run. Once made it is
+/// never removed, so its mtime tells a reader that a run began or ended.
+// trace:STORY-4595 | ai:claude
+pub const PURGE_WORK_DIR: &str = "mailbox-purge";
+
+/// Identity and mtime of the work folder; `None` when it does not exist.
+type Look = Option<(u64, u64, i64, i64)>;
+
+/// Any error but ENOENT, or something that is no folder, is no answer.
+fn look(parent: &Path) -> Result<Look, SourceErrorCode> {
+    match std::fs::symlink_metadata(parent) {
+        Ok(m) if m.is_dir() => Ok(Some((m.dev(), m.ino(), m.mtime(), m.mtime_nsec()))),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        _ => Err(SourceErrorCode::SourceChanged),
+    }
+}
+
+/// What one read of a source saw of deletions beside it. Strict: every
+/// listed file that is gone is [`SourceErrorCode::SourceChanged`].
+// trace:STORY-4595 | ai:claude
+struct Watch {
+    #[cfg_attr(not(any(test, feature = "mailbox-test-support")), allow(dead_code))]
+    mailbox: PathBuf,
+    /// Lenient: the work folder and how it looked before the first listing.
+    deletion: Option<(PathBuf, Result<Look, SourceErrorCode>)>,
+}
+
+impl Watch {
+    fn new(mailbox: &Path, lenient: bool) -> Self {
+        let deletion = lenient.then(|| {
+            let parent = mailbox.with_file_name(PURGE_WORK_DIR);
+            let before = look(&parent);
+            (parent, before)
+        });
+        Watch {
+            mailbox: mailbox.to_path_buf(),
+            deletion,
+        }
+    }
+
+    /// A deletion was seen: a run folder is there now, or the work folder
+    /// differs from the look before the listing.
+    fn seen(&self) -> Result<bool, SourceErrorCode> {
+        let Some((parent, before)) = &self.deletion else {
+            return Ok(false);
+        };
+        let (now, before) = (look(parent)?, (*before)?);
+        if now != before {
+            return Ok(true);
+        }
+        if now.is_none() {
+            return Ok(false);
+        }
+        let mut runs = std::fs::read_dir(parent).map_err(|_| SourceErrorCode::SourceChanged)?;
+        match runs.next() {
+            None => Ok(false),
+            Some(Ok(_)) => Ok(true),
+            Some(Err(_)) => Err(SourceErrorCode::SourceChanged),
+        }
+    }
+
+    /// A listed file is gone: left out only when a deletion was seen.
+    fn gone(&self) -> Result<(), SourceErrorCode> {
+        match self.seen()? {
+            true => Ok(()),
+            false => Err(SourceErrorCode::SourceChanged),
+        }
+    }
+
+    /// After a seen deletion, the mails read that are gone now are left out
+    /// with their records: a mail is removed before its records, so one that
+    /// is still there has them all.
+    fn drop_deleted(
+        &self,
+        dir: &PinnedDir,
+        names: &[Vec<u8>],
+        messages: &mut Vec<ObservedMessage>,
+        deliveries: &mut Vec<DeliverySidecar>,
+        handovers: &mut Vec<DeliveryRecord>,
+    ) -> Result<(), SourceErrorCode> {
+        if !self.seen()? {
+            return Ok(());
+        }
+        let mut gone = HashSet::new();
+        let mut kept = Vec::new();
+        for (name, observed) in names.iter().zip(std::mem::take(messages)) {
+            match dir.absent(OsStr::from_bytes(name))? {
+                true => drop(gone.insert(observed.message.id.clone())),
+                false => kept.push(observed),
+            }
+        }
+        *messages = kept;
+        deliveries.retain(|d| !gone.contains(&d.message_id));
+        handovers.retain(|h| !gone.contains(&h.message_id));
+        Ok(())
+    }
+
+    fn fire(&self, _stage: &str) {
+        #[cfg(any(test, feature = "mailbox-test-support"))]
+        read_hook::fire(&self.mailbox, _stage);
+    }
+}
+
+impl PinnedDir {
+    /// Only ENOENT is absent; any other error is no answer.
+    fn absent(&self, name: &OsStr) -> Result<bool, SourceErrorCode> {
+        let c = CString::new(name.as_bytes()).map_err(|_| SourceErrorCode::Unreadable)?;
+        let mut st: libc::stat = unsafe { std::mem::zeroed() };
+        let flags = libc::AT_SYMLINK_NOFOLLOW;
+        let rc = unsafe { libc::fstatat(self.fd.as_raw_fd(), c.as_ptr(), &mut st, flags) };
+        match (rc, std::io::Error::last_os_error().raw_os_error()) {
+            (0, _) => Ok(false),
+            (_, Some(libc::ENOENT)) => Ok(true),
+            _ => Err(SourceErrorCode::Unreadable),
+        }
+    }
+}
+
+/// Test builds only: a change that runs once when a read of one mailbox
+/// folder reaches a stage ("listed", "read", "records"), on any thread.
+// trace:STORY-4595 | ai:claude
+#[cfg(any(test, feature = "mailbox-test-support"))]
+#[doc(hidden)]
+pub mod read_hook {
+    use std::path::{Path, PathBuf};
+    use std::sync::Mutex;
+    type Change = Box<dyn FnOnce() + Send>;
+    static HOOKS: Mutex<Vec<(PathBuf, &'static str, Change)>> = Mutex::new(Vec::new());
+
+    fn hooks() -> std::sync::MutexGuard<'static, Vec<(PathBuf, &'static str, Change)>> {
+        HOOKS.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// `change` runs at `stage` of the next read of `mailbox`.
+    pub fn at(mailbox: &Path, stage: &'static str, change: impl FnOnce() + Send + 'static) {
+        let path = mailbox.canonicalize().unwrap_or_else(|_| mailbox.into());
+        hooks().push((path, stage, Box::new(change)));
+    }
+
+    /// Every change for `mailbox` that did not run is dropped.
+    pub fn clear(mailbox: &Path) {
+        let path = mailbox.canonicalize().unwrap_or_else(|_| mailbox.into());
+        hooks().retain(|(p, _, _)| *p != path);
+    }
+
+    pub(super) fn fire(mailbox: &Path, stage: &str) {
+        let due = {
+            let mut all = hooks();
+            if all.is_empty() {
+                return;
+            }
+            let path = mailbox.canonicalize().unwrap_or_else(|_| mailbox.into());
+            let at = all.iter().position(|(p, s, _)| *p == path && *s == stage);
+            at.map(|i| all.remove(i).2)
+        };
+        if let Some(change) = due {
+            change();
+        }
+    }
 }
 
 // ── Naming refused entries ──────────────────────────────────────────────────
@@ -3032,9 +3215,12 @@ impl RetainedDeliveries {
 fn read_sidecars(
     sidecars: &PinnedDir,
     budget: &mut Budget,
+    watch: &Watch,
 ) -> Result<Vec<DeliverySidecar>, SourceErrorCode> {
     let mut out = Vec::new();
-    for name in budget.names(sidecars)? {
+    let listed = budget.names(sidecars)?;
+    watch.fire("records");
+    for name in listed {
         let Some(stem) = name
             .strip_suffix(b".json")
             .filter(|_| !name.starts_with(b"."))
@@ -3047,7 +3233,9 @@ fn read_sidecars(
         let Some(bytes) =
             budget.file(sidecars.read_file(OsStr::from_bytes(&name), DELIVERY_FILE_CAP))?
         else {
-            return Err(SourceErrorCode::SourceChanged);
+            // trace:STORY-4595 | ai:claude
+            watch.gone()?;
+            continue;
         };
         budget.take(bytes.len())?;
         let stem = std::str::from_utf8(stem).map_err(|_| SourceErrorCode::CorruptMessage)?;
@@ -3194,7 +3382,7 @@ fn read_binding(
 pub(crate) fn retirement_message_state(common: &Path, mailbox: &Path) -> Result<(), String> {
     let check = || -> Result<(), SourceErrorCode> {
         let mut budget = Budget::new(&ReadLimits::explicit_read());
-        let Some(local) = read_source(mailbox, &[], &mut budget)? else {
+        let Some(local) = read_source(mailbox, &[], &mut budget, false)? else {
             return Ok(());
         };
         let ctx = MailboxContext {
@@ -3241,7 +3429,7 @@ pub(crate) fn retirement_message_state(common: &Path, mailbox: &Path) -> Result<
         if stores.len() != 1 || common_git_of(&stores[0].path)? != common {
             return Err(SourceErrorCode::WorktreeMissing);
         }
-        let canonical = read_source(&stores[0].path, &["mailbox"], &mut budget)?
+        let canonical = read_source(&stores[0].path, &["mailbox"], &mut budget, false)?
             .ok_or(SourceErrorCode::WorktreeMissing)?;
         let mut canonical_by_id = HashMap::new();
         for observed in &canonical.messages {

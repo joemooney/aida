@@ -941,6 +941,8 @@ pub fn classify_raw_path_exclusion(
         ".aida/review-verdicts",
         ".aida/locks",
         ".aida/mailbox",
+        // The work folder of a mail deletion. trace:STORY-4595 | ai:claude
+        ".aida/mailbox-purge",
     ]
     .iter()
     .any(|prefix| path.starts_with(prefix))
@@ -5767,6 +5769,24 @@ mod tests {
         }
         assert_eq!(
             classify_path_exclusion(".aida/cache-policy.toml", &[]),
+            None
+        );
+    }
+
+    // trace:STORY-4595 | ai:claude
+    #[test]
+    fn story_4595_delete_work_folder_is_never_sent_out() {
+        let run = ".aida/mailbox-purge/20261228T101010Z-0123abcd/m0.json";
+        for path in [".aida/mailbox-purge", run] {
+            assert_eq!(
+                classify_path_exclusion(path, &[]),
+                Some(ExclusionReason::AidaSubstrate),
+                "{path}"
+            );
+        }
+        // Whole path parts: a name that only begins the same is not it.
+        assert_eq!(
+            classify_path_exclusion(".aida/mailbox-purged.md", &[]),
             None
         );
     }

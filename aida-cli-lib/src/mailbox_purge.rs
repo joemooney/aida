@@ -395,9 +395,18 @@ fn inspect(path: &Path, identity: &str, id: Option<&str>, live: Option<&Path>) -
 /// An archive opened once: an owned, private regular file within the limit.
 fn open_archive(path: &Path) -> Result<fs::File> {
     let (file, meta) = open(path)?;
-    let private = meta.mode() & 0o777 == 0o600 && meta.len() <= limit();
-    ensure!(private, "not a private file");
+    private_archive(&meta)?;
     Ok(file)
+}
+
+// trace:STORY-4595 | ai:claude
+/// What an archive must be when it is opened and before it is relied on:
+/// an owned regular file, mode 0600, with one link, within the limit.
+fn private_archive(meta: &fs::Metadata) -> Result<()> {
+    let plain = meta.is_file() && crate::show_negative::owned(meta) && meta.nlink() == 1;
+    let private = plain && meta.mode() & 0o777 == 0o600 && meta.len() <= limit();
+    ensure!(private, "not a private file");
+    Ok(())
 }
 
 // trace:STORY-4595 | ai:claude
@@ -432,16 +441,9 @@ fn read_archive(
         line.clear();
         let name = row["path"].as_str().context("missing path")?;
         ensure!(paths.insert(name.to_owned()), "duplicate path");
-        let parts: Vec<_> = name.split('/').collect();
-        let plain = parts.iter().all(|s| !matches!(*s, "" | "." | ".."));
-        ensure!(plain, "bad path");
-        match parts.as_slice() {
-            [file] if file.ends_with(".json") => {
-                found |= file.strip_suffix(".json") == id;
-                mails += 1;
-            }
-            [".deliveries", _] | [".deliveries", "handover", _] | [".read-receipts", _, _] => (),
-            _ => anyhow::bail!("path outside the mail folders"),
+        if shape(name)? {
+            found |= name.strip_suffix(".json") == id;
+            mails += 1;
         }
         let content = row["content"].as_str().context("missing content")?;
         let bytes = match row["base64"].as_bool() {
@@ -474,6 +476,20 @@ fn read_archive(
     let counts = header["mails"] == mails && header["bytes"] == total;
     ensure!(counts, "header counts differ");
     Ok(if found { header } else { Value::Null })
+}
+
+// trace:STORY-4595 | ai:claude
+/// The shapes an archive line's path may have, also of a name in a
+/// deletion's work folder: `true` a mail, `false` a record of one.
+fn shape(name: &str) -> Result<bool> {
+    let parts: Vec<_> = name.split('/').collect();
+    let plain = parts.iter().all(|s| !matches!(*s, "" | "." | ".."));
+    ensure!(plain, "bad path");
+    match parts.as_slice() {
+        [file] if file.ends_with(".json") => Ok(true),
+        [".deliveries", _] | [".deliveries", "handover", _] | [".read-receipts", _, _] => Ok(false),
+        _ => anyhow::bail!("path outside the mail folders"),
+    }
 }
 
 /// `~/.local/share/aida/mail-archive/<project>`, created 0700 whatever the
@@ -619,17 +635,7 @@ fn run_io(root: &Path, store: &Path, args: &Purge, io: &mut delete::Io) -> Resul
     let local = checkout == main && checkout.join(".git").is_dir() && root.canonicalize()? == main;
     let at = main.display();
     ensure!(local, "a work folder or seat clone: run it in {at}");
-    let store_mail = entries(&canonical_dir(store))?;
-    ensure!(store_mail.is_empty(), "the store holds mail");
-    let mut git = aida_core::git_ops::host_fetch_git_command(store);
-    // trace:STORY-4595 | ai:claude
-    // Inherited selectors would ask another repository, as `merge_head_present` knows.
-    for key in aida_core::mailbox_logical::GIT_REPOSITORY_SELECTORS {
-        git.env_remove(key);
-    }
-    let tree = git.args(["ls-tree", "HEAD", "--", "mailbox"]).output()?;
-    ensure!(tree.status.success(), "cannot inspect the store branch");
-    ensure!(tree.stdout.is_empty(), "the store branch holds mail");
+    store_empty(store)?;
     let show = |v: Value, text: fn(&Value) -> String| match args.json {
         true => v.to_string(),
         false => text(&v),
@@ -638,8 +644,7 @@ fn run_io(root: &Path, store: &Path, args: &Purge, io: &mut delete::Io) -> Resul
     let project = crate::schedule_driver::repo_hash8(&main.to_string_lossy());
     let identity = format!("{:x}", Sha256::digest(main.to_string_lossy().as_bytes()));
     // trace:STORY-4595 | ai:claude
-    let dir = mailbox_dir(root);
-    let note = delete::note(&dir);
+    let note = delete::note(root);
     let noted = |text: String| match &note {
         Some(n) => format!("{text}\n{n}"),
         None => text,
@@ -699,6 +704,35 @@ fn run_io(root: &Path, store: &Path, args: &Purge, io: &mut delete::Io) -> Resul
     let (n, path) = (&report["mails"], path.display());
     let done = format!("{n} mails archived in {path}.");
     Ok(noted(done + " Nothing was deleted."))
+}
+
+// trace:STORY-4595 | ai:claude
+/// The line `mailbox read` and `mailbox thread` add for an unknown ID when
+/// this project has an archive folder: the mail may be in an archive.
+pub(super) fn archive_hint(root: &Path, id: &str) -> Option<String> {
+    let main = crate::main_worktree_root_from(&root.canonicalize().ok()?);
+    let project = crate::schedule_driver::repo_hash8(&main.to_string_lossy());
+    let dir = folder(&main, &project, false).ok()?;
+    let id = crate::cast_recording::shell_quote(id);
+    dir.is_dir()
+        .then(|| format!("Old mail may be in an archive: aida mailbox purge --list {id}"))
+}
+
+// trace:STORY-4595 | ai:claude
+/// The store holds no mail, in its folder or on its branch: at the start and
+/// again right before a deletion moves its first file.
+fn store_empty(store: &Path) -> Result<()> {
+    let store_mail = entries(&canonical_dir(store))?;
+    ensure!(store_mail.is_empty(), "the store holds mail");
+    let mut git = aida_core::git_ops::host_fetch_git_command(store);
+    // Inherited selectors would ask another repository, as `merge_head_present` knows.
+    for key in aida_core::mailbox_logical::GIT_REPOSITORY_SELECTORS {
+        git.env_remove(key);
+    }
+    let tree = git.args(["ls-tree", "HEAD", "--", "mailbox"]).output()?;
+    ensure!(tree.status.success(), "cannot inspect the store branch");
+    ensure!(tree.stdout.is_empty(), "the store branch holds mail");
+    Ok(())
 }
 
 // trace:STORY-4595 | ai:claude
@@ -871,7 +905,7 @@ fn restore(root: &Path, home: &Path, identity: &str, path: &Path, args: &Purge) 
     let why = format!("{} is a link or not your folder", dir.display());
     ensure!(ours, "{why}; nothing was written");
     // trace:STORY-4595 | ai:claude
-    if let Some(note) = delete::note(&dir) {
+    if let Some(note) = delete::note(root) {
         anyhow::bail!("{note} Nothing was written.");
     }
     aida_core::mailbox::mailbox_dir_guard(&dir)?;

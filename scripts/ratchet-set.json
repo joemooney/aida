@@ -176,7 +176,8 @@
         "story3120_in_code_waivers_parse_match_base_trust_and_format",
         "bug2929_unknown_status_keeps_findings_but_never_counts_as_coverage",
         "bug2931_case_insensitive_status_and_single_json_object_extraction",
-        "story_4198_cross_batch_bodies_render_from_other_batches_within_bounds"
+        "story_4198_cross_batch_bodies_render_from_other_batches_within_bounds",
+        "story_4595_delete_work_folder_is_never_sent_out"
       ]
     },
     {

@@ -470,11 +470,12 @@ pub(crate) struct Purge {
     /// with a seat grant, not headless, not as a deputy job and not
     /// contained. A program that imitates a terminal is not seen by this
     /// check. The choice is made twice, before the archive and after the
-    /// number, but not again for each mail: an answer that arrives while the
-    /// files are being removed no longer saves an old mail of its thread; the
+    /// number, but not again for each mail, and the mailbox is not fenced:
+    /// what arrives after the second choice (an answer, a new mail of the
+    /// thread, a publication to the store) no longer saves an old mail; the
     /// archive holds it. A notice whose event still lasts after more than 30
     /// days can come once more. An interrupted deletion leaves
-    /// `.aida/mailbox/.purge/<archive>`; the other forms name it, --restore
+    /// `.aida/mailbox-purge/<archive>`; the other forms name it, --restore
     /// refuses, and the next --delete finishes it first: a file that equals
     /// the archive is removed, any other is put back.
     // trace:STORY-4595 | ai:claude
