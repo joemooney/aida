@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-29T02:11:26.903491372Z
+modified_at: 2026-12-29T03:34:12.192078470Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0bbea79b
@@ -949,6 +949,15 @@ comments:
     A reference merge (commit 865baffa45fb, `(Refs STORY-4595)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-29T02:11:26.903475950Z
   modified_at: 2026-12-29T02:11:26.903475950Z
+- id: 01a2bfdc-dbe0-77e2-a7dd-9c49e6994bad
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 3e74fd4c692 (PR 6707, slice C2, Refs). Acceptance evidence: 6 new story_4595_source tests plus all earlier story_4595 tests green (65/65, final run on tree a7f8da4c); 8 must-fail faults each red with a named test (list in the PR text). Probes: a link, a dangling link or a file at the mailbox path is refused before anything is made; a metadata error other than NotFound also refuses; two restores at once write each file once (core create_mailbox_dir handles the race); a time chrono cannot date (i64::MIN) and a mode outside 0..0o7777 are refused by the full check, a time before 1970 restored. Fix during review: the fixture files_in skips .source-id, which no archive holds (earlier test bodies unchanged). Residual risks: the flush after an error has no test; two mailbox_cmd process fixtures could not find the built CLI in the lane (CI decides); the mutation switches lay in an untracked worktree folder, not $TMPDIR, because the lane tests a frozen git snapshot.
+  created_at: 2026-12-29T03:34:12.192078470Z
+  modified_at: 2026-12-29T03:34:12.192078470Z
+  session_id: 01a2bf640411
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
