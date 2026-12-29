@@ -8,9 +8,9 @@ description: |-
   Projects initialised before BUG-3081 have the job `product-wave-relaunch` with `every` and `when`: two separate triggers, so product is told every 5 minutes that work is queued, also with none.
 
   ## Acceptance Criteria
-  - [ ] `aida doctor` names the job when its `when` is still the shipped one, and prints the exact line to replace and the new one.
-  - [ ] A job that somebody changed by hand, a disabled job and a project without it give no finding.
-  - [ ] Doctor changes nothing in the configuration itself.
+  - [x] `aida doctor` names the job when its `when` is still the shipped one, and prints the exact line to replace and the new one.
+  - [x] A job that somebody changed by hand, a disabled job and a project without it give no finding.
+  - [x] Doctor changes nothing in the configuration itself.
 
   ## Limits
   - After BUG-3081 is on main.
@@ -116,6 +116,37 @@ history:
   timestamp: 2026-12-29T13:08:44.299008287Z
   session_id: 01a2c17e50ed
   changes: []
+- id: 01a2c1ec-60b5-7513-b913-ea5355903915
+  author: joe
+  timestamp: 2026-12-29T13:10:23.669726437Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |-
+      ORIGIN (agent, 2026-12-28 19:15): asked for by the advisor with the decision on BUG-3081; existing projects keep the schedule line they were given at init.
+
+      Projects initialised before BUG-3081 have the job `product-wave-relaunch` with `every` and `when`: two separate triggers, so product is told every 5 minutes that work is queued, also with none.
+
+      ## Acceptance Criteria
+      - [ ] `aida doctor` names the job when its `when` is still the shipped one, and prints the exact line to replace and the new one.
+      - [ ] A job that somebody changed by hand, a disabled job and a project without it give no finding.
+      - [ ] Doctor changes nothing in the configuration itself.
+
+      ## Limits
+      - After BUG-3081 is on main.
+    new_value: |-
+      ORIGIN (agent, 2026-12-28 19:15): asked for by the advisor with the decision on BUG-3081; existing projects keep the schedule line they were given at init.
+
+      Projects initialised before BUG-3081 have the job `product-wave-relaunch` with `every` and `when`: two separate triggers, so product is told every 5 minutes that work is queued, also with none.
+
+      ## Acceptance Criteria
+      - [x] `aida doctor` names the job when its `when` is still the shipped one, and prints the exact line to replace and the new one.
+      - [x] A job that somebody changed by hand, a disabled job and a project without it give no finding.
+      - [x] Doctor changes nothing in the configuration itself.
+
+      ## Limits
+      - After BUG-3081 is on main.
 filed_at:
   code_sha: 865baffa45fbf18779c9c67a68f7e307b8fd3c67
   branch: main
