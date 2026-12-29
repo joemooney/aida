@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:14:15.020460553Z
-modified_at: 2026-12-29T21:38:15.069820725Z
+modified_at: 2026-12-29T21:38:16.270580023Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2f170f49
@@ -263,6 +263,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3100 PARTIAL. Round 2 reviewed the full landed diff against main 539a308fefc27a3fecc836342176240154648fec, tree 78662014b3b058fb488b962c03fe7380afa0a061. The merge-base diff from 1086a310ff06 covers the same four files. Neither intervening base commit changes the relevant paths. CI pending at review time. Source review and read-only Git configuration inspection. AC1 and AC2 PARTIAL. The required row handles blank keys, per-key local commands and private output. The revised criterion correctly excludes author and committer variables. GIT_DIR is cleared, but GIT_CONFIG can still substitute another checkout''s config and produce a false PASS. AC3 PASS. doctor_cmd.rs:2928–2933 routes only --lane-host to the new check and task_1808_solo_mode_line.rs:111 covers plain doctor. AC4 PASS. lane_host.rs:710–833 covers missing, single, local, isolated global and environment-only cases plus linked worktrees and foreign GIT_DIR. AC5 PASS. The checklist gives both commands before the first doctor invocation. The title and both non-merge commits claim completion. BUG-3100 is done, so a partial landing also needs the advisor''s status correction. The manual claim command replaced a live pickup claim with a 30-minute claim for the same head.. No triage reason was given.'
   created_at: 2026-12-29T21:38:15.069812254Z
   modified_at: 2026-12-29T21:38:15.069812254Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c3bd-5b8a-7a90-88bd-06faf989d40d
+  author: joe
+  content: 'Advisor ruling 2026-12-29 on the review of PR 6739 at 7ec19d16: right. GIT_CONFIG changes what ''git config'' reads, but not what ''git commit'' uses, so the check could pass on a host where a lane can not commit. Round 3 of 4, nothing else in it: remove GIT_CONFIG from the environment of the two identity reads, beside clear_routing (as landing_preflight.rs does it); GIT_CONFIG_GLOBAL stays. The test with the foreign repository gets this case: neither key in main or global, GIT_CONFIG points to a file that has both, expected FAIL with both named; red without the line. At most 25 changed lines. The titles keep (BUG-3100).'
+  created_at: 2026-12-29T21:38:16.270580023Z
+  modified_at: 2026-12-29T21:38:16.270580023Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
