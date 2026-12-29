@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:05:52.383682903Z
-modified_at: 2026-12-29T18:59:36.900680365Z
+modified_at: 2026-12-29T19:00:48.145565227Z
 req_type: Bug
 comments:
 - id: 01a2c2fd-cfa2-7c31-8e8c-7fa5bedecdd4
@@ -61,6 +61,12 @@ comments:
   content: Implementer push fe83f0433f45 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-29T18:59:36.900678969Z
   modified_at: 2026-12-29T18:59:36.900678969Z
+  session_id: 01a2c30c3b27
+- id: 01a2c32d-2f91-7b53-b29b-b414c31c0d81
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3099-sccache-config` at head `fe83f0433f45a5168e95528bdc0d28723b358588`.'
+  created_at: 2026-12-29T19:00:48.145557648Z
+  modified_at: 2026-12-29T19:00:48.145557648Z
   session_id: 01a2c30c3b27
 history:
 - id: 01a2c2fd-a96a-7903-b4e5-933647cadf8b
