@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T20:41:30.023582Z
-modified_at: 2026-12-29T16:06:48.889752031Z
+modified_at: 2026-12-29T17:43:39.379779567Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:257a2335
@@ -29,21 +29,29 @@ tags:
 - deferred-comment:finding-hash:2da50c54
 - deferred-comment:finding-hash:35fd6af9
 - deferred-comment:finding-hash:39439014
+- deferred-comment:finding-hash:3eb98041
 - deferred-comment:finding-hash:3f84355e
+- deferred-comment:finding-hash:435f7c45
+- deferred-comment:finding-hash:43d4cab2
 - deferred-comment:finding-hash:561342c1
 - deferred-comment:finding-hash:604005ba
 - deferred-comment:finding-hash:6a55a33f
+- deferred-comment:finding-hash:6b26a933
 - deferred-comment:finding-hash:7807e61e
 - deferred-comment:finding-hash:78bde074
 - deferred-comment:finding-hash:78cf1cbc
 - deferred-comment:finding-hash:7e8cba06
 - deferred-comment:finding-hash:9acbb457
+- deferred-comment:finding-hash:9b49cf6a
 - deferred-comment:finding-hash:ac6996dc
 - deferred-comment:finding-hash:af497ef1
+- deferred-comment:finding-hash:b851209f
 - deferred-comment:finding-hash:d24b1e4a
 - deferred-comment:finding-hash:db0a8fb6
 - deferred-comment:finding-hash:dbdebabc
 - deferred-comment:finding-hash:dc145fa2
+- deferred-comment:finding-hash:e290318d
+- deferred-comment:finding-hash:e802ef4b
 - deferred-comment:finding-hash:ed4ff8e1
 - deferred-comment:finding-hash:fd8c0b7e
 relationships:
@@ -712,6 +720,102 @@ comments:
   created_at: 2026-12-29T16:06:48.889749081Z
   modified_at: 2026-12-29T16:06:48.889749081Z
   session_id: 01a2c2184f6a
+- id: 01a2c2e6-89ce-7da0-995a-e98dd439a60b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3eb98041
+
+    from-review:PR-6730
+    Reviewed sha: 79504debed2d09ed236d040b3b205cdc7cbc5518
+
+    BUG-3078 AC2, “recognised only from the last structured event of the vendor’s log”. The PR also says “A missing, unreadable or replaced log means no refusal.” Rename the open log during a watch review and put a regular file with the fixture FAILED event at its old path. The original can end in turn.completed. session/headless.rs:481,636 writes the original, but queue_cmd/work.rs:8741 and vendors/usage_limit.rs:74–88 reopen the path and accept the substitute, falsely holding the head. Read the retained launch file or verify its identity. Add a regular replacement case to the FIFO and symlink checks.
+  created_at: 2026-12-29T17:43:38.190786623Z
+  modified_at: 2026-12-29T17:43:38.190786623Z
+  session_id: 01a2c2e12474
+- id: 01a2c2e6-8a6e-74a0-95b6-48d24cc5767f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:435f7c45
+
+    from-review:PR-6730
+    Reviewed sha: 79504debed2d09ed236d040b3b205cdc7cbc5518
+
+    BUG-3078 AC2, “recognised only from the last structured event of the vendor’s log”. In vendors/usage_limit.rs:64–88, prefix the fixture FAILED event on the same line with non-JSON bytes and pad with blank lines so the suffix from FAILED is exactly 65,536 bytes. The seek discards the prefix and accepts the suffix, holding a head with no valid event. Lossy decoding also accepts invalid UTF-8 in the message. Require a complete line boundary and strict decoding of the candidate. Test clipped and complete boundary lines.
+  created_at: 2026-12-29T17:43:38.350257525Z
+  modified_at: 2026-12-29T17:43:38.350257525Z
+  session_id: 01a2c2e12474
+- id: 01a2c2e6-8b0e-7551-be40-6fe67b7280ec
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9b49cf6a
+
+    from-review:PR-6730
+    Reviewed sha: 79504debed2d09ed236d040b3b205cdc7cbc5518
+
+    BUG-3078 reporting. After A→B→A or pruning A, review_watch.rs:2367 skips the refused head, but pr_state_snapshot and apply_pr_state_snapshot at 6404–6460 require an attempt. A fresh open green A without a verdict can still get a dispatch recommendation in pr_state.rs:206–211. The advisor retry_blockers loop at advisor_loop_service.rs:1530–1549 also loses the reason. Even with an attempt, retry_backoff masks exhaustion at pr_state.rs:142. Project the exact-head hold independently and give it precedence over ordinary backoff. Test the resulting decision and conclusive verdict precedence.
+  created_at: 2026-12-29T17:43:38.510803871Z
+  modified_at: 2026-12-29T17:43:38.510803871Z
+  session_id: 01a2c2e12474
+- id: 01a2c2e6-8baf-7931-96a4-7aaee6735600
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:43d4cab2
+
+    from-review:PR-6730
+    Reviewed sha: 79504debed2d09ed236d040b3b205cdc7cbc5518
+
+    BUG-3078 status. review_watch_refusal.rs:59–74 accepts any vendor in a matching record. An empty or multiline vendor produces a false label or extra output lines without a JSON error. Validate the supported vendor and preserve the unreadable hold. At 136–142 the text also repeats a refusal parse error when history is readable. Render it once.
+  created_at: 2026-12-29T17:43:38.671164218Z
+  modified_at: 2026-12-29T17:43:38.671164218Z
+  session_id: 01a2c2e12474
+- id: 01a2c2e6-8c4f-7531-a54b-8d653259200e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e802ef4b
+
+    from-review:PR-6730
+    Reviewed sha: 79504debed2d09ed236d040b3b205cdc7cbc5518
+
+    BUG-3078 AC2, “named as such in aida review watch status”. The PR says “A conclusive verdict on the head makes the file void.” Retain two earlier blocking rounds at the default cap and put a later manual approval for the refused head only in the local archive. review_watch_refusal.rs:130–134 calls store.history, which stops before that archive at review_watch.rs:1281–1282. Status still calls the approved head held. Use the bounded full history reader for status and cover the archived approval case.
+  created_at: 2026-12-29T17:43:38.831390498Z
+  modified_at: 2026-12-29T17:43:38.831390498Z
+  session_id: 01a2c2e12474
+- id: 01a2c2e6-8cf5-7bd1-96f2-b1e098bf80f1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6b26a933
+
+    from-review:PR-6730
+    Reviewed sha: 79504debed2d09ed236d040b3b205cdc7cbc5518
+
+    BUG-3078 cleanup. With two expired entries, a directory at the first refusal name and a file at the second, review_watch_refusal.rs:98–106 stops on the first unlink error. The startup sweep at review_watch.rs:3881 leaves the second hold past retention. A concurrent release can likewise cause NotFound. Continue through independent entries, tolerate disappearance and report failed paths without recursively deleting unexpected directories.
+  created_at: 2026-12-29T17:43:38.997373187Z
+  modified_at: 2026-12-29T17:43:38.997373187Z
+  session_id: 01a2c2e12474
+- id: 01a2c2e6-8da7-77b0-810f-729c08f2c905
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b851209f
+
+    from-review:PR-6730
+    Reviewed sha: 79504debed2d09ed236d040b3b205cdc7cbc5518
+
+    BUG-3078 test reliability. In bug_3078_s2a_filter_held_tests.rs:117–132 the writer may start after the Codex probe already opened and closed the FIFO. The positive control then fails despite a correct open. Synchronize the writer with the probe or instrument the open directly so the assertion checks vendor selection independently of scheduling.
+  created_at: 2026-12-29T17:43:39.175144664Z
+  modified_at: 2026-12-29T17:43:39.175144664Z
+  session_id: 01a2c2e12474
+- id: 01a2c2e6-8e73-7f23-aad8-0c6a4b385de5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e290318d
+
+    from-review:PR-6730
+    Reviewed sha: 79504debed2d09ed236d040b3b205cdc7cbc5518
+
+    BUG-3078 AC2, “after the first refusal the watch starts no review of that head by itself, with any vendor”. A startup sweep can decide an old file is expired at review_watch_refusal.rs:102, then pause before unlink. Another watcher can release that change and record a new refusal at the same name before the sweep resumes. The stale unlink at 103 removes the fresh hold, permitting another automatic review after backoff. Serialize expiry with release and reservation under the admission lock so a fresh watch attempt cannot replace the checked file between age check and unlink. Exercise the interleaving.
+  created_at: 2026-12-29T17:43:39.379775487Z
+  modified_at: 2026-12-29T17:43:39.379775487Z
+  session_id: 01a2c2e12474
 history:
 - id: 01a2be9b-3130-7ee0-a8e5-bc8ded3dc69c
   author: aida-session-start
