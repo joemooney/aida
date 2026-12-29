@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 6696 waits on purpose; 6706/6708 drafts in rework by product
+due_since: 2026-12-29T05:00:29.004759505Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-29T04:58:12.100687194Z
+  job: stalled-reviews
+  error: 'exit 1: '
