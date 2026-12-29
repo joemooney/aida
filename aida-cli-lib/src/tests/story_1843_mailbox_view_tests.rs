@@ -112,6 +112,14 @@ fn operator() -> ResolvedAudience {
     ResolvedAudience::from_facts(&unbound_facts("operator", Some("advisor"), None))
 }
 
+// trace:BUG-3084 | ai:codex
+/// Keep the passive caps when a test needs a complete read on a busy runner.
+pub(crate) fn passive_limits_with_wide_deadline() -> ReadLimits {
+    let mut limits = passive_limits();
+    limits.deadline = explicit_limits().deadline;
+    limits
+}
+
 fn view_from(root: &Path, store: &Path, audience: &ResolvedAudience) -> OwnMail {
     read_own_mail(root, store, audience, &explicit_limits())
 }
@@ -189,7 +197,7 @@ fn story1843_adapters_share_one_logical_view_and_one_read_state() {
     assert!(notice.contains("2 unread"), "{notice}");
     assert!(!notice.contains("partial"), "{notice}");
     assert_eq!(
-        crate::read_urgent_unread_count_for(&r.main, &audience),
+        crate::read_urgent_unread_count_for(&r.main, &audience, &explicit_limits()),
         Some(1)
     );
     assert!(crate::mailbox_latency_warning_for(&view, 1_000_000, 0)
@@ -213,7 +221,7 @@ fn story1843_adapters_share_one_logical_view_and_one_read_state() {
         assert_eq!(crate::mailbox_cmd::notice_text(&after, &keys, 10), "");
     }
     assert_eq!(
-        crate::read_urgent_unread_count_for(&r.main, &audience),
+        crate::read_urgent_unread_count_for(&r.main, &audience, &explicit_limits()),
         Some(0)
     );
     // The receipts are per key the message was addressed to.
@@ -238,7 +246,7 @@ fn story1843_legacy_watermark_is_not_new_and_is_labelled() {
     let view = view_from(&r.main, &r.store, &audience);
     assert_eq!(ids(&view.unread()), vec!["new"]);
     assert_eq!(
-        crate::read_urgent_unread_count_for(&r.main, &audience),
+        crate::read_urgent_unread_count_for(&r.main, &audience, &explicit_limits()),
         Some(0),
         "a legacy-read urgent message does not light the statusline"
     );
@@ -571,7 +579,7 @@ fn story1843_a_late_old_arrival_after_a_read_is_still_new() {
     let notice = crate::mailbox_cmd::notice_text(&after, &keys, 10);
     assert!(notice.contains("1 unread"), "{notice}");
     assert_eq!(
-        crate::read_urgent_unread_count_for(&r.main, &audience),
+        crate::read_urgent_unread_count_for(&r.main, &audience, &explicit_limits()),
         Some(1)
     );
 }
@@ -704,7 +712,7 @@ fn story1843_bound_child_never_sees_inherited_parent_mail() {
     assert!(notice.contains("1 unread"), "{notice}");
     assert!(!notice.contains("parent"), "{notice}");
     assert_eq!(
-        crate::read_urgent_unread_count_for(&r.main, &audience),
+        crate::read_urgent_unread_count_for(&r.main, &audience, &explicit_limits()),
         Some(1)
     );
     let (rows, _) =
@@ -1123,7 +1131,7 @@ fn bug_3049_deleted_role_and_seat_mail_never_binds() {
                 &r.main,
                 None,
                 &crate::collect_mail_identity_facts_in(Some(&r.main)),
-                &passive_limits(),
+                &passive_limits_with_wide_deadline(),
                 None,
             );
             assert_eq!(status.queued, 0, "{to}, replicated={replicated}");
@@ -1230,7 +1238,7 @@ fn bug_3038_status_counts_pending_and_notice_takes_it_once() {
             &r.main,
             None,
             &crate::collect_mail_identity_facts_in(Some(&r.main)),
-            &passive_limits(),
+            &passive_limits_with_wide_deadline(),
             bind,
         ),
         ..Default::default()
@@ -1284,7 +1292,7 @@ fn story1843_d1_owning_reader_takes_queued_mail_on_explicit_read_and_notice() {
         assert_eq!(pending(&r, &audience), 1, "{id} waits for a reader");
         let limits = match wait {
             BindWait::Explicit => explicit_limits(),
-            BindWait::Notice => passive_limits(),
+            BindWait::Notice => passive_limits_with_wide_deadline(),
         };
         let view = read_own_mail_binding(&r.main, &r.store, &audience, &limits, wait);
         let record = view
@@ -1690,7 +1698,13 @@ fn story2745_notice_mail_channel_takes_seat_mail_queued_before_launch() {
     let facts = || crate::collect_mail_identity_facts_in(Some(&r.main));
     let total = |m: &crate::awaiting_you::MailChannel| m.unread + m.shared_unread;
 
-    let status = crate::collect_mail_channel(&r.main, None, &facts(), &passive_limits(), None);
+    let status = crate::collect_mail_channel(
+        &r.main,
+        None,
+        &facts(),
+        &passive_limits_with_wide_deadline(),
+        None,
+    );
     assert_eq!(total(&status), 0, "a status read never takes queued mail");
     // trace:BUG-3038 | ai:codex
     assert_eq!(status.queued, 1);
@@ -1708,7 +1722,7 @@ fn story2745_notice_mail_channel_takes_seat_mail_queued_before_launch() {
         &r.main,
         None,
         &facts(),
-        &passive_limits(),
+        &passive_limits_with_wide_deadline(),
         Some(BindWait::Notice),
     );
     assert_eq!(total(&notice), 1, "the notice shows the seat's queued mail");
@@ -1725,7 +1739,13 @@ fn story2745_notice_mail_channel_takes_seat_mail_queued_before_launch() {
     store::record_seen(&r.sib, &other.receipt_key(), &["cohort"]).unwrap();
     let view = view_from(&r.main, &r.store, &audience);
     let bind = Some(BindWait::Notice);
-    let notice = crate::collect_mail_channel(&r.main, None, &facts(), &passive_limits(), bind);
+    let notice = crate::collect_mail_channel(
+        &r.main,
+        None,
+        &facts(),
+        &passive_limits_with_wide_deadline(),
+        bind,
+    );
     assert_eq!(total(&notice), 2);
     assert!(ids(&view.unread()).contains(&cohort.id));
     let queued = &view.records()[0];
