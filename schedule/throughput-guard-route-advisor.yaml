@@ -1,24 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-29T16:56:00.132958126Z
+last_run: 2026-12-29T17:33:45.973118638Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  Cut short: skipped PRs 6728.
-
-  land #6729 (the reconciler shows BLOCKED: wait) (#6729 is approved at b7d00057 and has not landed for 114 min (approved at b7d00057fb8a))
-due_since: 2026-12-29T17:11:33.726842302Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-29T17:11:33Z
-  job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    Cut short: skipped PRs 6728.
-
-    land #6729 (the reconciler shows BLOCKED: wait) (#6729 is approved at b7d00057 and has not landed for 114 min (approved at b7d00057fb8a))
+note: 6729 landed 10:17; 6728 and 6731 in landing chains
