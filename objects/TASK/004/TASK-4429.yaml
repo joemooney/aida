@@ -29,7 +29,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T13:20:41.292301311Z
-modified_at: 2026-12-29T14:25:01.108525706Z
+modified_at: 2026-12-29T14:58:29.310951826Z
 req_type: Task
 comments:
 - id: 01a2c202-f12b-7da1-bd50-5f424717f6b5
@@ -39,6 +39,13 @@ comments:
   modified_at: 2026-12-29T13:35:01.764312035Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c24f-5818-7673-b0a0-4814c5532535
+  author: dirtlab
+  content: "## Implementer self-review\nReviewed HEAD: 60d081053996eeaaf0a69c06bb429e0926bde966 and pending aida-cli-lib/src/autopilot.rs blob 42e140daa65759a20c252dfb0cc9a1bd3eb8a890. The native seat has an empty origin/main...HEAD diff. Reviewed git diff HEAD and checked for untracked files before host publication.\n\nAC1: [evidence: documentation-inspection] The decision on TASK-4429 covers both parts. This declaration covers autopilot only. The separate park_runtime change is deferred to its own PR.\nAC2: [evidence: behavioral-test] The base git grep -nw search found 62 references to the 12 product names, all within the removed sections. The only production change removes the unused block between current_headless and TASK-1147 at autopilot.rs:511–516. The ledger entries still point to current_headless and append_audit_entries at lines 511 and 691. Retained the unique attended and headless grounding assertions at line 1342. \nAC3: [evidence: manual-inspection] Neither unused implementation was selected for retention. No new story comment applies.\n\nProbes in order\n\n1. The existing product: prefix reader still trims whitespace and matches case insensitively at autopilot_audit.rs:300–322. No remaining call depends on the deleted producer.\n2. The audit JSON reader at autopilot.rs:716 and explicit flag precedence at autopilot_audit.rs:350 are intact. Existing tests cover malformed lines and historical rows.\n3. The audit tests cover zero, one and multiple product rows at autopilot_audit.rs:1507–1582. The removed citation loops had no production caller.\n4. Checked bare product:, padded PRODUCT: pat and lookalike prose against the reader tests at autopilot_audit.rs:1520–1548.\n5. The deleted wrapper was reachable only from tests. The live fence, authority, grounding and risk checks at autopilot.rs:353–378 still control execution. Refusals remain covered by evaluate_spec_not_in_fence_drops_regardless_of_authority, evaluate_never_action_escalates, evaluate_type_c_escalates and evaluate_risk_above_ceiling_parks. The headless test also checks the grounding refusal. No authority change.\n6. No inline contract blocks in either version. No actionable findings.\n\nPortability passed, all 37 Python ratchet tests passed, the agent CLI build passed, 61 guard tests and 85 autopilot tests passed. The fast gate passed on the pending edits, including workspace formatting. Two checks reported GitHub DNS failures in the sandbox and passed using local evidence. The native runner refused cargo rustc, so the unused-code lists need host confirmation. CI at the published head is pending."
+  created_at: 2026-12-29T14:58:29.310951826Z
+  modified_at: 2026-12-29T14:58:29.310951826Z
+  session_id: 01a2c230467a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c202-e35b-74c0-9a9d-a769b0b86860
   author: joe
