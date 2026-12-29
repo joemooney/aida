@@ -4991,6 +4991,31 @@ mod bug_533_config_show_tests {
         }
     }
 
+    // trace:TASK-4417 | ai:codex
+    #[test]
+    fn aida_registered_tracks_project_mcp_json() {
+        let dir = tempfile::tempdir().unwrap();
+        let row = || {
+            policy_registry(dir.path())
+                .into_iter()
+                .find(|s| s.section == "mcp")
+                .and_then(|s| s.rows.into_iter().find(|r| r.key == "aida_registered"))
+                .expect("project MCP registration row")
+        };
+        let absent = row();
+        assert_eq!(absent.value, "no");
+        assert!(matches!(absent.source, PolicySource::Default));
+
+        std::fs::write(
+            dir.path().join(".mcp.json"),
+            r#"{"mcpServers":{"aida":{"command":"aida","args":["mcp-serve"]}}}"#,
+        )
+        .unwrap();
+        let registered = row();
+        assert_eq!(registered.value, "yes (local .mcp.json)");
+        assert!(matches!(registered.source, PolicySource::ProjectMcpJson));
+    }
+
     /// The reverse guard: every section the registry emits must be declared in
     /// `CONFIG_KNOBS` (no stray/typo'd section name) AND the two section sets
     /// must be the same size, so neither can quietly drift out of sync. This is
