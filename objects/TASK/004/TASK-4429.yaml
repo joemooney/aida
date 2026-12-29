@@ -24,12 +24,12 @@ description: |-
   - [x] For each part a decision stands on this spec.
   - [x] What is removed goes with its tests and its entries in the lists, one pull request per part, without a change in behaviour.
   - [x] What stays has one comment line with the story that needs it.
-status: Done
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T13:20:41.292301311Z
-modified_at: 2026-12-29T18:14:41.345833862Z
+modified_at: 2026-12-29T19:44:38.698717916Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:33d7e7d5
@@ -263,6 +263,19 @@ history:
   timestamp: 2026-12-29T18:07:20.166767262Z
   session_id: 01a2c2d13cee
   changes: []
+- id: 01a2c355-5320-7cc3-9607-1d18ce2d5f88
+  author: aida-auto-bump
+  timestamp: 2026-12-29T19:44:38.688149540Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2c355-532a-7d33-aa4a-a8a7f08aba77
+  timestamp: 2026-12-29T19:44:38.698714808Z
+  agent: aida
+  commit_sha: 43078bb388cf4a63471466dcffb565bad58653ee
+  summary: Completed via merge 43078bb3
 filed_at:
   code_sha: 202ff518a0183592ef93bee2198d6b60ca15df99
   branch: main
@@ -272,3 +285,7 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-29T19:44:38.688142418Z
+  completion_sha: 43078bb388cf4a63471466dcffb565bad58653ee
