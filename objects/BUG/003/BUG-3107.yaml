@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:11:13.966785664Z
-modified_at: 2026-12-29T20:49:12.825489908Z
+modified_at: 2026-12-29T20:49:44.893882126Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:567eeee7
@@ -177,6 +177,13 @@ comments:
   created_at: 2026-12-29T20:49:13.125316316Z
   modified_at: 2026-12-29T20:49:13.125316316Z
   session_id: 01a2c38d3ff4
+- id: 01a2c390-ef0d-79a0-9253-cb8601bdb80b
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: PR 6742 round 2 of 4, brief sha 107172055d4e (codex) with two additions that belong into it. (A) ABSENT IS NOT UNREADABLE. A pull request with a conflict has no merge commit, or an old one, at GitHub for as long as the conflict lasts; with point 3b as written ONE such pull request would stop every promotion for ever. So: GitHub answers clearly that there is no merge commit (404 or 422), or the merge commit''s second parent is not the head: only this pull request is skipped, ''no merge commit for this head yet or a conflict'', and the others go on. A time limit, a network or server error, a refusal of access, or an answer that can not be parsed: nothing is promoted in the pass. Tests: a conflicting first candidate and a good second one (the second is promoted); must-fail: 404 treated as unreadable. (B) DELAYED LISTING, the reviewer''s third case: after the label is set GitHub needs a moment until it lists the run. A receipt of another open head younger than 5 minutes without a listed run holds the place; older, it does not. Test with both ages; must-fail: receipt ignored. The title stays as it is, the round is meant to complete the spec.'
+  created_at: 2026-12-29T20:49:44.893882126Z
+  modified_at: 2026-12-29T20:49:44.893882126Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c33a-3e27-7cc0-8661-375aabf35bb0
   author: joe
