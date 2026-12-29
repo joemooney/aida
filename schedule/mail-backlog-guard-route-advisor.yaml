@@ -1,14 +1,8 @@
 job: mail-backlog-guard-route-advisor
-last_run: 2026-12-28T23:15:06.324569551Z
+last_run: 2026-12-29T00:28:00.267267685Z
 last_by:
   seat: advisor
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: 'advisor: unread [request] from red-main-watch, 48m old: main is green again at 0872b637192b'
-due_since: 2026-12-29T00:27:18.519407287Z
-due_reason: on CronJobFired:mail-backlog-guard-route-advisor
-due_failure:
-  trip_id: mail-backlog-guard-route-advisor@2026-12-29T00:27:18Z
-  job: mail-backlog
-  error: 'advisor: unread [request] from red-main-watch, 48m old: main is green again at 0872b637192b'
+note: 'read: main green again at 0872b637'
