@@ -20,7 +20,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T22:24:03.561875289Z
-modified_at: 2026-12-29T12:03:06.636707576Z
+modified_at: 2026-12-29T12:03:10.520461168Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1633d8e2
@@ -303,6 +303,13 @@ comments:
   content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 2 · BUG-3080 / BUG-b6b1278890774ef993d2ebc327862470-803 · REQUEST CHANGES. Reviewed the full landed diff on main a22c45eb2fec65cf6fcc48d332444f0dcc1b3680 at tree 9c422d49866832708d65d0e1dd424afa52ed636f for head 5e2b5bf622aa7a8b993684e30fab11376d8eb8bd. The head is two commits behind. Neither intervening commit changes the relevant verdict or snapshot paths. FAST CI passed at the head. Source review only, with the author''s reported 421 targeted passes and three fault checks.. No triage reason was given.'
   created_at: 2026-12-29T12:03:06.636699266Z
   modified_at: 2026-12-29T12:03:06.636699266Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c1ae-d756-7f21-881c-30fda0e6eb0e
+  author: joe
+  content: 'ADVISOR RULING after round 2 (2026-12-29): the first part lands alone with Refs (new PR, replaces 6715, same content). OPEN as slice 2: the status bar without scanning the objects folder also on a store that has published reviews. Today the standing of a stalled lease asks for the review verdict, and review_publication::spec_change reads the whole committed objects folder (Snapshot::at_head) before it asks whether the spec has a publication; main does the same. Slice 2 needs a sketch on this spec first, is strict (gate/), and its test uses an indexed project with a stale cache and sees Git reads too, not only the checkout.'
+  created_at: 2026-12-29T12:03:10.520461168Z
+  modified_at: 2026-12-29T12:03:10.520461168Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 history:
