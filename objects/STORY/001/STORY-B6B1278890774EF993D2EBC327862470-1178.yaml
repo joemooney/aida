@@ -37,6 +37,7 @@ created_at: 2026-12-26T21:49:24.870593Z
 modified_at: 2026-12-29T01:03:25.498087758Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:0bbea79b
 - deferred-comment:finding-hash:0c723fbd
 - deferred-comment:finding-hash:19907ff8
 - deferred-comment:finding-hash:29344d63
@@ -52,6 +53,7 @@ tags:
 - deferred-comment:finding-hash:5ce74e34
 - deferred-comment:finding-hash:61f9e5dc
 - deferred-comment:finding-hash:6b0ee90a
+- deferred-comment:finding-hash:7083ca42
 - deferred-comment:finding-hash:71bbef66
 - deferred-comment:finding-hash:741f79ad
 - deferred-comment:finding-hash:76cf6ca5
@@ -897,6 +899,30 @@ comments:
   modified_at: 2026-12-29T00:53:28.471910931Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2bf4d-e5b7-7b13-bfb4-cd20afe28a77
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0bbea79b
+
+    from-review:PR-6704
+    Reviewed sha: 6826c4f40d51c094a0f875ade51a749a86f8ea74
+
+    STORY-4595 D1 rule 18, “a mail whose file also lies in the mailbox of another work folder of this repository stays”. In aida-cli-lib/src/mailbox_purge.rs:64–82, elsewhere uses git_ops::list_worktree_paths. With a registered sibling whose path contains a non-UTF-8 byte, put old.json in both mailboxes and use the quiet handle fixture with a valid lane-bot watermark. The scan should return also_in_a_work_folder. git_ops.rs:136,4500–4517 converts stdout with from_utf8_lossy and trims each path. The altered directory returns NotFound, which elsewhere skips as gone. The result can be mails=1, complete=true. The receipt inventory uses raw porcelain -z bytes (mailbox_logical.rs:1766–1808) and the watermark avoids a receipt lookup. Use byte-preserving NUL-delimited worktree paths and test a non-UTF-8 sibling and one with trailing whitespace. Main 4394e148f5f5 selected the same mail without the sibling check.
+  created_at: 2026-12-29T00:58:03.063613519Z
+  modified_at: 2026-12-29T00:58:03.063613519Z
+  session_id: 01a2bf4aab5e
+- id: 01a2bf4d-e6a0-7113-af3d-370346a3a955
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7083ca42
+
+    from-review:PR-6704
+    Reviewed sha: 6826c4f40d51c094a0f875ade51a749a86f8ea74
+
+    STORY-4595 D1 rule 18, “a mail whose file also lies in the mailbox of another work folder of this repository stays”. With ordinary sibling and main copies of old.json, a valid lane-bot watermark and GIT_DIR pointing to a second independent repository with no sibling, the new elsewhere call at mailbox_purge.rs:66 can report mails=1, complete=true instead of also_in_a_work_folder. The main resolver scrubs inherited selectors (worktree_gc.rs:1098–1100) and the store check does so separately (mailbox_purge.rs:572–581). The new listing uses git_ops.rs:54–55,249–299,4512–4517, which inherits GIT_DIR. A successful nonempty list from the other repo passes the completeness check. Run the listing with repository selectors cleared and verify it identifies this checkout. Extend the isolated selector fixture at story_4595_mailbox_purge.rs:1189 to cover this case. Main 4394e148f5f5 also selected the duplicate.
+  created_at: 2026-12-29T00:58:03.296079297Z
+  modified_at: 2026-12-29T00:58:03.296079297Z
+  session_id: 01a2bf4aab5e
 - id: 01a2bf52-d13a-7c73-9726-4274ff82d0a2
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4595-strict-choice` at head `6826c4f40d51c094a0f875ade51a749a86f8ea74`.'
