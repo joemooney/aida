@@ -1,8 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-29T13:03:29.622771367Z
+last_run: 2026-12-29T13:24:36.913918428Z
 last_by:
   seat: advisor
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: 6713 parked, question with the operator since 05:56
+note: '6713: operator''s yes 06:22, one review; 6719 in full CI, 6723 behind it'
