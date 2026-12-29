@@ -11,7 +11,7 @@ surface does, the nearest non-Claude (Codex) equivalent, and the concrete gap
 plus the spec that covers it. The companion conceptual analysis is
 `docs/archive/audits/porting-claude-code-to-codex.md`; the durable hook/defer reference
 is `docs/agents/session-communication.md`. This file is deliberately concrete:
-file and symbol references so a future implementer can find the exact code that
+file and symbol references (all in the AIDA repository) so a future implementer can find the exact code that
 hardcodes a vendor.
 
 The framing is vendor-neutral. "Claude" below means "the specific agent client
@@ -98,17 +98,16 @@ shortcuts (`/aida-req`, `/aida-implement`, `/aida-commit`, `/aida-capture`,
 
 ## 5. The headless path — `claude -p` vs `codex exec`
 
-This is the **highest-risk gap**. AIDA's autonomous drain and headless advisor
-tier hardcode `claude -p`. The orchestrator phases (implementer, CI wait,
-reviewer, advisor) are driven by Claude-specific spawn helpers in
-`aida-cli/src/session.rs`.
+The drain and headless advisor select a vendor through `resolve_headless_vendor`
+in `aida-cli-lib/src/session/headless.rs`. Claude is the default. The
+`spawn_claude_headless` entry point delegates to `spawn_vendor_headless`.
 
 | Surface (code) | What it does | Class | Codex equivalent | Gap + coverage |
 |---|---|---|---|---|
-| `session::spawn_claude_headless` + `claude_headless_args` (`session.rs`) | Spawns the headless drain worker: `claude -p --permission-mode bypassPermissions --output-format stream-json --verbose --disallowed-tools AskUserQuestion --session-id <uuid> <prompt>` | session control / enforcement | `codex exec [--json] [--output-schema] <prompt>` | Hardcoded Claude binary + Claude-only flags. No `codex exec` drain path exists. The `--disallowed-tools AskUserQuestion` structural gate has no Codex flag analog. Coverage: TASK-0422 (session-comm replacement) + TASK-b6b1278890774ef993d2ebc327862470-260 (validation runbook) — **the orchestrator drain itself is uncovered for Codex**; needs an implementation child spec |
-| `session::spawn_claude_resume` / `advisor_watch::spawn_claude_headless_resume` | Resumes a deferred/parked headless run with `claude --resume <id>` | session control | `codex exec` has no documented resumable-pending-tool-call equivalent | Resume-after-defer is Claude-specific (see §6). For Codex the pattern is "record durable state, start a fresh run." Coverage: TASK-0422 |
-| `auto_complete.rs` orchestrator phases | Drives implementer → CI → reviewer → advisor through headless `claude -p` calls | session control / approval | Would need per-phase `codex exec` invocations | All phase spawns assume Claude. Coverage: TASK-b6b1278890774ef993d2ebc327862470-260 (validation) — **uncovered** for an actual Codex drain implementation |
-| `compete.rs` `vendor_adapter("codex")` → `codex exec --dangerously-bypass-approvals-and-sandbox` | The N-way "compete" feature *already* has a Codex headless adapter | session control | This IS the Codex equivalent, but only for the experimental compete feature | A working `codex exec` adapter already exists in-tree for `aida compete`, but the **main orchestrator drain does not reuse it** (`compete.rs:50` notes the claude argv intentionally does not reuse `session::claude_headless_args`). Reusable prior art for the drain port. Coverage: TASK-b6b1278890774ef993d2ebc327862470-260 / uncovered for drain reuse |
+| `spawn_claude_headless` and `claude_headless_args_with_posture_model_and_effort` (`aida-cli-lib/src/session/headless.rs`) | Selects the vendor and builds Claude arguments for the Claude path | session control / enforcement | `headless_vendor_args` (`aida-cli-lib/src/vendors/headless.rs`) builds the arguments for the selected vendor | Claude uses `--disallowed-tools AskUserQuestion`. See TASK-0422 for session communication. |
+| `spawn_vendor_headless_resume` (`aida-cli-lib/src/session/headless.rs`) | Resumes a headless session using the selected vendor | session control | `codex_resume_exec_args` builds Codex resume arguments | See §6 for deferred tool calls. |
+| `orchestrate_with_resume` (`aida-cli-lib/src/auto_complete.rs`) | Drives the implementer, CI, reviewer and advisor phases | session control / approval | The phase driver selects the headless vendor | See `run_implementer`, `run_reviewer` and `run_advisor` in `aida-cli-lib/src/phase_driver_trait.rs`. |
+| `vendor_adapter("codex")` (`aida-cli-lib/src/compete.rs`) | Selects the Codex adapter for `aida compete` | session control | `codex exec` | The drain uses its session launcher. The comment on `vendor_adapter` explains why compete builds its own Claude arguments. |
 
 ## 6. `defer` / resume + session communication
 
@@ -121,23 +120,22 @@ reviewer, advisor) are driven by Claude-specific spawn helpers in
 The durable AIDA substitute already exists and is agent-agnostic: punts
 (`post_punt`), findings (`file_finding`), directives (`post_directive`),
 briefs, queue state, and `needs-attention` status — all reachable via MCP and
-CLI. The gap is not the substrate; it is that the headless orchestrator
-*invokes* the substrate through a Claude-only spawn/resume loop (§5).
+CLI. The headless orchestrator selects the vendor for launch and resume (§5).
 
 ## 7. MCP client config — `.mcp.json` vs `.codex/config.toml`
 
 | Surface | What it does | Class | Codex equivalent | Gap + coverage |
 |---|---|---|---|---|
-| `.mcp.json` (repo root) | Registers `aida mcp-serve` as a Claude Code MCP server | enforcement plumbing | `.codex/config.toml` `[mcp_servers.aida]` block, or `codex mcp add aida -- aida mcp-serve` | **Already covered and shipped.** `aida init` scaffolds `.codex/config.toml` (TASK-0424, merged, `aida-core/src/scaffolding/codex_md.rs::generate_codex_config`) alongside `.mcp.json`. Init also auto-runs `codex mcp add` when the `codex` binary is present (`main.rs`). Coverage: TASK-0424 (DONE) |
+| `.mcp.json` (repo root) | Registers `aida mcp-serve` as a Claude Code MCP server | enforcement plumbing | `.codex/config.toml` `[mcp_servers.aida]` block, or `codex mcp add aida -- aida mcp-serve` | **Already covered and shipped.** `aida init` scaffolds `.codex/config.toml` (TASK-0424, merged, `aida-core/src/scaffolding/codex_md.rs::generate_codex_config`) alongside `.mcp.json`. Init also auto-runs `codex mcp add` when the `codex` binary is present (`register_codex_mcp` in `aida-cli-lib/src/init_cmd.rs`). Coverage: TASK-0424 (DONE) |
 | MCP tool surface (~58–60 tools) | The spec graph + coordination tools both agents call | n/a (agent-agnostic) | Identical — MCP is the vendor-neutral layer | No gap. This is the layer the whole migration leans on. Setup details: `docs/agents/codex-mcp-setup.md` |
 
 ## 8. Launcher + background supervisor
 
 | Surface (code) | What it does | Class | Codex equivalent | Gap + coverage |
 |---|---|---|---|---|
-| `aida agent new <claude\|codex\|antigravity>` interactive launcher (`main.rs`) | Resolves the agent binary by type, registers it, snapshots role context, spawns it interactively | session control | **Already vendor-aware** — accepts `codex` and resolves the codex binary | The dispatch (`main.rs`, the `config.agent_type == "claude"` branch) already supports non-Claude types for the bare spawn. Coverage: works today |
-| `os_wrap` (bwrap) confinement around the launch | Optional OS sandbox boundary around the spawned process | enforcement | Codex-native sandbox / permission profiles | **Claude-only:** the `os_wrap` wrapping branch fires only when `config.agent_type == "claude"`; non-Claude agents take the bare path (`main.rs`, `else` branch — "Non-claude agents keep the bare path"). Same for headless (`session::spawn_claude_headless`). Coverage: TASK-b6b1278890774ef993d2ebc327862470-258 (decide whether Codex needs an AIDA outer wrapper or whether Codex-native sandbox suffices) |
-| Background dispatch / supervisor (`aida agent new` `--bg` path, AIDA_USER env) | Launches an agent detached with its own mailbox/queue identity | session control | A `codex exec` background run + the same registry/identity env | The registry/identity plumbing is agent-agnostic; the detached *worker* still routes to the Claude headless spawn for drains. Coverage: TASK-b6b1278890774ef993d2ebc327862470-260 / uncovered for a Codex background worker |
+| `aida agent new <claude\|codex\|antigravity>` (`aida-cli-lib/src/agent_launch.rs`) | Resolves the agent binary, registers it and starts the session | session control | `agent_new_codex` | `dispatch_agent_new` selects the launcher by vendor. |
+| `os_wrap` (bwrap) confinement around the launch | Optional OS sandbox boundary around the spawned process | enforcement | Codex-native sandbox / permission profiles | See `run_agent_generation_with_io` in `aida-cli-lib/src/agent_launch.rs` for interactive wrapping and `os_wrapped_program_and_args` in `aida-cli-lib/src/session/containment.rs` for headless wrapping. |
+| Background dispatch / supervisor (`aida agent new` `--bg` path, AIDA_USER env) | Launches an agent detached with its own mailbox/queue identity | session control | A `codex exec` background run + the same registry/identity env | The registry/identity plumbing is agent-agnostic. A Codex background worker has its own dispatch, `agent_new_codex_bg` in `aida-cli-lib/src/agent_codex_background.rs`; it does not use the headless launch path in §5. |
 | Pending-brief banner on agent exit | Warns claude/codex/antigravity sessions of unacked briefs before exit | observation | Already vendor-aware (`pending_brief_banner_lines` matches all three) | No gap |
 
 ## 9. The TUI PTY host
@@ -145,8 +143,8 @@ CLI. The gap is not the substrate; it is that the headless orchestrator
 | Surface (code) | What it does | Class | Codex equivalent | Gap + coverage |
 |---|---|---|---|---|
 | `aida-tui` `PtyHost::spawn(argv, ...)` (`aida-tui/src/pty.rs`) | Opens a PTY and spawns an arbitrary argv inside it | n/a (argv-agnostic) | Could host any agent — the host itself is not Claude-specific | The PTY host is fully generic; it spawns whatever argv it is handed |
-| TUI tab argv (`app.rs::spawn_tab`) | Builds `aida queue work <scope> --session-id/--resume <id>` as the hosted argv | session control | Would need a Codex-flavored hosted session | The TUI hosts `aida queue work`, which in turn calls `session::spawn_claude_session` (claude-only) and threads Claude `--session-id`/`--resume` flags. So the **host is generic but the hosted session is Claude-bound**. Coverage: **uncovered** — no spec yet covers a Codex-hosting TUI session; closest is TASK-b6b1278890774ef993d2ebc327862470-260 (validation) which would surface it |
-| TUI crash-recovery re-attach (`--resume <claude_session_id>`) | Re-attaches recorded Claude session ids after a crash | session control | Codex session-resume semantics differ | Recorded ids are Claude session ids; resume is Claude-specific. Coverage: uncovered |
+| TUI tab argv (`aida-tui/src/app.rs::spawn_tab`) | Builds `aida queue work <scope> --session-id/--resume <id>` as the hosted argv | session control | `aida queue work <scope> --vendor codex`, with `--resume <thread-id>` for a recorded thread | `queue_work_argv` in the same file builds both forms; a fresh Codex tab passes no session ID. `aida-cli-lib/src/queue_cmd/work.rs` launches the selected vendor. |
+| TUI crash-recovery re-attach (`--resume <id>`) | Re-attaches the recorded sessions after a crash | session control | `--resume <thread-id>` | A tab that resumed a Codex thread is recorded with the thread ID. A fresh Codex tab has no ID to record. |
 
 ## Coverage summary
 
@@ -171,24 +169,19 @@ CLI. The gap is not the substrate; it is that the headless orchestrator
 - End-to-end Codex validation through MCP/queue/brief — TASK-b6b1278890774ef993d2ebc327862470-260.
 - Cold-reader positioning of `CLAUDE.md`→`AGENTS.md` split — TASK-b6b1278890774ef993d2ebc327862470-261.
 
-**Uncovered gaps found (need new child specs):**
+**Headless paths and remaining gaps:**
 
-1. **Headless orchestrator drain on Codex.** `session::spawn_claude_headless`,
-   `auto_complete.rs` phase spawns, and `advisor_watch` resume are Claude-only.
-   The `codex exec` adapter in `compete.rs` is reusable prior art but the main
-   drain does not use it. TASK-b6b1278890774ef993d2ebc327862470-260 only *validates*; no spec implements a
-   `codex exec` drain worker. **High-risk: this is the autonomy keystone.**
-2. **Headless advisor tier (`/aida-advise`) on Codex.** Spawned via `claude -p`
-   on a punt; no Codex spawn path. TASK-0422 designs the substrate, not the
-   Codex advisor invocation.
+1. **Headless orchestrator drain on Codex.** The drain selects the vendor in
+   `aida-cli-lib/src/session/headless.rs`. See `headless_vendor_args` for argument selection.
+2. **Headless advisor tier (`/aida-advise`) on Codex.** See
+   `spawn_advisor_session` in `aida-cli-lib/src/phase_driver.rs` for vendor
+   selection and Codex thread forks.
 3. **Advisor-role code-write gate as a substrate gate.** Today enforced only by
    the `aida-advisor-code-guard.sh` Claude hook (`PreToolUse` Edit/Write
    matcher). For a non-Claude agent the invariant evaporates unless an MCP/CLI
    write gate refuses code writes for the advisor role. (Substrate-as-bouncer.)
-4. **TUI hosting a Codex session.** `app.rs::spawn_tab` hosts
-   `aida queue work`, which launches through Claude-specific session
-   builders and threads Claude `--session-id`/`--resume` flags. No spec covers a Codex-hosted
-   TUI tab or Codex crash-recovery resume.
+4. **TUI hosting a Codex session.** A tab can host Codex (§ TUI rows above). A fresh
+   Codex tab starts without a session ID, so the TUI records none to re-attach by after a crash.
 5. **In-agent status footer parity.** ~~Codex's footer is a fixed field set; the
    command-backed `aida statusline` richness is lost inside the agent.~~
    **Updated by TASK-1188.** Codex still cannot run an arbitrary command in its
@@ -206,13 +199,13 @@ CLI. The gap is not the substrate; it is that the headless orchestrator
 The strategic read matches the porting doc's thesis: the load-bearing
 invariants (graph, IDs, traces, MCP, queue, leases, briefs, punts, findings,
 commit trailers, git hooks, CI) are already agent-agnostic and need no port.
-The real Claude coupling is concentrated in the **headless orchestrator drain
-and its advisor tier** (§5, gaps 1–2), the **outer sandbox wiring** (§8,
+The remaining Claude-specific surfaces include the **outer sandbox wiring** (§8,
 TASK-b6b1278890774ef993d2ebc327862470-258), the **role-write enforcement hook** (gap 3), and the **TUI-hosted
-session** (gap 4). Those four are where a "no Claude" mandate would actually
-bite — everything else is convenience or already covered.
+session** (gap 4).
 
 ## References
+
+Source files, `docs/archive/` and `docs/internal/` are in the AIDA repository.
 
 - `docs/archive/audits/porting-claude-code-to-codex.md` — conceptual migration analysis
 - `docs/agents/session-communication.md` — durable hook/defer/resume reference
@@ -221,7 +214,8 @@ bite — everything else is convenience or already covered.
 - `docs/agents/per-agent-config.md` — per-agent permission posture + `os_wrap`
 - `docs/internal/agents/claude-bubblewrap-sandbox.md` — `os_wrap` outer OS boundary
 - `aida-core/src/scaffolding/codex_md.rs` — `.codex/config.toml` + `AGENTS.md` scaffolding
-- `aida-cli/src/session.rs` — `spawn_claude_headless`, `claude_headless_args`, `os_wrap` helpers
-- `aida-cli/src/auto_complete.rs` — orchestrator drain phases
-- `aida-cli/src/compete.rs` — existing `codex exec` vendor adapter (reusable prior art)
+- `aida-cli-lib/src/session/headless.rs` — `spawn_claude_headless` and the Claude argument builder
+- `aida-cli-lib/src/session/containment.rs` — `os_wrap_enabled` and `os_wrapped_program_and_args`
+- `aida-cli-lib/src/auto_complete.rs` — orchestrator drain phases
+- `aida-cli-lib/src/compete.rs` — `vendor_adapter` for `aida compete`
 - `aida-tui/src/pty.rs`, `aida-tui/src/app.rs` — TUI PTY host + hosted argv

@@ -51,7 +51,7 @@ Only two workspace crates link against `aida-core`:
 
 | Consumer | What it is | How it uses the API |
 |----------|-----------|---------------------|
-| `aida-cli` | the `aida` binary | the heaviest consumer — store, backends, ID system, graph, scaffolding, integrations. **Includes the MCP server** (`aida-cli/src/mcp.rs`), which consumes a deliberately narrow slice: `Requirement`, `RequirementsStore`, `RequirementType`, `RequirementStatus`, `RequirementPriority`, `RelationshipType`, `Comment`, `Storage`, `PuntCategory`, `graph_walk`, `mailbox`, `forbidden_attention_transition`. |
+| `aida-cli` | the `aida` binary | the heaviest consumer — store, backends, ID system, graph, scaffolding, integrations. **Includes the MCP server** (`aida-mcp/src/mcp.rs`), which consumes a deliberately narrow slice: `Requirement`, `RequirementsStore`, `RequirementType`, `RequirementStatus`, `RequirementPriority`, `RelationshipType`, `Comment`, `Storage`, `PuntCategory`, `graph_walk`, `mailbox`, `forbidden_attention_transition`. |
 | `aida-server` | REST + gRPC service (port 8080) | a narrower slice: the data model (`Requirement`/`RequirementsStore`/the `models` enums), the `db` backends, `ai`, `analytics`, and `determine_requirements_path`. |
 
 **`aida-tui` does NOT depend on `aida-core`.** The PTY-hosting terminal shell
@@ -159,7 +159,7 @@ no-filesystem build.
 | `Scaffolder`, `ScaffoldConfig`, `ScaffoldArtifact`, `ScaffoldPreview`, `ScaffoldStatus`, `ScaffoldError` | types | `aida init` scaffolding engine + preview/status. |
 | `slot_merge`, `slots_for_file`, `wrap_with_aida_header`, `aida_managed_diff_slice` | fn | AIDA-managed-block merge machinery (idempotent re-scaffold). |
 | `DiffSlice`, `SlotChange`, `SlotChangeKind`, `FileCategory`, `ProjectType` | types | Scaffold diff + categorization types. |
-| `TemplateLoader`, `TemplateInfo`, `TemplateSource`, `get_embedded_templates`, `get_template_categories`, `get_templates_by_category` | type/fn | Embedded-template access (build-time embedded via `build.rs`). |
+| `TemplateLoader`, `TemplateInfo`, `TemplateSource`, `get_embedded_templates`, `get_template_categories`, `get_templates_by_category` | type/fn | Embedded-template access (build-time embedded via `aida-core/build.rs`). |
 | `determine_requirements_path`, `check_migration_status`, `MigrationCheck` | fn/struct | Project-root + storage-mode detection. |
 | `Registry`, `get_config_dir`, `get_registry_path`, `get_templates_dir` | struct/fn | Global config/registry paths. |
 | `ReportGenerator`, `check_scaffold_status`, `TraceabilityStats`, … | type/fn | Reporting surface (`report` module re-exports). |
