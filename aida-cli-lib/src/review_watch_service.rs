@@ -906,8 +906,8 @@ mod tests {
 
         // Operator recovery clears the unclaimed reservation and lets cleanup
         // revoke the retired records before admission resumes.
-        assert_eq!(store.release("PR-1").unwrap(), 1);
-        assert_eq!(store.release("PR-2").unwrap(), 1);
+        assert_eq!(store.release("PR-1").unwrap().0, 1);
+        assert_eq!(store.release("PR-2").unwrap().0, 1);
         let mut state = read(&dir).unwrap().unwrap();
         state.retry_after = Utc::now() - chrono::Duration::seconds(1);
         write(&dir, &state).unwrap();

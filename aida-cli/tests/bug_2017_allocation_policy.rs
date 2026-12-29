@@ -1,5 +1,8 @@
 //! Candidate-binary coverage of clone-local allocation, without real HOME writes.
 // trace:BUG-2017 | ai:codex
+#[allow(dead_code)]
+#[path = "../../aida-testkit/src/test_exec.rs"]
+mod test_exec;
 #[path = "support/test_git.rs"]
 mod test_git;
 use std::{
@@ -519,4 +522,515 @@ fn bug_3085_claim_fixture(edit_registry: bool, publish_claim: bool, stage_foreig
         f.git(&["--git-dir", hub_path, "rev-parse", "aida-store"]),
         f.git(&["-C", peer_path, "rev-parse", "HEAD"])
     );
+}
+
+// trace:BUG-3085 | ai:claude
+fn bug_3085_add_outcome(f: &Fixture, title: &str) -> (bool, String) {
+    let out = f.aida(&["add", "--type", "faq", "--title", title]);
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let store = f.store.to_str().unwrap();
+    let log = f.git(&["-C", store, "log", "--format=%h %s", "-6"]);
+    let status = f.git(&["-C", store, "status", "--short"]);
+    eprintln!(
+        "aida add {title}: {:?}\n{text}\nLOG:\n{log}\nSTATUS:\n{status}",
+        out.status.code()
+    );
+    (out.status.success(), text)
+}
+
+fn bug_3085_last_next(f: &Fixture) -> u32 {
+    let blocks = f.store.join("registry/blocks.yaml");
+    let registry = aida_core::BlockRegistry::load(&blocks).unwrap();
+    registry.blocks.last().map_or(0, |b| b.next)
+}
+
+fn bug_3085_node_aware(f: &Fixture, count: usize) {
+    let objects = f.objects();
+    assert_eq!(objects.len(), count);
+    let last = objects.iter().find(|r| r.agreed_id.is_none()).unwrap();
+    assert!(last.spec_id.as_deref().unwrap().starts_with("FAQ-7-"));
+}
+
+/// (a) A refused claim push whose rollback is refused over an edit of
+/// registry/blocks.yaml: `aida add` stops, keeps edit and claim commit, files
+/// nothing; the next add does not spend the unpublished block. Once the claim
+/// is on the hub, the same block is spent.
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3085_add_stops_when_rollback_refused() {
+    for replacement in [false, true] {
+        let f = bug_3085_hub(true, false, Some(replacement));
+        let store = f.store.to_str().unwrap();
+        let blocks = f.store.join("registry/blocks.yaml");
+        let before = f.git(&["-C", store, "rev-parse", "HEAD"]);
+        let (ok, text) = bug_3085_add_outcome(&f, "First attempt");
+        assert!(!ok, "{text}");
+        assert!(text.contains("registry/blocks.yaml"), "{text}");
+        assert!(f.objects().is_empty(), "{text}");
+        let ancestor = f
+            .command(
+                true,
+                &[
+                    "-C",
+                    store,
+                    "merge-base",
+                    "--is-ancestor",
+                    &before,
+                    "HEAD~1",
+                ],
+            )
+            .status()
+            .unwrap();
+        assert!(ancestor.success(), "{text}");
+        let subject = f.git(&["-C", store, "log", "-1", "--format=%s"]);
+        let kind = if replacement { "replacement" } else { "first" };
+        assert!(subject.contains(&format!("claim {kind} FAQ-")), "{subject}");
+        let saved = f.git(&["-C", store, "show", "HEAD:registry/blocks.yaml"]);
+        assert_eq!(
+            fs::read_to_string(&blocks).unwrap(),
+            format!("{saved}\n# pending edit\n")
+        );
+        let record = f.git(&["for-each-ref", "refs/aida/refused-claim/"]);
+        assert_eq!(record.lines().count(), 1, "{record}");
+        let head = f.git(&["-C", store, "rev-parse", "HEAD"]);
+        assert!(record.starts_with(&head), "{record}");
+        // The edit is saved elsewhere; the claim commit stays unpublished.
+        fs::write(&blocks, format!("{saved}\n")).unwrap();
+        let next = bug_3085_last_next(&f);
+        let (ok, text) = bug_3085_add_outcome(&f, "Second attempt");
+        assert!(ok, "{text}");
+        assert!(text.contains("`origin`"), "{text}");
+        bug_3085_node_aware(&f, 1);
+        assert_eq!(bug_3085_last_next(&f), next);
+        f.git(&["-C", store, "add", "-A"]);
+        f.git(&[
+            "-C",
+            store,
+            "commit",
+            "-q",
+            "--allow-empty",
+            "-m",
+            "settled",
+        ]);
+        f.git(&[
+            "-C",
+            store,
+            "pull",
+            "-q",
+            "--rebase",
+            "origin",
+            "aida-store",
+        ]);
+        f.git(&["-C", store, "push", "-q", "origin", "aida-store"]);
+        let (ok, text) = bug_3085_add_outcome(&f, "Third attempt");
+        assert!(ok, "{text}");
+        let objects = f.objects();
+        let short = objects.iter().filter(|r| r.agreed_id.is_some()).count();
+        assert_eq!((objects.len(), short), (2, 1), "{text}");
+        assert_eq!(bug_3085_last_next(&f), next + 1);
+    }
+}
+
+/// A refill is stopped while an older block of the same type, which is not
+/// pushed either, has one number left: that number is still spent, although
+/// the claim commit has the older block too. The refill's own block is not.
+/// `*` is the block of the counter all types share.
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3085_add_spends_only_an_older_block_after_a_stop() {
+    for (typ, scope) in [("FAQ", "per-type"), ("*", "global")] {
+        let f = bug_3085_hub(true, false, Some(false));
+        let store = f.store.to_str().unwrap();
+        let config = f.root.join(".aida/config.toml");
+        let text = fs::read_to_string(&config)
+            .unwrap()
+            .replace("'per-type'", &format!("'{scope}'"))
+            .replace(
+                "[block_allocation.faq]",
+                &format!("[block_allocation.\"{typ}\"]"),
+            );
+        fs::write(
+            &config,
+            format!("{text}auto_claim=true\nauto_claim_threshold=20\n"),
+        )
+        .unwrap();
+        let blocks = f.store.join("registry/blocks.yaml");
+        let mut registry = aida_core::BlockRegistry::load(&blocks).unwrap();
+        registry.claim_block("7".into(), "owner".into(), "host".into(), typ.into(), 5);
+        registry.blocks[0].next = registry.blocks[0].range_end;
+        registry.save(&blocks).unwrap();
+        f.git(&["-C", store, "commit", "-qam", "older block, not pushed"]);
+        let (ok, text) = bug_3085_add_outcome(&f, "Refill refused");
+        assert!(!ok, "{typ}: {text}");
+        assert!(!text.contains("could not be recorded"), "{typ}: {text}");
+        assert!(f.objects().is_empty(), "{typ}: {text}");
+        let record = f.git(&["for-each-ref", "refs/aida/refused-claim/"]);
+        assert_eq!(record.lines().count(), 1, "{typ}: {record}");
+        let saved = f.git(&["-C", store, "show", "HEAD:registry/blocks.yaml"]);
+        fs::write(&blocks, format!("{saved}\n")).unwrap();
+        // Without sync, so that the claim stays unpublished for both adds.
+        for (n, title) in ["Older block", "Refused block"].into_iter().enumerate() {
+            let out = f
+                .command(false, &["add", "--type", "faq", "--title", title])
+                .env("AIDA_ADD_NO_REMOTE_SYNC", "1")
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "{typ}: {out:?}");
+            let objects = f.objects();
+            let short = objects.iter().filter(|r| r.agreed_id.is_some()).count();
+            assert_eq!((objects.len(), short), (n + 1, 1), "{typ}: {out:?}");
+        }
+        let registry = aida_core::BlockRegistry::load(&blocks).unwrap();
+        let [older, refused] = &registry.blocks[..] else {
+            panic!("{registry:?}");
+        };
+        assert_eq!(
+            (older.next, refused.next),
+            (older.range_end + 1, refused.range_start)
+        );
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn bug_3085_with_new_block(blocks: &std::path::Path, pending: &std::path::Path) {
+    let mut registry = aida_core::BlockRegistry::load(blocks).unwrap();
+    registry.claim_block("7".into(), "owner".into(), "host".into(), "FAQ".into(), 50);
+    registry.save(pending).unwrap();
+}
+
+/// Somebody replaces registry/blocks.yaml by `pending` while the store asks
+/// origin, once, after the refused claim push; with `staged` also in the index.
+#[cfg(target_os = "linux")]
+fn bug_3085_edit_on_fetch(f: &Fixture, pending: &std::path::Path, staged: bool) {
+    let stage = if staged {
+        format!(
+            "(unset $(git rev-parse --local-env-vars); git -C '{}' add registry/blocks.yaml)",
+            f.store.display()
+        )
+    } else {
+        String::new()
+    };
+    let wrapper = f._dir.path().join("upload-pack");
+    fs::write(&wrapper, format!(
+        "#!/bin/sh\nif test -e '{hub}/refused' && test ! -f '{hub}/edited'; then\n  touch '{hub}/edited'\n  cat '{pending}' > '{blocks}'\n  {stage}\nfi\nexec git upload-pack \"$@\"\n",
+        hub = f._dir.path().join("hub.git").display(),
+        pending = pending.display(),
+        blocks = f.store.join("registry/blocks.yaml").display()
+    ))
+    .unwrap();
+    test_exec::mark_executable(&wrapper);
+    let wrapper = wrapper.to_str().unwrap();
+    f.git(&["config", "remote.origin.uploadpack", wrapper]);
+}
+
+/// (b) The claim commit was taken back and the next pull is refused over
+/// another edit: filed with a node-aware ID, the edit kept byte for byte, and
+/// no claim of ours left. `late` edits registry/blocks.yaml after the
+/// take-back (during the retry's fetch) instead of seed.txt before the add:
+/// with a comment, or with a whole new block, which is not ours to spend.
+/// `staged` late edits would go out with the new item's commit: nothing is
+/// filed then, and file and index stay as they are.
+/// Origin refuses the claim push only, so the spec's own push still lands:
+/// a moved origin would refuse that publication retry over the kept edit.
+#[cfg(target_os = "linux")]
+fn bug_3085_add_after_take_back(replacement: bool, late: Option<bool>, staged: bool, policy: &str) {
+    let f = bug_3085_hub(false, false, Some(replacement));
+    let config = f.root.join(".aida/config.toml");
+    let text = fs::read_to_string(&config).unwrap();
+    fs::write(&config, text.replace("blocks-then-fallback", policy)).unwrap();
+    let store = f.store.to_str().unwrap();
+    let hub = f._dir.path().join("hub.git");
+    fs::remove_file(hub.join("hooks/update")).unwrap();
+    let hook = hub.join("hooks/pre-receive");
+    // The first refusal edits seed.txt unless `late`: after the sync commit
+    // `aida add` makes of pending changes, during the refused claim push.
+    let on_refuse = if late.is_some() {
+        ""
+    } else {
+        "test -f refused || cp ../edit.bin ../project/.aida-store/seed.txt; "
+    };
+    fs::write(&hook, format!("#!/bin/sh\nwhile read old new ref; do\n  if git log -1 --format=%s \"$new\" | grep -q claim; then {on_refuse}echo refused >> refused; exit 1; fi\ndone\n")).unwrap();
+    test_exec::mark_executable(&hook);
+    let blocks = f.store.join("registry/blocks.yaml");
+    let seed = f.store.join("seed.txt");
+    let before = f.git(&["-C", store, "rev-parse", "HEAD"]);
+    let original = fs::read(&blocks).unwrap();
+    let edit = b"my pending edit\n\x00\xff";
+    let pending = f._dir.path().join("pending.yaml");
+    if let Some(new_block) = late {
+        if new_block {
+            bug_3085_with_new_block(&blocks, &pending);
+        } else {
+            fs::write(&pending, [&original[..], b"# pending edit\n"].concat()).unwrap();
+        }
+        bug_3085_edit_on_fetch(&f, &pending, staged);
+        if new_block {
+            // Another hub's tracking ref records that block, so only the
+            // take-back itself keeps it from being spent.
+            let peer = f._dir.path().join("peer");
+            let peer_path = peer.to_str().unwrap();
+            fs::copy(&pending, peer.join("registry/blocks.yaml")).unwrap();
+            f.git(&["-C", peer_path, "commit", "-qam", "their block"]);
+            let refspec = "HEAD:refs/remotes/other/aida-store";
+            f.git(&["fetch", "-q", peer_path, refspec]);
+        }
+    } else {
+        fs::write(f._dir.path().join("edit.bin"), edit).unwrap();
+    }
+    let (ok, text) = bug_3085_add_outcome(&f, "After take-back");
+    assert_eq!(ok, policy != "blocks-only" && !staged, "{text}");
+    assert!(hub.join("refused").exists(), "{text}");
+    if ok {
+        bug_3085_node_aware(&f, 1);
+    } else {
+        assert!(f.objects().is_empty(), "{text}");
+    }
+    if late.is_some() {
+        assert!(hub.join("edited").exists(), "{text}");
+        assert_eq!(fs::read(&blocks).unwrap(), fs::read(&pending).unwrap());
+        let committed = f.git(&["-C", store, "show", "HEAD:registry/blocks.yaml"]);
+        assert_eq!(committed, String::from_utf8_lossy(&original).trim());
+        let index = f.git(&["-C", store, "show", ":registry/blocks.yaml"]);
+        if staged {
+            assert!(text.contains("registry/blocks.yaml"), "{text}");
+            assert!(text.contains("ommit or unstage them"), "{text}");
+            assert_eq!(index, fs::read_to_string(&pending).unwrap().trim());
+        } else {
+            assert_eq!(index, committed);
+        }
+        let hub_tree = f.git(&[
+            "--git-dir",
+            hub.to_str().unwrap(),
+            "show",
+            "aida-store:registry/blocks.yaml",
+        ]);
+        assert_eq!(hub_tree, committed);
+    } else {
+        assert_eq!(fs::read(&seed).unwrap(), edit);
+        assert_eq!(fs::read(&blocks).unwrap(), original);
+    }
+    let range = format!("{before}..HEAD");
+    let subjects = f.git(&["-C", store, "log", "--format=%s", &range]);
+    assert!(!subjects.contains("claim"), "{subjects}");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3085_add_keeps_foreign_edit_after_take_back() {
+    for replacement in [false, true] {
+        bug_3085_add_after_take_back(replacement, None, false, "blocks-then-fallback");
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3085_add_keeps_late_registry_edit_without_clean_up() {
+    for replacement in [false, true] {
+        bug_3085_add_after_take_back(replacement, Some(false), false, "blocks-then-fallback");
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3085_add_does_not_spend_a_late_foreign_block() {
+    for replacement in [false, true] {
+        bug_3085_add_after_take_back(replacement, Some(true), false, "blocks-then-fallback");
+        bug_3085_add_after_take_back(replacement, Some(true), false, "blocks-only");
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3085_add_stops_when_a_late_edit_is_staged() {
+    for replacement in [false, true] {
+        for new_block in [false, true] {
+            bug_3085_add_after_take_back(
+                replacement,
+                Some(new_block),
+                true,
+                "blocks-then-fallback",
+            );
+        }
+    }
+}
+
+/// (c) A clone that pushes the store to another hub than origin: its claim
+/// is on that hub's tracking ref, not on origin's (which exists, stale).
+#[cfg(target_os = "linux")]
+fn bug_3085_add_via_push_hub(replacement: bool, policy: &str, push_hub: &str) {
+    let f = Fixture::new();
+    test_git::enroll_synthetic_home(&f.store);
+    let store = f.store.to_str().unwrap();
+    let origin = f._dir.path().join("hub.git");
+    let gitlab = f._dir.path().join("gitlab.git");
+    for (name, hub) in [("origin", &origin), (push_hub, &gitlab)] {
+        let hub = hub.to_str().unwrap();
+        f.git(&["init", "--bare", "-q", "-b", "aida-store", hub]);
+        f.git(&["remote", "add", name, hub]);
+    }
+    let config = f.root.join(".aida/config.toml");
+    let original = fs::read_to_string(&config).unwrap();
+    fs::write(&config, format!("{original}\n[id_format]\ncounter_scope='per-type'\npolicy='{policy}'\n[block_allocation.faq]\nauto_claim_size=50\n")).unwrap();
+    let mut registry = aida_core::BlockRegistry::default();
+    if replacement {
+        registry.claim_block("7".into(), "owner".into(), "host".into(), "FAQ".into(), 2);
+        registry.blocks[0].next = 3;
+    }
+    registry
+        .save(&f.store.join("registry/blocks.yaml"))
+        .unwrap();
+    f.git(&["-C", store, "add", "registry/blocks.yaml"]);
+    f.git(&["-C", store, "commit", "-qm", "seed"]);
+    f.git(&["push", "-q", "origin", "aida-store"]);
+    f.git(&["push", "-q", push_hub, "aida-store"]);
+    let key = f.root.canonicalize().unwrap();
+    fs::create_dir_all(f.home.join(".aida")).unwrap();
+    fs::write(
+        f.home.join(".aida/store-local.toml"),
+        format!(
+            "[repo.\"{}\"]\npush_hubs = [\"{push_hub}\"]\n",
+            key.display()
+        ),
+    )
+    .unwrap();
+    let stale = f.git(&["rev-parse", "refs/remotes/origin/aida-store"]);
+    for n in 1..=2 {
+        let (ok, text) = bug_3085_add_outcome(&f, &format!("Via hub {n}"));
+        assert!(ok, "{text}");
+        let objects = f.objects();
+        assert_eq!(objects.len(), n, "{text}");
+        assert!(objects.iter().all(|r| r.agreed_id.is_some()), "{text}");
+        // As after a stop whose claim reached the push hub later.
+        let blocks = f.store.join("registry/blocks.yaml");
+        let registry = aida_core::BlockRegistry::load(&blocks).unwrap();
+        let last = registry.blocks.last().unwrap();
+        let record = format!(
+            "refs/aida/refused-claim/FAQ-{}-{}",
+            last.range_start, last.range_end
+        );
+        f.git(&["-C", store, "update-ref", &record, "HEAD"]);
+    }
+    assert_eq!(
+        f.git(&["rev-parse", "refs/remotes/origin/aida-store"]),
+        stale
+    );
+    let on_hub = f.git(&[
+        "show",
+        &format!("refs/remotes/{push_hub}/aida-store:registry/blocks.yaml"),
+    ]);
+    assert!(on_hub.contains("range_start"), "{on_hub}");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3085_add_counts_claim_on_push_hub() {
+    for replacement in [false, true] {
+        bug_3085_add_via_push_hub(replacement, "blocks-then-fallback", "gitlab");
+        bug_3085_add_via_push_hub(replacement, "blocks-only", "gitlab");
+    }
+}
+
+/// The same with a hub whose name has a slash.
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3085_add_counts_claim_on_nested_push_hub() {
+    for replacement in [false, true] {
+        bug_3085_add_via_push_hub(replacement, "blocks-then-fallback", "team/gitlab");
+        bug_3085_add_via_push_hub(replacement, "blocks-only", "team/gitlab");
+    }
+}
+
+/// (d) A session that can not write the store's git folder leaves its claim
+/// in the working file for the host to commit. It spends that block as
+/// before, also when the store has other commits that are not pushed yet, and
+/// when the host has committed the block and not pushed it.
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3085_add_spends_a_claim_left_to_the_host() {
+    use std::os::unix::fs::PermissionsExt;
+    for (ahead, replacement) in [(false, false), (false, true), (true, false), (true, true)] {
+        let f = bug_3085_hub(false, true, Some(replacement));
+        let store = f.store.to_str().unwrap();
+        fs::remove_file(f._dir.path().join("hub.git/hooks/update")).unwrap();
+        let config = f.root.join(".aida/config.toml");
+        let text = fs::read_to_string(&config).unwrap();
+        fs::write(&config, text.replace("blocks-then-fallback", "blocks-only")).unwrap();
+        if ahead {
+            let blocks = f.store.join("registry/blocks.yaml");
+            let text = fs::read_to_string(&blocks).unwrap();
+            fs::write(&blocks, format!("{text}# not pushed yet\n")).unwrap();
+            f.git(&["-C", store, "commit", "-qam", "not pushed yet"]);
+        }
+        let head = f.git(&["-C", store, "rev-parse", "HEAD"]);
+        let git_objects = f.root.join(".git/objects");
+        fs::set_permissions(&git_objects, fs::Permissions::from_mode(0o555)).unwrap();
+        let adds = ["one", "two"].map(|title| bug_3085_add_outcome(&f, title));
+        fs::set_permissions(&git_objects, fs::Permissions::from_mode(0o755)).unwrap();
+        let [(first, first_text), (second, second_text)] = adds;
+        assert!(first, "ahead={ahead} {first_text}");
+        assert!(second, "ahead={ahead} {second_text}");
+        let objects = f.objects();
+        assert_eq!(objects.len(), 2);
+        assert!(
+            objects.iter().all(|r| r.agreed_id.is_some()),
+            "{second_text}"
+        );
+        assert_eq!(f.git(&["-C", store, "rev-parse", "HEAD"]), head);
+        f.git(&["-C", store, "add", "-A"]);
+        f.git(&["-C", store, "commit", "-qm", "by the host"]);
+        fs::set_permissions(&git_objects, fs::Permissions::from_mode(0o555)).unwrap();
+        let (third, third_text) = bug_3085_add_outcome(&f, "three");
+        fs::set_permissions(&git_objects, fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(third, "ahead={ahead} {third_text}");
+        let objects = f.objects();
+        assert_eq!(objects.len(), 3);
+        assert!(
+            objects.iter().all(|r| r.agreed_id.is_some()),
+            "{third_text}"
+        );
+    }
+}
+
+/// (d) A store without any remote claims and spends its block as before, also
+/// when it gets a remote later whose store does not have the claim yet.
+#[test]
+fn bug_3085_add_without_remote_spends_block() {
+    let f = Fixture::new();
+    test_git::enroll_synthetic_home(&f.store);
+    let config = f.root.join(".aida/config.toml");
+    let original = fs::read_to_string(&config).unwrap();
+    fs::write(&config, format!("{original}\n[id_format]\ncounter_scope='per-type'\npolicy='blocks-only'\n[block_allocation.faq]\nauto_claim_size=50\n")).unwrap();
+    aida_core::BlockRegistry::default()
+        .save(&f.store.join("registry/blocks.yaml"))
+        .unwrap();
+    let store = f.store.to_str().unwrap();
+    let before = f.git(&["-C", store, "rev-parse", "HEAD"]);
+    for n in 1..=2 {
+        let (ok, text) = bug_3085_add_outcome(&f, &format!("Offline {n}"));
+        assert!(ok, "{text}");
+        assert!(f.objects().iter().all(|r| r.agreed_id.is_some()), "{text}");
+    }
+    let hub = f._dir.path().join("hub.git");
+    let hub = hub.to_str().unwrap();
+    f.git(&["init", "--bare", "-q", "-b", "aida-store", hub]);
+    f.git(&["remote", "add", "origin", hub]);
+    let push = format!("{before}:refs/heads/aida-store");
+    f.git(&["push", "-q", "origin", &push]);
+    f.git(&["fetch", "-q", "origin"]);
+    let out = f
+        .command(
+            false,
+            &["add", "--type", "faq", "--title", "Before the first push"],
+        )
+        .env("AIDA_ADD_NO_REMOTE_SYNC", "1")
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+    let objects = f.objects();
+    assert_eq!(objects.len(), 3);
+    assert!(objects.iter().all(|r| r.agreed_id.is_some()), "{out:?}");
 }

@@ -55,6 +55,9 @@ pub(crate) mod train_service;
 
 #[path = "review_watch_pause.rs"]
 mod pause;
+// trace:BUG-3078 | ai:claude
+#[path = "review_watch_refusal.rs"]
+mod refusal;
 // trace:BUG-2703 | ai:claude
 pub(crate) use pause::control_actor;
 
@@ -1058,10 +1061,12 @@ impl Store {
     /// KEY once the operator confirms none is running. Refused while any
     /// recorded dispatcher, queue-work or reviewer process is alive.
     // trace:TASK-1955 | ai:claude (TASK-1-412)
-    fn release(&self, key: &str) -> Result<usize> {
+    /// Also every content-filter hold of KEY, attempt or not: the person
+    /// means the change. Returns (attempts, holds). trace:BUG-3078 | ai:claude
+    fn release(&self, key: &str) -> Result<(usize, usize)> {
         self.transaction(key, |state| {
             let Some(entry) = state.entries.get_mut(key) else {
-                return Ok(0);
+                return Ok((0, refusal::remove(&self.dir, |k, _| k == key)?));
             };
             let alive = entry.attempts.iter().any(|a| {
                 [&a.identity, &a.dispatcher, &a.worker, &a.reviewer]
@@ -1081,7 +1086,7 @@ impl Store {
             let released = entry.attempts.len();
             entry.attempts.clear();
             entry.skipped = None;
-            Ok(released)
+            Ok((released, refusal::remove(&self.dir, |k, _| k == key)?))
         })
     }
     /// An attempt whose dispatcher is provably gone (its exact kernel start
@@ -2009,7 +2014,16 @@ fn pickup_retry(
 }
 
 // trace:BUG-2518 | ai:codex
-fn no_verdict_blocker(attempt: &Attempt) -> Option<String> {
+fn no_verdict_blocker(dir: Option<&Directory>, key: &str, attempt: &Attempt) -> Option<String> {
+    // A content-filter refusal holds its head after one attempt.
+    // trace:BUG-3078 | ai:claude
+    let ended = matches!(attempt.phase, Phase::Completed | Phase::Exited);
+    let refused = dir
+        .filter(|_| ended)
+        .and_then(|d| refusal::find(d, key, &attempt.head));
+    if let Some(refused) = refused {
+        return Some(refusal::reason(&attempt.head, &refused));
+    }
     (attempt.no_verdict_attempts >= 3
         && attempt.no_verdict_retry_at.is_some()
         && matches!(attempt.phase, Phase::Completed | Phase::Exited))
@@ -2320,8 +2334,10 @@ fn select_with_probes(
                     chrono::Utc::now() + chrono::Duration::seconds(
                         if history.contains(&change.head) { review_publication::WAITING_RETRY_SECS }
                         else { 60 * i64::from(no_verdict_attempts) }));
-                if let Some(reason) = no_verdict_blocker(attempt) {
-                    outcome = Admission::Held { why: "three reviews without a verdict".into(), retained: false };
+                if let Some(reason) = no_verdict_blocker(Some(&store.dir), &key, attempt) {
+                    // trace:BUG-3078 | ai:claude
+                    let why = if reason.ends_with(refusal::CHOOSE) { "content filter refused the review" } else { "three reviews without a verdict" };
+                    outcome = Admission::Held { why: why.into(), retained: false };
                     return Ok(Action::Skip(reason));
                 }
                 if chrono::Utc::now() < retry_at {
@@ -2346,6 +2362,12 @@ fn select_with_probes(
         }
         if let Some(reason) = &carried { return Ok(Action::Skip(reason.clone())); }
         if history.conclusive(&change.head) { return Ok(Action::Skip("head already has a recorded review".into())); }
+        // Also when no attempt of this head is left, for every vendor.
+        // trace:BUG-3078 | ai:claude
+        if let Some(refused) = refusal::find(&store.dir, &key, &change.head) {
+            outcome = Admission::Held { why: "content filter refused the review".into(), retained: false };
+            return Ok(Action::Skip(refusal::reason(&change.head, &refused)));
+        }
         // A synced WAITING sets one deadline for every watcher, local attempt or not.
         // trace:BUG-2521 | ai:claude
         if history.contains(&change.head) {
@@ -3748,6 +3770,24 @@ pub(crate) fn reviewer_status_on_spawn(
     crate::reviewer_completion::wait(&mut child)
 }
 
+/// After a watch launch's reviewer ended: record a content-filter refusal
+/// its own headless `log` ends with. Outside a watch launch nothing is read
+/// or written; a failed write is reported and changes nothing else.
+// trace:BUG-3078 | ai:claude
+pub(crate) fn note_filter_refusal(vendor: &str, log: &Path) {
+    let Some((root, identity, key, head)) = LAUNCH.with(|l| l.borrow().clone()) else {
+        return;
+    };
+    if !crate::vendors::usage_limit::refused_by_filter(vendor, log) {
+        return;
+    }
+    let recorded = Store::open(&root, &identity)
+        .and_then(|store| refusal::record(&store.dir, &key, &head, vendor));
+    if let Err(error) = recorded {
+        eprintln!("{key}: could not record the content-filter refusal of this head: {error:#}");
+    }
+}
+
 // trace:TASK-3808 | ai:codex
 fn read_review_project_config(root: &Path) -> Result<toml::Table> {
     let path = root.join(".aida/config.toml");
@@ -3833,9 +3873,13 @@ pub(crate) fn run_with_program(
     // trace:TASK-1955 | ai:claude (TASK-1-412)
     if let Some(key) = args.release.as_deref() {
         admission::require_released(&root, key)?;
-        let released = store.release(key)?;
-        println!("{key}: released {released} recorded review attempt(s); its current head can be reviewed again.");
+        let (released, holds) = store.release(key)?;
+        println!("{key}: released {released} recorded review attempt(s) and {holds} content-filter hold(s); its current head can be reviewed again.");
         return Ok(Vec::new());
+    }
+    // trace:BUG-3078 | ai:claude
+    if let Err(error) = refusal::remove(&store.dir, |_, path| refusal::too_old(path)) {
+        eprintln!("review-watch: old content-filter holds not removed: {error:#}");
     }
     // The shared claim is held per pass, not for the watcher's lifetime: a
     // waiting land/ship or a drain makes the watcher give it up at the next
@@ -6355,22 +6399,24 @@ pub(crate) fn advisor_train_eligible(
 pub(crate) struct PrStateSnapshot(
     Option<State>,
     Vec<crate::agent_registry::AgentRegistryEntry>,
+    Option<Directory>, // trace:BUG-3078 | ai:claude
 );
 pub(crate) fn pr_state_snapshot(root: &Path) -> Result<PrStateSnapshot> {
     let Some(runtime) = Directory::existing(&root.join(".aida"))? else {
-        return Ok(PrStateSnapshot(None, Vec::new()));
+        return Ok(PrStateSnapshot(None, Vec::new(), None));
     };
     let Some(dir) = Directory::existing(&runtime.path().join("review-watch"))? else {
-        return Ok(PrStateSnapshot(None, Vec::new()));
+        return Ok(PrStateSnapshot(None, Vec::new(), None));
     };
     let Some(bytes) = dir.read(STATE)? else {
-        return Ok(PrStateSnapshot(None, Vec::new()));
+        return Ok(PrStateSnapshot(None, Vec::new(), None));
     };
     let state: State = serde_json::from_slice(&bytes)?;
     anyhow::ensure!(state.version == 1, "unsupported review-watch state version");
     Ok(PrStateSnapshot(
         Some(state),
         crate::agent_registry::load_live_identity_entries(root),
+        Some(dir),
     ))
 }
 // trace:STORY-2688 | ai:codex
@@ -6410,7 +6456,9 @@ pub(crate) fn apply_pr_state_snapshot(
         }
         if attempt.head == facts.head {
             facts.attempts = attempt.no_verdict_attempts;
-            facts.retry_exhausted = no_verdict_blocker(attempt).is_some();
+            let key = format!("PR-{}", facts.number);
+            facts.retry_exhausted =
+                no_verdict_blocker(snapshot.2.as_ref(), &key, attempt).is_some();
             facts.retry_backoff = attempt
                 .no_verdict_retry_at
                 .is_some_and(|at| chrono::Utc::now() < at);

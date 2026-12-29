@@ -56814,6 +56814,11 @@ Working on aida itself
         "name": "help",
         "takes_value": false,
         "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "json",
+        "takes_value": false,
+        "help": "The pause and the held heads as JSON (`--format json`)"
       }
     ],
     "hidden": false

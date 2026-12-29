@@ -204,6 +204,7 @@ fn bug_2162_block_claim_retries_stop_on_evidence_refusal() {
         "TASK",
         10,
         crate::db_block::BlockClaimReason::OnThresholdCross,
+        &mut false,
     )
     .unwrap_err();
     assert!(is_evidence_refusal(&err), "{err:#}");
