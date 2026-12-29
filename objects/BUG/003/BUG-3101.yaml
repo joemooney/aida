@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:22:28.146659Z
-modified_at: 2026-12-29T22:22:34.806462743Z
+modified_at: 2026-12-29T22:22:47.104077112Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2788c530
@@ -599,6 +599,25 @@ comments:
   content: 'Advisor ruling: PR 6746: Round 2 of 4, brief 7af813880f46: the seven points of the ruling'
   created_at: 2026-12-29T22:22:34.310320921Z
   modified_at: 2026-12-29T22:22:34.310320921Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c3e6-18fb-7c10-9bc0-3933a3e40f9b
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6746):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 9f17cf52935e
+    Recorded: 2026-12-29T21:43:46.132634267+00:00
+    Findings:
+    1. Mutation survivor, fails open: the at-head read in rework_verdicts (aida-cli-lib/src/gate/mandate_ship.rs:973, `head.and_then(|h| at(r, k, h))`) has no test. In all eight bug_3101 tests a refusal of the head is also the newest verdict under its key, so read_recorded_verdict alone gives the same answers; removing the read_verdict_for_sha half keeps every test green. The PR claims this read ('the newest and the one for this very head are both read; one of them refusing the head is enough'). Unguarded scenario: MR-7 refuses head H, then a later verdict under MR-7 is recorded for another commit; only the at-head read keeps the hold. Fix: add a test that puts request-changes at the head under MR-7, then a newer verdict (approved or request-changes) under MR-7 at OLD, and expects ReworkUnanswered with the hold still there; show it red with the at-head read removed.
+    2. Untested path in gate code: the PR claims the verdict is read from both verdict roots (mandate_ship.rs:866 passes main_worktree and project_root), but the fixture's cover() passes fx.root() for project_root, main_worktree and hold_root alike. Dropping either root leaves all tests green, and a dropped root fails open when the refusal file is only in that checkout and an older verdict for the key is in the other. Fix: one test (or a direct test of rework_verdicts) with two different roots, the refusal of the head readable only from one of them, run in both directions.
+    3. Mutation survivor, fails open: the PR states that an open WAITING or unrecognised verdict at the head also keeps the hold, but refuses_head (aida-cli-lib/src/gate/mandate.rs:1530-1533) is tested only with request-changes and approved. Replacing `f.kind.approves()` by `!f.kind.requires_changes()` keeps all tests green and releases the hold on WAITING or UNKNOWN. The `is_closed()` release claimed beside it is untested too. Fix: a small table test of rework_refusal: WAITING, unknown word and rejected at the head refuse; approved and closed_by_merge do not. The head=None arm can go in the same table (in production collect_pr refuses an unknown head earlier, so that arm alone would not block).
+    4. The refusal names a next command that does not work. MandateRefusal::ReworkUnanswered (mandate.rs:1768-1773) says 'a person at a terminal runs `aida pr ship N`'. For a person, ship_hold_gate (aida-cli-lib/src/gate/ship.rs:400-411) still refuses a rework hold until a fresh approval under the hold's own key stands at the head, and points to `aida merge-hold clear N`. In exactly the state this message describes the person is therefore refused again. Fix: name `aida merge-hold clear N` (recorded), then `aida pr ship N`, and change the text assertion in test 1.
+    5. Hardening: rework_refusal treats 'nothing found' as unreadable only when no verdict at all is found under the key. If the hold's verdict_ref.reviewed_sha is the head to land, no verdict at that head can be read, and an older verdict for another commit can, the hold is released although the verdict that placed it was not read. The advisor's ruling says 'also when that verdict can not be read: refuse'. I found no ordinary writer that leaves this state (the verdict is durable before the hold is placed, and ledger rounds are kept), and main releases here too. Suggested: refuse when verdict_ref.reviewed_sha matches the head and no found verdict is at the head.
+    6. Text says more than the code does: the comment on rework_refusal ('Another reviewer's approval never counts') and the refusal text ('an approval by another reviewer does not lift it') hold only for an approval under another key. An approval of the same head under the hold's own key releases it whoever recorded it; verdict_ref.recorded_by is used only for display, and test 4 uses the same recorder. That fits the ruling's 'read again by its own recorded name', so only the wording needs correcting: say 'an approval filed under another name'.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-29T22:22:46.523633362Z
+  modified_at: 2026-12-29T22:22:46.523633362Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
