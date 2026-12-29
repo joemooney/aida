@@ -15,12 +15,12 @@ description: |-
 
   ## Limits
   - No new retry loop and no higher retry limit. An unknown `[remote rejected]` stays `RemoteDeclined`.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T20:54:56.931264898Z
-modified_at: 2026-12-29T00:20:58.277560640Z
+modified_at: 2026-12-29T00:24:36.972666955Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:26f4d95a
@@ -150,6 +150,12 @@ comments:
   modified_at: 2026-12-29T00:20:58.277552614Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2bf2f-4a7c-73e1-a907-083674d98010
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-29T00:24:37.244231440Z
+  modified_at: 2026-12-29T00:24:37.244231440Z
+  session_id: 01a2bf2d2889
 history:
 - id: 01a2be70-b04a-79c1-9b25-25a1243db3e8
   author: joe
@@ -253,6 +259,14 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: InProgress
+- id: 01a2bf2f-4a7c-73e1-a907-08280317083f
+  author: aida-orchestrator
+  timestamp: 2026-12-29T00:24:37.244223804Z
+  session_id: 01a2bf2d2889
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 7bfa72b4ab5a42b39a915ee175970e0465ecbbae
   branch: main
@@ -262,3 +276,16 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 3 — BUG-3079 (BUG-b6b1278890774ef993d2ebc327862470-802) REQUEST CHANGES. Reviewed the full 36,227-byte diff from main 12dc9be5ba680ac713f2e365a77485ccd1973357 to landed tree db73b6d7ea7351d6cc15b0bbbcd9f268177c72bf and checked attribution against merge base 7bfa72b4ab5a42b39a915ee175970e0465ecbbae. The five intervening commits do not affect the finding. CI pending at review time. Source review only.
+
+    AC1 PASS — the three documented moved-ref forms reach the existing bounded retry paths. Allocation pulls and checks IDs, alias retries pull before reapplying, init and upgrade rebase once, and hub reconciliation refetches before its second pass. AC2 PASS — protection and permission retain priority, declined hooks win, and a refusing local hook quoting a whole table is now excluded by trace evidence. AC3 PASS with deferred test follow-up — the real update hook forces a retry and the parallel adds check both exits and four distinct published IDs. The forced collision and parallel adds run separately.
+
+    Safety FAIL — the new classification exposes tracked edits to a hard reset during an actual race. Main retained the edit. Previous reviewed head 77915c4cfde422037bc801a5ce4f52b43284403b: yes, the same genuine collision reached the hard reset without trace validation. A passing hook still permits that rollback at this head. The separate rollback work needs to protect this newly reachable path before landing.
+  recovery_hint: address the review findings, move BUG-3079 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-29T00:24:36.972666955Z
