@@ -1,0 +1,44 @@
+id: 01a2c336-4488-7123-87ce-35c3f1c03c25
+spec_id: BUG-3106
+agreed_id: BUG-3106
+title: Approved-heads pass reads every reviewed spec's gate ledgers on each run
+description: |
+  ## Problem
+
+  The schedule job `approved-head-full-ci` (`aida review --promote-approved-heads`, every 2 minutes) read 1.2 GB per run on the developer host. Measured on one run, read-only from /proc: 72 s; rchar 1,213 MB in 355,336 read calls; read_bytes 0 (all page cache, so CPU and cache churn, not disk). During 485 of its 508 samples it held the lock of the first approved PR (`.aida/full-ci-requests/PR-6736.full-ci.lock`).
+
+  Cause, from the code. `promotion_pass` (review_watch.rs) builds `spec_approvals_by_head` lazily for the first PR it looks at. That function (review_watch.rs ~4758) calls `read_recorded_verdict` for EVERY verdict key that is not a change key, every spec that ever had a verdict: today 1,125 spec files in `.aida/review-verdicts`, out of 2,790 entries. Each call goes through `current_verdict` → `choose_current` (`review_publication::current`, then `choose_local_current` → `newest_review_event`), and `terminal_wait_overlay` → `terminal_wait_annotation`. Both of those run `verdict_events(root, key)`, which reads the gate-ledger file of every change bound to the spec (`store::read_file` for each). So one pass re-reads the change ledgers of every spec ever reviewed, about twice. That is 6,711 files, 225 MB under `.aida/gate-ledger`, and it gives the 1.2 GB. The corpus grows with every PR.
+
+  This is not the cause of BUG-3102 (the usage log), which is a different file and path.
+
+  ## Change (gate/ reading; strict: the sketch below is agreed, implementation by a Claude lane after BUG-3101 slice 0)
+
+  `spec_approvals_by_head` is only asked about the heads of the approved OPEN changes the pass is looking at. It only needs the specs those changes ship (their spec trailer or binding), not every verdict key. Change: build the head→spec-approval map for the spec keys of the open changes in this pass. If it has to stay key-wide, then read each spec's events once per pass, shared by the review and terminal-wait overlays, not once each. The effective-verdict rules (own verdict wins; a later spec-keyed approval at exactly this head overrides a refusal; attestation rank) stay as they are, byte for byte.
+
+  Acceptance:
+  - A fixture with many old specs and their ledgers, plus two open approved PRs. The pass reads only the ledgers of the specs those PRs ship, shown by a counting reader or by the set of files opened. No timing assertion.
+  - The existing BUG-2766, BUG-2729 and BUG-2764 tests stay green, with the same promoted and skipped lines.
+
+
+  Sketch conditions (advisor):
+  - Show in the PR how the specs of a change are found: the commit/PR spec trailer AND the gate-ledger binding, both.
+  - Show that every spec approval that counts today for an open change still counts (a test with the trailer-only and the binding-only case).
+  - A change whose specs cannot be found falls back to today's full read for that pass, and prints one line saying so.
+
+  Vendor: claude.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T19:10:43.336454202Z
+modified_at: 2026-12-29T19:10:43.336454202Z
+req_type: Bug
+filed_at:
+  code_sha: b20cd22fa6f83342cc9a660fbf96ec0a28ea5814
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b20cd22fa6f
+  vendor: claude
+  session: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
