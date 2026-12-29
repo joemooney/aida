@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T20:41:30.023582Z
-modified_at: 2026-12-29T09:30:28.123179864Z
+modified_at: 2026-12-29T11:44:24.686397969Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2cc41cd3
@@ -376,6 +376,33 @@ comments:
   modified_at: 2026-12-29T09:07:06.603406889Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c19d-a86e-7533-9f8e-5e25f122c163
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a17ce9e42717cc772310078d067c5bd0677a4e8e (slice 2, PR #6720). It merges cleanly with origin/main (merge-tree rc 0, not merged).
+
+    AC2 [evidence: behavioral-test]:
+    - Recognition: vendors/usage_limit.rs refused_by_filter reads only the last line of the run's own log (codex turn.failed/error, 'content was flagged', not a usage limit). Tests: bug_3078_s2_last_event_is_a_refusal, bug_3078_s2_only_the_last_event_counts.
+    - Recording: queue_cmd/work.rs calls review_watch::note_filter_refusal with the reviewer's own log_path, and only this worker's Running attempt is marked (bug_3078_s2_only_the_refused_attempt_is_marked).
+    - Hold: no_verdict_blocker holds after one attempt with its own reason, and select, facts.retry_exhausted and retry_blockers all take it from there. A restart still holds, a new head gets codex, a verdict frees it (bug_3078_s2_a_refusal_holds_its_head_at_once, bug_3078_s2_a_recorded_verdict_frees_the_head).
+    - Notice: one notice to seat:advisor, or the operator without one; a failed send retries; ReviewFilterRefused wakes aida watch (bug_3078_s2_one_notice_to_the_advisor_and_a_wake_event).
+    - Command: names an enabled, independent vendor and never the writer; with none left it gives the other text (bug_3078_s2_the_command_names_an_independent_enabled_vendor).
+    - Status in text and JSON, and state compatibility: bug_3078_s2_status_names_the_refusal_in_text_and_json, bug_3078_s2_state_of_today_and_of_an_older_reader_load.
+
+    Deviation: the brief's 'aida queue work --review PR-N' does not parse, so the notice prints 'aida queue work PR-N --role reviewer --vendor <name>'. A test parses it with the real command line.
+
+    Probes: the refusal is keyed on the exact head and worker identity, so 0 or N parallel attempts stay separate. A missing or broken log means no refusal, as today. No approval, gate or merge-hold path changed, and no test was weakened. One existing struct literal gained the new field. The vendor-literal ratchet asked for vendor names as strings outside vendors/. The store-writer inventory was regenerated.
+
+    Faults: five faults, each alone behind a file switch, each turned only its named test red; the tree was identical to the commit afterwards.
+
+    Gates: fmt ok; the lib filter passed 502 (the four bug_3078_s1b tests failed on one earlier run only because that lane job had no built CLI); ci-guards 61/61; build ok; check-ci-fast 50 gates.
+
+    Residual: a notice delivered whose event write then fails is sent again on the next pass. About 200 program lines, over the 120 limit (event kind plumbing, the moved status body); the PR body explains.
+  created_at: 2026-12-29T11:44:24.686397969Z
+  modified_at: 2026-12-29T11:44:24.686397969Z
+  session_id: 01a2c1222ea2
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2be9b-3130-7ee0-a8e5-bc8ded3dc69c
   author: aida-session-start
