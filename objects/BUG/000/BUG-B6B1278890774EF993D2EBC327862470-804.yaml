@@ -21,11 +21,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T22:35:09.636882204Z
-modified_at: 2026-12-29T04:48:58.910867628Z
+modified_at: 2026-12-29T05:13:44.784509435Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:61fefe95
 - deferred-comment:finding-hash:aac908bf
+- deferred-comment:finding-hash:f3d467ce
 relationships:
 - rel_type:
     custom: implemented-by
@@ -118,6 +119,18 @@ comments:
   modified_at: 2026-12-29T04:48:58.910861734Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c037-fe50-7261-bfcd-bc9f196b3818
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f3d467ce
+
+    from-review:BUG-3081
+    Reviewed sha: 2b2dfd11d48d7e0e7594aca9439e213e634ddb4e
+
+    Follow-up for schedule diagnostics. With a new enabled seat job using only when = 'mail.oldest_unread_age > 15m' and a regular file at .aida/mailbox, tick reports the path. Schedule status and list show pending without the path because listing_gate and due_reason in maintenance_schedule.rs:2486–2538 only evaluate interval gates. Consider surfacing the last tick error for when triggers without changing their delivery semantics.
+  created_at: 2026-12-29T05:13:44.784505320Z
+  modified_at: 2026-12-29T05:13:44.784505320Z
+  session_id: 01a2c0355da1
 history:
 - id: 01a2bece-914c-71d2-b63f-de1a0696cf30
   author: joe
