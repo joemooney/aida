@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T09:48:22.342977173Z
-modified_at: 2026-12-29T13:52:08.639751824Z
+modified_at: 2026-12-29T14:02:42.422703439Z
 req_type: Task
 comments:
 - id: 01a2c212-596f-7152-a59f-85509f59c84e
@@ -57,6 +57,30 @@ comments:
   created_at: 2026-12-29T13:52:08.639751824Z
   modified_at: 2026-12-29T13:52:08.639751824Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c21c-4a6b-7340-be5f-db7f217914e2
+  author: joe
+  content: |-
+    MEASURED (2026-12-29, from the jobs' own times of green full runs, minutes; every number is the RUN time of the job)
+
+    | Run | cli-0 | cli-1 | contracts | gates | lib-0 | lib-1 | lib-2 | rest | sandbox | longest | longest wait |
+    |---|---|---|---|---|---|---|---|---|---|---|---|
+    | before 52487113312 | 13.1 | 10.7 | 12.7 | 26.7 | 22.3 | 17.4 | - | 14.3 | - | 26.7 | 0.2 |
+    | before 52496830634 | 14.8 | 10.4 | 12.7 | 20.2 | 18.6 | 22.5 | - | 10.8 | - | 22.5 | 0.2 |
+    | before 52498879177 | 13.9 | 10.4 | 11.3 | 20.0 | 21.3 | 24.8 | - | 14.5 | - | 24.8 | 0.1 |
+    | after 52503412233 | 10.9 | 8.7 | 11.7 | 18.2 | 18.3 | 18.9 | 18.7 | 11.7 | 12.6 | 18.9 | 0.4 |
+    | after 52507081027 | 14.3 | 10.8 | 12.9 | 16.2 | 14.0 | 16.0 | 14.2 | 10.5 | 9.1 | 16.2 | 0.3 |
+    | after 52521248807 | 12.8 | 10.7 | 11.6 | 19.1 | 14.0 | 14.4 | 19.0 | 12.0 | 9.6 | 19.1 | 0.3 |
+    | after 52525017522 | 12.7 | 10.5 | 9.7 | 18.6 | 13.7 | 14.2 | 18.7 | 12.6 | 9.5 | 18.7 | 0.5 |
+    | after 52529811587 | 10.8 | 9.9 | 11.3 | 17.3 | 16.6 | 18.1 | 15.0 | 13.3 | 12.8 | 18.1 | 0.4 |
+
+    1. GOAL "longest job under 18 minutes": NO. One of five runs is below it; the middle one is 18.7. Before the change the middle one was 24.8, so a full run is about 6 minutes shorter.
+    2. WAITING: no job of a full run waited longer than half a minute, before or after. One wait of 3.8 minutes was seen, for "fast compile" of a pull request at 13:23 UTC, when a full run and a run on main were going on at the same time. So a third run does wait at times; seen once, 4 minutes, less than the gain.
+    3. WHAT LIMITS IT NOW: `gates` (16 to 19 minutes) is the longest or within a minute of the longest in every run. The lib parts change places from run to run (14 to 19), which is the speed of the machines and not the split. cli-1, contracts and sandbox end after 9 to 13 minutes.
+    4. ONE PROPOSAL, only with a ruling: move about 4 minutes of steps from `gates` to `cli-1` (about 10 minutes now), no new job. That takes the fixed longest job down to about 14; the goal then depends on the lib parts and would be met in most runs, not in all. A fourth lib part would cost a tenth machine and I do not propose it.
+  created_at: 2026-12-29T14:02:42.422703439Z
+  modified_at: 2026-12-29T14:02:42.422703439Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c133-b729-7b92-938d-174b0210dfbc
