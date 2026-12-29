@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-29T18:54:22.962479139Z
+modified_at: 2026-12-29T18:56:07.406824267Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1496,6 +1496,36 @@ comments:
   created_at: 2026-12-29T18:54:22.962475225Z
   modified_at: 2026-12-29T18:54:22.962475225Z
   session_id: 01a2c2d31f80
+- id: 01a2c328-e85b-79c2-a348-cd0c733ceb50
+  author: joe
+  content: |
+    SKETCH, STORY-4595 deletion cut smaller: DELETE IN PLACE (product, 2026-12-29 12:00, after the last review of PR 6714 at 98b6242f)
+
+    BOTH POINTS OF THE REVIEW ARE RIGHT AND HAVE ONE ROOT. The deletion moves each file away, looks at it there and puts it back when it differs. So a mail that stays is missing for a moment. The readers had to be taught about that (Watch, 318 changed lines in mailbox_logical.rs), and every round found one more moment. Point 1 (a mail put back that a reader had skipped in silence) and point 2 (the look into the run folder without a limit) exist only because of the moving.
+
+    THE CUT
+    1. No moving, no run folder, no putting back, no finishing of an unfinished run. For each file of the list, relative to the open folder: open it without following a link; regular, our own, one link; bytes and size equal the archive line; the choice still allows it; the archive is still the checked one (metadata); the NAME still is the opened file (device, inode, size, both times); then `unlinkat`. Anything that differs stays where it is, untouched, and is counted.
+    2. The reader code is again exactly as on main, all of it: aida-core/src/mailbox_logical.rs has no difference. A reader that has listed a file which is then deleted reports, as today on main, that the source changed or is unsafe to read: the view says it is incomplete, nothing is marked, running it again is the remedy. A mail that is not deleted is never missing, not for a moment.
+    3. Order as now: mails first, then the receipts and delivery records of deleted mails.
+    4. A run that stops half-way: each file is either there or gone, nothing in between. The same command chooses again and goes on. What can stay behind are receipts or delivery records of mails already deleted: small files without effect; the end text of a stopped run says so. They are not collected later (named limit).
+    5. Everything BEFORE the first removal stays: only a person at a terminal, archive written, flushed and read back, the second choice, the number typed, the store looked at, the lock against a second purge.
+
+    WHAT IT COSTS, openly
+    - The moment between the last look at the name and the `unlinkat`: a file renamed over the name exactly then is removed although it is newer. Today's version has the same kind of moment for a write in place, but a file that REPLACES the mail is safe there because of the moving. Who could do that: a marker (retracted, archived) for a mail that is old, chosen and archived, within microseconds. The archive holds the version before the marker.
+    - During a deletion a reader may say "incomplete" where round 4 showed the rest. A deletion is a rare act of a person, minutes at most.
+
+    SIZE, estimated from the head: mailbox_purge_delete.rs 830 -> about 430 lines; mailbox_logical.rs 318 changed lines -> 0; reader tests 453 lines -> about 80 (three cases: file gone after listing, gone while open, the next read complete); delete tests lose the folder, put-back and finishing cases. The PR gets smaller by more than 1,000 lines.
+
+    THE WAY: a new PR on main with one commit, taken over from 98b6242f by taking parts OUT; PR 6714 is closed with a pointer after the new one is open. New count of rounds, strict, Claude lane. New acceptance text for D2 point 2: "a mail that is not deleted is never missing; a reader beside a deletion shows everything or says that it is incomplete; it marks nothing it did not show; the next read is complete".
+
+    QUESTIONS, with my recommendation
+    1. Is the moment in "what it costs" acceptable as a named limit? Yes: the archive is verified before and any content of that mail older than the moment is in it.
+    2. Leftover receipts after a stopped run: leave them, say so. Yes.
+    3. STORY-4656 waited for 6714: it now waits for the new PR. Slices 1 (golden files) and 2 (the list) touch no file the deletion touches except the help text; they could start before. I recommend: start 1 and 2 now, 3 onwards after the deletion.
+  created_at: 2026-12-29T18:56:07.406824267Z
+  modified_at: 2026-12-29T18:56:07.406824267Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
