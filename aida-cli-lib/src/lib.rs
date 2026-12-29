@@ -162,6 +162,8 @@ mod stale_binary;
 // trace:STORY-1689 | ai:claude
 mod dev_autopromote;
 mod dev_cmd;
+
+mod binary_freshness;
 // trace:TASK-3812 | ai:claude
 mod dev_fresh;
 // trace:STORY-3148 | ai:claude

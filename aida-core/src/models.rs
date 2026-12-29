@@ -5273,7 +5273,15 @@ pub const REVIEW_ENTRY_TAG: &str = "review-entry";
 /// A review entry: a Story carrying [`REVIEW_ENTRY_TAG`]. The title is never
 /// asked, since a person can write such a title. trace:STORY-4655 | ai:claude
 pub fn is_review_entry(req: &Requirement) -> bool {
-    req.req_type == RequirementType::Story && req.tags.contains(REVIEW_ENTRY_TAG)
+    is_review_entry_parts(&req.req_type, &req.tags)
+}
+
+// trace:STORY-4655 | ai:codex
+pub fn is_review_entry_parts<'a>(
+    req_type: &RequirementType,
+    tags: impl IntoIterator<Item = &'a String>,
+) -> bool {
+    *req_type == RequirementType::Story && tags.into_iter().any(|tag| tag == REVIEW_ENTRY_TAG)
 }
 
 /// Per-requirement ID-generation snapshot: `(index, prefix, feature, spec_id)`.
