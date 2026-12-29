@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-29T01:40:08.153819682Z
+modified_at: 2026-12-29T01:49:44.460946059Z
 req_type: Story
 tags:
 - architecture
@@ -51,6 +51,7 @@ tags:
 - deferred-comment:finding-hash:44dc02b2
 - deferred-comment:finding-hash:4516ed33
 - deferred-comment:finding-hash:4559ef24
+- deferred-comment:finding-hash:46244e9c
 - deferred-comment:finding-hash:47168b53
 - deferred-comment:finding-hash:4d7fd49c
 - deferred-comment:finding-hash:4e6f4aea
@@ -88,10 +89,12 @@ tags:
 - deferred-comment:finding-hash:c81ba5ee
 - deferred-comment:finding-hash:c8384d94
 - deferred-comment:finding-hash:ca856d40
+- deferred-comment:finding-hash:d3e03837
 - deferred-comment:finding-hash:d832a209
 - deferred-comment:finding-hash:dac13408
 - deferred-comment:finding-hash:dc63c3bc
 - deferred-comment:finding-hash:dc9586be
+- deferred-comment:finding-hash:e06c54b6
 - deferred-comment:finding-hash:e0d14fb1
 - deferred-comment:finding-hash:e87789ea
 - deferred-comment:finding-hash:f09d0162
@@ -3076,6 +3079,42 @@ comments:
   created_at: 2026-12-29T01:40:08.153814923Z
   modified_at: 2026-12-29T01:40:08.153814923Z
   session_id: 01a2bf249e15
+- id: 01a2bf7d-3703-7d01-89e2-cb5654595ff5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e06c54b6
+
+    from-review:PR-6705
+    Reviewed sha: 399504b79bd3e06c476ec22ff6d1009f5aef7a10
+
+    STORY-3962 D3. In aida-cli-lib/src/tests/story_3962_dev_boundary_tests.rs:50–77, a core import such as use crate::{/* alias */ dev_build as build}; followed by build::resolve_build_repo_from(cwd) escapes the scanner. The comment leaves the prefix ending in */ instead of { or a comma, and the alias hides the later use. Add a commented import case and match Rust tokens across block comments.
+  created_at: 2026-12-29T01:49:44.067837611Z
+  modified_at: 2026-12-29T01:49:44.067837611Z
+  session_id: 01a2bf746358
+- id: 01a2bf7d-37c0-7903-96ed-d01149f3e780
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:46244e9c
+
+    from-review:PR-6705
+    Reviewed sha: 399504b79bd3e06c476ec22ff6d1009f5aef7a10
+
+    STORY-3962 D3. The scanner at aida-cli-lib/src/tests/story_3962_dev_boundary_tests.rs:33,95–110 only recognizes five module names and skips every dev_ file. Adding mod dev_extra; in lib.rs, a dev_extra.rs with a pub(crate) function and a call to crate::dev_extra::run() in doctor_cmd.rs would leave the seven allowed lines intact and produce no error. Check new dev_ module declarations and references against an explicit inventory of developer-owned files.
+  created_at: 2026-12-29T01:49:44.256094857Z
+  modified_at: 2026-12-29T01:49:44.256094857Z
+  session_id: 01a2bf746358
+- id: 01a2bf7d-388c-7713-8ddc-397a12db2bd1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d3e03837
+
+    from-review:PR-6705
+    Reviewed sha: 399504b79bd3e06c476ec22ff6d1009f5aef7a10
+
+    STORY-3962 D3. In aida-cli-lib/src/tests/story_3962_dev_boundary_tests.rs:50–77, a core diagnostic like let note = "crate::dev_cmd::DEV"; or a trailing comment containing that path triggers an error without a dependency. Only whole-line comments are removed. Add negative cases for strings and trailing comments and exclude non-code tokens.
+  created_at: 2026-12-29T01:49:44.460941496Z
+  modified_at: 2026-12-29T01:49:44.460941496Z
+  session_id: 01a2bf746358
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
