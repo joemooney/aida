@@ -126,6 +126,24 @@ pub const GIT_PUSH_PERMISSION_DENIED: &[&str] = &[
 /// before [`GIT_PUSH_REJECTED`], whose bare "rejected" also matches.
 // trace:BUG-1969 | ai:claude
 pub const GIT_PUSH_REMOTE_DECLINED: &[&str] = &["[remote rejected]", "hook declined"];
+// trace:BUG-3079 | ai:codex
+pub const GIT_PUSH_STATUS: &str = "! [remote rejected] "; // Git 2.17, 2.43, 2.51
+pub const GIT_PUSH_OLD_VALUE: &str = "incorrect old value provided"; // Git 2.51
+pub const GIT_PUSH_UPDATE_FAILED: &str = "failed to update ref"; // Git 2.43
+pub const GIT_PUSH_REMOTE_ERROR: &str = "remote: error: "; // Git 2.43
+                                                           // Git 2.43: git's own status table starts with `To <url>`; a local hook's
+                                                           // refusal prints only the hook's text and `error: failed to push some refs`.
+                                                           // trace:BUG-3079 | ai:claude
+pub const GIT_PUSH_TABLE: &str = "To "; // Git 2.17, 2.43, 2.51
+pub const GIT_PUSH_HOOK_DECLINED: &str = "hook declined"; // Git 2.43
+                                                          // Git 2.43 trace2 event log (GIT_TRACE2_EVENT): the fields that say which
+                                                          // hook a top-level git ran and how it ended. trace:BUG-3079 | ai:claude
+pub const GIT_TRACE2_EVENT_ENV: &str = "GIT_TRACE2_EVENT"; // Git 2.22+
+pub const GIT_TRACE2_HOOK_CLASS: &str = "hook"; // Git 2.43
+pub const GIT_TRACE2_PRE_PUSH: &str = "pre-push"; // Git 2.43
+
+// Git 2.17 (GitHub status reason) and 2.43 (remote error).
+pub const GIT_PUSH_MOVED_REF: &str = r"^cannot lock ref '([^ ]+)': is at (?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64}) but expected (?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$";
 /// Git 2.43.x over ssh, https (libcurl), git://, and local paths: the remote
 /// could not be reached, or the connection dropped (proxy, 5xx, broken
 /// ssh/TLS session) — the offline / flaky-network case.

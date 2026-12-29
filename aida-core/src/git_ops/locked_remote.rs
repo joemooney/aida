@@ -21,7 +21,7 @@ thread_local! {
 
 /// Test builds only: shorten this thread's deadline so a downstream stall
 /// test need not wait out the production minute. trace:BUG-2824 | ai:claude
-#[cfg(feature = "mailbox-test-support")]
+#[cfg(any(test, feature = "mailbox-test-support"))]
 pub fn set_test_deadline_for_this_thread(limit: Option<Duration>) {
     TEST_DEADLINE.with(|d| d.set(limit));
 }
