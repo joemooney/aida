@@ -26,10 +26,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:11:13.966785664Z
-modified_at: 2026-12-29T20:45:25.461086967Z
+modified_at: 2026-12-29T20:48:56.532596499Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:567eeee7
+- deferred-comment:finding-hash:6e99ceab
+- deferred-comment:finding-hash:931dd37c
 - deferred-comment:finding-hash:b52868d2
+- deferred-comment:finding-hash:b84d8f6d
 - deferred-comment:finding-hash:cb35dd61
 relationships:
 - rel_type:
@@ -119,6 +123,54 @@ comments:
   created_at: 2026-12-29T20:45:25.461076637Z
   modified_at: 2026-12-29T20:45:25.461076637Z
   session_id: 01a2c34e4fbc
+- id: 01a2c390-2efd-71a0-b00d-2d1f8942282c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:931dd37c
+
+    from-review:BUG-3107
+    Reviewed sha: 0b917a6e37e1856a466a6ce15ad38cb8f635ea65
+
+    BUG-3107 advisor acceptance “nothing is promoted in this pass” if the merge parent cannot be read. With two eligible PRs, PR-61 has a fresh readable parent and only PR-62's merge read fails. The edit at review_watch.rs:5007 happens first and blocked at 5018 suppresses the second read entirely. The pass makes one edit instead of zero. Preflight all eligible parent reads before the first edit and test a failure confined to the second candidate. The current fixture fails both reads together.
+  created_at: 2026-12-29T20:48:56.061477941Z
+  modified_at: 2026-12-29T20:48:56.061477941Z
+  session_id: 01a2c38d3ff4
+- id: 01a2c390-2f9a-7d60-9e9c-5c3d4603f7ca
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b84d8f6d
+
+    from-review:BUG-3107
+    Reviewed sha: 0b917a6e37e1856a466a6ce15ad38cb8f635ea65
+
+    BUG-3107 “At most ONE open PR has a full CI running at a time.” With two approved PRs, a second pass after PR-61's label edit but before GitHub lists its run skips 61 on its receipt and promotes 62. The per-PR lock and receipt at review_watch.rs:4893-4951, cached snapshot at 4978 and pass-local blocked flag at 5018 do not reserve the slot across passes. Concurrent passes can also skip a busy PR-61 and edit PR-62 while the first pass edits 61. Main already allowed overlap. The new protection covers only a single successful pass. Test delayed registration and overlapping passes with a shared reservation that releases on terminal or ineligible evidence.
+  created_at: 2026-12-29T20:48:56.218885461Z
+  modified_at: 2026-12-29T20:48:56.218885461Z
+  session_id: 01a2c38d3ff4
+- id: 01a2c390-3037-7e93-aaf2-97ca7d42b509
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6e99ceab
+
+    from-review:BUG-3107
+    Reviewed sha: 0b917a6e37e1856a466a6ce15ad38cb8f635ea65
+
+    BUG-3107.ac854028 “Two approved PRs: one is promoted, the other is skipped with the ‘already running’ reason.” If GitHub applies PR-61's ci:full label but gh times out before reporting success, review_watch.rs:5014 returns an error before setting blocked. The loop at 5048 continues with the cached empty active snapshot and promotes PR-62. Both labels can start FULL in the same pass. Main also continued on errors. Stop further promotion after an ambiguous write and test an edit that takes effect before its response fails.
+  created_at: 2026-12-29T20:48:56.375575457Z
+  modified_at: 2026-12-29T20:48:56.375575457Z
+  session_id: 01a2c38d3ff4
+- id: 01a2c390-30d4-7b30-b053-02fd9d3c6759
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:567eeee7
+
+    from-review:BUG-3107
+    Reviewed sha: 0b917a6e37e1856a466a6ce15ad38cb8f635ea65
+
+    Deferred follow-up for the advisor. aida show BUG-3107 reports done from publication. Before a partial Refs landing, restore in-progress because BUG-2696 in db_reconcile.rs can complete a done spec on a Refs merge.
+  created_at: 2026-12-29T20:48:56.532592971Z
+  modified_at: 2026-12-29T20:48:56.532592971Z
+  session_id: 01a2c38d3ff4
 history:
 - id: 01a2c33a-3e27-7cc0-8661-375aabf35bb0
   author: joe
