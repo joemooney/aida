@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:58:31.267536835Z
-modified_at: 2026-12-29T06:56:03.132537785Z
+modified_at: 2026-12-29T06:58:25.002550083Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0e29a171
@@ -261,6 +261,13 @@ comments:
   content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: TASK-4425 FAIL, round 1. Reviewed the entire six-file landed diff on main e42938170d6c9bcfac6110f3e6569e6548111048, tree f22ea03f4cb45fd69201be53e871a6006cb1cc7f, for original head 7915b2bb79f13cfa21671c897c17549a2b02549b. Merge base b6f377c15655ac94ca5044e8ca0654c5525cab55. The head is two commits behind. The three intervening inventory rows are all aida-cli-lib entries, outside targets(). The cited core rows are present on both bases. No finding depends on those intervening changes. The worksheet uses the task title and description. The advisor''s second entry supersedes the original one-entry list.. No triage reason was given.'
   created_at: 2026-12-29T06:56:03.132532096Z
   modified_at: 2026-12-29T06:56:03.132532096Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c097-d36f-77f1-b983-6cce6fb9d00c
+  author: joe
+  content: 'SIGNED by the core advisor (2026-12-28): brief of round 2 of 4, sha256 026a2c06bff3; codex, same branch from 7915b2bb, one commit on top, strict.'
+  created_at: 2026-12-29T06:58:25.002550083Z
+  modified_at: 2026-12-29T06:58:25.002550083Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 history:
