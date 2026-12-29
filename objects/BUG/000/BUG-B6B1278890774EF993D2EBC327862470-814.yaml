@@ -1,0 +1,30 @@
+id: 01a2c060-02d7-7b32-8ec0-eedb93f5b803
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-814
+agreed_id: BUG-3091
+title: the notice test of the awaiting line goes red on a loaded machine (150 ms limit)
+description: |-
+  ORIGIN (agent, 2026-12-28 23:00): seen while landing BUG-3081; measured afterwards.
+
+  ## Problem
+  `bug_3076_notice_cold_start_delivers_escalation_and_finding` starts the real `aida awaiting --notice` on a cold cache. That command gives up after about 150 ms by design and prints only the time line. On a loaded machine the test is then red: 18 of 20 runs green on main's version, 9 of 10 with BUG-3081.
+
+  ## Acceptance Criteria
+  - [ ] The test proves the cold start without a race against the short limit, for example by a limit that the test sets.
+  - [ ] The limit of the real command does not change, and one test still shows that it gives up in time.
+  - [ ] 50 runs in a row are green with two other copies running as load.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T05:57:27.383548522Z
+modified_at: 2026-12-29T05:57:27.383548522Z
+req_type: Bug
+filed_at:
+  code_sha: 32a035e5814dbb2abf4b8e85189ed0b1bcff6e1e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 32a035e5814
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
