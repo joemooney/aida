@@ -23,12 +23,12 @@ description: |+
   - A flagged job goes before criterion 1 on purpose: otherwise a job that a seat already works on would vanish and come back. A seat can therefore still get a job whose condition was true when the tick flagged it and is false now.
   - A value that needs the cache is "cannot be evaluated" when the cache cannot be opened, never 0.
 
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T18:10:01.834752367Z
-modified_at: 2026-12-29T00:02:41.263023181Z
+modified_at: 2026-12-29T00:09:20.111705492Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:48454f55
@@ -390,6 +390,12 @@ comments:
   created_at: 2026-12-29T00:02:41.263019758Z
   modified_at: 2026-12-29T00:02:41.263019758Z
   session_id: 01a2bed2e735
+- id: 01a2bf21-4cf2-7262-8c9f-9d180ba7e92f
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-29T00:09:20.370912917Z
+  modified_at: 2026-12-29T00:09:20.370912917Z
+  session_id: 01a2bf1dc26d
 history:
 - id: 01a2bdd8-9dde-73e1-9c89-2f977b4dffc8
   author: joe
@@ -676,6 +682,14 @@ history:
       - A flagged job goes before criterion 1 on purpose: otherwise a job that a seat already works on would vanish and come back. A seat can therefore still get a job whose condition was true when the tick flagged it and is false now.
       - A value that needs the cache is "cannot be evaluated" when the cache cannot be opened, never 0.
 
+- id: 01a2bf21-4cf2-7262-8c9f-9d009c1cc548
+  author: aida-orchestrator
+  timestamp: 2026-12-29T00:09:20.370906344Z
+  session_id: 01a2bf1dc26d
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: ec1a76f981488694d77c19668fb7337774d28776
   branch: main
@@ -688,3 +702,11 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 7bfa72b4ab5a42b39a915ee175970e0465ecbbae
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: Round 3, BUG-3076. Request changes for the offline PR lookup regression. Previous head ece2cb05598a08974c3d60ea9e30182eaa9c1a18 already had it (yes), with Full for non-notice reports and scan_reapable at maintenance_schedule.rs:4487. Main 12dc9be5ba680ac713f2e365a77485ccd1973357 used a file-only listing. The two intervening base commits do not affect the finding. Reviewed landed tree 581c2feed5005de11a06eb0290b3af36d7e4493b and checked the completing title and commit subjects. PASS on the six spec rows by source review. The shared while_open gate covers due, launch and pickup, and the tick controls the wake event. Status names false and unknown conditions. Full readers evaluate eligible intervals, while the notice and meter use flags for conditioned jobs and retain the original summary reads. Ledger flags precede evaluation and the listing checks the interval before collecting fields. The PR reports before and after timings. CI pending at review time. No local tests run.
+  recovery_hint: address the review findings, move BUG-3076 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-29T00:09:20.111705492Z
