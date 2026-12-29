@@ -83,7 +83,7 @@ impl Fx {
     }
 
     fn rows(&self, root: &Path) -> Vec<StatusRow> {
-        status_rows(root, &all_tasks(root).unwrap(), Utc::now(), None).unwrap()
+        status_rows(root, &all_tasks(root).unwrap(), Utc::now(), Ok(None)).unwrap()
     }
 }
 

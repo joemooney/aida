@@ -1977,7 +1977,18 @@ pub(crate) fn handle_git_backend_command(
             // Cache momentarily locked — the advisory notice degrades to empty.
             return Ok(());
         }
-        Err(e) => return Err(e),
+        // trace:BUG-3081 | ai:codex
+        Err(e) => {
+            if let Some(args) = command.args::<crate::maintenance_schedule::ScheduleArgs>() {
+                let reason = format!("{}: {e:#}", cache_path.display());
+                crate::maintenance_schedule::report_cache_failure(
+                    &args.inner,
+                    store_path,
+                    &reason,
+                )?;
+            }
+            return Err(e);
+        }
     };
     drop(cache_phase);
     drop(open_phase);
