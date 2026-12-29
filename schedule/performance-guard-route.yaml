@@ -1,8 +1,8 @@
 job: performance-guard-route
-last_run: 2026-12-28T00:58:46.259582891Z
+last_run: 2026-12-29T01:05:06.496728400Z
 last_by:
   seat: advisor
-  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: '1% over budget; single calls slow under builds; ceiling to 30 s: TASK-HOME-2204'
+note: 2.0% over budget, 4 over ceiling, all in the activity phase; noted on TASK-HOME-2204
