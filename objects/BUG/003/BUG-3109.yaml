@@ -1,0 +1,36 @@
+id: 01a2c3b0-ae98-7971-8a21-a98d58820cbd
+spec_id: BUG-3109
+agreed_id: BUG-3109
+title: Work the host committed for a lane is published as if the lane had finished it
+description: |
+  ## Problem
+
+  When a lane ends and leaves uncommitted files, the host commits them and publishes the seat as an ordinary pull request with the title of the spec. The change then looks finished and written by the lane, also when the lane had stopped in the middle. The push sets the spec to Done.
+
+  ## Change
+
+  A commit the HOST made of leftovers is published as a draft, and the text of the pull request says that the host committed it and that the lane did not. The knowledge that the host made the commit is carried through the publication, on both ways: seat clone and native publication. A native lane that declared its work with `aida ship -m` is finished work and stays an ordinary pull request.
+
+  ## Acceptance
+
+  - [ ] A lane that leaves a file uncommitted and undeclared and ends with 0: the pull request is a draft and its text names the host commit.
+  - [ ] A lane that committed everything itself, and a native lane with a declaration: as today.
+  - [ ] A test for each, with a made-up vendor program and a made-up forge that records the request.
+
+  Split from BUG-3105.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T21:24:25.880084715Z
+modified_at: 2026-12-29T21:24:25.880084715Z
+req_type: Bug
+filed_at:
+  code_sha: 539a308fefc27a3fecc836342176240154648fec
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 1086a310ff0
+  vendor: claude
+  session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
