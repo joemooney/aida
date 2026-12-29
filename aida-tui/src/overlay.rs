@@ -416,12 +416,14 @@ fn pr_lines(pr: Option<&PrInfo>) -> Vec<Line<'static>> {
 /// in-flight. The exact rollup wording varies, so match on substrings.
 fn ci_style(rollup: &str) -> Style {
     // external-prose-classifier: overlay::ci_style
-    use aida_core::external_tool_output as output;
-    if output::contains_any_case_insensitive(rollup, output::CI_ROLLUP_SUCCESS) {
+    use aida_core::external_tool_output::{
+        contains_any_case_insensitive, CI_ROLLUP_FAILURE, CI_ROLLUP_PENDING, CI_ROLLUP_SUCCESS,
+    };
+    if contains_any_case_insensitive(rollup, CI_ROLLUP_SUCCESS) {
         Style::default().fg(Color::Green)
-    } else if output::contains_any_case_insensitive(rollup, output::CI_ROLLUP_FAILURE) {
+    } else if contains_any_case_insensitive(rollup, CI_ROLLUP_FAILURE) {
         Style::default().fg(Color::Red)
-    } else if output::contains_any_case_insensitive(rollup, output::CI_ROLLUP_PENDING) {
+    } else if contains_any_case_insensitive(rollup, CI_ROLLUP_PENDING) {
         Style::default().fg(Color::Yellow)
     } else {
         dim()
