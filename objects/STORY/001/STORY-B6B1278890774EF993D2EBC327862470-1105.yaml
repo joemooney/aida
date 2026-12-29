@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586557Z
-modified_at: 2026-12-29T17:03:00.155233285Z
+modified_at: 2026-12-29T18:12:30.987361655Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -172,6 +172,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: Slice 3A is over the brief''s size stop. Formatted program lines, tests not counted: about 345 in the new mover module (gate/grant_retire.rs, about 10 of them the production pass-through test seams), about 100 for the archive lookup in seat_authority.rs and the CLI variant, handler and status line. That is about 450 against the brief''s ''about 250'', so I stopped as the brief says. The full slice is committed on branch story-4458-retire-grants (165aba4e08f, one commit, Refs only, no PR opened). It compiles with no warnings (cargo check --tests). The tests for (a) to (i) are written; their first run was still building at punt time. The must-fail list, check-ci-fast and check-ci-compile have not been run. Nothing has been run against a real ~/.aida.. No triage reason was given.'
   created_at: 2026-12-29T16:58:34.600470263Z
   modified_at: 2026-12-29T16:58:34.600470263Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c300-fbaf-7dd0-b932-ef61cedbb37d
+  author: joe
+  content: 'Measurement from another project, 2026-12-29 (handoff ho-cf03312f): on one computer with a very busy disk (io pressure about 90 percent) ''aida mandate status --json'' did not answer within 40 seconds; in quiet times about 1.5 s. It opened about 3,000 small grant files one after the other. Callers with a limit of 8 s then report ''Rules readable'' and ''Permission'' as unknown. Their wish is this story: read only what can still be in force, so that the answer does not grow with history. A good before and after measurement when the lookup is in use.'
+  created_at: 2026-12-29T18:12:30.987361655Z
+  modified_at: 2026-12-29T18:12:30.987361655Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
