@@ -4470,21 +4470,24 @@ fn failed_cache_snapshot(root: &Path, fields: &BTreeSet<Field>, reason: &str) ->
     snap
 }
 
+/// Return true only when a listing handled the failure.
+// trace:BUG-3080 | ai:codex
 pub(crate) fn report_cache_failure(
     cmd: &MaintenanceScheduleCommand,
     store: &Path,
     reason: &str,
-) -> Result<()> {
+) -> Result<bool> {
     let root = store
         .parent()
         .context("cannot derive project root from store path")?;
     match cmd {
-        MaintenanceScheduleCommand::Status { json } => status(root, *json, Err(reason)),
+        MaintenanceScheduleCommand::Status { json } => status(root, *json, Err(reason))?,
         MaintenanceScheduleCommand::List { seat, json } => {
-            list(root, seat.as_deref(), *json, Err(reason))
+            list(root, seat.as_deref(), *json, Err(reason))?
         }
-        _ => Ok(()),
+        _ => return Ok(false),
     }
+    Ok(true)
 }
 
 // trace:STORY-1226 | ai:claude

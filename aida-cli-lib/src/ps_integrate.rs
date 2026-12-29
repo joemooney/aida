@@ -967,7 +967,11 @@ pub(crate) fn ps_apply_integration_standing(
 /// requirement lookup for those rows' specs plus their local review-verdict
 /// files. No forge call.
 // trace:BUG-1681 | ai:claude
-pub(crate) fn ps_overlay_integration_standing(project_root: &std::path::Path, rows: &mut [PsRow]) {
+fn ps_overlay_integration_standing(
+    project_root: &std::path::Path,
+    rows: &mut [PsRow],
+    finished_scopes: impl FnOnce(&[String]) -> std::collections::HashSet<String>,
+) {
     let candidates: Vec<String> = rows
         .iter()
         .filter(|r| {
@@ -980,7 +984,7 @@ pub(crate) fn ps_overlay_integration_standing(project_root: &std::path::Path, ro
     if candidates.is_empty() {
         return;
     }
-    let finished = session_reap::finished_scopes(project_root, &candidates);
+    let finished = finished_scopes(&candidates);
     for row in rows.iter_mut() {
         let Some(spec) = row.spec.clone() else {
             continue;
@@ -1969,12 +1973,7 @@ pub(crate) fn running_work_spec_from_summary(s: aida_core::RequirementSummary) -
 pub(crate) fn running_work_spec_index(project_root: &std::path::Path) -> Vec<RunningWorkSpec> {
     if let Some(store_path) = detect_distributed_store_from(project_root) {
         if let Ok(backend) = advance_backend(&store_path) {
-            let filter = aida_core::ListFilter {
-                archive: aida_core::ArchiveFilter::Both,
-                defer: aida_core::DeferFilter::Both,
-                ..Default::default()
-            };
-            if let Ok(summaries) = backend.list_summaries(&filter) {
+            if let Ok(summaries) = backend.list_summaries(&running_work_filter()) {
                 return summaries
                     .into_iter()
                     .map(running_work_spec_from_summary)
@@ -2020,6 +2019,32 @@ pub(crate) fn running_work_spec_index(project_root: &std::path::Path) -> Vec<Run
 /// the store is unreachable (rows still resolve, specs read as scope-unknown).
 // trace:TASK-1034 trace:STORY-696 | ai:claude
 pub(crate) fn gather_running_work(project_root: &std::path::Path) -> (Vec<PsRow>, Vec<PsOrphan>) {
+    gather_work(project_root, None)
+}
+
+// trace:BUG-3080 | ai:codex
+pub(crate) fn running_work_filter() -> aida_core::ListFilter {
+    aida_core::ListFilter {
+        archive: aida_core::ArchiveFilter::Both,
+        defer: aida_core::DeferFilter::Both,
+        ..Default::default()
+    }
+}
+
+pub(crate) fn gather_meter_work(
+    project_root: &std::path::Path,
+    backend: Option<&aida_core::CachedGitBackend>,
+) -> (Vec<PsRow>, Vec<PsOrphan>) {
+    let summaries = backend.and_then(|b| b.cache().list_summaries(&running_work_filter()).ok());
+    gather_work(project_root, Some(summaries.as_deref().unwrap_or_default()))
+}
+
+// A supplied snapshot, even an empty one, rules out a store fallback.
+// trace:BUG-3080 | ai:codex
+fn gather_work(
+    project_root: &std::path::Path,
+    snapshot: Option<&[aida_core::RequirementSummary]>,
+) -> (Vec<PsRow>, Vec<PsOrphan>) {
     let now = chrono::Utc::now();
     // ONE /proc pass, reused for every liveness check below (memoized by
     // `probe_live_claude_sessions`'s OnceLock — BUG-613). The row + orphan
@@ -2089,7 +2114,14 @@ pub(crate) fn gather_running_work(project_root: &std::path::Path) -> (Vec<PsRow>
     // showed the full YAML parse was ~1.0s of `aida ps`'s ~1.3s. Read-only;
     // degrades gracefully (empty index) when the store is unreachable.
     // trace:TASK-1072 | ai:claude
-    let specs = running_work_spec_index(project_root);
+    let specs = match snapshot {
+        Some(rows) => rows
+            .iter()
+            .cloned()
+            .map(running_work_spec_from_summary)
+            .collect(),
+        None => running_work_spec_index(project_root),
+    };
 
     // trace:TASK-1090 | ai:claude — the real (git-probing) dispatch seam.
     // trace:TASK-1143 | ai:claude — the real (lease-reading) lock-owner seam:
@@ -2108,7 +2140,11 @@ pub(crate) fn gather_running_work(project_root: &std::path::Path) -> (Vec<PsRow>
         |path| dispatch_health_ps::probe_worktree_from(project_root, path),
         |wt| worktree_lock::read_authorized_by(project_root, wt),
         pid_start_time,
-        |jsonl| session::role_from_jsonl(jsonl, "claude").ok().flatten(),
+        |jsonl| {
+            session::role_from_jsonl(jsonl, crate::vendors::claude_profile().session_name)
+                .ok()
+                .flatten()
+        },
         |lease_id| manifest_roles.get(lease_id).cloned(),
         probe_mail_identity,
         seat_activity_probe,
@@ -2162,7 +2198,24 @@ pub(crate) fn gather_running_work(project_root: &std::path::Path) -> (Vec<PsRow>
     // riding an integration PR) is waiting on the integrator — reframe it
     // before anything prints a resume hint for work that already landed.
     // trace:BUG-1681 | ai:claude
-    ps_overlay_integration_standing(project_root, &mut rows);
+    // trace:BUG-3080 | ai:codex
+    ps_overlay_integration_standing(project_root, &mut rows, |candidates| {
+        let Some(summaries) = snapshot else {
+            return session_reap::finished_scopes(project_root, candidates);
+        };
+        summaries
+            .iter()
+            .filter(|s| {
+                s.status.eq_ignore_ascii_case("done") || s.status.eq_ignore_ascii_case("completed")
+            })
+            .flat_map(|s| {
+                [s.agreed_id.as_ref(), s.spec_id.as_ref()]
+                    .into_iter()
+                    .flatten()
+            })
+            .map(|id| id.to_ascii_uppercase())
+            .collect()
+    });
     orphans.retain(|orphan| drain_state::live_drain_spec(project_root, &orphan.spec).is_none());
     // BUG-2010: a live registered agent (Codex, Antigravity, Claude) working a spec
     // keeps the row live even if the lease recorded a dead or transient pid.
@@ -2182,7 +2235,14 @@ pub(crate) fn gather_running_work(project_root: &std::path::Path) -> (Vec<PsRow>
     // The derived driver: a relay / drain / registered agent working a spec
     // whose own lease pid is gone keeps the row live (no stalled framing).
     // trace:STORY-1653 | ai:claude
-    driver_view::overlay_running_work(project_root, &leases, &mut rows, &mut orphans, now);
+    driver_view::overlay_running_work(
+        project_root,
+        &leases,
+        &mut rows,
+        &mut orphans,
+        now,
+        snapshot,
+    );
     // Preserve uncertainty through local activity/driver overlays.
     // trace:BUG-2425 | ai:codex
     for row in &mut rows {

@@ -507,13 +507,19 @@ impl CachedGitBackend {
         Ok(pick.and_then(|uuid| found.into_iter().find(|r| r.id == uuid)))
     }
 
+    /// Pin the existing projection without creating, migrating or refreshing it.
+    // trace:BUG-3080 | ai:codex
+    pub fn open_existing_snapshot(root: &Path) -> Result<Self> {
+        let path =
+            Self::cache_path_with_roots(root, &crate::store_locate::real_temp_roots(), false);
+        Self::with_stale_cache(GitBackend::open_existing(root)?, &path, false)
+    }
+
     /// History reads its rows from Git and current objects. The auxiliary ID
     /// projection must not label the entire answer as a cached list response.
     // trace:BUG-3045 | ai:codex
     pub fn snapshot_id_collisions(root: &Path) -> Result<Vec<crate::id_collisions::IdCollision>> {
-        let path =
-            Self::cache_path_with_roots(root, &crate::store_locate::real_temp_roots(), false);
-        let snapshot = Self::with_stale_cache(GitBackend::open_existing(root)?, &path, false)?;
+        let snapshot = Self::open_existing_snapshot(root)?;
         Self::collision_projection(&snapshot.cache)
     }
 

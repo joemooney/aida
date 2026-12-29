@@ -68,6 +68,9 @@ locally disqualified entries. They show the overdue count. Run a normal
 The cache is disposable and non-canonical, and grants no lifecycle authority.
 <!-- trace:STORY-2336 | ai:codex -->
 
+`aida statusbar` shows the last state a command read into the cache.
+<!-- trace:BUG-3080 | ai:codex -->
+
 ## Merge-hold gate and clearance limits
 
 The required `merge-hold-gate` check uses three forge labels. An active
