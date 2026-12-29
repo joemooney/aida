@@ -32,7 +32,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:21:44.067699677Z
-modified_at: 2026-12-29T09:51:56.938070873Z
+modified_at: 2026-12-29T09:55:54.546606423Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03085a10
@@ -257,6 +257,18 @@ comments:
   created_at: 2026-12-29T09:51:56.938064289Z
   modified_at: 2026-12-29T09:51:56.938064289Z
   session_id: 01a2c0a9f7cd
+- id: 01a2c13a-53df-70e2-929c-16d0f58c5d4c
+  author: joe
+  content: |-
+    ADVISOR RULING, slice 2, round 2 of 4 for PR 6716 (2026-12-29, head 0aad1a74, request-changes by an independent Claude review; Codex was cut off by its content filter). Both findings are right, both are regressions against main; commit_own_paths and all its callers stay as they are.
+    1. WHERE a claim counts as published (unpublished_origin_claim): not origin alone. Ask first for the remote that receives the store push of this clone (the function the pull uses for it, store_pull_remote). It has no tracking ref for the store branch: no check, as on main. Otherwise the block is usable when ANY remote-tracking ref of the store branch (refs/remotes/*/<branch>) records the same claim, or has the same registry/blocks.yaml. Only a claim that NO such ref records is not spent. The sentence names the remote that receives the push.
+    2. WHEN `aida add` stops (claim_first_block): only when our claim commit is still there, that is, when its ROLLBACK was refused. Give that case its own type or a field that says so; do not compare words. When the rollback went through and the next pull is refused because of somebody's edit, nothing of ours is left: warn, file with a node-aware ID as on main, and run NO clean-up, because its `checkout HEAD -- registry/blocks.yaml` could take an edit of that file made in the meantime.
+    Tests, through the real program: a clone whose push goes to another hub than origin, first AND replacement block: the short ID is issued, twice in a row; the same with `blocks-only`; the refused claim of slice 2 is still not spent. An edit of another store file during a refused push after which origin has moved: filed, node-aware ID, exit code 0, the edit is there byte for byte; the same with an edit of registry/blocks.yaml after the rollback.
+    Must fail, each alone: origin asked alone; the stop for every refusal; the clean-up run in the second case.
+  created_at: 2026-12-29T09:55:54.546606423Z
+  modified_at: 2026-12-29T09:55:54.546606423Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bef6-5978-7c80-87be-f0891a34d5ec
   author: joe
