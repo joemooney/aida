@@ -16,12 +16,12 @@ description: |-
   - The rows are read as `QueueEntry`, not by a key in text.
   - A broken queue file or an unreadable mailbox folder makes `queue.depth`, `mail.unread` and `mail.oldest_unread_age` unknown (the reason names the file), in the tick and in the listings.
   - Gate before the brief (advisor): the effect of a right count on `product-wave-relaunch` is on this spec, and the advisor has decided whether its `when` becomes a `while`, so that it comes only with ready work.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T22:35:09.636882204Z
-modified_at: 2026-12-29T04:45:31.200166458Z
+modified_at: 2026-12-29T04:48:11.719972139Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:61fefe95
@@ -98,6 +98,12 @@ comments:
   created_at: 2026-12-29T04:47:33.016398868Z
   modified_at: 2026-12-29T04:47:33.016398868Z
   session_id: 01a2c01cc8e9
+- id: 01a2c020-9b40-7aa2-a582-c54e45d07815
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-29T04:48:12.096077275Z
+  modified_at: 2026-12-29T04:48:12.096077275Z
+  session_id: 01a2c01cc8e9
 history:
 - id: 01a2bece-914c-71d2-b63f-de1a0696cf30
   author: joe
@@ -167,6 +173,14 @@ history:
   timestamp: 2026-12-29T04:43:37.249121345Z
   session_id: 01a2bfac50ea
   changes: []
+- id: 01a2c020-9b40-7aa2-a582-c5357555763a
+  author: aida-orchestrator
+  timestamp: 2026-12-29T04:48:12.096074292Z
+  session_id: 01a2c01cc8e9
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: f883abcd11f7aa8f56c7f5fc946353c370cc01c6
   branch: main
@@ -176,3 +190,22 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    ❌ FAIL | BUG-3081 / BUG-b6b1278890774ef993d2ebc327862470-804 | Round 1. Request changes for the empty-queue regression and incomplete broken-queue handling. Bug protocol "the PR touches at least one test file" met by aida-cli-lib/src/tests/maintenance_schedule_tests.rs and story_4615_extension_job_tests.rs.
+
+    Worksheet walk of all four supplied untraced criteria. Evidence is from source inspection and the implementer's reported checks.
+    ac7d391b — verified by cargo test -p aida-cli-lib bug_3081_ready_across_queues_once. The helper runs queue add. Approved Drain counts once across two queues. InProgress Drain, Approved Drive, reviewer and person routes count zero. Planned Drain with --for any adds one.
+    ac7fb209 — verified by maintenance_schedule.rs:4345–4377 and :4628–4654 plus the queue-add test above. Both project readers deserialize Vec<QueueEntry> and the readiness reader deduplicates requirement_id before reading specs.
+    ac89f248 — unverified. cargo test -p aida-cli-lib bug_3081_missing_and_unreadable_meters checks tick, status and list for malformed fixture.yaml and both mailbox folders. The encoded own-queue case still returns zero. The test also misses the valid whitespace-only queue regression.
+    ac0babee — verified by Joe's advisor decision on BUG-3081, init_cmd.rs:2913–2920 and cargo test -p aida-cli-lib bug_3081_init_product_wakes_only_with_ready_work. The five-minute while gate prevents empty and locked ticks and permits wakes at minutes 15 and 20. The PR body gives existing projects the migration line.
+
+    Reviewed all eight files in the landed diff against main 32a035e5814dbb2abf4b8e85189ed0b1bcff6e1e, synthetic tree bb86717e969080b354740ce360666451de950b8f, and checked attribution from merge base 64db9be74943bfda94c6c411ecf7267ca702e3a4. The head is two commits behind. Neither intervening commit changes the queue paths or completion evidence at issue. CI pending at review time. Run 52450801850 failed its aggregate after lane cancellation. Full run 52450819518 was in progress. No local builds or tests ran.
+
+    The PR title and sole commit subject both end in (BUG-3081). The spec is Done. If the partial slice lands with Refs, BUG-2696 can still complete it unless the advisor first restores In Progress.
+  recovery_hint: address the review findings, move BUG-3081 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-29T04:48:11.719972139Z
