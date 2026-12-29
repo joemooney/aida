@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:46:55.039800548Z
-modified_at: 2026-12-29T19:15:10.900926663Z
+modified_at: 2026-12-29T19:16:26.972547377Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -53,6 +53,12 @@ comments:
   content: Implementer push e1e33345a72c declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-29T19:13:54.570126648Z
   modified_at: 2026-12-29T19:13:54.570126648Z
+  session_id: 01a2c3279733
+- id: 01a2c33b-82dc-7840-a4b7-aec9838d8843
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3103-runner-fixture-tmpdir` at head `e1e33345a72c76fcabba9339d6d8268016842362`.'
+  created_at: 2026-12-29T19:16:26.972543873Z
+  modified_at: 2026-12-29T19:16:26.972543873Z
   session_id: 01a2c3279733
 history:
 - id: 01a2c322-a68b-75b0-a51e-e99e4d9fa6f1
