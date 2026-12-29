@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-29T20:04:56.953533283Z
+last_run: 2026-12-29T20:33:24.416845985Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 6734 landed 13:01; 6735, 6736 wait their turn in the landing line, their red check is only a cancelled run on old main
-due_since: 2026-12-29T20:24:25.495925267Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-29T20:21:48.941667384Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 6735 landed 13:28; 6736, 6738, 6741 wait their turn in the landing line, red only by cancelled runs on old main
