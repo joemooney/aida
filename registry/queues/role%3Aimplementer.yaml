@@ -1,9 +1,9 @@
 - user_id: role:implementer
   requirement_id: 01a2b454-7a06-7252-b10a-aca5518b309b
-  position: -2641000
+  position: -2642000
   added_by: role:implementer
-  note: 'PR 6714: review of 6c01133d: six points on what is looked at before a removal'
-  added_at: 2026-12-29T14:45:27.638468099Z
+  note: 'PR 6714: review round 3: a read receipt removed while inbox has it open'
+  added_at: 2026-12-29T17:20:16.708848164Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2bec0-e9e9-7370-bedd-2b853620121d
