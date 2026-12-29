@@ -47,47 +47,11 @@
   added_at: 2026-12-21T23:11:23.501212Z
   for_role: implementer
 - user_id: dirtlab
-  requirement_id: 01a2bb2c-ac4b-7460-b3ed-09a34d28f532
-  position: 4006000
-  added_by: dirtlab
-  added_at: 2026-12-28T07:19:22.532512Z
-  for_role: implementer
-- user_id: dirtlab
-  requirement_id: 01a2be62-d5cb-7da0-ae7d-59490ae3f8c1
-  position: 4040000
-  added_by: dirtlab
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-28T20:43:19.784876Z
-  for_role: reviewer
-  added_by_machine: disrad-dvp98b3puw
-- user_id: dirtlab
-  requirement_id: 01a2be6f-54a3-7530-a383-876f1afac4dc
-  position: 4041000
-  added_by: dirtlab
-  added_at: 2026-12-28T20:59:46.391901Z
-  for_role: implementer
-- user_id: dirtlab
-  requirement_id: 01a2beb9-b834-7003-b1c5-5cef0adb923a
-  position: 4045000
-  added_by: dirtlab
-  note: auto-queue retry reused canonical review story; covers 1 spec
-  added_at: 2026-12-28T22:18:45.539591Z
-  for_role: reviewer
-  added_by_machine: disrad-dvp98b3puw
-- user_id: dirtlab
   requirement_id: 01a2bfbc-30e3-7631-b06e-7cc211550307
   position: 4064000
   added_by: dirtlab
   added_at: 2026-12-29T06:07:12.496282335Z
   for_role: implementer
-- user_id: dirtlab
-  requirement_id: 01a2c087-7913-74c0-87fc-d40eb756fa2b
-  position: 4066000
-  added_by: dirtlab
-  note: auto-queued by `session end` (01a2c009); covers 0 specs
-  added_at: 2026-12-29T06:40:53.128482856Z
-  for_role: reviewer
-  added_by_machine: disrad-dvp98b3puw
 - user_id: dirtlab
   requirement_id: 01a2bec0-e9e9-7370-bedd-2b853620121d
   position: 4071000
