@@ -20,7 +20,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T22:24:03.561875289Z
-modified_at: 2026-12-29T09:25:03.311431272Z
+modified_at: 2026-12-29T09:26:31.738965992Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -91,6 +91,12 @@ comments:
   content: Implementer push c413726826ec declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-29T09:23:58.397439819Z
   modified_at: 2026-12-29T09:23:58.397439819Z
+  session_id: 01a2c0b90128
+- id: 01a2c11f-6c3a-7653-9273-bbe37bbf5fb3
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3080-cache-start` at head `c413726826ec1fec8f00e6793d9dacd3e373fa78`.'
+  created_at: 2026-12-29T09:26:31.738960716Z
+  modified_at: 2026-12-29T09:26:31.738960716Z
   session_id: 01a2c0b90128
 history:
 - id: 01a2bec1-a2bd-7ae0-ba8d-7d097ba2ae0b
