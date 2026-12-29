@@ -1431,7 +1431,7 @@ fn cli_parses_build_flags_and_rebuild_is_gone() {
         "--yes needs --install-links"
     );
     assert!(parse(&["aida", "dev", "rebuild"]).is_err());
-    assert!(!crate::dev_cmd::SHELL_HELPERS.contains("dev rebuild"));
+    assert!(!crate::shell_wrapper::SHELL_HELPERS.contains("dev rebuild"));
 }
 
 // --- review round 1: live binary in target/, staged smoke, lock, recovery ---------

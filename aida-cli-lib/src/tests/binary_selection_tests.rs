@@ -676,7 +676,7 @@ fn fake_checkout_with_agent_build(dir: &std::path::Path, age_secs: u64) {
 
 #[test]
 fn activate_auto_in_a_worktree_prefers_its_own_older_build_over_mains_newer_one() {
-    use crate::dev_cmd::ActivateRepoSource;
+    use crate::checkout_env::ActivateRepoSource;
     use crate::dev_cmd::{activate_choice_note, choose_activate_repo, pick_dev_binary_dir};
     let temp = tempfile::tempdir().unwrap();
     let main = temp.path().join("aida");
@@ -756,8 +756,9 @@ fn activate_auto_in_a_worktree_prefers_its_own_older_build_over_mains_newer_one(
 // trace:TASK-2251 | ai:claude
 #[test]
 fn activate_falls_back_to_the_primary_checkout_once_the_worktree_in_aida_dev_repo_is_removed() {
+    use crate::checkout_env::ActivateRepoSource;
+    use crate::dev_cmd::BinarySelectionReason;
     use crate::dev_cmd::{activate_choice_note, choose_activate_repo, primary_checkout_of};
-    use crate::dev_cmd::{ActivateRepoSource, BinarySelectionReason};
     let temp = tempfile::tempdir().unwrap();
     let main = temp.path().join("aida");
     std::fs::create_dir_all(&main).unwrap();
@@ -844,7 +845,8 @@ fn activate_falls_back_to_the_primary_checkout_once_the_worktree_in_aida_dev_rep
 // trace:TASK-2251 | ai:claude
 #[test]
 fn home_repo_fallback_fires_only_for_a_set_but_missing_aida_dev_repo() {
-    use crate::dev_cmd::{choose_activate_repo, choose_env_dev_repo, ActivateRepoSource};
+    use crate::checkout_env::{choose_env_dev_repo, ActivateRepoSource};
+    use crate::dev_cmd::choose_activate_repo;
     let temp = tempfile::tempdir().unwrap();
     let home = temp.path().join("aida");
     std::fs::create_dir_all(&home).unwrap();
@@ -891,7 +893,7 @@ fn dev_build_and_release_fall_back_to_the_home_repo_for_a_removed_worktree() {
         ("AIDA_DEV_REPO", Some(&gone_str)),
         ("AIDA_DEV_HOME_REPO", Some(&home_str)),
     ]);
-    assert_eq!(crate::dev_cmd::env_dev_repo(), Some(home.clone()));
+    assert_eq!(crate::checkout_env::env_dev_repo(), Some(home.clone()));
     drop(env);
 
     // No fallback recorded: the stale path is dropped, not returned.
@@ -899,7 +901,7 @@ fn dev_build_and_release_fall_back_to_the_home_repo_for_a_removed_worktree() {
         ("AIDA_DEV_REPO", Some(&gone_str)),
         ("AIDA_DEV_HOME_REPO", None),
     ]);
-    assert_eq!(crate::dev_cmd::env_dev_repo(), None);
+    assert_eq!(crate::checkout_env::env_dev_repo(), None);
     drop(env);
 
     // Unset $AIDA_DEV_REPO: nothing, even with a home recorded.
@@ -907,7 +909,7 @@ fn dev_build_and_release_fall_back_to_the_home_repo_for_a_removed_worktree() {
         ("AIDA_DEV_REPO", None),
         ("AIDA_DEV_HOME_REPO", Some(&home_str)),
     ]);
-    assert_eq!(crate::dev_cmd::env_dev_repo(), None);
+    assert_eq!(crate::checkout_env::env_dev_repo(), None);
 }
 
 // TASK-2272 (TASK-2278): the real `aida dev build` / `aida dev release`

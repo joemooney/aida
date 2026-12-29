@@ -1079,6 +1079,11 @@ pub(crate) fn collect_awaiting_report_with_mail_facts(
             project_root,
             seat.as_deref(),
             crate::autopilot::current_headless(),
+            if notice_fast {
+                maintenance_schedule::Reader::Notice
+            } else {
+                maintenance_schedule::Reader::Full(Some(backend))
+            },
         );
         awaiting_you::CronChannel {
             due: due.len(),
