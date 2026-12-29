@@ -21,7 +21,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T04:46:38.204595868Z
-modified_at: 2026-12-29T16:10:06.172512626Z
+modified_at: 2026-12-29T16:10:40.155245344Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:3b4704f8
@@ -134,6 +134,13 @@ comments:
   created_at: 2026-12-29T16:10:06.172508613Z
   modified_at: 2026-12-29T16:10:06.172508613Z
   session_id: 01a2c28e38a4
+- id: 01a2c291-6d87-7da3-a5fc-f07c3407d79b
+  author: joe
+  content: 'ADVISOR DECISION on criterion 3 (one module per pull request): a slice may cover several small files when it only removes functions without a caller, about 150 lines at most, and the PR text names each function and the check that found no caller. PR 6731 is such a slice. Everything larger stays one module per pull request. Next slice: also rename the test assistance_level_parse_and_display_round_trip, which no longer parses.'
+  created_at: 2026-12-29T16:10:40.155245344Z
+  modified_at: 2026-12-29T16:10:40.155245344Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bafb-68ed-71c2-9a10-36c8b8b51e0d
   author: joe
