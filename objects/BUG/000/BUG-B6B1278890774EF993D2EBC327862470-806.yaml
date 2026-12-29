@@ -17,12 +17,12 @@ description: |-
   - [x] The number of git processes depends on the number of keys looked at, not on the number of keys in the project; a test counts them.
   - [x] With 30 keys or fewer the rows are those of today.
   Not part of it: the cost per key (one lookup of the published review for each); that belongs to slice 2 of BUG-3080.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:01:26.967867661Z
-modified_at: 2026-12-29T14:20:43.576613488Z
+modified_at: 2026-12-29T14:23:32.384062189Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -68,6 +68,12 @@ comments:
   created_at: 2026-12-29T14:19:58.776275366Z
   modified_at: 2026-12-29T14:19:58.776275366Z
   session_id: 01a2c1d1e015
+- id: 01a2c22f-598a-76b3-a49f-02e5787aed02
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-29T14:23:32.746823450Z
+  modified_at: 2026-12-29T14:23:32.746823450Z
+  session_id: 01a2c22c7152
 history:
 - id: 01a2c1cc-503f-70d1-bf69-b7340e44de95
   author: joe
@@ -177,6 +183,14 @@ history:
       - [x] The number of git processes depends on the number of keys looked at, not on the number of keys in the project; a test counts them.
       - [x] With 30 keys or fewer the rows are those of today.
       Not part of it: the cost per key (one lookup of the published review for each); that belongs to slice 2 of BUG-3080.
+- id: 01a2c22f-598a-76b3-a49f-02da502857fa
+  author: aida-orchestrator
+  timestamp: 2026-12-29T14:23:32.746818253Z
+  session_id: 01a2c22c7152
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: f883abcd11f7aa8f56c7f5fc946353c370cc01c6
   branch: main
@@ -186,3 +200,18 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    BUG-3083 — FAIL, round 1. CI pending at review time. Reviewed the full landed diff against main 60d081053996eeaaf0a69c06bb429e0926bde966 and checked the merge-base diff. The four intervening commits did not change the relevant ledger or verdict readers. The generated worksheet used the origin ID and omitted the inline acceptance list, so I checked all four rows from aida show BUG-3083 --full --comments. Evidence comes from source and the implementer's reported results.
+    AC1 — unverified. The default 30, --limit N and --all select before resolution, but the newest spec-only ledger can fall outside the cutoff. See finding 1.
+    AC2 — verified by ReviewListArgs::write_list and write_review_verdicts in review_commands.rs:5124–5234. The omission notice goes to stderr and stdout retains the four JSON fields. The implementer reported passing omission and JSON cases in cargo test -p aida-cli-lib bug_3083.
+    AC3 — verified by the bounded slice passed to active_verdicts_for and the isolated Git counter in the same test suite. It compares five selected keys in projects of 40 and five. The implementer reported a pass and 83 versus 13 calls with the bound removed.
+    AC4 — verified by the same verdict_keys and active_verdicts_for pipeline as main when all keys fit, with unchanged row construction. The small-project and malformed-verdict cases cover this path.
+    BUG-3083 bug protocol — the PR touches at least one test file — met. The CLI help golden fixture changed and review_commands.rs adds seven unit tests.
+    The completing title and commit subject require correction for partial publication. The spec is Done and needs advisor status correction if landing as Refs.
+  recovery_hint: address the review findings, move BUG-3083 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-29T14:23:32.384062189Z
