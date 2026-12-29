@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-29T19:02:57.676192338Z
+modified_at: 2026-12-29T20:31:21.284994653Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1632,6 +1632,13 @@ comments:
   content: 'Advisor sign-off 2026-12-29: brief-STORY-4595-in-place.md, sha fe699b9aac86 (Claude, strict, new PR; stop at 450 program lines). PR 6714 is closed when the new PR is open.'
   created_at: 2026-12-29T19:02:57.676192338Z
   modified_at: 2026-12-29T19:02:57.676192338Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c380-1970-7af2-a5ea-942ab3114568
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: only one repaired test was taken out of the list of known reds; brief in place now sha fc153e35aa6d.'
+  created_at: 2026-12-29T20:31:21.284994653Z
+  modified_at: 2026-12-29T20:31:21.284994653Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
