@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-29T13:24:36.913918428Z
+last_run: 2026-12-29T13:34:09.910642702Z
 last_by:
   seat: advisor
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: '6713: operator''s yes 06:22, one review; 6719 in full CI, 6723 behind it'
-due_since: 2026-12-29T13:32:50.204735730Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-29T13:22:52.982535881Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: '6713: operator typed yes 06:33, one review of b7551c41; pushing'
