@@ -29,7 +29,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T13:20:41.292301311Z
-modified_at: 2026-12-29T17:20:46.226513912Z
+modified_at: 2026-12-29T17:54:28.819483747Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:33d7e7d5
@@ -79,6 +79,30 @@ comments:
   modified_at: 2026-12-29T15:16:51.136205152Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c2f0-785e-7781-b1ae-c8981f022d2e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 43078bb388cf4a63471466dcffb565bad58653ee and the pending six-file diff on task-4429-park. The native seat has an empty origin/main...HEAD diff. I checked git diff HEAD, git diff --check HEAD and untracked files. The audit blob is b4916cf19cad6a838546efbb7a07e5fda3935ad5.
+
+    AC1: [evidence: documentation-inspection] The 2026-12-29 advisor decision on TASK-4429 selects removal of both parts. HEAD includes part 1 from PR #6729. This completes part 2.
+    AC2: [evidence: behavioral-test] Base git grep found only the declaration at lib.rs:247, the module's own test include at park_runtime.rs:329, the plan and gate lists. The other WaitState is local to seat_occupancy/mod.rs:1337. The pending diff deletes the module and its tests, the declaration and its attached attribute, the 12 writer entries at scripts/store-writers.toml:1594 and the timing weight at scripts/test-time-budget.toml:826. Parsed TOML comparisons confirmed those exact removals. The writer check reconciled 4,045 sites. The four audit edits at autopilot_audit.rs:44, :289, :390 and :1786 change comments only. The program lines compare byte for byte. The two cited tests exist at autopilot.rs:1255 and :1280.
+    AC3: [evidence: manual-inspection] Both implementations were selected for removal. The stored fields at aida-core/src/models.rs:513, :516 and :551 are outside the removal and the sketch stays in docs/plans.
+
+    Probes in order
+
+    1. The base lookup covered both file names and the exported park types and functions. The marker reader at autopilot_audit.rs:302 trims whitespace and matches the prefix case insensitively. The comments agree with the reader.
+    2. The two TOML documents parse with identical remaining values. The audit flag at autopilot_audit.rs:347 takes precedence over evidence, including explicit false. The JSON reader is intact.
+    3. The gate inventory accounts for all 12 removed sites and the one timing weight. The audit tests at autopilot_audit.rs:1504–1585 cover absent, single and multiple product rows.
+    4. Checked bare product:, padded PRODUCT: pat and lookalike prose against the existing reader tests. The deleted module had no caller to supply a path or record.
+    5. The removed WaitLock and migration path were reachable only from their own tests. The source inventory and timing list grant no authority. The gate still checks for stale and duplicate entries through test_deleted_source_and_duplicate_row_refuse. The removed refusal tests belonged to the deleted runtime. The live question parser retains parse_choice_rejects_empty_fields and parse_choice_rejects_too_few_fields. No live gate or refusal changed.
+    6. No inline contract blocks on the affected paths. No actionable findings or fixes.
+
+    Validation on the pending edits passed. Portability, 37 Python ratchet tests, the writer inventory, the agent CLI build, 61 guard tests and 67 questions and decision-request tests all returned zero. The fast gate passed all 51 checks, including workspace cargo fmt --all -- --check and writer mutation fixtures. The help snapshot and portability checks reported GitHub DNS failures in the sandbox and passed with local evidence. The launcher flagged an overlay-stale seed after successful runs. The host still needs to check current main and publish. CI on the published head is pending.
+  created_at: 2026-12-29T17:54:28.819483747Z
+  modified_at: 2026-12-29T17:54:28.819483747Z
+  session_id: 01a2c2d13cee
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c202-e35b-74c0-9a9d-a769b0b86860
   author: joe
