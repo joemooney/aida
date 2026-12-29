@@ -1,0 +1,160 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3100",
+  "publishes": [
+    {
+      "at": "2026-12-29T22:30:36.267170488Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-29T18:15:06.041444019Z",
+      "spec": "BUG-3100",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-29T19:31:11.585667170Z",
+      "spec": "BUG-3100",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6739,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "3d724dd77c100f337ea0fa4e28826d786c1bfd8a"
+      }
+    },
+    {
+      "ts": "2026-12-29T19:32:48.399062385Z",
+      "spec": "BUG-3100",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-3100 – PARTIAL. Round 1 full sweep of 3d724dd77c100f337ea0fa4e28826d786c1bfd8a against main a3bc318aae3743bc52fe789705d20ebe4c4f4a82, landed tree 08d3b71ac67b3d35b8c21c2fab512696fb7f7def. The merge-base diff and landed diff contain the same three files. Neither intervening commit changes the findings. CI pending at review time. Source review only.\n\nBUG-3100 bug protocol – the PR touches at least one test file – met by two new #[test] functions in aida-cli-lib/src/lane_host.rs.\nBUG-3100.ac74bf51 – unverified. The ordinary path names missing keys, gives local commands and redacts values in text and JSON. Inherited GIT_DIR can select another repository.\nBUG-3100.acd1e46a – unverified. Local and global config are covered. The environment-only fixture explicitly expects FAIL.\nBUG-3100.ac7c13a4 – verified by doctor_cmd.rs:2928–2935 and lane_host.rs:683. Only the lane-host branch runs this inspection in doctor. The diff lacks an ordinary-doctor regression assertion.\nBUG-3100.Tests – verified by source inspection of cargo test -p aida-cli-lib bug_3100_. The two fixtures cover both missing, each missing individually, both local, both global in a temporary home, and linked-worktree isolation.\nBUG-3100.acf3c3d7 – unverified. The checklist names the commands after its first two doctor instructions.\n\nThe supplied untraced list has direct fixture coverage for the missing-key diagnostics and four requested cases. The environment assertion is inverted. Ordinary doctor and checklist ordering lack focused tests. The P1 completion finding blocks. BUG-3100 is done, so even a Refs commit can complete it under BUG-2696 unless the advisor reopens it.",
+        "recovery_hint": "address the review findings, move BUG-3100 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-29T19:33:54.651960562Z",
+      "spec": "BUG-3100",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-29T19:33:54.698077785Z",
+      "spec": "BUG-3100",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-29T21:32:25.217944953Z",
+      "spec": "BUG-3100",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Done"
+      }
+    },
+    {
+      "ts": "2026-12-29T21:37:15.909227616Z",
+      "spec": "BUG-3100",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6739,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "7ec19d1615c39639f7174f688d65691416001938"
+      }
+    },
+    {
+      "ts": "2026-12-29T21:37:29.706526798Z",
+      "spec": "BUG-3100",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-3100 PARTIAL. Round 2 reviewed the full landed diff against main 539a308fefc27a3fecc836342176240154648fec, tree 78662014b3b058fb488b962c03fe7380afa0a061. The merge-base diff from 1086a310ff06 covers the same four files. Neither intervening base commit changes the relevant paths. CI pending at review time. Source review and read-only Git configuration inspection. AC1 and AC2 PARTIAL. The required row handles blank keys, per-key local commands and private output. The revised criterion correctly excludes author and committer variables. GIT_DIR is cleared, but GIT_CONFIG can still substitute another checkout's config and produce a false PASS. AC3 PASS. doctor_cmd.rs:2928–2933 routes only --lane-host to the new check and task_1808_solo_mode_line.rs:111 covers plain doctor. AC4 PASS. lane_host.rs:710–833 covers missing, single, local, isolated global and environment-only cases plus linked worktrees and foreign GIT_DIR. AC5 PASS. The checklist gives both commands before the first doctor invocation. The title and both non-merge commits claim completion. BUG-3100 is done, so a partial landing also needs the advisor's status correction. The manual claim command replaced a live pickup claim with a 30-minute claim for the same head.",
+        "recovery_hint": "address the review findings, move BUG-3100 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-29T21:38:15.862567202Z",
+      "spec": "BUG-3100",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-29T21:38:15.880039084Z",
+      "spec": "BUG-3100",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-29T22:06:34.609325988Z",
+      "spec": "BUG-3100",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Done"
+      }
+    },
+    {
+      "ts": "2026-12-29T22:10:23.305164819Z",
+      "spec": "BUG-3100",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6739,
+        "verdict": "APPROVED",
+        "reviewed_sha": "062b13304c234d9a34d871b21c4ed4c1392ce6a1"
+      }
+    },
+    {
+      "ts": "2026-12-29T22:30:35.984493395Z",
+      "spec": "BUG-3100",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Done",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-29T22:30:35.987094184Z",
+      "spec": "BUG-3100",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
