@@ -39,7 +39,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T07:57:59.367071442Z
-modified_at: 2026-12-29T12:49:49.916672664Z
+modified_at: 2026-12-29T12:49:52.863892412Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1f2e1b6a
@@ -172,6 +172,13 @@ comments:
   content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3093 round 2. Request changes for one P1 regression. A tick replacing an obsolete mark can undo a later schedule done, leaving the job due until another acknowledgement. The advisor''s round-two ruling explicitly requires the mark to stay away. Reviewed landed tree 451dc556b3f6f3cd619389140301d9e36d7c24c3 against main 202ff518a0183592ef93bee2198d6b60ca15df99. The two intervening base commits leave the scheduler and ledger paths unchanged. The merge-base diff from 0144349e9da500f7ad7cbbfe3da6721dbee8922a contains the regression.. No triage reason was given.'
   created_at: 2026-12-29T12:49:49.916665417Z
   modified_at: 2026-12-29T12:49:49.916665417Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c1d9-99fa-7381-bf8e-96d9e5aee4f7
+  author: joe
+  content: 'ADVISOR RULING for round 3 of PR 6719 (2026-12-29): a report done that arrives while a tick replaces the old mark wins. In reapply_delta: no mark on disk and a changed last_run means the empty mark stays whole (time, reason, failure); no mark and the same last_run means the tick''s value holds; another mark on disk stays as in round 2. This replaces the round 2 rule for that case.'
+  created_at: 2026-12-29T12:49:52.863892412Z
+  modified_at: 2026-12-29T12:49:52.863892412Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 history:
