@@ -15,8 +15,42 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T09:48:22.342977173Z
-modified_at: 2026-12-29T09:48:41.641792364Z
+modified_at: 2026-12-29T13:51:51.877749583Z
 req_type: Task
+comments:
+- id: 01a2c212-596f-7152-a59f-85509f59c84e
+  author: joe
+  content: |-
+    Measurement, from the runs' own job data (GitHub API: job created/started/completed). Runner for every job: ubuntu-latest, GitHub-hosted. Each run counted only if green, full tier, and the "Run tests" step succeeded in the test jobs (contracts, gates and sandbox have no step of that name in either layout).
+
+    BEFORE (seven test jobs): 52498879177 (PR of #6716), 52496830634 (PR of #6713), 52491636613 (main push, 8c0b685e).
+    AFTER (nine test jobs, #6717): 52513462038 (main push of #6717, a22c45eb), 52524680534 (main push of #6721, c982d45f), 52529270709 (main push of #6722, be730836). Not counted: 52515921821 (#6718, docs only: the tests are skipped).
+
+    Run time per job, minutes (waiting time before each job started: 0.1 to 0.3 in all six runs):
+
+    | job | before 1 | before 2 | before 3 | after 1 | after 2 | after 3 |
+    |---|---|---|---|---|---|---|
+    | cli-0 | 13.9 | 14.8 | 11.8 | 14.8 | 11.7 | 15.8 |
+    | cli-1 | 10.4 | 10.4 | 10.0 | 10.3 | 9.2 | 9.0 |
+    | contracts | 11.3 | 12.7 | 11.8 | 11.7 | 12.0 | 9.2 |
+    | gates | 20.0 | 20.2 | 25.8 | 15.0 | 12.8 | 15.0 |
+    | lib-0 | 21.3 | 18.6 | 19.9 | 15.1 | 14.8 | 19.1 |
+    | lib-1 | 24.8 | 22.5 | 18.9 | 18.9 | 13.9 | 17.8 |
+    | lib-2 | - | - | - | 13.8 | 20.7 | 16.3 |
+    | rest | 14.5 | 10.8 | 11.6 | 12.1 | 15.1 | 15.5 |
+    | sandbox | - | - | - | 11.0 | 13.1 | 12.3 |
+    | LONGEST | 24.8 | 22.5 | 25.8 | 18.9 | 20.7 | 19.1 |
+    | whole run (wall) | 25.4 | 23.4 | 26.4 | 19.4 | 21.1 | 19.7 |
+
+    GOAL "the longest job under 18 minutes": NO. 18.9, 20.7 and 19.1. The longest job is a different lib part each time (lib-1, lib-2, lib-0), so the three lib parts are about even, and the variation comes from the runner's speed, not from one heavy part. The gain is real: the longest job fell from 24.4 to 19.6 minutes on average (-20%), and the whole run from 25.1 to 20.1 minutes.
+
+    THIRD PULL REQUEST: yes, it waits now, but only briefly. From all jobs since 09:00Z (122 jobs over 30 s): before the change, at most 12 jobs ran at once, and no job waited more than 0.3 minutes. After it, 20 jobs ran at once at the peak (three runs), and two jobs of a run that started then waited: #6720's fast compile 3.8 minutes, and #6719's Build 2.4 minutes. Twenty appears to be the account's limit on concurrent jobs: two full runs take 18 of them, and a third run waits for a free one. The wait (2 to 4 minutes, rare) is smaller than the gain (5 minutes per run).
+
+    PROPOSAL (no change without a ruling): rebalance the three lib parts by MEASURED run time per test binary (the parts' own minutes from these runs), instead of the weighted estimate, so that each lib part stays under 17 minutes. This keeps nine jobs. A tenth job would make two full runs take exactly the 20 slots, so every third run would wait.
+  created_at: 2026-12-29T13:51:51.877749583Z
+  modified_at: 2026-12-29T13:51:51.877749583Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c133-b729-7b92-938d-174b0210dfbc
   author: joe
