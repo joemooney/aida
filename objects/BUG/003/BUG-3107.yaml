@@ -21,12 +21,12 @@ description: |
   - A finished, merged or closed running PR frees the place on the next pass.
 
   Vendor: codex. When this and the bounded-read bug are both on main, `approved-head-full-ci` goes back from every 10m to every 2m.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:11:13.966785664Z
-modified_at: 2026-12-29T20:57:22.533073571Z
+modified_at: 2026-12-29T21:02:10.391263955Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:567eeee7
@@ -280,6 +280,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2c39c-4dd7-7172-8854-de389a9f90d8
+  author: aida-session-start
+  timestamp: 2026-12-29T21:02:10.391261940Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: b20cd22fa6f83342cc9a660fbf96ec0a28ea5814
   branch: main
