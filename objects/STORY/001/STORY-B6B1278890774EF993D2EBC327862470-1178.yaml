@@ -1397,6 +1397,13 @@ comments:
   modified_at: 2026-12-29T17:01:16.998569446Z
   session_id: 01a2c2456cc0
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2c2c0-e6c1-77b0-9ef8-faf9c2140869
+  author: joe
+  content: 'ADVISOR (2026-12-29): D2 round 3 of 4, head ba27b94d2bea of PR 6714 read and agreed; ready for the independent review. All six points of the ruling and the look at the archive are in one last look before the only removal. Accepted: about 150 program lines instead of 130 (35 of them a test-only hook); a finishing is refused while the store holds mail, also when its archive is gone; an empty run folder stays while records are left over. Round 4 is the last one. The story stays open after the landing for the first real run, which only a person does.'
+  created_at: 2026-12-29T17:02:31.208058238Z
+  modified_at: 2026-12-29T17:02:31.208058238Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
