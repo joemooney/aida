@@ -39,8 +39,11 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T07:57:59.367071442Z
-modified_at: 2026-12-29T11:35:29.773724549Z
+modified_at: 2026-12-29T11:40:29.384424672Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:1f2e1b6a
+- deferred-comment:finding-hash:e6f071df
 comments:
 - id: 01a2c0cf-12b3-7691-908b-53fd7a925381
   author: joe
@@ -110,6 +113,30 @@ comments:
   modified_at: 2026-12-29T11:07:53.084639524Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c19a-104e-7322-934e-89015a7d3a64
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1f2e1b6a
+
+    from-review:BUG-3093
+    Reviewed sha: cd8c735e0feebb62d278e44b61d7e4af8c5bf902
+
+    BUG-3093 follow-up. maintenance_schedule.rs:481 splits on ' + ' even inside a bound job name. build_task and EventTrigger::parse allow a source named 'build + deploy'. An event-only mark 'on CronJobFailed:build + deploy' splits into an obsolete on label and an unknown 'deploy' label, which returns true. Removing on and configuring every with false while leaves this mark due indefinitely. Main 0144349e9da500f7ad7cbbfe3da6721dbee8922a also keeps it. Handle ambiguous legacy labels and test a bound source containing the delimiter.
+  created_at: 2026-12-29T11:40:29.134579507Z
+  modified_at: 2026-12-29T11:40:29.134579507Z
+  session_id: 01a2c19717e3
+- id: 01a2c19a-1148-7fe2-9d71-10c4e6dcf1e6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e6f071df
+
+    from-review:BUG-3093
+    Reviewed sha: cd8c735e0feebb62d278e44b61d7e4af8c5bf902
+
+    BUG-3093 follow-up. docs/cli/03-work-autonomy.md:643 promises clearance on the next tick. An enabled job in quiet hours is skipped at maintenance_schedule.rs:1772 before cleanup, and status retains its old reason at :2568. Qualify the sentence as the next tick that processes the job. The skip predates this change on main 0144349e9da500f7ad7cbbfe3da6721dbee8922a.
+  created_at: 2026-12-29T11:40:29.384420436Z
+  modified_at: 2026-12-29T11:40:29.384420436Z
+  session_id: 01a2c19717e3
 history:
 - id: 01a2c0cf-1e46-7822-bba9-f71a3e394a57
   author: joe
