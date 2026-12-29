@@ -125,6 +125,12 @@ comments:
   modified_at: 2026-12-29 19:05:40.341129+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c336-b525-7d13-b308-f6da746f906b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3101-forge-key` at head `c9d49a73c7052b64ecd95d2ff25c0cfeb64b2ed8`.'
+  created_at: 2026-12-29 19:11:12.165198+00:00
+  modified_at: 2026-12-29 19:11:12.165198+00:00
+  session_id: 01a2c313a5e3
 - id: 01a2c337-01bd-7142-9671-d51d18ac91cd
   author: joe
   content: 'Advisor sign-off 2026-12-29: brief of slice 0, sha 2d6091c06e7a (Claude, strict).'
