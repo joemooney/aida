@@ -1,0 +1,34 @@
+id: 01a2c32e-cf90-78e1-a0d6-24b8ec75ae4c
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-843
+title: 'Review PR-6737: [AI:claude] fix: On GitLab the ship gate looks for a verdict under PR-n, so an approval or refusal recorded under MR-n is not seen (BUG-3101)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2c313`) for branch `bug-3101-forge-key`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6737>
+  - Branch: `bug-3101-forge-key` → `main`
+
+  ## Covers
+
+  - BUG-3101
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6737` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T19:02:34.640041069Z
+modified_at: 2026-12-29T19:02:34.640041069Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: b20cd22fa6f83342cc9a660fbf96ec0a28ea5814
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b20cd22fa6f
+  session: 01a2c313a5e3
