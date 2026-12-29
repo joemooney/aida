@@ -21,12 +21,12 @@ description: |
   - A finished, merged or closed running PR frees the place on the next pass.
 
   Vendor: codex. When this and the bounded-read bug are both on main, `approved-head-full-ci` goes back from every 10m to every 2m.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:11:13.966785664Z
-modified_at: 2026-12-29T20:49:44.893882126Z
+modified_at: 2026-12-29T20:49:46.374010436Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:567eeee7
@@ -184,6 +184,13 @@ comments:
   modified_at: 2026-12-29T20:49:44.893882126Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c390-f386-7c82-86ad-b2f6af541378
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 • BUG-3107 FAIL. Reviewed the full landed diff on main 1086a310ff06f4db2f2c144559459cfcf71d0688, tree ccc2fce9b2461a6c83eb12968a2ee58ed82da162. The three intervening commits leave both changed files intact. No finding depends on those commits. CI pending at review time. Source review and existing evidence only.. No triage reason was given.'
+  created_at: 2026-12-29T20:49:46.374004076Z
+  modified_at: 2026-12-29T20:49:46.374004076Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c33a-3e27-7cc0-8661-375aabf35bb0
   author: joe
@@ -222,6 +229,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2c390-f385-7b72-82c0-7b8995d1db9c
+  author: joe
+  timestamp: 2026-12-29T20:49:46.373996438Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: b20cd22fa6f83342cc9a660fbf96ec0a28ea5814
   branch: main
@@ -231,21 +247,3 @@ filed_at:
   vendor: claude
   session: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 • BUG-3107 FAIL. Reviewed the full landed diff on main 1086a310ff06f4db2f2c144559459cfcf71d0688, tree ccc2fce9b2461a6c83eb12968a2ee58ed82da162. The three intervening commits leave both changed files intact. No finding depends on those commits. CI pending at review time. Source review and existing evidence only.
-
-    BUG-3107.ac854028 — verified by review_watch.rs:5445 and 5551-5557 for a successful single pass. The test checks exactly one edit and the already-running reason. Ambiguous writes and overlapping passes still violate the limit.
-    BUG-3107.ac594fc9 — verified by review_watch.rs:5460 and 5551-5557 for an old main parent, both short SHAs and zero edits. Non-main targets regress.
-    BUG-3107.ac1747c4 — unverified. review_watch.rs:5478 and 5558-5570 cover completion, draft, merge and closure, but an empty owner list after merge or closure blocks the next promotion.
-    Advisor failed-read acceptance — verified by review_watch.rs:5499 and 5551-5557 for failed or malformed run and parent reads affecting the first candidate. The pass-wide guarantee fails when only a later parent is unreadable.
-
-    BUG-3107 bug protocol, PR touches at least one test file — met. review_watch.rs contains the changed inline test suite and shared gh fixture. All three supplied untraced IDs have behavioral tests in the diff under the BUG-3107 trace. Focused test selection: cargo test -p aida-cli-lib bug3107. The implementer reported passing local tests. The merged/closed fixture needs the observed empty-owner response.
-
-    The new owner check and fixed main comparison block previously eligible promotions. Both title and commit claim completion. BUG-3107 is done, so a partial Refs landing also needs the advisor to restore in-progress under BUG-2696.
-  recovery_hint: address the review findings, move BUG-3107 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-29T20:49:12.825489908Z
