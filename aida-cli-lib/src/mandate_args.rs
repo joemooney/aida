@@ -121,4 +121,23 @@ pub enum MandateAction {
         #[clap(long, conflicts_with = "json")]
         line: bool,
     },
+    /// Put old session grant records away: revoked or expired more than
+    /// --days ago, with no live child and no live bound process. A put-away
+    /// grant is refused like an expired one. Human at an interactive
+    /// terminal on the host only.
+    // trace:STORY-4458 | ai:claude
+    RetireGrants {
+        /// Only grants that ended more than this many days ago (at least 2).
+        #[clap(long, default_value_t = 7)]
+        days: u32,
+        /// Put away at most this many in one run.
+        #[clap(long, default_value_t = 500)]
+        max: usize,
+        /// Show what would be put away; move nothing.
+        #[clap(long)]
+        dry_run: bool,
+        /// Print JSON.
+        #[clap(long)]
+        json: bool,
+    },
 }

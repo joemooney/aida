@@ -1423,7 +1423,34 @@ pub(crate) fn handle_mandate(action: &crate::cli::MandateAction) -> Result<()> {
             );
             Ok(())
         }
+        // trace:STORY-4458 | ai:claude
+        crate::cli::MandateAction::RetireGrants {
+            days,
+            max,
+            dry_run,
+            json,
+        } => retire_grants_command(*days, *max, *dry_run, *json, &mut std::io::stdout()),
     }
+}
+
+/// `aida mandate retire-grants`: the run, then its report as text or JSON.
+// trace:STORY-4458 | ai:claude
+pub(crate) fn retire_grants_command(
+    days: u32,
+    max: usize,
+    dry_run: bool,
+    json: bool,
+    out: &mut dyn std::io::Write,
+) -> Result<()> {
+    use crate::gate::seat_authority::retire;
+    let report = retire::retire_grants_as_operator(retire::RetireOptions { days, max, dry_run })?;
+    if json {
+        writeln!(out, "{}", serde_json::to_string(&report)?)?;
+    } else {
+        let folder = crate::gate::seat_authority::grant_archive_dir()?;
+        write!(out, "{}", report.text(&folder))?;
+    }
+    Ok(())
 }
 
 const EXTENDING: &str = "Now extending your session grants; this can take several minutes. \
@@ -1552,7 +1579,7 @@ fn grants_outcome(
 /// `invoking_dir` is where the operator ran the command: role enter enforces
 /// `[seat] max_grant_hours` from the project root found walking up from it
 /// (a worktree's own config), not from the main checkout `audit_root`.
-fn operator_status_report(
+pub(crate) fn operator_status_report(
     state: &MandateState,
     now: DateTime<Utc>,
     audit_root: Option<&Path>,
@@ -1569,6 +1596,8 @@ fn operator_status_report(
     let mut inventory =
         crate::gate::seat_authority::operator_grant_inventory(root, &policy_root, now);
     let cap = crate::gate::mandate::max_ttl();
+    // trace:STORY-4458 | ai:claude
+    let archived = crate::gate::seat_authority::retire::archived_count();
     let report = status_report(state, now, audit_root, json);
     if json {
         let mut out: serde_json::Value = serde_json::from_str(&report)?;
@@ -1577,6 +1606,8 @@ fn operator_status_report(
         let older_omitted = if all { 0 } else { inventory.drop_older() };
         out["grant_inventory"] = serde_json::to_value(&inventory)?;
         out["grant_inventory"]["older_omitted"] = older_omitted.into();
+        // trace:STORY-4458 | ai:claude — counted by name, never read.
+        out["grant_inventory"]["archived_count"] = archived.0.into();
         out["mandate_diagnostics"] = serde_json::json!({
             "effective_cap_hours": cap.hours,
             "config_origin": cap.origin(crate::gate::seat_authority::MANDATE_MAX_TTL_KEY),
@@ -1585,8 +1616,10 @@ fn operator_status_report(
         Ok(format!("{out}\n"))
     } else {
         let mut out = format!(
-            "{report}{}Mandate cap: {}h ({})\n",
+            "{report}{}  {} put away in {}\nMandate cap: {}h ({})\n",
             inventory.text(),
+            archived.0,
+            archived.1.display(),
             cap.hours,
             cap.origin(crate::gate::seat_authority::MANDATE_MAX_TTL_KEY)
         );

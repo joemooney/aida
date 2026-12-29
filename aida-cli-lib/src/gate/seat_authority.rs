@@ -20,6 +20,9 @@ pub(crate) const GRANT_ENV: &str = "AIDA_SESSION_GRANT";
 // trace:STORY-1662 | ai:claude
 pub(crate) const GRANT_FILE_ENV: &str = "AIDA_SESSION_GRANT_FILE";
 const GRANT_DIR: &str = "session-grants";
+/// Where `aida mandate retire-grants` puts old records, beside the live store.
+// trace:STORY-4458 | ai:claude
+const ARCHIVE_DIR: &str = "session-grants-archive";
 const MAX_GRANT_AGE: Duration = Duration::hours(24);
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -108,6 +111,18 @@ pub(crate) fn grant_dir() -> Result<PathBuf> {
     let home = crate::gate::kernel_deps::aida_home_dir()
         .context("cannot locate the user's home directory")?;
     Ok(home.join(".aida").join(GRANT_DIR))
+}
+
+/// `session-grants-archive/`, beside the live grant store.
+// trace:STORY-4458 | ai:claude
+pub(crate) fn grant_archive_dir() -> Result<PathBuf> {
+    Ok(grant_dir()?.with_file_name(ARCHIVE_DIR))
+}
+
+/// Only a lower-case hyphenated uuid names a record the archive can hold.
+// trace:STORY-4458 | ai:claude
+pub(crate) fn canonical_grant_id(id: &str) -> bool {
+    Uuid::parse_str(id).is_ok_and(|u| u.hyphenated().to_string() == id)
 }
 
 fn grant_path(id: &str) -> Result<PathBuf> {
@@ -323,7 +338,12 @@ pub(crate) fn held_grants_in(
                     .and_then(|n| n.to_str())
                     .is_some_and(|n| n.starts_with('.'))
         })
-        .filter_map(|p| std::fs::read(p).ok())
+        .filter_map(|p| {
+            // trace:STORY-4458 | ai:claude
+            #[cfg(test)]
+            GRANT_READS.set(GRANT_READS.get() + 1);
+            std::fs::read(p).ok()
+        })
         .filter_map(|bytes| serde_json::from_slice::<SeatGrant>(&bytes).ok())
         .filter(|g| {
             crate::gate::dispatch_deps::canonical_role_name(&g.seat)
@@ -738,6 +758,10 @@ pub(crate) enum GrantRejection {
     KeyringUnavailable {
         bound_to: String,
     },
+    /// STORY-4458: the record was put away in the grant archive, yet it would
+    /// still pass its own lifetime (only a hand-made file can). Never valid.
+    // trace:STORY-4458 | ai:claude
+    Retired,
 }
 
 /// Where this process's presented subject came from, in
@@ -887,6 +911,11 @@ impl std::fmt::Display for GrantRejection {
                 f,
                 "the session keyring is unavailable to this process, so it cannot show it holds the grant's key, and it does not run under {bound_to}"
             ),
+            // trace:STORY-4458 | ai:claude
+            Self::Retired => write!(
+                f,
+                "it was put away with the old grants and can no longer be used"
+            ),
         }
     }
 }
@@ -992,6 +1021,51 @@ fn check_roster_membership(project_root: &Path, grant: &SeatGrant) -> Result<(),
 #[cfg(test)]
 thread_local! {
     static GRANT_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    // trace:STORY-4458 | ai:claude
+    static ARCHIVE_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// STORY-4458: the archived record of `id`, opened O_NOFOLLOW by the same
+/// validated uuid. Only for a refusal: [`archived_refusal`] and the seat a
+/// refusal names; no path from here reaches [`GrantCheck::Valid`].
+// trace:STORY-4458 | ai:claude
+fn archived_record(id: &str) -> Result<SeatGrant, GrantRejection> {
+    use std::io::Read;
+    use std::os::unix::fs::OpenOptionsExt;
+    #[cfg(test)]
+    ARCHIVE_READS.set(ARCHIVE_READS.get() + 1);
+    if !canonical_grant_id(id) {
+        return Err(GrantRejection::Unreadable);
+    }
+    let path = grant_archive_dir()
+        .map_err(|_| GrantRejection::Unreadable)?
+        .join(&id[..2])
+        .join(format!("{id}.json"));
+    let mut bytes = Vec::new();
+    std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(path)
+        .and_then(|mut f| f.read_to_end(&mut bytes))
+        .map_err(|_| GrantRejection::Unreadable)?;
+    let grant: SeatGrant = serde_json::from_slice(&bytes).map_err(|_| GrantRejection::Malformed)?;
+    if grant.id != id {
+        return Err(GrantRejection::Malformed);
+    }
+    Ok(grant)
+}
+
+/// STORY-4458: why a put-away grant is refused: its own reason, revoked or
+/// expired, exactly as its live record would say; [`GrantRejection::Retired`]
+/// if it would still pass its lifetime. Always an `Err`.
+// trace:STORY-4458 | ai:claude
+fn archived_refusal(id: &str) -> GrantRejection {
+    match archived_record(id) {
+        Ok(grant) => check_lifetime(&grant, Utc::now())
+            .err()
+            .unwrap_or(GrantRejection::Retired),
+        Err(reason) => reason,
+    }
 }
 
 fn read_grant_checked(id: &str) -> GrantRead {
@@ -1001,7 +1075,16 @@ fn read_grant_checked(id: &str) -> GrantRead {
         return Err(GrantRejection::BadHandle);
     }
     let path = grant_path(id).map_err(|_| GrantRejection::BadHandle)?;
-    let bytes = std::fs::read(&path).map_err(|_| GrantRejection::Unreadable)?;
+    let bytes = match std::fs::read(&path) {
+        Ok(bytes) => bytes,
+        // STORY-4458: only a live record that does not exist is looked up
+        // in the archive, and that lookup is always a refusal. A restore
+        // that moves the record back between the two reads leaves both
+        // missing: `Unreadable`, a refusal too.
+        // trace:STORY-4458 | ai:claude
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(archived_refusal(id)),
+        Err(_) => return Err(GrantRejection::Unreadable),
+    };
     let grant: SeatGrant = serde_json::from_slice(&bytes).map_err(|_| GrantRejection::Malformed)?;
     if grant.id != id {
         return Err(GrantRejection::Malformed);
@@ -1484,6 +1567,13 @@ fn grant_chain_at(
     };
     let grant = match read(id) {
         Ok(grant) => grant,
+        // trace:STORY-4458 | ai:claude — a put-away grant's refusal names
+        // its seat, as its live record's would.
+        Err(
+            reason @ (GrantRejection::Revoked { .. }
+            | GrantRejection::Expired { .. }
+            | GrantRejection::Retired),
+        ) => return rejected(archived_record(id).ok().map(|g| g.seat), reason),
         Err(reason) => return rejected(None, reason),
     };
     // Checks run in the order `current_grant` always used: revoked, expired,
@@ -5290,6 +5380,10 @@ fn before_locked_renewal(_id: &str) -> Result<()> {
 #[cfg(test)]
 #[path = "tests/task_3820_grant_renewal_tests.rs"]
 pub(crate) mod task_3820_grant_renewal_tests;
+
+// trace:STORY-4458 | ai:claude
+#[path = "grant_retire.rs"]
+pub(crate) mod retire;
 
 // trace:TASK-3119 | ai:codex
 pub(crate) fn renewable_parent(
