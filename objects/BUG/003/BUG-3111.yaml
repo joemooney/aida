@@ -1,0 +1,40 @@
+id: 01a2c430-b1bd-7891-8600-f97a1dc48eac
+spec_id: BUG-3111
+agreed_id: BUG-3111
+title: 'Test bug_3078_s2a_a_replaced_log_returns_at_once fails now and then: the writer may start after the check'
+description: |
+  ORIGIN (agent, 16:46): seen in the checks for BUG-3107 on a build host at load 20 to 26.
+
+  ## Problem
+
+  The library test `bug_3078_s2a_a_replaced_log_returns_at_once` (aida-cli-lib/src/tests/bug_3078_s2a_filter_held_tests.rs, line 133, "the probe sees an open") failed once in a run of the filters `review_watch full_tier bug3107`: 477 passed, 1 failed. Alone it passed 5 of 5 right after, and the whole filter then passed with 478. A red of this kind in CI costs a landing a second full run.
+
+  ## Cause (read in the test, not measured)
+
+  A thread opens a named pipe for writing and reports as soon as a reader has opened it. The test starts the thread and calls the check at once. On a loaded host the check can open and close the pipe BEFORE the thread is waiting in its own open. Then nobody sees the open, and the test says the log was not opened.
+
+  ## Change (test code only)
+
+  The writer is known to be waiting before the check runs, or the check is repeated until the open is seen, with a wide limit (for example 30 seconds). A longer fixed wait is not the repair. The other half of the test (a log of another vendor is NOT opened) keeps its meaning: the writer must be proven to be waiting there too, otherwise "not opened" is always true.
+
+  ## Acceptance
+
+  - The test passes 20 of 20 on a loaded host.
+  - It turns red when the check opens the log of another vendor.
+  - It turns red when the check of the right vendor never opens the log.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T23:44:15.293340012Z
+modified_at: 2026-12-29T23:44:15.293340012Z
+req_type: Bug
+filed_at:
+  code_sha: 8f229cc2473f9291bf82f041bb8d3e54594ea2f1
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 8f229cc2473
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
