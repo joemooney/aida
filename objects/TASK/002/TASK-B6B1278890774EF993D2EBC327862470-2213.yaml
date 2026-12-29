@@ -18,16 +18,18 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:58:31.267536835Z
-modified_at: 2026-12-29T09:15:34.595192749Z
+modified_at: 2026-12-29T09:19:43.705443430Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0e29a171
 - deferred-comment:finding-hash:1a64bcc4
 - deferred-comment:finding-hash:430d1910
 - deferred-comment:finding-hash:73a31c62
+- deferred-comment:finding-hash:8a49f585
 - deferred-comment:finding-hash:9f8a39bc
 - deferred-comment:finding-hash:a0d8f384
 - deferred-comment:finding-hash:a5195bd0
+- deferred-comment:finding-hash:bad34f10
 - deferred-comment:finding-hash:d33e0724
 - deferred-comment:finding-hash:d8bdbfe5
 - deferred-comment:finding-hash:db1e4919
@@ -425,6 +427,30 @@ comments:
   created_at: 2026-12-29T08:56:46.827745012Z
   modified_at: 2026-12-29T08:56:46.827745012Z
   session_id: 01a2c0e87516
+- id: 01a2c119-31c0-7c92-bf8a-10041b260ff8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8a49f585
+
+    from-review:TASK-4425
+    Reviewed sha: 82ef978bbf2a94c2353a303320b6dfce7c54560f
+
+    TASK-4425 point 3 and the PR rule refuse “a path whose last segment is a module of aida-core.” For a core declaration pub mod r#type {} in aida-core/src/lib.rs, add use aida_core::r#type as category; and a matching per-file ledger entry. The import should fail even with that entry. At scripts/check-separated-crate-deps.py:58–65, inventory stores r#type, while :164–170 and :226–230 normalize the written import to type and accept it with the entry. The lexer keeps raw spelling for reserved keywords. Normalize declaration names too. Pinned main 799ba544c2fee9465489c9d3e31066fa32bf5ffc has no equivalent rejection. Previous head 0571d7eb64e54fcae3e40c7c0a38fa52dbdfd437 also accepted the scenario because it tracked sensitive targets and globs and had no general refusal for module imports.
+  created_at: 2026-12-29T09:19:43.552792998Z
+  modified_at: 2026-12-29T09:19:43.552792998Z
+  session_id: 01a2c115d11e
+- id: 01a2c119-3259-7033-9138-4ea3fc17545c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bad34f10
+
+    from-review:TASK-4425
+    Reviewed sha: 82ef978bbf2a94c2353a303320b6dfce7c54560f
+
+    PR rule 3 claims “A new workspace crate that depends on aida-core must be classified as separated or not.” Add aida-extra inside the workspace, give it a dependency on aida-core, and add aida-extra = { path = "../aida-extra" } to aida-porcelain's manifest. Leave the root members list unchanged. Cargo automatically includes aida-extra as a workspace member. The expected add-to-SEPARATED-or-NOT_SEPARATED error is absent. scripts/check-separated-crate-deps.py:102–109 only enumerates explicit members and :132–143 ignores the path dependency on aida-extra. Use the effective Cargo member set or require explicit listing of in-workspace path dependencies. Pinned main 799ba544c2fee9465489c9d3e31066fa32bf5ffc has no classification guard. Previous head 0571d7eb64e54fcae3e40c7c0a38fa52dbdfd437 missed the same scenario at lines 69–94 for the same reason. Cargo reference: https://doc.rust-lang.org/cargo/reference/workspaces.html#the-members-and-exclude-fields.
+  created_at: 2026-12-29T09:19:43.705439870Z
+  modified_at: 2026-12-29T09:19:43.705439870Z
+  session_id: 01a2c115d11e
 history:
 - id: 01a2bfbc-cb6a-7e72-9e35-a11f621f84a5
   author: joe
