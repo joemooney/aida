@@ -5585,6 +5585,7 @@ fn bug3107_unreadable_evidence() {
         ("bad-repo", "cannot read active full CI runs"),
         ("bad-head", "cannot read active full CI runs"),
         ("bad-sha", "cannot read active full CI runs"),
+        ("bad-named-sha", "cannot read active full CI runs"),
     ] {
         let lines = bug3107_tick(case, 0);
         for line in lines {
@@ -5853,6 +5854,7 @@ case "$scenario" in
   reused) owners='[]'; run_head={old};;
   bad-head) owners='[]'; run_head=;;
   bad-sha) owners='[]'; run_head=bad;;
+  bad-named-sha) run_head=bad;;
   fork|other-repo) owners='[]';;
   multi) owners='[{{"number":63}},{{"number":62}}]';;
   multi-closed) owners='[{{"number":63}},{{"number":64}}]';;
@@ -5882,11 +5884,12 @@ case "$*" in
     echo '{{"parents":[{{"sha":"'$parent'"}},{{"sha":"'$sha'"}}]}}';;
   *workflows/ci.yml/runs*status=*) case "$scenario" in runs) echo unavailable >&2; exit 1;; bad-runs) echo '{{}}'; exit;; esac
     case "$scenario:$*" in
-      queued:*status=queued*|in_progress:*status=in_progress*|completed:*status=queued*|fork:*status=queued*|reused:*status=queued*|bad-head:*status=queued*|bad-sha:*status=queued*|other-repo:*status=queued*|multi*:*status=queued*|bad-owner:*status=queued*|bad-repo:*status=queued*)
+      queued:*status=queued*|in_progress:*status=in_progress*|completed:*status=queued*|fork:*status=queued*|reused:*status=queued*|bad-head:*status=queued*|bad-sha:*status=queued*|bad-named-sha:*status=queued*|other-repo:*status=queued*|multi*:*status=queued*|bad-owner:*status=queued*|bad-repo:*status=queued*)
         status=queued; case "$scenario" in in_progress|completed) status=$scenario;; esac
         echo '{{"total_count":1,"workflow_runs":[{{"id":3,"run_attempt":1,"status":"'$status'","event":"pull_request","head_sha":"'$run_head'","head_branch":"topic","head_repository":{{"id":'$repo'}},"pull_requests":'$owners'}}]}}';;
     *) echo '{{"total_count":0,"workflow_runs":[]}}';; esac;;
-  *runs/[34]/attempts/1/jobs*) echo '{{"total_count":1,"jobs":[{{"name":"ci-tier: full"}}]}}';;
+  *runs/[34]/attempts/1/jobs*) tier=full; if [ "$scenario" = bad-named-sha ]; then tier=fast; fi
+    echo '{{"total_count":1,"jobs":[{{"name":"ci-tier: '$tier'"}}]}}';;
   *workflows/ci.yml/runs*head_sha={second}*) echo '{{"total_count":1,"workflow_runs":[{{"id":1,"run_number":1,"run_attempt":1,"head_sha":"{second}","event":"pull_request","pull_requests":[{{"number":62,"base":{{"ref":"main"}}}}],"status":"completed","conclusion":"success"}}]}}';;
   *url,state,headRefOid,labels*) echo '{{"url":"https://github.com/o/r/pull/{pr}","state":"OPEN","headRefOid":"{head}","labels":[]}}';;
   *statusCheckRollup*) if [ "$state" = moved ]; then cp old current; fi; case "$state" in completed|newer|label) labels='[]';; *) labels='[{{"name":"ci:full"}}]';; esac; printf '{{"labels":%s,"statusCheckRollup":[]}}' "$labels";;

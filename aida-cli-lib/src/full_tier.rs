@@ -331,6 +331,10 @@ pub(crate) fn active_full_ci(
                 continue;
             }
             outcome(&run)?;
+            let head = run["head_sha"]
+                .as_str()
+                .filter(|s| crate::review_watch::valid_sha(s))
+                .context("missing or invalid run head")?;
             let owners = run["pull_requests"].as_array().context("missing owners")?;
             let mut owner = None;
             for row in owners {
@@ -346,10 +350,6 @@ pub(crate) fn active_full_ci(
                     .context("missing run branch")?;
                 let repo = id(&run["head_repository"]["id"])?;
                 // The commit tells a reused branch name from the PR that ran.
-                let head = run["head_sha"]
-                    .as_str()
-                    .filter(|s| crate::review_watch::valid_sha(s))
-                    .context("missing or invalid run head")?;
                 for (change, _) in open {
                     let named = change.head_branch.as_deref().context("missing PR branch")?;
                     if named != branch || change.head != head {
