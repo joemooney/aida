@@ -1169,6 +1169,10 @@ pub(crate) fn doctor_multi_agent(opts: DoctorRunOptions) -> Result<()> {
         findings.extend(scan_cache_refresh(&project_root));
         findings.sort_by(|a, b| a.category.cmp(&b.category).then(a.id.cmp(&b.id)));
     }
+    // trace:TASK-4422 | ai:codex
+    if doctor_category_selected(opts.category.as_deref(), "schedule")? {
+        findings.extend(scan_product_wave(&project_root));
+    }
 
     // STORY-1462: the runaway-seat watchdog. Reads the trailing day of this
     // project's session transcripts (incrementally, via a per-file watermark)
@@ -2161,6 +2165,37 @@ fn scan_cache_refresh(project_root: &std::path::Path) -> Vec<DoctorFinding> {
         });
     }
     findings
+}
+
+// trace:TASK-4422 | ai:codex
+fn scan_product_wave(project_root: &std::path::Path) -> Option<DoctorFinding> {
+    use crate::init_cmd::PRODUCT_WAVE_CONDITION;
+    let name = "product-wave-relaunch";
+    let interval = crate::maintenance_schedule::project_interval_with_when(
+        project_root,
+        name,
+        PRODUCT_WAVE_CONDITION,
+    )?;
+    let seconds = interval.num_seconds();
+    let (count, unit) = if seconds % 60 == 0 {
+        (interval.num_minutes(), "minute")
+    } else {
+        (seconds, "second")
+    };
+    let plural = if count == 1 { "" } else { "s" };
+    let condition = aida_core::toml_quote::toml_string(PRODUCT_WAVE_CONDITION);
+    Some(DoctorFinding {
+        category: "schedule".to_string(),
+        id: name.to_string(),
+        summary: format!(
+            "{name} tells product every {count} {unit}{plural} that work is queued, even when there is none."
+        ),
+        action: format!(
+            "In {}, replace this line\nwhen = {condition}\nwith\nwhile = {condition}",
+            project_root.join(crate::config_commit::CONFIG_REL_PATH).display()
+        ),
+        safe_heal: false,
+    })
 }
 
 #[cfg(test)]

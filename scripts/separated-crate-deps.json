@@ -1,0 +1,98 @@
+{
+  "files": {
+    "aida-porcelain/src/flow_runtime.rs": {
+      "exec_context::Environment": "Reads AIDA_BIN to locate the flow report reader."
+    },
+    "aida-porcelain/src/main.rs": {
+      "exec_context::Environment": "Reads the format and agent output defaults from the environment.",
+      "output_format::OutputFormat": "Selects JSON, human or agent output for the report.",
+      "output_format::parse_output_format": "Parses the requested format for the flow report."
+    },
+    "aida-tui/src/config.rs": {
+      "agents_config::resolve_default_vendor": "Seeds the TUI vendor before applying the TUI overrides.",
+      "store_locate::is_system_temp_dir": "Stops the config lookup at the system temporary directory."
+    },
+    "aida-tui/src/dashboard.rs": {
+      "store_locate::is_system_temp_dir": "Bounds the dashboard project root search at the system temporary directory."
+    },
+    "aida-tui/src/launcher.rs": {
+      "store_locate::is_system_temp_dir": "Stops the launch context search before it can pick up a parent project above the temporary directory."
+    },
+    "aida-tui/src/lib.rs": {
+      "store_locate::is_system_temp_dir": "Bounds project discovery when entering the TUI from a temporary checkout."
+    },
+    "aida-tui/src/overlay.rs": {
+      "external_tool_output::CI_ROLLUP_FAILURE": "Selects red for a failed rollup.",
+      "external_tool_output::CI_ROLLUP_PENDING": "Selects yellow for a pending rollup.",
+      "external_tool_output::CI_ROLLUP_SUCCESS": "Selects green for a passing rollup.",
+      "external_tool_output::contains_any_case_insensitive": "Matches the CI rollup text against the status keywords."
+    },
+    "aida-tui/src/redesign/drain_panel.rs": {
+      "liveness::drain_member_is_running": "Marks active members in the drain panel.",
+      "liveness::pid_is_alive": "Hides stale drain state after the orchestrator exits.",
+      "seat_clone_detect::seat_clone_root": "Uses the seat directory for drain state without invoking Git in a private clone."
+    },
+    "aida-tui/src/redesign/liveness.rs": {
+      "liveness::SpecLiveness": "Maps the engine classifications to row indicators.",
+      "liveness::SpecLivenessInput": "Passes spec inputs to the periodic probe.",
+      "liveness::spec_liveness_map": "Classifies the specs in the live session probe."
+    },
+    "aida-tui/src/redesign/mail.rs": {
+      "liveness::process_start_identity": "test code only: supplies the current process start identity for a session fixture.",
+      "mailbox::Intent": "test code only: sets the intent of fixture messages.",
+      "mailbox::Message": "Projects unread messages into list rows and extracts the reply sender.",
+      "mailbox::Recipient": "test code only: supplies fixture recipients for inbox filtering.",
+      "mailbox::SenderSource": "test code only: marks fixture senders as legacy.",
+      "mailbox::subject_line": "Displays a subject for each unread message.",
+      "mailbox::write_local_message": "test code only: writes fixture messages to temporary inboxes. This function has no writer inventory row of its own and counts as other.",
+      "mailbox_identity::IdentityEnv": "Reads the shell identity for the inbox view.",
+      "mailbox_identity::MailIdentityFacts": "Combines the observed identity, session and people catalog for audience selection.",
+      "mailbox_identity::PeopleCatalogView": "Loads the people catalog for a bound session.",
+      "mailbox_identity::SessionBinding": "Checks the session registry before resolving the inbox audience.",
+      "mailbox_identity::registry_dir_for": "Locates the project registry for the session lookup.",
+      "mailbox_logical::MailboxContext": "Locates the project mailbox or its local fallback.",
+      "mailbox_logical::Query": "Requests the inbox view.",
+      "mailbox_logical::ReadEvidence": "Keeps unread, unarchived messages in the list.",
+      "mailbox_logical::ReadLimits": "Limits the inbox read to 500 milliseconds.",
+      "mailbox_logical::ResolvedAudience": "Selects the messages visible to the observed identity.",
+      "mailbox_logical::logical_snapshot": "Reads a bounded inbox snapshot for the mail list.",
+      "store_locate::is_system_temp_dir": "Bounds the fallback mailbox search at the system temporary directory.",
+      "store_locate::resolve_project_root_from": "Finds the project mailbox from the current directory."
+    },
+    "aida-tui/src/redesign/mod.rs": {
+      "db::cache_refresh::CacheReadScope": "Collects cache read observations during the TUI session.",
+      "db::cache_refresh::cache_read_note": "Appends the cache note to the status line.",
+      "db::cache_refresh::reset_cache_read_observations": "Clears old cache observations before refreshing the view.",
+      "exec_context::Environment": "test code only: captures the environment for the control child grant test.",
+      "launch_policy::GRANT_ENV": "test code only: checks that the control child receives no grant.",
+      "launch_policy::ROLE_ENV": "test code only: sets a role in the control child fixture.",
+      "launch_policy::control_env": "Projects the environment for a TUI control child."
+    },
+    "aida-tui/src/redesign/store.rs": {
+      "ArchiveFilter": "Excludes archived specs from scope lists and includes them for graph and liveness reads.",
+      "CachedGitBackend": "reads through core's library and locks; writes the derived SQLite cache; opening it creates the empty objects folder when a store folder has none; writes no spec (TASK-4425)",
+      "Comment": "test code only: constructs comments for the preview projection test.",
+      "DatabaseBackend": "Calls list_summaries, get_requirement_by_spec_id, queue_list, get_requirement and list_requirements to read the scope, queue, preview and epic graph (TASK-4425)",
+      "DeferFilter": "Excludes deferred specs from scope lists while retaining them in graph and liveness reads.",
+      "ListFilter": "Builds the summary queries for scopes, epics and focus progress.",
+      "Relationship": "Projects related specs into the preview graph.",
+      "RelationshipType": "Groups preview links and selects parent and child edges for epic walks.",
+      "Requirement": "Reads comments and outgoing links for the preview modal.",
+      "RequirementStatus": "Identifies in-progress specs for the orphan check.",
+      "RequirementSummary": "Builds list items and open epic rows from summaries.",
+      "RequirementsStore": "builds an in-memory store from the list it read, to walk descendants; calls no writer method and never saves it (TASK-4425)",
+      "graph_walk::Direction": "Follows outgoing links in the descendant walk.",
+      "graph_walk::walk_union": "Collects the transitive descendants of a focused epic.",
+      "liveness::SpecLivenessInput": "Supplies spec identifiers and status to the liveness probe.",
+      "store_locate::is_system_temp_dir": "Stops the store search at the system temporary directory.",
+      "store_locate::store_path_candidates": "Reads candidate store paths from project configuration.",
+      "toml_quote::toml_string": "test code only: quotes store paths containing quotes, equals signs and backslashes."
+    },
+    "aida-tui/src/term.rs": {
+      "db::cache_refresh::set_tui_owns_terminal": "Tracks terminal ownership across TUI entry, exit and suspension so cache messages stay off the screen."
+    },
+    "aida-tui/tests/launcher_intent.rs": {
+      "exec_context::Environment": "test code only: detects the child invocation in the sibling dispatch test."
+    }
+  }
+}
