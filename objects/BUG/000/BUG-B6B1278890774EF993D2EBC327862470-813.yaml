@@ -1,0 +1,38 @@
+id: 01a2c015-e878-7843-9f5c-dc17eb1028c1
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-813
+agreed_id: BUG-3090
+title: session end without an ID can end the session of another folder, and remove that folder
+description: |
+  ORIGIN (agent, 2026-12-28 21:40): reported by another project's advisor seat from daily use; the choice was then read in the code. Not reproduced on purpose, because the command can remove a folder.
+
+  ## Problem
+  `aida session end --yes` without an ID, run in the main folder of a project that has no session of its own, chose the session of a seat clone in ANOTHER folder. It stopped only because that clone held commits that no remote has. A clean clone would have been removed. The help says: omit the ID to end the session matching the current folder.
+
+  `resolve_session_to_end` (session_end.rs, from about line 104) tries, after the current folder: the session named by AIDA_SESSION_ID, then a session whose creator process is an ancestor of this one, then the only active session there is. A seat that started another seat is such an ancestor, so its command without an ID takes the other seat's folder.
+
+  ## Acceptance Criteria
+  - [ ] First a test on main in a made-up project: the main folder without a session, one clean seat clone whose creator process is an ancestor, `aida session end --yes` in the main folder. It shows what is chosen today, for each of the three fallbacks.
+  - [ ] Without an ID, `--spec` or `--branch` only a session whose folder contains the current folder is ended, with and without `--yes`, on a terminal and without one.
+  - [ ] Otherwise the command refuses, ends nothing, removes nothing, has a nonzero exit code, and says that this folder has no session. When one of the old rules would have found a session, it is named with its folder and the full command with its ID.
+  - [ ] Every caller that runs `session end` without an ID (code, scripts, hooks, skills, templates, shell wrapper) is listed and either passes an ID or runs in the session's own folder; none loses its clean-up in silence.
+  - [ ] The help text says the same as the program.
+  - [ ] Must fail, each alone: one of the three fallbacks put back.
+
+  ## Limits
+  - Strict path (deletion of folders): lands only on a clean independent approval. What `session end` does once the session is chosen does not change.
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T04:36:30.968592022Z
+modified_at: 2026-12-29T04:36:30.968592022Z
+req_type: Bug
+filed_at:
+  code_sha: 64db9be74943bfda94c6c411ecf7267ca702e3a4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 64db9be7494
+  vendor: claude
+  session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
