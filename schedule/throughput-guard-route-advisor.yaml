@@ -5,10 +5,10 @@ last_by:
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #6732 is approved at 204741bd and has not landed for 76 min (approved at 204741bddba5) -> land #6732 (the reconciler shows BLOCKED: wait); [STUCK-MERGE] #6734 is approved at 5c0e20ee and has not landed for 38 min (approved at 5c0e20eea629) -> land #6734 (the reconciler shows STALE-CI-BASE: update branch from base)'
+note: '[STUCK-MERGE] #6734 is approved at 5c0e20ee and has not landed for 64 min (approved at 5c0e20eea629) -> land #6734 (the reconciler shows BLOCKED: wait); [STUCK-MERGE] #6738 is approved at e1e33345 and has not landed for 34 min (approved at e1e33345a72c) -> land #6738 (the reconciler shows STALE-CI-BASE: update branch from base)'
 due_since: 2026-12-29T19:31:50.707285653Z
 due_reason: on CronJobFired:throughput-guard-route-advisor
 due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-29T19:31:50Z
+  trip_id: throughput-guard-route-advisor@2026-12-29T19:57:34Z
   job: throughput-guard
-  error: '[STUCK-MERGE] #6732 is approved at 204741bd and has not landed for 76 min (approved at 204741bddba5) -> land #6732 (the reconciler shows BLOCKED: wait); [STUCK-MERGE] #6734 is approved at 5c0e20ee and has not landed for 38 min (approved at 5c0e20eea629) -> land #6734 (the reconciler shows STALE-CI-BASE: update branch from base)'
+  error: '[STUCK-MERGE] #6734 is approved at 5c0e20ee and has not landed for 64 min (approved at 5c0e20eea629) -> land #6734 (the reconciler shows BLOCKED: wait); [STUCK-MERGE] #6738 is approved at e1e33345 and has not landed for 34 min (approved at e1e33345a72c) -> land #6738 (the reconciler shows STALE-CI-BASE: update branch from base)'
