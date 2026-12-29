@@ -12,12 +12,12 @@ description: |-
   - [ ] The test gives the same result wherever TMPDIR lies; shown by a run with TMPDIR below a folder with exactly the name the script uses, made up for the test, or by a test of the replacement itself.
   - [ ] Each case still turns red when its guard is taken out of the script.
   - [ ] No change of the script and of other cases.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:46:55.039800548Z
-modified_at: 2026-12-29T18:59:20.394661434Z
+modified_at: 2026-12-29T19:13:54.570127212Z
 req_type: Bug
 comments:
 - id: 01a2c322-cb56-7a72-9e00-00003eafce31
@@ -42,6 +42,12 @@ comments:
   modified_at: 2026-12-29T18:59:20.394661434Z
   session_id: 01a2c3279733
   harness_version: codex-cli 0.167.0
+- id: 01a2c339-2f8a-7451-aa1e-89d592ddc166
+  author: aida-publication-done
+  content: Implementer push e1e33345a72c declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-29T19:13:54.570126648Z
+  modified_at: 2026-12-29T19:13:54.570126648Z
+  session_id: 01a2c3279733
 history:
 - id: 01a2c322-a68b-75b0-a51e-e99e4d9fa6f1
   author: joe
@@ -59,6 +65,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c339-2f8a-7451-aa1e-89c0b891e749
+  author: aida-publication-done
+  timestamp: 2026-12-29T19:13:54.570124906Z
+  session_id: 01a2c3279733
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: a8fd44301ff79e737696fbaef394d7ca1e73126a
   branch: main
