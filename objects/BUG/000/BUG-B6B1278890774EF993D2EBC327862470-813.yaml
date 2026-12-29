@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T04:36:30.968592022Z
-modified_at: 2026-12-29T07:07:11.563850711Z
+modified_at: 2026-12-29T07:07:13.183577345Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00de61d9
@@ -196,6 +196,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-29T07:07:11.341889679Z
   modified_at: 2026-12-29T07:07:11.341889679Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c09f-e07b-76b1-abdb-45373b763e70
+  author: joe
+  content: 'PR 6712: round 2: the missed caller in the drain texts, and tests without a made terminal; no program change'
+  created_at: 2026-12-29T07:07:12.891239589Z
+  modified_at: 2026-12-29T07:07:12.891239589Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
