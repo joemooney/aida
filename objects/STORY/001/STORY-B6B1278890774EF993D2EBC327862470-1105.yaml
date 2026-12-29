@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586557Z
-modified_at: 2026-12-25T12:10:17.341506281Z
+modified_at: 2026-12-29T05:56:40.334858393Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -134,6 +134,13 @@ comments:
     A reference merge (commit 5c807c1b002a, `(Refs STORY-4458)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-25T12:10:17.341499873Z
   modified_at: 2026-12-25T12:10:17.341499873Z
+- id: 01a2c05f-4cc4-7232-8fad-8de2827ace29
+  author: joe
+  content: 'ADVISOR on the sketch for the last part (2026-12-28), agreed with changes: a record leaves the live folder 7 days after it expired or was revoked (setting, at least 2), unchanged and never deleted; with 30 days about 7,100 of 18,038 would stay, with 7 about 1,900. A put-away grant that is presented is refused with its own reason. The move is one rename that never replaces a file, under the record''s lock and one lock for the run; a record that can not be read stops the run. A command does it, at most 500 per run. Everything is tested on made records; the first run on a real folder is the operator''s decision. A signed brief follows; no code before it.'
+  created_at: 2026-12-29T05:56:40.334858393Z
+  modified_at: 2026-12-29T05:56:40.334858393Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
   author: joe
