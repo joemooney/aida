@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586Z
-modified_at: 2026-12-29T20:37:31.204634034Z
+modified_at: 2026-12-29T20:38:38.068095750Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -344,6 +344,27 @@ comments:
   created_at: 2026-12-29T20:37:31.204620500Z
   modified_at: 2026-12-29T20:37:31.204620500Z
   session_id: 01a2c3826bc9
+- id: 01a2c386-c253-7592-a27f-938f50bf20e8
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-29, PR 6733, round 3 of 4 (head 756cdc80).
+
+    The blocking finding is right: an expired grant that lies only in the archive answers `Expired`, `is_parent_expired` becomes true and the relay starts its launch again without end; on main it ends with its error. Two rounds had the same cause: a reason read from the ARCHIVE has the same type as a reason read from the LIVE record, and five places act on that type (`expired_at` and through it `is_parent_expired` and the relay's hold, the forecast of the deputy, the fold, the code of the store service, the text of status). A repair of one place would leave the others to a fourth round.
+
+    THE CHANGE, a type of its own instead of a condition in each place:
+    1. `Retired` goes. In its place one variant for everything that comes out of the archive: `PutAway(Option<Box<GrantRejection>>)`: `Some(reason)` if the archived record is revoked or expired at the time of the verdict, `None` if it would still pass its lifetime. `archived_refusal` never gives a bare `Expired` or `Revoked`. A record that is not in the archive, or odd, gives `Unreadable` or `Malformed` as now.
+    2. The text of `PutAway(Some(reason))` is that reason's text, word for word; of `None` the sentence of `Retired`.
+    3. `expired_at()` gives None for `PutAway`. No place that acts on `Expired` or `Revoked` gets a branch for `PutAway`: to all of them such a grant is what a missing record is on main. Only the text for a person differs. If the compiler asks for a branch somewhere (an exhaustive match), it does there what `Unreadable` does.
+    4. Nothing else in the program part changes. No change in agent_launch.rs, relay_grant.rs, deputy_shell_cmd.rs, fold.rs, store_mutation.
+
+    TESTS: a) compares text and the inner reason. h) goes through the real decision of the start: the error of `issue_child` (or the narrowest function above it that production calls) for the archived presented grant gives `is_parent_expired` false, for the same record live and expired true, for a deleted record false. One table test over the five places: for an archived expired and an archived revoked presented grant each answers the same as for a deleted record, apart from the text for a person. f) and i) follow the type.
+    MUST FAIL, each alone: `expired_at` looks into `PutAway` (h, table); `archived_refusal` gives the bare reason (h, table); the in-date record falls through to `Unreadable` instead of `PutAway(None)` (a), which is the second finding.
+    Callers in the PR text: the list becomes short, "as for a missing record", with the table test as proof.
+    PR 2 keeps its rule (a grant that a running process presents is not moved); it is then the second of two guards.
+  created_at: 2026-12-29T20:38:38.068095750Z
+  modified_at: 2026-12-29T20:38:38.068095750Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
   author: joe
