@@ -1,14 +1,8 @@
 job: landing-drought-route
-last_run: 2026-12-29T19:17:09.571728254Z
+last_run: 2026-12-29T19:34:28.918999698Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 'PR 6732: the red check was the full run cancelled at 11:47 (it tested an old main); its new full run on main a3bc318a started 12:13, landing chain waits for it. Nothing stuck.'
-due_since: 2026-12-29T19:19:27.950468342Z
-due_reason: on CronJobFailed:landing-drought
-due_failure:
-  trip_id: landing-drought@2026-12-29T19:17:02.568609116Z
-  job: landing-drought
-  error: 'exit 1: '
+note: 'PR 6732: same as before, its new full run on today''s main is in progress since 12:13'
