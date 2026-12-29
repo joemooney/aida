@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586Z
-modified_at: 2026-12-29T20:46:24.411324591Z
+modified_at: 2026-12-29T21:16:36.529554546Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -378,6 +378,13 @@ comments:
   created_at: 2026-12-29T20:45:47.276735496Z
   modified_at: 2026-12-29T20:45:47.276735496Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c3a9-871d-7cf0-93e3-121160e8c4bb
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: only the text on known red tests was taken out: PR 2 (mover) now sha 5ede19b93447.'
+  created_at: 2026-12-29T21:16:36.529554546Z
+  modified_at: 2026-12-29T21:16:36.529554546Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
