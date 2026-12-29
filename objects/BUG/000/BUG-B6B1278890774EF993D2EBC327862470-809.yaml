@@ -21,7 +21,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T23:27:29.679779966Z
-modified_at: 2026-12-29T00:25:07.324220112Z
+modified_at: 2026-12-29T01:13:53.357699196Z
 req_type: Bug
 comments:
 - id: 01a2bf2f-c108-7212-b4ce-43ea16bca593
@@ -35,6 +35,16 @@ comments:
     Two possible repairs, to be decided before a brief: the claim by hand takes itself back like the automatic one (smaller; nothing is claimed offline), or the add asks whether the claim is published. The first alone does not cover a claim that a refused rollback leaves (BUG-3085).
   created_at: 2026-12-29T00:25:07.324220112Z
   modified_at: 2026-12-29T00:25:07.324220112Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2bf5c-66c4-7963-94b8-1f402b6b30bf
+  author: joe
+  content: |-
+    Read on main 12dc9be5, the open question about the refill: YES, it leaves its claim. ensure_block_capacity (db_block.rs ~1335) calls auto_allocate_block_inner with OnThresholdCross; when the push fails that ends with 'Push failed' and the commit stays; only claim_first_block (~1445) calls rollback_unpushed_claim, and that function knows only the subjects 'claim first' and 'claim replacement'. So nobody has to run a command by hand: a clone that crosses the threshold while offline claims, keeps the claim, uses up the old block and then gives out numbers from the unpublished one.
+    Three ways leave such a claim: the refill, 'aida db block claim' by hand, and a refused rollback (BUG-3085).
+    Proposal for the repair: the add asks whether the claim is published (the place is the caller of unpushed_hub_claim, requirements_cli.rs ~3429, which already gives the answer for single-hub mode), because one check covers all three ways. Taking claims back alone does not.
+  created_at: 2026-12-29T01:13:53.357699196Z
+  modified_at: 2026-12-29T01:13:53.357699196Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
