@@ -1,0 +1,36 @@
+id: 01a2c087-7913-74c0-87fc-d40eb756fa2b
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-822
+title: 'Review PR-6711: [AI:claude] fix(review): the claim of a codex review ends with its session too (Refs BUG-3078)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a2c009`) for branch `bug-3078-codex-session`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6711>
+  - Branch: `bug-3078-codex-session` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-3078
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6711` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T06:40:33.555075931Z
+modified_at: 2026-12-29T06:40:33.555075931Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: b6f377c15655ac94ca5044e8ca0654c5525cab55
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b6f377c1565
+  session: 01a2c0094dd2
