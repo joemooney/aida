@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:14:15.020460553Z
-modified_at: 2026-12-29T19:23:24.306610161Z
+modified_at: 2026-12-29T19:23:39.846572425Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -70,6 +70,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3100-lane-host-git-name` at head `3d724dd77c100f337ea0fa4e28826d786c1bfd8a`.'
   created_at: 2026-12-29T19:23:24.306602192Z
   modified_at: 2026-12-29T19:23:24.306602192Z
+  session_id: 01a2c31789ec
+- id: 01a2c342-1dc6-7781-8dad-1bfa20339625
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3100-lane-host-git-name` at head `unavailable`.'
+  created_at: 2026-12-29T19:23:39.846567805Z
+  modified_at: 2026-12-29T19:23:39.846567805Z
   session_id: 01a2c31789ec
 history:
 - id: 01a2c303-5549-7131-86d5-9ed2c07522e9
