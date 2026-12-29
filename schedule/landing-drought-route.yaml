@@ -1,14 +1,8 @@
 job: landing-drought-route
-last_run: 2026-12-29T15:57:09.371757851Z
+last_run: 2026-12-29T16:04:21.724054304Z
 last_by:
   seat: advisor
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: automatic notices, all acted on; PRs wait in the chain
-due_since: 2026-12-29T15:57:33.627369829Z
-due_reason: on CronJobFailed:landing-drought
-due_failure:
-  trip_id: landing-drought@2026-12-29T15:54:22.911105464Z
-  job: landing-drought
-  error: 'exit 1: '
+note: '09:04 sweep: 6727 in full CI, 6726 6729 approved in line, 6730 review running, lanes alive'
