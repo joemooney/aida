@@ -43,12 +43,12 @@ description: |
   | `docs/internal/security/config-trust-boundary.md` | 64, 88 | `aida-cli/src/trusted_config.rs` | `aida-cli-lib/src/trusted_config.rs` |
   | `docs/internal/testing/multi-user-test-cases.md` | 233, 239 | `aida-cli/src/coordination.rs` | `aida-cli-lib/src/coordination.rs` |
   | `tests/fixtures/task-1800-replay/README.md` | 21 | `aida-cli-lib/src/tests/task_1800_trace_replay_tests.rs` | `aida-cli-lib/src/gate/tests/task_1800_trace_replay_tests.rs` |
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:32:37.781602711Z
-modified_at: 2026-12-29T10:34:16.615004985Z
+modified_at: 2026-12-29T10:44:05.647206935Z
 req_type: Task
 comments:
 - id: 01a2c15d-9585-7ad3-9637-fc5f13f24a7f
@@ -84,6 +84,12 @@ comments:
   modified_at: 2026-12-29T10:34:16.615004985Z
   session_id: 01a2c14f1e81
   harness_version: codex-cli 0.167.0
+- id: 01a2c166-6f8f-7fa3-9c4b-985fd42e49a5
+  author: aida-publication-done
+  content: Implementer push fc9c0c302988 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-29T10:44:05.647206337Z
+  modified_at: 2026-12-29T10:44:05.647206337Z
+  session_id: 01a2c14f1e81
 history:
 - id: 01a2c14f-9225-7400-8261-11ac03879b97
   author: aida-session-start
@@ -98,6 +104,14 @@ history:
   session_id: 01a2c14f1e81
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2c166-6f8f-7fa3-9c4b-9843ae23bcc2
+  author: aida-publication-done
+  timestamp: 2026-12-29T10:44:05.647204074Z
+  session_id: 01a2c14f1e81
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 538648a35caaf332c60763c96115f9b6772b06e9
   branch: main
