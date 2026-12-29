@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:58:31.267536835Z
-modified_at: 2026-12-29T06:13:33.410611942Z
+modified_at: 2026-12-29T06:13:36.374128379Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -39,6 +39,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: This workflow change requires clean independent approval before landing. Fast lane and land-on-ruling are excluded.. No triage reason was given.'
   created_at: 2026-12-29T06:13:33.410604825Z
   modified_at: 2026-12-29T06:13:33.410604825Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c06e-cd73-7553-b20a-703e1f6f9b7b
+  author: joe
+  content: 'ADVISOR RULING (2026-12-28): the starting ledger has two entries, not one. Second: aida-tui/src/redesign/store.rs -> aida_core::RequirementsStore, with the count the check finds, reason: builds an in-memory store from the list it read, to walk descendants; calls no writer method and never saves it (TASK-4425). Checked in the code. The rule stays as it is; anything further the check finds on main stops the lane as before.'
+  created_at: 2026-12-29T06:13:36.374128379Z
+  modified_at: 2026-12-29T06:13:36.374128379Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 history:
