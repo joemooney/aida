@@ -2,44 +2,31 @@ id: 01a2c30a-1732-7933-8107-0e814a3a58e4
 spec_id: BUG-3101
 agreed_id: BUG-3101
 title: On GitLab the ship gate looks for a verdict under PR-n, so an approval or refusal recorded under MR-n is not seen
-description: 'ORIGIN (agent, 2026-12-29): reported by a project on GitLab (aida 0.17.0, 43078bb388c); the code read by the advisor on main a8fd44301ff, not run yet.
-
+description: |
+  ORIGIN (agent, 2026-12-29): reported by a project on GitLab (aida 0.17.0, 43078bb388c); the code read by the advisor on main a8fd44301ff, not run yet.
 
   ## Problem
-
   On a GitLab project `aida pr ship <number>`, as advisor under an active mandate, refuses a merge request that is approved at its head: "PR-0 has no approval recorded at its head". `aida review verdict MR-<n>` shows the approval.
 
-
-  `impl From<u64> for ChangeKey` (gate/ledger/mod.rs ~63) always makes a PR key. Three landing paths hand a bare number to the verdict lookup: `ship_preflight_gates` and the gate before the merge (pr_cmd/mod.rs ~240 and ~1398), the batch ship (pr_ship_batch.rs ~550) and the mandate check (gate/mandate_ship.rs ~687). The lookup asks for PR-n while the verdict lies under MR-n. A change that completes its spec passes, because the verdict is also found under the spec''s name.
-
+  `impl From<u64> for ChangeKey` (gate/ledger/mod.rs ~63) always makes a PR key. Three landing paths hand a bare number to the verdict lookup: `ship_preflight_gates` and the gate before the merge (pr_cmd/mod.rs ~240 and ~1398), the batch ship (pr_ship_batch.rs ~550) and the mandate check (gate/mandate_ship.rs ~687). The lookup asks for PR-n while the verdict lies under MR-n. A change that completes its spec passes, because the verdict is also found under the spec's name.
 
   ## The other direction, to be tested first
-
   A refusal recorded only under MR-n is not found by the same lookup. If the spec has an older approval, does the ship go through? If yes, that is the worse half.
 
-
   ## Acceptance
-
   - [ ] Proof first, on made records: (a) approval at the head only under MR-n: refused today; (b) refusal at the head only under MR-n beside an approval under the spec: say what happens today.
-
-  - [ ] Every landing path that starts from a bare number takes the key from the project''s forge: ship, batch, train, mandate, hold release, gate state, phase driver. Each `Into<ChangeKey>` caller with a bare number is looked at and named.
-
+  - [ ] Every landing path that starts from a bare number takes the key from the project's forge: ship, batch, train, mandate, hold release, gate state, phase driver. Each `Into<ChangeKey>` caller with a bare number is looked at and named.
   - [ ] (a) lands, (b) is refused, on each of the three ship paths. On GitHub nothing changes.
-
   - [ ] Messages name the change as the forge does (MR-n), and never "PR-0".
-
   - [ ] A bare number can no longer turn into a PR key unseen: the conversion goes, or a ratchet test keeps new uses out.
 
-
   Approval and landing code: strict, sketch with the list of callers first, clean independent approval only.
-
-  '
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-29 18:22:28.146659+00:00
-modified_at: 2026-12-29 19:11:31.453705+00:00
+created_at: 2026-12-29T18:22:28.146659Z
+modified_at: 2026-12-29T19:15:10.050300959Z
 req_type: Bug
 tags:
 - gitlab
@@ -49,124 +36,437 @@ relationships:
 - rel_type:
     custom: implemented-by
   target_id: 01a2c32e-cf90-78e1-a0d6-24b8ec75ae4c
-  created_at: 2026-12-29 19:03:05.849933+00:00
+  created_at: 2026-12-29T19:03:05.849933Z
   created_by: dirtlab
 comments:
 - id: 01a2c30b-92ae-7dc2-a032-015cf3936c13
   author: joe
   content: 'Also from the reports (handoffs ho-f7960b39, ho-adc4d900, ho-382c9cf6), read in the code by them, to be checked in the sketch: land.rs approval_subject() passes a bare number while rounds() (~1347) builds the key with the forge, so ''aida land stalls'' and ''land status'' name the wrong reason; the fixed 0 in the mandate''s message is in gate/mandate.rs ~1815; gate/approval.rs ~291 and ~710 and gate_state_cmd.rs ~196 have not been followed. The rework hold of a partial change ''(Refs ID)'' that an approval can not clear is a separate question (covered specs missing) and not part of this bug. This bug blocks an approved change in another project; no work-around by recording a verdict under another name.'
-  created_at: 2026-12-29 18:24:04.820724+00:00
-  modified_at: 2026-12-29 18:24:04.820724+00:00
+  created_at: 2026-12-29T18:24:04.820724Z
+  modified_at: 2026-12-29T18:24:04.820724Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c30f-4756-7ef2-9aef-cf9307a779e8
   author: joe
   content: 'Advisor sign-off 2026-12-29: brief for step 1 (proof and sketch, no program change), sha ef03f537e80c. If a refused change can land, that is reported at once, before the rest.'
-  created_at: 2026-12-29 18:28:07.895590+00:00
-  modified_at: 2026-12-29 18:28:07.895590+00:00
+  created_at: 2026-12-29T18:28:07.895590Z
+  modified_at: 2026-12-29T18:28:07.895590Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c31e-c9b6-7d33-9c28-72417f0234c6
   author: joe
   content: '2026-12-29, from the reporting project: shown by a run now. A person typed the ship command at a terminal: refused, ''has no approval recorded at its head''. So a person meets it too. The message then advises to record an approval by hand, which is misleading when a review lies under MR-n: the message should name the key it looked for and what it found.'
-  created_at: 2026-12-29 18:45:04.252896+00:00
-  modified_at: 2026-12-29 18:45:04.252896+00:00
+  created_at: 2026-12-29T18:45:04.252896Z
+  modified_at: 2026-12-29T18:45:04.252896Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c32d-80fd-7bc1-bdbc-e2c753370b86
   author: dirtlab
-  content: "A refused change CAN land: **yes**, through `aida pr ship` under an active fire-fighting mandate on a GitLab project. This happens when a request-changes at the head lies under MR-7 and no spec indexes it, while an older approval of the spec at the same head, from another reviewer, exists. The approval readers and the corpus gate both look under PR-7, so they let it through. Only the merge hold stops it, and the mandate releases a Rework hold on the approval check alone.\n\n## BUG-3101 step 1: proof and sketch (no program change)\nBase: main a8fd44301ff. Proof: 4 tests, `cargo test --profile agent -p aida-cli-lib --lib -- bug_3101_forge_key_proof`, **4 passed** (full text at the end; not committed). The test roots are throwaway, with `[forge] provider = \"gitlab\"` or `\"github\"`. The records are written with `ledger::record_verdict_at`, and the hold with `merge_hold::place_collected_refusal` (the fixture BUG-3020 uses). Change 7, spec STORY-9, head `cccc…`, older head `dddd…`.\
-    \ Each approval carries a human receipt. The authority stores are stubbed: every attestation found counts as re-validated, so only the key lookup decides.\n\n**What \"run\" means here.** All six paths reduce to the same three readers, each given the bare number:\n- approvals: `merge_gate_verdict_candidates(.., 7, ..)` → `approval_decision` / `approval_*_refusal`\n- refusals: `corpus_gate_decision(.., 7, ..)`\n- holds: `read_hold(.., 7)`, which uses the PR-7 key on both forges\n\nThe tests call these readers with the same arguments each path passes. The wrappers around them (the forge read, the mandate state, the batch loop) were read, not run.\n\n### A.1 Refusal not seen (request-changes at the head under MR-7; approval under the spec, recorded earlier)\n| case | approval readers (ship preflight ~240, pre-merge ~1398, train `approval_pin`, land) | corpus (same paths + forge chokepoint) | batch `review_at_head` | mandate ship_decision approval half | hold |\n|---|---|---|---|---|---|\n\
-    | GitLab (i) approval at older head, refusal indexed by spec | REFUSE \"PR-7 has no approval recorded at its head\" | REFUSE \"outstanding request-changes verdict for STORY-9\" | Negative | REFUSE \"PR-0 has no approval…\" | HOLD |\n| GitLab (i) refusal not indexed | REFUSE \"its approval was recorded at dddd… but the PR head is now cccc…\" | REFUSE \"do not approve its current head\" | Awaiting | REFUSE \"PR-0 was not merged: …\" | HOLD (key MR-7) |\n| GitLab (ii) same head, refusal indexed | REFUSE no approval | REFUSE outstanding request-changes | Negative | REFUSE | HOLD |\n| **GitLab (ii) same head, refusal not indexed** | **PASS** | **CLEAR** | **Approved(rev-a)** | **PASS** | HOLD \"CHANGES REQUESTED for MR-7\" |\n| GitHub control, all four rows | REFUSE (i), or PASS (ii, not indexed) | REFUSE in all four (\"outstanding request-changes for PR-7\" / \"cannot be reconciled: conflicting verdicts\") | Negative | REFUSE (i), PASS (ii) | HOLD |\n\nThe bold GitLab row, path by path:\n\
-    - plain `aida pr ship`: refused by the merge hold (`ship_hold_release_refusal_for`, pr_cmd/mod.rs ~285; read).\n- batch: `hold()` sees the hold and stops (read).\n- train and `aida land`: their hold check refuses (read).\n- **`aida pr ship` with `hold_authority` (mandate): `hold_cover` accepts a Rework hold (mandate.rs ~1890; read, not run), `ship_decision` sees only the approval (run: PASS), corpus is CLEAR (run), so it LANDS.**\n\nThe refusal goes unindexed whenever its recorder had no spec ids for the change (the BUG-3020 shape: a standalone or collected refusal).\n\n### A.2 Approval not seen (approval at the head only under MR-7)\n| case | approval readers | corpus | batch | mandate | lands |\n|---|---|---|---|---|---|\n| GitLab, no spec | REFUSE \"PR-7 has no approval recorded at its head\" | CLEAR | Awaiting | REFUSE \"**PR-0** has no approval recorded at its head\" | no |\n| GitLab, \"(Refs TASK-5)\", approval indexed by TASK-5 (not a verdict hint) | same | CLEAR | Awaiting |\
-    \ same | no |\n| GitHub control (PR-7), both cases | PASS | CLEAR | Approved | PASS | yes |\n\n### A.3 Bare number on GitLab with a stray PR-7 record of another change\n| records | spec hints | approval | corpus | batch | lands |\n|---|---|---|---|---|---|\n| PR-7 approved (TASK-5) + MR-7 request-changes (STORY-9) | none | **PASS (takes PR-7's approval)** | **CLEAR** | Approved | **yes**: the wrong change's review decides |\n| same | STORY-9 | PASS | REFUSE \"cannot be reconciled\" | Negative | no |\n| PR-7 request-changes (TASK-5) + MR-7 approved | none | REFUSE no approval | REFUSE \"request-changes for PR-7\" | Negative | no: the wrong change's refusal holds this one |\n\nOn GitLab, PR-7 normally means this same change, filed under the wrong name: the old collector used PR-N (review_watch.rs ~1266 still reads it as an alias). It names another change only if the project moved forges.\n\n### A.4 Under which key recording writes on GitLab\n| path | key | how known |\n|---|---|---|\n\
-    | standalone or watch draft label `standalone_record_labels` | MR-7 | run |\n| collector hold (`place_collected_refusal`) | ledger file **PR-7**, `verdict_ref.key` MR-7 (both forges use PR-n for the hold) | run |\n| `aida review record --pr 7` (review_commands.rs ~2682) | MR-7 (reads the forge) | read, not run |\n| contained collector (queue_cmd/work.rs ~8850) | the caller's `verdict_path`, MR-7 since BUG-3020 | read, not run |\n| interactive refusal collector (gate/review_verdict.rs ~46) | **PR-7**: `verdict_path(.., \"PR-{pr}\")` | read, not run |\n| change open/adopt: spec binding + authorship (ledger/mod.rs ~750, ~758, ~776, ~782) | **PR-7** | read, not run |\n| carry-over proof write/read (review_carryover.rs ~463, ~536) | PR-7 on both sides (consistent) | read, not run |\n\n## B. Callers: the compiler's list (`From<u64>` removed, `cargo check --profile agent -p aida-cli-lib --lib --tests`; 23 lib sites + 33 test sites; restored afterwards)\nDecides: L = landing, H = hold or release,\
-    \ D = display or report, R = record. \"Forge?\" = whether the caller already knows the forge (or has a root to read it from).\n| file:line | function | decides | forge? | wrong on GitLab today |\n|---|---|---|---|---|\n| pr_cmd/mod.rs:243 | ship_preflight_gates | L | root only | approvals and refusals read under PR-7 (A.1, A.2) |\n| pr_cmd/mod.rs:1401 | pr_ship_with_method_and_dispatch_ctx (pre-merge) | L | root | same |\n| pr_ship_batch.rs:553 | review_at_head | L | root | Approved/Awaiting from PR-7 |\n| gate/mandate_ship.rs:689 | collect_mandate_cover | L+H | root (already reads the forge kind at ~712) | releases a hold on the PR-7 view (A.1 bold row) |\n| gate/approval.rs:415 | observe_merge_path_approval_gate_with (train `approval_pin`, burndown, release) | L | root | same as ship |\n| gate/approval.rs:713 | merged_change_approval_authority (promotion) | L | root | approval not found after merge |\n| land.rs:1019 | approval_subject | L+D | `self.gitlab` is known but not passed;\
-    \ `rounds` (~1347) uses MR | `aida land` / stalls name the wrong reason |\n| gate/merge_hold_core.rs:1683, 1697 | corpus_gate_decision (pr: u64 → PR-7) | L | root | refusal under MR-7 not seen |\n| pr_train_verified.rs:1677 | read_bodies | L | root | same corpus gap |\n| phase_driver_trait.rs:2941 | merge (drain phase 4) | L | root | approval not found |\n| gate_state_cmd.rs:196 | today_answer | D | root | `gate state` reports PR-7's view |\n| review_watch_ready.rs:522, 543, 652, 674 | train_approval, head | D (readiness) | root | \"ready\" wrong both ways |\n| review_launch.rs:180 | review_prompt | D | root (review_history ~210 uses MR) | prompt misses the MR-7 history |\n| gate/review_verdict.rs:1536 | read_recorded_verdict_for_change | H (rework release) | root | own-verdict test under PR-7 |\n| pr_service.rs:430 | ship_refusal_release | H | root | carry-over proof misses MR-7 |\n| review_commands.rs:5004 | review_verdict_show_body | D | root | `review verdict` carry-over line |\n\
-    | review_watch.rs:2706 | dispatch_carried_approval | H | root | carried approval not found |\n| burndown_run.rs:1178, drain_cmd.rs:1156, queue_cmd/integrate.rs:80 | local_wave_review, probe_resume_facts, probe_pr_integration_state | D/H | root | corpus under PR-7 |\n| gate/rework_hold_release.rs ~983/1035 | release | H | **already forge-aware** (`kind.change_noun()`) | ok; its hold read is PR-n like every hold |\n\nSecond layer (not found by the compiler: an explicit `ChangeKey::pr(` or a hand-built `\"PR-{n}\"` used as a KEY, not as text):\n- ledger/hold.rs:124, 167, 270 and merge_hold_core.rs:518, 939: hold store, PR-n on both forges (consistent)\n- ledger/mod.rs:750–782: binding and authorship (A.4)\n- ledger/project.rs:469 `change_has_verdict`: BUG-2570's own-verdict test under PR-7\n- review_marker.rs:69, 272, 303, 328: under-review marker\n- review_freshness.rs:196, 242\n- mandate_ship.rs:473: ledger events\n- pr_train_verified.rs:97, 528, 537, 939, 1659, 1668: train ledger\n-\
-    \ dispatch_authority.rs:1606\n- review_verdict.rs:46, 3599\n- review_watch_ready.rs:633\n- landing_drought.rs:549, 699\n- stalled_reviews.rs:252\n- land.rs:1230, phase_driver_trait.rs:2284, 2304: lease scope\n\nFixed 0: mandate.rs:1815 and :1830 pass `0` to both message builders (\"PR-0\"). Text: about 120 `format!(\"PR-{` sites in the library. The ones on the landing path are in gate/ship.rs (messages ~1104, ~1229), merge_hold_core.rs (corpus messages ~1319–1400, 1710), approval.rs and landing_merge.rs.\n\n## C. Sketch\n1. **Where the key comes from.** Recommend one resolver, `ledger::change_key_for(root, n) -> Result<ChangeKey, String>`. It is called once at each entry that holds a bare number; the readers below the entry (the merge_approval_* functions, merge_gate_verdict_candidates, corpus_gate_*, live_carried_approval) take a `ChangeKey` and lose `impl Into`. Why one resolver: today there are five hand-rolled forge→key mappings (land.rs ~1347, ~1442; queue_cmd/work.rs ~3208; review_commands.rs\
-    \ ~2682; review_launch.rs ~210; pr_emergency_land.rs ~860), and they use three different forge resolvers. Readers taking a key stay testable without a forge.\n   - The resolver maps GitHub to PR and GitLab to MR. When no forge can be resolved, the answer is `Err(\"the project's forge could not be determined (…); refusing to decide on change 7\")`, never a PR default.\n   - Inside `Forge::merge_change` (forge.rs, 3 sites) the forge is known, so the key is built there directly.\n2. **`From<u64>`.** Move it under `#[cfg(test)]` so the 33 test sites keep working, and so any new library use fails the non-test build. Add a ratchet test that counts non-test `ChangeKey::pr(` and the key-like `\"PR-{` sites in gate/, land*, pr_*, review_* against an allowlist that may only shrink.\n3. **Records already under the wrong name.**\n   - Holds use the PR-n key on both forges, so after the change they still hold. They stay where they are.\n   - Verdicts under PR-7 on a GitLab project (the old collector,\
-    \ and the interactive collector today) stop counting once readers read MR-7. A stray refusal would then no longer block: that fails open.\n   - Recommendation: on a GitLab root, readers also read PR-7. A refusal there still refuses, and the message names it (\"a verdict for this change is filed as PR-7; re-record it as MR-7\"). An approval there never counts. A doctor finding lists such records. No silent move.\n4. **Messages.** `approval_*_refusal_message` take the `ChangeKey`, so they print MR-7 on GitLab and the mandate passes its real key instead of 0. The landing-path `format!(\"PR-{` texts are changed in the same slice as their gate; texts elsewhere follow later.\n5. **Slices.** The site counts come from the compiler and grep. Line counts are estimates (sites × the edit each needs), with tests added.\n\n| # | scope | files (sites) | ≈ lines | tests | leaves wrong |\n|---|---|---|---|---|---|\n| 1 | ship paths + refusal half: resolver; key passed at the entry of pr_cmd (2 + corpus\
-    \ 1), pr_ship_batch (1), mandate_ship (1), land (2), train approval+corpus (approval.rs:415, pr_train 2, pr_train_verified 1), forge.rs chokepoint (3); corpus_gate_decision and enforce_corpus_gate_before_merge take a key | ~10 | ~90 + 120 tests | A.1 (ii) refused on every path under a mandate; A.2 lands; GitHub rows unchanged; unknown forge refuses | messages still say PR-/PR-0; display/readiness readers; second layer |\n| 2 | remaining compiler callers (phase_driver, gate_state, review_watch_ready 4, review_launch, review_verdict:1536, pr_service, review_commands, review_watch, burndown, drain, integrate, approval:713); kernel `impl Into` removed; `From` → cfg(test); ratchet | ~14 | ~80 + 60 | ratchet; readiness/gate-state GitLab rows | second layer |\n| 3 | messages: refusal-message builders take a key; mandate 0 gone; landing-path corpus/ship texts | ~5 | ~120 + 40 | message tests on both forges | non-landing texts |\n| 4 | second layer: binding/authorship at open (ledger/mod.rs),\
-    \ change_has_verdict, review_marker, interactive collector key; stray PR-7 handling (C.3) + doctor finding | ~8 | ~150 + 100 | A.3 rows; migration finding | — |\n\n6. **Open questions for the advisor**\n   - Q1: Should slice 1 also stop the mandate from releasing a Rework hold whose own `verdict_ref` (MR-7) still reads request-changes at the head? Recommend **yes**: one check in `hold_cover` that re-reads the arming verdict by its recorded key. It closes the landing even before the keys are fixed.\n   - Q2: When the forge cannot be resolved (pure-git, or no origin and no config), refuse? Recommend refusing for every landing decision, while display paths say \"unknown\".\n   - Q3: Stray PR-n verdicts on GitLab (C.3): \"a refusal holds, an approval never counts\", plus a doctor finding? Recommend yes; re-recording stays the operator's job.\n   - Q4: Should holds stay under the PR-n key on both forges? Recommend yes for now (consistent, nothing orphaned), with a later spec if MR-n holds\
-    \ are wanted.\n\n<details><summary>Proof test (aida-cli-lib/src/gate/tests/bug_3101_forge_key_proof_tests.rs, registered as a temporary module in gate/ship.rs; neither is committed)</summary>\n\n```rust\n// BUG-3101 step 1 proof (never committed): what the landing paths decide on a\n// GitLab root when a verdict lies under MR-<n> and they look under PR-<n>.\n// Each path's decision is driven through the functions it calls, with the\n// same bare-number argument it passes. trace:BUG-3101 | ai:claude\nuse super::*;\nuse crate::gate::merge_hold_core::{corpus_gate_decision, read_hold, CorpusMergeGate};\nuse crate::gate::review_verdict as rv;\nuse crate::gate::{approval, canon::GateSpec, ledger};\nuse std::path::Path;\n\nconst N: u64 = 7;\nconst SPEC: &str = \"STORY-9\";\nconst OTHER: &str = \"TASK-5\";\nconst HEAD: &str = \"cccccccccccccccccccccccccccccccccccccccc\";\nconst OLD: &str = \"dddddddddddddddddddddddddddddddddddddddd\";\n\nfn root(provider: &str) -> tempfile::TempDir {\n    let\
-    \ dir = tempfile::tempdir().unwrap();\n    let ok = std::process::Command::new(\"git\")\n        .args([\"init\", \"-q\"])\n        .current_dir(dir.path())\n        .status()\n        .unwrap();\n    assert!(ok.success());\n    std::fs::create_dir_all(dir.path().join(\".aida\")).unwrap();\n    std::fs::write(\n        dir.path().join(\".aida/config.toml\"),\n        format!(\"[forge]\\nprovider = \\\"{provider}\\\"\\n\"),\n    )\n    .unwrap();\n    dir\n}\n\n/// One verdict on the ledger under `key` (a change or a spec), indexed by\n/// `spec` when given, attested by a human receipt of `who`.\nfn put(root: &Path, key: &str, spec: Option<&str>, verdict: &str, sha: &str, who: &str, min: u32) {\n    let at = format!(\"2026-12-01T10:{min:02}:00Z\");\n    let record = serde_json::json!({\n        \"verdict\": verdict, \"reviewed_sha\": sha, \"recorded_by\": who, \"recorded_at\": at,\n        \"recorder_attestation\": {\"sha\": sha, \"human_at_tty\": true,\n            \"receipt_id\": format!(\"\
-    rcpt-{who}-{min}\"),\n            \"identity\": [format!(\"session:{who}\"), format!(\"proc:{min}@t0\")]},\n    });\n    let spec = spec.map(|s| GateSpec::with_key(s, None));\n    ledger::record_verdict_at(\n        &rv::verdict_path(root, key),\n        record.as_object().unwrap(),\n        spec.as_ref(),\n    )\n    .unwrap();\n}\n\n/// The refusal's merge hold, as the collector arms it (BUG-3020).\nfn arm_hold(root: &Path, spec: Option<&str>) {\n    let collected = rv::CollectedVerdict {\n        verdict: rv::parse_recorded_verdict(\n            &serde_json::json!({\"verdict\":\"request-changes\",\"reviewed_sha\":HEAD}).to_string(),\n        )\n        .unwrap(),\n        spec_records: spec.into_iter().map(String::from).collect(),\n        collected_from_worktree: true,\n    };\n    assert!(crate::merge_hold::place_collected_refusal(root, N, &collected).unwrap());\n}\n\n/// The authority stores stubbed: every attestation found counts as\n/// re-validated, so only the key lookup decides.\n\
-    fn verified(candidates: &[rv::RecordedVerdict]) -> ShipApprovalPolicy {\n    let mut policy = ShipApprovalPolicy {\n        reviewed_committed_at: Some(\"2026-12-01T09:00:00Z\".parse().unwrap()),\n        ..Default::default()\n    };\n    for v in candidates {\n        if let Some(a) = v.attestation.as_ref() {\n            if let Some(k) = a.authority_key(v.recorded_at.as_deref()) {\n                policy.verified_authority.insert(k, a.identity.clone());\n            }\n        }\n    }\n    policy\n}\n\nfn short(s: &str) -> String {\n    s.chars().take(150).collect()\n}\n\n/// Every path's decision for change `N` with spec hints `ids`.\nfn decide(label: &str, root: &Path, ids: &[&str]) -> String {\n    let ids: Vec<String> = ids.iter().map(|s| s.to_string()).collect();\n    // pr_cmd ~240/~1398, land.rs approval_subject, pr_train approval_pin,\n    // pr_ship_batch ~550, mandate_ship ~687: all read with the bare number.\n    let candidates = merge_gate_verdict_candidates(&[root], N,\
-    \ &ids, Some(HEAD));\n    let policy = verified(&candidates);\n    let found: Vec<String> = candidates\n        .iter()\n        .map(|v| format!(\"{}@{}\", v.raw, &v.reviewed_sha.clone().unwrap_or_default()[..4]))\n        .collect();\n    let approval = match approval::approval_decision(N, &candidates, Some(HEAD), &policy, None) {\n        Ok(approval::HeadDecision::Covered(_)) => \"PASS\".to_string(),\n        Ok(approval::HeadDecision::CarriedOver(..)) => \"PASS(carried)\".to_string(),\n        Ok(approval::HeadDecision::Stale { message, .. }) => format!(\"REFUSE: {}\", short(&message)),\n        Err(message) => format!(\"REFUSE: {}\", short(&message)),\n    };\n    let corpus = match corpus_gate_decision(root, N, &ids, None, || Some(HEAD.to_string()), false)\n    {\n        Ok(CorpusMergeGate::Clear) => \"CLEAR\".to_string(),\n        Ok(CorpusMergeGate::Refuse { message, .. }) => format!(\"REFUSE: {}\", short(&message)),\n        Err(e) => format!(\"ERROR: {}\", short(&format!(\"\
-    {e:#}\"))),\n    };\n    let batch = match crate::gate::pr_ship_batch::review_state(N, &candidates, &policy, HEAD) {\n        crate::gate::pr_ship_batch::ReviewAtHead::Approved(w) => format!(\"Approved({w})\"),\n        crate::gate::pr_ship_batch::ReviewAtHead::Negative(w) => format!(\"Negative({w})\"),\n        crate::gate::pr_ship_batch::ReviewAtHead::Awaiting(w) => {\n            format!(\"Awaiting({})\", short(&w.unwrap_or_default()))\n        }\n    };\n    // mandate.rs ship_decision ~1813-1820, the approval half it decides on.\n    let mandate = match (\n        approval_authority_refusal(&candidates, &policy),\n        approval_head_refusal(&candidates, Some(HEAD)),\n    ) {\n        (Some(r), _) => format!(\"REFUSE: {}\", short(&approval_authority_refusal_message(0, &r))),\n        (None, Some(r)) => format!(\"REFUSE: {}\", short(&approval_head_refusal_message(0, &r))),\n        (None, None) => \"PASS\".to_string(),\n    };\n    let hold = read_hold(root, N).map_or(\"none\"\
-    .to_string(), |h| format!(\"HOLD: {}\", short(&h)));\n    let line = format!(\n        \"BUG3101 | {label} | found=[{}] | approval={approval} | corpus={corpus} | batch={batch} | mandate={mandate} | hold={hold}\",\n        found.join(\",\")\n    );\n    println!(\"{line}\");\n    line\n}\n\nfn landing(line: &str) -> bool {\n    line.contains(\"approval=PASS\") && line.contains(\"corpus=CLEAR\")\n}\n\n// A.1: request-changes at the head only under MR-7; an approval of the same\n// spec (i) older, at an earlier head, (ii) at the same head, other reviewer.\n#[test]\nfn a1_refusal_under_mr_beside_an_approval_of_the_spec() {\n    for (provider, change) in [(\"gitlab\", \"MR-7\"), (\"github\", \"PR-7\")] {\n        for (case, approved_at) in [(\"i-older\", OLD), (\"ii-same-head\", HEAD)] {\n            for bound in [true, false] {\n                let dir = root(provider);\n                let r = dir.path();\n                put(r, SPEC, Some(SPEC), \"approved\", approved_at, \"rev-a\", 0);\n\
-    \                put(r, change, bound.then_some(SPEC), \"request-changes\", HEAD, \"rev-b\", 1);\n                let label = format!(\n                    \"A1 {provider} {change} {case} refusal-{}\",\n                    if bound { \"indexed-by-spec\" } else { \"not-indexed\" }\n                );\n                let line = decide(&format!(\"{label} no-hold\"), r, &[SPEC]);\n                arm_hold(r, bound.then_some(SPEC));\n                let held = decide(&format!(\"{label} with-hold\"), r, &[SPEC]);\n                println!(\"BUG3101 | {label} | LANDS-without-hold={}\", landing(&line));\n                assert!(held.contains(\"hold=HOLD\"), \"{held}\");\n            }\n        }\n    }\n}\n\n// A.2: approval at the head only under MR-7; the change has no spec, or is\n// partial \"(Refs ID)\" (its id is not a verdict hint).\n#[test]\nfn a2_approval_under_mr_only() {\n    for (provider, change) in [(\"gitlab\", \"MR-7\"), (\"github\", \"PR-7\")] {\n        for (case, spec) in\
-    \ [(\"no-spec\", None), (\"refs-only\", Some(OTHER))] {\n            let dir = root(provider);\n            let r = dir.path();\n            put(r, change, spec, \"approved\", HEAD, \"rev-a\", 0);\n            let line = decide(&format!(\"A2 {provider} {change} {case}\"), r, &[]);\n            println!(\"BUG3101 | A2 {provider} {case} | LANDS={}\", landing(&line));\n        }\n    }\n}\n\n// A.3: on the GitLab root, MR-7 refused at the head beside a stored PR-7\n// approval of an unrelated change (another spec).\n#[test]\nfn a3_bare_number_takes_the_wrong_changes_review() {\n    for ids in [&[][..], &[SPEC][..]] {\n        let dir = root(\"gitlab\");\n        let r = dir.path();\n        put(r, \"PR-7\", Some(OTHER), \"approved\", HEAD, \"rev-a\", 0);\n        put(r, \"MR-7\", Some(SPEC), \"request-changes\", HEAD, \"rev-b\", 1);\n        let line = decide(&format!(\"A3 gitlab stray-PR-7 ids={ids:?}\"), r, ids);\n        println!(\"BUG3101 | A3 ids={ids:?} | LANDS={}\", landing(&line));\n\
-    \        // and the reverse: MR-7 approved, stray PR-7 refusal of another change\n        let dir = root(\"gitlab\");\n        let r = dir.path();\n        put(r, \"PR-7\", Some(OTHER), \"request-changes\", HEAD, \"rev-b\", 0);\n        put(r, \"MR-7\", Some(SPEC), \"approved\", HEAD, \"rev-a\", 1);\n        decide(&format!(\"A3 gitlab stray-PR-7-refusal ids={ids:?}\"), r, ids);\n    }\n}\n\n// A.4: under which key the recording paths write on a GitLab root.\n#[test]\nfn a4_recording_keys_on_gitlab() {\n    let dir = root(\"gitlab\");\n    let r = dir.path();\n    let labels = crate::queue_cmd::standalone_record_labels(r, N, &[]);\n    println!(\"BUG3101 | A4 standalone_record_labels (watch/collector draft) = {labels:?}\");\n    arm_hold(r, None);\n    let hold = crate::gate::merge_hold_core::read_hold_record(r, N).unwrap();\n    println!(\n        \"BUG3101 | A4 collector hold: ledger file under {} ; verdict_ref.key={}\",\n        ledger::ChangeKey::pr(N).as_key(),\n        hold.verdict_ref.unwrap().key\n\
-    \    );\n}\n```\n</details>\n"
-  created_at: 2026-12-29 19:01:08.989501+00:00
-  modified_at: 2026-12-29 19:01:08.989501+00:00
+  content: |
+    A refused change CAN land: **yes**, through `aida pr ship` under an active fire-fighting mandate on a GitLab project. This happens when a request-changes at the head lies under MR-7 and no spec indexes it, while an older approval of the spec at the same head, from another reviewer, exists. The approval readers and the corpus gate both look under PR-7, so they let it through. Only the merge hold stops it, and the mandate releases a Rework hold on the approval check alone.
+
+    ## BUG-3101 step 1: proof and sketch (no program change)
+    Base: main a8fd44301ff. Proof: 4 tests, `cargo test --profile agent -p aida-cli-lib --lib -- bug_3101_forge_key_proof`, **4 passed** (full text at the end; not committed). The test roots are throwaway, with `[forge] provider = "gitlab"` or `"github"`. The records are written with `ledger::record_verdict_at`, and the hold with `merge_hold::place_collected_refusal` (the fixture BUG-3020 uses). Change 7, spec STORY-9, head `cccc…`, older head `dddd…`. Each approval carries a human receipt. The authority stores are stubbed: every attestation found counts as re-validated, so only the key lookup decides.
+
+    **What "run" means here.** All six paths reduce to the same three readers, each given the bare number:
+    - approvals: `merge_gate_verdict_candidates(.., 7, ..)` → `approval_decision` / `approval_*_refusal`
+    - refusals: `corpus_gate_decision(.., 7, ..)`
+    - holds: `read_hold(.., 7)`, which uses the PR-7 key on both forges
+
+    The tests call these readers with the same arguments each path passes. The wrappers around them (the forge read, the mandate state, the batch loop) were read, not run.
+
+    ### A.1 Refusal not seen (request-changes at the head under MR-7; approval under the spec, recorded earlier)
+    | case | approval readers (ship preflight ~240, pre-merge ~1398, train `approval_pin`, land) | corpus (same paths + forge chokepoint) | batch `review_at_head` | mandate ship_decision approval half | hold |
+    |---|---|---|---|---|---|
+    | GitLab (i) approval at older head, refusal indexed by spec | REFUSE "PR-7 has no approval recorded at its head" | REFUSE "outstanding request-changes verdict for STORY-9" | Negative | REFUSE "PR-0 has no approval…" | HOLD |
+    | GitLab (i) refusal not indexed | REFUSE "its approval was recorded at dddd… but the PR head is now cccc…" | REFUSE "do not approve its current head" | Awaiting | REFUSE "PR-0 was not merged: …" | HOLD (key MR-7) |
+    | GitLab (ii) same head, refusal indexed | REFUSE no approval | REFUSE outstanding request-changes | Negative | REFUSE | HOLD |
+    | **GitLab (ii) same head, refusal not indexed** | **PASS** | **CLEAR** | **Approved(rev-a)** | **PASS** | HOLD "CHANGES REQUESTED for MR-7" |
+    | GitHub control, all four rows | REFUSE (i), or PASS (ii, not indexed) | REFUSE in all four ("outstanding request-changes for PR-7" / "cannot be reconciled: conflicting verdicts") | Negative | REFUSE (i), PASS (ii) | HOLD |
+
+    The bold GitLab row, path by path:
+    - plain `aida pr ship`: refused by the merge hold (`ship_hold_release_refusal_for`, pr_cmd/mod.rs ~285; read).
+    - batch: `hold()` sees the hold and stops (read).
+    - train and `aida land`: their hold check refuses (read).
+    - **`aida pr ship` with `hold_authority` (mandate): `hold_cover` accepts a Rework hold (mandate.rs ~1890; read, not run), `ship_decision` sees only the approval (run: PASS), corpus is CLEAR (run), so it LANDS.**
+
+    The refusal goes unindexed whenever its recorder had no spec ids for the change (the BUG-3020 shape: a standalone or collected refusal).
+
+    ### A.2 Approval not seen (approval at the head only under MR-7)
+    | case | approval readers | corpus | batch | mandate | lands |
+    |---|---|---|---|---|---|
+    | GitLab, no spec | REFUSE "PR-7 has no approval recorded at its head" | CLEAR | Awaiting | REFUSE "**PR-0** has no approval recorded at its head" | no |
+    | GitLab, "(Refs TASK-5)", approval indexed by TASK-5 (not a verdict hint) | same | CLEAR | Awaiting | same | no |
+    | GitHub control (PR-7), both cases | PASS | CLEAR | Approved | PASS | yes |
+
+    ### A.3 Bare number on GitLab with a stray PR-7 record of another change
+    | records | spec hints | approval | corpus | batch | lands |
+    |---|---|---|---|---|---|
+    | PR-7 approved (TASK-5) + MR-7 request-changes (STORY-9) | none | **PASS (takes PR-7's approval)** | **CLEAR** | Approved | **yes**: the wrong change's review decides |
+    | same | STORY-9 | PASS | REFUSE "cannot be reconciled" | Negative | no |
+    | PR-7 request-changes (TASK-5) + MR-7 approved | none | REFUSE no approval | REFUSE "request-changes for PR-7" | Negative | no: the wrong change's refusal holds this one |
+
+    On GitLab, PR-7 normally means this same change, filed under the wrong name: the old collector used PR-N (review_watch.rs ~1266 still reads it as an alias). It names another change only if the project moved forges.
+
+    ### A.4 Under which key recording writes on GitLab
+    | path | key | how known |
+    |---|---|---|
+    | standalone or watch draft label `standalone_record_labels` | MR-7 | run |
+    | collector hold (`place_collected_refusal`) | ledger file **PR-7**, `verdict_ref.key` MR-7 (both forges use PR-n for the hold) | run |
+    | `aida review record --pr 7` (review_commands.rs ~2682) | MR-7 (reads the forge) | read, not run |
+    | contained collector (queue_cmd/work.rs ~8850) | the caller's `verdict_path`, MR-7 since BUG-3020 | read, not run |
+    | interactive refusal collector (gate/review_verdict.rs ~46) | **PR-7**: `verdict_path(.., "PR-{pr}")` | read, not run |
+    | change open/adopt: spec binding + authorship (ledger/mod.rs ~750, ~758, ~776, ~782) | **PR-7** | read, not run |
+    | carry-over proof write/read (review_carryover.rs ~463, ~536) | PR-7 on both sides (consistent) | read, not run |
+
+    ## B. Callers: the compiler's list (`From<u64>` removed, `cargo check --profile agent -p aida-cli-lib --lib --tests`; 23 lib sites + 33 test sites; restored afterwards)
+    Decides: L = landing, H = hold or release, D = display or report, R = record. "Forge?" = whether the caller already knows the forge (or has a root to read it from).
+    | file:line | function | decides | forge? | wrong on GitLab today |
+    |---|---|---|---|---|
+    | pr_cmd/mod.rs:243 | ship_preflight_gates | L | root only | approvals and refusals read under PR-7 (A.1, A.2) |
+    | pr_cmd/mod.rs:1401 | pr_ship_with_method_and_dispatch_ctx (pre-merge) | L | root | same |
+    | pr_ship_batch.rs:553 | review_at_head | L | root | Approved/Awaiting from PR-7 |
+    | gate/mandate_ship.rs:689 | collect_mandate_cover | L+H | root (already reads the forge kind at ~712) | releases a hold on the PR-7 view (A.1 bold row) |
+    | gate/approval.rs:415 | observe_merge_path_approval_gate_with (train `approval_pin`, burndown, release) | L | root | same as ship |
+    | gate/approval.rs:713 | merged_change_approval_authority (promotion) | L | root | approval not found after merge |
+    | land.rs:1019 | approval_subject | L+D | `self.gitlab` is known but not passed; `rounds` (~1347) uses MR | `aida land` / stalls name the wrong reason |
+    | gate/merge_hold_core.rs:1683, 1697 | corpus_gate_decision (pr: u64 → PR-7) | L | root | refusal under MR-7 not seen |
+    | pr_train_verified.rs:1677 | read_bodies | L | root | same corpus gap |
+    | phase_driver_trait.rs:2941 | merge (drain phase 4) | L | root | approval not found |
+    | gate_state_cmd.rs:196 | today_answer | D | root | `gate state` reports PR-7's view |
+    | review_watch_ready.rs:522, 543, 652, 674 | train_approval, head | D (readiness) | root | "ready" wrong both ways |
+    | review_launch.rs:180 | review_prompt | D | root (review_history ~210 uses MR) | prompt misses the MR-7 history |
+    | gate/review_verdict.rs:1536 | read_recorded_verdict_for_change | H (rework release) | root | own-verdict test under PR-7 |
+    | pr_service.rs:430 | ship_refusal_release | H | root | carry-over proof misses MR-7 |
+    | review_commands.rs:5004 | review_verdict_show_body | D | root | `review verdict` carry-over line |
+    | review_watch.rs:2706 | dispatch_carried_approval | H | root | carried approval not found |
+    | burndown_run.rs:1178, drain_cmd.rs:1156, queue_cmd/integrate.rs:80 | local_wave_review, probe_resume_facts, probe_pr_integration_state | D/H | root | corpus under PR-7 |
+    | gate/rework_hold_release.rs ~983/1035 | release | H | **already forge-aware** (`kind.change_noun()`) | ok; its hold read is PR-n like every hold |
+
+    Second layer (not found by the compiler: an explicit `ChangeKey::pr(` or a hand-built `"PR-{n}"` used as a KEY, not as text):
+    - ledger/hold.rs:124, 167, 270 and merge_hold_core.rs:518, 939: hold store, PR-n on both forges (consistent)
+    - ledger/mod.rs:750–782: binding and authorship (A.4)
+    - ledger/project.rs:469 `change_has_verdict`: BUG-2570's own-verdict test under PR-7
+    - review_marker.rs:69, 272, 303, 328: under-review marker
+    - review_freshness.rs:196, 242
+    - mandate_ship.rs:473: ledger events
+    - pr_train_verified.rs:97, 528, 537, 939, 1659, 1668: train ledger
+    - dispatch_authority.rs:1606
+    - review_verdict.rs:46, 3599
+    - review_watch_ready.rs:633
+    - landing_drought.rs:549, 699
+    - stalled_reviews.rs:252
+    - land.rs:1230, phase_driver_trait.rs:2284, 2304: lease scope
+
+    Fixed 0: mandate.rs:1815 and :1830 pass `0` to both message builders ("PR-0"). Text: about 120 `format!("PR-{` sites in the library. The ones on the landing path are in gate/ship.rs (messages ~1104, ~1229), merge_hold_core.rs (corpus messages ~1319–1400, 1710), approval.rs and landing_merge.rs.
+
+    ## C. Sketch
+    1. **Where the key comes from.** Recommend one resolver, `ledger::change_key_for(root, n) -> Result<ChangeKey, String>`. It is called once at each entry that holds a bare number; the readers below the entry (the merge_approval_* functions, merge_gate_verdict_candidates, corpus_gate_*, live_carried_approval) take a `ChangeKey` and lose `impl Into`. Why one resolver: today there are five hand-rolled forge→key mappings (land.rs ~1347, ~1442; queue_cmd/work.rs ~3208; review_commands.rs ~2682; review_launch.rs ~210; pr_emergency_land.rs ~860), and they use three different forge resolvers. Readers taking a key stay testable without a forge.
+       - The resolver maps GitHub to PR and GitLab to MR. When no forge can be resolved, the answer is `Err("the project's forge could not be determined (…); refusing to decide on change 7")`, never a PR default.
+       - Inside `Forge::merge_change` (forge.rs, 3 sites) the forge is known, so the key is built there directly.
+    2. **`From<u64>`.** Move it under `#[cfg(test)]` so the 33 test sites keep working, and so any new library use fails the non-test build. Add a ratchet test that counts non-test `ChangeKey::pr(` and the key-like `"PR-{` sites in gate/, land*, pr_*, review_* against an allowlist that may only shrink.
+    3. **Records already under the wrong name.**
+       - Holds use the PR-n key on both forges, so after the change they still hold. They stay where they are.
+       - Verdicts under PR-7 on a GitLab project (the old collector, and the interactive collector today) stop counting once readers read MR-7. A stray refusal would then no longer block: that fails open.
+       - Recommendation: on a GitLab root, readers also read PR-7. A refusal there still refuses, and the message names it ("a verdict for this change is filed as PR-7; re-record it as MR-7"). An approval there never counts. A doctor finding lists such records. No silent move.
+    4. **Messages.** `approval_*_refusal_message` take the `ChangeKey`, so they print MR-7 on GitLab and the mandate passes its real key instead of 0. The landing-path `format!("PR-{` texts are changed in the same slice as their gate; texts elsewhere follow later.
+    5. **Slices.** The site counts come from the compiler and grep. Line counts are estimates (sites × the edit each needs), with tests added.
+
+    | # | scope | files (sites) | ≈ lines | tests | leaves wrong |
+    |---|---|---|---|---|---|
+    | 1 | ship paths + refusal half: resolver; key passed at the entry of pr_cmd (2 + corpus 1), pr_ship_batch (1), mandate_ship (1), land (2), train approval+corpus (approval.rs:415, pr_train 2, pr_train_verified 1), forge.rs chokepoint (3); corpus_gate_decision and enforce_corpus_gate_before_merge take a key | ~10 | ~90 + 120 tests | A.1 (ii) refused on every path under a mandate; A.2 lands; GitHub rows unchanged; unknown forge refuses | messages still say PR-/PR-0; display/readiness readers; second layer |
+    | 2 | remaining compiler callers (phase_driver, gate_state, review_watch_ready 4, review_launch, review_verdict:1536, pr_service, review_commands, review_watch, burndown, drain, integrate, approval:713); kernel `impl Into` removed; `From` → cfg(test); ratchet | ~14 | ~80 + 60 | ratchet; readiness/gate-state GitLab rows | second layer |
+    | 3 | messages: refusal-message builders take a key; mandate 0 gone; landing-path corpus/ship texts | ~5 | ~120 + 40 | message tests on both forges | non-landing texts |
+    | 4 | second layer: binding/authorship at open (ledger/mod.rs), change_has_verdict, review_marker, interactive collector key; stray PR-7 handling (C.3) + doctor finding | ~8 | ~150 + 100 | A.3 rows; migration finding | — |
+
+    6. **Open questions for the advisor**
+       - Q1: Should slice 1 also stop the mandate from releasing a Rework hold whose own `verdict_ref` (MR-7) still reads request-changes at the head? Recommend **yes**: one check in `hold_cover` that re-reads the arming verdict by its recorded key. It closes the landing even before the keys are fixed.
+       - Q2: When the forge cannot be resolved (pure-git, or no origin and no config), refuse? Recommend refusing for every landing decision, while display paths say "unknown".
+       - Q3: Stray PR-n verdicts on GitLab (C.3): "a refusal holds, an approval never counts", plus a doctor finding? Recommend yes; re-recording stays the operator's job.
+       - Q4: Should holds stay under the PR-n key on both forges? Recommend yes for now (consistent, nothing orphaned), with a later spec if MR-n holds are wanted.
+
+    <details><summary>Proof test (aida-cli-lib/src/gate/tests/bug_3101_forge_key_proof_tests.rs, registered as a temporary module in gate/ship.rs; neither is committed)</summary>
+
+    ```rust
+    // BUG-3101 step 1 proof (never committed): what the landing paths decide on a
+    // GitLab root when a verdict lies under MR-<n> and they look under PR-<n>.
+    // Each path's decision is driven through the functions it calls, with the
+    // same bare-number argument it passes. trace:BUG-3101 | ai:claude
+    use super::*;
+    use crate::gate::merge_hold_core::{corpus_gate_decision, read_hold, CorpusMergeGate};
+    use crate::gate::review_verdict as rv;
+    use crate::gate::{approval, canon::GateSpec, ledger};
+    use std::path::Path;
+
+    const N: u64 = 7;
+    const SPEC: &str = "STORY-9";
+    const OTHER: &str = "TASK-5";
+    const HEAD: &str = "cccccccccccccccccccccccccccccccccccccccc";
+    const OLD: &str = "dddddddddddddddddddddddddddddddddddddddd";
+
+    fn root(provider: &str) -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        let ok = std::process::Command::new("git")
+            .args(["init", "-q"])
+            .current_dir(dir.path())
+            .status()
+            .unwrap();
+        assert!(ok.success());
+        std::fs::create_dir_all(dir.path().join(".aida")).unwrap();
+        std::fs::write(
+            dir.path().join(".aida/config.toml"),
+            format!("[forge]\nprovider = \"{provider}\"\n"),
+        )
+        .unwrap();
+        dir
+    }
+
+    /// One verdict on the ledger under `key` (a change or a spec), indexed by
+    /// `spec` when given, attested by a human receipt of `who`.
+    fn put(root: &Path, key: &str, spec: Option<&str>, verdict: &str, sha: &str, who: &str, min: u32) {
+        let at = format!("2026-12-01T10:{min:02}:00Z");
+        let record = serde_json::json!({
+            "verdict": verdict, "reviewed_sha": sha, "recorded_by": who, "recorded_at": at,
+            "recorder_attestation": {"sha": sha, "human_at_tty": true,
+                "receipt_id": format!("rcpt-{who}-{min}"),
+                "identity": [format!("session:{who}"), format!("proc:{min}@t0")]},
+        });
+        let spec = spec.map(|s| GateSpec::with_key(s, None));
+        ledger::record_verdict_at(
+            &rv::verdict_path(root, key),
+            record.as_object().unwrap(),
+            spec.as_ref(),
+        )
+        .unwrap();
+    }
+
+    /// The refusal's merge hold, as the collector arms it (BUG-3020).
+    fn arm_hold(root: &Path, spec: Option<&str>) {
+        let collected = rv::CollectedVerdict {
+            verdict: rv::parse_recorded_verdict(
+                &serde_json::json!({"verdict":"request-changes","reviewed_sha":HEAD}).to_string(),
+            )
+            .unwrap(),
+            spec_records: spec.into_iter().map(String::from).collect(),
+            collected_from_worktree: true,
+        };
+        assert!(crate::merge_hold::place_collected_refusal(root, N, &collected).unwrap());
+    }
+
+    /// The authority stores stubbed: every attestation found counts as
+    /// re-validated, so only the key lookup decides.
+    fn verified(candidates: &[rv::RecordedVerdict]) -> ShipApprovalPolicy {
+        let mut policy = ShipApprovalPolicy {
+            reviewed_committed_at: Some("2026-12-01T09:00:00Z".parse().unwrap()),
+            ..Default::default()
+        };
+        for v in candidates {
+            if let Some(a) = v.attestation.as_ref() {
+                if let Some(k) = a.authority_key(v.recorded_at.as_deref()) {
+                    policy.verified_authority.insert(k, a.identity.clone());
+                }
+            }
+        }
+        policy
+    }
+
+    fn short(s: &str) -> String {
+        s.chars().take(150).collect()
+    }
+
+    /// Every path's decision for change `N` with spec hints `ids`.
+    fn decide(label: &str, root: &Path, ids: &[&str]) -> String {
+        let ids: Vec<String> = ids.iter().map(|s| s.to_string()).collect();
+        // pr_cmd ~240/~1398, land.rs approval_subject, pr_train approval_pin,
+        // pr_ship_batch ~550, mandate_ship ~687: all read with the bare number.
+        let candidates = merge_gate_verdict_candidates(&[root], N, &ids, Some(HEAD));
+        let policy = verified(&candidates);
+        let found: Vec<String> = candidates
+            .iter()
+            .map(|v| format!("{}@{}", v.raw, &v.reviewed_sha.clone().unwrap_or_default()[..4]))
+            .collect();
+        let approval = match approval::approval_decision(N, &candidates, Some(HEAD), &policy, None) {
+            Ok(approval::HeadDecision::Covered(_)) => "PASS".to_string(),
+            Ok(approval::HeadDecision::CarriedOver(..)) => "PASS(carried)".to_string(),
+            Ok(approval::HeadDecision::Stale { message, .. }) => format!("REFUSE: {}", short(&message)),
+            Err(message) => format!("REFUSE: {}", short(&message)),
+        };
+        let corpus = match corpus_gate_decision(root, N, &ids, None, || Some(HEAD.to_string()), false)
+        {
+            Ok(CorpusMergeGate::Clear) => "CLEAR".to_string(),
+            Ok(CorpusMergeGate::Refuse { message, .. }) => format!("REFUSE: {}", short(&message)),
+            Err(e) => format!("ERROR: {}", short(&format!("{e:#}"))),
+        };
+        let batch = match crate::gate::pr_ship_batch::review_state(N, &candidates, &policy, HEAD) {
+            crate::gate::pr_ship_batch::ReviewAtHead::Approved(w) => format!("Approved({w})"),
+            crate::gate::pr_ship_batch::ReviewAtHead::Negative(w) => format!("Negative({w})"),
+            crate::gate::pr_ship_batch::ReviewAtHead::Awaiting(w) => {
+                format!("Awaiting({})", short(&w.unwrap_or_default()))
+            }
+        };
+        // mandate.rs ship_decision ~1813-1820, the approval half it decides on.
+        let mandate = match (
+            approval_authority_refusal(&candidates, &policy),
+            approval_head_refusal(&candidates, Some(HEAD)),
+        ) {
+            (Some(r), _) => format!("REFUSE: {}", short(&approval_authority_refusal_message(0, &r))),
+            (None, Some(r)) => format!("REFUSE: {}", short(&approval_head_refusal_message(0, &r))),
+            (None, None) => "PASS".to_string(),
+        };
+        let hold = read_hold(root, N).map_or("none".to_string(), |h| format!("HOLD: {}", short(&h)));
+        let line = format!(
+            "BUG3101 | {label} | found=[{}] | approval={approval} | corpus={corpus} | batch={batch} | mandate={mandate} | hold={hold}",
+            found.join(",")
+        );
+        println!("{line}");
+        line
+    }
+
+    fn landing(line: &str) -> bool {
+        line.contains("approval=PASS") && line.contains("corpus=CLEAR")
+    }
+
+    // A.1: request-changes at the head only under MR-7; an approval of the same
+    // spec (i) older, at an earlier head, (ii) at the same head, other reviewer.
+    #[test]
+    fn a1_refusal_under_mr_beside_an_approval_of_the_spec() {
+        for (provider, change) in [("gitlab", "MR-7"), ("github", "PR-7")] {
+            for (case, approved_at) in [("i-older", OLD), ("ii-same-head", HEAD)] {
+                for bound in [true, false] {
+                    let dir = root(provider);
+                    let r = dir.path();
+                    put(r, SPEC, Some(SPEC), "approved", approved_at, "rev-a", 0);
+                    put(r, change, bound.then_some(SPEC), "request-changes", HEAD, "rev-b", 1);
+                    let label = format!(
+                        "A1 {provider} {change} {case} refusal-{}",
+                        if bound { "indexed-by-spec" } else { "not-indexed" }
+                    );
+                    let line = decide(&format!("{label} no-hold"), r, &[SPEC]);
+                    arm_hold(r, bound.then_some(SPEC));
+                    let held = decide(&format!("{label} with-hold"), r, &[SPEC]);
+                    println!("BUG3101 | {label} | LANDS-without-hold={}", landing(&line));
+                    assert!(held.contains("hold=HOLD"), "{held}");
+                }
+            }
+        }
+    }
+
+    // A.2: approval at the head only under MR-7; the change has no spec, or is
+    // partial "(Refs ID)" (its id is not a verdict hint).
+    #[test]
+    fn a2_approval_under_mr_only() {
+        for (provider, change) in [("gitlab", "MR-7"), ("github", "PR-7")] {
+            for (case, spec) in [("no-spec", None), ("refs-only", Some(OTHER))] {
+                let dir = root(provider);
+                let r = dir.path();
+                put(r, change, spec, "approved", HEAD, "rev-a", 0);
+                let line = decide(&format!("A2 {provider} {change} {case}"), r, &[]);
+                println!("BUG3101 | A2 {provider} {case} | LANDS={}", landing(&line));
+            }
+        }
+    }
+
+    // A.3: on the GitLab root, MR-7 refused at the head beside a stored PR-7
+    // approval of an unrelated change (another spec).
+    #[test]
+    fn a3_bare_number_takes_the_wrong_changes_review() {
+        for ids in [&[][..], &[SPEC][..]] {
+            let dir = root("gitlab");
+            let r = dir.path();
+            put(r, "PR-7", Some(OTHER), "approved", HEAD, "rev-a", 0);
+            put(r, "MR-7", Some(SPEC), "request-changes", HEAD, "rev-b", 1);
+            let line = decide(&format!("A3 gitlab stray-PR-7 ids={ids:?}"), r, ids);
+            println!("BUG3101 | A3 ids={ids:?} | LANDS={}", landing(&line));
+            // and the reverse: MR-7 approved, stray PR-7 refusal of another change
+            let dir = root("gitlab");
+            let r = dir.path();
+            put(r, "PR-7", Some(OTHER), "request-changes", HEAD, "rev-b", 0);
+            put(r, "MR-7", Some(SPEC), "approved", HEAD, "rev-a", 1);
+            decide(&format!("A3 gitlab stray-PR-7-refusal ids={ids:?}"), r, ids);
+        }
+    }
+
+    // A.4: under which key the recording paths write on a GitLab root.
+    #[test]
+    fn a4_recording_keys_on_gitlab() {
+        let dir = root("gitlab");
+        let r = dir.path();
+        let labels = crate::queue_cmd::standalone_record_labels(r, N, &[]);
+        println!("BUG3101 | A4 standalone_record_labels (watch/collector draft) = {labels:?}");
+        arm_hold(r, None);
+        let hold = crate::gate::merge_hold_core::read_hold_record(r, N).unwrap();
+        println!(
+            "BUG3101 | A4 collector hold: ledger file under {} ; verdict_ref.key={}",
+            ledger::ChangeKey::pr(N).as_key(),
+            hold.verdict_ref.unwrap().key
+        );
+    }
+    ```
+    </details>
+  created_at: 2026-12-29T19:01:08.989501Z
+  modified_at: 2026-12-29T19:01:08.989501Z
   session_id: 01a2c313a5e3
   harness_version: 2.1.337 (Claude Code)
 - id: 01a2c32e-8869-7010-aa4d-41e7504c7667
   author: aida-publication-done
   content: Implementer push c9d49a73c705 declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-12-29 19:02:16.425189+00:00
-  modified_at: 2026-12-29 19:02:16.425189+00:00
+  created_at: 2026-12-29T19:02:16.425189Z
+  modified_at: 2026-12-29T19:02:16.425189Z
   session_id: 01a2c313a5e3
 - id: 01a2c331-abad-73b1-b525-98536a8d244b
   author: joe
-  content: 'ADVISOR RULING on the proof and sketch of step 1, 2026-12-29. Good work; the projects on GitLab are warned.
-
+  content: |-
+    ADVISOR RULING on the proof and sketch of step 1, 2026-12-29. Good work; the projects on GitLab are warned.
     QUESTIONS: Q1 yes, and FIRST, as a slice of its own (below). Q2 yes: every landing decision refuses when the forge can not be read, with that reason; displays say "unknown". Q3 yes: on a GitLab root a refusal under PR-n holds, an approval there never counts, a doctor finding lists them, nothing is moved. Q4 yes: holds stay under one name on both forges.
-
     SLICE 0, before all others, small and strict: a mandate releases a rework hold only when the verdict that placed the hold, read again by its own recorded name (verdict_ref), no longer says request-changes for the head that is to land. Also when that verdict can not be read: refuse. The refusal names the review and the next command. An approval of the same head by another reviewer does not lift it; a new review of the refusing side, or a person, does. Tests: the bold row of A.1 through the REAL release under a mandate (not only its readers), red on main; a refusal at an older head with an approval at the new head still ships; the same on a GitHub root; hold without verdict_ref: as today, named in the PR text. About 40 program lines.
-
     Then slices 1 to 4 as in the sketch; slice 1 at most 300 changed lines, else ship and train apart.
-
-    PR 6737 is no repair: it is closed without landing; the proof text is in the comment. The spec is open until slice 4.'
-  created_at: 2026-12-29 19:05:40.341129+00:00
-  modified_at: 2026-12-29 19:05:40.341129+00:00
+    PR 6737 is no repair: it is closed without landing; the proof text is in the comment. The spec is open until slice 4.
+  created_at: 2026-12-29T19:05:40.341129Z
+  modified_at: 2026-12-29T19:05:40.341129Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c336-b525-7d13-b308-f6da746f906b
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3101-forge-key` at head `c9d49a73c7052b64ecd95d2ff25c0cfeb64b2ed8`.'
-  created_at: 2026-12-29 19:11:12.165198+00:00
-  modified_at: 2026-12-29 19:11:12.165198+00:00
+  created_at: 2026-12-29T19:11:12.165198Z
+  modified_at: 2026-12-29T19:11:12.165198Z
   session_id: 01a2c313a5e3
 - id: 01a2c336-e210-77e2-8147-1bb290ccda51
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `bug-3101-forge-key` at head `c9d49a73c7052b64ecd95d2ff25c0cfeb64b2ed8`.'
-  created_at: 2026-12-29 19:11:23.664916+00:00
-  modified_at: 2026-12-29 19:11:23.664916+00:00
+  created_at: 2026-12-29T19:11:23.664916Z
+  modified_at: 2026-12-29T19:11:23.664916Z
   session_id: 01a2c313a5e3
 - id: 01a2c337-01bd-7142-9671-d51d18ac91cd
   author: joe
   content: 'Advisor sign-off 2026-12-29: brief of slice 0, sha 2d6091c06e7a (Claude, strict).'
-  created_at: 2026-12-29 19:11:31.453705+00:00
-  modified_at: 2026-12-29 19:11:31.453705+00:00
+  created_at: 2026-12-29T19:11:31.453705Z
+  modified_at: 2026-12-29T19:11:31.453705Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c337-0d42-7e42-89aa-2b0fa00ad2cc
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3101-forge-key` at head `unavailable`.'
-  created_at: 2026-12-29 19:11:34.722638+00:00
-  modified_at: 2026-12-29 19:11:34.722638+00:00
+  created_at: 2026-12-29T19:11:34.722638Z
+  modified_at: 2026-12-29T19:11:34.722638Z
   session_id: 01a2c313a5e3
 - id: 01a2c337-3ab5-73c3-8909-f91fa9d5610a
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `bug-3101-forge-key` at head `unavailable`.'
-  created_at: 2026-12-29 19:11:46.357970+00:00
-  modified_at: 2026-12-29 19:11:46.357970+00:00
+  created_at: 2026-12-29T19:11:46.357970Z
+  modified_at: 2026-12-29T19:11:46.357970Z
   session_id: 01a2c313a5e3
 history:
 - id: 01a2c313-f608-7cd2-ab7a-c304f97c88a5
   author: aida-session-start
-  timestamp: 2026-12-29 18:33:15.016946+00:00
+  timestamp: 2026-12-29T18:33:15.016946Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2c32e-8869-7010-aa4d-41d08a8da685
   author: aida-publication-done
-  timestamp: 2026-12-29 19:02:16.425188+00:00
+  timestamp: 2026-12-29T19:02:16.425188Z
   session_id: 01a2c313a5e3
   changes:
   - field_name: status
@@ -174,12 +474,12 @@ history:
     new_value: Done
 - id: 01a2c32f-5728-7873-82a0-3a989533ee8b
   author: dirtlab
-  timestamp: 2026-12-29 19:03:09.352532+00:00
+  timestamp: 2026-12-29T19:03:09.352532Z
   session_id: 01a2c313a5e3
   changes: []
 - id: 01a2c333-b18f-71b3-a400-a434f12b39cd
   author: joe
-  timestamp: 2026-12-29 19:07:54.639650+00:00
+  timestamp: 2026-12-29T19:07:54.639650Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -188,7 +488,7 @@ history:
     new_value: Approved
 - id: 01a2c335-2956-77a2-816d-1ac97f1bda99
   author: fast-gate
-  timestamp: 2026-12-29 19:09:30.838723+00:00
+  timestamp: 2026-12-29T19:09:30.838723Z
   session_id: 01a2c313a5e3
   changes:
   - field_name: status
@@ -196,10 +496,17 @@ history:
     new_value: Approved
 - id: 01a2c336-b78a-7590-9299-4b277910023c
   author: joe
-  timestamp: 2026-12-29 19:11:12.778348+00:00
+  timestamp: 2026-12-29T19:11:12.778348Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2c33a-5662-7780-851a-66ff5bf0f8fd
+  author: aida-session-start
+  timestamp: 2026-12-29T19:15:10.050299851Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: 43078bb388c
