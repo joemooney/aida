@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'known: 4 drafts in rework or waiting; 6704 approved, CI runs'
+due_since: 2026-12-29T01:06:57.589532800Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-29T01:02:17.729183062Z
+  job: stalled-reviews
+  error: 'exit 1: '

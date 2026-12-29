@@ -6,3 +6,22 @@ last_by:
   vendor: claude
 result: done
 note: 2.0% over budget, 4 over ceiling, all in the activity phase; noted on TASK-HOME-2204
+due_since: 2026-12-29T01:06:57.589532800Z
+due_reason: on CronJobFailed:performance-guard
+due_failure:
+  trip_id: performance-guard@2026-12-29T01:02:17.729183062Z
+  performance:
+  - command: show
+    budget_ms: 2000
+    over_budget: 74
+    denominator: 3664
+    proportion_millipercent: 2020
+    tolerated_millipercent: 10000
+    window_hours: 24
+    worst_ms: 8461
+    excluded_samples: 0
+    lineage_scoped: true
+    ceiling_ms: 5000
+    ceiling_breached: true
+  job: performance-guard
+  error: 'exit 1: '
