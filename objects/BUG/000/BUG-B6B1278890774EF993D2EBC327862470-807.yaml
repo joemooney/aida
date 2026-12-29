@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:04:49.450125059Z
-modified_at: 2026-12-29T00:06:45.170491276Z
+modified_at: 2026-12-29T00:08:25.689130737Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -51,6 +51,12 @@ comments:
   content: Implementer push d138652c55c5 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-29T00:05:58.964434155Z
   modified_at: 2026-12-29T00:05:58.964434155Z
+  session_id: 01a2bef597b4
+- id: 01a2bf20-7759-7d92-938f-29dd6e2e8553
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3084-mail-deadline` at head `d138652c55c51e3ef7b6c866945ad4d844df5003`.'
+  created_at: 2026-12-29T00:08:25.689126421Z
+  modified_at: 2026-12-29T00:08:25.689126421Z
   session_id: 01a2bef597b4
 history:
 - id: 01a2bee7-1307-7c70-88a9-cc8efd1e845a
