@@ -21,7 +21,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T23:27:29.679779966Z
-modified_at: 2026-12-29T01:16:58.589814697Z
+modified_at: 2026-12-29T09:07:12.545338511Z
 req_type: Bug
 comments:
 - id: 01a2bf2f-c108-7212-b4ce-43ea16bca593
@@ -52,6 +52,13 @@ comments:
   content: 'ADVISOR DECISION (2026-12-28 18:18): the add asks whether the claim is published, one check for all three ways that leave such a claim. The refill does not take its claim back in this slice. Conditions: comparison by same_claim against the ref of the remote that claims are pushed to; an unreadable ref counts as not published; a store with a root record is unchanged; the refusal names the command that publishes the claim, not a new claim; a claim published later is used at once; time of an add before and after in the PR text.'
   created_at: 2026-12-29T01:16:58.589814697Z
   modified_at: 2026-12-29T01:16:58.589814697Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c10d-bd35-7c42-9fa8-7910a593303a
+  author: joe
+  content: 'SIGNED by the core advisor (2026-12-29): the brief is now sha256 a412ab6d636b (replaces 718b9dfa2ec8). One line more: four quick checks first, before any long run. Nothing else differs.'
+  created_at: 2026-12-29T09:07:12.545338511Z
+  modified_at: 2026-12-29T09:07:12.545338511Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 history:
