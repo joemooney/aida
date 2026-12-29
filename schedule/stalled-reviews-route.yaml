@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-29T16:55:54.357923587Z
+last_run: 2026-12-29T17:33:23.646501019Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 6726 landed 09:50; 6729 full CI running with landing chain; 6730 draft, fix coming
-due_since: 2026-12-29T17:15:15.541243604Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-29T17:08:27.177646469Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 6729 landed 10:17; 6728 full CI running with landing chain; 6731 next in line
