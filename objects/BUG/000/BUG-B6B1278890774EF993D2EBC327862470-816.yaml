@@ -34,12 +34,12 @@ description: |-
   - [x] The docs passage that recommends the change says in one sentence what happens to an old mark.
 
   Low: `aida schedule done <job>` clears it. After BUG-3080 (same file).
-status: InProgress
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T07:57:59.367071442Z
-modified_at: 2026-12-29T11:40:29.384424672Z
+modified_at: 2026-12-29T11:41:06.617150935Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1f2e1b6a
@@ -136,6 +136,12 @@ comments:
     BUG-3093 follow-up. docs/cli/03-work-autonomy.md:643 promises clearance on the next tick. An enabled job in quiet hours is skipped at maintenance_schedule.rs:1772 before cleanup, and status retains its old reason at :2568. Qualify the sentence as the next tick that processes the job. The skip predates this change on main 0144349e9da500f7ad7cbbfe3da6721dbee8922a.
   created_at: 2026-12-29T11:40:29.384420436Z
   modified_at: 2026-12-29T11:40:29.384420436Z
+  session_id: 01a2c19717e3
+- id: 01a2c19a-a5fc-7870-859a-86465c33d82d
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-29T11:41:07.452682306Z
+  modified_at: 2026-12-29T11:41:07.452682306Z
   session_id: 01a2c19717e3
 history:
 - id: 01a2c0cf-1e46-7822-bba9-f71a3e394a57
@@ -252,6 +258,14 @@ history:
       - [x] The docs passage that recommends the change says in one sentence what happens to an old mark.
 
       Low: `aida schedule done <job>` clears it. After BUG-3080 (same file).
+- id: 01a2c19a-a5fc-7870-859a-863109da375c
+  author: aida-orchestrator
+  timestamp: 2026-12-29T11:41:07.452679998Z
+  session_id: 01a2c19717e3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: e42938170d6c9bcfac6110f3e6569e6548111048
   branch: main
@@ -261,3 +275,19 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    BUG-3093 (BUG-b6b1278890774ef993d2ebc327862470-816) — FAIL. Request changes for loss of a fresh guard alert during stale-mark cleanup. Follow-ups cover the delimiter in bound job names and quiet-hours wording. The PR title and sole commit both complete BUG-3093, currently in progress. Reviewed the full landed diff against main 0144349e9da500f7ad7cbbfe3da6721dbee8922a. CI pending at review time. Source inspection and the PR's host results only. The host reported one tick-lock failure in the extension timeout test and three green isolated group runs.
+    BUG-3093 bug protocol — the PR touches at least one test file: met, aida-cli-lib/src/tests/maintenance_schedule_tests.rs.
+    All five criteria flagged as untraced have evidence in the diff. Test commands below identify the source coverage.
+    .acf052de verified by cargo test -p aida-cli-lib bug_3093_a_false_while and the shared scheduled_due reader. Status explains the false condition and CLI, pickup, launch and notice omit the job.
+    .ac4c72be verified by cargo test -p aida-cli-lib bug_3093_a_false_while and cargo test -p aida-cli-lib bug_3093_b_rearm_once. The first checks persisted cleanup and the second checks one new mark and one wake.
+    .ac09fef4 verified by cargo test -p aida-cli-lib bug_3093_c_edited_triggers_stay_due and cargo test -p aida-cli-lib bug_3076_flagged_until_done. The fixture persists PrMerged as authorized and all BUG-3076 assertions are intact. The signed ruling compares trigger kinds. The separate guard replacement regression occurs during the batch write.
+    .ac39ba9b verified by cargo test -p aida-cli-lib bug_3093_d_trigger_kinds and the missing-reason branch in valid_due_mark.
+    .acb4e13e verified by direct inspection of docs/cli/03-work-autonomy.md:642–643. The new sentence describes clearing the old when mark.
+  recovery_hint: address the review findings, move BUG-3093 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-29T11:41:06.617150935Z
