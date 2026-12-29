@@ -32,7 +32,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:21:44.067699677Z
-modified_at: 2026-12-29T09:51:02.970121322Z
+modified_at: 2026-12-29T09:51:56.938070873Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03085a10
@@ -250,6 +250,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3085-own-paths` at head `0aad1a7448b31378945b3c960dc3eec1d0a6776d`.'
   created_at: 2026-12-29T09:51:02.970116370Z
   modified_at: 2026-12-29T09:51:02.970116370Z
+  session_id: 01a2c0a9f7cd
+- id: 01a2c136-b20a-7560-83d4-ab27fbdb454c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3085-own-paths` at head `unavailable`.'
+  created_at: 2026-12-29T09:51:56.938064289Z
+  modified_at: 2026-12-29T09:51:56.938064289Z
   session_id: 01a2c0a9f7cd
 history:
 - id: 01a2bef6-5978-7c80-87be-f0891a34d5ec
