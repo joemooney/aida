@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:46:55.039800548Z
-modified_at: 2026-12-29T18:55:13.676681008Z
+modified_at: 2026-12-29T18:59:20.394661434Z
 req_type: Bug
 comments:
 - id: 01a2c322-cb56-7a72-9e00-00003eafce31
@@ -27,6 +27,21 @@ comments:
   modified_at: 2026-12-29T18:49:26.611277697Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c32b-d939-7ac1-9d4a-48f2d9ac3217
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b20cd22fa6f83342cc9a660fbf96ec0a28ea5814 with pending tests/test_self_hosted_runner.py blob c69589985cfd74bf6efb29cdfc5185264563c8ba. The merge-base diff is empty and the pending diff covers one file.
+
+    AC1: [evidence: behavioral-test] Lines 629–650 preserve both synthetic home-prefixed replacements. The old two passes failed this test. Both 70-test runs passed with inherited TMPDIR and /tmp/bug-3103-XjFAHnN9.
+    AC2: [evidence: behavioral-test] Lines 642 and 663–686 caught separate in-memory removals of the auth and home guards, including the respective refusal cases.
+    AC3: [evidence: manual-inspection] git diff HEAD and git status show only the fixture and its new test. The script and all eight case expectations remain intact.
+
+    Probes checked case-sensitive literal matches, escaped dots, zero, one and repeated matches, backslashes, Unicode and identical destinations. No authority changes or contract clauses. No further edits needed. The host owns the post-commit gate and publication.
+  created_at: 2026-12-29T18:59:20.394661434Z
+  modified_at: 2026-12-29T18:59:20.394661434Z
+  session_id: 01a2c3279733
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c322-a68b-75b0-a51e-e99e4d9fa6f1
   author: joe
