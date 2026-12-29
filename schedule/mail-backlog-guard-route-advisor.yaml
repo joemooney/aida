@@ -1,14 +1,8 @@
 job: mail-backlog-guard-route-advisor
-last_run: 2026-12-29T08:59:40.811211938Z
+last_run: 2026-12-29T10:49:32.015180974Z
 last_by:
   seat: advisor
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: 'advisor: unread [request] from review-watch, 48m old: PR-6713: 4-round review cap reached'
-due_since: 2026-12-29T10:48:49.178080717Z
-due_reason: on CronJobFired:mail-backlog-guard-route-advisor
-due_failure:
-  trip_id: mail-backlog-guard-route-advisor@2026-12-29T10:48:49Z
-  job: mail-backlog
-  error: 'advisor: unread [request] from review-watch, 48m old: PR-6713: 4-round review cap reached'
+note: 'PR-6713 review cap: parked as draft, question with the operator since 03:04'
