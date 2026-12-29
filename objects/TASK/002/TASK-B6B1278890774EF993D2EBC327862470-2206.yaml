@@ -21,7 +21,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T04:46:38.204595868Z
-modified_at: 2026-12-29T14:17:08.721478935Z
+modified_at: 2026-12-29T14:17:53.861236646Z
 req_type: Task
 comments:
 - id: 01a2bb5b-c5b1-7993-9c02-5d32e605231c
@@ -61,6 +61,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-4417-pr-lookup` at head `3b90058cb51853274447b62d66e37386639ee0ef`.'
   created_at: 2026-12-29T14:17:08.721475257Z
   modified_at: 2026-12-29T14:17:08.721475257Z
+  session_id: 01a2c1f8aa58
+- id: 01a2c22a-2dc5-73d1-a35f-f9016fca349e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4417-pr-lookup` at head `unavailable`.'
+  created_at: 2026-12-29T14:17:53.861222523Z
+  modified_at: 2026-12-29T14:17:53.861222523Z
   session_id: 01a2c1f8aa58
 history:
 - id: 01a2bafb-68ed-71c2-9a10-36c8b8b51e0d
