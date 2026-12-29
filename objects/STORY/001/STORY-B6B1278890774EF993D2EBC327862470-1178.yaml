@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-29T05:53:28.522187781Z
+modified_at: 2026-12-29T06:08:44.907445119Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0bbea79b
@@ -1022,6 +1022,13 @@ comments:
   created_at: 2026-12-29T05:53:28.522184634Z
   modified_at: 2026-12-29T05:53:28.522184634Z
   session_id: 01a2bff8c698
+- id: 01a2c06a-5ac5-7480-a820-61946f81b306
+  author: joe
+  content: 'ADVISOR SIGNOFF (2026-12-28), slice D2, the deletion: brief-STORY-4595-d2-delete.md sha 8bdb7a1cb989 with brief-STORY-4595-d2-addendum.txt sha cbcb322474aa (no permit, no deletion; never a plain rename; the known limit is stated). Strict: lands only on a clean independent approval. The story stays open until the first real run, which only a person does, in the order that condition h names.'
+  created_at: 2026-12-29T06:08:44.907445119Z
+  modified_at: 2026-12-29T06:08:44.907445119Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
