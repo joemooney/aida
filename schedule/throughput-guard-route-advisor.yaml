@@ -1,14 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-29T15:05:55.316571816Z
+last_run: 2026-12-29T15:30:35.535439254Z
 last_by:
   seat: advisor
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #6724 is approved at ce83651c and has not landed for 56 min (approved at ce83651c28e1) -> land #6724 (the reconciler shows BLOCKED: wait); [STUCK-MERGE] #6726 is approved at b7655566 and has not landed for 38 min (approved at b7655566a8aa) -> land #6726 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6727 is approved at 5745ab37 and has not landed for 60 min (approved at 5745ab37ced4) -> land #6727 (the reconciler shows STALE-CI-BASE: update branch from base)'
-due_since: 2026-12-29T15:29:24.062276170Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-29T15:29:24Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #6724 is approved at ce83651c and has not landed for 56 min (approved at ce83651c28e1) -> land #6724 (the reconciler shows BLOCKED: wait); [STUCK-MERGE] #6726 is approved at b7655566 and has not landed for 38 min (approved at b7655566a8aa) -> land #6726 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6727 is approved at 5745ab37 and has not landed for 60 min (approved at 5745ab37ced4) -> land #6727 (the reconciler shows STALE-CI-BASE: update branch from base)'
+note: 6724 in full CI since 08:15; 6727 6726 6729 approved, one after another behind it
