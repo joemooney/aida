@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T20:41:30.023582Z
-modified_at: 2026-12-29T15:54:18.377601177Z
+modified_at: 2026-12-29T15:56:37.245117771Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2cc41cd3
@@ -602,6 +602,13 @@ comments:
   modified_at: 2026-12-29T15:54:18.377601177Z
   session_id: 01a2c2184f6a
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2c284-9256-7412-b2bc-51d6e0c804a6
+  author: joe
+  content: 'ADVISOR DECISION on the size of slice 2A (PR 6730, 1a3c0d6f): ACCEPTED as it is, about 213 program lines net against the 150 of the brief. The limit was the brief''s own, not a rule for people to decide. What makes it larger is asked for by the brief itself (a file that is never replaced and still holds when broken, one row per broken file, a log opened safely); making the text status testable changes no behaviour. Neither of the two ways to shrink it is wanted. It lands only on a clean independent approval.'
+  created_at: 2026-12-29T15:56:37.245117771Z
+  modified_at: 2026-12-29T15:56:37.245117771Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2be9b-3130-7ee0-a8e5-bc8ded3dc69c
   author: aida-session-start
