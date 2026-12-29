@@ -4651,7 +4651,7 @@ fn inspect_queue_work_branch(
         }
         anyhow::bail!(
             "branch `{branch}` is held by a contained seat's private clone at {} before pickup \
-             setup. Continue it in that seat, end that seat's session first (`aida session end`), \
+             setup. Continue it in that seat, end that seat's session first (`aida session end <id>`), \
              then retry pickup on this branch.",
             path.display()
         );

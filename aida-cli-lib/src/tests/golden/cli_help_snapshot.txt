@@ -15524,10 +15524,9 @@ Usage: aida session end [OPTIONS] [ID]
 
 Arguments:
   [ID]
-          Session id (8-char prefix accepted) to end. Omit to end the session matching the current
-          cwd. Also accepts a SPEC-ID (e.g. `TASK-<n>` — treated as `--spec`) or a branch name (e.g.
-          `task-<n>` — treated as `--branch`) when the lease covering cwd isn't the one you want to
-          end
+          Session id (8-char prefix accepted) to end. Omit to end only the session of the current
+          Git worktree. From elsewhere, pass an id, SPEC-ID (e.g. `TASK-<n>`) or branch name (e.g.
+          `task-<n>`)
 
 Options:
       --spec <SPEC>

@@ -636,6 +636,8 @@ struct LightLease {
     hostname: String,
     #[serde(default)]
     role: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    creator_pid: Option<u32>,
     /// STORY-361: marks a lease that was created by the MCP `claim_task` tool
     /// (as opposed to `aida session start`, which creates a worktree). MCP
     /// claims are lightweight markers — `release_task` deletes them; other
@@ -3907,6 +3909,7 @@ impl<'a> McpServer<'a> {
             started_at: Utc::now().to_rfc3339(),
             hostname,
             role: Some(role.to_string()),
+            creator_pid: None,
             mcp_claim: true,
         };
 
@@ -5434,15 +5437,22 @@ impl<'a> McpServer<'a> {
     // to run. trace:EPIC-27
     fn tool_session_end(&self, args: &Value) -> Result<String, String> {
         let leases = list_leases(&self.project_root);
+        // trace:BUG-3090 | ai:codex
+        let id = args.get("id").and_then(Value::as_str);
+        let spec = args.get("spec").and_then(Value::as_str);
+        if [id, spec]
+            .into_iter()
+            .flatten()
+            .any(|q| q.trim().is_empty())
+        {
+            return Err("session end requires a non-empty id or spec".into());
+        }
         if leases.is_empty() {
+            if id.is_some() || spec.is_some() {
+                return Err("no active sessions in this project".into());
+            }
             return Ok("(no active sessions) — nothing to end.".to_string());
         }
-        // Resolve the target the same axes the CLI accepts: id prefix, or
-        // scope/spec match. MCP has no cwd-to-worktree mapping, so when none
-        // is given and more than one lease exists, ask the caller to pick.
-        // trace:EPIC-27
-        let id = args.get("id").and_then(|v| v.as_str());
-        let spec = args.get("spec").and_then(|v| v.as_str());
         let lease: &LightLease = if let Some(q) = id {
             Self::resolve_lease_by_prefix(&leases, q)?
         } else if let Some(s) = spec {
@@ -5465,20 +5475,23 @@ impl<'a> McpServer<'a> {
                     ));
                 }
             }
-        } else if leases.len() == 1 {
-            &leases[0]
         } else {
-            let ids: Vec<String> = leases
+            let candidates: Vec<_> = leases
                 .iter()
-                .map(|l| format!("{} ({})", Self::lease_short_id(l), l.scope))
+                .map(|l| aida_cli_lib::EndCandidate {
+                    id: &l.id,
+                    folder: Path::new(&l.worktree_path),
+                    role: l.role.as_deref(),
+                    scope: &l.scope,
+                    branch: &l.branch,
+                    creator_pid: l.creator_pid,
+                })
                 .collect();
-            return Err(format!(
-                "multiple active sessions — pass `id` or `spec` to pick one: {}",
-                ids.join(", ")
-            ));
+            let index = aida_cli_lib::resolve_end_folder(&candidates).map_err(|e| e.to_string())?;
+            &leases[index]
         };
 
-        let cmd = format!("aida session end {}", Self::lease_short_id(lease));
+        let cmd = format!("aida session end {}", shell_quote_arg(&lease.id));
         Ok(format!(
             "Ending session {} (scope {}, branch {}) removes its worktree and lease — \
              a subprocess act the MCP server does not perform.\nRun:\n  {}",

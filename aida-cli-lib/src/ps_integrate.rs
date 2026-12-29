@@ -2508,6 +2508,7 @@ pub(crate) fn build_running_work(
                     &l.worktree_path,
                     probe.branch.as_deref().unwrap_or(&l.branch),
                     probe.last_commit_subject.as_deref(),
+                    &l.id,
                     spec.as_deref(),
                     manual_enter_secs.is_some(),
                     probe.untracked_only,
