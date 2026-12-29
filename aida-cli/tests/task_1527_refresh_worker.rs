@@ -151,6 +151,56 @@ fn damage_task_and_rebuild(fixture: &Fixture) -> (PathBuf, Vec<u8>) {
     (task, saved)
 }
 
+// trace:BUG-3097 | ai:codex
+#[cfg(target_os = "linux")]
+fn wait_for_refresh_workers(cache: &Path, log: &Path) {
+    use std::io::ErrorKind;
+    use std::time::{Duration, Instant};
+
+    let deadline = Instant::now() + Duration::from_secs(60);
+    loop {
+        let mut pids = Vec::new();
+        let mut saw_itself = false;
+        for entry in std::fs::read_dir("/proc").unwrap() {
+            let entry = entry.unwrap();
+            let Ok(pid) = entry.file_name().to_string_lossy().parse::<u32>() else {
+                continue;
+            };
+            let cmdline = match std::fs::read(entry.path().join("cmdline")) {
+                Ok(bytes) => bytes,
+                // Gone, also between open and read (ESRCH), or another user's.
+                Err(e)
+                    if matches!(e.kind(), ErrorKind::NotFound | ErrorKind::PermissionDenied)
+                        || e.raw_os_error() == Some(libc::ESRCH) =>
+                {
+                    continue;
+                }
+                Err(e) => panic!("reading /proc/{pid}/cmdline: {e}"),
+            };
+            saw_itself |= pid == std::process::id() && !cmdline.is_empty();
+            let args: Vec<_> = cmdline.split(|&byte| byte == 0).collect();
+            if args.contains(&cache.as_os_str().as_encoded_bytes())
+                && args
+                    .windows(3)
+                    .any(|args| args == [b"cache".as_slice(), b"refresh", b"--worker"])
+            {
+                pids.push(pid);
+            }
+        }
+        // A scan that skips everything proves nothing.
+        assert!(saw_itself, "/proc does not show this test's own process");
+        if pids.is_empty() {
+            return;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "refresh workers still running: {pids:?}, log:\n{}",
+            std::fs::read_to_string(log).unwrap_or_default()
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
 // trace:BUG-3063 | ai:codex
 #[test]
 fn bug_3063_worker_rebuilds_after_a_repair_without_a_commit() {
@@ -192,10 +242,12 @@ fn bug_3063_worker_rebuilds_after_a_repair_without_a_commit() {
             .filter(|line| line.contains("refresh worker:"))
             .count()
     };
+    wait_for_refresh_workers(&cache, &log);
     let count = worker_count();
     let text = std::fs::read_to_string(&log).unwrap();
     assert_eq!(text.matches("refresh worker: Refreshed").count(), 1);
     assert!(aida(&fixture, &["list"]).status.success());
+    wait_for_refresh_workers(&cache, &log);
     assert!(!request.exists());
     assert_eq!(worker_count(), count);
 }
