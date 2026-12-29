@@ -15,17 +15,21 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:58:31.267536835Z
-modified_at: 2026-12-29T07:29:34.091425887Z
+modified_at: 2026-12-29T07:38:46.188116997Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0e29a171
+- deferred-comment:finding-hash:1a64bcc4
 - deferred-comment:finding-hash:430d1910
 - deferred-comment:finding-hash:73a31c62
 - deferred-comment:finding-hash:9f8a39bc
 - deferred-comment:finding-hash:a0d8f384
+- deferred-comment:finding-hash:a5195bd0
 - deferred-comment:finding-hash:d33e0724
 - deferred-comment:finding-hash:d8bdbfe5
+- deferred-comment:finding-hash:db1e4919
 - deferred-comment:finding-hash:e74441b3
+- deferred-comment:finding-hash:efb4023c
 - deferred-comment:finding-hash:f5f96c55
 - deferred-comment:finding-hash:f837ab9f
 - deferred-comment:finding-hash:fde9fb75
@@ -304,6 +308,54 @@ comments:
   created_at: 2026-12-29T07:29:34.091421024Z
   modified_at: 2026-12-29T07:29:34.091421024Z
   session_id: 01a2c09b8e83
+- id: 01a2c0bc-c227-7df3-a1cd-ed49848d7004
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:efb4023c
+
+    from-review:TASK-4425
+    Reviewed sha: 0571d7eb64e54fcae3e40c7c0a38fa52dbdfd437
+
+    TASK-4425, round-two point 1, “Left out is only what stands under cfg(test) or cfg(all(test, ...)).” Add `fn load(#[cfg(test)] _flag: bool) { let _ = aida_core::gates::library(); }` to aida-porcelain/src/main.rs. Only the parameter is conditional. The production body must produce a forbidden gate edge. In scripts/check-separated-crate-deps.py:135–150, production() starts at `_flag`, passes the closing `)` and consumes the entire next brace block. The gate call never reaches references(), giving zero new edges. The repository uses this parameter form in aida-cli-lib/src/pr_emergency_land.rs:372. Bound the exclusion to the attributed syntax and add a regression with a production body.
+  created_at: 2026-12-29T07:38:45.671146743Z
+  modified_at: 2026-12-29T07:38:45.671146743Z
+  session_id: 01a2c0b8ba25
+- id: 01a2c0bc-c2e1-7653-a81c-6966ba3da3a2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1a64bcc4
+
+    from-review:TASK-4425
+    Reviewed sha: 0571d7eb64e54fcae3e40c7c0a38fa52dbdfd437
+
+    TASK-4425, round-two point 2, “An inventoried trait method named by its path (DatabaseBackend::add_requirement, also as <T as Trait>::method or through an alias) is an edge to that method.” In aida-porcelain/src/main.rs add `#[path = "backend.rs"] mod api; fn save<T: api::DB>() { let _ = <T as api::DB>::add_requirement; }` and in src/backend.rs add `pub use aida_core::DatabaseBackend as DB;`. Expect one trait writer edge at the method reference. scripts/check-separated-crate-deps.py:260–283,309–319 derives the binding as crate::backend::DB from the filename and discards the explicit path at the semicolon. The method looks up crate::api::DB, which has no binding. The bare trait import is allowed, so the new writer use yields zero edges. Resolve declared module names or refuse unsupported remappings, and exercise this alias in a fixture.
+  created_at: 2026-12-29T07:38:45.857506561Z
+  modified_at: 2026-12-29T07:38:45.857506561Z
+  session_id: 01a2c0b8ba25
+- id: 01a2c0bc-c387-7ec3-8c4f-878f241f0272
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:db1e4919
+
+    from-review:TASK-4425
+    Reviewed sha: 0571d7eb64e54fcae3e40c7c0a38fa52dbdfd437
+
+    TASK-4425 “a CI check refuses a NEW use, by a separated crate of this workspace (today aida-tui and aida-porcelain), of a store-writer item or a gate module of aida-core.” Add `#[path = "inspect.inc"] mod inspect;` in aida-porcelain/src/main.rs and `pub fn load() { let _ = aida_core::gates::library(); }` in aida-porcelain/src/inspect.inc. Rust loads the explicit module as source. The checker should report the gate use or refuse the unsupported layout. scripts/check-separated-crate-deps.py:269–273 accepts the in-src path, then scan() at :354–356 visits only *.rs. The new module produces zero edges. The same omission applies to an explicit in-src [[bin]] path with a different suffix at :63–65. Scan explicit sources or refuse paths outside the scanned set and cover both entry points.
+  created_at: 2026-12-29T07:38:46.023328418Z
+  modified_at: 2026-12-29T07:38:46.023328418Z
+  session_id: 01a2c0b8ba25
+- id: 01a2c0bc-c42c-7bb3-8cbf-b51b807cfc70
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a5195bd0
+
+    from-review:TASK-4425
+    Reviewed sha: 0571d7eb64e54fcae3e40c7c0a38fa52dbdfd437
+
+    Deferred follow-up for the advisor. aida show TASK-4425 reports Done from the 0571d7eb64e5 publication. Return TASK-4425 to in-progress before a partial landing. Under BUG-2696 in aida-cli-lib/src/db_reconcile.rs a Refs commit can complete an already-Done spec.
+  created_at: 2026-12-29T07:38:46.188113286Z
+  modified_at: 2026-12-29T07:38:46.188113286Z
+  session_id: 01a2c0b8ba25
 history:
 - id: 01a2bfbc-cb6a-7e72-9e35-a11f621f84a5
   author: joe
