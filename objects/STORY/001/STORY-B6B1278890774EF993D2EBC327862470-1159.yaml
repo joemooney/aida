@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-29T21:02:19.670890382Z
+modified_at: 2026-12-29T21:14:38.174802187Z
 req_type: Story
 tags:
 - antigravity
@@ -278,6 +278,13 @@ comments:
   content: 'Advisor sign-off 2026-12-29: only the size limits changed (program and tests apart): slice 2 now sha dc1b7a355fc8, slice 3 80cdbf7f3a3d.'
   created_at: 2026-12-29T21:02:19.670890382Z
   modified_at: 2026-12-29T21:02:19.670890382Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c3a7-b9f4-7813-9cd2-e2fd146e0d16
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: only the text on known red tests was taken out: slice 1 now cf1efbf74ecf, slice 2 a57e6a4cd060, slice 3 ddc4e7096a43.'
+  created_at: 2026-12-29T21:14:38.174802187Z
+  modified_at: 2026-12-29T21:14:38.174802187Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
