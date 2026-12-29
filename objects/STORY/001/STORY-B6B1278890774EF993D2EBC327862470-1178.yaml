@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-29T16:45:09.924032591Z
+modified_at: 2026-12-29T17:01:16.998569446Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1388,6 +1388,13 @@ comments:
     Residual risks: the moment between the last look and unlinkat; a store-branch copy after the look at the start of removing (both named limits in help and docs); a finishing with a gone archive is refused while the store holds mail; program size about 150 net lines, above the ~130 asked; bug3015 and story4555 need a built binary that the lane overlay does not keep.
   created_at: 2026-12-29T16:45:09.924032591Z
   modified_at: 2026-12-29T16:45:09.924032591Z
+  session_id: 01a2c2456cc0
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2c2bf-c346-7761-8841-9538971b4afc
+  author: dirtlab
+  content: 'D2 round 3 of 4 pushed to PR 6714: head ba27b94d2be (one new commit on 6c01133dbda; the seat-setup merge 551df084073 lies between). The self-review above was of e6c5ac88634; the only later change is the structural-cover justification of the new core test in scripts/ci-structural-exclusions.json, after which make check-ci-fast passed 51 gates, exit 0. Must-fail table, named limits and gates are in the PR text.'
+  created_at: 2026-12-29T17:01:16.998569446Z
+  modified_at: 2026-12-29T17:01:16.998569446Z
   session_id: 01a2c2456cc0
   harness_version: 2.1.337 (Claude Code)
 history:
