@@ -227,6 +227,12 @@ comments:
   modified_at: 2026-12-29T23:41:35.418026965Z
   session_id: 01a2c3e8b9aa
   harness_version: codex-cli 0.180.0
+- id: 01a2c43e-1d4a-7013-9e25-68f693f41e89
+  author: aida-publication-done
+  content: Implementer push 0f6d57695806 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-29T23:58:54.794844855Z
+  modified_at: 2026-12-29T23:58:54.794844855Z
+  session_id: 01a2c3e8b9aa
 history:
 - id: 01a2c32d-9ff1-7180-a048-41bc01300e10
   author: joe
@@ -478,6 +484,14 @@ history:
   timestamp: 2026-12-29T23:56:41.542027745Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
+- id: 01a2c43e-1d4a-7013-9e25-68e989f0a978
+  author: aida-publication-done
+  timestamp: 2026-12-29T23:58:54.794842910Z
+  session_id: 01a2c3e8b9aa
   changes:
   - field_name: status
     old_value: InProgress
