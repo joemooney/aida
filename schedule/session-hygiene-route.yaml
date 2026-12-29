@@ -1,14 +1,8 @@
 job: session-hygiene-route
-last_run: 2026-12-28T05:24:25.042425236Z
+last_run: 2026-12-29T16:56:03.071977950Z
 last_by:
   seat: advisor
-  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 'Unchanged: session 01a1abbf only'
-due_since: 2026-12-28T06:22:04.417863785Z
-due_reason: on CronJobFailed:session-hygiene
-due_failure:
-  trip_id: session-hygiene@2026-12-29T16:44:09.566864264Z
-  job: session-hygiene
-  error: 'exit 1: Error: session hygiene kept 1 item(s) that need the advisor: session 01a1abbf in /home/joe/ai/aida-worktrees/aida-seat-aida-task-b6b1278890774ef993d2ebc327862470-658: dirty state unknown: seat clone .git is not a real directory — restore probe access, then retry `aida session hygiene` before cleanup'
+note: only session 01a1abbf, waits for the operator (known)
