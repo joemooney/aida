@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586Z
-modified_at: 2026-12-29T21:16:36.529554546Z
+modified_at: 2026-12-29T21:39:40.185562371Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -385,6 +385,13 @@ comments:
   created_at: 2026-12-29T21:16:36.529554546Z
   modified_at: 2026-12-29T21:16:36.529554546Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c3be-992b-7053-8a02-9d71b55cbcc6
+  author: joe
+  content: 'Advisor ruling: PR 6733: Advisor ruling PR 6733 round 3 of 4: PutAway type; counts as a missing record everywhere'
+  created_at: 2026-12-29T21:39:37.899449845Z
+  modified_at: 2026-12-29T21:39:37.899449845Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
