@@ -43,12 +43,12 @@ description: |
   | `docs/internal/security/config-trust-boundary.md` | 64, 88 | `aida-cli/src/trusted_config.rs` | `aida-cli-lib/src/trusted_config.rs` |
   | `docs/internal/testing/multi-user-test-cases.md` | 233, 239 | `aida-cli/src/coordination.rs` | `aida-cli-lib/src/coordination.rs` |
   | `tests/fixtures/task-1800-replay/README.md` | 21 | `aida-cli-lib/src/tests/task_1800_trace_replay_tests.rs` | `aida-cli-lib/src/gate/tests/task_1800_trace_replay_tests.rs` |
-status: NeedsAttention
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:32:37.781602711Z
-modified_at: 2026-12-29T10:59:11.630999721Z
+modified_at: 2026-12-29T10:59:14.250196665Z
 req_type: Task
 relationships:
 - rel_type:
@@ -126,6 +126,13 @@ comments:
     Title and commit keep (TASK-4423). One commit on top.
   created_at: 2026-12-29T10:59:11.630999721Z
   modified_at: 2026-12-29T10:59:11.630999721Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c174-4cca-7211-9b72-b171d1f99804
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: TASK-4423 | FAIL | Round 1. Reviewed all 101956 bytes from 0144349e9da500f7ad7cbbfe3da6721dbee8922a to 3ae2ef1aaf0e2fafe54d8dac444f948914e12008 and the merge-base changes for fc9c0c3029885550ca81bba001e04f35dda97426. The one intervening base commit #6716 does not affect the findings. A fresh project''s onboarding guide loses its session reference. The listed ecosystem link still fails in the installed skill. Both completing subjects need correction if the slice remains partial. TASK-4423 is done and needs advisor reset for a partial landing. CI pending at review time. FAST gates passed, compile pending. FULL run 52503790217 was cancelled and its aggregate failed on cancelled lanes. Source review only.. No triage reason was given.'
+  created_at: 2026-12-29T10:59:14.250188693Z
+  modified_at: 2026-12-29T10:59:14.250188693Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 history:
@@ -252,6 +259,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2c174-4cca-7211-9b72-b16c3428580f
+  author: joe
+  timestamp: 2026-12-29T10:59:14.250175593Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 filed_at:
   code_sha: 538648a35caaf332c60763c96115f9b6772b06e9
   branch: main
@@ -261,16 +277,3 @@ filed_at:
   vendor: claude
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    TASK-4423 | FAIL | Round 1. Reviewed all 101956 bytes from 0144349e9da500f7ad7cbbfe3da6721dbee8922a to 3ae2ef1aaf0e2fafe54d8dac444f948914e12008 and the merge-base changes for fc9c0c3029885550ca81bba001e04f35dda97426. The one intervening base commit #6716 does not affect the findings. A fresh project's onboarding guide loses its session reference. The listed ecosystem link still fails in the installed skill. Both completing subjects need correction if the slice remains partial. TASK-4423 is done and needs advisor reset for a partial landing. CI pending at review time. FAST gates passed, compile pending. FULL run 52503790217 was cancelled and its aggregate failed on cancelled lanes. Source review only.
-    TASK-b6b1278890774ef993d2ebc327862470-2211.acd135e2 unverified — all 43 occurrences in 26 rows changed. The installed ecosystem skill still has a broken link at line 67. Checked session, build and MCP choices against their definitions, including the separate coordination test file.
-    TASK-b6b1278890774ef993d2ebc327862470-2211.aca40863 unverified — four masters changed, both .claude symlinks point to their masters, and the two repository guide copies carry the matching edits. The implementer reports make check-templates returned 0 with the portable pack absent. The installed onboarding guide regresses and the FAST gates log shows make check-ci-source only.
-    TASK-b6b1278890774ef993d2ebc327862470-2211.ac26a7f2 verified by the complete 18-file landed and merge-base diffs, which contain the listed guides and no plan or frozen history edits.
-    TASK-b6b1278890774ef993d2ebc327862470-2211.ac9b02d6 verified by the PR body’s two tracked-tree scans reporting 53 before and 0 after. My independent repository-root check also found zero missing Rust or docs Markdown paths at the landed tree. That count excludes installed-path resolution.
-  recovery_hint: address the review findings, move TASK-4423 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-29T10:58:00.821861937Z
