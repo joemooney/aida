@@ -8731,6 +8731,11 @@ pub(crate) fn run_standalone_reviewer(
         }
     };
 
+    // This run's own log names a content-filter refusal for the watch.
+    // trace:BUG-3078 | ai:claude
+    if let Some(log) = &log_path {
+        crate::review_watch::note_filter_refusal(launch_vendor.as_str(), log);
+    }
     let mut lease_id = &reviewer_session;
     if let Some(guard) = pickup_claim {
         guard.waited = true;

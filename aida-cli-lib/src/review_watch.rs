@@ -480,6 +480,19 @@ struct Attempt {
         skip_serializing_if = "Option::is_none"
     )]
     settle: Option<Settle>,
+    // trace:BUG-3078 | ai:claude
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    refused_by_filter: Option<FilterRefusal>,
+}
+/// The provider's content filter refused this attempt's review, as its own
+/// headless log ended; `notified` marks the one notice sent for it.
+// trace:BUG-3078 | ai:claude
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct FilterRefusal {
+    at: chrono::DateTime<chrono::Utc>,
+    vendor: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    notified: bool,
 }
 impl Attempt {
     // trace:BUG-2863 | ai:codex
@@ -2010,6 +2023,14 @@ fn pickup_retry(
 
 // trace:BUG-2518 | ai:codex
 fn no_verdict_blocker(attempt: &Attempt) -> Option<String> {
+    // A refusal holds its head after the first attempt. trace:BUG-3078 | ai:claude
+    let ended = matches!(attempt.phase, Phase::Completed | Phase::Exited);
+    if let Some(refused) = attempt.refused_by_filter.as_ref().filter(|_| ended) {
+        return Some(format!(
+            "head {} held: the content filter of {} refused its review at {}; choose another reviewer (see `aida review watch status`)",
+            attempt.head, refused.vendor, refused.at.format("%Y-%m-%d %H:%M UTC")
+        ));
+    }
     (attempt.no_verdict_attempts >= 3
         && attempt.no_verdict_retry_at.is_some()
         && matches!(attempt.phase, Phase::Completed | Phase::Exited))
@@ -2321,7 +2342,8 @@ fn select_with_probes(
                         if history.contains(&change.head) { review_publication::WAITING_RETRY_SECS }
                         else { 60 * i64::from(no_verdict_attempts) }));
                 if let Some(reason) = no_verdict_blocker(attempt) {
-                    outcome = Admission::Held { why: "three reviews without a verdict".into(), retained: false };
+                    let why = if attempt.refused_by_filter.is_some() { "content filter refused the review" } else { "three reviews without a verdict" };
+                    outcome = Admission::Held { why: why.into(), retained: false };
                     return Ok(Action::Skip(reason));
                 }
                 if chrono::Utc::now() < retry_at {
@@ -2370,7 +2392,7 @@ fn select_with_probes(
         // trace:BUG-2518 | ai:codex
         // trace:TASK-3112 | ai:codex
         let setup_retry = pickup_retried || pickup_retries > 0 || entry.attempts.iter().any(|a| a.head == change.head && a.phase == Phase::Failed && (a.setup_retry || (!a.retryable_fetch && a.identity.is_some() && a.diagnostic.is_some())));
-        let attempt = Attempt { pickup: PickupRetry { pickup_retries, pickup_retry_at: None }, no_verdict_attempts, no_verdict_retry_at: None, review_lease: None, admission_hub: None, setup_retry, retryable_fetch: false, fetch_failures, head: change.head.clone(), token: uuid::Uuid::new_v4().to_string(), vendor, phase: Phase::Reserved, identity: None, diagnostic: None, dispatcher: None, spawning: false, worker: None, reviewer_spawning: false, reviewer: None, pgid: None, supersede: None, settle: None };
+        let attempt = Attempt { pickup: PickupRetry { pickup_retries, pickup_retry_at: None }, no_verdict_attempts, no_verdict_retry_at: None, review_lease: None, admission_hub: None, setup_retry, retryable_fetch: false, fetch_failures, head: change.head.clone(), token: uuid::Uuid::new_v4().to_string(), vendor, phase: Phase::Reserved, identity: None, diagnostic: None, dispatcher: None, spawning: false, worker: None, reviewer_spawning: false, reviewer: None, pgid: None, supersede: None, settle: None, refused_by_filter: None };
         // Nothing is active here, so earlier terminal attempts are history only:
         // durable verdicts carry the rounds. trace:TASK-1993 | ai:claude
         entry.attempts.clear();
@@ -3746,6 +3768,146 @@ pub(crate) fn reviewer_status_on_spawn(
         ),
     }
     crate::reviewer_completion::wait(&mut child)
+}
+
+/// After a watch launch's reviewer exits, mark its attempt when this run's
+/// own headless `log` ends with a content-filter refusal. Outside a watch
+/// launch nothing is read. trace:BUG-3078 | ai:claude
+pub(crate) fn note_filter_refusal(vendor: &str, log: &Path) {
+    let Some((root, identity, key, head)) = LAUNCH.with(|l| l.borrow().clone()) else {
+        return;
+    };
+    let marked = Store::open(&root, &identity)
+        .and_then(|store| mark_filter_refusal(&store, &key, &head, vendor, log));
+    if let Err(error) = marked {
+        eprintln!("{key}: could not record the content-filter refusal: {error:#}");
+    }
+}
+
+fn mark_filter_refusal(
+    store: &Store,
+    key: &str,
+    head: &str,
+    vendor: &str,
+    log: &Path,
+) -> Result<()> {
+    if !crate::vendors::usage_limit::refused_by_filter(vendor, log) {
+        return Ok(());
+    }
+    let me = Identity::current()?;
+    retry_busy(|| {
+        store.transaction(key, |state| {
+            let attempt = state.entries.get_mut(key).and_then(|e| {
+                e.attempts.iter_mut().find(|a| {
+                    a.head == head && a.phase == Phase::Running && a.worker.as_ref() == Some(&me)
+                })
+            });
+            attempt
+                .context("this worker's review attempt disappeared")?
+                .refused_by_filter = Some(FilterRefusal {
+                at: chrono::Utc::now(),
+                vendor: vendor.into(),
+                notified: false,
+            });
+            Ok(())
+        })
+    })
+}
+
+/// The notice and status text of a content-filter refusal of `key` at
+/// `head`: a pasteable command naming an enabled vendor that is not the
+/// refused one and did not write the head, or that none is left.
+// trace:BUG-3078 | ai:claude
+fn filter_refusal_text(root: &Path, key: &str, head: &str, vendor: &str) -> String {
+    let short = head.get(..9).unwrap_or(head);
+    let said =
+        format!("The content filter of {vendor} refused the review of {key} at head {short}.");
+    match filter_refusal_command(root, key, head, vendor) {
+        Some(command) => format!("{said} Choose another reviewer: {command}"),
+        None => format!(
+            "{said} No other enabled vendor can review this head independently; enable one under `[agents] enabled` or have a person review it."
+        ),
+    }
+}
+
+fn filter_refusal_command(root: &Path, key: &str, head: &str, vendor: &str) -> Option<String> {
+    let other = aida_core::vendors::PROFILES
+        .iter()
+        .map(|p| p.session_name)
+        .find(|name| {
+            *name != vendor
+                && crate::vendors::usage_limit::enabled(root, name)
+                && crate::vendor_outage::wrote_head(root, head, name) == Some(false)
+        });
+    other.map(|name| format!("aida queue work {key} --role reviewer --vendor {name}"))
+}
+
+/// Send the one notice of a content-filter refusal at `change`'s head and
+/// emit its wake event. Only a delivered notice is marked, so a failed send
+/// retries next pass and a restarted watcher sends none again.
+// trace:BUG-3078 | ai:claude
+fn filter_refusal_notice(
+    root: &Path,
+    store: &Store,
+    change: &forge::Change,
+    send: &dyn Fn(&Path, String) -> Result<()>,
+) -> Result<()> {
+    let key = change.key();
+    let state = store.load()?;
+    let attempt = state
+        .entries
+        .get(&key)
+        .and_then(|e| e.attempts.iter().find(|a| a.head == change.head));
+    let Some(refused) = attempt.and_then(|a| a.refused_by_filter.as_ref()) else {
+        return Ok(());
+    };
+    if refused.notified || store.history(&key)?.conclusive(&change.head) {
+        return Ok(());
+    }
+    send(
+        root,
+        filter_refusal_text(root, &key, &change.head, &refused.vendor),
+    )?;
+    let event = crate::events::EventKind::ReviewFilterRefused {
+        pr: change.id,
+        head: change.head.clone(),
+        vendor: refused.vendor.clone(),
+    };
+    crate::events::emit_recorded(root, &crate::events::Event::new(None, "", event))
+        .map_err(|e| anyhow::anyhow!(e))?;
+    store.transaction(&key, |state| {
+        let entry = state.entries.get_mut(&key);
+        let attempt = entry.and_then(|e| e.attempts.iter_mut().find(|a| a.head == change.head));
+        if let Some(refused) = attempt.and_then(|a| a.refused_by_filter.as_mut()) {
+            refused.notified = true;
+        }
+        Ok(())
+    })
+}
+
+/// To the advisor seat; to the operator's inbox when the project has none.
+fn send_filter_notice(root: &Path, body: String) -> Result<()> {
+    let subject = "A review was refused by the content filter";
+    crate::vendor_outage::mail(
+        root,
+        advisor_seat(root),
+        subject,
+        "[aida review watch]",
+        body,
+    )
+}
+
+/// `seat:advisor` when this project knows an advisor seat.
+// trace:BUG-3078 | ai:claude
+fn advisor_seat(root: &Path) -> Option<String> {
+    let main = crate::main_worktree_root_from(root);
+    let store = main.join(".aida-store");
+    let directory = crate::mailbox_resolver::RecipientDirectory::load(&main, &store).ok()?;
+    let seat = "seat:advisor";
+    directory
+        .resolve_send(seat, true)
+        .ok()
+        .map(|_| seat.to_string())
 }
 
 // trace:TASK-3808 | ai:codex
@@ -5595,6 +5757,12 @@ fn admit_change(
     match action {
         Action::Skip(reason) => {
             eprintln!("{key}: {reason}");
+            // trace:BUG-3078 | ai:claude
+            if let Err(error) = filter_refusal_notice(root, store, &change, &send_filter_notice) {
+                eprintln!(
+                    "{key}: content-filter notice not delivered; retried next pass: {error:#}"
+                );
+            }
             report(root, store, &change, &live)?;
             return Ok(outcome);
         }

@@ -615,6 +615,15 @@ pub enum EventKind {
         head: String,
         after_update_branch: bool,
     },
+    /// `aida review watch` holds `head`: the content filter of `vendor`
+    /// refused its review, so another reviewer must be chosen. Emitted once
+    /// per head. **Actionable.**
+    // trace:BUG-3078 | ai:claude
+    ReviewFilterRefused {
+        pr: u64,
+        head: String,
+        vendor: String,
+    },
     /// `aida land mode set|reconcile` changed the forge's required checks or
     /// the `[landing] mode` config, or rolled a change back. `outcome` is
     /// `applied`, `unchanged` (config only), `rolled-back` or `unresolved`.
@@ -740,6 +749,8 @@ impl EventKind {
             | EventKind::MailReceived { .. }
             // trace:TASK-1945 | ai:claude
             | EventKind::ReviewWatchReady { .. }
+            // trace:BUG-3078 | ai:claude
+            | EventKind::ReviewFilterRefused { .. }
             // trace:STORY-2897 | ai:claude
             | EventKind::LandModeChanged { .. }
             | EventKind::Unknown => true,
@@ -807,6 +818,7 @@ impl EventKind {
             EventKind::MandateDriveDue { .. } => "MandateDriveDue",
             EventKind::ShipBatchStep { .. } => "ShipBatchStep",
             EventKind::ReviewWatchReady { .. } => "ReviewWatchReady",
+            EventKind::ReviewFilterRefused { .. } => "ReviewFilterRefused",
             EventKind::LandModeChanged { .. } => "LandModeChanged",
             EventKind::Unknown => "Unknown",
         }
@@ -856,6 +868,7 @@ impl EventKind {
             "MandateDriveDue",
             "ShipBatchStep",
             "ReviewWatchReady",
+            "ReviewFilterRefused",
             "LandModeChanged",
         ]
     }

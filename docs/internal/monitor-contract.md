@@ -1,7 +1,7 @@
 # AIDA monitor contract
 
 Contract name: `aida-monitor`  
-Current version: `1.14.0`
+Current version: `1.15.0`
 
 This is a versioned, **read-only** interface for external dashboards. It grants
 no write or dispatch capability. Consumers must never parse human output and
@@ -74,6 +74,12 @@ with `AIDA_BIN` pointing to a binary built from the updated tree.
 
 ## Migration notes
 
+- `1.15.0` adds the `ReviewFilterRefused` event kind (`pr`, `head`,
+  `vendor`): `aida review watch` holds a head because the content filter of
+  `vendor` refused its review. It is emitted once per head and is actionable.
+  An `aida watch` older than `1.15.0` reads it as `Unknown`, which is
+  actionable. Additive only.
+  <!-- trace:BUG-3078 | ai:claude -->
 - `1.14.0` adds the optional `consent_source` field to `UncontainedLaunch`
   (`path` and `commit`). It names the committed default-branch config whose
   standing choice allowed the launch; it is `null` or absent when the operator

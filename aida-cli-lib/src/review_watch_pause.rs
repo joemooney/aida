@@ -306,43 +306,101 @@ pub(super) fn ended_early_lines(store: &Store, state: &State) -> Vec<String> {
     state.entries.iter().filter_map(line).collect()
 }
 
-pub(super) fn run(store: &Store, control: &Control) -> Result<()> {
-    if matches!(control, Control::Status) {
-        let journal = {
-            let _lock = store.dir.lock(LOCK)?;
-            observe_locked(store, Utc::now())?
-        };
-        if let Some(receipt) = journal.active() {
-            println!(
-                "Paused until {} by {} ({})",
-                receipt.expires_at, receipt.actor, receipt.reason
-            );
-        } else {
-            println!("Review-watch launch pause inactive.");
-        }
-        let state = store.load()?;
-        let holders = capacity_holders(&state);
-        if !holders.is_empty() {
-            println!("Outstanding review reservations: {holders}");
-        }
-        for (key, entry) in &state.entries {
-            for attempt in &entry.attempts {
-                if attempt.phase == Phase::RemoteHeld {
-                    println!("{key}: reservation held at the admission hub");
-                } else if !active(attempt)
-                    && (!attempt.recorded().is_empty()
-                        || attempt.unrecorded_descendant()
-                        || attempt.pgid.is_some())
-                {
-                    if let Err(reason) = confirm(attempt) {
-                        println!("{key}: reviewer exit unconfirmed: {reason}");
-                    }
+/// `aida review watch status`: the pause, the content-filter refusals, the
+/// outstanding reservations and early ends; `json` gives the first two.
+pub(super) fn status_output(store: &Store, json: bool) -> Result<String> {
+    use std::fmt::Write as _;
+    let journal = {
+        let _lock = store.dir.lock(LOCK)?;
+        observe_locked(store, Utc::now())?
+    };
+    let state = store.load()?;
+    let refusals = filter_refusals(store, &state)?;
+    // trace:BUG-3078 | ai:claude
+    if json {
+        let status = serde_json::json!({
+            "paused": journal.active().is_some(),
+            "filter_refusals": refusals,
+        });
+        return Ok(format!("{status}\n"));
+    }
+    let mut out = String::new();
+    if let Some(receipt) = journal.active() {
+        writeln!(
+            out,
+            "Paused until {} by {} ({})",
+            receipt.expires_at, receipt.actor, receipt.reason
+        )?;
+    } else {
+        writeln!(out, "Review-watch launch pause inactive.")?;
+    }
+    for refusal in &refusals {
+        let (text, at) = (refusal["text"].as_str(), refusal["at"].as_str());
+        writeln!(
+            out,
+            "{} (refused at {})",
+            text.unwrap_or_default(),
+            at.unwrap_or_default()
+        )?;
+    }
+    let holders = capacity_holders(&state);
+    if !holders.is_empty() {
+        writeln!(out, "Outstanding review reservations: {holders}")?;
+    }
+    for (key, entry) in &state.entries {
+        for attempt in &entry.attempts {
+            if attempt.phase == Phase::RemoteHeld {
+                writeln!(out, "{key}: reservation held at the admission hub")?;
+            } else if !active(attempt)
+                && (!attempt.recorded().is_empty()
+                    || attempt.unrecorded_descendant()
+                    || attempt.pgid.is_some())
+            {
+                if let Err(reason) = confirm(attempt) {
+                    writeln!(out, "{key}: reviewer exit unconfirmed: {reason}")?;
                 }
             }
         }
-        for line in ended_early_lines(store, &state) {
-            println!("{line}");
+    }
+    for line in ended_early_lines(store, &state) {
+        writeln!(out, "{line}")?;
+    }
+    Ok(out)
+}
+
+/// Each held head the content filter refused, with its time and the command
+/// that starts another reviewer. trace:BUG-3078 | ai:claude
+pub(super) fn filter_refusals(store: &Store, state: &State) -> Result<Vec<serde_json::Value>> {
+    let mut out = Vec::new();
+    for (key, entry) in &state.entries {
+        for attempt in &entry.attempts {
+            let Some(refused) = &attempt.refused_by_filter else {
+                continue;
+            };
+            if store.history(key)?.conclusive(&attempt.head) {
+                continue;
+            }
+            let (head, vendor) = (&attempt.head, &refused.vendor);
+            out.push(serde_json::json!({
+                "change": key,
+                "head": head,
+                "vendor": vendor,
+                "at": refused.at.to_rfc3339(),
+                "command": filter_refusal_command(&store.root, key, head, vendor),
+                "text": filter_refusal_text(&store.root, key, head, vendor),
+            }));
         }
+    }
+    Ok(out)
+}
+
+pub(super) fn run(store: &Store, control: &Control) -> Result<()> {
+    if matches!(control, Control::Status) {
+        let json = matches!(
+            crate::output_format_override(),
+            Some(crate::OutputFormat::Json)
+        );
+        print!("{}", status_output(store, json)?);
         return Ok(());
     }
     let limits = limits(&store.root)?;

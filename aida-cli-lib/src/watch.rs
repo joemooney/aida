@@ -594,6 +594,14 @@ fn describe(ek: &EventKind) -> (&'static str, String) {
                 }
             ),
         ),
+        // trace:BUG-3078 | ai:claude
+        EventKind::ReviewFilterRefused { pr, head, vendor } => (
+            "review-filter-refused",
+            format!(
+                "the content filter of {vendor} refused the review of PR #{pr} at {}; choose another reviewer",
+                &head[..head.len().min(9)]
+            ),
+        ),
         // trace:STORY-1887 | ai:claude
         EventKind::ShipBatchStep {
             pr,

@@ -2207,6 +2207,7 @@ fn task1993_state_stays_bounded_far_past_one_thousand_changes() {
                             pgid: None,
                             supersede: None,
                             settle: None,
+                            refused_by_filter: None,
                         }],
                         ..Default::default()
                     },
@@ -7422,3 +7423,7 @@ mod task3883_capped_pickup {
         assert_eq!(classify(f).state, PrState::ReadyForTrain);
     }
 }
+
+// trace:BUG-3078 | ai:claude
+#[path = "bug_3078_s2_filter_refusal_tests.rs"]
+mod bug_3078_s2;

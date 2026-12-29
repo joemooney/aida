@@ -64,6 +64,16 @@ impl Outage {
 
 /// The JSON events in the tail of a headless `log`; other lines are skipped.
 pub(crate) fn tail_events(log: &Path) -> Option<Vec<serde_json::Value>> {
+    Some(
+        tail_text(log)?
+            .lines()
+            .filter_map(|l| serde_json::from_str(l).ok())
+            .collect(),
+    )
+}
+
+/// The tail of a headless `log` as text.
+pub(crate) fn tail_text(log: &Path) -> Option<String> {
     use std::io::{Read, Seek, SeekFrom};
     let mut file = std::fs::File::open(log).ok()?;
     let start = file.metadata().ok()?.len().saturating_sub(TAIL_BYTES);
@@ -71,12 +81,7 @@ pub(crate) fn tail_events(log: &Path) -> Option<Vec<serde_json::Value>> {
     // The seek can land inside a UTF-8 sequence: read bytes, decode lossily.
     let mut bytes = Vec::new();
     file.read_to_end(&mut bytes).ok()?;
-    let text = String::from_utf8_lossy(&bytes);
-    Some(
-        text.lines()
-            .filter_map(|l| serde_json::from_str(l).ok())
-            .collect(),
-    )
+    Some(String::from_utf8_lossy(&bytes).into_owned())
 }
 
 /// The record path for `vendor` (its session spelling).
@@ -228,17 +233,12 @@ pub(crate) fn review_vendor(
         } => (primary, until, vendor),
         _ => return Ok(Ok(primary.into())),
     };
-    let args = ["log", "-1", "--format=%s", "--end-of-options", head];
-    let subject = crate::orchestrator_leases::git_output_checked(root, &args).ok();
-    let implementer = subject
-        .as_deref()
-        .and_then(crate::field_study::parse_vendor);
-    let same = |tools: &str| tools.split('+').any(|t| profile_is(t, &vendor));
-    if implementer.as_deref().is_some_and(|t| !same(t)) {
+    let wrote = wrote_head(root, head, &vendor);
+    if wrote == Some(false) {
         return Ok(Ok(vendor));
     }
     let until_text = until.with_timezone(&Local).format("%Y-%m-%d %H:%M %Z");
-    let verb = if implementer.is_some() {
+    let verb = if wrote.is_some() {
         "implemented"
     } else {
         "may have implemented"
@@ -250,6 +250,16 @@ pub(crate) fn review_vendor(
         notice_once(root, &outage, Some(&reason), send);
     }
     Ok(Err(reason))
+}
+
+/// Whether `vendor` wrote the commit at `head`, by its subject's tool tag;
+/// `None` when the subject names no tool (it may have).
+// trace:BUG-3078 | ai:claude
+pub(crate) fn wrote_head(root: &Path, head: &str, vendor: &str) -> Option<bool> {
+    let args = ["log", "-1", "--format=%s", "--end-of-options", head];
+    let subject = crate::orchestrator_leases::git_output_checked(root, &args).ok()?;
+    let tools = crate::field_study::parse_vendor(&subject)?;
+    Some(tools.split('+').any(|t| profile_is(t, vendor)))
 }
 
 fn profile_is(tool: &str, vendor: &str) -> bool {
@@ -290,22 +300,38 @@ fn notice_once(root: &Path, outage: &Outage, why: Option<&str>, send: Notify) {
 /// Mail `body` to the operator's inbox, as the lane no-work alert does.
 // trace:STORY-3134 | ai:claude
 pub(crate) fn mail_operator(root: &Path, body: String) -> Result<()> {
+    let subject = "Agent vendor out until its reset";
+    mail(root, None, subject, "[aida lane launcher]", body)
+}
+
+/// Mail `body` to the seat address `to`, else to the operator's inbox.
+// trace:BUG-3078 | ai:claude
+pub(crate) fn mail(
+    root: &Path,
+    to: Option<String>,
+    subject: &str,
+    from: &str,
+    body: String,
+) -> Result<()> {
     use crate::mailbox_cmd::{MailboxCaller, MailboxTarget};
     let main = crate::main_worktree_root_from(root);
     let facts = crate::collect_mail_identity_facts_in(Some(&main));
-    let to = crate::lane_result::dispatch_inbox(&main, &facts).context("no operator inbox")?;
+    let to = match to {
+        Some(to) => to,
+        None => crate::lane_result::dispatch_inbox(&main, &facts).context("no operator inbox")?,
+    };
     crate::mailbox_cmd::handle_mailbox_command(
         &crate::cli::MailboxCommand::Send {
             queue_for_role: to.starts_with("seat:"),
             to: Some(to),
             broadcast: false,
             body: Some(body),
-            subject: Some("Agent vendor out until its reset".into()),
+            subject: Some(subject.into()),
             body_file: None,
             stdin: false,
             thread: None,
             in_reply_to: None,
-            from: Some("[aida lane launcher]".into()),
+            from: Some(from.into()),
             urgent: false,
             intent: "fyi".into(),
             relayed_from: None,

@@ -23,11 +23,7 @@ fn from_event(vendor: HeadlessVendor, event: &Value) -> Option<Outage> {
     match vendor {
         // `{"type":"turn.failed","error":{"message":"You've hit your usage limit ... try again at <time>."}}`
         HeadlessVendor::Codex => {
-            let message = match event["type"].as_str()? {
-                "turn.failed" => event["error"]["message"].as_str()?,
-                "error" => event["message"].as_str()?,
-                _ => return None,
-            };
+            let message = codex_message(event)?;
             let hit = message.to_ascii_lowercase().contains("usage limit");
             hit.then(|| Outage::new(name, codex_reset_time(message, Utc::now()), message.into()))
         }
@@ -45,6 +41,30 @@ fn from_event(vendor: HeadlessVendor, event: &Value) -> Option<Outage> {
         }
         HeadlessVendor::Agy => None,
     }
+}
+
+fn codex_message(event: &Value) -> Option<&str> {
+    match event["type"].as_str()? {
+        "turn.failed" => event["error"]["message"].as_str(),
+        "error" => event["message"].as_str(),
+        _ => None,
+    }
+}
+
+/// Whether `vendor`'s headless `log` ends with its provider's content-filter
+/// refusal. Only the log's last line counts, never free text or an earlier
+/// event; only codex names one, and a usage limit stays a usage limit.
+// trace:BUG-3078 | ai:claude
+pub(crate) fn refused_by_filter(vendor: &str, log: &std::path::Path) -> bool {
+    let text = crate::vendor_outage::tail_text(log).unwrap_or_default();
+    let last = text.lines().map(str::trim).rfind(|l| !l.is_empty());
+    let event = last.and_then(|l| serde_json::from_str::<Value>(l).ok());
+    let codex = event.filter(|_| HeadlessVendor::parse(vendor) == Some(HeadlessVendor::Codex));
+    let message = codex
+        .as_ref()
+        .and_then(codex_message)
+        .map(str::to_lowercase);
+    message.is_some_and(|m| m.contains("content was flagged") && !m.contains("usage limit"))
 }
 
 /// Parse codex's `try again at Nov 29th[,] [2026] 10:41 AM[ UTC].` as the next
