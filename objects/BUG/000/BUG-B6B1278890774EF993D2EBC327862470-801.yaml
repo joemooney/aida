@@ -525,6 +525,13 @@ comments:
   created_at: 2026-12-29T11:55:56.568524326Z
   modified_at: 2026-12-29T11:55:56.568524326Z
   session_id: 01a2c1222ea2
+- id: 01a2c1a8-7499-7903-a061-e7f9acf6ca3e
+  author: joe
+  content: 'ADVISOR RULING after the first review of PR 6720 (2026-12-29): the refusal must not live on the attempt. Slice 2A (this PR, Refs): a file per change and exact head, written by the worker without the state lock, never pruned with an attempt; hold with any vendor; status in text and JSON, no command; safe bounded read of the log. Slice 2B (own PR): the one notice with a fixed identity, the event, a command that passed the launch preflight, the shared hub. Criterion 2 is open until 2B.'
+  created_at: 2026-12-29T11:56:12.043411290Z
+  modified_at: 2026-12-29T11:56:12.043411290Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2be9b-3130-7ee0-a8e5-bc8ded3dc69c
   author: aida-session-start
