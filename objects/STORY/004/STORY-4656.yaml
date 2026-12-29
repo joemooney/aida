@@ -20,12 +20,12 @@ description: |
   - AC5: A result note on this story: working hours, defects, changed lines, CI and build time before and after. The operator and the advisor then decide whether and how to go on with other areas.
 
   NOT PART OF IT: other areas, a new crate, a separate repository, new mail features.
-status: Approved
+status: Draft
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-29T18:50:21.743107890Z
+modified_at: 2026-12-29T18:51:16.997545740Z
 req_type: Story
 relationships:
 - rel_type: Child
@@ -38,6 +38,15 @@ history:
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2c324-7885-73e2-b30e-679313d726cc
+  author: joe
+  timestamp: 2026-12-29T18:51:16.997540122Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Draft
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: a8fd44301ff
