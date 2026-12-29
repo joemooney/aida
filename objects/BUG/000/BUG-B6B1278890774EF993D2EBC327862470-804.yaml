@@ -23,6 +23,9 @@ feature: Uncategorized
 created_at: 2026-12-28T22:35:09.636882204Z
 modified_at: 2026-12-29T04:45:31.200166458Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:61fefe95
+- deferred-comment:finding-hash:aac908bf
 relationships:
 - rel_type:
     custom: implemented-by
@@ -71,6 +74,30 @@ comments:
   created_at: 2026-12-29T04:45:31.200159830Z
   modified_at: 2026-12-29T04:45:31.200159830Z
   session_id: 01a2bfac50ea
+- id: 01a2c020-01b8-7683-9c69-307bef26c70e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:61fefe95
+
+    from-review:BUG-3081
+    Reviewed sha: fe1b61d2020dcd42494b38f23411482494311d31
+
+    BUG-3081.ac89f248 requires “A broken queue file or an unreadable mailbox folder makes `queue.depth`, `mail.unread` and `mail.oldest_unread_age` unknown (the reason names the file), in the tick and in the listings.” Set AIDA_USER=role:implementer and put [broken in registry/queues/role%3Aimplementer.yaml, the backend filename demonstrated by git_backend.rs:4635. The new depth reader at maintenance_schedule.rs:4542–4548 resolves the logical name, opens role:implementer.yaml and treats NotFound as zero. A due queue.depth == 0 job can fire and listings omit the actual broken path. Main 32a035e5814dbb2abf4b8e85189ed0b1bcff6e1e also used the raw filename. This is a missed claimed case. Share the backend's encoded/legacy path selection and cover the encoded file in tick, status and list.
+  created_at: 2026-12-29T04:47:32.792844371Z
+  modified_at: 2026-12-29T04:47:32.792844371Z
+  session_id: 01a2c01cc8e9
+- id: 01a2c020-0298-7f52-bf81-6f42d477584c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:aac908bf
+
+    from-review:BUG-3081
+    Reviewed sha: fe1b61d2020dcd42494b38f23411482494311d31
+
+    BUG-3081 is Done according to aida show. If landing a Refs-only slice with ac89f248 outstanding, the advisor should restore In Progress before landing because BUG-2696 can complete a Done spec from Refs evidence.
+  created_at: 2026-12-29T04:47:33.016398868Z
+  modified_at: 2026-12-29T04:47:33.016398868Z
+  session_id: 01a2c01cc8e9
 history:
 - id: 01a2bece-914c-71d2-b63f-de1a0696cf30
   author: joe
