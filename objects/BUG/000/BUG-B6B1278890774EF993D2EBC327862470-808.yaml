@@ -32,12 +32,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:21:44.067699677Z
-modified_at: 2026-12-29T16:53:40.267679964Z
+modified_at: 2026-12-29T18:18:30.544179975Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03085a10
 - deferred-comment:finding-hash:148479ee
 - deferred-comment:finding-hash:32a33aea
+- deferred-comment:finding-hash:341e76dc
 - deferred-comment:finding-hash:458859a2
 - deferred-comment:finding-hash:e64836af
 comments:
@@ -419,6 +420,18 @@ comments:
   created_at: 2026-12-29T16:53:40.267647729Z
   modified_at: 2026-12-29T16:53:40.267647729Z
   session_id: 01a2c2b58abc
+- id: 01a2c306-7710-7320-942a-9293747c5195
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:341e76dc
+
+    from-review:PR-6728
+    Reviewed sha: 66f65a39cf285466dcc1075b97e7e0a0428b717e
+
+    BUG-3085, round 3 ruling 2 and 2a. “A block without a hub stamp is NOT spent” when its exact refusal ref records the claim and no store tracking ref does. Extend aida-cli/tests/bug_2017_allocation_policy.rs:644 with a committed object occupying FAQ-5, the older block’s last remaining number, and publish the older block before the refused FAQ-6..55 refill. Save the edit, then run the fixture’s first AIDA_ADD_NO_REMOTE_SYNC=1 add. Expect a node-local ID and the refused cursor still at 6. By source inspection the new guard in aida-core/src/allocation_authority.rs:838–867 checks only the older block via aida-cli-lib/src/requirements_cli.rs:3445–3453. The loop at 3545–3555 skips occupied FAQ-5, then aida-core/src/node.rs:1175–1181 reselects the refill and gives FAQ-6, advancing its cursor to 7. Recheck the selected block when the loop crosses a boundary and test both policies. Pinned main a8fd44301ff79e737696fbaef394d7ca1e73126a also dispenses FAQ-6 because unstamped blocks pass unconditionally. Previous head 92c7cb0872cdff165f44636b29e46f250f675dfe also fails, with identical production code.
+  created_at: 2026-12-29T18:18:30.544175470Z
+  modified_at: 2026-12-29T18:18:30.544175470Z
+  session_id: 01a2c2ff2aad
 history:
 - id: 01a2bef6-5978-7c80-87be-f0891a34d5ec
   author: joe
