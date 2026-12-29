@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T18:10:01.834752367Z
-modified_at: 2026-12-29T00:16:16.639066080Z
+modified_at: 2026-12-29T00:16:19.167550253Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:48454f55
@@ -436,6 +436,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-29T00:16:05.320444041Z
   modified_at: 2026-12-29T00:16:05.320444041Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2bf27-af24-7e61-8ee3-d9ae6ccdba6b
+  author: joe
+  content: 'PR 6695: review of 9daaa58b: a listing can call the forge'
+  created_at: 2026-12-29T00:16:18.724310515Z
+  modified_at: 2026-12-29T00:16:18.724310515Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
