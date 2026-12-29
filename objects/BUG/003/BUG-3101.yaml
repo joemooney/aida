@@ -144,6 +144,12 @@ comments:
   modified_at: 2026-12-29 19:11:31.453705+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c337-0d42-7e42-89aa-2b0fa00ad2cc
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3101-forge-key` at head `unavailable`.'
+  created_at: 2026-12-29 19:11:34.722638+00:00
+  modified_at: 2026-12-29 19:11:34.722638+00:00
+  session_id: 01a2c313a5e3
 history:
 - id: 01a2c313-f608-7cd2-ab7a-c304f97c88a5
   author: aida-session-start
