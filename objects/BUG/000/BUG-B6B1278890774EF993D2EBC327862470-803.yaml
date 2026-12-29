@@ -20,7 +20,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T22:24:03.561875289Z
-modified_at: 2026-12-29T07:35:21.721589081Z
+modified_at: 2026-12-29T09:08:12.624702580Z
 req_type: Bug
 comments:
 - id: 01a2c091-7dfc-7a40-af18-bba54528a6f1
@@ -61,6 +61,25 @@ comments:
   modified_at: 2026-12-29T07:10:35.849657906Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c10e-a75e-7c91-b041-b267162a8a28
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 3b73df8eb9f6ba57390b4b44eb8f1d4a3d2fc377 and the pending native worktree diff. The merge-base diff is empty and there are no untracked additions.
+
+    AC1: [evidence: behavioral-test] statusbar_cmd.rs:304 and cached_git_backend.rs:512 pin one read-only projection per round. The session counter also used to open a refreshing backend. ps_integrate.rs:2030 and driver_view.rs:220 now use that projection. maintenance_schedule_tests.rs:5562, 5587 and 5614 cover absent and unreadable caches, a rewritten history with no object opens, and the title before and after a separate rebuild.
+    AC2: [evidence: behavioral-test] git_backend_cmd.rs:1984 and maintenance_schedule.rs:4475 return success only after a listing renders. maintenance_schedule_tests.rs:5667 parses both JSON arrays and checks the reason. The older BUG-3076 assertion at line 4597 now expects success and still checks the cache diagnostic.
+    AC3: [evidence: behavioral-test] maintenance_schedule_tests.rs:5716 checks exact meter bytes and matching listing JSON with a good cache. It passed with the original backend open restored too.
+    AC4: [evidence: behavioral-test] maintenance_schedule_tests.rs:5695 checks tick exits with a cache error. The match leaves all other commands on the existing error path.
+    Docs: [evidence: documentation-inspection] docs/cli/08-reporting.md:71 describes the last cached state.
+
+    The three separate faults failed bug_3080_statusbar_stale_snapshot_skips_objects, bug_3080_schedule_listings_succeed_with_reason and bug_3080_schedule_tick_refuses_broken_cache respectively. cmp verified the restored diff and git grep found no switch references. I then replaced the moved vendor literal with the profile session name at ps_integrate.rs:2140 and removed its retired ledger entry. All 61 guards passed.
+
+    I checked the filter and ID matching, JSON escaping of cache paths, empty and multiple rows, and the case of a cache disappearing between rounds. The lease path keeps the existing driver and drain overlays. Its integration hint only changes dispatch text. The existing awaiting path can still read individual NeedsAttention records to distinguish shelved work. The no-open test covers the stale findings fixture. The native lane ran the fast gate on pending changes and checked changed Rust files with rustfmt. Host publication owns the commit, fetch and merge check.
+  created_at: 2026-12-29T09:08:12.624702580Z
+  modified_at: 2026-12-29T09:08:12.624702580Z
+  session_id: 01a2c0b90128
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bec1-a2bd-7ae0-ba8d-7d097ba2ae0b
   author: joe
