@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T22:35:09.636882204Z
-modified_at: 2026-12-29T04:48:11.719972139Z
+modified_at: 2026-12-29T04:48:24.166812170Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:61fefe95
@@ -104,6 +104,13 @@ comments:
   created_at: 2026-12-29T04:48:12.096077275Z
   modified_at: 2026-12-29T04:48:12.096077275Z
   session_id: 01a2c01cc8e9
+- id: 01a2c020-cb76-7db2-ba8f-8f01c9ce124a
+  author: joe
+  content: 'ADVISOR RULING, round 2 of 4 (2026-12-28, head fe1b61d2): queue.depth reads the caller''s own queue with the reader of the backend itself. One small public function in aida-core/src/db/git_backend.rs puts resolve_queue_user, queue_file_path and read_queue_file together; queue.depth uses it. So a file with nothing but blanks is zero as on main, a broken one is unknown with its name, and a user name that is encoded in the file name (role:implementer) finds its file. project_work_idle and the ready count stay strict. With that the acceptance is met in full and the title stays (BUG-3081). The rest of the change is agreed.'
+  created_at: 2026-12-29T04:48:24.166812170Z
+  modified_at: 2026-12-29T04:48:24.166812170Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bece-914c-71d2-b63f-de1a0696cf30
   author: joe
