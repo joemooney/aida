@@ -4322,6 +4322,7 @@ fn task_2902_launch_paths_preserve_signals_on_refused_spawn() {
                 &tee,
                 false,
                 "implementer",
+                None,
             )
             .err(),
             "queue-resume" => crate::queue_cmd::run_queue_resume_to_exit(

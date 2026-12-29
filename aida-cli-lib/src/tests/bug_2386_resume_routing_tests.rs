@@ -527,6 +527,7 @@ fn headless_resume_refuses_agy_by_name() {
         &tee,
         false,
         "implementer",
+        None,
     )
     .expect_err("agy has no resume");
     assert!(format!("{err:#}").contains("agy session cannot be resumed"));
@@ -588,6 +589,7 @@ fn headless_codex_resume_gets_grant_role_native_posture_and_no_aida_contained() 
         &tee,
         false,
         "implementer",
+        None,
     )
     .unwrap();
     assert!(status.success());
@@ -651,6 +653,7 @@ hostname = "test"
         &tee,
         false,
         "implementer",
+        None,
     )
     .unwrap();
     assert!(status.success());
@@ -667,6 +670,79 @@ hostname = "test"
             "{out}"
         );
     }
+}
+
+/// The tools of a resumed headless Codex reviewer get the review's lease, not
+/// the session of the launcher's parent nor the conversation ID; without a
+/// lease they get none. A resumed Claude reviewer keeps what the launcher
+/// exported, which is that lease.
+// trace:BUG-3078 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_3078_s1b_resumed_headless_reviewer_gets_lease() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = std::fs::canonicalize(tmp.path()).unwrap().join("lane");
+    std::fs::create_dir_all(&root).unwrap();
+    codex_native_policy(&root, false);
+    let fake = tmp.path().join("fake-agent");
+    crate::test_exec::write_executable(
+        &fake,
+        crate::test_exec::codex_probe_script(
+            "#!/bin/sh\nprintf '%s\\n' \"session=${AIDA_SESSION_ID-unset}\" \"$@\"\n",
+        ),
+    );
+    let _ambient = crate::test_env::AmbientGuard::hermetic_with_seat_and(
+        &root,
+        "advisor",
+        &["reviewer"],
+        &[
+            ("AIDA_AGENT_CMD", Some(fake.to_str().unwrap())),
+            ("AIDA_OS_WRAP", Some("0")),
+            ("AIDA_CONTAINED", None),
+            ("AIDA_SESSION_ID", Some("parent-session")),
+        ],
+    );
+    let _cwd = session::contained_cwd_seam::pin(&root);
+    let log = tmp.path().join("resume.jsonl");
+    let tee = crate::headless_tee::TeeOptions {
+        enabled: false,
+        label: None,
+    };
+    let resume = |vendor, lease| {
+        let (status, _) = session::spawn_vendor_headless_resume_granted(
+            crate::seat_clone::launcher_main().as_deref(),
+            &session::HeadlessResume {
+                vendor,
+                session_id: "aida-sid",
+                resume_id: "019a-thread",
+            },
+            "carry on",
+            &log,
+            &root,
+            &tee,
+            false,
+            "reviewer",
+            lease,
+        )
+        .unwrap();
+        assert!(status.success());
+        std::fs::read_to_string(&log).unwrap()
+    };
+    const KEY: &str = "shell_environment_policy.set.AIDA_SESSION_ID=";
+    for (lease, expected) in [
+        (Some("review-lease"), vec!["\"review-lease\""]),
+        (None, vec![]),
+    ] {
+        let out = resume(HeadlessVendor::Codex, lease);
+        assert!(out.contains("exec\nresume\n"), "{out}");
+        let tools: Vec<_> = out.lines().filter_map(|l| l.strip_prefix(KEY)).collect();
+        assert_eq!(tools, expected, "the session handed to the tools: {out}");
+    }
+    let out = resume(HeadlessVendor::Claude, Some("review-lease"));
+    assert!(out.contains("session=parent-session\n"), "{out}");
 }
 
 /// Every start of an implementer writes its start line, a resume too.
@@ -727,6 +803,7 @@ fn bug_3054_each_run_of_an_implementer_logs_its_start() {
             &tee,
             false,
             seat,
+            None,
         )
         .unwrap();
         assert!(status.success());

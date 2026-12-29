@@ -7,7 +7,7 @@
 //! IDs still resolve, and the bound counter sits above every renamed
 //! number), and claims the root's blocks above every backfilled number; a
 //! non-root clone holding a delegated block dispenses from it; `aida add` then writes
-//! the agreed ID from that block AND the local ID in one object; the merge
+//! both IDs for that clone, and just the agreed number on the root; the merge
 //! gate gives another node's pending spec its agreed ID; and a clone whose
 //! local setting says root while the store records another root refuses
 //! before dispensing.
@@ -647,23 +647,27 @@ fn story_105_root_writes_agreed_and_local_ids_in_one_object() {
     let stdout = String::from_utf8_lossy(&out.stdout);
     let second = f.by_title("after root");
     assert_eq!(second.agreed_id.as_deref(), Some("STORY-43"), "{stdout}");
-    let local = second.spec_id.clone().unwrap();
+    assert_eq!(second.spec_id, second.agreed_id);
+    assert!(stdout.contains("Added: STORY-43 - after root"), "{stdout}");
+    // Exercise both names on the backfilled fixture, including its add-style
+    // display and the origin shown for a distinct stored ID.
+    let local = first.spec_id.clone().unwrap();
+    let agreed = first.agreed_id.as_deref().unwrap();
+    let shown = f.aida_ok(&["show", agreed]);
+    assert!(shown.contains(&format!("origin_id: {local}")), "{shown}");
     assert!(
         local.to_ascii_uppercase().contains(&node),
         "the local ID is the bound node's, never the store's legacy node 7: {local}"
     );
-    assert!(
-        stdout.contains("STORY-43 ("),
-        "agreed first, local beside: {stdout}"
-    );
-    assert!(
-        stdout.contains(&format!("Added: STORY-43 ({local}) - after root")),
-        "TOON preserves both stored IDs: {stdout}"
+    assert_eq!(
+        aida_core::node_alias::agreed_and_local(Some(agreed), Some(&local)),
+        format!("{agreed} ({})", local.to_ascii_uppercase())
     );
     // Both IDs open the same spec, and the agreed ID of the moved spec too.
     for (id, title) in [
         ("STORY-43", "after root"),
-        (local.as_str(), "after root"),
+        (agreed, "before root"),
+        (local.as_str(), "before root"),
         (moved.agreed_id.as_deref().unwrap(), "legacy node spec"),
         (moved_local.as_str(), "legacy node spec"),
     ] {
@@ -679,8 +683,10 @@ fn story_105_root_writes_agreed_and_local_ids_in_one_object() {
         let shown = f.aida_ok(&["show", old]);
         assert!(shown.contains(title), "{old}: {shown}");
     }
-    // 70 renamed TASKs: the bound counter sits above them, so a task add
-    // mints the next free local ID instead of exhausting its skips.
+    // The 70 renamed TASKs raised the bound counter. A block add leaves
+    // it alone, and a local-only add can still allocate above the renamed IDs.
+    let counter = aida_core::work_binding::counter_path(&f.store).unwrap();
+    let before = fs::read(&counter).unwrap();
     let out = f.aida(&[
         "add",
         "--type",
@@ -697,22 +703,42 @@ fn story_105_root_writes_agreed_and_local_ids_in_one_object() {
         String::from_utf8_lossy(&out.stderr)
     );
     let task = f.by_title("task after rename");
-    let task_local = task.spec_id.clone().unwrap().to_ascii_uppercase();
+    assert_eq!(task.agreed_id.as_deref(), Some("TASK-71"));
+    assert_eq!(task.spec_id, task.agreed_id);
+    assert_eq!(fs::read(&counter).unwrap(), before);
+    let config = f.root.join(".aida/config.toml");
+    let original = fs::read_to_string(&config).unwrap();
+    fs::write(
+        &config,
+        format!("{original}\n[id_format]\npolicy='node-aware-only'\n"),
+    )
+    .unwrap();
+    f.aida_ok(&["add", "--type", "task", "--title", "local after rename"]);
+    fs::write(&config, original).unwrap();
+    let task_local = f
+        .by_title("local after rename")
+        .spec_id
+        .unwrap()
+        .to_ascii_uppercase();
     assert!(
         task_local.starts_with(&format!("TASK-{node}-")),
         "{task_local}"
     );
     let n: u32 = task_local.rsplit('-').next().unwrap().parse().unwrap();
     assert!(n > 70, "above every renamed TASK: {task_local}");
-    assert_eq!(task.agreed_id.as_deref(), Some("TASK-71"));
-    // The agent list shows the local ID beside the agreed one.
+    // The agent list still shows both names on the backfilled row.
     let listed = f.aida_ok(&["list"]);
     let row = listed
         .lines()
         .find(|l| l.contains("after root"))
         .unwrap_or_else(|| panic!("{listed}"));
     assert!(row.contains("STORY-43"), "{row}");
-    assert!(row.to_ascii_uppercase().contains(&node), "{row}");
+    assert!(!row.to_ascii_uppercase().contains(&node), "{row}");
+    let old = listed.lines().find(|l| l.contains("before root")).unwrap();
+    assert!(
+        old.contains(agreed) && old.to_ascii_uppercase().contains(&node),
+        "{old}"
+    );
 
     // AC2: a sync reaching the block holder (merge-gate promotion) gives
     // another node's pending local-only spec its agreed ID, above the
@@ -930,4 +956,338 @@ fn bug_2420_refused_delegated_save_returns_the_id_to_the_block() {
     );
     let ledger = aida_core::BlockRegistry::load(&blocks).unwrap();
     assert_eq!(ledger.blocks[0].next, 102, "next did not run ahead: {said}");
+}
+
+// trace:STORY-4648 | ai:codex
+fn one_number_root() -> Fixture {
+    let f = Fixture::new();
+    let binding = aida_core::work_binding::bootstrap(&f.store)
+        .unwrap()
+        .unwrap();
+    f.aida_ok(&["node", "enroll-root"]);
+    let registry = f.store.join("registry");
+    fs::create_dir_all(&registry).unwrap();
+    fs::write(registry.join("blocks.yaml"), format!(
+        "blocks:\n- node_id: '{}'\n  owner: o\n  hostname: h\n  type_prefix: STORY\n  range_start: 1\n  range_end: 100\n  next: 7\n  allocated_at: 2026-01-01T00:00:00Z\n",
+        binding.node_id
+    )).unwrap();
+    f
+}
+
+fn one_number_gate(f: &Fixture) {
+    let grant = support::ensure_seat_for(&f.home, &f.root, "t105", "advisor", &[]).unwrap();
+    let out = f
+        .command(false, &["db", "merge-gate"])
+        .env("AIDA_USER", "t105")
+        .env("AIDA_SESSION_GRANT", grant)
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+}
+
+fn one_number_remote(f: &Fixture) -> PathBuf {
+    let remote = f._dir.path().join("remote.git");
+    let path = remote.to_str().unwrap();
+    f.git(&["init", "-q", "--bare", path]);
+    f.git(&["remote", "add", "origin", path]);
+    f.git(&["-C", ".aida-store", "add", "registry"]);
+    f.git(&["-C", ".aida-store", "commit", "-qm", "reserved"]);
+    f.git(&["push", "-q", "origin", "main", "aida-store"]);
+    remote
+}
+
+#[test]
+fn story_4648_one_first_add_and_views() {
+    let f = one_number_root();
+    let id = "STORY-7";
+    let out = f.add("release(v2)");
+    assert!(out.status.success(), "{out:?}");
+    let added = String::from_utf8(out.stdout).unwrap();
+    assert!(added.contains("Added: STORY-7 - release(v2)"), "{added}");
+    let row = f.by_title("release(v2)");
+    assert_eq!(row.spec_id.as_deref(), Some(id));
+    assert_eq!(row.agreed_id, row.spec_id);
+    let path = aida_core::object_store::object_path(&f.store.join("objects"), id).unwrap();
+    assert!(path.ends_with("STORY-7.yaml") && path.is_file());
+    for format in ["human", "toon", "json"] {
+        let shown = f.aida_ok(&["show", id, "--format", format, "--no-git"]);
+        let list = f.aida_ok(&["list", "--format", format]);
+        for view in [&shown, &list] {
+            assert!(view.contains(id) && view.contains("release(v2)"), "{view}");
+            assert!(
+                !view.contains("origin_id") && !view.contains("local_id"),
+                "{view}"
+            );
+            assert!(!view.contains("STORY-7 ("), "{view}");
+        }
+        if format == "json" {
+            let json: serde_json::Value = serde_json::from_str(&shown).unwrap();
+            assert_eq!(json["spec_id"], id);
+            assert_eq!(json["agreed_id"], id);
+            let list: serde_json::Value = serde_json::from_str(&list).unwrap();
+            assert_eq!(list[0]["spec_id"], id);
+        }
+    }
+    let fields = f.aida_ok(&["list", "--fields", "id,local_id,title", "--format", "json"]);
+    let json: serde_json::Value = serde_json::from_str(&fields).unwrap();
+    assert_eq!(json[0]["local_id"], "");
+    let toon = f.aida_ok(&["list", "--fields", "id,local_id,title", "--format", "toon"]);
+    assert!(
+        toon.contains("local_id") && toon.contains(r#"STORY-7,"",release(v2)"#),
+        "{toon}"
+    );
+}
+
+#[test]
+fn story_4648_one_claim_landing_and_pull() {
+    let f = one_number_root();
+    let remote = one_number_remote(&f);
+    let id = "STORY-7";
+    assert!(f.add("landed").status.success());
+    f.aida_ok(&["queue", "add", id, "--for", "advisor"]);
+    assert!(f.aida_ok(&["queue", "list"]).contains(id));
+    assert!(f.aida_ok(&["claim", id]).contains(id));
+    f.aida_ok(&["unclaim", id]);
+    let grant = support::ensure_seat_for(&f.home, &f.root, "t105", "advisor", &[]).unwrap();
+    let out = f
+        .command(false, &["edit", id, "--status", "done"])
+        .env("AIDA_USER", "t105")
+        .env("AIDA_SESSION_GRANT", grant)
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+    // As in bug_046_padded_id_cli, reconcile the trailer on main.
+    f.git(&["checkout", "-qb", "story-7"]);
+    f.git(&["commit", "--allow-empty", "-qm", "implement (STORY-7)"]);
+    f.git(&["checkout", "-q", "main"]);
+    f.git(&["merge", "-q", "--ff-only", "story-7"]);
+    f.aida_ok(&["db", "reconcile-status"]);
+    assert_eq!(f.by_title("landed").status.to_string(), "Completed");
+    let root = f._dir.path().join("other");
+    f.git(&[
+        "clone",
+        "-q",
+        "-b",
+        "main",
+        remote.to_str().unwrap(),
+        root.to_str().unwrap(),
+    ]);
+    let other = Fixture {
+        store: root.join(".aida-store"),
+        root,
+        home: f._dir.path().join("other-home"),
+        _dir: tempfile::tempdir().unwrap(),
+    };
+    fs::create_dir_all(&other.home).unwrap();
+    fs::create_dir_all(other.root.join(".aida")).unwrap();
+    fs::copy(
+        f.root.join(".aida/config.toml"),
+        other.root.join(".aida/config.toml"),
+    )
+    .unwrap();
+    other.git(&["worktree", "add", "-q", ".aida-store", "aida-store"]);
+    f.git(&["push", "-q", "origin", "aida-store"]);
+    other.git(&[
+        "-C",
+        ".aida-store",
+        "pull",
+        "-q",
+        "--ff-only",
+        "origin",
+        "aida-store",
+    ]);
+    let show = other.aida_ok(&["show", id]);
+    assert!(
+        show.contains(id) && show.contains("landed") && show.contains("status: completed"),
+        "{show}"
+    );
+    assert_eq!(other.by_title("landed").spec_id.as_deref(), Some(id));
+}
+
+#[test]
+fn story_4648_one_occupied_numbers() {
+    let f = one_number_root();
+    let objects = f.store.join("objects");
+    let path = aida_core::object_store::object_path(&objects, "STORY-7").unwrap();
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let bad = b"[broken yaml";
+    fs::write(&path, bad).unwrap();
+    let mut old = aida_core::Requirement::new("old pair".into(), "fixture".into());
+    old.req_type = aida_core::RequirementType::Story;
+    old.spec_id = Some("STORY-b6b1278890774ef993d2ebc327862470-7".into());
+    old.agreed_id = Some("STORY-8".into());
+    aida_core::object_store::write_object(&objects, &old).unwrap();
+    let mut padded = aida_core::Requirement::new("padded".into(), "fixture".into());
+    padded.req_type = aida_core::RequirementType::Story;
+    padded.spec_id = Some("STORY-009".into());
+    aida_core::object_store::write_object(&objects, &padded).unwrap();
+    let out = f.add("after occupied");
+    assert!(out.status.success(), "{out:?}");
+    assert_eq!(fs::read(&path).unwrap(), bad);
+    fs::remove_file(path).unwrap();
+    assert_eq!(
+        f.by_title("after occupied").spec_id.as_deref(),
+        Some("STORY-10")
+    );
+    assert_eq!(f.by_title("old pair").agreed_id, old.agreed_id);
+}
+
+#[cfg(unix)]
+#[test]
+fn story_4648_one_vacancy_checks_entries() {
+    use aida_core::object_store::{object_path, require_vacant_object};
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let path = object_path(&root.join("objects"), "STORY-7").unwrap();
+    let check = || require_vacant_object(root, "STORY-7", "release(v2)");
+    check().unwrap();
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(&path, b"old").unwrap();
+    assert_eq!(check().unwrap_err().to_string(), "The file for STORY-7 already exists, so nothing was filed and running the same command again takes the next number. \"release(v2)\"");
+    fs::remove_file(&path).unwrap();
+    fs::create_dir(&path).unwrap();
+    assert!(check().is_err());
+    fs::remove_dir(&path).unwrap();
+    std::os::unix::fs::symlink("missing", &path).unwrap();
+    assert!(check().is_err());
+    fs::remove_file(&path).unwrap();
+    check().unwrap();
+    let parent = path.parent().unwrap();
+    fs::remove_dir(parent).unwrap();
+    fs::write(parent, b"file").unwrap();
+    assert!(check().is_err());
+}
+
+#[test]
+fn story_4648_one_offline_exhaustion() {
+    let f = one_number_root();
+    let blocks = f.store.join("registry/blocks.yaml");
+    let text = fs::read_to_string(&blocks).unwrap();
+    fs::write(&blocks, text.replace("next: 7", "next: 101")).unwrap();
+    f.git(&["remote", "add", "origin", "./missing.git"]);
+    let out = f.add("offline");
+    assert!(out.status.success(), "{out:?}");
+    let pending = f.by_title("offline");
+    let node = aida_core::work_binding::load(&f.store)
+        .unwrap()
+        .unwrap()
+        .node_id;
+    assert!(
+        pending
+            .spec_id
+            .as_ref()
+            .unwrap()
+            .to_ascii_lowercase()
+            .contains(&node),
+        "{pending:?} {out:?}"
+    );
+    assert_eq!(pending.agreed_id, None);
+    one_number_gate(&f);
+    let gated = f.by_title("offline");
+    assert_eq!(gated.spec_id, pending.spec_id);
+    assert_eq!(gated.agreed_id.as_deref(), Some("STORY-101"));
+    let config = f.root.join(".aida/config.toml");
+    let text = fs::read_to_string(&config).unwrap();
+    fs::write(
+        config,
+        format!("{text}\n[id_format]\npolicy='blocks-only'\n"),
+    )
+    .unwrap();
+    let out = f.add("refused");
+    assert!(
+        !out.status.success() && format!("{out:?}").contains("blocks-only"),
+        "{out:?}"
+    );
+    assert_eq!(f.objects().len(), 1);
+}
+
+#[test]
+fn story_4648_one_ten_adds_and_gate() {
+    let f = one_number_root();
+    let remote = one_number_remote(&f);
+    for i in 0..8 {
+        let out = f.add(&format!("serial {i}"));
+        assert!(out.status.success(), "{out:?}");
+    }
+    let start = |title: &str| {
+        f.command(false, &["add", "--type", "story", "--title", title])
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .unwrap()
+    };
+    let a = start("parallel a");
+    let b = start("parallel b");
+    for child in [a, b] {
+        let out = child.wait_with_output().unwrap();
+        assert!(out.status.success(), "{out:?}");
+    }
+    let numbers = || {
+        let mut ids: Vec<_> = f
+            .objects()
+            .into_iter()
+            .map(|row| {
+                assert_eq!(row.spec_id, row.agreed_id);
+                (row.id, row.spec_id.unwrap())
+            })
+            .collect();
+        ids.sort();
+        ids
+    };
+    let before = numbers();
+    let distinct: std::collections::HashSet<_> = before.iter().map(|(_, id)| id).collect();
+    assert_eq!((before.len(), distinct.len()), (10, 10));
+    one_number_gate(&f);
+    assert_eq!(numbers(), before);
+    f.git(&["push", "-q", "origin", "aida-store"]);
+    assert_eq!(
+        f.git(&[
+            "--git-dir",
+            remote.to_str().unwrap(),
+            "rev-parse",
+            "aida-store"
+        ]),
+        store_head(&f)
+    );
+}
+
+#[test]
+fn story_4648_one_shared_and_first_type_claim() {
+    let f = one_number_root();
+    let blocks = f.store.join("registry/blocks.yaml");
+    let text = fs::read_to_string(&blocks).unwrap();
+    fs::write(
+        &blocks,
+        text.replace("type_prefix: STORY", "type_prefix: '*'"),
+    )
+    .unwrap();
+    fs::write(f.store.join("registry/agreed_counters.toml"), "STORY = 6").unwrap();
+    let config = f.root.join(".aida/config.toml");
+    let text = fs::read_to_string(&config).unwrap();
+    fs::write(
+        config,
+        format!("{text}\n[block_allocation]\nauto_claim=false\n"),
+    )
+    .unwrap();
+    one_number_remote(&f);
+    f.aida_ok(&["db", "block", "claim", "--type", "STORY", "--size", "1"]);
+    let ledger = aida_core::BlockRegistry::load(&blocks).unwrap();
+    assert_eq!(ledger.blocks[0].next, 7);
+    assert_eq!(
+        (ledger.blocks[1].range_start, ledger.blocks[1].range_end),
+        (7, 7)
+    );
+    assert!(f.add("typed").status.success());
+    let out = f.add("shared");
+    assert!(out.status.success(), "{out:?}");
+    assert!(
+        format!("{out:?}").contains("skipped 1 already-taken"),
+        "{out:?}"
+    );
+    assert_eq!(f.by_title("typed").spec_id.as_deref(), Some("STORY-7"));
+    assert_eq!(f.by_title("shared").spec_id.as_deref(), Some("STORY-8"));
+    assert_eq!(
+        aida_core::BlockRegistry::load(&blocks).unwrap().blocks[0].next,
+        9
+    );
 }
