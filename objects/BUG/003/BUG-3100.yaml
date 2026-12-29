@@ -17,12 +17,12 @@ description: |-
 
   DECISION (agent, 2026-12-29 11:15): criterion 2 changed at the approval; the text here follows it since 12:35.
   Why: seat_clone.rs reads the configuration of the main checkout, so a host with only the variables would pass the doctor and its lane would still fail.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:14:15.020460553Z
-modified_at: 2026-12-29T22:30:31.704155193Z
+modified_at: 2026-12-29T22:30:32.744206383Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2f170f49
@@ -491,6 +491,15 @@ history:
 
       DECISION (agent, 2026-12-29 11:15): criterion 2 changed at the approval; the text here follows it since 12:35.
       Why: seat_clone.rs reads the configuration of the main checkout, so a host with only the variables would pass the doctor and its lane would still fail.
+- id: 01a2c3ed-3628-7593-99e0-c07d5da7a195
+  author: joe
+  timestamp: 2026-12-29T22:30:32.744203415Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
 filed_at:
   code_sha: 43078bb388cf4a63471466dcffb565bad58653ee
   branch: main
@@ -500,3 +509,6 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-29T22:30:32.588326781Z
