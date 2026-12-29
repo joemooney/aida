@@ -2033,7 +2033,7 @@ fn no_verdict_blocker(dir: Option<&Directory>, key: &str, attempt: &Attempt) -> 
     ))
 }
 
-fn valid_sha(sha: &str) -> bool {
+pub(crate) fn valid_sha(sha: &str) -> bool {
     matches!(sha.len(), 40 | 64) && sha.bytes().all(|b| b.is_ascii_hexdigit())
 }
 fn parse_key(key: &str) -> Result<u64> {
@@ -4793,51 +4793,6 @@ fn reviewed_fast_settled(
     Ok(HeadCi::FastPending)
 }
 
-/// Whether the full run asked for at `requested` is listed and has ended, in
-/// any way. A run created earlier than that belongs to an older request; the
-/// minute covers a run GitHub creates before the receipt is written.
-// trace:BUG-3107 | ai:claude
-fn full_ci_ended(
-    root: &Path,
-    repo: &forge::Repository,
-    change: &forge::Change,
-    requested: std::time::SystemTime,
-) -> Result<bool> {
-    use crate::forge::tier_runs::list;
-    let since = chrono::DateTime::<chrono::Utc>::from(requested) - chrono::Duration::seconds(60);
-    let slug = repo.github_slug().context("GitHub repository is unknown")?;
-    let mut api = |path: &str| {
-        crate::full_tier::promotion_api(root, &slug, path)?.context("missing GitHub resource")
-    };
-    let head = &change.head;
-    let path = format!("actions/workflows/ci.yml/runs?event=pull_request&head_sha={head}");
-    for run in list(&path, "workflow_runs", &mut api)? {
-        let owners = run["pull_requests"].as_array().context("missing owners")?;
-        // The list is asked by commit; GitHub names no owner for a fork's PR.
-        let own = owners.is_empty() || owners.iter().any(|o| o["number"] == change.id);
-        if run["status"] != "completed" || !own {
-            continue;
-        }
-        let id = run["id"].as_u64().context("missing CI run ID")?;
-        let attempt = run["run_attempt"].as_u64().context("missing CI attempt")?;
-        let jobs = list(
-            &format!("actions/runs/{id}/attempts/{attempt}/jobs"),
-            "jobs",
-            &mut api,
-        )?;
-        if jobs
-            .iter()
-            .any(|job| job["name"] == crate::full_tier::FULL_MARKER)
-        {
-            let created = run["created_at"].as_str().context("missing CI run time")?;
-            if chrono::DateTime::parse_from_rfc3339(created)? >= since {
-                return Ok(true);
-            }
-        }
-    }
-    Ok(false)
-}
-
 /// The newest attested, open spec-keyed approval at each reviewed head.
 /// `aida review record <SPEC>` without `--pr` writes only the spec key; the
 /// exact head SHA identifies the PR it approved. Unattested approvals are
@@ -5102,10 +5057,9 @@ fn promotion_pass(root: &Path) -> Result<(Vec<String>, Vec<String>)> {
                 continue;
             }
             let file = receipts.file(&receipt, false)?;
-            let requested = file.metadata()?.modified()?;
-            if requested.elapsed()?.as_secs() < 300
-                && !full_ci_ended(root, &repo, change, requested)?
-            {
+            // A young request holds the place, whatever is listed: an older
+            // run at this head cannot be told from the one just asked for.
+            if file.metadata()?.modified()?.elapsed()?.as_secs() < 300 {
                 blocked = Some(format!("full CI already running for {}", change.key()));
                 break;
             }
@@ -5630,6 +5584,7 @@ fn bug3107_unreadable_evidence() {
         ("bad-owner", "cannot read active full CI runs"),
         ("bad-repo", "cannot read active full CI runs"),
         ("bad-head", "cannot read active full CI runs"),
+        ("bad-sha", "cannot read active full CI runs"),
     ] {
         let lines = bug3107_tick(case, 0);
         for line in lines {
@@ -5816,7 +5771,7 @@ fn bug3107_delayed_listing() {
 #[cfg(test)]
 #[cfg(unix)]
 #[test]
-fn bug3107_ended_full_run_frees_the_place() {
+fn bug3107_young_request_holds_whatever_is_listed() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
@@ -5824,26 +5779,30 @@ fn bug3107_ended_full_run_frees_the_place() {
     let (root, _env) = bug3107_fixture(tmp.path(), "idle");
     bug3107_pass(&root, 1);
     let receipt = std::fs::File::open(root.join(".aida/full-ci-requests/PR-61.full-ci")).unwrap();
-    let requested = std::time::SystemTime::now() - std::time::Duration::from_secs(120);
+    // A newer full run at PR-61's head is listed and has ended this way.
+    for scenario in ["cancelled", "success"] {
+        std::fs::write(root.join("scenario"), scenario).unwrap();
+        for seconds in [120, 240] {
+            let age = std::time::Duration::from_secs(seconds);
+            receipt
+                .set_times(
+                    std::fs::FileTimes::new().set_modified(std::time::SystemTime::now() - age),
+                )
+                .unwrap();
+            let lines = bug3107_pass(&root, 1);
+            assert!(
+                lines[1].contains("full CI already running for PR-61"),
+                "{scenario} {seconds} {lines:?}"
+            );
+        }
+    }
+    let age = std::time::Duration::from_secs(301);
     receipt
-        .set_times(std::fs::FileTimes::new().set_modified(requested))
+        .set_times(std::fs::FileTimes::new().set_modified(std::time::SystemTime::now() - age))
         .unwrap();
     std::fs::write(root.join("scenario"), "cancelled").unwrap();
-    // A run from before the request is not the one it asked for.
-    for (offset, count) in [(-600, 1), (5, 2)] {
-        let created =
-            chrono::DateTime::<chrono::Utc>::from(requested) + chrono::Duration::seconds(offset);
-        std::fs::write(root.join("created"), created.to_rfc3339()).unwrap();
-        let lines = bug3107_pass(&root, count);
-        assert!(
-            lines[1].contains(if count == 1 {
-                "full CI already running for PR-61"
-            } else {
-                "PR-62: promoted"
-            }),
-            "{offset} {lines:?}"
-        );
-    }
+    let lines = bug3107_pass(&root, 2);
+    assert!(lines[1].contains("PR-62: promoted"), "{lines:?}");
 }
 
 #[cfg(test)]
@@ -5893,6 +5852,7 @@ run_head={second}
 case "$scenario" in
   reused) owners='[]'; run_head={old};;
   bad-head) owners='[]'; run_head=;;
+  bad-sha) owners='[]'; run_head=bad;;
   fork|other-repo) owners='[]';;
   multi) owners='[{{"number":63}},{{"number":62}}]';;
   multi-closed) owners='[{{"number":63}},{{"number":64}}]';;
@@ -5922,7 +5882,7 @@ case "$*" in
     echo '{{"parents":[{{"sha":"'$parent'"}},{{"sha":"'$sha'"}}]}}';;
   *workflows/ci.yml/runs*status=*) case "$scenario" in runs) echo unavailable >&2; exit 1;; bad-runs) echo '{{}}'; exit;; esac
     case "$scenario:$*" in
-      queued:*status=queued*|in_progress:*status=in_progress*|completed:*status=queued*|fork:*status=queued*|reused:*status=queued*|bad-head:*status=queued*|other-repo:*status=queued*|multi*:*status=queued*|bad-owner:*status=queued*|bad-repo:*status=queued*)
+      queued:*status=queued*|in_progress:*status=in_progress*|completed:*status=queued*|fork:*status=queued*|reused:*status=queued*|bad-head:*status=queued*|bad-sha:*status=queued*|other-repo:*status=queued*|multi*:*status=queued*|bad-owner:*status=queued*|bad-repo:*status=queued*)
         status=queued; case "$scenario" in in_progress|completed) status=$scenario;; esac
         echo '{{"total_count":1,"workflow_runs":[{{"id":3,"run_attempt":1,"status":"'$status'","event":"pull_request","head_sha":"'$run_head'","head_branch":"topic","head_repository":{{"id":'$repo'}},"pull_requests":'$owners'}}]}}';;
     *) echo '{{"total_count":0,"workflow_runs":[]}}';; esac;;
@@ -5936,8 +5896,8 @@ case "$*" in
   *workflows/ci.yml/runs*) owner={pr}; conclusion=null; extra=; count=1
     case "$state" in foreign) owner=$((owner+1));; retargeted) base=other;; newer|label) status=queued; [ "$state" = label ] && status=in_progress; extra=',{{"id":2,"run_number":2,"run_attempt":1,"head_sha":"{head}","event":"pull_request","pull_requests":[{{"number":{pr},"base":{{"ref":"main"}}}}],"status":"'$status'","conclusion":null}}'; count=2;; esac
     case "$state" in absent|newer|label|foreign|retargeted|completed|moved|full_done) state=completed; conclusion='"success"';; missing) state=completed;; full) state=in_progress;; esac
-    if [ "$scenario" = cancelled ]; then
-      extra=',{{"id":4,"run_number":2,"run_attempt":1,"created_at":"'$(cat created)'","head_sha":"{head}","event":"pull_request","pull_requests":[{{"number":{pr},"base":{{"ref":"main"}}}}],"status":"completed","conclusion":"cancelled"}}'; count=2
+    if [ "$scenario" = cancelled ] || [ "$scenario" = success ]; then
+      extra=',{{"id":4,"run_number":2,"run_attempt":1,"head_sha":"{head}","event":"pull_request","pull_requests":[{{"number":{pr},"base":{{"ref":"main"}}}}],"status":"completed","conclusion":"'$scenario'"}}'; count=2
     fi
     printf '{{"total_count":%s,"workflow_runs":[{{"id":1,"run_number":1,"run_attempt":1,"head_sha":"{head}","event":"pull_request","pull_requests":[{{"number":%s,"base":{{"ref":"%s"}}}}],"status":"%s","conclusion":%s}}%s]}}' "$count" "$owner" "$base" "$state" "$conclusion" "$extra";;
   *status\?*) echo '{{"sha":"{head}","total_count":0,"statuses":[]}}';;

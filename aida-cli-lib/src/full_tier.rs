@@ -348,8 +348,8 @@ pub(crate) fn active_full_ci(
                 // The commit tells a reused branch name from the PR that ran.
                 let head = run["head_sha"]
                     .as_str()
-                    .filter(|s| !s.is_empty())
-                    .context("missing run head")?;
+                    .filter(|s| crate::review_watch::valid_sha(s))
+                    .context("missing or invalid run head")?;
                 for (change, _) in open {
                     let named = change.head_branch.as_deref().context("missing PR branch")?;
                     if named != branch || change.head != head {
