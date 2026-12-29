@@ -60,7 +60,10 @@ fn git(repo: &Path, args: &[&str]) -> String {
 }
 
 fn aida(fx: &Fixture) -> Command {
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_aida"));
+    aida_command(fx, Command::new(env!("CARGO_BIN_EXE_aida")))
+}
+
+fn aida_command(fx: &Fixture, mut cmd: Command) -> Command {
     cmd.current_dir(&fx.repo);
     cmd.env("HOME", &fx.home);
     cmd.env("AIDA_HOME", &fx.home);
@@ -316,6 +319,138 @@ fn bug_3078_start(fx: &Fixture) -> Command {
 
 fn bug_3078_marker(fx: &Fixture) -> PathBuf {
     fx.repo.join(".aida/review-in-progress/PR-7")
+}
+
+// trace:BUG-3078 | ai:codex
+fn bug_3078_r3_locked_claim(fx: &Fixture) -> (std::fs::File, Vec<u8>) {
+    let out = aida(fx)
+        .args(["review", "claim", "--pr", "7", "--sha", &fx.sha])
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{}", text(&out));
+    let path = bug_3078_marker(fx);
+    let lock = std::fs::File::open(path.parent().unwrap()).unwrap();
+    fs2::FileExt::lock_exclusive(&lock).unwrap();
+    (lock, std::fs::read(path).unwrap())
+}
+
+#[test]
+fn bug_3078_r3_busy_release_retains_claim() {
+    let fx = bug_3078_fixture();
+    let (lock, original) = bug_3078_r3_locked_claim(&fx);
+    let release = || {
+        aida(&fx)
+            .args(["review", "claim", "--pr", "7", "--release"])
+            .output()
+            .unwrap()
+    };
+    let start = std::time::Instant::now();
+    let out = release();
+    assert!(start.elapsed() >= std::time::Duration::from_secs(2));
+    let log = text(&out);
+    assert!(out.status.code().is_some_and(|code| code != 0), "{log}");
+    assert!(
+        log.contains("review claim on PR-7 is still there") && log.contains("try again"),
+        "{log}"
+    );
+    assert!(!log.contains("nothing to release"), "{log}");
+    assert_eq!(std::fs::read(bug_3078_marker(&fx)).unwrap(), original);
+    drop(lock);
+    let out = release();
+    assert!(
+        out.status.success() && text(&out).contains("released the review claim on PR-7"),
+        "{}",
+        text(&out)
+    );
+    assert!(!bug_3078_marker(&fx).exists());
+    for missing_folder in [false, true] {
+        if missing_folder {
+            std::fs::remove_dir(bug_3078_marker(&fx).parent().unwrap()).unwrap();
+        }
+        let out = release();
+        assert_eq!(out.status.code(), Some(0), "{}", text(&out));
+        assert_eq!(
+            String::from_utf8_lossy(&out.stdout).trim(),
+            "no review claim on PR-7 — nothing to release"
+        );
+    }
+}
+
+#[test]
+fn bug_3078_r3_fifo_release_refuses_promptly() {
+    let fx = bug_3078_fixture();
+    let marker = bug_3078_marker(&fx);
+    let folder = marker.parent().unwrap();
+    assert!(Command::new("mkfifo")
+        .arg(folder)
+        .status()
+        .unwrap()
+        .success());
+    let mut timeout = Command::new("timeout");
+    timeout.args(["--kill-after=1s", "3s", env!("CARGO_BIN_EXE_aida")]);
+    let start = std::time::Instant::now();
+    let out = aida_command(&fx, timeout)
+        .args(["review", "claim", "--pr", "7", "--release"])
+        .output()
+        .unwrap();
+    let log = text(&out);
+    assert!(start.elapsed() < std::time::Duration::from_secs(2), "{log}");
+    assert!(out.status.code().is_some_and(|code| code != 0), "{log}");
+    assert!(
+        log.contains("Not a directory") && log.contains("try again"),
+        "{log}"
+    );
+}
+
+#[test]
+fn bug_3078_r3_verdict_warns_on_busy_claim() {
+    let fx = bug_3078_fixture();
+    let (_lock, original) = bug_3078_r3_locked_claim(&fx);
+    let out = aida(&fx)
+        .env("AIDA_AGENT_TYPE", "claude")
+        .env("AIDA_SESSION_ROLE", "reviewer")
+        .env(
+            "AIDA_SESSION_GRANT",
+            support::grant_seat(&fx.home, &fx.repo, "reviewer", &[]),
+        )
+        .args([
+            "review",
+            "record",
+            &fx.spec,
+            "--pr",
+            "7",
+            "--sha",
+            &fx.sha,
+            "--verdict",
+            "request-changes",
+            "--summary",
+            "fixture review",
+            "--finding",
+            "fixture finding",
+        ])
+        .output()
+        .unwrap();
+    let log = text(&out);
+    assert_eq!(out.status.code(), Some(0), "{log}");
+    let warning = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        warning.contains("review claim on PR-7 is still there") && warning.contains("try again"),
+        "{log}"
+    );
+    let ledger = std::fs::read_to_string(fx.repo.join(".aida/gate-ledger/PR-7.jsonl"))
+        .unwrap_or_else(|e| panic!("{e}: {log}"));
+    let verdict = ledger
+        .lines()
+        .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
+        .filter(|event| event["kind"] == "verdict")
+        .last()
+        .unwrap();
+    assert_eq!(verdict["record"]["reviewed_sha"], fx.sha);
+    assert!(
+        verdict["record"].to_string().contains("fixture finding"),
+        "{verdict}"
+    );
+    assert_eq!(std::fs::read(bug_3078_marker(&fx)).unwrap(), original);
 }
 
 fn bug_3078_reviewer(fx: &Fixture, action: &str) {
