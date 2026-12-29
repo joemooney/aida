@@ -18,12 +18,12 @@ description: |
   - One test starts from the command line.
 
   Not part of it: the text of the refusal in `aida pr ship`.
-status: Approved
+status: InProgress
 priority: Low
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T17:30:55.503636115Z
-modified_at: 2026-12-27T17:32:31.322516178Z
+modified_at: 2026-12-29T11:19:06.823580562Z
 req_type: Task
 history:
 - id: 01a2b88f-a4da-7671-83a9-dc0d4146b622
@@ -40,6 +40,13 @@ history:
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2c186-7f47-7001-9f32-8600ca001852
+  author: aida-session-start
+  timestamp: 2026-12-29T11:19:06.823575704Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 3c632984e95ae0a0bc381f69c7e16122c000cc7e
   branch: main
