@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:58:31.267536835Z
-modified_at: 2026-12-29T09:20:01.905889970Z
+modified_at: 2026-12-29T09:21:05.039418240Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0e29a171
@@ -457,6 +457,21 @@ comments:
   created_at: 2026-12-29T09:20:02.223151661Z
   modified_at: 2026-12-29T09:20:02.223151661Z
   session_id: 01a2c115d11e
+- id: 01a2c11a-7109-7f91-90ac-738c67c28628
+  author: joe
+  content: |-
+    ADVISOR RULING, round 4 of 4 for PR 6713 (2026-12-29, head 82ef978b, request-changes). The ledger of written paths stands; the review found no use that passes it in silence. Its three edge findings are settled by judging what is WRITTEN, not where it leads. Point 3 of the ruling for round 3 is replaced in these places:
+    1. `#[path = "..."]` and a declared target path: allowed when the text itself is a relative path of plain parts that ends in .rs; refused when it is absolute, has a `..` or `.` part or a backslash, or does not end in .rs. It is not looked up on disk. Such a path stays inside the crate's folder also in an inline module, and every .rs file of the folder is read anyway. A `path =` inside `cfg_attr` stays refused.
+    2. So that this holds: a symbolic link inside a separated crate's folder is refused (main has none).
+    3. The names of aida-core's modules are kept without a leading r#, as the written paths are.
+    4. A NEW CRATE: instead of the members list, every Cargo.toml that git tracks in the repository is read, wherever it lies. One that depends on aida-core and is in neither list is refused. Files of another name and the manifests of `exclude` need nothing special: the lists decide.
+    LIMIT, added to the script's head and the PR text: a crate outside this repository is not seen.
+    Must fail: a `..` path accepted; a symbolic link accepted; the r# normalisation taken out; an unlisted crate that is only a path dependency accepted.
+    The spec is completed by this round when the review is clean; title and commits keep (TASK-4425). There is no fifth round: if a finding remains that is not a silent use of aida-core, the advisor decides on it as a named limit or a follow-up.
+  created_at: 2026-12-29T09:21:05.039418240Z
+  modified_at: 2026-12-29T09:21:05.039418240Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bfbc-cb6a-7e72-9e35-a11f621f84a5
   author: joe
