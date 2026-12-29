@@ -70,7 +70,7 @@
     },
     "aida-tui/src/redesign/store.rs": {
       "ArchiveFilter": "Excludes archived specs from scope lists and includes them for graph and liveness reads.",
-      "CachedGitBackend": "reads through core's library and locks; writes only the derived SQLite cache, never the store (TASK-4425)",
+      "CachedGitBackend": "reads through core's library and locks; writes the derived SQLite cache; opening it creates the empty objects folder when a store folder has none; writes no spec (TASK-4425)",
       "Comment": "test code only: constructs comments for the preview projection test.",
       "DatabaseBackend": "Calls list_summaries, get_requirement_by_spec_id, queue_list, get_requirement and list_requirements to read the scope, queue, preview and epic graph (TASK-4425)",
       "DeferFilter": "Excludes deferred specs from scope lists while retaining them in graph and liveness reads.",
