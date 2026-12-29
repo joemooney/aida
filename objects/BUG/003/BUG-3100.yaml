@@ -22,13 +22,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:14:15.020460553Z
-modified_at: 2026-12-29T21:34:24.344422120Z
+modified_at: 2026-12-29T21:37:12.284190902Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2f170f49
 - deferred-comment:finding-hash:4688c3e6
 - deferred-comment:finding-hash:5da92371
 - deferred-comment:finding-hash:73bbe754
+- deferred-comment:finding-hash:b3a9bcfb
+- deferred-comment:finding-hash:ca30074d
 - deferred-comment:finding-hash:f864e869
 relationships:
 - rel_type:
@@ -226,6 +228,30 @@ comments:
   created_at: 2026-12-29T21:34:24.344417699Z
   modified_at: 2026-12-29T21:34:24.344417699Z
   session_id: 01a2c3865784
+- id: 01a2c3bc-5fb7-78c2-b3ac-5e76e89dcfca
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ca30074d
+
+    from-review:BUG-3100
+    Reviewed sha: 7ec19d1615c39639f7174f688d65691416001938
+
+    BUG-3100 AC1 and AC2. “Only what `git config` gives in the main checkout counts, set locally or globally.” With neither key in main or global config, set GIT_CONFIG to a second repository's .git/config containing both. Expected FAIL naming both keys. The new reads in aida-cli-lib/src/lane_host.rs:563–571 inherit GIT_CONFIG because review_watch_forge.rs:55–76 clears GIT_DIR and other selectors but omits this one. Git reads the selected file, so both values reach git_identity_check and it reports PASS. I confirmed the file override with git config --get core.bare in the same checkout, which returned false with exit 0 normally and no value with exit 1 under GIT_CONFIG=/dev/null. Main 539a308fefc2 had no identity row, so this is a missed criterion. Clear GIT_CONFIG on the identity commands as in landing_preflight.rs:363, retain GIT_CONFIG_GLOBAL and extend the foreign-repository fixture to cover this selector.
+  created_at: 2026-12-29T21:37:12.119773844Z
+  modified_at: 2026-12-29T21:37:12.119773844Z
+  session_id: 01a2c3ba516d
+- id: 01a2c3bc-605c-7743-8b67-0fa17ed1eb60
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b3a9bcfb
+
+    from-review:BUG-3100
+    Reviewed sha: 7ec19d1615c39639f7174f688d65691416001938
+
+    Deferred follow-up for the advisor. aida show BUG-3100 reports done. If this lands as a partial slice, return BUG-3100 to in-progress before landing because BUG-2696 in db_reconcile.rs can complete a done spec on a Refs commit.
+  created_at: 2026-12-29T21:37:12.284186547Z
+  modified_at: 2026-12-29T21:37:12.284186547Z
+  session_id: 01a2c3ba516d
 history:
 - id: 01a2c303-5549-7131-86d5-9ed2c07522e9
   author: joe
