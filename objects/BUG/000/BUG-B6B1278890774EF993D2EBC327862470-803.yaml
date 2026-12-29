@@ -20,7 +20,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T22:24:03.561875289Z
-modified_at: 2026-12-29T09:44:26.850333674Z
+modified_at: 2026-12-29T10:49:16.065746055Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3117fbc8
@@ -225,6 +225,35 @@ comments:
   modified_at: 2026-12-29T09:40:44.196539875Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c16b-2cab-7ee3-9e98-e2a9f09142d2
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: ac665f190657ef8fcfa897ea735454e3764c1375, origin/main...HEAD and the pending native diff. The host already merged main above c413726826ec. No untracked additions.
+
+    AC1: [evidence: behavioral-test] statusbar_cmd.rs:305 opens one existing snapshot per draw. ps_integrate.rs:2201 uses snapshot status and local verdicts before driver attribution. status_awaiting.rs:984 checks the one native locator and its UUID, and :1283 skips the second gather for the meter. maintenance_schedule_tests.rs:5568, 5610, 5629, 5736 and 5784 cover missing caches, rewritten history, missing YAML, old schema with a blocked seat, and a separate rebuild. The notice still reports one blocked seat.
+    AC2: [evidence: behavioral-test] git_backend_cmd.rs:1984 and maintenance_schedule.rs:4475 return success for two listings after rendering. maintenance_schedule_tests.rs:5871 checks both exit codes, rows and the condition reason.
+    AC3: [evidence: behavioral-test] maintenance_schedule_tests.rs:5676 compares ps JSON with the plain meter for batch approval, Done, Completed and a live session. Line 5920 checks exact meter bytes and matching listing JSON.
+    AC4: [evidence: behavioral-test] maintenance_schedule_tests.rs:5899 confirms tick refuses the broken cache. Other commands still return the backend error.
+    Docs: [evidence: documentation-inspection] docs/cli/08-reporting.md:71 describes the last cached state.
+
+    The three individual faults failed bug_3080_statusbar_preserves_integration_standing (live:1 while ps reported awaiting-integration), bug_3080_missing_escalation_counts_without_scanning and bug_3080_blocked_seat_only_in_notice (both opened objects). One instrumented CLI build served all three. The runner rebuilt the test harness and reported a stale target overlay. cmp verified the restored diff and git grep found no switch references.
+
+    I checked case folding and native versus agreed IDs, UUID mismatch and malformed YAML, zero and multiple rows, buffered titles and child cleanup on panic. The meter is read-only and the changes grant no authority. The loop asserts every intermediate title. No contract clauses changed. A stale snapshot can still show old counts until another command refreshes it. The CLI build, portability, 37 Python tests, 61 CI guards and 421 selected CLI tests passed. The runner refused cargo fmt, so I checked all edited files with rustfmt.
+
+    The fast gate passed on the restored native diff. Host publication needs one new commit with the declared subject, the original PR title, a fetch of origin/main and merge-tree check before one push. The reviewed branch already contains a host merge. Please use this body for PR #6715 covering both changes.
+
+    The status bar reads one snapshot each time it draws. It shows the last state another command read into the cache. If the cache is missing or unreadable, the bar still shows the queue and sessions.
+
+    A dead session waiting for integration stays stale even when a live relay owns the work. The bar checks the same approval and branch evidence as `aida ps`. It counts a missing or unreadable needs-attention file as a punt without searching the store. It gathers sessions once. Turn notices still report blocked seats.
+
+    When the cache cannot open, `aida schedule status` and `aida schedule list` show the jobs, explain which conditions are unknown and exit successfully. Commands that write still fail.
+
+    The tests compare the bar with `aida ps`, watch for object opens during stale reads and verify that a separate cache rebuild updates the loop title even when several old titles arrive first.
+  created_at: 2026-12-29T10:49:16.065746055Z
+  modified_at: 2026-12-29T10:49:16.065746055Z
+  session_id: 01a2c12f8184
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bec1-a2bd-7ae0-ba8d-7d097ba2ae0b
   author: joe
