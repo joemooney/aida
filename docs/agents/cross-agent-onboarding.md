@@ -34,7 +34,7 @@ The strategic positioning: the IDE-embedded coding assistants (Cursor, Cline, Ai
 
 AIDA's MCP server exposes **57 tools** in six clusters:
 
-**Important:** the canonical argument names come from `tools/list` over MCP. The list below mirrors what the server actually advertises (verified via `aida-cli/src/mcp.rs` inputSchema descriptors). If a future edit to this doc drifts from the source, **trust `tools/list`**, file a finding, and `aida` will fix the doc.
+**Important:** the canonical argument names come from `tools/list` over MCP. The list below mirrors what the server actually advertises (see `handle_tools_list` in `aida-mcp/src/mcp.rs` and the `inputSchema` descriptors in `aida-cli-lib/src/mcp_schema.rs`). If a future edit to this doc drifts from the source, **trust `tools/list`**, file a finding, and `aida` will fix the doc.
 
 ### Cluster 1 — Spec graph (12 tools)
 
@@ -282,7 +282,7 @@ In priority order for an agent boarding the project:
 4. **`docs/archive/spikes/2026-05-20-spike-9-mcp-as-bus.md`** — the architectural verdict on filesystem-canonical + MCP-as-transport. Explains *why* the surface looks the way it does.
 5. **`docs/archive/spikes/2026-05-20-spike-11-session-forking.md`** — fork-from-live advisor (STORY-360, shipped). Lets a live advisor session be consulted during a drain.
 6. **`docs/advanced/multi-advisor-coordination.md`** — SPIKE-10 verdict on subsystem-scoping + sibling-advisor initiation. The shape this brief is the first concrete instance of.
-7. **`docs/writeups/2026-05-20-autonomy-keystone-day.md`** — narrative of the autonomy keystone shipping. Useful context for how the project ships work end-to-end.
+7. **`docs/advanced/autonomous-drain.md`** — how the project ships work end-to-end.
 8. **`OVERVIEW.md`** — strategic vision, public face, surface inventory.
 9. **`aida-core/templates/.aida/discipline/lifecycle-vocabulary.md`** — the precise verbs (Draft / Approved / Planned / In Progress / Done / Completed / Released) and the auto-bump mechanics that turn Done → Completed.
 

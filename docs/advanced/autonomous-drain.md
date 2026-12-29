@@ -214,7 +214,7 @@ different HOME reads a different policy; when HOME is unset, the platform may
 fall back to the passwd home for the current uid (or deny if no home can be
 resolved). And an allowlist trusts the spec author's *choice* of
 command, not the PR's code — a permitted `cargo test` still executes PR-head
-code (build.rs, Makefile, test bodies), exactly as CI does. Stored
+code (aida-cli-lib/build.rs, Makefile, test bodies), exactly as CI does. Stored
 `.aida/review-verdicts/PR-N-graded.json` records gain `not_run_count` and
 `NotRun` per-criterion results; older records stay readable.
 
@@ -1375,7 +1375,7 @@ are now split: **`2` = shelved / parked-and-advanced (recoverable, re-drivable),
 `3` = hard unrecoverable failure.** This holds for *both* the single-spec drive
 and the batch drain. The `2` contract is preserved exactly; `3` is the new code.
 The same table is the doc-comment on `DRIVE_EXIT_CLEAN` / `DRIVE_EXIT_SHELVED` /
-`DRIVE_EXIT_HARD_FAIL` in `aida-cli/src/auto_complete.rs`.
+`DRIVE_EXIT_HARD_FAIL` in `aida-cli-lib/src/auto_complete.rs`.
 
 ### Triage path
 
