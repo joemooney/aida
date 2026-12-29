@@ -974,8 +974,9 @@ pub(crate) fn doctor_multi_agent(opts: DoctorRunOptions) -> Result<()> {
         let budgets = performance_budgets(cfg.as_ref());
         let policy = performance_policy(cfg.as_ref());
         if !budgets.is_empty() {
-            let events = crate::usage::read_events();
             let now = chrono::Utc::now();
+            let events =
+                performance_events(crate::aida_home_dir().as_deref(), &policy, now, 256 << 20);
             // BUG-1572: `~/.aida/usage.jsonl` is machine-global, so scope the
             // population to binaries in THIS HEAD's lineage before judging.
             // trace:BUG-1572 | ai:claude
@@ -1753,6 +1754,22 @@ fn doctor_check_store_free_light(category: &str, json: bool, fail_on_findings: b
     emit_doctor_report(report, reason, doctor_render_mode(json), false, |_| {})
 }
 
+// trace:BUG-3102 | ai:codex
+fn performance_events(
+    home: Option<&std::path::Path>,
+    policy: &PerformancePolicy,
+    now: chrono::DateTime<chrono::Utc>,
+    limit: u64,
+) -> Vec<crate::usage::UsageEvent> {
+    let cutoff = now - chrono::Duration::hours(policy.window_hours);
+    let window = crate::usage::read_events_since(home, cutoff, limit);
+    if window.complete {
+        return window.events;
+    }
+    drop(window);
+    aida_term::usage::read_events(home)
+}
+
 // trace:TASK-1544 | ai:codex
 fn performance_light_report(project_root: &std::path::Path) -> DoctorReport {
     let cfg = crate::read_project_config_value(project_root);
@@ -1761,8 +1778,8 @@ fn performance_light_report(project_root: &std::path::Path) -> DoctorReport {
     if budgets.is_empty() {
         return DoctorReport::from_findings(Vec::new());
     }
-    let events = crate::usage::read_events();
     let now = chrono::Utc::now();
+    let events = performance_events(crate::aida_home_dir().as_deref(), &policy, now, 256 << 20);
     let lineage = resolve_binary_lineage(project_root, &events, &budgets, &policy, now);
     performance_light_report_with(&events, &budgets, &policy, now, &lineage)
 }

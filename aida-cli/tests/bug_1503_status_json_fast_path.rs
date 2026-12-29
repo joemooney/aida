@@ -19,6 +19,7 @@ fn aida_command(repo: &Path, home: &Path) -> Command {
     command
         .current_dir(repo)
         .env("HOME", home)
+        .env("AIDA_HOME", home)
         .env("AIDA_TELEMETRY", "0")
         .env("AIDA_SESSION_ROLE", "advisor");
     for name in [
@@ -237,4 +238,30 @@ fn status_format_json_and_json_flag_agree() {
     let flag_value: serde_json::Value =
         serde_json::from_slice(&via_flag.stdout).expect("valid json via --json");
     assert_eq!(format_value, flag_value);
+}
+
+// trace:BUG-3102 | ai:codex
+#[test]
+fn bug_3102_absence_line() {
+    let (_tmp, repo, home) = fixture();
+    let time = chrono::Utc::now() - chrono::Duration::days(21);
+    git(
+        &repo.join(".aida-store"),
+        &["commit", "--allow-empty", "--date=40 days ago", "-m", "old"],
+    );
+    std::fs::write(repo.join(".aida/events.jsonl"), "").unwrap();
+    let row =
+        serde_json::json!({"ts":time,"cmd":"show","args_count":0,"duration_ms":1,"exit_code":0});
+    std::fs::create_dir_all(home.join(".aida")).unwrap();
+    std::fs::write(home.join(".aida/usage.jsonl"), row.to_string()).unwrap();
+    let out = aida_command(&repo, &home).arg("status").output().unwrap();
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let local = time
+        .with_timezone(&chrono::Local)
+        .format("%A %Y-%m-%d %H:%M %Z")
+        .to_string();
+    assert!(
+        out.status.success() && stdout.contains(&format!("Last activity: {local}, 21 days ago")),
+        "{stdout}"
+    );
 }

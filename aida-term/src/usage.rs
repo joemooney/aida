@@ -279,17 +279,111 @@ pub fn read_events(home: Option<&std::path::Path>) -> Vec<UsageEvent> {
     let Ok(content) = std::fs::read_to_string(&path) else {
         return Vec::new();
     };
-    content
-        .lines()
-        .filter(|l| !l.trim().is_empty())
-        .filter_map(|l| serde_json::from_str::<UsageEvent>(l).ok())
-        // BUG-699: collapse any leaked positional id from historical shapes so
-        // every report lens sees clean command shapes (`show story-74` → `show`).
-        .map(|mut ev| {
-            ev.cmd = normalize_shape(&ev.cmd);
-            ev
+    content.lines().filter_map(parse_event).collect()
+}
+
+// trace:BUG-3102 | ai:codex
+fn parse_event(line: &str) -> Option<UsageEvent> {
+    let mut ev: UsageEvent = serde_json::from_str(line).ok()?;
+    // BUG-699: collapse leaked positional ids for every report lens.
+    ev.cmd = normalize_shape(&ev.cmd);
+    Some(ev)
+}
+
+use chrono::{DateTime, Utc};
+use std::io::{self, Read, Seek, SeekFrom};
+
+pub struct UsageWindow {
+    pub events: Vec<UsageEvent>,
+    pub complete: bool,
+}
+
+pub fn read_events_since(
+    home: Option<&std::path::Path>,
+    cutoff: DateTime<Utc>,
+    max_bytes: u64,
+) -> UsageWindow {
+    let mut events = Vec::new();
+    let scan = |path| {
+        let mut file = std::fs::File::open(path)?;
+        scan_usage(&mut file, Some(cutoff), max_bytes, |event, time| {
+            if time >= cutoff {
+                events.push(event);
+            }
+            false
         })
-        .collect()
+    };
+    let complete = match log_path(home).map(scan) {
+        None => true,
+        Some(Ok(result)) => result.complete,
+        Some(Err(e)) => e.kind() == io::ErrorKind::NotFound,
+    };
+    events.reverse();
+    UsageWindow { events, complete }
+}
+
+pub struct UsageScan {
+    pub complete: bool,
+    pub peak_buffer_bytes: usize,
+}
+
+/// Visit newest first. A true vote stops after the current piece.
+/// Complete means we reached the start or passed the cutoff with slack.
+// trace:BUG-3102 | ai:codex
+pub fn scan_usage(
+    reader: &mut (impl Read + Seek),
+    cutoff: Option<DateTime<Utc>>,
+    max_bytes: u64,
+    mut visit: impl FnMut(UsageEvent, DateTime<Utc>) -> bool,
+) -> io::Result<UsageScan> {
+    const PIECE: usize = 256 * 1024;
+    const MAX_LINE: usize = 4 * PIECE;
+    let mut end = reader.seek(SeekFrom::End(0))?;
+    let floor = end.saturating_sub(max_bytes);
+    let mut buf = Vec::new();
+    let mut peak_buffer_bytes = 0;
+    let mut skipping = false;
+    let mut past = false;
+    let mut found = false;
+    while end > floor && !past && !found {
+        let n = (end - floor).min(PIECE as u64) as usize;
+        end -= n as u64;
+        reader.seek(SeekFrom::Start(end))?;
+        // Keep only the unfinished line, joining raw bytes before UTF-8 decoding.
+        let carry = buf.len();
+        buf.resize(n + carry, 0);
+        buf.copy_within(..carry, n);
+        peak_buffer_bytes = peak_buffer_bytes.max(buf.capacity());
+        reader.read_exact(&mut buf[..n])?;
+        let mut lines = buf.rsplit(|&b| b == b'\n').peekable();
+        let mut keep = 0;
+        while let Some(line) = lines.next() {
+            if lines.peek().is_none() && end != 0 {
+                skipping |= line.len() > MAX_LINE;
+                if !skipping {
+                    keep = line.len();
+                }
+                break;
+            }
+            if std::mem::take(&mut skipping) || line.len() > MAX_LINE {
+                continue;
+            }
+            let Some(ev) = std::str::from_utf8(line).ok().and_then(parse_event) else {
+                continue;
+            };
+            let Ok(ts) = DateTime::parse_from_rfc3339(&ev.ts) else {
+                continue;
+            };
+            let time = ts.to_utc();
+            past |= cutoff.is_some_and(|c| c - time > chrono::Duration::seconds(60));
+            found |= visit(ev, time);
+        }
+        buf.resize(keep, 0);
+    }
+    Ok(UsageScan {
+        complete: past || end == 0,
+        peak_buffer_bytes,
+    })
 }
 
 /// Derive the command-shape string from raw argv. We slice off the
@@ -895,5 +989,33 @@ mod explicit_home_tests {
         assert!(home.path().join(".aida/usage.jsonl").is_file());
         assert_eq!(log_path(None), None);
         assert!(read_events(None).is_empty());
+    }
+
+    // trace:BUG-3102 | ai:codex
+    #[test]
+    fn bug_3102_usage_boundaries() {
+        let home = tempfile::tempdir().unwrap();
+        let root = Some(home.path());
+        let path = log_path(root).unwrap();
+        std::fs::create_dir(path.parent().unwrap()).unwrap();
+        let read = || read_events_since(root, DateTime::UNIX_EPOCH, u64::MAX);
+        assert!(read().complete && read().events.is_empty());
+        std::fs::write(&path, "").unwrap();
+        assert!(read().complete && read().events.is_empty());
+        let line = r#"{"ts":"2020-01-01T00:00:00Z","cmd":"show story-74","args_count":0,"duration_ms":1,"exit_code":0,"scope":"é"}"#;
+        let suffix = "\"}\n\n{}\n{\"ts\":";
+        let pad = " ".repeat((256 << 10) - suffix.len() - 1);
+        let data = format!(
+            "{}{}\n{line}{}\n{}é{suffix}{pad}",
+            line.replace("é", "oversize"),
+            " ".repeat(1 << 20),
+            " ".repeat(300 << 10),
+            line.trim_end_matches("é\"}")
+        );
+        std::fs::write(path, data).unwrap();
+        let events = read().events;
+        assert_eq!(events.len(), 2);
+        assert_eq!(events[0].scope.as_deref(), Some("é"));
+        assert_eq!(events[0].cmd, "show");
     }
 }
