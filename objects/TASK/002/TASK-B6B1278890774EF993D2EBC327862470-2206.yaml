@@ -21,7 +21,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T04:46:38.204595868Z
-modified_at: 2026-12-29T19:02:46.772361817Z
+modified_at: 2026-12-29T19:08:17.357933910Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0edfcae4
@@ -159,25 +159,6 @@ comments:
     A reference merge (commit a8fd44301ff7, `(Refs TASK-4417)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-29T18:17:50.037582626Z
   modified_at: 2026-12-29T18:17:50.037582626Z
-- id: 01a2c31d-dfef-71d1-b687-dd7620714f5b
-  author: dirtlab
-  content: |-
-    ## Implementer self-review
-    Reviewed HEAD: a8fd44301ff79e737696fbaef394d7ca1e73126a plus native working diff 1155ce9a1e5e8269882bdff9bdc20ca089c319a966708c69a19cdeae907d9bd5 (SHA-256). origin/main...HEAD empty, no untracked additions.
-    AC1: [evidence: manual-inspection] git grep -nw across Rust, glob and macro checks, and spec search showed no production users of the eight functions. An older review hub inventory mentions the list helper but current code has no call.
-    AC2: [evidence: manual-inspection] Checked BUG-1703, TASK-1750, BUG-872, BUG-1290, STORY-1741, STORY-1131 and forge owners. No change to live termination, vendor session recording or adoption authority. Only the removed writer lost its ledger row.
-    AC3: [evidence: behavioral-test] Third-slice brief specifies this file set. CLI built, portability, 37 Python tests, 4056 writer sites, 61 guard tests and 328 filtered library tests passed, one ignored. Probed encoded and over-limit prompts, missing and multiple MCP entries, stale PIDs and missing projection. No surviving parser, loop, permission or contract changed. deep_link.rs:177 and tests/story_1741_adoption_projection_tests.rs:268,511 passed. No actionable defect. Removed five named tests per brief, including the mixed termination test. BUG-2148 identity tests remain.
-    AC4 deferred. Runner refused cargo fmt and cargo rustc. Direct rustfmt passed 160 roots. Post-commit FAST and forced warning count remain host checks.
-  created_at: 2026-12-29T18:44:04.565421745Z
-  modified_at: 2026-12-29T18:44:04.565421745Z
-  session_id: 01a2c3079a55
-  harness_version: codex-cli 0.180.0
-- id: 01a2c32e-fef4-70a2-98db-1313e5155736
-  author: lane-recovery
-  content: 'Lane exit evidence: retained branch `task-4417-third-slice` at head `d91b4896ddda4edbc280e0b5ad58ecf3b719fe6c`.'
-  created_at: 2026-12-29T19:02:46.772345024Z
-  modified_at: 2026-12-29T19:02:46.772345024Z
-  session_id: 01a2c3079a55
 - id: 01a2c333-d454-7bc0-b1c9-f82948f6660a
   author: joe
   content: |-
@@ -226,6 +207,13 @@ comments:
   created_at: 2026-12-29T19:08:04.322260763Z
   modified_at: 2026-12-29T19:08:04.322260763Z
   session_id: 01a2c32cebee
+- id: 01a2c334-0cf2-7072-b65d-f70220fac264
+  author: joe
+  content: 'ADVISOR RULING 2026-12-29 on PR 6736, round 2 (small, codex): (1) test of the row aida_registered with a hand-written .mcp.json: no/Default and yes/ProjectMcpJson. (2) DeepLink::render: 5000 ASCII bytes do not exceed, 5000 spaces do. (3) the row live_pids goes out of scripts/ownership-liveness-legacy.json. (4) SIZE: removing about 300 lines over ten files in one slice is allowed for this spec when every removed item has no caller and nothing else changes; that replaces the 150 lines and the one module per PR in AC3. Rule for all later slices: a test may go only with the code it tests; a check in it on code that stays moves to another test first.'
+  created_at: 2026-12-29T19:08:17.357933910Z
+  modified_at: 2026-12-29T19:08:17.357933910Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bafb-68ed-71c2-9a10-36c8b8b51e0d
   author: joe
