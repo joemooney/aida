@@ -59,8 +59,9 @@ issued for that launch. See [session launch behavior](docs/cli/06-roles-sessions
 GitHub CI defaults ordinary PRs to FAST source gates and a parallel workspace/test
 compile check. The `ci:full` label or Actions variable `AIDA_PR_CI_TIER=full`
 selects FULL; main/train, merge groups, scheduled and manual runs always use
-FULL. Seven full lanes cover two CLI-library unit halves, two deterministic
-CLI-integration halves, remaining workspace tests/doctests, and two gate lanes.
+FULL. Nine full lanes cover three CLI-library unit parts, two deterministic
+CLI-integration halves, remaining workspace tests/doctests, and three gate
+lanes. The sandbox lane runs the live bwrap confinement gate.
 The aggregate `Build (ubuntu-latest)` requires every selected job to succeed.
 Direct ship refuses FAST CI; the train remains its route to main. Test timing
 budgets and untracked-root hygiene remain per full test lane. GitLab relay/MR

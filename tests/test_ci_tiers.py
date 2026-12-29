@@ -138,7 +138,7 @@ class CiTiers(unittest.TestCase):
         self.assertEqual(JOBS['build']['needs'], 'tier')
         self.assertEqual(JOBS['build']['if'], "needs.tier.outputs.full == 'true'")
         self.assertEqual(JOBS['build']['strategy']['matrix']['shard'],
-                         ['lib-0', 'lib-1', 'cli-0', 'cli-1', 'rest', 'gates', 'contracts'])
+                         ['lib-0', 'lib-1', 'lib-2', 'cli-0', 'cli-1', 'rest', 'gates', 'contracts', 'sandbox'])
         for job in ('fast-gates', 'fast-compile'):
             self.assertEqual(JOBS[job]['needs'], 'tier')
             self.assertEqual(JOBS[job]['if'], "needs.tier.outputs.full != 'true'")

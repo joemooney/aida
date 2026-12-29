@@ -307,8 +307,8 @@ def check(rows: list[Binary], budget: Budget,
                 continue
             message += f" The PR did not touch it, but it is over the {tolerance:g}s tolerance too."
         violations.append(message)
-    # The aida-cli-lib unit binary runs split across lib-0 and lib-1, so the
-    # other half's entries never run in a lane; ci-test-shards.py checks them
+    # The aida-cli-lib unit binary runs split across lib-0, lib-1 and lib-2, so the
+    # other parts' entries never run in a lane; ci-test-shards.py checks them
     # against the binary's full test list. A failed run gets no second, wrong
     # reason, so there it stays a note. trace:BUG-2940 | ai:claude
     ran = {binary_of(key) for key in seen} - {"aida-cli-lib"}

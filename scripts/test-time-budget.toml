@@ -526,13 +526,13 @@ untouched_factor = 3
 "task_1785_lint_constants:tests/task_1785_lint_constants.rs" = 2.03
 "task_190_comment_body_sources:tests/task_190_comment_body_sources.rs" = 2.08
 
-# Lib-half weights: each aida-cli-lib top-level module's summed per-test
+# Lib-part weights: each aida-cli-lib top-level module's summed per-test
 # seconds (max over the logs), which scripts/ci-test-shards.py balances the
-# lib-0/lib-1 halves by. Regenerate from the lib lanes' nextest JUnit reports
-# (the test-timings-lib-0 and -lib-1 artifacts of a CI run):
-#   python3 scripts/ci-test-shards.py --lib-weights junit-lib-0-0.xml junit-lib-1-0.xml
+# lib-0/lib-1/lib-2 parts by. Regenerate from the lib lanes' nextest JUnit reports
+# (the test-timings-lib-0, -lib-1 and -lib-2 artifacts of a CI run):
+#   python3 scripts/ci-test-shards.py --lib-weights junit-lib-0-0.xml junit-lib-1-0.xml junit-lib-2-0.xml
 # or, for a cargo-test run, from the timestamped lane logs
-# (`gh run view --job <lib-0 job> --log > lib-0.log`, and lib-1).
+# (`gh run view --job <lib-0 job> --log > lib-0.log`, and likewise for lib-1 and lib-2).
 # Measured on 2026-12-28, green full CI runs 52378288745, 52376429312 and
 # 52374485709 (trace:TASK-4421 | ai:claude). A module without an
 # entry weighs its test count times the mean per test. Independent of the

@@ -73,7 +73,7 @@ class ExpressionTests(unittest.TestCase):
     def test_every_current_ci_expression_and_shell_is_supported(self):
         workflow = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())
         job = workflow['jobs']['build']
-        for lane in ('lib-0', 'lib-1', 'cli-0', 'cli-1', 'rest', 'gates', 'contracts'):
+        for lane in ('lib-0', 'lib-1', 'lib-2', 'cli-0', 'cli-1', 'rest', 'gates', 'contracts', 'sandbox'):
             for full in (True, False):
                 for failed in (True, False):
                     context = adapter.context(lane, full, failed)
