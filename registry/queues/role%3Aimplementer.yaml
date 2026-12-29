@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2b454-7a06-7252-b10a-aca5518b309b
+  position: -2640000
+  added_by: role:implementer
+  note: 'PR 6714: round 1 changes requested, 13 points'
+  added_at: 2026-12-29T09:53:17.932924903Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2bec0-e9e9-7370-bedd-2b853620121d
   position: -2639000
   added_by: role:implementer
@@ -39,13 +46,6 @@
   added_by: role:implementer
   note: 'PR 6691: a tracking ref that is damaged before the scan is skipped silently'
   added_at: 2026-12-28T17:46:57.208966718Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2b454-7a06-7252-b10a-aca5518b309b
-  position: -2631000
-  added_by: role:implementer
-  note: PR-6685 at cce6145c0171668c625059e2158e89c0e229b952 conflicts with the protected base; resolve the conflict before review
-  added_at: 2026-12-28T14:45:10.191913971Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2b790-5b6c-7d23-8801-0175ad6bfa0e
