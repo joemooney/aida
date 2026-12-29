@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-29T00:53:39.532623079Z
+modified_at: 2026-12-29T01:28:07.976330907Z
 req_type: Story
 tags:
 - architecture
@@ -3045,6 +3045,25 @@ comments:
     A reference merge (commit 12dc9be5ba68, `(Refs STORY-3962)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-29T00:53:39.532596483Z
   modified_at: 2026-12-29T00:53:39.532596483Z
+- id: 01a2bf69-7098-72b1-9914-333694f591f3
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 12dc9be5ba680ac713f2e365a77485ccd1973357 and the pending native D3 diff including all three new files. The host will assign the commit SHA.
+
+    D3 wrapper [evidence: behavioral-test] shell_wrapper.rs:8, :72 and :421 retain the two raw strings and checks. Python compared all blocks including their docs and traces, with only WORKER_FUNCTION visibility normalized. The Bash and Zsh role fixture passed and fresh_install_wrapper_is_current failed on the deliberate one-character edit and passed after restoration. The shell fixture needed its template path updated.
+
+    D3 checkout [evidence: behavioral-test] checkout_env.rs:8 and :34-60, dev_build.rs:2537 and upgrade_release.rs:2288. The removed-worktree, unset environment and missing-home cases passed. The two exact var_os keys moved with their original counts. The indexed copy passed 21 exec-context tests and the growth check against main.
+
+    D3 condition 5 [evidence: behavioral-test] story_3962_dev_boundary_tests.rs:125 and :152 both passed. The baseline caught upgrade_release.rs:2287. The doctor, lane host, removed cli exception and split import mutations each failed independently. Review covered matching names and aliases, nested braces, zero and multiple matches, missing and duplicate exceptions, local variables and test tails. graph_cmd.rs has production code after mod tests, so the scanner keeps reading that file. Text scanning can flag test-only references in such files.
+
+    I checked the import and fixture paths, unchanged raw shell and env handling, and the complete diff for changed authority or contract clauses. I found no new authority paths and no weakened tests. I corrected the upgrade line wrap and separated the module traces from the enum headers. The remaining story slices are outside D3.
+
+    The non-test check passed. The filtered run had 477 passes. The one retry reproduced six Bash SIGINT failures and the missing AIDA_TEST_BIN fixture. Full CI remains the gate for these seven. The seat fast gate passed formatting and stopped at the index-only exec-context check because checkout_env.rs is untracked in this read-only Git seat. The native host must pass make check-ci-fast on the committed tree before push, then fetch origin main and check git merge-tree --write-tree origin/main HEAD. The host also needs the committed zebra diff. No reviewer verdict.
+  created_at: 2026-12-29T01:28:07.976330907Z
+  modified_at: 2026-12-29T01:28:07.976330907Z
+  session_id: 01a2bf249e15
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe

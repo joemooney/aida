@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T20:41:30.023582241Z
-modified_at: 2026-12-29T00:07:16.861912495Z
+modified_at: 2026-12-29T01:24:40.032518307Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2cc41cd3
@@ -170,6 +170,28 @@ comments:
   modified_at: 2026-12-29T00:04:32.562984837Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2bf66-444e-7fe0-9650-3a929dfb197d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 594efea5da9ea332b43dd42ee3ffa937cadd7ae6 plus the six pending files in the native checkout. The host assigns the final commit SHA. I checked the merge-base diff, the pending diff and untracked paths.
+
+    AC1: [evidence: behavioral-test] gate/review_marker.rs:376,429,646 and queue_cmd/work.rs:8725. The lease ID and successful wait fence cleanup. The replacement-during-drop test preserves B byte for byte. Busy-directory, two-process, empty-host, unwaited, different-session and restart tests passed.
+
+    AC2: N/A for slice 1. Provider filtering belongs to slice 2.
+
+    AC3: [evidence: behavioral-test] review_watch.rs:2498,2529,2549,2569 and queue_cmd/work.rs:6718. The built CLI returned 44 for an empty watch head and an unknown head against a Unicode marker. The watch child kept its exact final line and zero exit. The timing, unreadable, zero-time, changed-head and reservation regressions passed.
+
+    Limits: [evidence: behavioral-test] review_marker_tests.rs:73,94,135,174 and bug_2201_outside_project_reviewer.rs:397,404,411,418,423. Unknown host and unproven worker exits retain the claim. The gate still checks ownership and the existing verdict and hold paths.
+
+    Probes covered session and head matching across claim creation, queue work and drop, legacy records and malformed fields, zero or multiple attempts, replacement during cleanup, and authority at pickup, release and verdict recording. The marker directory lock grants no new authority. Busy mutations fail closed. No approval or hold paths changed. No contract changes or weakened tests found. I corrected the shadowed watch predicate and updated the inventory for the removal helper and its callers. Older binaries ignore the flock and can still race cleanup.
+
+    All six independent fault switches failed their expected tests. The restored patch matched byte for byte before the inventory correction. The agent build, formatting, 50 fast checks and 618 broad library tests passed. The final BUG-3078 runs passed 14 library tests and 12 built-CLI tests. The read-only merge check against 865baffa45fb showed no conflicts. The host must fetch origin main and run git merge-tree --write-tree origin/main HEAD and make check-ci-fast on the single commit before pushing once without a merge.
+  created_at: 2026-12-29T01:24:40.032518307Z
+  modified_at: 2026-12-29T01:24:40.032518307Z
+  session_id: 01a2bf1f0ce6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2be9b-3130-7ee0-a8e5-bc8ded3dc69c
   author: aida-session-start
