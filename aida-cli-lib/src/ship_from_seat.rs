@@ -3014,6 +3014,16 @@ fn finish_published(
                 )?;
                 eprintln!("  retitled PR-{} to match the push: {title}", change.id);
                 forge.set_change_title(change.id, &title, branch)?;
+                if let Some(note) = completion_loss_note(
+                    change.id,
+                    change.title.as_deref(),
+                    &title,
+                    &tip_subject,
+                    store.as_ref(),
+                    spec,
+                ) {
+                    eprintln!("{note}");
+                }
             }
             // trace:STORY-2492 | ai:claude — a rework push is a new head; its
             // author sessions travel with it so a remote re-review can publish.
@@ -3126,6 +3136,53 @@ pub(crate) fn aligned_title(
         return None;
     }
     crate::publication_completion::derive_trailer(title, &single, tip_completes).ok()
+}
+
+// trace:TASK-4414 | ai:codex
+pub(crate) fn completion_loss_note(
+    pr: u64,
+    old: Option<&str>,
+    new: &str,
+    subject: &str,
+    store: Option<&aida_core::RequirementsStore>,
+    spec: &str,
+) -> Option<String> {
+    use crate::pr_ship::{
+        extract_trailing_refs_spec_ids_from_subject, extract_trailing_spec_ids_from_subject,
+    };
+    let refs = extract_trailing_refs_spec_ids_from_subject(new);
+    let [id] = refs.as_slice() else {
+        return None;
+    };
+    let old = old?;
+    if extract_trailing_spec_ids_from_subject(old) != refs
+        || !crate::pr_ship::refs_spec_ids_in_text(old).is_empty()
+    {
+        return None;
+    }
+    let target = store?.get_requirement_unambiguous(spec).ok()??;
+    // Only the claims at the end count; the prose may name other specs.
+    let mut claimed = Vec::new();
+    crate::pr_lookup::push_paren_spec_ids_from_line(old, &mut claimed);
+    for other in &claimed {
+        let known = store?.get_requirement_unambiguous(other).ok()?;
+        if known.is_some_and(|r| r.id != target.id) {
+            return None;
+        }
+    }
+    if store?.get_requirement_unambiguous(id).ok()??.id != target.id {
+        return None;
+    }
+    let reason = if !crate::publication_completion::completes_spec(store, spec, false) {
+        "the spec still has open parts."
+    } else if !crate::publication_completion::subject_completes(store, subject, target) {
+        "this push was declared a partial slice. If only this repair round is partial, publish again without --partial-slice."
+    } else {
+        "the host did not confirm that the spec is complete."
+    };
+    Some(format!(
+        "PR-{pr} completed {id} until now and no longer does, because {reason}"
+    ))
 }
 
 /// Why a lookup that neither found nor ruled out an open change failed.
