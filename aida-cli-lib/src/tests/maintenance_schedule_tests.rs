@@ -4405,6 +4405,8 @@ fn bug_3076_command(root: &Path, args: &[&str]) -> ProcessCommand {
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("AIDA_TELEMETRY", "0")
         .env("AIDA_SESSION_ROLE", "advisor")
+        // trace:BUG-3096 | ai:codex — Check notice content even when a cold start takes longer than 750 ms.
+        .env("AIDA_TEST_NOTICE_DEADLINE_MS", "0")
         .args(args);
     cmd
 }
