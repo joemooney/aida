@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:27:29.679779966Z
-modified_at: 2026-12-29T11:11:48.776424773Z
+modified_at: 2026-12-29T18:10:50.696413759Z
 req_type: Bug
 comments:
 - id: 01a2bf2f-c108-7212-b4ce-43ea16bca593
@@ -73,6 +73,13 @@ comments:
   created_at: 2026-12-29T11:08:14.146384006Z
   modified_at: 2026-12-29T11:08:14.146384006Z
   session_id: 01a2c179f4a9
+- id: 01a2c2ff-742d-7d53-b573-5f89d0f05985
+  author: joe
+  content: 'Advisor ruling 2026-12-29, replaces the brief of 12-28 and changes acceptance 2: the check is NOT ''the claim is missing on the tracking ref'' (that would refuse three cases PR 6728 keeps on purpose: a backfill, a claim left to the host, a store that gets its remote later). The rule: a claim whose push failed or was refused is not spent until a remote has it. The failed push writes the same local record as the refused rollback, also in the explicit block claim command. One PR together with BUG-3098. Known limits: a process that dies between commit and push leaves no record; with several push hubs a push counts when the first took it. Starts when PR 6728 is on main; strict.'
+  created_at: 2026-12-29T18:10:50.696413759Z
+  modified_at: 2026-12-29T18:10:50.696413759Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2befb-c657-7041-bfdf-7f9fb6576865
   author: joe
