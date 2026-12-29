@@ -9,19 +9,20 @@ description: |-
 
   Not known yet: where the time goes. A retry loop with a sleep is possible, not proven.
 
-  Before a brief: measure at normal load, on a copy of that ledger, the time in sleeping retries, in locks, in file reads and in git calls; put the numbers on this spec.
+  MEASURED 2026-12-29 (see the comment): the list resolves every key ever reviewed (about 2,800) and starts two git processes for each. No retry loop, no lock.
 
-  Acceptance (to be made exact after the measurement):
-  - The list has a bound on time or on entries, newest first, and says what it left out and how to see it.
-  - With 1500 bindings it answers within a few seconds at normal load; a test counts the subprocesses and reads, not the seconds.
-  - A lock or a file that is busy does not make it wait longer than that bound; it names what it could not read.
-  - With few entries the output is as today.
-status: Draft
+  Acceptance (made exact after the measurement; replaces the first version):
+  - [ ] `aida review list` looks at the newest 30 reviewed keys, newest first; `--limit N` changes the number, `--all` looks at every key.
+  - [ ] When keys were left out, one line on stderr says how many of how many were looked at and how to see all; `--json` keeps the same array and fields on stdout.
+  - [ ] The number of git processes depends on the number of keys looked at, not on the number of keys in the project; a test counts them.
+  - [ ] With 30 keys or fewer the rows are those of today.
+  Not part of it: the cost per key (one lookup of the published review for each); that belongs to slice 2 of BUG-3080.
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T23:01:26.967867661Z
-modified_at: 2026-12-29T12:34:24.799775425Z
+modified_at: 2026-12-29T12:35:22.548914770Z
 req_type: Bug
 comments:
 - id: 01a2c1cb-7155-7f00-bf9c-35f65d85fd4c
@@ -35,6 +36,52 @@ comments:
   modified_at: 2026-12-29T12:34:24.799775425Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+history:
+- id: 01a2c1cc-503f-70d1-bf69-b7340e44de95
+  author: joe
+  timestamp: 2026-12-29T12:35:22.303811975Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+- id: 01a2c1cc-5134-7a13-a1e1-f18718051a2e
+  author: joe
+  timestamp: 2026-12-29T12:35:22.548913455Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |-
+      ORIGIN (agent, 2026-12-28 16:03): reported by the advisor; `aida review list` held up a seat today.
+
+      `aida review list` is slow again. Seen on 2026-12-28 on the main development machine under load: one call was ended by hand after about 25 minutes; at 408 s it had used 32 s of CPU time, so it mostly waited. Another call had not ended after 50 s at load 35. When looked at, the process was asleep in `hrtimer_nanosleep`. An earlier look showed it going through `.aida/gate-ledger/bindings` (1476 files there). BUG-2543 (completed) had the same symptom; its cause was git subprocesses per verdict key.
+
+      Not known yet: where the time goes. A retry loop with a sleep is possible, not proven.
+
+      Before a brief: measure at normal load, on a copy of that ledger, the time in sleeping retries, in locks, in file reads and in git calls; put the numbers on this spec.
+
+      Acceptance (to be made exact after the measurement):
+      - The list has a bound on time or on entries, newest first, and says what it left out and how to see it.
+      - With 1500 bindings it answers within a few seconds at normal load; a test counts the subprocesses and reads, not the seconds.
+      - A lock or a file that is busy does not make it wait longer than that bound; it names what it could not read.
+      - With few entries the output is as today.
+    new_value: |-
+      ORIGIN (agent, 2026-12-28 16:03): reported by the advisor; `aida review list` held up a seat today.
+
+      `aida review list` is slow again. Seen on 2026-12-28 on the main development machine under load: one call was ended by hand after about 25 minutes; at 408 s it had used 32 s of CPU time, so it mostly waited. Another call had not ended after 50 s at load 35. When looked at, the process was asleep in `hrtimer_nanosleep`. An earlier look showed it going through `.aida/gate-ledger/bindings` (1476 files there). BUG-2543 (completed) had the same symptom; its cause was git subprocesses per verdict key.
+
+      Not known yet: where the time goes. A retry loop with a sleep is possible, not proven.
+
+      MEASURED 2026-12-29 (see the comment): the list resolves every key ever reviewed (about 2,800) and starts two git processes for each. No retry loop, no lock.
+
+      Acceptance (made exact after the measurement; replaces the first version):
+      - [ ] `aida review list` looks at the newest 30 reviewed keys, newest first; `--limit N` changes the number, `--all` looks at every key.
+      - [ ] When keys were left out, one line on stderr says how many of how many were looked at and how to see all; `--json` keeps the same array and fields on stdout.
+      - [ ] The number of git processes depends on the number of keys looked at, not on the number of keys in the project; a test counts them.
+      - [ ] With 30 keys or fewer the rows are those of today.
+      Not part of it: the cost per key (one lookup of the published review for each); that belongs to slice 2 of BUG-3080.
 filed_at:
   code_sha: f883abcd11f7aa8f56c7f5fc946353c370cc01c6
   branch: main
