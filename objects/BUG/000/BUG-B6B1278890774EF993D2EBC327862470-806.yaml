@@ -21,8 +21,20 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T23:01:26.967867661Z
-modified_at: 2026-12-28T23:01:26.967867661Z
+modified_at: 2026-12-29T12:34:24.799775425Z
 req_type: Bug
+comments:
+- id: 01a2c1cb-7155-7f00-bf9c-35f65d85fd4c
+  author: joe
+  content: |-
+    MEASURED (agent, 2026-12-29 05:35) on the main development machine at load 20, main 202ff518a01: `aida review list` had printed nothing after 100 s (34 s user, 29 s system time). Keys: about 1614 verdict files and 2789 ledger files.
+    WHERE THE TIME GOES (strace, 25 s: 97 keys): for EACH key two git processes (`rev-parse HEAD^{commit}` and `ls-tree <tip> -- reviews/v1/specs`, from the look for a published review) and the folder .aida/review-verdicts (2,790 entries) read twice. In 60 s: 1,200 waits for a child, 310,000 statx, 247,000 opens. The sleeping seen earlier is the wait for those git processes, no lock and no retry.
+    CAUSE: the list resolves every key that was ever reviewed before it prints a line. It has no bound.
+    SKETCH: the list resolves only the newest keys (30 by default, --limit N, --all), chosen by the time of the key's own file or ledger file, without git; it says how many it left out and how to see them. active_verdicts_for(keys) exists already for exactly that. No change under gate/. The cost per key stays; it falls away for all readers with the lookup of published reviews (open part of BUG-3080), one owner for that.
+  created_at: 2026-12-29T12:34:24.799775425Z
+  modified_at: 2026-12-29T12:34:24.799775425Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 filed_at:
   code_sha: f883abcd11f7aa8f56c7f5fc946353c370cc01c6
   branch: main
