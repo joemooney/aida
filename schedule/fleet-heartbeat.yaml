@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 5 lanes seen on dell1, 4 still running, load 25, disk 75%; reviews idle; nothing stuck
+due_since: 2026-12-29T13:34:39.003417496Z
+due_reason: every 1h
