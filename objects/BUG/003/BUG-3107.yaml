@@ -26,8 +26,11 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T19:11:13.966785664Z
-modified_at: 2026-12-29T19:19:02.340612940Z
+modified_at: 2026-12-29T19:27:09.819527568Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:b52868d2
+- deferred-comment:finding-hash:cb35dd61
 comments:
 - id: 01a2c33d-4da0-7f53-9595-cae50fca271c
   author: joe
@@ -43,6 +46,30 @@ comments:
   modified_at: 2026-12-29T19:19:02.340612940Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c345-508f-74e2-8bb7-6b22d7b7da25
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b52868d2
+
+    from-review:PR-6740
+    Reviewed sha: 6d5c40a14cf063672de44069b3faf11b364c94d9
+
+    docs/advanced/landing.md:120 still describes a two-minute approved-head-full-ci job. Update the guide for the temporary ten-minute interval and planned restoration.
+  created_at: 2026-12-29T19:27:09.455858922Z
+  modified_at: 2026-12-29T19:27:09.455858922Z
+  session_id: 01a2c341b99b
+- id: 01a2c345-51fb-7a82-b926-fb2a3e7f7019
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cb35dd61
+
+    from-review:PR-6740
+    Reviewed sha: 6d5c40a14cf063672de44069b3faf11b364c94d9
+
+    BUG-3107 bug protocol requires a changed test file. Include the advisor-requested failed forge read case in the promotion fix and assert that no PR is promoted and the line explains why.
+  created_at: 2026-12-29T19:27:09.819523468Z
+  modified_at: 2026-12-29T19:27:09.819523468Z
+  session_id: 01a2c341b99b
 history:
 - id: 01a2c33a-3e27-7cc0-8661-375aabf35bb0
   author: joe
