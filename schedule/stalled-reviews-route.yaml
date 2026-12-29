@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Only #6696: approved draft, waits on purpose for #6700, whose landing is armed.'
+due_since: 2026-12-29T07:14:37.549833330Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-29T07:11:03.467513317Z
+  job: stalled-reviews
+  error: 'exit 1: '
