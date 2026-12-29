@@ -39,7 +39,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T07:57:59.367071442Z
-modified_at: 2026-12-29T11:41:51.604550529Z
+modified_at: 2026-12-29T11:43:19.219745755Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1f2e1b6a
@@ -158,6 +158,13 @@ comments:
     All tests of round 1 stay. One commit on top, same PR; PR text: "Round 2 of 4", what was wrong, the rule in one sentence. The wide test line of the brief once with the program built first.
   created_at: 2026-12-29T11:41:51.604550529Z
   modified_at: 2026-12-29T11:41:51.604550529Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c19c-a9e4-7d91-ba4b-bc89a8394c03
+  author: joe
+  content: 'ADVISOR (2026-12-29), change to point 3 of the round 2 ruling: a job name that contains '' + '' IS handled after all, product''s way: a piece that follows an ''on'' piece and is no trigger word belongs to that name.'
+  created_at: 2026-12-29T11:43:19.219745755Z
+  modified_at: 2026-12-29T11:43:19.219745755Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 history:
