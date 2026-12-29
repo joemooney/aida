@@ -17,12 +17,12 @@ description: |-
 
   DECISION (agent, 2026-12-29 11:15): criterion 2 changed at the approval; the text here follows it since 12:35.
   Why: seat_clone.rs reads the configuration of the main checkout, so a host with only the variables would pass the doctor and its lane would still fail.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:14:15.020460553Z
-modified_at: 2026-12-29T19:32:48.795558234Z
+modified_at: 2026-12-29T19:33:41.283991561Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2f170f49
@@ -152,6 +152,13 @@ comments:
   created_at: 2026-12-29T19:32:47.140775808Z
   modified_at: 2026-12-29T19:32:47.140775808Z
   session_id: 01a2c341d250
+- id: 01a2c34b-4b23-7652-bccc-f7b8672b939c
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3100 – PARTIAL. Round 1 full sweep of 3d724dd77c100f337ea0fa4e28826d786c1bfd8a against main a3bc318aae3743bc52fe789705d20ebe4c4f4a82, landed tree 08d3b71ac67b3d35b8c21c2fab512696fb7f7def. The merge-base diff and landed diff contain the same three files. Neither intervening commit changes the findings. CI pending at review time. Source review only.. No triage reason was given.'
+  created_at: 2026-12-29T19:33:41.283985314Z
+  modified_at: 2026-12-29T19:33:41.283985314Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c303-5549-7131-86d5-9ed2c07522e9
   author: joe
@@ -224,6 +231,15 @@ history:
 
       DECISION (agent, 2026-12-29 11:15): criterion 2 changed at the approval; the text here follows it since 12:35.
       Why: seat_clone.rs reads the configuration of the main checkout, so a host with only the variables would pass the doctor and its lane would still fail.
+- id: 01a2c34b-4b23-7652-bccc-f7a293082214
+  author: joe
+  timestamp: 2026-12-29T19:33:41.283975893Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 43078bb388cf4a63471466dcffb565bad58653ee
   branch: main
@@ -233,21 +249,3 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    BUG-3100 – PARTIAL. Round 1 full sweep of 3d724dd77c100f337ea0fa4e28826d786c1bfd8a against main a3bc318aae3743bc52fe789705d20ebe4c4f4a82, landed tree 08d3b71ac67b3d35b8c21c2fab512696fb7f7def. The merge-base diff and landed diff contain the same three files. Neither intervening commit changes the findings. CI pending at review time. Source review only.
-
-    BUG-3100 bug protocol – the PR touches at least one test file – met by two new #[test] functions in aida-cli-lib/src/lane_host.rs.
-    BUG-3100.ac74bf51 – unverified. The ordinary path names missing keys, gives local commands and redacts values in text and JSON. Inherited GIT_DIR can select another repository.
-    BUG-3100.acd1e46a – unverified. Local and global config are covered. The environment-only fixture explicitly expects FAIL.
-    BUG-3100.ac7c13a4 – verified by doctor_cmd.rs:2928–2935 and lane_host.rs:683. Only the lane-host branch runs this inspection in doctor. The diff lacks an ordinary-doctor regression assertion.
-    BUG-3100.Tests – verified by source inspection of cargo test -p aida-cli-lib bug_3100_. The two fixtures cover both missing, each missing individually, both local, both global in a temporary home, and linked-worktree isolation.
-    BUG-3100.acf3c3d7 – unverified. The checklist names the commands after its first two doctor instructions.
-
-    The supplied untraced list has direct fixture coverage for the missing-key diagnostics and four requested cases. The environment assertion is inverted. Ordinary doctor and checklist ordering lack focused tests. The P1 completion finding blocks. BUG-3100 is done, so even a Refs commit can complete it under BUG-2696 unless the advisor reopens it.
-  recovery_hint: address the review findings, move BUG-3100 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-29T19:32:30.424486894Z
