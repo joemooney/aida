@@ -21,8 +21,25 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:04:49.450125059Z
-modified_at: 2026-12-28T23:22:57.183835198Z
+modified_at: 2026-12-28T23:57:09.640199790Z
 req_type: Bug
+comments:
+- id: 01a2bf16-26f4-7f52-b567-4fd84a04bdd3
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0872b637192bc6e0c70f69d58f8e534588994254 and the five-file native worktree diff. The branch and local origin/main have the same base.
+    AC1: [evidence: behavioral-test] The original canonical-only test returned None instead of Some(1) with zero passive deadline before edits. After edits its assertions passed at zero.
+    AC2: [evidence: behavioral-test] statusline_counts.rs:59,75 passes the passive profile at the wrapper and forwards caller limits. bug_231_findings_promote_tests.rs:1262 checks an expired read and then a wide read on the same store. Both passed.
+    AC3: [evidence: behavioral-test] All nine count calls and eight passive sites changed. story_1843_mailbox_view_tests.rs:117 changes only the passive deadline. The held-lock test at 1342 retains its timing bound. At zero the only failures were the awaiting assertions at 667 and 724, where status_awaiting.rs:1042 supplies its own limits. Both passed at 500 ms.
+    AC4: [evidence: manual-inspection] Checked all call sites and the final diff. The four other production readers and the 500 ms constant are intact. The 18-site list and indirect readers are in the publication body.
+
+    Checked audience and read-state consistency, input formats, empty, single and multiple records, expired limits, legacy watermarks and held locks. No parsing, authority or contract changes. The separate production awaiting read remains time-sensitive. The local three-way file merge with ece2cb05598 retained both schedule changes. Fresh branch checks belong to the host.
+    Workspace format and all 50 fast gates passed. CI guards passed 58 tests. The requested final filter passed 445 tests with zero failures.
+  created_at: 2026-12-28T23:57:09.640199790Z
+  modified_at: 2026-12-28T23:57:09.640199790Z
+  session_id: 01a2bef597b4
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bee7-1307-7c70-88a9-cc8efd1e845a
   author: joe
