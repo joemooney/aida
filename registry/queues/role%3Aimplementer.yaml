@@ -1,11 +1,4 @@
 - user_id: role:implementer
-  requirement_id: 01a2be63-04a7-7d30-90bf-a89d286789b4
-  position: -2638000
-  added_by: role:implementer
-  note: 'PR 6702: review of eafe79a4 requested changes: clear hides a busy lock, the folder open can wait for ever'
-  added_at: 2026-12-29T01:42:03.906945758Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a2bdd8-57ea-7021-af6c-8f422a5b047e
   position: -2637000
   added_by: role:implementer
@@ -340,4 +333,14 @@
   position: -434000
   added_by: role:implementer
   added_at: 2026-11-08T21:10:11.829338409Z
+  for_role: implementer
+- user_id: role:implementer
+  requirement_id: 01a2be63-04a7-7d30-90bf-a89d286789b4
+  position: 0
+  added_by: empty-rework
+  note: |-
+    Empty rework of PR-6702 at eafe79a4aebb74435260597f26d868136c120589: no new pushed commit.
+    required check failed: Build (ubuntu-latest)
+    Address these blockers, commit and push. If disputing a finding, use `aida punt` and name that finding.
+  added_at: 2026-12-29T02:33:56.036605097Z
   for_role: implementer
