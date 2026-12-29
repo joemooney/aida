@@ -358,6 +358,8 @@ fn same_check(reason: &GrantRejection) -> String {
         GrantRejection::PresenterNotBound { .. } => "PresenterNotBound".into(),
         GrantRejection::ForeignNamespace { .. } => "ForeignNamespace".into(),
         GrantRejection::KeyringUnavailable { .. } => "KeyringUnavailable".into(),
+        // trace:STORY-4458 | ai:claude — reached from the archive only.
+        GrantRejection::Retired => "Retired".into(),
     }
 }
 
