@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 6696 waits for 6700 on purpose
+due_since: 2026-12-29T03:52:01.795360146Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-29T03:47:06.327751566Z
+  job: stalled-reviews
+  error: 'exit 1: '
