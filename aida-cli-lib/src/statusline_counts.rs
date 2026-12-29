@@ -57,7 +57,11 @@ pub(crate) fn read_draft_backlog_depth(cache_path: &std::path::Path) -> usize {
 /// view partial rather than blocking the statusline.
 // trace:STORY-539 trace:BUG-625 | ai:claude
 pub(crate) fn read_urgent_unread_count(project_root: &std::path::Path) -> Option<usize> {
-    read_urgent_unread_count_for(project_root, &crate::mailbox_view::own_audience())
+    read_urgent_unread_count_for(
+        project_root,
+        &crate::mailbox_view::own_audience(),
+        &crate::mailbox_view::passive_limits(),
+    )
 }
 
 /// [`read_urgent_unread_count`] for a given verified audience. STORY-1843:
@@ -67,15 +71,17 @@ pub(crate) fn read_urgent_unread_count(project_root: &std::path::Path) -> Option
 /// statusline segment shows only a positive urgent count; a partial view is
 /// surfaced by the status, notice and awaiting surfaces.
 // trace:TASK-2345 trace:STORY-1843 | ai:claude
+// trace:BUG-3084 | ai:codex
 pub(crate) fn read_urgent_unread_count_for(
     project_root: &std::path::Path,
     audience: &aida_core::mailbox_logical::ResolvedAudience,
+    limits: &aida_core::mailbox_logical::ReadLimits,
 ) -> Option<usize> {
     let view = crate::mailbox_view::read_own_mail(
         project_root,
         &project_root.join(".aida-store"),
         audience,
-        &crate::mailbox_view::passive_limits(),
+        limits,
     );
     if view.records().is_empty() {
         return None;
