@@ -389,6 +389,7 @@ pub fn spawn_vendor_headless_with_seat(
         log_path,
         tee_opts,
         contained,
+        None,
     )
     .map(|(status, _)| status)
 }
@@ -407,9 +408,21 @@ pub(crate) fn spawn_vendor_headless_with_seat_granted(
     log_path: &Path,
     tee_opts: &crate::headless_tee::TeeOptions,
     contained: bool,
+    // The launched lease of an `aida queue work` reviewer, bound before the
+    // child grant and finalizer (a Codex child keeps only the tool keys its
+    // command sets); `None` leaves the launch as it was.
+    // trace:BUG-3078 | ai:claude
+    lease_id: Option<&str>,
 ) -> Result<(std::process::ExitStatus, String)> {
+    let bind = |cmd: &mut std::process::Command| {
+        if let Some(id) = lease_id {
+            crate::gate::review_authority::bind_worker_env(cmd, id);
+        }
+    };
+    let customize = lease_id.map(|_| &bind as &dyn Fn(&mut std::process::Command));
     spawn_vendor_headless_forking(
-        host_main, vendor, seat, prompt, session_id, log_path, tee_opts, contained, None, None,
+        host_main, vendor, seat, prompt, session_id, log_path, tee_opts, contained, None,
+        customize,
     )
 }
 
@@ -3481,6 +3494,9 @@ pub(crate) fn spawn_vendor_headless_resume_granted(
     tee_opts: &crate::headless_tee::TeeOptions,
     contained: bool,
     seat: &str,
+    // The launched lease of a resumed `aida queue work` reviewer; `None`
+    // leaves every other resume as it was. trace:BUG-3078 | ai:claude
+    lease_id: Option<&str>,
 ) -> Result<(std::process::ExitStatus, String)> {
     use std::process::{Command, Stdio};
     let vendor = target.vendor;
@@ -3611,6 +3627,9 @@ pub(crate) fn spawn_vendor_headless_resume_granted(
     // trace:TASK-3934 | ai:claude
     crate::launch::bind_child_subject(&mut cmd, &child_grant.subject);
     cmd.env("AIDA_PROJECT_ROOT", headless_worktree_root());
+    if let Some(id) = lease_id {
+        crate::gate::review_authority::bind_worker_env(&mut cmd, id);
+    }
     if let Err(error) = crate::vendors::profile::finalize_codex(&mut cmd) {
         tee.stop();
         revoke_headless_child_grant(&child_grant.id);
@@ -3651,7 +3670,7 @@ pub(crate) fn spawn_vendor_headless_resume(
     seat: &str,
 ) -> Result<std::process::ExitStatus> {
     spawn_vendor_headless_resume_granted(
-        host_main, target, prompt, log_path, cwd, tee_opts, contained, seat,
+        host_main, target, prompt, log_path, cwd, tee_opts, contained, seat, None,
     )
     .map(|(status, _)| status)
 }

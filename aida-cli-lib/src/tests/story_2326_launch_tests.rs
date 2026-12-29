@@ -913,6 +913,7 @@ fn aida_posture_spawn_routes_through_single_boundary_fn() {
                     &log,
                     &no_tee(),
                     c,
+                    None,
                 )
             });
             out.unwrap();
@@ -923,7 +924,7 @@ fn aida_posture_spawn_routes_through_single_boundary_fn() {
             )
             .unwrap();
             let (out, n) = boundary_calls(|| {
-                crate::session::spawn_reviewer_launch_plan_granted(&plan, &fx.project)
+                crate::session::spawn_reviewer_launch_plan_granted(&plan, &fx.project, None)
             });
             out.unwrap();
             assert_eq!(n, want, "reviewer plan contained={c}");
@@ -1152,6 +1153,7 @@ fn golden_headless_and_lane_claude_paths_are_unchanged() {
                 &log,
                 &no_tee(),
                 c,
+                None,
             )
             .unwrap();
             let (env, args) = fx.captured();
@@ -1163,7 +1165,7 @@ fn golden_headless_and_lane_claude_paths_are_unchanged() {
                 None, claude, None, None, "review", "sid-r", c,
             )
             .unwrap();
-            crate::session::spawn_reviewer_launch_plan_granted(&plan, &fx.project).unwrap();
+            crate::session::spawn_reviewer_launch_plan_granted(&plan, &fx.project, None).unwrap();
             let (env, args) = fx.captured();
             assert_eq!(env, child_env("reviewer", c), "reviewer contained={c}");
             miss.check("reviewer", c, mask_settings(args), golden::reviewer(c));

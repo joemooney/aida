@@ -1024,7 +1024,7 @@ fn bug2863_owed_receipt_keeps_the_slot() {
     assert!(claim_pickup_in(&store, "PR-1", 1, &change(1, 1).head)
         .unwrap()
         .err()
-        .is_some_and(|why| why.contains("review-watch reservation PR-1")));
+        .is_some_and(|why| why.line.contains("review-watch reservation PR-1")));
     assert!(select_train_members(root, &[1], false).is_err());
     let busy = admission_quiescent(root)
         .unwrap_err()

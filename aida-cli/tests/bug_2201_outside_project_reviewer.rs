@@ -294,13 +294,17 @@ esac
         "files": [{"path": "src.rs"}]
     });
     std::fs::write(fx.bin.join("gh"), format!(
-        "#!/bin/sh\ncase \"$*\" in\n*--jq*) echo '{}' ;;\n*\"repo view\"*) echo '{{\"nameWithOwner\":\"test/repo\"}}' ;;\n*\"pr view\"*) echo '{}' ;;\n*) exit 1 ;;\nesac\n",
+        "#!/bin/sh\ncase \"$*\" in\n--version) echo 'gh version 2.0.0' ;;\n*--jq*) echo '{}' ;;\n*\"repo view\"*) echo '{{\"nameWithOwner\":\"test/repo\"}}' ;;\n*\"pr view\"*) echo '{}' ;;\n*) exit 1 ;;\nesac\n",
         fx.sha, metadata
     )).unwrap();
     fx
 }
 
 fn bug_3078_start(fx: &Fixture) -> Command {
+    bug_3078_start_with(fx, "claude")
+}
+
+fn bug_3078_start_with(fx: &Fixture, vendor: &str) -> Command {
     let mut cmd = as_advisor(fx);
     cmd.env_remove("AIDA_REVIEW_WATCH_HEAD").args([
         "queue",
@@ -312,7 +316,7 @@ fn bug_3078_start(fx: &Fixture) -> Command {
         "--fresh",
         "--no-pull",
         "--vendor",
-        "claude",
+        vendor,
     ]);
     cmd
 }
@@ -456,16 +460,23 @@ fn bug_3078_r3_verdict_warns_on_busy_claim() {
 fn bug_3078_reviewer(fx: &Fixture, action: &str) {
     let action = action
         .replace("{aida}", env!("CARGO_BIN_EXE_aida"))
+        .replace("{base}", fx.base.to_str().unwrap())
         .replace("{spec}", &fx.spec)
         .replace("{sha}", &fx.sha);
     let script = format!(
         r#"#!/bin/sh
 set -eu
 if [ "${{1-}}" = --version ]; then echo "2.0.0"; exit 0; fi
+export PATH='{bin}':"$PATH"
 # Use the fixture's shared mailbox. A private mailbox would require a
 # machine-wide writer scan, including processes outside the test sandbox.
 if [ ! -e .aida/mailbox ]; then ln -s '{main}/.aida/mailbox' .aida/mailbox; fi
 printf '%s' "${{AIDA_SESSION_ID-}}" > '{base}/session'
+if [ -f '{base}/check-lease' ]; then
+  set -- '{main}'/.aida/sessions/????????????.toml
+  [ "$#" = 1 ] && [ -f "$1" ]
+  basename "$1" .toml > '{base}/lease'
+fi
 '{aida}' review claim --pr 7 --sha '{sha}' >&2
 marker='{marker}'
 {action}
@@ -473,6 +484,7 @@ if [ -f "$marker" ]; then cp "$marker" '{base}/claimed'; fi
 printf '%s\n' '{{"type":"result","subtype":"success","is_error":false,"permission_denials":[],"result":"no verdict"}}'
 "#,
         base = fx.base.display(),
+        bin = fx.bin.display(),
         main = fx.repo.display(),
         aida = env!("CARGO_BIN_EXE_aida"),
         sha = fx.sha,
@@ -506,6 +518,196 @@ fn bug_3078_restart(caller: Option<&str>) {
         assert!(!fx.repo.join(".aida/review-verdicts/PR-7.json").exists());
         std::fs::remove_file(fx.base.join("session")).unwrap();
         std::fs::remove_file(fx.base.join("claimed")).unwrap();
+    }
+}
+
+// trace:BUG-3078 | ai:codex
+fn bug_3078_s1b_launch(vendor: &str, action: &str) -> (Fixture, String, String) {
+    use std::os::unix::fs::PermissionsExt;
+    let fx = bug_3078_fixture();
+    std::fs::write(fx.base.join("check-lease"), "").unwrap();
+    bug_3078_reviewer(&fx, action);
+    if !action.is_empty() {
+        let author = serde_json::json!({
+            "scope": fx.spec, "branch": "fixture-head", "lease_id": "123456789abc",
+            "tokens": ["session:original-author"], "recorded_at": "2026-01-01T00:00:00Z"
+        });
+        std::fs::write(
+            fx.repo.join(".aida/review-authorship.jsonl"),
+            format!("{author}\n"),
+        )
+        .unwrap();
+    }
+    if vendor == "codex" {
+        let config = ".aida/config.toml";
+        let existing = std::fs::read_to_string(fx.repo.join(config)).unwrap();
+        let native = existing.replace("enabled = [\"claude\"]", "enabled = [\"codex\"]");
+        std::fs::write(
+            fx.repo.join(config),
+            format!("{native}\n[contained.vendors]\ncodex = \"native\"\n"),
+        )
+        .unwrap();
+        let home = fx.home.join(".codex");
+        std::fs::create_dir_all(&home).unwrap();
+        std::fs::write(home.join("config.toml"), "sandbox_mode='workspace-write'\napproval_policy='never'\n[sandbox_workspace_write]\nnetwork_access=true\nwritable_roots=[]\n").unwrap();
+        git(&fx.repo, &["add", "-f", config]);
+        git(&fx.repo, &["commit", "-qm", "trusted native policy"]);
+        git(&fx.repo, &["push", "-q", "origin", "main"]);
+        git(
+            &fx.repo,
+            &[
+                "symbolic-ref",
+                "refs/remotes/origin/HEAD",
+                "refs/remotes/origin/main",
+            ],
+        );
+        // The fake runs the real seat probe with the tool environment Codex
+        // receives from its -c overrides, then runs the same claim as Claude.
+        let codex = fx.bin.join("codex");
+        std::fs::write(
+            &codex,
+            format!(
+                r#"#!/usr/bin/python3
+import os, sys, tomllib
+args = sys.argv[1:]
+if '--version' in args:
+    print('codex-cli 1.0.0')
+    sys.exit(0)
+env = os.environ.copy()
+env.pop('AIDA_SESSION_ID', None)
+for i, arg in enumerate(args):
+    if arg == '-c':
+        env.update(tomllib.loads(args[i+1]).get('shell_environment_policy', {{}}).get('set', {{}}))
+if 'sandbox' in args:
+    command = args[args.index('--')+1:]
+    os.execve(command[0], command, env)
+os.execve('{script}', ['reviewer'], env)
+"#,
+                script = fx.bin.join("claude").display()
+            ),
+        )
+        .unwrap();
+        std::fs::set_permissions(codex, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let out = bug_3078_start_with(&fx, vendor)
+        .env("CODEX_HOME", fx.home.join(".codex"))
+        .env("AIDA_SESSION_ID", "parent-session")
+        .output()
+        .unwrap();
+    let log = text(&out);
+    let read = |name: &str| {
+        std::fs::read_to_string(fx.base.join(name))
+            .unwrap_or_else(|_| panic!("missing {name}: {log}"))
+    };
+    let lease = read("lease").trim().to_owned();
+    assert_ne!(lease, "parent-session");
+    if action.is_empty() {
+        let claim = read("claimed");
+        assert_eq!(
+            read("session"),
+            lease,
+            "claim={claim}, retained={}",
+            bug_3078_marker(&fx).exists()
+        );
+        assert!(claim.ends_with(&format!("session={lease}\n")), "{claim}");
+        assert!(!bug_3078_marker(&fx).exists(), "{log}");
+    }
+    (fx, lease, log)
+}
+
+#[test]
+fn bug_3078_s1b_codex_claim_ends_with_lease() {
+    bug_3078_s1b_launch("codex", "");
+}
+
+#[test]
+fn bug_3078_s1b_claude_claim_ends_with_lease() {
+    bug_3078_s1b_launch("claude", "");
+}
+
+#[test]
+fn bug_3078_s1b_independent_approval_records_review_lease() {
+    for vendor in ["claude", "codex"] {
+        let (fx, lease, log) = bug_3078_s1b_launch(
+            vendor,
+            r#"
+git remote set-url origin https://github.com/test/repo.git
+'{aida}' review record '{spec}' --pr 7 --sha '{sha}' --verdict approved --summary "independent review" >&2
+"#,
+        );
+        // The gate ledger keeps the recorded verdict of either vendor (a
+        // Codex child's verdict files are collected by its launcher).
+        let ledger = std::fs::read_to_string(fx.repo.join(".aida/gate-ledger/PR-7.jsonl"))
+            .unwrap_or_else(|_| panic!("{log}"));
+        fn attested(v: &serde_json::Value) -> Option<&serde_json::Value> {
+            match v {
+                serde_json::Value::Object(map) if map.contains_key("recorder_attestation") => {
+                    Some(v)
+                }
+                serde_json::Value::Object(map) => map.values().find_map(attested),
+                serde_json::Value::Array(items) => items.iter().find_map(attested),
+                _ => None,
+            }
+        }
+        let values: Vec<serde_json::Value> = ledger
+            .lines()
+            .filter_map(|line| serde_json::from_str(line).ok())
+            .collect();
+        let verdict = values
+            .iter()
+            .rev()
+            .find_map(attested)
+            .unwrap_or_else(|| panic!("{ledger}\n{log}"));
+        let body = verdict.to_string();
+        assert!(body.to_ascii_lowercase().contains("approved"), "{body}");
+        let identity = verdict["recorder_attestation"]["identity"]
+            .as_array()
+            .unwrap();
+        assert_eq!(
+            identity
+                .iter()
+                .filter_map(|v| v.as_str()?.strip_prefix("session:"))
+                .collect::<Vec<_>>(),
+            [lease.as_str()],
+            "{body}"
+        );
+    }
+}
+
+#[test]
+fn bug_3078_s1b_codex_author_cannot_approve_own_head() {
+    let (fx, _, log) = bug_3078_s1b_launch(
+        "codex",
+        r#"
+git remote set-url origin https://github.com/test/repo.git
+if AIDA_SESSION_ID=original-author '{aida}' review record '{spec}' --pr 7 --sha '{sha}' --verdict approved --summary "self review" >&2; then exit 1; fi
+"#,
+    );
+    assert!(log.contains("cannot approve its own work"), "{log}");
+    assert!(!fx.repo.join(".aida/review-verdicts/PR-7.json").exists());
+    assert!(!bug_3078_marker(&fx).exists(), "{log}");
+}
+
+#[test]
+fn bug_3078_s1b_inherited_head_is_manual() {
+    let fx = bug_3078_fixture();
+    let claim = as_advisor(&fx)
+        .args(["review", "claim", "--pr", "7", "--sha", &fx.sha])
+        .output()
+        .unwrap();
+    assert!(claim.status.success(), "{}", text(&claim));
+    let out = bug_3078_start(&fx)
+        .env("AIDA_REVIEW_WATCH_HEAD", &fx.sha)
+        .output()
+        .unwrap();
+    let log = text(&out);
+    assert_eq!(out.status.code(), Some(44), "{log}");
+    for expected in [
+        "started reviewing",
+        "expires in 30m",
+        "aida review claim --pr 7 --release",
+    ] {
+        assert!(log.contains(expected), "{log}");
     }
 }
 
@@ -665,6 +867,19 @@ fn bug_3078_r2_unknown_head_unicode_claim_exits_44() {
 #[test]
 fn bug_3078_watch_child_keeps_exit_and_last_line() {
     let fx = bug_3078_fixture();
+    let state = fx.repo.join(".aida/review-watch/state.json");
+    std::fs::create_dir_all(state.parent().unwrap()).unwrap();
+    let data = serde_json::json!({
+        "version": 1, "repository": "github:github.com/test/repo", "max_concurrent": 2,
+        "entries": {"PR-7": {"notices": {}, "attempts": [{
+            "head": fx.sha, "phase": "running", "spawning": true,
+            "identity": {"pid": std::process::id(), "start": "dispatcher", "boot": "fixture"},
+            "token": "00000000-0000-4000-8000-000000000007"
+        }]}}
+    });
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::write(&state, data.to_string()).unwrap();
+    std::fs::set_permissions(state, std::fs::Permissions::from_mode(0o600)).unwrap();
     let claim = as_advisor(&fx)
         .args(["review", "claim", "--pr", "7", "--sha", &fx.sha])
         .output()
