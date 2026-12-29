@@ -1,0 +1,26 @@
+id: 01a2c342-e08a-7431-8e70-74c71c4b8f89
+spec_id: TASK-4432
+agreed_id: TASK-4432
+title: 'Config: approved-heads full-CI pass every 10m until BUG-3106 and BUG-3107 are on main'
+description: |
+  Stopgap: the schedule job approved-head-full-ci (aida review --promote-approved-heads) runs every 10m instead of every 2m, until BUG-3106 (bounded gate-ledger read) and BUG-3107 (one full CI at a time, current merges only) are both on main; then it goes back to 2m.
+
+  One value in .aida/config.toml plus a comment. Nothing waits on this job: the landing chain starts its own full CI.
+
+  Acceptance: aida schedule list shows approved-head-full-ci with every 10m.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T19:24:29.706900104Z
+modified_at: 2026-12-29T19:24:29.706900104Z
+req_type: Task
+filed_at:
+  code_sha: b20cd22fa6f83342cc9a660fbf96ec0a28ea5814
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b20cd22fa6f
+  vendor: claude
+  session: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
