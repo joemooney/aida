@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T04:36:30.968592022Z
-modified_at: 2026-12-29T06:51:06.006728465Z
+modified_at: 2026-12-29T06:52:00.239243945Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00de61d9
@@ -163,6 +163,13 @@ comments:
   content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: FAIL BUG-3090 (BUG-b6b1278890774ef993d2ebc327862470-813), round 1. Reviewed all 28 files in the landed diff e42938170d6c9bcfac6110f3e6569e6548111048 → a16fbd2759817de57a0a1d51723095496867744e, with merge base 32a035e5814 and original head 274f9c965b72cb126d9ab33057979c100ce3b8cc. The four-commit base drift in session_start.rs and scripts/exec-context-legacy.json affects separate lines. No finding depends on those changes. BUG-3090 bug protocol, the PR touches at least one test file — met by aida-cli/tests/bug_3090_session_end.rs and library tests.. No triage reason was given.'
   created_at: 2026-12-29T06:51:06.006722685Z
   modified_at: 2026-12-29T06:51:06.006722685Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c091-f494-75f3-97d8-2fd9dae91d46
+  author: joe
+  content: 'ADVISOR RULING, round 2, REPLACES point 3 of the previous ruling (2026-12-28): NO test with a made terminal, and none is to be asked for in the next review. A test never stands in for a person at a terminal; the existing case that uses `script` with a piped answer is removed. The words ''on a terminal and without one'' in the criterion are met by the code place: the choice of the session (resolve_end_folder_at) gets only the folder and the sessions, asks nothing and never looks at a terminal; the PR text names it. Tested without a terminal: from outside with and without --yes (refused, nothing removed), in the session''s own folder without --yes (the session is kept, BUG-776). Points 1, 2, 4 and 5 stand. SIGNED: brief of round 2, sha256 c0e53e0ff0f8; codex, same branch, one commit on top.'
+  created_at: 2026-12-29T06:52:00.239243945Z
+  modified_at: 2026-12-29T06:52:00.239243945Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 history:
