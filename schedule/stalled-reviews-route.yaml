@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-29T07:33:38.801922327Z
+last_run: 2026-12-29T07:54:01.103692419Z
 last_by:
   seat: advisor
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: 'Nothing stalled: #6696 and #6713 have armed landings, #6712 is in its second round.'
-due_since: 2026-12-29T07:39:26.543169568Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-29T07:33:55.094736141Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: '#6696: the red check is the old run; fresh full CI 52475024231 on today''s main runs, landing armed.'
