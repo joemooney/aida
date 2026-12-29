@@ -419,13 +419,77 @@ class ShardsTest(unittest.TestCase):
                 names = set(value) if key == 'SHARDS' else set().union(*value.values())
                 self.assertEqual(names, hosted, f'{file} {key}')
 
+    # trace:TASK-4421 | ai:claude
+    # A network step waits at most NETWORK_MINUTES; only the steps named here
+    # may wait longer, up to their own number.
+    NETWORK_MINUTES = 6
+    NETWORK_EXCEPTIONS = {
+        # Installs, sets up and probes; a slow package mirror needs it, as on main.
+        'Install Linux dependencies': 12,
+    }
+
     def test_network_steps_have_timeouts(self):
         build = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']['build']
+        names = {step.get('name', step.get('uses')) for step in build['steps']}
+        self.assertLessEqual(set(self.NETWORK_EXCEPTIONS), names)
         for step in build['steps']:
             if 'uses' in step or re.search(r'\b(?:apt(?:-get|-install\.sh)?|curl|git fetch|rustup default)\s',
                                            step.get('run', '')):
                 name = step.get('name', step.get('uses'))
-                self.assertGreater(step.get('timeout-minutes', 0), 0, name)
+                with self.subTest(step=name):
+                    minutes = step.get('timeout-minutes', 0)
+                    self.assertGreater(minutes, 0, name)
+                    self.assertLessEqual(minutes, self.NETWORK_EXCEPTIONS.get(name, self.NETWORK_MINUTES), name)
+
+    # trace:TASK-4421 | ai:claude
+    # Steps that prepare a lane, not gates: in every lane, or only on a
+    # self-hosted runner, on main, or in a docs-only run.
+    PREPARATION = {
+        'actions/checkout@v5', 'Adopt host-prepared exact source', 'Detect full-CI changes',
+        'Select full or docs-only CI', 'CI docs-only short-circuit', 'Install Rust toolchain',
+        'Pin stable toolchain & verify cargo', 'Prepare Linux dependency cache',
+        'Restore Linux dependency archives', 'Install Linux dependencies', 'Save Linux dependency archives',
+        'Install zsh (shell-wrapper test matrix)', 'Verify self-hosted prerequisites',
+        'Cache Rust dependencies', 'Verify self-hosted cargo-nextest location',
+        'Minimal aida-cli build for docs-only guards',
+    }
+    # Steps that run in more than one lane, and exactly in these.
+    SHARED = {
+        'Build all packages': {'gates', 'contracts', 'sandbox'},
+        'Build aida binary for lib unit tests': {'lib-0', 'lib-1', 'lib-2'},
+        'Build porcelain binary for CLI parity tests': {'cli-0', 'cli-1'},
+        **{name: set(shards.SHARDS) for name in (
+            'Install cargo-nextest', 'Run tests', 'Test shard root hygiene',
+            'Test time budget', 'Upload test timings')},
+    }
+
+    def test_every_gate_runs_in_exactly_one_shard(self):
+        """In a full hosted run, for every lane of the matrix, read from the
+        conditions: a gate runs in one lane, never in two and never nowhere."""
+        from tests.test_gdma_ci import adapter
+        build = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']['build']
+        steps = [(step.get('name', step.get('uses')), step) for step in build['steps']]
+        names = [name for name, _ in steps]
+        self.assertEqual(len(names), len(set(names)), 'step names must be unique')
+        self.assertLessEqual(self.PREPARATION | set(self.SHARED), set(names))
+        lanes = build['strategy']['matrix']['shard']
+        self.assertEqual(len(lanes), 9)
+        runs = {name: set() for name in names}
+        for lane in lanes:
+            for event in ('pull_request', 'push'):
+                ctx = adapter.context(lane, True)
+                ctx['github.event_name'] = event
+                for name, step in steps:
+                    if adapter.condition(step.get('if', 'true'), ctx):
+                        runs[name].add(lane)
+        for name in names:
+            if name in self.PREPARATION:
+                continue
+            with self.subTest(step=name):
+                if name in self.SHARED:
+                    self.assertEqual(runs[name], self.SHARED[name], name)
+                else:
+                    self.assertEqual(len(runs[name]), 1, f'{name} runs in {sorted(runs[name]) or "no lane"}')
 
     # trace:TASK-1957 | ai:claude
     def test_nextest_runner_keeps_selection_and_leaves_doctests_on_cargo_test(self):
