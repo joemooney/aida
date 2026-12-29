@@ -1,0 +1,42 @@
+id: 01a2c1f5-cd4c-7e32-bc96-336a0ec3ee9f
+spec_id: TASK-4429
+agreed_id: TASK-4429
+title: 'Decide on two unused parts: product recommendations in autopilot.rs and park_runtime.rs'
+description: |-
+  ORIGIN (agent, 2026-12-29 06:20): found while counting unused code for TASK-4417. Two parts of the CLI library have no caller in the program and are groundwork for plans that stand still. This is a decision, not clean-up.
+
+  ## 1. Product recommendations in `autopilot.rs`
+  - What: tags like `from-product:` and `recommend:` read as evidence for the autopilot (`parse_product_input` to `evaluate_with_product_evidence`), about 215 lines, and about 550 lines of tests in the same file.
+  - From: TASK-1019 (2026-07-21), plan `docs/plans/2026-06-29-epic-0428-product-role-integration.md`; EPIC-428 is completed.
+  - No caller since the day it was written: the plan left the wiring for later on purpose.
+  - To use it: a groom pass that acts by itself (`groom --autopilot`), which does not exist. Today the product seat sends its recommendations to the advisor by message.
+
+  ## 2. Park and resume in `park_runtime.rs`
+  - What: the record and the lock for a lane that asks a question, ends, and is resumed with the answer; 330 lines, 8 or more entries in `scripts/store-writers.toml`.
+  - From: STORY-2661 slice 1 (2026-11-10), sketch `docs/plans/2026-11-08-story-2661-park-resume-sketch.md`; the story is deferred.
+  - No caller since the day it was written: slice 1 says so.
+  - To use it: the lane end that parks, the check before a slot is taken again, the start with the answer, and one part per vendor.
+
+  ## The question, for each part
+  Keep it with a reason in the code, or remove it. Git keeps the code either way; the plan stays as a record. Product recommends: remove part 1 (its epic is completed and the work goes another way now); keep part 2 only as long as STORY-2661 stays deferred and is not rejected.
+
+  ## Acceptance Criteria
+  - [ ] For each part a decision stands on this spec.
+  - [ ] What is removed goes with its tests and its entries in the lists, one pull request per part, without a change in behaviour.
+  - [ ] What stays has one comment line with the story that needs it.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T13:20:41.292301311Z
+modified_at: 2026-12-29T13:20:41.292301311Z
+req_type: Task
+filed_at:
+  code_sha: 202ff518a0183592ef93bee2198d6b60ca15df99
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 202ff518a01
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
