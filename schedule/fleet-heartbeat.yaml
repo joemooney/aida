@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-29T06:03:33.388565961Z
+last_run: 2026-12-29T07:34:17.221828962Z
 last_by:
   seat: advisor
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: 23:03 lanes checked, load 3
-due_since: 2026-12-29T07:05:01.839448449Z
-due_reason: every 1h
+note: 'dell1 4 lanes (4595 D2, 3085 s2 claude; 3090 r2, 3080 codex), load 16, 261 GB free; reviews: 6713; nothing stuck'
