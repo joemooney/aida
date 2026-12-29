@@ -1,6 +1,17 @@
 use super::*;
 use std::time::Duration;
 
+// trace:BUG-3078 | ai:codex
+thread_local! {
+    static BEFORE_DELETE: std::cell::Cell<Option<fn(&Path, u64)>> = const { std::cell::Cell::new(None) };
+}
+
+pub(super) fn before_delete(root: &Path, pr: u64) {
+    if let Some(hook) = BEFORE_DELETE.take() {
+        hook(root, pr);
+    }
+}
+
 fn claim(pr: u64, head: &str, started_at: u64, ttl: u64) -> Marker {
     Marker {
         pr,
@@ -13,6 +24,7 @@ fn claim(pr: u64, head: &str, started_at: u64, ttl: u64) -> Marker {
         started_at,
         started_at_nanos: None,
         ttl_secs: ttl,
+        session: String::new(),
     }
 }
 
@@ -21,6 +33,288 @@ fn no_marker_is_clear_and_never_asks_for_head() {
     let dir = tempfile::tempdir().unwrap();
     let gate = merge_gate(dir.path(), 7, || panic!("head lookup with no marker"));
     assert_eq!(gate, MergeGate::Clear);
+}
+
+// trace:BUG-3078 | ai:codex
+#[test]
+fn bug_3078_marker_compatibility_and_live_merge_gate() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut m = claim(7, "abcdef1234", now_secs(), CLAIM_TTL_SECS);
+    let old = serialize(&m);
+    let old = old.strip_suffix("session=\n").unwrap();
+    assert_eq!(parse(7, old), m);
+    m.session = "worker-id".into();
+    let new = serialize(&m);
+    assert_eq!(new, format!("{old}session=worker-id\n"));
+    let keys = [
+        "pr",
+        "head_sha",
+        "spec",
+        "by",
+        "host",
+        "pid",
+        "pid_start",
+        "started_at",
+        "started_at_nanos",
+        "ttl_secs",
+    ];
+    let legacy: Vec<_> = new
+        .lines()
+        .filter(|line| keys.contains(&line.split_once('=').unwrap().0))
+        .collect();
+    assert_eq!(legacy.join("\n"), old.trim_end());
+    write(dir.path(), &m).unwrap();
+    let gate = merge_gate(dir.path(), 7, || Some(m.head_sha.clone()));
+    assert_eq!(gate, MergeGate::UnderReview(m.clone()));
+    assert!(refusal_message(&m).contains("under review"));
+}
+
+#[test]
+fn bug_3078_r2_empty_host_keeps_claim() {
+    let dir = tempfile::tempdir().unwrap();
+    let (guard, marker) = waited_claim(dir.path(), "");
+    drop(guard);
+    assert_eq!(read(dir.path(), 7), Some(marker));
+}
+
+fn waited_claim(root: &Path, host: &str) -> (MarkerGuard, Marker) {
+    let mut pickup = Marker::for_this_process(7, Some("abc"), None, "pickup");
+    pickup.host = host.into();
+    let mut guard = hold(root, pickup).unwrap();
+    guard.session = "A".into();
+    guard.waited = true;
+    let mut marker = claim(7, "abc", now_secs(), CLAIM_TTL_SECS);
+    marker.host = host.into();
+    marker.session = guard.session.clone();
+    write(root, &marker).unwrap();
+    (guard, marker)
+}
+
+#[test]
+fn bug_3078_r2_replacement_during_drop_survives() {
+    use std::sync::mpsc;
+    use std::thread;
+    use std::time::Instant;
+    thread_local! {
+        static WRITER: std::cell::Cell<Option<thread::JoinHandle<()>>> = const { std::cell::Cell::new(None) };
+    }
+    fn replace(root: &Path, pr: u64) {
+        let mut marker = read(root, pr).unwrap();
+        marker.session = "B".into();
+        let root = root.to_owned();
+        let (started, ready) = mpsc::channel();
+        let writer = thread::spawn(move || {
+            started.send(()).unwrap();
+            write(&root, &marker).unwrap();
+        });
+        ready.recv_timeout(Duration::from_secs(1)).unwrap();
+        thread::sleep(Duration::from_millis(100));
+        assert!(!writer.is_finished(), "B wrote while A was comparing");
+        WRITER.set(Some(writer));
+    }
+
+    let dir = tempfile::tempdir().unwrap();
+    let (guard, mut expected) = waited_claim(dir.path(), "here");
+    expected.session = "B".into();
+    BEFORE_DELETE.set(Some(replace));
+    drop(guard);
+    let writer = WRITER.take().unwrap();
+    let deadline = Instant::now() + Duration::from_secs(3);
+    while !writer.is_finished() {
+        assert!(Instant::now() < deadline, "B did not finish");
+        thread::sleep(Duration::from_millis(5));
+    }
+    writer.join().unwrap();
+    assert_eq!(
+        std::fs::read(marker_path(dir.path(), 7)).unwrap(),
+        serialize(&expected).as_bytes()
+    );
+}
+
+#[test]
+fn bug_3078_r2_busy_directory_refuses_mutations() {
+    use std::time::Instant;
+    const CHILD: &str = "AIDA_BUG_3078_BUSY_CHILD";
+    if aida_core::exec_context::Environment::capture()
+        .get(CHILD)
+        .is_none()
+    {
+        let module = module_path!().split_once("::").unwrap().1;
+        let test = format!("{module}::bug_3078_r2_busy_directory_refuses_mutations");
+        return run_test_child_with_deadline(&test, CHILD, Duration::from_secs(15));
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let (guard, mut marker) = waited_claim(root, "here");
+    let original = serialize(&marker);
+    let lock = lock_markers(root).unwrap();
+    let start = Instant::now();
+    drop(guard);
+    assert!(start.elapsed() < Duration::from_secs(3));
+    assert_eq!(
+        std::fs::read_to_string(marker_path(root, 7)).unwrap(),
+        original
+    );
+    assert_eq!(
+        clear(root, 7).unwrap_err().kind(),
+        std::io::ErrorKind::TimedOut
+    );
+    marker.session = "B".into();
+    let error = write(root, &marker).unwrap_err().to_string();
+    assert!(
+        error.contains(&markers_dir(root).display().to_string()),
+        "{error}"
+    );
+    assert!(error.contains("try again"), "{error}");
+    assert_eq!(
+        std::fs::read_to_string(marker_path(root, 7)).unwrap(),
+        original
+    );
+    drop(lock);
+}
+
+#[test]
+fn bug_3078_r2_two_processes_write_and_clear() {
+    const ROOT: &str = "AIDA_BUG_3078_PROCESS_ROOT";
+    let env = aida_core::exec_context::Environment::capture();
+    if let Some(root) = env.get(ROOT) {
+        let root = Path::new(root);
+        let mut marker = claim(7, "abc", 12345, CLAIM_TTL_SECS);
+        marker.session = "A".into();
+        let first = serialize(&marker);
+        marker.session = "B".into();
+        let second = serialize(&marker);
+        if env.get("AIDA_BUG_3078_WRITER").unwrap() == "A" {
+            marker.session = "A".into();
+        }
+        for _ in 0..200 {
+            write(root, &marker).unwrap();
+            match std::fs::read_to_string(marker_path(root, 7)) {
+                Ok(body) => assert!(body == first || body == second, "{body}"),
+                Err(e) => assert_eq!(e.kind(), std::io::ErrorKind::NotFound),
+            }
+            clear(root, 7).unwrap();
+        }
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let module = module_path!().split_once("::").unwrap().1;
+    let test = format!("{module}::bug_3078_r2_two_processes_write_and_clear");
+    let mut children = ["A", "B"].map(|session| {
+        std::process::Command::new(crate::aida_bin::current_executable_path().unwrap())
+            .args(["--exact", &test])
+            .env(ROOT, dir.path())
+            .env("AIDA_BUG_3078_WRITER", session)
+            .spawn()
+            .unwrap()
+    });
+    for child in &mut children {
+        assert!(child.wait().unwrap().success());
+    }
+    assert_eq!(
+        std::fs::read_dir(markers_dir(dir.path())).unwrap().count(),
+        0
+    );
+}
+
+#[test]
+fn bug_3078_r3_unlink_failure_is_not_absence() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = marker_path(dir.path(), 7);
+    std::fs::create_dir_all(&path).unwrap();
+    assert_eq!(
+        clear(dir.path(), 7).unwrap_err().kind(),
+        std::io::ErrorKind::IsADirectory
+    );
+    assert!(path.is_dir());
+}
+
+#[test]
+fn bug_3078_r3_fifo_directory_refuses_mutations() {
+    const CHILD: &str = "AIDA_BUG_3078_FIFO_CHILD";
+    if aida_core::exec_context::Environment::capture()
+        .get(CHILD)
+        .is_none()
+    {
+        let module = module_path!().split_once("::").unwrap().1;
+        let test = format!("{module}::bug_3078_r3_fifo_directory_refuses_mutations");
+        return run_test_child_with_deadline(&test, CHILD, Duration::from_secs(3));
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let (guard, marker) = waited_claim(root, "here");
+    let folder = markers_dir(root);
+    std::fs::rename(&folder, root.join("saved")).unwrap();
+    let fifo = std::ffi::CString::new(folder.into_os_string().into_encoded_bytes()).unwrap();
+    // SAFETY: the path is NUL-terminated and stays alive during mkfifo.
+    assert_eq!(unsafe { libc::mkfifo(fifo.as_ptr(), 0o600) }, 0);
+    let start = std::time::Instant::now();
+    assert_eq!(
+        clear(root, 7).unwrap_err().kind(),
+        std::io::ErrorKind::NotADirectory
+    );
+    assert!(write(root, &marker).is_err());
+    drop(guard);
+    assert!(start.elapsed() < Duration::from_secs(2));
+}
+
+#[test]
+fn bug_3078_unknown_head_host_and_wrong_pr_stay() {
+    let dir = tempfile::tempdir().unwrap();
+    for (head, host, pr) in [("", "here", 7), ("abc", "elsewhere", 7), ("abc", "here", 8)] {
+        let mut pickup = Marker::for_this_process(7, Some(head), None, "pickup");
+        pickup.host = "here".into();
+        let mut guard = hold(dir.path(), pickup).unwrap();
+        guard.session = "worker".into();
+        guard.waited = true;
+        let mut replacement = claim(pr, head, now_secs(), CLAIM_TTL_SECS);
+        replacement.host = host.into();
+        replacement.session = guard.session.clone();
+        let body = serialize(&replacement);
+        let path = marker_path(dir.path(), 7);
+        std::fs::write(&path, &body).unwrap();
+        drop(guard);
+        assert_eq!(std::fs::read_to_string(path).unwrap(), body);
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3078_unwaited_reviewer_keeps_claim() {
+    use std::io::{BufRead, BufReader};
+    use std::process::{Command, Stdio};
+    let dir = tempfile::tempdir().unwrap();
+    let pickup = Marker::for_this_process(7, Some("abc"), None, "pickup");
+    let mut guard = hold(dir.path(), pickup.clone()).unwrap();
+    guard.session = "worker".into();
+    let mut replacement = claim(7, "abc", now_secs(), CLAIM_TTL_SECS);
+    replacement.host = pickup.host;
+    replacement.session = guard.session.clone();
+    let path = marker_path(dir.path(), 7);
+    let mut reviewer = Command::new("sh")
+        .args([
+            "-ec",
+            "printf '%s' \"$1\" > \"$2\"; echo ready; cat >/dev/null",
+            "reviewer",
+        ])
+        .arg(serialize(&replacement))
+        .arg(&path)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut ready = String::new();
+    BufReader::new(reviewer.stdout.take().unwrap())
+        .read_line(&mut ready)
+        .unwrap();
+    assert_eq!(ready, "ready\n");
+    let before = std::fs::read(&path).unwrap();
+    drop(guard);
+    assert!(reviewer.try_wait().unwrap().is_none());
+    let during = std::fs::read(&path);
+    assert!(reviewer.wait().unwrap().success());
+    assert_eq!(during.unwrap(), before);
+    assert_eq!(std::fs::read(path).unwrap(), before);
 }
 
 #[test]

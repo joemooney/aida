@@ -993,6 +993,7 @@ pub(crate) const EXIT_CODES: &[(i32, &str)] = &[
     (crate::host_halt::EXIT_CODE, "launch refused: host halted"), // trace:STORY-3537 | ai:claude
     (BATCH_REFUSED_EXIT_CODE, "review comments: batch refused"),
     (COMMENT_REFUSED_EXIT_CODE, "review comments: incomplete"),
+    (44, "standalone reviewer: pickup already held"), // trace:BUG-3078 | ai:codex
     (vendor_outage::LAUNCH_REFUSED_EXIT_CODE, "vendor outage"),
     (drain_signal::SIGTERM_EXIT_CODE, "terminated by SIGTERM"),
 ];

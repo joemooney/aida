@@ -6707,13 +6707,17 @@ pub(crate) fn handle_queue_work(
             return Ok(());
         }
 
-        // The one pickup claim per PR head, before any lease or worktree; a
-        // second launcher stops here, exit 0. trace:BUG-2913 | ai:claude
-        let _pickup_claim =
+        // The one pickup claim per PR head, before any lease or worktree.
+        // trace:BUG-2913 | ai:claude
+        // trace:BUG-3078 | ai:codex
+        let mut pickup_claim =
             match reviewer_pickup_claim(&project_root, plan.review_target, &role, no_launch)? {
                 Ok(guard) => guard,
                 Err(line) => {
                     println!("{line}");
+                    if !crate::review_watch::watch_child() {
+                        std::process::exit(crate::orchestrator_leases::named_exit_code(44));
+                    }
                     return Ok(());
                 }
             };
@@ -7083,6 +7087,9 @@ pub(crate) fn handle_queue_work(
             )
         })?;
             minted_lease_id = Some(lease.id.clone());
+            if let Some(guard) = &mut pickup_claim {
+                guard.session.clone_from(&lease.id);
+            }
             if let Some(attempt) = &attempt {
                 if lease.tree_kind == crate::seat_clone::TreeKind::Clone {
                     attempt.set_seat_tree(&lease.worktree_path);
@@ -7487,6 +7494,7 @@ pub(crate) fn handle_queue_work(
                     contained,
                     launch_vendor,
                     host_main.as_deref(),
+                    &mut pickup_claim,
                 );
             }
             // trace:TASK-1594 | ai:claude
@@ -8366,6 +8374,7 @@ pub(crate) fn run_standalone_reviewer(
     // into the seat; every launch arm below builds its boundary from it.
     // trace:TASK-2032 | ai:claude
     host_main: Option<&std::path::Path>,
+    pickup_claim: &mut Option<crate::gate::review_marker::MarkerGuard>,
 ) -> Result<()> {
     // TASK-2807: every arm spawns through `reviewer_status_on_spawn`, which
     // `AgentLaunchMark` counts only once a child exists, so a reviewer spawn
@@ -8713,6 +8722,11 @@ pub(crate) fn run_standalone_reviewer(
         }
     };
 
+    let mut lease_id = &reviewer_session;
+    if let Some(guard) = pickup_claim {
+        guard.waited = true;
+        lease_id = &guard.session;
+    }
     // TASK-1460: the skill wrote the verdict file with a heredoc, outside
     // the record path — archive its round by reviewed commit the same way a
     // recorded verdict is. Best-effort; the current file is left as written.
@@ -8895,13 +8909,9 @@ pub(crate) fn run_standalone_reviewer(
     }) {
         let _ = std::env::set_current_dir(project_root);
     }
-    for (id, outcome) in end_finished_review(
-        project_root,
-        scope,
-        worktree,
-        &reviewer_session,
-        collected.is_ok(),
-    ) {
+    for (id, outcome) in
+        end_finished_review(project_root, scope, worktree, lease_id, collected.is_ok())
+    {
         let id = &id[..id.len().min(8)];
         match outcome {
             Ok(_) if !quiet => eprintln!(
@@ -8993,6 +9003,7 @@ pub(crate) fn run_standalone_reviewer(
         if let Err(message) = outcome {
             return Err(anyhow::Error::new(ReviewerVendorExit { code, message }));
         }
+        drop(pickup_claim.take());
         std::process::exit(code);
     }
     outcome.map_err(|message| anyhow::Error::new(NoReviewVerdict { message }))

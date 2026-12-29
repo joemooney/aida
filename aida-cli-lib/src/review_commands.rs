@@ -2502,8 +2502,13 @@ pub(crate) fn clear_review_markers_for_verdict(
     }
     let mut cleared = Vec::new();
     for root in &roots {
-        if crate::gate::review_marker::clear(root, n) {
-            cleared.push(n);
+        match crate::gate::review_marker::clear(root, n) {
+            Ok(true) => cleared.push(n),
+            Ok(false) => {}
+            Err(e) => eprintln!(
+                "warning: verdict recorded, but the review claim on PR-{n} is still there in {}: {e}; try again with `aida review claim --pr {n} --release`",
+                root.display()
+            ),
         }
     }
     cleared
@@ -2523,7 +2528,9 @@ pub(crate) fn handle_review_claim(
     let project_root = drive_root_or_project_root()?;
     let root = main_worktree_root_from(&project_root);
     if release {
-        if crate::gate::review_marker::clear(&root, pr) {
+        if crate::gate::review_marker::clear(&root, pr)
+            .with_context(|| format!("the review claim on PR-{pr} is still there, try again"))?
+        {
             println!(
                 "{} released the review claim on PR-{pr}",
                 crate::glyph(crate::glyphs::Glyph::Check).green()
@@ -2577,6 +2584,14 @@ pub(crate) fn handle_review_claim(
         &review_recorded_by(&project_root).replace("aida review record", "aida review claim"),
     );
     marker.pid = 0;
+    // trace:BUG-3078 | ai:codex
+    let env = aida_core::exec_context::Environment::capture();
+    let session = env
+        .var(crate::gate::review_authority::WORKER_SESSION_ENV)
+        .unwrap_or_default();
+    if !session.contains(['\n', '\r']) && session.trim() == session {
+        marker.session = session.to_owned();
+    }
     marker.ttl_secs = ttl_mins.saturating_mul(60);
     crate::gate::review_marker::write(&root, &marker)
         .with_context(|| format!("could not mark PR-{pr} as under review"))?;
