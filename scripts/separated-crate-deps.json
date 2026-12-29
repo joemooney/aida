@@ -1,0 +1,14 @@
+{
+  "edges": {
+    "aida-tui/src/redesign/store.rs": {
+      "aida_core::CachedGitBackend": {
+        "count": 4,
+        "reason": "reads through core's library and locks; writes only the derived SQLite cache, never the store (TASK-4425)"
+      },
+      "aida_core::RequirementsStore": {
+        "count": 4,
+        "reason": "builds an in-memory store from the list it read, to walk descendants; calls no writer method and never saves it (TASK-4425)"
+      }
+    }
+  }
+}
