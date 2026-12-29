@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-29T19:01:25.128042347Z
+modified_at: 2026-12-29T19:02:57.676192338Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1625,6 +1625,13 @@ comments:
   content: 'ADVISOR SIGN-OFF, 2026-12-29: sketch 2, DELETE IN PLACE UNDER THE WRITERS'' LOCK (sha bd2a2e5b8e8a), replaces the sign-off of sketch 36fc95093144. CORRECTION: that sign-off said the writers of a local mail file hold no lock the deletion could share. That was wrong. write_local_message_with_deliveries takes a permit through cover_local_write under the Lifecycle lock; checked in the code. So the last look and the removal run under that lock while no other writer has a row, for one mail and its records together. The named limit is now only a writer without a permit. The three questions of section 7: yes, yes, yes. The three additions of the first sign-off stay.'
   created_at: 2026-12-29T19:01:25.128042347Z
   modified_at: 2026-12-29T19:01:25.128042347Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c32f-2c19-7de2-833b-5a36af09061e
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: brief-STORY-4595-in-place.md, sha fe699b9aac86 (Claude, strict, new PR; stop at 450 program lines). PR 6714 is closed when the new PR is open.'
+  created_at: 2026-12-29T19:02:57.676192338Z
+  modified_at: 2026-12-29T19:02:57.676192338Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
