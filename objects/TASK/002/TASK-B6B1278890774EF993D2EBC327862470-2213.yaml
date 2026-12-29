@@ -10,12 +10,12 @@ description: |
   - A ledger by file holds today's uses with a count and a reason, and may only get shorter.
   - Starting list: ONE real writer, aida-tui/src/redesign/store.rs `SpecStore::open` using `CachedGitBackend` (open, list_summaries). The reason: it goes through core's own library and its locks, and writes only the derived cache, never the store. Of aida-tui's other aida_core::db and mailbox uses, none writes in production: the cache_refresh read scope, note and terminal-owner flag, the mail types, and write_local_message only in test code.
   - Approved by the core advisor 2026-12-28; codex, about the size of TASK-4424. Brief: the integration seat's AC3 brief.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:58:31.267536835Z
-modified_at: 2026-12-29T07:38:46.188116997Z
+modified_at: 2026-12-29T07:39:07.113846109Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0e29a171
@@ -356,6 +356,12 @@ comments:
   created_at: 2026-12-29T07:38:46.188113286Z
   modified_at: 2026-12-29T07:38:46.188113286Z
   session_id: 01a2c0b8ba25
+- id: 01a2c0bd-1768-7670-88a0-07a02dba771f
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-29T07:39:07.496858490Z
+  modified_at: 2026-12-29T07:39:07.496858490Z
+  session_id: 01a2c0b8ba25
 history:
 - id: 01a2bfbc-cb6a-7e72-9e35-a11f621f84a5
   author: joe
@@ -464,6 +470,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2c0bd-1768-7670-88a0-079e79e155c6
+  author: aida-orchestrator
+  timestamp: 2026-12-29T07:39:07.496851869Z
+  session_id: 01a2c0b8ba25
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 47248201a2de3eba3a61d7150e93b5737fb84bda
   branch: integration
@@ -473,3 +487,14 @@ filed_at:
   vendor: claude
   session: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    TASK-4425 ⚠️ PARTIAL, round 2, request changes. Reviewed all six files in the pinned landing diff on main 3b73df8eb9f6ba57390b4b44eb8f1d4a3d2fc377, tree 2431f02c9efcc8df72f0486c0730457c6eeb5934, for original head 0571d7eb64e54fcae3e40c7c0a38fa52dbdfd437. Merge base e42938170d6c9bcfac6110f3e6569e6548111048. The two intervening commits leave the scanner, separated crates, gate API and DatabaseBackend exports unchanged. None of these findings depends on that drift. Main lacks this new check, so the three missed edges are claimed acceptance failures. The completing trailer blocks partial landing. TASK-4425 is Done and needs advisor restoration to in-progress before a partial landing because BUG-2696 can complete a Done spec even with Refs.
+
+    Round-two advisor ruling applied. ⚠️ Points 1 and 2 cover the supplied mod tests and trait examples but silently miss a production body after a test-only parameter and a trait alias in an explicitly named module. ⚠️ Production coverage also misses explicitly loaded non-.rs source. ✅ Points 3–6 cover direct and inherited dependency renames, outside-src targets and module paths, build scripts, the fixed forwarding list including both mailbox wrappers, and read_only exclusions. ✅ The two approved ledger entries match store.rs lines 25, 192, 205, 208 and 26, 405, 407, 714. Growth compares changed reasons against nonmerge branch subjects. FAST and FULL route the guard and the inventory includes the updater. The four accepted limitations remain documented. The author reports 27 tests and six isolated reversions. The missed cases follow from source inspection. CI pending at review time.
+  recovery_hint: address the review findings, move TASK-4425 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-29T07:39:07.113846109Z
