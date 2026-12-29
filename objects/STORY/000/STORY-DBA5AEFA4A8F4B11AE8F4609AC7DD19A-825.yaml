@@ -1,0 +1,34 @@
+id: 01a2c11d-8e0e-7511-ae2c-aa38bc680606
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-825
+title: 'Review PR-6715: [AI:codex] fix(schedule): statusbar and schedule listings do without a cache they can not open (BUG-3080)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2c0b9`) for branch `bug-3080-cache-start`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6715>
+  - Branch: `bug-3080-cache-start` → `main`
+
+  ## Covers
+
+  - BUG-3080
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6715` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T09:24:29.326020279Z
+modified_at: 2026-12-29T09:24:29.326020279Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 799ba544c2fee9465489c9d3e31066fa32bf5ffc
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 799ba544c2f
+  session: 01a2c0b90128
