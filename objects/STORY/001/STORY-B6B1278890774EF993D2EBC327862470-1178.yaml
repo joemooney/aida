@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-29T05:10:12.407105539Z
+modified_at: 2026-12-29T05:41:06.496993994Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:0bbea79b
@@ -997,6 +997,19 @@ comments:
     A reference merge (commit 32a035e5814d, `(Refs STORY-4595)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-29T05:10:12.407091332Z
   modified_at: 2026-12-29T05:10:12.407091332Z
+- id: 01a2c051-0b41-7210-b71e-8c7b59109ffa
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 26f7b8695fc (D1b, branch story-4595-folder-list).
+    Acceptance evidence: [evidence: behavioral-test] story_4595_folders_any_byte_and_a_last_blank, story_4595_folders_of_this_repository_whatever_git_says (isolated process, GIT_DIR and GIT_COMMON_DIR), story_4595_folders_a_list_without_this_checkout, story_4595_folders_a_line_break_in_a_name; story_4595_strict_no_work_folder_list_is_not_complete unchanged and green. Each of the five must-fail faults turned its named test red, one at a time; afterwards the tree was byte-identical to the commit.
+    Probes: (1) cross-reference: elsewhere's view of this checkout and the main mailbox are both compared by dev/ino, never by path text. (2) format: -z porcelain names are taken raw; a newline inside a path is safe because the separator is NUL. (3) multiplicity: an empty list is incomplete; a link to this checkout counts as this checkout. (4) adversarial: a trailing blank and 0xFF are covered by tests. (5) fail-safe: every error, an over-limit read or the 2 s deadline makes the choice incomplete (the mail stays); no path turns a doubt into a deletion. No test was weakened.
+    Neighbours: list_worktrees clears the selectors for the receipt inventory and the retirement check too. With no selector set, behaviour is unchanged. bug2839_retirement_accepts_preservation_without_stamp (git started in the common .git) is green.
+    Residual risk: worktree_paths uses the 2 s explicit-read deadline. Under extreme load, a slow git gives complete=false (more mail stays), never a missed copy.
+  created_at: 2026-12-29T05:41:06.496993994Z
+  modified_at: 2026-12-29T05:41:06.496993994Z
+  session_id: 01a2bff8c698
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
