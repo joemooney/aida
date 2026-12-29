@@ -280,14 +280,20 @@ fn bug_2194_lock_claim_push_error_is_not_unavailable_after_rollback_error() {
 
 // trace:BUG-3085 | ai:codex
 fn bug_3085_edit_on_push(fx: &Fixture) {
+    bug_3085_change_on_push(fx, "printf '\\n# pending edit\\n' >> \"$file\"");
+}
+
+fn bug_3085_change_on_push(fx: &Fixture, change: &str) {
     // Keep the local node identity out of the lease admission commit.
     std::fs::write(fx.store.join(".git/info/exclude"), "/.aida/\n").unwrap();
     crate::test_exec::write_executable(
         &fx.store.join(".git/hooks/pre-push"),
-        "#!/bin/sh\nset -eu\necho reached >> .git/push-count\n\
+        format!(
+            "#!/bin/sh\nset -eu\necho reached >> .git/push-count\n\
          git rev-parse HEAD > .git/claim-head\n\
          file=$(git diff --name-only HEAD~1 HEAD)\n\
-         printf '\\n# pending edit\\n' >> \"$file\"\n",
+         {change}\n"
+        ),
     );
     crate::test_exec::write_executable(&fx.bare.join("hooks/pre-receive"), "#!/bin/sh\nexit 1\n");
 }
@@ -343,7 +349,7 @@ fn bug_3085_block_claim_stops_on_own_edit() {
         &fx,
         &fx.store.join("registry/blocks.yaml"),
         error,
-        "block is not published",
+        "unknown whether the block is published",
     );
 }
 
@@ -397,4 +403,81 @@ fn bug_3085_lock_claim_stops_on_own_edit() {
         error,
         "drain lock as held",
     );
+}
+
+// trace:BUG-3085 | ai:codex
+#[test]
+fn bug_3085_r2_lease_deleted_or_replaced() {
+    bug_3085_r2_changed_claim(false);
+}
+
+#[test]
+fn bug_3085_r2_lock_deleted_or_replaced() {
+    bug_3085_r2_changed_claim(true);
+}
+
+fn bug_3085_r2_changed_claim(lock: bool) {
+    use crate::coordination::{self, LockKind};
+    // The last one ends the push itself, without an answer from the hub.
+    for change in [
+        "rm \"$file\"",
+        "sed -i 's/^host = .*/host = \"peer\"/' \"$file\"",
+        "rm \"$file\"; exit 1",
+    ] {
+        let failed = change.ends_with("exit 1");
+        if failed && !lock {
+            continue; // a lease goes on locally and only warns
+        }
+        let fx = fixture();
+        bug_3085_change_on_push(&fx, change);
+        let (file, error, diagnostic) = if lock {
+            (
+                coordination::lock_claim_path(&fx.store, LockKind::Drain),
+                acquire_lock(&fx).unwrap_err(),
+                "rollback failed without conflict",
+            )
+        } else {
+            let scope = "TASK-3085";
+            (
+                coordination::claim_path(&fx.store, scope),
+                coordination::acquire_claim(
+                    &fx.store,
+                    scope,
+                    &fx.project,
+                    "implementer",
+                    false,
+                    false,
+                )
+                .unwrap_err(),
+                "claim rollback identity changed",
+            )
+        };
+        let rendered = format!("{error:#}");
+        assert!(rendered.contains(diagnostic), "{rendered}");
+        if lock {
+            let cause = if failed {
+                "could not push drain claim (git push failed"
+            } else {
+                "drain claim push was rejected and its rollback failed"
+            };
+            assert!(rendered.starts_with(cause), "{rendered}");
+        }
+        assert!(
+            rendered.contains(file.strip_prefix(&fx.store).unwrap().to_str().unwrap()),
+            "{rendered}"
+        );
+        assert!(
+            !rendered.contains("held") && !rendered.contains("revert"),
+            "{rendered}"
+        );
+        if change.starts_with("rm") {
+            assert!(!file.exists());
+        } else {
+            assert_eq!(coordination::read_claim(&file).unwrap().host, "peer");
+        }
+        assert_eq!(
+            std::fs::read_to_string(fx.store.join(".git/push-count")).unwrap(),
+            "reached\n"
+        );
+    }
 }

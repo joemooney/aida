@@ -806,7 +806,7 @@
     "aida-cli/tests/bug_1993_toon_linkage_budget.rs:with_shim:var:c2c7e032717fc5d2fa3f": 1,
     "aida-cli/tests/bug_2007_codex_no_daemon.rs:codex_launch_command_runs_without_the_shared_daemon:var:c2c7e032717fc5d2fa3f": 1,
     "aida-cli/tests/bug_2015_mirror_main_guard.rs:setup:var_os:dd727c4b59933866a12a": 1,
-    "aida-cli/tests/bug_2017_allocation_policy.rs:command:vars_os:75150cae389e9785b8ff": 1,
+    "aida-cli/tests/bug_2017_allocation_policy.rs:configure:vars_os:75150cae389e9785b8ff": 1,
     "aida-cli/tests/bug_2139_headless_child_grant.rs:aida:var_os:dd727c4b59933866a12a": 1,
     "aida-cli/tests/bug_2187_reviewer_record_identity.rs:command:var:c2c7e032717fc5d2fa3f": 1,
     "aida-cli/tests/bug_2201_outside_project_reviewer.rs:aida:var_os:dd727c4b59933866a12a": 1,
