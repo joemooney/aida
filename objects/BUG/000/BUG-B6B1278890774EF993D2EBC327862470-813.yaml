@@ -20,12 +20,12 @@ description: |
 
   ## Limits
   - Strict path (deletion of folders): lands only on a clean independent approval. What `session end` does once the session is chosen does not change.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T04:36:30.968592022Z
-modified_at: 2026-12-29T06:52:00.239243945Z
+modified_at: 2026-12-29T06:52:03.743288522Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00de61d9
@@ -216,6 +216,15 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: InProgress
+- id: 01a2c092-011f-7cd2-bc42-5b14176f581b
+  author: joe
+  timestamp: 2026-12-29T06:52:03.743283523Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 64db9be74943bfda94c6c411ecf7267ca702e3a4
   branch: main
