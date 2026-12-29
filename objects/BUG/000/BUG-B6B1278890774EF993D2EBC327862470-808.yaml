@@ -32,7 +32,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:21:44.067699677Z
-modified_at: 2026-12-29T14:44:14.396469646Z
+modified_at: 2026-12-29T15:45:56.012383228Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03085a10
@@ -357,6 +357,36 @@ comments:
   created_at: 2026-12-29T14:44:14.396464498Z
   modified_at: 2026-12-29T14:44:14.396464498Z
   session_id: 01a2c1ad015e
+- id: 01a2c27a-c842-77c3-bbeb-04d28ea262cc
+  author: joe
+  content: |-
+    ADVISOR RULING, slice 2b, round 3 of 4 for PR 6728 (STRICT). The review of e61f7629 is right in both points. One new commit on top, same branch and PR, no amend, no merge of main unless there is a conflict.
+
+    THE PRINCIPLE, so that this ends: `aida add` refuses exactly ONE kind of block, the one of a claim whose rollback was refused. Every other block is treated as on main. Rounds 1 and 2 tried to recognise that claim from the outside (files, tracking refs, HEAD) and hit supported cases each time: the backfill of a root clone, blocks left to the host, work without sync. From now on the stop itself writes down which claim it left behind. This replaces points 1 and 2 of the ruling for round 2.
+
+    1. THE RECORD. In the one place where the rollback of a claim is refused (`ClaimRollbackRefused`, db_block.rs), before the error is returned: a local ref in the store repository, `refs/aida/refused-claim/<TYPE>-<first>-<last>`, to the claim commit (`git update-ref`). It is never pushed. If it can not be written, the error says so in one more sentence; the stop stays a stop.
+
+    2. THE GUARD (`unpublished_claim`). A block without a hub stamp is NOT spent only when both hold:
+       a) one of these refs points to a commit whose registry/blocks.yaml records the same claim (`same_claim`);
+       b) no remote-tracking ref of the store branch records it (name ends with "/<branch>").
+       Otherwise: usable, as on main. No question for the receiving remote's tracking ref, for HEAD or for a deferred session any more; the remote is only looked up for the sentence. A ref whose claim is published is without effect; it may stay.
+       So the effect of round 2 (a block the host has committed and not pushed) is gone, and the sentence about it leaves the text.
+
+    3. AFTER A TAKE-BACK (point 3 of round 2 stays: no block is spent in that call). New: if registry/blocks.yaml is STAGED at that moment (`git diff --cached --quiet HEAD -- registry/blocks.yaml` says it differs), `aida add` stops: nothing filed, exit code not 0, file and index untouched, the text names the file and says to commit or unstage it and to run the command again. Reason: the commit of the spec takes along everything that is staged. An edit that is not staged: filed with a node-aware ID as before. That the commit takes other staged files along is main's behaviour and not part of this slice.
+
+    TESTS, through the real `aida add`:
+    - `bug_3085_add_stops_when_rollback_refused`: also that the ref exists, and that after a successful sync the same block IS spent.
+    - the late valid block of round 2, now also STAGED by the wrapper: exit code not 0, file and index byte for byte, the block neither in HEAD nor in the hub's tree; not staged: as before, and the hub's tree is looked at, too.
+    - the root clone after a successful backfill, before any push, `AIDA_ADD_NO_REMOTE_SYNC=1` (fixture of aida-cli/tests/bug_2378_root_after_backfill.rs): the short number, with `blocks-only` and with `blocks-then-fallback`.
+    - the deferred case stays, plus: the host has committed the block and not pushed it: the short number, as on main.
+    - `bug_3085_add_does_not_spend_an_uncommitted_block` goes: that case is as on main again.
+    MUST FAIL, each alone, with the red test named: the ref not written; 2a left out (the backfill test red); 2b left out (the test after the sync red); the stop for a staged file left out; the faults of rounds 1 and 2 for the lines that still exist.
+    Run every new test also against main's program: green there must be the backfill and the deferred cases.
+    Round 4 would be the last. If anything here does not fit the code, stop and ask before building something else.
+  created_at: 2026-12-29T15:45:56.012383228Z
+  modified_at: 2026-12-29T15:45:56.012383228Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bef6-5978-7c80-87be-f0891a34d5ec
   author: joe
