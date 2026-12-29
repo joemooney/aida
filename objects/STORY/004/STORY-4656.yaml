@@ -25,12 +25,106 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-29T18:51:16.997545740Z
+modified_at: 2026-12-29T18:53:59.722455668Z
 req_type: Story
 relationships:
 - rel_type: Child
   target_id: 01a1c91e-cfa5-7032-a3a8-2a4d85e2321c
   created_at: 2026-12-29T18:50:37.611112999Z
+comments:
+- id: 01a2c326-f548-7d31-9e75-c57004eddf8e
+  author: joe
+  content: |
+    SKETCH STORY-4656, AC1 (product, 2026-12-29; reading only, no code). Counted at 98b6242f, the head of PR 6714, because the slices start from that state; main b20cd22f lacks only the deletion (mailbox_purge_delete.rs, 830 lines, and its parts in the reader). Counts are line patterns, not a parse: accurate to a few lines.
+
+    IN SHORT
+    - Most of the mail code is an engine already. In aida-cli-lib the area is 14 program files, about 11,000 lines; 105 of its 135 printing lines are in ONE file, mailbox_cmd.rs, and there in one function of 1,120 lines, `handle_mailbox_command`.
+    - The gain is not the printing. It is that `aida mailbox send` and the MCP tool `send_message` each build the same rules by themselves and have DRIFTED APART (section 2). One function ends that.
+    - Proposal: 10 slices of at most 400 changed lines, on codex, except the two on receipts and deletion; a first judgement after slice 5.
+
+    1. THE FILES (program lines without test modules / printing lines / argument types / terminal or program end)
+     aida-cli-lib/src:
+     mailbox_cmd.rs 2301/105/1/2 | mailbox_cmd_args.rs 493/0/74/0 (stays command line) | mailbox_action.rs 148/2/0/0 | mailbox_errors.rs 16/0/0/0 | mailbox_migration.rs 405/2/0/0 | mailbox_purge.rs 972/0/0/3 | mailbox_purge_delete.rs 830/0/0/1 | mailbox_resolver.rs 989/0/0/0 | mailbox_root.rs 601/9/0/0 | mailbox_store.rs 773/0/0/0 | mailbox_view.rs 942/2/0/0 | mailbox_wake.rs 173/0/0/0 | mailbox_wake_run.rs 1822/11/0/1 | mail_retention.rs 297/2/0/0 | mail_backlog.rs 644/2/0/0
+     aida-core/src: mailbox.rs, mailbox_delivery.rs, mailbox_identity.rs, mailbox_logical.rs and mailbox_lifecycle/ (14,200 lines): 4 warnings on stderr (guard.rs 299, lifecycle/mod.rs 961, 1744, 1854), no argument types. They stay where they are.
+     NOT in the trial, on purpose: relay_mail*.rs (2,530 lines, forwarding between projects: a network area of its own) and codex_mail_health.rs, mail_wake*.rs, doctor/mail_wake.rs (the wake service). The plan counted 16 files and 110 places; the difference is these files and the deletion.
+     What the mail files use outside the area: agent_registry, agent_handle, seat_clone, gate, events, shell_quote, home/project root functions. These are the named exceptions of the list (section 4).
+     People who call the handler: lane_result.rs 221 and vendor_outage.rs 297 build command-line arguments in order to send a mail from inside the program. They call the engine function afterwards; that is a gain of its own.
+
+    2. WHERE THE TWO SEND WAYS DIFFER TODAY (command line: mailbox_cmd.rs, arm Send, 271 lines; MCP: aida-mcp/src/mcp.rs ~2939, about 165 lines)
+     a) unknown `in_reply_to`: the command line refuses; MCP opens a new thread and says nothing.
+     b) a shortened message ID in `in_reply_to`: the command line stores the full ID; MCP stores what it was given.
+     c) `thread`: the command line resolves it and refuses an ambiguous one; MCP takes any text.
+     d) reply without a recipient: the command line finds it from the parent mail; MCP demands `to`.
+     e) the event "mail received": the command line writes it; MCP does not. Whoever waits for that event does not hear of a mail sent by MCP. To be proven by a test first.
+     f) the sender's session: the command line stores it; MCP leaves it empty.
+     g) only the refusal text of `delivery_sidecar` differs on purpose: MCP does not name `--queue-for-role`, because it has no such option. That stays: the caller says which hints fit (a field of the request).
+     "Output stays the same" is right for the command line. For MCP the shared function changes a) to f), g) stays. RECOMMENDATION: that is wanted, but not hidden in a move: slice 5 is a behaviour change of its own, with its own title and review, one line per difference.
+
+    3. THE TYPES, on the smallest command that changes state, `aida mailbox retract`
+     Engine (new file mailbox_engine.rs; later one file per group):
+       pub struct RetractMail { pub message: String }
+       pub struct Retracted { pub id: String }
+       pub fn retract(at: &MailPlace, req: &RetractMail) -> Result<Retracted, Refusal>
+       pub struct MailPlace { project_root, store_root }   // who asks and where; the engine reads no environment
+       pub struct Refusal { pub kind: RefusalKind, pub reason: String, pub next: Option<String> }
+       pub enum RefusalKind { NotFound, Ambiguous, NotAllowed, Invalid, Incomplete, Failed }
+     `reason` holds today's text, word for word; the kind is for callers who must not read text. `Refusal` implements `std::error::Error`, so `?` in the command line prints what it prints today. `Failed` carries the cause chain (`anyhow::Error`), so `{e:#}` does not lose a cause.
+     Command line, the whole arm afterwards:
+       MailboxCommand::Retract { message_id } => {
+           let done = mailbox_engine::retract(&at, &RetractMail { message: message_id.clone() })?;
+           println!("{} retracted {}", glyph.green(), done.id.cyan()); Ok(()) }
+     MCP has no retract tool, so the call beside it is `send_message`, after slice 5:
+       let sent = mailbox_engine::send(&at, &SendMail::from_args(args)?).map_err(|r| r.to_string())?;
+       Ok(format!("Message sent: {} (thread {}){}", sent.id, sent.thread, notes(&sent.notes)))
+     Warnings that are printed on the way today become `notes: Vec<Note>` in the answer. CAREFUL: the command line prints them BEFORE a later refusal. A refusal therefore carries the notes gathered so far (`Refusal.notes`), else warnings vanish exactly when something fails.
+     Things only a caller can know stay in the request: the body (the command line reads the file or stdin), the sender given by `--from`, "is this a lane".
+
+    4. THE LIST "engine" AND ITS CHECK
+     Extend scripts/check-gate-dependencies.py; it already lexes the files, resolves imports and aliases and keeps a ledger that may only shrink. A second ledger, scripts/engine-files.json: { files, exceptions, ceiling }. For a listed file, program part only (test modules excluded):
+     - refused: println!, eprintln!, print!, eprint!, dbg!; `std::io::stdout/stderr/stdin`; `process::exit`; `clap`; crate::glyph(s) and colour methods; and every `crate::X` whose file is not on the list, unless it is a named exception. `aida_core` is allowed.
+     - the number of exceptions may only fall; the list may only grow.
+     Tests like those of the existing gate (tests/test_gate_dependency_ratchet.py): one fixture per refused form, one alias, one multi-line import. No new CI step: the existing step runs the script. CAREFUL: writeln! to a passed-in writer is allowed (the deletion's question works like that); a colour method on a value of another type could be a false hit.
+
+    5. HOW OUTPUT IS COMPARED
+     Slice 1 writes the comparison BEFORE anything moves: a test program (one, in aida-cli/tests) with a made-up mailbox (fixed IDs, fixed times, two agents, one person, a thread, a retracted, an archived and a damaged mail). For each command: text, `--json`, `--format toon`, and its refusals; stdout, stderr and exit code apart, written to golden files. Times and IDs that are new on each run are replaced by a mark. From then on a slice that changes a golden file is refused in review, except slice 5. The existing tests of the area (about 4,700 lines inside these files, more beside them) stay unchanged.
+
+    6. THE SLICES (changed lines = taken out + put in + tests; a move counts twice)
+     | # | What | about | on |
+     |---|---|---|---|
+     | 1 | golden comparison of all mail commands; no program change | 350, plus the golden files | codex |
+     | 2 | the list and its check; first files on it: mailbox_errors, mailbox_store, mailbox_wake, mailbox_resolver (nothing to move) | 300 | codex |
+     | 3 | types; retract, delete, read, thread | 330 | codex |
+     | 4 | send for the command line: `send()` with notes; lane_result and vendor_outage call it | 400; if more, the two callers become 4b | codex |
+     | 5 | MCP calls `send()`; the differences a) to f) end; behaviour change, own title | 300 | codex |
+     | 6 | list, latency | 380 | codex |
+     | 7 | retention, archive, gc, migrate; the 9 prints of mailbox_root.rs; the 4 warnings in aida-core become notes or stay as named exceptions | 400 | codex |
+     | 8 | wake snapshot and wake run: only what prints; the loop itself stays | 250 | codex |
+     | 9 | inbox, notice and the read receipts, command line and MCP; tests first and unchanged | 400, perhaps 2 | Claude, strict |
+     | 10 | report, archive, restore, delete (mailbox_purge*.rs): only the question at the terminal moves out | 200 | Claude, strict |
+     After slice 5 there is enough to judge the trial (AC5): the shared function exists, two callers use it. RECOMMENDATION: a first result note there, and only then 6 to 10.
+
+    7. WHAT WOULD COLLIDE
+     - PR 6714 (STORY-4595): first, as agreed. Then its step for the operator (first real deletion) is independent of the trial.
+     - BUG-3032 (approved; the inbox leaves out unread role mail when the allowance is used up): touches the reader. Before slice 9 or after it, not beside it. RECOMMENDATION: before, because it is a defect in shown mail.
+     - STORY-4551 (agy seats): adds a wait for mail; touches the wake files, which are only in slice 8. No collision if slice 8 waits for it.
+     - SPIKE-722 (draft): status line, no collision.
+     No other open mail spec found by title; the list is from `aida list`, approved and draft.
+
+    8. WHAT THE TRIAL MAY SHOW AGAINST THE PLAN
+     - No faster build: everything stays in one crate.
+     - More lines, not fewer: types and notes cost about 300.
+     - `Refusal` with notes and a cause chain is the one design that is hard to change later. It should be agreed here.
+
+    QUESTIONS FOR THE ADVISOR, with my recommendation
+     1. relay_mail*.rs outside the trial? Yes.
+     2. Slice 5 as an open behaviour change of MCP? Yes.
+     3. A first result note after slice 5? Yes.
+     4. BUG-3032 before slice 9? Yes.
+     5. The four warnings in aida-core: leave as exceptions until slice 7? Yes.
+  created_at: 2026-12-29T18:53:59.722455668Z
+  modified_at: 2026-12-29T18:53:59.722455668Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c323-e97c-78f0-a555-7ea4b6265709
   author: joe
