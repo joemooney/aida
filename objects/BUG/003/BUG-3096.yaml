@@ -11,12 +11,12 @@ description: |
   - The test is green however slow the host is: it sets a budget of its own through the existing way for tests, or waits for the answer, and still proves the cold start.
   - A must-fail shows that it still turns red when the cold start delivers nothing.
   - What a person sees in a real session does not change.
-status: Approved
+status: InProgress
 priority: Low
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T12:44:43.479915930Z
-modified_at: 2026-12-29T13:12:19.512328398Z
+modified_at: 2026-12-29T13:19:48.932860268Z
 req_type: Bug
 history:
 - id: 01a2c1ee-2538-7102-812a-f98031e90a01
@@ -28,6 +28,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2c1f5-00c4-75e3-b650-80fb6daa97a0
+  author: aida-session-start
+  timestamp: 2026-12-29T13:19:48.932855165Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 202ff518a0183592ef93bee2198d6b60ca15df99
   branch: main
