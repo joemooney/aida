@@ -16,12 +16,12 @@ description: |-
   - The rows are read as `QueueEntry`, not by a key in text.
   - A broken queue file or an unreadable mailbox folder makes `queue.depth`, `mail.unread` and `mail.oldest_unread_age` unknown (the reason names the file), in the tick and in the listings.
   - Gate before the brief (advisor): the effect of a right count on `product-wave-relaunch` is on this spec, and the advisor has decided whether its `when` becomes a `while`, so that it comes only with ready work.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T22:35:09.636882204Z
-modified_at: 2026-12-29T02:11:10.992800396Z
+modified_at: 2026-12-29T02:41:27.242457897Z
 req_type: Bug
 comments:
 - id: 01a2bf90-dd89-7440-b7ee-46b3b8012d8a
@@ -74,6 +74,13 @@ history:
       - The rows are read as `QueueEntry`, not by a key in text.
       - A broken queue file or an unreadable mailbox folder makes `queue.depth`, `mail.unread` and `mail.oldest_unread_age` unknown (the reason names the file), in the tick and in the listings.
       - Gate before the brief (advisor): the effect of a right count on `product-wave-relaunch` is on this spec, and the advisor has decided whether its `when` becomes a `while`, so that it comes only with ready work.
+- id: 01a2bfac-90ca-70b3-a108-dcef15a0b275
+  author: aida-session-start
+  timestamp: 2026-12-29T02:41:27.242456996Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: f883abcd11f7aa8f56c7f5fc946353c370cc01c6
   branch: main
