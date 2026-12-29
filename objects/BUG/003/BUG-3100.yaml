@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:14:15.020460553Z
-modified_at: 2026-12-29T20:34:26.126880592Z
+modified_at: 2026-12-29T20:34:36.102080742Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2f170f49
@@ -171,6 +171,25 @@ comments:
   content: 'Advisor ruling: PR 6739: round 2 as in brief-BUG-3100-r2.md; criterion 2 was corrected, the first finding is not to be done'
   created_at: 2026-12-29T20:34:25.846793678Z
   modified_at: 2026-12-29T20:34:25.846793678Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c383-0d7a-7eb2-8879-3687aa573fe1
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3100):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 3d724dd77c10
+    Recorded: 2026-12-29T19:29:09.164800962+00:00
+    Findings:
+    1. BUG-3100.acd1e46a requires “A value set locally, globally or by GIT_AUTHOR_/GIT_COMMITTER_ variables of the lane's own environment counts, exactly as git would use it.” In lane_host.rs:562–564 the new check only reads git config. With no config and all four variables supplied as in lines 811–816, Git has both identities, yet the test asserts FAIL. Account for both effective identities, including mixed config and environment, and expect PASS in that fixture. identity_gate.rs:513–521 documents Git's effective identity probes. Main a3bc318a had no identity row.
+    2. BUG-3100.ac74bf51 requires “aida doctor --lane-host reports FAIL when git config user.name or git config user.email, read in the main checkout, is empty.” With both keys missing in main and GIT_DIR pointing at another repository with both keys, the new lane_host.rs:562–564 calls inherit that override through git() at lines 79–108. Git reads the other repository despite current_dir(root), producing PASS instead of naming both missing keys. Main a3bc318a had no such row. Isolate repository selectors as in identity_gate.rs:116–122 and test the override. The new fixture currently clears GIT_DIR.
+    3. BUG-3100.acf3c3d7 requires “The lane-host checklist in the docs names the step before the doctor.” A reader following docs/advanced/lane-host-checklist.md encounters the doctor on line 1 and again in the login-shell example on line 6 before the new identity step on line 7. Put the identity setup before the first doctor invocation. Main a3bc318a lacked the step altogether.
+    4. BUG-3100.ac7c13a4 and acf3c3d7 have no focused regression coverage in the diff. Add a plain doctor check with missing identity that asserts the lane-only row is absent and a checklist ordering assertion. The existing flag parsing tests and the new inspect fixtures do not exercise those outcomes.
+    5. TASK-4337 partial completion. Both the PR title and the sole commit subject at 3d724dd77c10 end in (BUG-3100). These completing trailers would credit the unmet criteria. Finish the criteria or use (Refs BUG-3100) in the title and commit subject, then verify the resulting head.
+    6. Advisor follow-up for BUG-3100. aida show BUG-3100 reports done. If landing a partial slice, set it back to in-progress before landing so the BUG-2696 rule in db_reconcile.rs does not complete it on a Refs commit.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-29T20:34:35.514004349Z
+  modified_at: 2026-12-29T20:34:35.514004349Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
