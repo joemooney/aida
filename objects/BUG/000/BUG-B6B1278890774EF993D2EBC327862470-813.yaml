@@ -25,8 +25,30 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T04:36:30.968592022Z
-modified_at: 2026-12-29T04:51:50.371175914Z
+modified_at: 2026-12-29T06:33:48.088808418Z
 req_type: Bug
+comments:
+- id: 01a2c081-4af8-7a03-917e-c6c24602c51a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD 32a035e5814 and the native working diff, including the untracked CLI fixture. The pickup brief controls this round. The base and local origin/main match. The host owns the final fetch, merge-tree check, commit and publication.
+
+    - AC1: [evidence: behavioral-test] On main, the temporary-project binary selected c0ffee003090 through the environment, ancestor and sole-session paths. Each printed the removal plan. The incomplete writer scan refused deletion in all three. The handoff includes the output.
+    - AC2: [evidence: behavioral-test] session_end.rs:87–167 and bug_3090_local_and_nested, bug_3090_innermost_without_git and bug_3090_unleased_nested_git_worktree cover the nearest Git marker, nested paths, cwd below the session and a conflicting environment ID.
+    - AC3: [evidence: behavioral-test] session_end.rs:168 and :1142. The six selector regressions passed, including zero leases and whitespace selectors. The three outside cases preserved all clone files, lease, claim and branch and emitted no stdout. The printed command selected the right clone in each live test, but the writer scan refused. The separate clone lifecycle test removed only the named clone with the existing test writer inventory. MCP shares the same resolver at mcp.rs:5438 and its three-case test passed.
+    - AC4: [evidence: manual-inspection] Checked the literal argv, direct calls, wrapper, hooks, scripts, Make targets, tests and templates. The TUI uses its working directory. Queue recovery can pass a blank spec on a lookup miss. The publication body lists the callers and changed guidance.
+    - AC5: [evidence: documentation-inspection] agent_launch_args.rs:410, docs/cli/06-roles-sessions.md:101, mcp_schema.rs:1426 and the template masters agree on the selector. The help snapshot and template checks passed. The seat refused the portable generator's write to .agents.
+    - AC6: [evidence: behavioral-test] A single fault build ran all six selector cases with no switches, then each switch alone. The three fallback switches turned `bug_3090_env`, `bug_3090_ancestor` and `bug_3090_single` red. Path containment turned `bug_3090_unleased_nested_git_worktree` red. Treating a blank ID as absent turned `bug_3090_zero_and_blank_selectors` red. The restored files and diff matched the saved originals byte for byte. No switch references remain.
+
+    The cross-check covered case-insensitive ID prefixes, blank values, quoted commands, zero/one/multiple leases, nested worktrees and the wrapper's eval stream. Hints only enter the error text. No new bypass of teardown authority or mail retention was introduced. A missing cwd or unreadable Git marker refuses selection. The former sole-session and peek tests now assert refusal. The new tests use isolated scratch directories after a sibling removed the inherited cwd.
+
+    The CLI build, 50 fast gates, formatting, snapshot, templates and 58 CI guards passed. The broad library run passed 266 tests and failed seven existing tests. Six shell-init cases inherited ignored SIGINT and task_4264_release_stops_when_base_is_unavailable failed on its initial cwd read. The release test passed alone. The live CLI clone teardown remains blocked by an unreadable writer seen on main. Independent approval is required.
+  created_at: 2026-12-29T06:33:48.088808418Z
+  modified_at: 2026-12-29T06:33:48.088808418Z
+  session_id: 01a2c02336b1
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c023-7f55-77c3-aa9a-dcf07011f7b7
   author: aida-session-start

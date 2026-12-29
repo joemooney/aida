@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:58:31.267536835Z
-modified_at: 2026-12-29T06:18:55.379331490Z
+modified_at: 2026-12-29T06:34:18.285635578Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -48,6 +48,23 @@ comments:
   modified_at: 2026-12-29T06:13:36.374128379Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c081-bf9d-7460-9e5c-5c59ee0e96b5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b6f377c15655ac94ca5044e8ca0654c5525cab55. Native lane with pending edits. Reviewed origin/main...HEAD, git diff HEAD and all three untracked additions. Round 2 brief e6beb53dbdbe17a8637d89a7c6ed482416c2718f5223ca3786ef90c0d53a9691.
+
+    AC3 dependency half [evidence: behavioral-test] PASS. scripts/check-separated-crate-deps.py:35 classifies direct dependencies, :71 filters test code, :131 reads the inventory, :241 resolves aliases, :274 counts sites, :327 compares growth to branch subjects and :341 enforces exact counts. The real tree has four uses each of CachedGitBackend and RequirementsStore in aida-tui/src/redesign/store.rs. tests/test_separated_crate_deps.py:68–193 passed all 18 tests. Six isolated mutations each failed the designated test, including the four test-only writes in mail.rs.
+
+    AC3 CI routing [evidence: configuration-validation] PASS. .github/workflows/ci.yml:1480 uses the gate base on PRs and merge groups. scripts/ci-gate-tiers.toml:139 puts it in FAST. make check-ci-list confirmed routing. make check-ci-fast with umask 022 passed 51 gates, including the writer inventory with the new ledger update site.
+
+    Probe 1. Checked names across the CI step and tier table, resolved core paths against the JSON keys and compared subject IDs with reasons. Probe 2. Exercised grouped imports, raw source literals, target-specific TOML, duplicate JSON keys and a spec ID appearing only in a commit body. Probe 3. Checked empty, single, repeated and removed edges, plus a new and a raised entry. Probe 4. A broad wrapper walk initially misclassified the read-only seat_clone_root. Limiting this to direct forwarding expressions left the two approved entries and retained the mail.rs mutation. Added coverage for local glob re-exports, renamed core exports and duplicate keys. Fixed a missing core manifest in the export fixture and reran the suite. Probe 5. No runtime authority changes. Refusals include a new crate, a core glob, a stale count and an unchanged reason. No existing test changes. Probe 6. No contract blocks in the diff.
+
+    Residual limits. The scanner follows lexical Rust paths and imports. Macro expansion and compiler type inference are outside its scope. Hosted PR routing awaits publication. Clean independent approval required before landing.
+  created_at: 2026-12-29T06:34:18.285635578Z
+  modified_at: 2026-12-29T06:34:18.285635578Z
+  session_id: 01a2c0736177
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bfbc-cb6a-7e72-9e35-a11f621f84a5
   author: joe
