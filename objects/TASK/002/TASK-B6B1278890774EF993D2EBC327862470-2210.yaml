@@ -14,12 +14,12 @@ description: |-
 
   ## Limits
   - After BUG-3081 is on main.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:15:11.944547529Z
-modified_at: 2026-12-29T12:55:29.987767643Z
+modified_at: 2026-12-29T13:07:17.574689824Z
 req_type: Task
 comments:
 - id: 01a2c1de-bea8-7040-a42a-2ae533860929
@@ -56,6 +56,12 @@ comments:
   modified_at: 2026-12-29T12:55:29.987767643Z
   session_id: 01a2c17e50ed
   harness_version: codex-cli 0.167.0
+- id: 01a2c1e9-89c6-78d3-bd05-31d2218b83ef
+  author: aida-publication-done
+  content: Implementer push 30746aaee200 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-29T13:07:17.574689211Z
+  modified_at: 2026-12-29T13:07:17.574689211Z
+  session_id: 01a2c17e50ed
 history:
 - id: 01a2bf95-7c2a-7463-a2b6-c8fa037fc4b6
   author: joe
@@ -79,6 +85,14 @@ history:
   session_id: 01a2c17e50ed
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2c1e9-89c6-78d3-bd05-31c1447fa6a8
+  author: aida-publication-done
+  timestamp: 2026-12-29T13:07:17.574684104Z
+  session_id: 01a2c17e50ed
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 865baffa45fbf18779c9c67a68f7e307b8fd3c67
   branch: main
