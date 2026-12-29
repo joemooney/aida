@@ -43,6 +43,7 @@ class SeparatedCrates(unittest.TestCase):
         """)
         self.write(FILE, '')
         self.ledger()
+        self.git('init', '-q')  # the check reads the tracked manifests
 
     def write(self, path, source):
         file = self.root / path
@@ -53,6 +54,8 @@ class SeparatedCrates(unittest.TestCase):
         self.write(LEDGER, json.dumps({'files': {file: entries} if entries else {}}))
 
     def check(self, *args, error=None, root=None):
+        if root is None:
+            self.git('add', '-A')
         run = subprocess.run([sys.executable, CHECK, *args], cwd=root or self.root,
                              capture_output=True, text=True)
         output = run.stdout + run.stderr
@@ -145,9 +148,40 @@ class SeparatedCrates(unittest.TestCase):
     def test_path_must_be_rust_inside_crate(self):
         self.write('aida-tui/src/hidden', 'use aida_core::Secret;')
         self.write('aida-core/src/other.rs', '')
-        for value in ('hidden', '../../aida-core/src/other.rs'):
-            self.write(FILE, f'#[path = r#"{value}"#] mod different;')
-            self.check(error=f'{FILE}:1: {value} refused')
+        for value in ('hidden', '../../aida-core/src/other.rs', '/abs/x.rs', './x.rs',
+                      'a/../x.rs', 'a//x.rs', 'a\\\\x.rs'):
+            with self.subTest(value=value):
+                self.write(FILE, f'#[path = r#"{value}"#] mod different;')
+                self.check(error=f'{FILE}:1: {value} refused')
+
+    # trace:TASK-4425 | ai:claude
+    def test_path_is_judged_as_written(self):
+        # Valid in an inline module, where the file is in another folder:
+        # the text is judged, nothing is looked up.
+        self.write(FILE, 'mod ui { #[path = "helper.rs"] mod helper; }')
+        self.check()
+        self.write('aida-tui/src/ui/helper.rs', 'use aida_core::Requirement;')
+        self.check(error='aida-tui/src/ui/helper.rs:1: Requirement: missing ledger entry')
+
+    # trace:TASK-4425 | ai:claude
+    def test_symbolic_link_refused(self):
+        (self.root / 'aida-tui/src/link.rs').symlink_to(self.root / 'aida-core/src/gates.rs')
+        self.check(error='aida-tui/src/link.rs: symbolic link refused')
+
+    # trace:TASK-4425 | ai:claude
+    def test_raw_module_names(self):
+        self.write('aida-core/src/db/cache.rs', 'pub mod r#type;')
+        self.write(FILE, 'use aida_core::db::cache::r#type as t;')
+        self.ledger({'db::cache::type': 'alias'})
+        self.check(error=f'{FILE}:1: module db::cache::type refused')
+
+    # trace:TASK-4425 | ai:claude
+    def test_path_dependency_outside_members(self):
+        self.write('tools/extra/Cargo.toml', '[dependencies]\naida-core = { path = "../../aida-core" }')
+        self.check(error='add tools/extra to SEPARATED or NOT_SEPARATED')
+        self.write('tools/extra/other-Cargo.toml', '[dependencies]\naida-core = "1"')
+        (self.root / 'tools/extra/Cargo.toml').unlink()
+        self.check()
 
     def test_path_module_with_different_name(self):
         self.write(FILE, '#[path = "actual.rs"] mod different;')

@@ -6,6 +6,9 @@
 # future production code. Start test-only reasons with "test code only:".
 # We see neither code produced by macros of other crates nor re-exports
 # of aida-core through another workspace crate. No names are resolved.
+# A crate outside this repository is not seen.
+# A path is judged as it is written, never looked up: relative plain parts
+# ending in .rs stay inside the crate's folder, whose .rs files are all read.
 import argparse
 from collections import defaultdict
 import importlib.util
@@ -56,11 +59,14 @@ def inventory():
             if token == '{':
                 blocks.append(scope)
                 if i >= 2 and ts[i - 2] == 'mod':
-                    scope = (*scope, ts[i - 1])
+                    scope = (*scope, lexer.identifier_name(ts[i - 1]))
             elif token == '}' and blocks:
                 scope = blocks.pop()
             if not lexer.is_ident(name):
                 continue
+            # Module names are kept without r#, as written paths are.
+            # trace:TASK-4425 | ai:claude
+            name = lexer.identifier_name(name)
             if token == 'mod':
                 modules.add('::'.join((*scope, name)))
             if prefix and prefix[0] in GATES and token in {
@@ -91,56 +97,58 @@ def sensitive(path, writers, gate_names):
     return path.split('::')[0] in GATES
 
 
-def require_source(crate, file, value, location):
-    path = file.parent / value
-    if (path.suffix != '.rs' or path.resolve().suffix != '.rs'
-            or not path.resolve().is_relative_to(crate.resolve())
-            or not path.is_file()):
-        raise ValueError(f'{location}: {value} refused. Use a .rs file inside the crate.')
+def require_source(value, location):
+    # Judged as written, not looked up on disk. trace:TASK-4425 | ai:claude
+    parts = value.split('/')
+    if (not value.endswith('.rs') or value.startswith('/') or '\\' in value
+            or any(part in ('', '.', '..') for part in parts)):
+        raise ValueError(f'{location}: {value} refused. Use a relative .rs path of plain parts.')
 
 
 def workspace():
-    config = tomllib.loads((ROOT / 'Cargo.toml').read_text())['workspace']
-    excluded = {p for pattern in config.get('exclude', []) for p in ROOT.glob(pattern)}
-    for pattern in config['members']:
-        for member in sorted(ROOT.glob(pattern)):
-            crate = member.relative_to(ROOT).as_posix()
-            if member in excluded or crate in NOT_SEPARATED:
-                continue
-            file = member / 'Cargo.toml'
-            source = file.read_text()
-            manifest = tomllib.loads(source)
+    config = tomllib.loads((ROOT / 'Cargo.toml').read_text()).get('workspace', {})
+    # Every tracked Cargo.toml, member or not: a path dependency need not be
+    # in `members`. trace:TASK-4425 | ai:claude
+    manifests = git('ls-files', '-z', '--', 'Cargo.toml', '**/Cargo.toml').split('\0')
+    for name in sorted(filter(None, manifests)):
+        member = (ROOT / name).parent
+        crate = member.relative_to(ROOT).as_posix()
+        if crate in NOT_SEPARATED:
+            continue
+        file = member / 'Cargo.toml'
+        source = file.read_text()
+        manifest = tomllib.loads(source)
 
-            def location(name, value=None):
-                key = re.escape(name)
-                pattern = rf"""^\s*(?:\[\s*)?['"]?{key}['"]?\s*[.=\]]"""
-                line = next((n for n, text in enumerate(source.splitlines(), 1)
-                             if re.match(pattern, text) and (value is None or value in text)), 1)
-                return f'{crate}/Cargo.toml:{line}'
+        def location(name, value=None):
+            key = re.escape(name)
+            pattern = rf"""^\s*(?:\[\s*)?['"]?{key}['"]?\s*[.=\]]"""
+            line = next((n for n, text in enumerate(source.splitlines(), 1)
+                         if re.match(pattern, text) and (value is None or value in text)), 1)
+            return f'{crate}/Cargo.toml:{line}'
 
-            if crate in SEPARATED:
-                build = manifest.get('package', {}).get('build')
-                if isinstance(build, str):
-                    require_source(member, file, build, location('build', build))
-                for key in ('lib', 'bin', 'test', 'bench', 'example'):
-                    targets = [manifest.get('lib', {})] if key == 'lib' else manifest.get(key, [])
-                    for target in targets:
-                        if 'path' in target:
-                            value = target['path']
-                            require_source(member, file, value, location('path', value))
+        if crate in SEPARATED:
+            build = manifest.get('package', {}).get('build')
+            if isinstance(build, str):
+                require_source(build, location('build', build))
+            for key in ('lib', 'bin', 'test', 'bench', 'example'):
+                targets = [manifest.get('lib', {})] if key == 'lib' else manifest.get(key, [])
+                for target in targets:
+                    if 'path' in target:
+                        value = target['path']
+                        require_source(value, location('path', value))
 
-            for section in (manifest, *manifest.get('target', {}).values()):
-                for key in ('dependencies', 'build-dependencies', 'dev-dependencies'):
-                    for name, dep in section.get(key, {}).items():
-                        if isinstance(dep, dict) and dep.get('workspace'):
-                            dep = config['dependencies'][name]
-                        package = dep.get('package', name) if isinstance(dep, dict) else name
-                        if package != 'aida-core':
-                            continue
-                        if crate not in SEPARATED:
-                            raise ValueError(f'{location(name)}: add {crate} to SEPARATED or NOT_SEPARATED.')
-                        if name != package:
-                            raise ValueError(f'{location(name)}: renamed aida-core dependency {name}. Use aida-core directly.')
+        for section in (manifest, *manifest.get('target', {}).values()):
+            for key in ('dependencies', 'build-dependencies', 'dev-dependencies'):
+                for name, dep in section.get(key, {}).items():
+                    if isinstance(dep, dict) and dep.get('workspace'):
+                        dep = config.get('dependencies', {}).get(name, {})
+                    package = dep.get('package', name) if isinstance(dep, dict) else name
+                    if package != 'aida-core':
+                        continue
+                    if crate not in SEPARATED:
+                        raise ValueError(f'{location(name)}: add {crate} to SEPARATED or NOT_SEPARATED.')
+                    if name != package:
+                        raise ValueError(f'{location(name)}: renamed aida-core dependency {name}. Use aida-core directly.')
 
 
 def leaves(ts, i, prefix=()):
@@ -174,6 +182,11 @@ def scan(modules):
     actual = defaultdict(list)
     for crate in sorted(SEPARATED):
         root = ROOT / crate
+        # A link could lead a written path outside the folder.
+        # trace:TASK-4425 | ai:claude
+        for path in sorted(root.rglob('*')):
+            if path.is_symlink():
+                raise ValueError(f'{path.relative_to(ROOT).as_posix()}: symbolic link refused in a separated crate.')
         for file in sorted(root.rglob('*.rs')):
             name = file.relative_to(ROOT).as_posix()
             source = file.read_text()
@@ -214,7 +227,7 @@ def scan(modules):
                             value = json.loads(literal)
                         except ValueError as error:
                             raise ValueError(f'{location}: use a plain .rs path inside the crate.') from error
-                    require_source(root, file, value, location)
+                    require_source(value, location)
                 if token != 'aida_core':
                     continue
                 paths = leaves(ts, i + 2)[0] if ts[i + 1] == '::' else [()]
