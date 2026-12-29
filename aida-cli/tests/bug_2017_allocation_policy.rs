@@ -60,6 +60,10 @@ impl Fixture {
         } else {
             Command::new(env!("CARGO_BIN_EXE_aida"))
         };
+        cmd.args(args);
+        self.configure(cmd)
+    }
+    fn configure(&self, mut cmd: Command) -> Command {
         for (key, _) in std::env::vars_os() {
             if key.to_string_lossy().starts_with("AIDA_")
                 || key.to_string_lossy().starts_with("GIT_")
@@ -68,7 +72,6 @@ impl Fixture {
             }
         }
         cmd.current_dir(&self.root)
-            .args(args)
             .env("HOME", &self.home)
             .env("XDG_CONFIG_HOME", self.home.join("config"))
             .env("XDG_CACHE_HOME", self.home.join("cache"))
@@ -292,5 +295,138 @@ fn bug_2017_authority_is_shared_only_by_linked_worktrees_not_ordinary_clones() {
         !aida_core::allocation_authority::resolve(&cloned)
             .unwrap()
             .authoritative
+    );
+}
+
+// trace:BUG-3085 | ai:codex
+#[test]
+fn bug_3085_block_claim_preserves_pending_edit() {
+    bug_3085_block_claim(false, false);
+}
+
+#[test]
+fn bug_3085_block_claim_refuses_edited_registry() {
+    bug_3085_block_claim(true, false);
+}
+
+#[test]
+fn bug_3085_r2_checks_block_publication_on_hub() {
+    bug_3085_block_claim(true, true);
+    bug_3085_block_claim(true, false);
+}
+
+fn bug_3085_block_claim(edit_registry: bool, publish_claim: bool) {
+    use std::os::unix::fs::PermissionsExt;
+    let f = Fixture::new();
+    test_git::enroll_synthetic_home(&f.store);
+    let hub = f._dir.path().join("hub.git");
+    let peer = f._dir.path().join("peer");
+    let hub_path = hub.to_str().unwrap();
+    let peer_path = peer.to_str().unwrap();
+    let store = f.store.to_str().unwrap();
+    f.git(&["init", "--bare", "-q", "-b", "aida-store", hub_path]);
+    f.git(&["remote", "add", "origin", hub_path]);
+    let file = f.store.join("seed.txt");
+    fs::write(&file, "seed\n").unwrap();
+    f.git(&["-C", store, "add", "seed.txt"]);
+    f.git(&["-C", store, "commit", "-qm", "seed"]);
+    let before = f.git(&["-C", store, "rev-parse", "HEAD"]);
+    f.git(&["push", "-q", "origin", "aida-store"]);
+    f.git(&["clone", "-q", "--no-local", hub_path, peer_path]);
+    if !publish_claim {
+        f.git(&["-C", peer_path, "commit", "--allow-empty", "-qm", "peer"]);
+        f.git(&[
+            "-C",
+            peer_path,
+            "push",
+            "-q",
+            "origin",
+            "HEAD:refs/heads/peer",
+        ]);
+    }
+    let hook = hub.join("hooks/update");
+    let publish = if publish_claim {
+        r#"(
+  unset $(git rev-parse --local-env-vars)
+  cd ../peer
+  git -c maintenance.auto=false -c gc.auto=0 fetch -q ../project/.aida-store HEAD
+  git checkout -q --detach FETCH_HEAD
+  git -c maintenance.auto=false -c gc.auto=0 commit --allow-empty -qm 'peer on top of claim'
+  git -c maintenance.auto=false -c gc.auto=0 push -q origin HEAD:refs/heads/peer
+)"#
+    } else {
+        ""
+    };
+    let on_push = if edit_registry {
+        "echo '# pending edit' >> ../project/.aida-store/registry/blocks.yaml"
+    } else {
+        ""
+    };
+    fs::write(&hook, format!(
+        "#!/bin/sh\nset -eu\nif test \"$1\" = refs/heads/peer; then exit 0; fi\necho push >> pushes\nif test ! -f moved; then\n  touch moved\n  {on_push}\n  {publish}\n  git update-ref \"$1\" refs/heads/peer \"$2\"\nfi\n"
+    )).unwrap();
+    fs::set_permissions(&hook, fs::Permissions::from_mode(0o700)).unwrap();
+    let edit = b"my pending edit\n\x00\xff";
+    fs::write(&file, edit).unwrap();
+    let out = f.aida(&["db", "block", "claim", "--type", "FR", "--size", "50"]);
+    let after = f.git(&["-C", store, "rev-parse", "HEAD"]);
+    let bytes = fs::read(&file).unwrap();
+    let output = format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    eprintln!("aida db block claim --type FR --size 50\nBefore: {edit:?}\n{output}Exit: {:?}\nAfter: {bytes:?}\nHEAD: {before} -> {after}", out.status.code());
+    assert_eq!(bytes, edit);
+    assert!(out.status.code().is_some_and(|code| code != 0));
+    if edit_registry {
+        assert!(!output.contains("block is not published"), "{output}");
+        assert!(
+            output.contains("unknown whether the block is published"),
+            "{output}"
+        );
+        let commands: Vec<_> = output
+            .split('`')
+            .filter(|part| part.starts_with("git -C ") && !part.ends_with(" status"))
+            .collect();
+        assert_eq!(commands.len(), 2, "{output}");
+        assert!(commands[0].ends_with("fetch origin aida-store"), "{output}");
+        assert!(
+            commands[1].ends_with(&format!("merge-base --is-ancestor {after} FETCH_HEAD")),
+            "{output}"
+        );
+        let run = |command: &str| {
+            let mut words = command.split(' ');
+            let program = words.next().unwrap();
+            assert_eq!(program, "git", "{command}");
+            let out = f
+                .configure(Command::new(program))
+                .args(words)
+                .output()
+                .unwrap();
+            out.status.code().unwrap()
+        };
+        assert!(
+            output.contains("this exact commit is published there")
+                && output.contains("does not prove that the block is unpublished"),
+            "{output}"
+        );
+        assert_eq!(run(commands[0]), 0);
+        assert_eq!(run(commands[1]), if publish_claim { 0 } else { 1 });
+        assert!(output.contains("registry/blocks.yaml"), "{output}");
+        assert!(output.contains(&after[..10]), "{output}");
+        assert!(!output.contains("retrying"), "{output}");
+        assert_eq!(f.git(&["-C", store, "rev-parse", "HEAD~1"]), before);
+        assert!(fs::read_to_string(f.store.join("registry/blocks.yaml"))
+            .unwrap()
+            .ends_with("# pending edit\n"));
+    } else {
+        assert!(output.contains("pending store changes"), "{output}");
+        assert_eq!(after, before);
+    }
+    assert_eq!(fs::read_to_string(hub.join("pushes")).unwrap(), "push\n");
+    assert_eq!(
+        f.git(&["--git-dir", hub_path, "rev-parse", "aida-store"]),
+        f.git(&["-C", peer_path, "rev-parse", "HEAD"])
     );
 }

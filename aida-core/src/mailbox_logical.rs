@@ -1802,9 +1802,42 @@ fn parse_worktree_porcelain_z(bytes: &[u8]) -> Result<Vec<WorktreeRecord>, Sourc
     Ok(out)
 }
 
-/// Bounded `git worktree list --porcelain -z` from `checkout`.
+// trace:STORY-4595 | ai:claude
+/// Inherited variables that make git answer for another repository than the
+/// one of its folder. GIT_CONFIG_NOSYSTEM and GIT_CONFIG_GLOBAL are not here:
+/// the launcher sets them as a protection.
+pub const GIT_REPOSITORY_SELECTORS: [&str; 7] = [
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_COMMON_DIR",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_NAMESPACE",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_INDEX_FILE",
+];
+
+// trace:STORY-4595 | ai:claude
+/// The paths of the non-bare work folders of `checkout`'s repository, byte
+/// for byte as git names them (not resolved), within the explicit-read limits.
+pub fn worktree_paths(checkout: &Path) -> Result<Vec<PathBuf>, SourceErrorCode> {
+    let mut budget = Budget::new(&ReadLimits::explicit_read());
+    let records = parse_worktree_porcelain_z(&list_worktrees(checkout, &mut budget)?)?;
+    Ok(records
+        .into_iter()
+        .filter(|r| !r.bare)
+        .map(|r| r.path)
+        .collect())
+}
+
+/// Bounded `git worktree list --porcelain -z` from `checkout`, never from a
+/// repository an inherited selector names.
 fn list_worktrees(checkout: &Path, budget: &mut Budget) -> Result<Vec<u8>, SourceErrorCode> {
-    let mut child = crate::git_ops::host_git_command(checkout)
+    let mut git = crate::git_ops::host_git_command(checkout);
+    // trace:STORY-4595 | ai:claude
+    for key in GIT_REPOSITORY_SELECTORS {
+        git.env_remove(key);
+    }
+    let mut child = git
         .args(["worktree", "list", "--porcelain", "-z"])
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())

@@ -2274,6 +2274,141 @@ fn story_4595_strict_the_limit_of_names() {
     );
 }
 
+// trace:STORY-4595 | ai:claude
+/// A mark that reads all mail to `lane-bot`: no receipt lookup runs, so only
+/// the copies in other work folders decide.
+fn watermark(root: &Path) {
+    let marks = mailbox_dir(root).join(".read");
+    fs::create_dir_all(&marks).unwrap();
+    fs::write(marks.join("lane-bot.txt"), i64::MAX.to_string()).unwrap();
+}
+
+/// [`work_folder`] whose name is any bytes.
+fn work_folder_named(root: &Path, name: &[u8]) -> PathBuf {
+    use std::os::unix::ffi::OsStrExt;
+    let path = root.join(std::ffi::OsStr::from_bytes(name));
+    let _guard = AmbientGuard::hermetic(root, None);
+    let mut git = crate::test_git::git_command();
+    let add = git.current_dir(root).args(["worktree", "add", "--detach"]);
+    let out = add.arg(&path).output().unwrap();
+    assert!(out.status.success(), "{out:?}");
+    path
+}
+
+#[test]
+fn story_4595_folders_any_byte_and_a_last_blank() {
+    let tmp = fixture();
+    let root = tmp.path();
+    quiet(root, "old", json!({}));
+    watermark(root);
+    let mut names = vec![&b"blank "[..]];
+    if cfg!(target_os = "linux") {
+        names.push(b"odd\xff");
+    }
+    let (mut last, mut missed) = (None, Vec::new());
+    for name in names {
+        let folder = work_folder_named(root, name);
+        quiet(&folder, "old", json!({}));
+        let report = select_alone(root);
+        let stay = json!({"also_in_a_work_folder":1});
+        if (&report["reasons"], &report["complete"]) != (&stay, &json!(true)) {
+            missed.push(format!("{:?}: {report}", folder.file_name().unwrap()));
+        }
+        // Each folder alone: the next one holds the only copy.
+        fs::remove_file(mailbox_dir(&folder).join("old.json")).unwrap();
+        last = Some(folder);
+    }
+    assert!(missed.is_empty(), "copies missed in {missed:#?}");
+    // Gone from disk but in git's list: nothing to look at, still complete.
+    fs::remove_dir_all(last.unwrap()).unwrap();
+    let report = select_alone(root);
+    assert_eq!(
+        (&report["mails"], &report["complete"]),
+        (&json!(1), &json!(true)),
+        "{report}"
+    );
+}
+
+/// [`select_alone`] with `env` set around it.
+fn select_with(root: &Path, env: &[(&'static str, Option<&str>)]) -> Value {
+    let _guard = AmbientGuard::hermetic_and(root, None, env);
+    select(root, &root.join(".aida-store"), 1000).unwrap().0
+}
+
+#[test]
+fn story_4595_folders_of_this_repository_whatever_git_says() {
+    // GIT_* changes: one test alone in its own process.
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = fixture();
+    let root = tmp.path();
+    quiet(root, "old", json!({}));
+    watermark(root);
+    let work = work_folder(root, "sibling");
+    quiet(&work, "old", json!({}));
+    // Another repository, without work folders, and no mail.
+    let other = crate::test_git::submodule::repo();
+    let foreign = other.path().join(".git");
+    for key in ["GIT_DIR", "GIT_COMMON_DIR"] {
+        let report = select_with(root, &[(key, Some(foreign.to_str().unwrap()))]);
+        let stay = json!({"also_in_a_work_folder":1});
+        assert_eq!(report["reasons"], stay, "{key}: {report}");
+        assert_eq!(report["complete"], true, "{key}");
+    }
+}
+
+#[test]
+fn story_4595_folders_a_list_without_this_checkout() {
+    let tmp = fixture();
+    let root = tmp.path();
+    quiet(root, "old", json!({}));
+    let work = work_folder(root, "sibling");
+    quiet(&work, "old", json!({}));
+    let dir = mailbox_dir(root);
+    let old = std::ffi::OsString::from("old.json");
+    let (names, complete) = elsewhere_in(root, &dir, vec![root.to_path_buf(), work.clone()]);
+    assert!(complete && names.contains(&old));
+    // This checkout through a link is this checkout: the same folder.
+    let links = tempfile::tempdir().unwrap();
+    let link = links.path().join("link");
+    std::os::unix::fs::symlink(root, &link).unwrap();
+    assert!(elsewhere_in(root, &dir, vec![link, work.clone()]).1);
+    // Without it: not complete, and the names found still hold mail back.
+    let (names, complete) = elsewhere_in(root, &dir, vec![work]);
+    assert!(!complete && names.contains(&old));
+    assert_eq!(
+        elsewhere_in(root, &dir, Vec::new()),
+        (HashSet::new(), false)
+    );
+}
+
+#[test]
+fn story_4595_folders_a_line_break_in_a_name() {
+    let tmp = fixture();
+    let root = tmp.path();
+    quiet(root, "old", json!({}));
+    let first = archive(root);
+    let away = move_away(root);
+    let dir = mailbox_dir(root);
+    for field in ["mode", "size"] {
+        let damaged = copy_as(&first, &format!("{field}.jsonl.gz"), |rows| {
+            let row = rows.iter_mut().find(|r| r["path"] == "old.json").unwrap();
+            row["path"] = json!("old\nextra.json");
+            row[field] = json!(-1);
+        });
+        let text = command(root, &["--list"]).unwrap();
+        assert_eq!(text.lines().count(), 2, "{field}: {text}");
+        assert!(text.contains("old\\nextra.json"), "{field}: {text}");
+        let err = format!("{:#}", restore_from(root, &damaged, &[]).unwrap_err());
+        assert!(!err.contains('\n'), "{field}: {err}");
+        assert!(err.contains("old\\nextra.json"), "{field}: {err}");
+        assert!(!dir.exists(), "{field}: nothing was written");
+        fs::remove_file(damaged).unwrap();
+    }
+    drop(away);
+}
+
 #[test]
 fn story_4595_strict_an_archive_of_an_incomplete_choice() {
     let tmp = fixture();

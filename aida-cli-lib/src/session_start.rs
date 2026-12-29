@@ -2794,7 +2794,7 @@ pub(crate) fn session_start_with_receipt(
                     crate::glyph(crate::glyphs::Glyph::Warning).yellow()
                 );
             }
-            Err(e) => anyhow::bail!("{e}"),
+            Err(e) => anyhow::bail!("{e:#}"),
         }
     }
 

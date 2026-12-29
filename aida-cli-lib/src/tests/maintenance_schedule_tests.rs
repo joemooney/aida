@@ -28,7 +28,7 @@ fn story_2220_status_shows_the_docs_sweep_detail_line() {
         let _guard = crate::test_env::EnvVarGuard::set("AIDA_HOME", home.path());
         all_tasks(tmp.path()).unwrap()
     };
-    let before = status_rows(tmp.path(), &tasks, at(12), None).unwrap();
+    let before = status_rows(tmp.path(), &tasks, at(12), Ok(None)).unwrap();
     assert!(before.iter().all(|r| r.detail.is_none()), "no sweep yet");
     assert_eq!(detail_lines(&before), "");
 
@@ -43,7 +43,7 @@ fn story_2220_status_shows_the_docs_sweep_detail_line() {
         },
     )
     .unwrap();
-    let rows = status_rows(tmp.path(), &tasks, at(12), None).unwrap();
+    let rows = status_rows(tmp.path(), &tasks, at(12), Ok(None)).unwrap();
     let sweep = rows.iter().find(|r| r.name == "docs-sweep").unwrap();
     let detail = sweep.detail.as_deref().expect("docs-sweep detail");
     assert!(detail.contains("2 findings · mode report"), "{detail}");
@@ -1232,7 +1232,7 @@ fn watch_host_requires_agreement_and_a_known_node() {
     fn check(root: &Path, skip: Option<&str>) {
         let registry = load_registry(root).unwrap().unwrap();
         assert_eq!(registry.tasks.iter().any(is_land_watch), skip.is_none());
-        let rows = status_rows(root, &all_tasks(root).unwrap(), at(12), None).unwrap();
+        let rows = status_rows(root, &all_tasks(root).unwrap(), at(12), Ok(None)).unwrap();
         let row = rows.iter().find(|r| r.name == "renamed-watch").unwrap();
         assert_eq!(row.enabled, skip.is_none());
         if let Some(host) = skip {
@@ -4058,7 +4058,7 @@ fn landing_health_tick_routes_to_live_codex_advisor_or_product() {
                 .find(|t| t.name == "landing-health-guard-route")
                 .unwrap();
             assert_eq!(route.seats, [seat]);
-            let rows = status_rows(root, &all_tasks(root).unwrap(), at(12), None).unwrap();
+            let rows = status_rows(root, &all_tasks(root).unwrap(), at(12), Ok(None)).unwrap();
             for name in ["landing-health-guard", "landing-health-guard-route"] {
                 assert!(rows.iter().any(|r| r.name == name));
             }
@@ -4614,7 +4614,7 @@ fn bug_3076_unavailable_cache_is_unknown() {
     );
     let mut tasks = all_tasks(root).unwrap();
     tasks[0].note = Some("earlier".into());
-    let rows = status_rows(root, &tasks, at(12), None).unwrap();
+    let rows = status_rows(root, &tasks, at(12), Ok(None)).unwrap();
     for (name, _, condition) in &jobs[..4] {
         let row = rows.iter().find(|r| r.name == *name).unwrap();
         assert_eq!(row.status, "pending");
@@ -5025,15 +5025,8 @@ fn bug_3076_notice_skips_missing_objects() {
     queued.status = aida_core::RequirementStatus::Approved;
     queued.execution_mode = Some(aida_core::ExecutionMode::Drain);
     let queued = git.add_requirement(queued).unwrap();
-    let user = aida_core::db::resolve_queue_user(&store, &crate::current_user_id(None));
-    let queues = store.join("registry/queues");
-    std::fs::create_dir_all(&queues).unwrap();
-    // Exercise the key the existing count reader actually looks up.
-    std::fs::write(
-        queues.join(format!("{user}.yaml")),
-        format!("- spec_id: {}\n", queued.spec_id.as_ref().unwrap()),
-    )
-    .unwrap();
+    // trace:BUG-3081 | ai:codex
+    bug_3081_queue(root, &queued.id.to_string(), "implementer", None);
     let backend = crate::queue_cmd::advance_backend(&store).unwrap();
     backend.rebuild_cache().unwrap();
     for req in [escalation, queued] {
@@ -5372,4 +5365,396 @@ fn bug_3076_failed_reads_are_unknown() {
     for field in fields {
         assert!(snap.unknown.contains_key(&field), "{field:?}: {snap:?}");
     }
+}
+
+// trace:BUG-3081 | ai:codex
+fn bug_3081_spec(
+    root: &Path,
+    status: aida_core::RequirementStatus,
+    mode: aida_core::ExecutionMode,
+) -> String {
+    let backend = crate::test_env::home_fixture_backend(&store_root(root)).unwrap();
+    let mut req = aida_core::Requirement::new("Build a shelf".into(), "Work".into());
+    req.status = status;
+    req.execution_mode = Some(mode);
+    backend.add_requirement(req).unwrap().id.to_string()
+}
+
+fn bug_3081_queue(root: &Path, id: &str, route: &str, user: Option<&str>) {
+    let grant =
+        crate::gate::seat_authority::test_support::mint_grant_for(root, "fixture", "advisor", &[]);
+    let mut cmd = bug_3076_command(root, &["queue", "add", id, "--for", route]);
+    cmd.env("AIDA_SESSION_GRANT", grant)
+        .env("AIDA_USER", "fixture");
+    if let Some(user) = user {
+        cmd.args(["--user", user]);
+    }
+    let out = cmd.output().unwrap();
+    assert!(out.status.success(), "{out:?}");
+}
+
+fn bug_3081_ready(root: &Path) -> i64 {
+    let snap = local_snapshot(root, &BTreeSet::from([Field::QueueDrainModeReady]), None);
+    assert!(snap.unknown.is_empty(), "{snap:?}");
+    snap.queue_drain_mode_ready
+}
+
+#[test]
+fn bug_3081_ready_across_queues_once() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    use aida_core::{ExecutionMode::*, RequirementStatus::*};
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    bug_3076_project(root, &[]);
+    assert_eq!(bug_3081_ready(root), 0);
+    for (status, mode, route) in [
+        (InProgress, Drain, "implementer"),
+        (Approved, Drive, "implementer"),
+        (Approved, Drain, "reviewer"),
+        (Approved, Drain, "person"),
+    ] {
+        bug_3081_queue(root, &bug_3081_spec(root, status, mode), route, None);
+        assert_eq!(bug_3081_ready(root), 0, "{route}");
+    }
+    let id = bug_3081_spec(root, Approved, Drain);
+    bug_3081_queue(root, &id, "implementer", None);
+    assert_eq!(bug_3081_ready(root), 1);
+    bug_3081_queue(root, &id, "any", Some("peer"));
+    assert_eq!(bug_3081_ready(root), 1);
+    let _user = crate::test_env::EnvVarGuard::set("AIDA_USER", "peer");
+    let depth = || collect_snapshot(root, &BTreeSet::from([Field::QueueDepth]), None).queue_depth;
+    assert_eq!(depth(), 1);
+    bug_3081_queue(
+        root,
+        &bug_3081_spec(root, Planned, Drain),
+        "any",
+        Some("peer"),
+    );
+    assert_eq!(bug_3081_ready(root), 2);
+    assert_eq!(depth(), 2);
+}
+
+#[test]
+fn bug_3081_thousand_rows_tick() {
+    if let Some(child) = crate::test_env::run_path_isolated_test_output() {
+        eprint!("{}", String::from_utf8_lossy(&child.stderr));
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    bug_3076_project(root, &[("ready", "advisor", "queue.drain_mode_ready == 1")]);
+    let id = bug_3081_spec(
+        root,
+        aida_core::RequirementStatus::Approved,
+        aida_core::ExecutionMode::Drain,
+    );
+    let queues = store_root(root).join("registry/queues");
+    std::fs::create_dir_all(&queues).unwrap();
+    let row = format!("- user_id: peer\n  added_by: peer\n  requirement_id: {id}\n  position: 0\n  added_at: 2026-09-11T12:00:00Z\n");
+    std::fs::write(queues.join("peer.yaml"), row.repeat(1000)).unwrap();
+    let backend = crate::queue_cmd::advance_backend(&store_root(root)).unwrap();
+    let start = std::time::Instant::now();
+    tick_with_backend_for_test(root, at(12), Some(&backend), &|_| unreachable!()).unwrap();
+    eprintln!("BUG-3081 1000 rows tick: {:?}", start.elapsed());
+    assert_eq!(
+        schedule_ledger::load(&store_root(root), "ready")
+            .unwrap()
+            .due_since,
+        Some(at(12))
+    );
+}
+
+#[test]
+fn bug_3081_broken_queue_and_cache_block_ready() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    bug_3076_project(root, &[("ready", "advisor", "queue.drain_mode_ready > 0")]);
+    let id = bug_3081_spec(
+        root,
+        aida_core::RequirementStatus::Approved,
+        aida_core::ExecutionMode::Drain,
+    );
+    bug_3081_queue(root, &id, "implementer", None);
+    assert_eq!(bug_3081_ready(root), 1);
+    let store = store_root(root);
+    let broken = store.join("registry/queues/broken.yaml");
+    let backend = crate::queue_cmd::advance_backend(&store).unwrap();
+    for content in ["", "{}", "[", "[{}]"] {
+        std::fs::write(&broken, content).unwrap();
+        let lines =
+            tick_with_backend_for_test(root, at(12), Some(&backend), &|_| unreachable!()).unwrap();
+        assert!(
+            lines
+                .iter()
+                .any(|s| s.contains("queue.drain_mode_ready:") && s.contains("broken.yaml")),
+            "{lines:?}"
+        );
+        assert!(due_seat_jobs(root, Some("advisor")).is_empty());
+        let status = bug_3076_cli(root, &["status", "--json"]);
+        assert!(
+            status.contains("cannot be evaluated: queue.drain_mode_ready:")
+                && status.contains("broken.yaml"),
+            "{status}"
+        );
+    }
+    std::fs::remove_file(&broken).unwrap();
+    std::fs::create_dir(&broken).unwrap();
+    let snap = collect_snapshot(
+        root,
+        &BTreeSet::from([Field::QueueDrainModeReady]),
+        Some(&backend),
+    );
+    assert!(snap.unknown[&Field::QueueDrainModeReady].contains("broken.yaml"));
+    std::fs::remove_dir(&broken).unwrap();
+    let cache = backend.cache().path().to_owned();
+    drop(backend);
+    std::fs::remove_file(&cache).unwrap();
+    std::fs::create_dir(&cache).unwrap();
+    let fallback = root.join("blocked");
+    std::fs::write(&fallback, "file").unwrap();
+    let _guard = crate::test_env::EnvVarGuard::set("AIDA_CACHE_FALLBACK_DIR", &fallback);
+    let snap = local_snapshot(root, &BTreeSet::from([Field::QueueDrainModeReady]), None);
+    assert!(
+        snap.unknown[&Field::QueueDrainModeReady].contains("cache.db"),
+        "{snap:?}"
+    );
+    assert!(due_seat_jobs(root, Some("advisor")).is_empty());
+    let out = bug_3076_command(root, &["schedule", "status", "--json"])
+        .env("AIDA_CACHE_FALLBACK_DIR", &fallback)
+        .output()
+        .unwrap();
+    let status = String::from_utf8(out.stdout).unwrap();
+    assert!(
+        status.contains("cannot be evaluated: queue.drain_mode_ready:")
+            && status.contains("cache.db"),
+        "{status}"
+    );
+}
+
+#[test]
+fn bug_3081_missing_and_unreadable_meters() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let jobs = [
+        ("depth", "advisor", "queue.depth == 0"),
+        ("unread", "advisor", "mail.unread == 0"),
+        ("age", "advisor", "mail.oldest_unread_age == 0"),
+    ];
+    bug_3076_project(root, &jobs);
+    let store = store_root(root);
+    let queues = store.join("registry/queues");
+    std::fs::create_dir_all(&queues).unwrap();
+    let own = queues.join("fixture.yaml");
+    let _user = crate::test_env::EnvVarGuard::set("AIDA_USER", "fixture");
+    let fields = BTreeSet::from([
+        Field::QueueDepth,
+        Field::MailUnread,
+        Field::MailOldestUnreadAge,
+    ]);
+    let snap = collect_snapshot(root, &fields, None);
+    assert!(snap.unknown.is_empty(), "{snap:?}");
+    assert_eq!(
+        (
+            snap.queue_depth,
+            snap.mail_unread,
+            snap.mail_oldest_unread_age_secs
+        ),
+        (0, 0, 0)
+    );
+    assert_eq!(due_seat_jobs(root, Some("advisor")).len(), 3);
+    std::fs::write(&own, "[broken").unwrap();
+    for dir in [
+        crate::mailbox_store::mailbox_dir(root),
+        crate::mailbox_store::canonical_dir(&store),
+    ] {
+        std::fs::write(&dir, "file").unwrap();
+        let lines = tick_project_registry_for_test(root, at(12), &|_| unreachable!()).unwrap();
+        assert!(due_seat_jobs(root, Some("advisor")).is_empty());
+        let status = bug_3076_cli(root, &["status", "--json"]);
+        let list = bug_3076_cli(root, &["list", "--json"]);
+        for (name, _, cond) in jobs {
+            let path = if name == "depth" { &own } else { &dir };
+            let field = cond.split_whitespace().next().unwrap();
+            let reason = format!("{field}:");
+            assert!(
+                lines
+                    .iter()
+                    .any(|s| s.contains(&reason) && s.contains(path.to_str().unwrap())),
+                "{lines:?}"
+            );
+            for listing in [&status, &list] {
+                let rows: serde_json::Value = serde_json::from_str(listing).unwrap();
+                let row = rows
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|r| r["name"] == name)
+                    .unwrap();
+                assert_eq!(row["status"], "pending");
+                let note = row["note"].as_str().unwrap();
+                assert!(
+                    note.contains(&reason) && note.contains(path.to_str().unwrap()),
+                    "{note}"
+                );
+            }
+        }
+        std::fs::remove_file(dir).unwrap();
+    }
+}
+
+// trace:BUG-3081 | ai:claude
+#[test]
+fn bug_3081_depth_reads_the_queue_the_backend_reads() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    for (user, file) in [
+        ("fixture", "fixture.yaml"),
+        ("role:implementer", "role%3Aimplementer.yaml"),
+    ] {
+        let _user = crate::test_env::EnvVarGuard::set("AIDA_USER", user);
+        for (rows, content) in [(Some(0), " \n\n"), (Some(1), ""), (None, "[broken")] {
+            let tmp = tempfile::tempdir().unwrap();
+            let root = tmp.path();
+            let expected = rows.unwrap_or(0);
+            let jobs = [(
+                "depth",
+                "advisor",
+                format!("queue.depth == {expected}").leak() as &str,
+            )];
+            bug_3076_project(root, &jobs);
+            let store = store_root(root);
+            let path = store.join("registry/queues").join(file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            if rows == Some(1) {
+                let id = bug_3081_spec(
+                    root,
+                    aida_core::RequirementStatus::Approved,
+                    aida_core::ExecutionMode::Drain,
+                );
+                bug_3081_queue(root, &id, "implementer", Some(user));
+                assert!(path.exists(), "{user}: the queue lies in {file}");
+            } else {
+                std::fs::write(&path, content).unwrap();
+            }
+            let listing = |what: &str| {
+                let out = bug_3076_command(root, &["schedule", what, "--json"])
+                    .env("AIDA_USER", user)
+                    .output()
+                    .unwrap();
+                assert!(out.status.success(), "{out:?}");
+                let rows: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+                let row = rows
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|r| r["name"] == "depth");
+                row.unwrap().clone()
+            };
+            let listings = [listing("status"), listing("list")];
+            let backend = crate::queue_cmd::advance_backend(&store).unwrap();
+            let lines =
+                tick_with_backend_for_test(root, at(12), Some(&backend), &|_| unreachable!())
+                    .unwrap();
+            let due = schedule_ledger::load(&store, "depth").and_then(|l| l.due_since);
+            let what = format!("{user} {rows:?} {lines:?} {listings:?}");
+            assert_eq!(due.is_some(), rows.is_some(), "{what}");
+            let named = |s: &str| s.contains("queue.depth:") && s.contains(file);
+            assert_eq!(lines.iter().any(|l| named(l)), rows.is_none(), "{what}");
+            for row in &listings {
+                let note = row["note"].as_str().unwrap_or_default();
+                assert_eq!(named(note), rows.is_none(), "{what}");
+            }
+        }
+    }
+}
+
+#[test]
+fn bug_3081_init_product_wakes_only_with_ready_work() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    crate::test_git::commit_fixture(root);
+    let out = bug_3076_command(root, &["init", "--no-skills", "--no-hooks"])
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+    let job = "product-wave-relaunch";
+    let mut registry = load_registry(root).unwrap().unwrap();
+    registry.tasks.retain(|task| task.name == job);
+    assert_eq!(registry.tasks.len(), 1);
+    assert_eq!(registry.tasks[0].interval, Some(Duration::minutes(5)));
+    let store = store_root(root);
+    let mut state = ScheduleState::default();
+    let start = at(12);
+    let mut check = |minutes, expected: bool| {
+        let now = start + Duration::minutes(minutes);
+        tick_core(
+            root,
+            registry.clone(),
+            &mut state,
+            now,
+            false,
+            |_, _| unreachable!(),
+            |fields| local_snapshot(root, fields, None),
+            &[],
+        )
+        .unwrap();
+        let flag = schedule_ledger::load(&store, job).and_then(|l| l.due_since);
+        assert_eq!(flag, expected.then_some(now), "minute {minutes}");
+        assert_eq!(
+            events::read_all(root)
+                .iter()
+                .filter(
+                    |e| matches!(&e.kind, EventKind::CronJobFired { job: name, .. } if name == job)
+                )
+                .count(),
+            usize::from(expected),
+            "minute {minutes}"
+        );
+        let out = bug_3076_command(root, &["watch", "--once", "--emit-wakes"])
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+        let wake = String::from_utf8(out.stdout).unwrap();
+        assert_eq!(wake.matches(job).count(), usize::from(expected), "{wake}");
+        // watch --once replays the entire log. Keep each interval's events separate.
+        let log = events::events_path(root);
+        if log.exists() {
+            std::fs::rename(log, root.join(format!("events-{minutes}.jsonl"))).unwrap();
+        }
+        if expected {
+            schedule_ledger::write_cas(&store, job, |l| {
+                l.due_since = None;
+                l.due_reason = None;
+                l.last_run = Some(now);
+            })
+            .unwrap();
+        }
+    };
+    for minute in [0, 5, 10] {
+        check(minute, false);
+    }
+    let id = bug_3081_spec(
+        root,
+        aida_core::RequirementStatus::Approved,
+        aida_core::ExecutionMode::Drain,
+    );
+    bug_3081_queue(root, &id, "implementer", None);
+    check(15, true);
+    check(16, false);
+    check(20, true);
+    let _lock = crate::drain_lock::acquire_drain_lock(root, "fixture").unwrap();
+    check(25, false);
+    check(30, false);
 }
