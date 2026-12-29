@@ -497,7 +497,7 @@ fn bug_3079_passing_hook_editing_another_file_keeps_the_edit_on_a_real_race() {
 
 /// A passing pre-push hook edits the alias file itself while the remote ref
 /// really moved: taking the commit back would lose that edit, so both the
-/// commit and the edit stay and the refusal names the file and the commit.
+/// commit and the edit stay, and the retry stops at the pending-changes refusal.
 // trace:BUG-3079 | ai:claude
 #[cfg(all(feature = "native", unix))]
 #[test]
@@ -510,13 +510,14 @@ fn bug_3079_passing_hook_editing_the_alias_file_keeps_commit_and_edit() {
     let msg = err.to_string();
     let head = run_git(repo, &["rev-parse", "HEAD"]);
     assert_ne!(head, seed, "our commit must stay");
-    for detail in [
-        "rollback failed without conflict",
-        NODE_ALIASES_TOML_REL,
-        &head[..10],
-    ] {
-        assert!(msg.contains(detail), "{detail} missing: {msg}");
-    }
+    assert_eq!(run_git(repo, &["rev-parse", "HEAD~1"]), seed);
+    assert!(msg.contains("pending store changes"), "{msg}");
+    assert!(
+        msg.ends_with(
+            "Review and commit the pending store changes on the host, then retry the command"
+        ),
+        "{msg}"
+    );
     assert!(run_git(repo, &["show", &format!("HEAD:{NODE_ALIASES_TOML_REL}")]).contains(NODE_A));
     let alias = std::fs::read_to_string(repo.join(NODE_ALIASES_TOML_REL)).unwrap();
     assert!(alias.ends_with("# hook edit\n"), "{alias}");
