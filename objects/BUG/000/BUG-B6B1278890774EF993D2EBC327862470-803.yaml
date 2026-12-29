@@ -20,7 +20,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T22:24:03.561875289Z
-modified_at: 2026-12-29T09:35:07.541311069Z
+modified_at: 2026-12-29T09:35:49.508008364Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3117fbc8
@@ -157,6 +157,20 @@ comments:
   created_at: 2026-12-29T09:35:07.883697096Z
   modified_at: 2026-12-29T09:35:07.883697096Z
   session_id: 01a2c11f2e37
+- id: 01a2c127-f001-7bf3-ba44-b0cf6073c3fc
+  author: joe
+  content: |-
+    ADVISOR RULING, round 2 of 4 for PR 6715 (2026-12-29, head c4137268, request-changes). No partial landing: the head shows a wrong live count in one case where main is right, and one of its tests can fail on a loaded machine. All points are repaired on the same branch, one new commit; title and commits keep (BUG-3080), because the round meets every criterion.
+    1. The integration standing is applied for the meter too, before the driver overlay, from the facts of the snapshot and the verdicts on disk; no store or cache is opened a second time for it. Test: the case of the review (dead process, clean tree, live relay, approval for another integration branch): the meter says the same as `aida ps`.
+    2. The meter never lists the objects folder: a row of the snapshot whose file is gone is left out or counted from the snapshot, by a lookup that does not scan. Test: the fixture that watches opens, with such a row.
+    3. The running work is gathered ONCE per round and handed to everything in the meter that needs it. Test: the same fixture with an active approval marker and an older schema stamp.
+    4. The loop test waits for the new title up to a generous limit and lets unchanged titles pass; it does not count rounds.
+    Must fail, each alone: 1 left out; 2 the scanning lookup back; 3 the second gather back.
+    `aida awaiting`, `aida ps` and the notice path keep their output.
+  created_at: 2026-12-29T09:35:49.508008364Z
+  modified_at: 2026-12-29T09:35:49.508008364Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bec1-a2bd-7ae0-ba8d-7d097ba2ae0b
   author: joe
