@@ -1,0 +1,43 @@
+id: 01a2c41b-4447-76b2-9af4-b835af9728b7
+spec_id: BUG-3110
+agreed_id: BUG-3110
+title: Timing test bug_3078_r2_process_timing_and_new_start fails now and then on a loaded host
+description: |
+  ORIGIN (agent, 16:24): seen in the checks for BUG-3107 on a build host at load 20 to 25.
+
+  ## Problem
+
+  The library test `bug_3078_r2_process_timing_and_new_start` (aida-cli-lib/src/tests/task_1993_review_watch_tests.rs, about line 424) failed once in a run of the filters `review_watch full_tier bug3107`: 477 passed, 1 failed. The pickup returned Ok where the test expects a refusal. Alone it passed 5 of 5 right after, and the whole filter then passed with 478.
+
+  A red of this test in CI costs a landing a second full run.
+
+  ## What is known
+
+  - The commit under test does not touch the review marker or this test.
+  - The test uses real time: a child `sleep 30` holds the claim, and the claim is dated 119 minutes back, with an end after 120. So it needs its first two steps within 30 seconds (the child's life) and within 60 seconds (the claim's life).
+  - Not proven: which of the two ran out. The run took 72 seconds in all.
+
+  ## Change
+
+  The test does not depend on how fast the host is. The child lives until the test ends it, and the time of the check is given or has a wide margin.
+
+  ## Acceptance
+
+  - The test passes 20 of 20 while the host is loaded (for example with as many busy processes as cores beside it).
+  - It still turns red when a claim held by a living process does not block a pickup.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T23:20:51.015337864Z
+modified_at: 2026-12-29T23:20:51.015337864Z
+req_type: Bug
+filed_at:
+  code_sha: 8f229cc2473f9291bf82f041bb8d3e54594ea2f1
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 8f229cc2473
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
