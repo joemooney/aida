@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 6736 in its full CI, 6738 and 6741 wait their turn
+due_since: 2026-12-29T21:01:01.114005854Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-29T20:58:11.641606465Z
+  job: landing-drought
+  error: 'exit 1: '
