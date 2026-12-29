@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '6713: operator typed yes 06:33, one review of b7551c41; pushing'
+due_since: 2026-12-29T15:31:03.877000944Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-29T15:28:24.431728665Z
+  job: stalled-reviews
+  error: 'exit 1: '
