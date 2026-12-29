@@ -4539,13 +4539,8 @@ pub(crate) fn collect_snapshot(
     }
     if fields.contains(&Field::QueueDepth) {
         let store = store_root(project_root);
-        let user = aida_core::db::resolve_queue_user(&store, &crate::current_user_id(None));
-        let path = store.join("registry/queues").join(format!("{user}.yaml"));
-        match read_schedule_queue(&path) {
+        match aida_core::db::read_user_queue(&store, &crate::current_user_id(None)) {
             Ok(rows) => snap.queue_depth = rows.len() as i64,
-            Err(e)
-                if e.downcast_ref::<std::io::Error>()
-                    .is_some_and(|io| io.kind() == std::io::ErrorKind::NotFound) => {}
             Err(e) => {
                 snap.unknown.insert(Field::QueueDepth, e.to_string());
             }

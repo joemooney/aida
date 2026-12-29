@@ -5610,6 +5610,73 @@ fn bug_3081_missing_and_unreadable_meters() {
     }
 }
 
+// trace:BUG-3081 | ai:claude
+#[test]
+fn bug_3081_depth_reads_the_queue_the_backend_reads() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    for (user, file) in [
+        ("fixture", "fixture.yaml"),
+        ("role:implementer", "role%3Aimplementer.yaml"),
+    ] {
+        let _user = crate::test_env::EnvVarGuard::set("AIDA_USER", user);
+        for (rows, content) in [(Some(0), " \n\n"), (Some(1), ""), (None, "[broken")] {
+            let tmp = tempfile::tempdir().unwrap();
+            let root = tmp.path();
+            let expected = rows.unwrap_or(0);
+            let jobs = [(
+                "depth",
+                "advisor",
+                format!("queue.depth == {expected}").leak() as &str,
+            )];
+            bug_3076_project(root, &jobs);
+            let store = store_root(root);
+            let path = store.join("registry/queues").join(file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            if rows == Some(1) {
+                let id = bug_3081_spec(
+                    root,
+                    aida_core::RequirementStatus::Approved,
+                    aida_core::ExecutionMode::Drain,
+                );
+                bug_3081_queue(root, &id, "implementer", Some(user));
+                assert!(path.exists(), "{user}: the queue lies in {file}");
+            } else {
+                std::fs::write(&path, content).unwrap();
+            }
+            let listing = |what: &str| {
+                let out = bug_3076_command(root, &["schedule", what, "--json"])
+                    .env("AIDA_USER", user)
+                    .output()
+                    .unwrap();
+                assert!(out.status.success(), "{out:?}");
+                let rows: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+                let row = rows
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|r| r["name"] == "depth");
+                row.unwrap().clone()
+            };
+            let listings = [listing("status"), listing("list")];
+            let backend = crate::queue_cmd::advance_backend(&store).unwrap();
+            let lines =
+                tick_with_backend_for_test(root, at(12), Some(&backend), &|_| unreachable!())
+                    .unwrap();
+            let due = schedule_ledger::load(&store, "depth").and_then(|l| l.due_since);
+            let what = format!("{user} {rows:?} {lines:?} {listings:?}");
+            assert_eq!(due.is_some(), rows.is_some(), "{what}");
+            let named = |s: &str| s.contains("queue.depth:") && s.contains(file);
+            assert_eq!(lines.iter().any(|l| named(l)), rows.is_none(), "{what}");
+            for row in &listings {
+                let note = row["note"].as_str().unwrap_or_default();
+                assert_eq!(named(note), rows.is_none(), "{what}");
+            }
+        }
+    }
+}
+
 #[test]
 fn bug_3081_init_product_wakes_only_with_ready_work() {
     if crate::test_env::run_path_isolated_test() {
