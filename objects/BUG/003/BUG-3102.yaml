@@ -35,7 +35,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:45:26.345266785Z
-modified_at: 2026-12-29T21:24:55.605260791Z
+modified_at: 2026-12-29T21:25:20.018100129Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:08e0abbb
@@ -168,6 +168,13 @@ comments:
     Titles keep "(BUG-3102)": with this the spec is complete.
   created_at: 2026-12-29T21:24:24.570874224Z
   modified_at: 2026-12-29T21:24:24.570874224Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c3b1-830d-7c71-b26c-73d45b28c270
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: PR 6745 round 2 of 4, brief sha 8e963a507ecc (codex). Its stop rule (a whole piece more than 60 seconds too old; a match raises the cutoff) is better than my ruling of a few minutes ago and replaces it; the two-piece limit (512 KiB) and the whole reader after an over-long line or a read error are agreed. The spec text as it stands now counts.'
+  created_at: 2026-12-29T21:25:20.018100129Z
+  modified_at: 2026-12-29T21:25:20.018100129Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
