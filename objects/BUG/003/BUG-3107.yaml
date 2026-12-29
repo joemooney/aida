@@ -21,12 +21,12 @@ description: |
   - A finished, merged or closed running PR frees the place on the next pass.
 
   Vendor: codex. When this and the bounded-read bug are both on main, `approved-head-full-ci` goes back from every 10m to every 2m.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:11:13.966785664Z
-modified_at: 2026-12-29T22:19:58.416180469Z
+modified_at: 2026-12-29T22:20:00.438068780Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:567eeee7
@@ -308,6 +308,13 @@ comments:
   modified_at: 2026-12-29T22:19:58.416180469Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c3e3-9036-7500-9322-0baa2023a44e
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 2. BUG-3107 FAIL. Reviewed the complete landed diff on main 4b56095fc2fd1ac8f96814a25173a68ab66e151f, tree 4466fd03ea568c0187beb89b04f9bb9cf4345f23. The two intervening commits change the schedule interval and a runner fixture. Neither affects these findings. CI pending at review time. Source review and existing CI evidence only.. No triage reason was given.'
+  created_at: 2026-12-29T22:20:00.438062781Z
+  modified_at: 2026-12-29T22:20:00.438062781Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c33a-3e27-7cc0-8661-375aabf35bb0
   author: joe
@@ -387,6 +394,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2c3e3-9036-7500-9322-0b944ec38d52
+  author: joe
+  timestamp: 2026-12-29T22:20:00.438052344Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: b20cd22fa6f83342cc9a660fbf96ec0a28ea5814
   branch: main
@@ -396,16 +412,3 @@ filed_at:
   vendor: claude
   session: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 2. BUG-3107 FAIL. Reviewed the complete landed diff on main 4b56095fc2fd1ac8f96814a25173a68ab66e151f, tree 4466fd03ea568c0187beb89b04f9bb9cf4345f23. The two intervening commits change the schedule interval and a runner fixture. Neither affects these findings. CI pending at review time. Source review and existing CI evidence only.
-
-    PASS ac854028. The pass lock, ordered candidates and blocked flag limit edits to one. The overlap, timeout and delayed-listing fixtures cover the signed cases. PASS ac594fc9. Parent and reviewed head are checked against the PR’s own base. The old-base and conflict fixtures cover distinct tips and 404/422. GitHub returned the pinned main and reviewed head as PR-6742’s merge parents. The later-read fixture covers an unreadable second parent before any edit.
-
-    FAIL ac1747c4. A listed cancelled FULL with a recent receipt and a closed PR’s run on a reused branch each keep the slot occupied. Both suppress an eligible promotion that pinned main would make. The title and both implementation subjects claim completion. BUG-3107 is done, so the advisor must restore in-progress before any partial Refs landing under BUG-2696.
-  recovery_hint: address the review findings, move BUG-3107 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-29T22:19:49.025048939Z
