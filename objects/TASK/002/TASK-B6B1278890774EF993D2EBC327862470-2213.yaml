@@ -10,12 +10,12 @@ description: |
   - A ledger by file holds today's uses with a count and a reason, and may only get shorter.
   - Starting list: ONE real writer, aida-tui/src/redesign/store.rs `SpecStore::open` using `CachedGitBackend` (open, list_summaries). The reason: it goes through core's own library and its locks, and writes only the derived cache, never the store. Of aida-tui's other aida_core::db and mailbox uses, none writes in production: the cache_refresh read scope, note and terminal-owner flag, the mail types, and write_local_message only in test code.
   - Approved by the core advisor 2026-12-28; codex, about the size of TASK-4424. Brief: the integration seat's AC3 brief.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:58:31.267536835Z
-modified_at: 2026-12-29T06:34:18.285635578Z
+modified_at: 2026-12-29T06:43:14.106940626Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -65,6 +65,12 @@ comments:
   modified_at: 2026-12-29T06:34:18.285635578Z
   session_id: 01a2c0736177
   harness_version: codex-cli 0.167.0
+- id: 01a2c089-ec3a-79e3-845e-78404680f06b
+  author: aida-publication-done
+  content: Implementer push 7915b2bb79f1 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-29T06:43:14.106940121Z
+  modified_at: 2026-12-29T06:43:14.106940121Z
+  session_id: 01a2c0736177
 history:
 - id: 01a2bfbc-cb6a-7e72-9e35-a11f621f84a5
   author: joe
@@ -119,6 +125,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c089-ec3a-79e3-845e-783d0cb6521e
+  author: aida-publication-done
+  timestamp: 2026-12-29T06:43:14.106938547Z
+  session_id: 01a2c0736177
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 47248201a2de3eba3a61d7150e93b5737fb84bda
   branch: integration
