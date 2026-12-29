@@ -3,7 +3,7 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-810
 agreed_id: BUG-3087
 title: aida show can wait up to 8 seconds for the record of what the seat looked at last
 description: |
-  ORIGIN (agent, 2026-12-28 18:12): the performance guard tripped on its 5 s ceiling.
+  ORIGIN (agent, 2026-12-28 18:05): the performance guard tripped on its 5 s ceiling.
   MEASURED from the usage records of the last 24 hours: 74 of 3,664 `aida show` calls over 2 s, 4 over 5 s, worst 8.5 s. In every call over 5 s nearly all the time was the phase `activity` (3.7 to 8.3 s); it was the longest phase in 11 of the 36 slow calls looked at.
   READ IN THE CODE: this phase is `record_role_activity` (role.rs 510), a small record of what the seat looked at last. It lists every session lease, reads the role file and replaces it (temporary file and rename, no forced write to disk). `show` waits for it before it prints. About 40 other commands call it too.
   NOT KNOWN: which of the parts waits (the lease list, the read or the rename). Split the phase and measure first.
@@ -16,8 +16,34 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T01:06:01.479001379Z
-modified_at: 2026-12-29T01:06:01.479001379Z
+modified_at: 2026-12-29T01:07:59.783234974Z
 req_type: Bug
+history:
+- id: 01a2bf57-00a7-7a23-a5a0-1a9985283fa3
+  author: joe
+  timestamp: 2026-12-29T01:07:59.783234419Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-28 18:12): the performance guard tripped on its 5 s ceiling.
+      MEASURED from the usage records of the last 24 hours: 74 of 3,664 `aida show` calls over 2 s, 4 over 5 s, worst 8.5 s. In every call over 5 s nearly all the time was the phase `activity` (3.7 to 8.3 s); it was the longest phase in 11 of the 36 slow calls looked at.
+      READ IN THE CODE: this phase is `record_role_activity` (role.rs 510), a small record of what the seat looked at last. It lists every session lease, reads the role file and replaces it (temporary file and rename, no forced write to disk). `show` waits for it before it prints. About 40 other commands call it too.
+      NOT KNOWN: which of the parts waits (the lease list, the read or the rename). Split the phase and measure first.
+      Acceptance:
+      - [ ] The phase is measured in parts, on a busy machine, and the cause is named.
+      - [ ] Reading a spec prints its text without waiting for this record; a record that cannot be written quickly may be left out.
+      - [ ] The commands that change a spec behave as today.
+    new_value: |
+      ORIGIN (agent, 2026-12-28 18:05): the performance guard tripped on its 5 s ceiling.
+      MEASURED from the usage records of the last 24 hours: 74 of 3,664 `aida show` calls over 2 s, 4 over 5 s, worst 8.5 s. In every call over 5 s nearly all the time was the phase `activity` (3.7 to 8.3 s); it was the longest phase in 11 of the 36 slow calls looked at.
+      READ IN THE CODE: this phase is `record_role_activity` (role.rs 510), a small record of what the seat looked at last. It lists every session lease, reads the role file and replaces it (temporary file and rename, no forced write to disk). `show` waits for it before it prints. About 40 other commands call it too.
+      NOT KNOWN: which of the parts waits (the lease list, the read or the rename). Split the phase and measure first.
+      Acceptance:
+      - [ ] The phase is measured in parts, on a busy machine, and the cause is named.
+      - [ ] Reading a spec prints its text without waiting for this record; a record that cannot be written quickly may be left out.
+      - [ ] The commands that change a spec behave as today.
 filed_at:
   code_sha: 4394e148f5f5316c254bd1afb4a2827e51da5bdc
   branch: main
