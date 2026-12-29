@@ -35,7 +35,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:45:26.345266785Z
-modified_at: 2026-12-29T22:20:26.454586928Z
+modified_at: 2026-12-29T22:20:35.394871777Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:08e0abbb
@@ -182,6 +182,27 @@ comments:
   content: 'Advisor ruling: PR 6745: Round 2 of 4, brief 8e963a507ecc: stop rule per whole piece'
   created_at: 2026-12-29T22:20:26.270891705Z
   modified_at: 2026-12-29T22:20:26.270891705Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c3e4-1788-7850-8f39-ee8ddcba220e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3102):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 2d67b5e517dd
+    Recorded: 2026-12-29T21:22:09.208837678+00:00
+    Findings:
+    1. BUG-3102.ac977b4b “no match in either (result unknown, bytes read at most the two pieces)”. status_cmd.rs:1039 passes u64::MAX to usage.rs:342-347. With no store or event timestamp and 20 MiB of recent valid away-scoped rows, neither found nor past can stop the loop. It returns None after reading all 20 MiB. A matching row before the allowed tail would also be returned instead of unknown. Enforce one bounded larger tail after the initial piece and add the missing counted no-match assertion with other=None. The current cutoff test returns Some(old) and the peak-buffer check measures memory. Main also reads the full log, so this is a missed claim.
+    2. BUG-3102.ac7eee04 “`aida status` and the absence line print the same as before on a small log.” With a 40-day-old store, no event stream and a 14-day threshold, put a valid unscoped 1-day-old row first, then a 21-day-old row, then 256 KiB of recent away-scoped rows. Main 539a308fefc27a3fecc836342176240154648fec status_cmd.rs:1049 takes the maximum and suppresses both messages. The new status_cmd.rs:1039 and usage.rs:347-379 stop after the piece containing the 21-day row, printing Last activity and Welcome back after 21 days. The same error occurs if the later append is an unrelated old row that sets past. Preserve the maximum across the allowed tail and test both output paths including a delayed append.
+    3. Both doctor paths lose valid samples across a timestamp inversion. At the default 24-hour cutoff, write a 200 ms show sample at the cutoff, then a row 61 seconds before it, then 256 KiB of recent other commands. With show=100 and no binary SHA, main 539a308fefc27a3fecc836342176240154648fec reads all rows and reports a breach with denominator 1. usage.rs:378 marks past and reports complete before the first sample, so doctor_cmd.rs:1765-1770 skips fallback and reports no recorded calls. CLI timestamps precede append in cli_entry.rs:320-350. Establish coverage without assuming a 60-second ordering guarantee and extend the comparison fixture.
+    4. usage.rs:340,362-369 silently discards valid JSONL rows over 1 MiB. A single current 200 ms show event with 1 MiB of trailing JSON whitespace is valid. Main 539a308fefc27a3fecc836342176240154648fec usage.rs:279 accepts it and doctor reports a breach. The new scan reaches byte zero with complete=true and doctor reports no calls. The same row can hide recent status activity. Preserve valid rows within the allowed read budget and avoid treating skipped rows as complete doctor evidence. Add a padded valid-row regression.
+    5. BUG-3102.ac2b8f4d “asserts the count stays under the bounded piece size.” status_cmd.rs:1338 allows 512 KiB for a final hit when usage.rs:339 reads 256 KiB pieces. A regression reading two pieces would still pass. Assert the single-piece limit against the counting reader.
+    6. BUG-3102.ac7eee04. The new bug_1503_status_json_fast_path.rs test invokes status only. Add a small-log assertion for the separate absence_notice_line output via awaiting --notice or the helper, including the expected day count.
+    7. BUG-3102 has unmet claimed acceptance. The PR title and commit 2d67b5e517dd both end in (BUG-3102). If the slice remains partial, change both to (Refs BUG-3102) to prevent completion credit.
+    8. Advisor follow-up for partial publication. aida show BUG-3102 reports done. Restore in-progress before a partial Refs landing because BUG-2696 can complete a done spec from that commit.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-29T22:20:35.080661134Z
+  modified_at: 2026-12-29T22:20:35.080661134Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
