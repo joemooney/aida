@@ -155,6 +155,10 @@ def check_in(binary, temp):
     slow_env = dict(env, PATH=str(shim) + os.pathsep + env["PATH"])
     # Default reads must never walk Git history, even when a stale cache
     # would previously refresh inline. Positive controls below prove the shim.
+    # trace:BUG-3089 | ai:codex
+    # A worker from the strict refresh can outlive the CLI and pick up the
+    # next commit. Drain it before measuring what show does to the stale cache.
+    wait_for_fixture_processes(temp)
     with sqlite3.connect(cache) as conn:
         old_head = conn.execute("SELECT value FROM cache_meta WHERE key='source_head_sha'").fetchone()[0]
     metadata_file = store / "metadata.yaml"

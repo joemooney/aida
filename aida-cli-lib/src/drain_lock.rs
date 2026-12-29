@@ -479,7 +479,7 @@ pub(crate) fn acquire_drain_lock_with_specs(
                 );
                 false
             }
-            Err(e) => anyhow::bail!("{e}"),
+            Err(e) => anyhow::bail!("{e:#}"),
         }
     };
 

@@ -888,6 +888,11 @@
       "gitlab_release_mirror_checks_embedded_build_identity",
       "gitlab_release_mirror_refuses_missing_assets"
     ],
+    "aida-ci-guards/bug_3085_rollback_results.rs": [
+      "bug_3085_only_listed_rollback_results_are_discarded",
+      "bug_3085_guard_rejects_growth_and_stale_counts",
+      "bug_3085_r2_counts_bare_rollback_statement"
+    ],
     "aida-ci-guards/script_merge_tests.rs": [
       "script_merge_scan"
     ],
