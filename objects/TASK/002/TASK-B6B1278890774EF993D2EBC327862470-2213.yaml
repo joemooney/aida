@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:58:31.267536835Z
-modified_at: 2026-12-29T08:26:55.986299771Z
+modified_at: 2026-12-29T08:44:08.824409956Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0e29a171
@@ -390,6 +390,26 @@ comments:
   modified_at: 2026-12-29T07:43:46.996287417Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c0f8-9f6d-7030-a68f-13289597944b
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 0471dc0e753037625d5dc8f81673eb862785b9c8 with the pending four-file diff. Reviewed the merge-base diff against origin/main and the native diff against HEAD. The launcher merged main into the seat. Its first parent and the verified remote tip are 0571d7eb64e54fcae3e40c7c0a38fa52dbdfd437. Applying the four-file patch to that parent produced exact matches including modes. No untracked additions.
+
+    AC1 [evidence: behavioral-test] scripts/check-separated-crate-deps.py:168 scans the full crate folders. Tests at tests/test_separated_crate_deps.py:171–200 cover non-src files, cfg, aliases and literals.
+    AC2 [evidence: behavioral-test] The group walk at line 141 and the capital cutoff at line 208 match the fixtures at test lines 72–104.
+    AC3 [evidence: behavioral-test] Manifest, path and import refusals at script lines 89–138 and 185–211 have fixtures at lines 105–170. The repeated alias x in the unix target header exposed a wrong line number. Fixed the manifest lookup to match the key and reran the suite.
+    AC4 [evidence: behavioral-test] Lines 43–86 and 221–281 classify inventory and gate entries, enforce reasons and prune stale paths. Tests at lines 201–253 cover the branch rule, duplicate JSON keys, read-only rows and real tree. The 66 entries include only the three expected writer types. Checked store.rs:227–514 against the trait and backend inventory. No writer method calls.
+    AC5 [evidence: documentation-inspection] Script lines 4–8 and the test-only reasons explain file-wide coverage, unchecked methods, macros and re-exports. Overlay.rs:419 imports four items in the original match order.
+
+    Checked case and alias spelling, raw literals, inline TOML, repeated paths, nested groups, empty and stale entries, and outside source paths. All eight isolated faults failed their named tests. The restored script matched the pre-fault copy. The single TUI cargo check passed. Python ran 26 tests successfully and the fast gate passed all 51 checks. This is an implementer review. Independent approval is required.
+
+    Host publication for PR 6713 must use one commit directly on 0571d7eb, excluding the seat's launcher merge. Use the declared commit body as the complete replacement PR body, including the STRICT first line. Retain the same branch and PR. The product draft was unavailable in the seat, so the fixtures follow the signed brief and ruling.
+  created_at: 2026-12-29T08:44:08.824409956Z
+  modified_at: 2026-12-29T08:44:08.824409956Z
+  session_id: 01a2c0e87516
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bfbc-cb6a-7e72-9e35-a11f621f84a5
   author: joe
