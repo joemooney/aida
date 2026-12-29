@@ -23,7 +23,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T17:30:55.503636115Z
-modified_at: 2026-12-29T13:55:34.642504815Z
+modified_at: 2026-12-29T13:56:16.219049900Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:3f89e2c1
@@ -134,6 +134,13 @@ comments:
   created_at: 2026-12-29T13:55:34.999581855Z
   modified_at: 2026-12-29T13:55:34.999581855Z
   session_id: 01a2c212f736
+- id: 01a2c216-61db-7582-b18f-fc1b16b462c2
+  author: joe
+  content: 'ADVISOR RULING, round 3 of 4: the review of 07240a2e is right. A bracket at the end of the title counts as a claim only if it begins with an ID; use push_paren_spec_ids_from_line (the walk that completion, pull and review share) in place of our own loop, then drop the IDs the store does not know. Tests: ''(see TASK-2) (BUG-1)'' gives the line; adjacent real claims in both orders and ''(TASK-2 slice 1) (BUG-1)'' do not. Must-fail: the old loop back turns the first one red.'
+  created_at: 2026-12-29T13:56:16.219049900Z
+  modified_at: 2026-12-29T13:56:16.219049900Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b88f-a4da-7671-83a9-dc0d4146b622
   author: joe
