@@ -10,13 +10,13 @@ description: |
 
   ## Acceptance Criteria
   - [x] When a review attempt of the watch ends without a verdict, the claim that this attempt left for the same PR and head is released; a claim of another reviewer stays.
-  - [x] A refusal by the provider's content filter is named as such in `aida review watch status`, and after the first refusal the watch starts no review of that head by itself, with any vendor: it tells the advisor seat once that a reviewer must be chosen, with a command that works as it is printed.
+  - [ ] A refusal by the provider's content filter is named as such in `aida review watch status`, and after the first refusal the watch starts no review of that head by itself, with any vendor: it tells the advisor seat once that a reviewer must be chosen, with a command that works as it is printed.
   - [x] A start by hand that is refused because of a claim says who holds it, since when, and until when, and does not end with exit code 0.
 
   ## Limits
   - A claim is released only when the attempt it belongs to is proven ended; unknown stays held.
   - No change of what counts as an approval, and none of the merge holds.
-status: Done
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -724,6 +724,57 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2c1a8-65f5-7ba0-b2ab-6c59c97eebc6
+  author: joe
+  timestamp: 2026-12-29T11:56:08.565630015Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: InProgress
+- id: 01a2c1a8-6765-73f3-b115-3f620b20a5f2
+  author: joe
+  timestamp: 2026-12-29T11:56:08.933858194Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-28 13:42): the review of PR #6694 stood still for 7 minutes unnoticed; the third review today that had to be started again by hand after such an end.
+
+      ## Problem
+      A reviewer that ends without a verdict (here: the provider's content filter ended the codex turn after 5 minutes) leaves its review claim behind. When the claim holds no process number (pid 0, time limit 30 minutes), `blocks_review_dispatch` in review_watch.rs counts it as live until the time is over. So the watch says every 12 seconds "live reviewer already holds PR-N", although its own record of the same attempt says `exited`, and a start by hand is refused with "a review is already running (marker)" and exit code 0. Nobody is told.
+
+      ## Acceptance Criteria
+      - [x] When a review attempt of the watch ends without a verdict, the claim that this attempt left for the same PR and head is released; a claim of another reviewer stays.
+      - [x] A refusal by the provider's content filter is named as such in `aida review watch status`, and after the first refusal the watch starts no review of that head by itself, with any vendor: it tells the advisor seat once that a reviewer must be chosen, with a command that works as it is printed.
+      - [x] A start by hand that is refused because of a claim says who holds it, since when, and until when, and does not end with exit code 0.
+
+      ## Limits
+      - A claim is released only when the attempt it belongs to is proven ended; unknown stays held.
+      - No change of what counts as an approval, and none of the merge holds.
+    new_value: |
+      ORIGIN (agent, 2026-12-28 13:42): the review of PR #6694 stood still for 7 minutes unnoticed; the third review today that had to be started again by hand after such an end.
+
+      ## Problem
+      A reviewer that ends without a verdict (here: the provider's content filter ended the codex turn after 5 minutes) leaves its review claim behind. When the claim holds no process number (pid 0, time limit 30 minutes), `blocks_review_dispatch` in review_watch.rs counts it as live until the time is over. So the watch says every 12 seconds "live reviewer already holds PR-N", although its own record of the same attempt says `exited`, and a start by hand is refused with "a review is already running (marker)" and exit code 0. Nobody is told.
+
+      ## Acceptance Criteria
+      - [x] When a review attempt of the watch ends without a verdict, the claim that this attempt left for the same PR and head is released; a claim of another reviewer stays.
+      - [ ] A refusal by the provider's content filter is named as such in `aida review watch status`, and after the first refusal the watch starts no review of that head by itself, with any vendor: it tells the advisor seat once that a reviewer must be chosen, with a command that works as it is printed.
+      - [x] A start by hand that is refused because of a claim says who holds it, since when, and until when, and does not end with exit code 0.
+
+      ## Limits
+      - A claim is released only when the attempt it belongs to is proven ended; unknown stays held.
+      - No change of what counts as an approval, and none of the merge holds.
+- id: 01a2c1a8-9e32-7b52-9654-1cf87247e536
+  author: aida-pull-merge
+  timestamp: 2026-12-29T11:56:22.962037228Z
+  changes:
+  - field_name: implementation_info
+    old_value: '{"implemented":false,"reopened_at_sha":"0144349e9da500f7ad7cbbfe3da6721dbee8922a"}'
+    new_value: 'null'
 filed_at:
   code_sha: 7bfa72b4ab5a42b39a915ee175970e0465ecbbae
   branch: main
