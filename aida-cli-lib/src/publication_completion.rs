@@ -822,6 +822,8 @@ mod tests {
             "fix: preserve UTF-8 (STORY-1)",
             "fix: check SHA-256 (UTF-8) (STORY-1) (#12)",
             "work follows TASK-2 (STORY-1)",
+            "work (see TASK-2) (STORY-1)",
+            "work (TASK-2) goes on (STORY-1)",
         ] {
             let note = crate::ship_from_seat::completion_loss_note(
                 7,
@@ -855,6 +857,8 @@ mod tests {
             (Some("work (STORY-1 TASK-2)"), refs, refs),
             (Some("work (STORY-1 Refs TASK-2)"), refs, refs),
             (Some("work (TASK-2) (STORY-1)"), refs, refs),
+            (Some("work (STORY-1) (TASK-2) (#12)"), refs, refs),
+            (Some("work (TASK-2 slice 1) (STORY-1)"), refs, refs),
             (Some("work (Refs STORY-1) (STORY-1)"), refs, refs),
             (Some(complete), "work (Refs STORY-1 TASK-2)", refs),
         ] {

@@ -3161,16 +3161,14 @@ pub(crate) fn completion_loss_note(
         return None;
     }
     let target = store?.get_requirement_unambiguous(spec).ok()??;
-    // Only the groups at the end claim specs; the prose may name others.
-    let mut tail = old;
-    while let Some((head, group)) = crate::pr_ship::trailing_paren_group(tail) {
-        for claimed in crate::pr_ship::extract_spec_ids_from_text(group) {
-            let known = store?.get_requirement_unambiguous(&claimed).ok()?;
-            if known.is_some_and(|r| r.id != target.id) {
-                return None;
-            }
+    // Only the claims at the end count; the prose may name other specs.
+    let mut claimed = Vec::new();
+    crate::pr_lookup::push_paren_spec_ids_from_line(old, &mut claimed);
+    for other in &claimed {
+        let known = store?.get_requirement_unambiguous(other).ok()?;
+        if known.is_some_and(|r| r.id != target.id) {
+            return None;
         }
-        tail = head;
     }
     if store?.get_requirement_unambiguous(id).ok()??.id != target.id {
         return None;
