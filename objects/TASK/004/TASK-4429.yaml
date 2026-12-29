@@ -29,7 +29,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T13:20:41.292301311Z
-modified_at: 2026-12-29T18:07:16.795387955Z
+modified_at: 2026-12-29T18:08:50.013921596Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:33d7e7d5
@@ -114,6 +114,12 @@ comments:
   content: Implementer push 204741bddba5 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-29T18:06:18.887939630Z
   modified_at: 2026-12-29T18:06:18.887939630Z
+  session_id: 01a2c2d13cee
+- id: 01a2c2fd-9b5d-7651-89f8-3c5c3b544118
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4429-park` at head `204741bddba5dcc7a4b6e4408f25437261e4e0ad`.'
+  created_at: 2026-12-29T18:08:50.013915912Z
+  modified_at: 2026-12-29T18:08:50.013915912Z
   session_id: 01a2c2d13cee
 history:
 - id: 01a2c202-e35b-74c0-9a9d-a769b0b86860
