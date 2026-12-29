@@ -1,0 +1,29 @@
+id: 01a2c1d4-e057-72e1-82f0-07e9d3a0d816
+spec_id: BUG-3096
+agreed_id: BUG-3096
+title: 'The test of the cold start of the notice fails on a busy host: it does not lift the time budget'
+description: |
+  ORIGIN (agent, 2026-12-29 05:50): seen while testing BUG-3093 on a busy Linux host; not caused by it, the test and the command are the same on main.
+
+  The test bug_3076_notice_cold_start_delivers_escalation_and_finding starts `aida awaiting --notice` on a store without a cache and wants "1 escalation" and "1 finding". The command stops after 750 ms and then prints only the date line. The setting for tests exists (`AIDA_TEST_NOTICE_DEADLINE_MS`, status_awaiting.rs ~1806); this test does not use it. One line in the test. Alone: green in 1.1 s and 1.9 s, red in 5.4 s; in a wide run of 264 tests red once in three.
+
+  Acceptance:
+  - The test is green however slow the host is: it sets a budget of its own through the existing way for tests, or waits for the answer, and still proves the cold start.
+  - A must-fail shows that it still turns red when the cold start delivers nothing.
+  - What a person sees in a real session does not change.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T12:44:43.479915930Z
+modified_at: 2026-12-29T12:44:43.479915930Z
+req_type: Bug
+filed_at:
+  code_sha: 202ff518a0183592ef93bee2198d6b60ca15df99
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 202ff518a01
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
