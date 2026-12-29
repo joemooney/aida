@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:11:13.966785664Z
-modified_at: 2026-12-29T22:51:19.398188360Z
+modified_at: 2026-12-29T22:51:48.062087682Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ec567eb
@@ -360,6 +360,19 @@ comments:
   created_at: 2026-12-29T22:51:19.858453416Z
   modified_at: 2026-12-29T22:51:19.858453416Z
   session_id: 01a2c3fc1e85
+- id: 01a2c400-ace1-7db2-a278-59d722bcbeca
+  author: joe
+  content: |-
+    Advisor ruling 2026-12-29 on the review of PR 6742 at 96ef5183 (round 4 of 4, the last). Simpler instead of finer:
+    1. A receipt of another open head that is younger than 5 minutes holds the place, whatever is listed. No question to the run list about it: full_ci_ended and the one-minute rule go, and so does the earlier question to reviewed_fast_settled. The price: after a full run that is cancelled within 5 minutes of its request the place stays taken for the rest of these 5 minutes. That is accepted: it is rare, short and ends by itself; the other direction starts two full runs. After the 5 minutes only the run list decides.
+       This replaces point 1 of the ruling for round 3 and changes the criterion: a finished, cancelled, merged or closed run frees the place on the next pass, at the earliest 5 minutes after its request. The spec text is to say so before the push.
+       Tests: receipt 2 minutes old with a cancelled full run listed: held; 6 minutes old: free. Must-fail: the age limit left out, both directions.
+    2. The head commit of a run must be a complete valid commit ID (the check the pass already uses, valid_sha), else it is an error and nothing is promoted. Test with "bad" beside the empty one.
+    Nothing else. Fewer program lines than now.
+  created_at: 2026-12-29T22:51:48.062087682Z
+  modified_at: 2026-12-29T22:51:48.062087682Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c33a-3e27-7cc0-8661-375aabf35bb0
   author: joe
