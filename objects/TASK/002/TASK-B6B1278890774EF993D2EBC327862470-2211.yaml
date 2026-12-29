@@ -48,7 +48,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:32:37.781602711Z
-modified_at: 2026-12-29T10:47:00.251493065Z
+modified_at: 2026-12-29T10:47:18.766684495Z
 req_type: Task
 relationships:
 - rel_type:
@@ -101,6 +101,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-4423-guide-paths` at head `fc9c0c3029885550ca81bba001e04f35dda97426`.'
   created_at: 2026-12-29T10:47:00.251489326Z
   modified_at: 2026-12-29T10:47:00.251489326Z
+  session_id: 01a2c14f1e81
+- id: 01a2c169-61ee-7b63-8ec5-1c7792665f91
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4423-guide-paths` at head `unavailable`.'
+  created_at: 2026-12-29T10:47:18.766680973Z
+  modified_at: 2026-12-29T10:47:18.766680973Z
   session_id: 01a2c14f1e81
 history:
 - id: 01a2c14f-9225-7400-8261-11ac03879b97
