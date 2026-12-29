@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-29T03:48:48.981161006Z
+last_run: 2026-12-29T04:01:36.908615408Z
 last_by:
   seat: advisor
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: 6696 waits for 6700 on purpose
-due_since: 2026-12-29T03:52:01.795360146Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-29T03:47:06.327751566Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 6696 waits for 6700 on purpose; 6707 landed
