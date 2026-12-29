@@ -24,8 +24,16 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-29T20:39:56.843614704Z
+modified_at: 2026-12-29T20:43:16.844637599Z
 req_type: Bug
+comments:
+- id: 01a2c38b-042e-7e30-a81e-4bde14273d7f
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: slice 1, brief sha 5ab7a1d77755 (codex). The cut in three is agreed: slice 2 keeps the project parts at most 5 s, per project; grant, role and mandate are computed at every call. Slice 3 begins with a sketch and a measurement of what the loops worker reads again although nothing changed.'
+  created_at: 2026-12-29T20:43:16.844637599Z
+  modified_at: 2026-12-29T20:43:16.844637599Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c387-f4ab-7670-aec5-4219cdd17e31
   author: joe
