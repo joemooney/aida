@@ -15,12 +15,12 @@ description: |-
   - `aida schedule status` and `aida schedule list` with a cache that can not be opened print their rows, exit 0, and give the reason for each condition that can not be evaluated.
   - With a good cache the output of all three commands is as before.
   - A command of `aida schedule` that writes still refuses when its store can not be opened.
-status: Approved
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T22:24:03.561875289Z
-modified_at: 2026-12-29T09:40:44.486904025Z
+modified_at: 2026-12-29T09:44:26.850333674Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3117fbc8
@@ -308,6 +308,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2c12f-d3e2-7411-8045-b6425c04d0a6
+  author: aida-session-start
+  timestamp: 2026-12-29T09:44:26.850332407Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 2f5e1b261c4df28dc1e8d87299cc606229d8164e
   branch: main
