@@ -27,7 +27,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T16:09:42.779559076Z
-modified_at: 2026-12-29T21:08:29.397598586Z
+modified_at: 2026-12-29T21:08:32.818747347Z
 req_type: Bug
 comments:
 - id: 01a2c2d2-7fb5-7792-84ce-63ab229c3ee8
@@ -49,6 +49,13 @@ comments:
   created_at: 2026-12-29T18:16:04.151393816Z
   modified_at: 2026-12-29T18:16:04.151393816Z
   session_id: 01a2c2db8ff8
+- id: 01a2c3a2-2804-7081-8889-61e7eb981d93
+  author: joe
+  content: 'DECISION (agent, 2026-12-29 14:12): the four acceptance criteria are ticked. Why: PR 6734 (on main) shows the cause with traced runs, waits for earlier workers, and ran 50 times green under load; the criterion for cause 2 did not apply.'
+  created_at: 2026-12-29T21:08:32.818747347Z
+  modified_at: 2026-12-29T21:08:32.818747347Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c2d2-83ec-7710-8456-09b56e145d5c
   author: joe
