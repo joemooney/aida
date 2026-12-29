@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T04:36:30.968592022Z
-modified_at: 2026-12-29T06:52:03.743288522Z
+modified_at: 2026-12-29T07:06:57.794481423Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00de61d9
@@ -171,6 +171,13 @@ comments:
   created_at: 2026-12-29T06:52:00.239243945Z
   modified_at: 2026-12-29T06:52:00.239243945Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c09f-a4af-7b52-8d03-d944618c0897
+  author: joe
+  content: 'Advisor ruling: PR 6712: the advisor signed brief c0e53e0ff0f8; rulings on the spec: zero sessions stays exit 0, no tests on a made terminal'
+  created_at: 2026-12-29T07:06:57.583594640Z
+  modified_at: 2026-12-29T07:06:57.583594640Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c023-7f55-77c3-aa9a-dcf07011f7b7
