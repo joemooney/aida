@@ -155,7 +155,10 @@ fn bug_3078_r2_busy_directory_refuses_mutations() {
         std::fs::read_to_string(marker_path(root, 7)).unwrap(),
         original
     );
-    assert!(!clear(root, 7));
+    assert_eq!(
+        clear(root, 7).unwrap_err().kind(),
+        std::io::ErrorKind::TimedOut
+    );
     marker.session = "B".into();
     let error = write(root, &marker).unwrap_err().to_string();
     assert!(
@@ -190,7 +193,7 @@ fn bug_3078_r2_two_processes_write_and_clear() {
                 Ok(body) => assert!(body == first || body == second, "{body}"),
                 Err(e) => assert_eq!(e.kind(), std::io::ErrorKind::NotFound),
             }
-            clear(root, 7);
+            clear(root, 7).unwrap();
         }
         return;
     }
@@ -212,6 +215,47 @@ fn bug_3078_r2_two_processes_write_and_clear() {
         std::fs::read_dir(markers_dir(dir.path())).unwrap().count(),
         0
     );
+}
+
+#[test]
+fn bug_3078_r3_unlink_failure_is_not_absence() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = marker_path(dir.path(), 7);
+    std::fs::create_dir_all(&path).unwrap();
+    assert_eq!(
+        clear(dir.path(), 7).unwrap_err().kind(),
+        std::io::ErrorKind::IsADirectory
+    );
+    assert!(path.is_dir());
+}
+
+#[test]
+fn bug_3078_r3_fifo_directory_refuses_mutations() {
+    const CHILD: &str = "AIDA_BUG_3078_FIFO_CHILD";
+    if aida_core::exec_context::Environment::capture()
+        .get(CHILD)
+        .is_none()
+    {
+        let module = module_path!().split_once("::").unwrap().1;
+        let test = format!("{module}::bug_3078_r3_fifo_directory_refuses_mutations");
+        return run_test_child_with_deadline(&test, CHILD, Duration::from_secs(3));
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let (guard, marker) = waited_claim(root, "here");
+    let folder = markers_dir(root);
+    std::fs::rename(&folder, root.join("saved")).unwrap();
+    let fifo = std::ffi::CString::new(folder.into_os_string().into_encoded_bytes()).unwrap();
+    // SAFETY: the path is NUL-terminated and stays alive during mkfifo.
+    assert_eq!(unsafe { libc::mkfifo(fifo.as_ptr(), 0o600) }, 0);
+    let start = std::time::Instant::now();
+    assert_eq!(
+        clear(root, 7).unwrap_err().kind(),
+        std::io::ErrorKind::NotADirectory
+    );
+    assert!(write(root, &marker).is_err());
+    drop(guard);
+    assert!(start.elapsed() < Duration::from_secs(2));
 }
 
 #[test]

@@ -578,7 +578,7 @@ mod tests {
         crate::gate::review_marker::write(root, &marker).unwrap();
         assert!(current(root, snapshot("abcdef1234", "pass"), &cache(&first), n).is_empty());
         assert!(rows(root, first, n + Duration::minutes(15), 15).is_empty());
-        crate::gate::review_marker::clear(root, 42);
+        crate::gate::review_marker::clear(root, 42).unwrap();
         let mut draft = snapshot("abcdef1234", "pass");
         draft.by_branch.get_mut("topic").unwrap().is_draft = true;
         assert!(current(root, draft, &Cache::default(), n).is_empty());
@@ -771,7 +771,7 @@ mod tests {
         let review_at = n + Duration::minutes(60);
         let reviewing = run(&after_hold, review_at, ready());
         assert!(reviewing.observations.is_empty());
-        crate::gate::review_marker::clear(root, 42);
+        crate::gate::review_marker::clear(root, 42).unwrap();
         let after_review = run(&reviewing, review_at + Duration::minutes(1), ready());
         assert_eq!(after_review.observations[0].first_observed_at, review_at);
         // The boundary is dropped once the head moves on.

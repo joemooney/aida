@@ -374,8 +374,13 @@ fn redundant_claim(root: &Path, m: &Marker, head: Option<&str>) -> bool {
 
 // trace:BUG-3078 | ai:codex
 fn lock_markers(root: &Path) -> std::io::Result<std::fs::File> {
-    let file = std::fs::File::open(markers_dir(root))?;
-    super::kernel_deps::lock_exclusive_until(&file, Instant::now() + Duration::from_secs(2))?;
+    use std::os::unix::fs::OpenOptionsExt;
+    let deadline = Instant::now() + Duration::from_secs(2);
+    let file = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_DIRECTORY | libc::O_NONBLOCK)
+        .open(markers_dir(root))?;
+    super::kernel_deps::lock_exclusive_until(&file, deadline)?;
     Ok(file)
 }
 
@@ -425,13 +430,18 @@ pub(crate) fn read_snapshot(root: &Path, pr: u64) -> anyhow::Result<Option<(Stri
     Ok(Some((body, marker)))
 }
 
-/// Remove the marker for `pr`. Returns whether one was there.
-pub(crate) fn clear(root: &Path, pr: u64) -> bool {
-    lock_markers(root).is_ok_and(|_lock| self::clear_locked(root, pr))
+/// Remove the marker for `pr`. Only absence is a successful no-op.
+// trace:BUG-3078 | ai:codex
+pub(crate) fn clear(root: &Path, pr: u64) -> std::io::Result<bool> {
+    match lock_markers(root).and_then(|_lock| self::clear_locked(root, pr)) {
+        Ok(()) => Ok(true),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(e),
+    }
 }
 
-fn clear_locked(root: &Path, pr: u64) -> bool {
-    std::fs::remove_file(marker_path(root, pr)).is_ok()
+fn clear_locked(root: &Path, pr: u64) -> std::io::Result<()> {
+    std::fs::remove_file(marker_path(root, pr))
 }
 
 /// Every marker on disk (live or not), sorted by PR.
@@ -557,7 +567,7 @@ fn merge_gate_with(
     };
     if let Some(reason) = ownership_ended(root, &m) {
         if clear_expired {
-            clear(root, pr);
+            let _ = clear(root, pr);
         }
         return MergeGate::ExpiredCleared(m, reason);
     }
@@ -664,7 +674,7 @@ impl Drop for MarkerGuard {
         {
             #[cfg(test)]
             tests::before_delete(&self.root, self.marker.pr);
-            self::clear_locked(&self.root, self.marker.pr);
+            let _ = self::clear_locked(&self.root, self.marker.pr);
         }
     }
 }

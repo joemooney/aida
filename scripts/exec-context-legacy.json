@@ -809,7 +809,7 @@
     "aida-cli/tests/bug_2017_allocation_policy.rs:command:vars_os:75150cae389e9785b8ff": 1,
     "aida-cli/tests/bug_2139_headless_child_grant.rs:aida:var_os:dd727c4b59933866a12a": 1,
     "aida-cli/tests/bug_2187_reviewer_record_identity.rs:command:var:c2c7e032717fc5d2fa3f": 1,
-    "aida-cli/tests/bug_2201_outside_project_reviewer.rs:aida:var_os:dd727c4b59933866a12a": 1,
+    "aida-cli/tests/bug_2201_outside_project_reviewer.rs:aida_command:var_os:dd727c4b59933866a12a": 1,
     "aida-cli/tests/bug_2378_root_after_backfill.rs:command:vars_os:75150cae389e9785b8ff": 1,
     "aida-cli/tests/queue_work_dry_run.rs:task_1337_post_setup_launch_error_rolls_back_the_owned_setup:var_os:dd727c4b59933866a12a": 1,
     "aida-cli/tests/story_078_node_aliases.rs:command:vars_os:75150cae389e9785b8ff": 1,
