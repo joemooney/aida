@@ -5,10 +5,10 @@ last_by:
   session: 01a2960f-e0dc-7550-be3c-6896737499ad
   vendor: claude
 result: done
-note: 'product: unread [handoff] from peer:aida-library:product, 26h49m old: [handoff from aida-library:product] Which address should a link to the AIDA show…; product: unread [handoff] from peer:aida-library:product, 25h44m old: [handoff from aida-library:product] Possible defect in aida 0.17.0 (build ae0f0b…; product: unread [handoff] from peer:aida-desk:product, 14h37m old: [handoff from aida-desk:product] New in the installed aida desk (main 64e0aeb3):…; product: unread [handoff] from peer:aida-desk:product, 11h44m old: [handoff from aida-desk:product] Addition to the rule about `aida desk --confirm…; product: unread [handoff] from peer:aida-desk:product, 96m old: [handoff from aida-desk:product] aida docs sweep (0.17.0, sha 8eaf138f89d) repor…'
+note: 'product: unread [handoff] from peer:aida-extensions:product, 66m old: [handoff from aida-extensions:product] Two findings in aida, seen on a GitLab pr…'
 due_since: 2026-12-26T01:55:42.283265094Z
 due_reason: on CronJobFired:mail-backlog-guard-route-product
 due_failure:
-  trip_id: mail-backlog-guard-route-product@2026-12-28T16:55:02Z
+  trip_id: mail-backlog-guard-route-product@2026-12-29T17:51:22Z
   job: mail-backlog
-  error: 'product: unread [handoff] from peer:aida-library:product, 26h49m old: [handoff from aida-library:product] Which address should a link to the AIDA show…; product: unread [handoff] from peer:aida-library:product, 25h44m old: [handoff from aida-library:product] Possible defect in aida 0.17.0 (build ae0f0b…; product: unread [handoff] from peer:aida-desk:product, 14h37m old: [handoff from aida-desk:product] New in the installed aida desk (main 64e0aeb3):…; product: unread [handoff] from peer:aida-desk:product, 11h44m old: [handoff from aida-desk:product] Addition to the rule about `aida desk --confirm…; product: unread [handoff] from peer:aida-desk:product, 96m old: [handoff from aida-desk:product] aida docs sweep (0.17.0, sha 8eaf138f89d) repor…'
+  error: 'product: unread [handoff] from peer:aida-extensions:product, 66m old: [handoff from aida-extensions:product] Two findings in aida, seen on a GitLab pr…'
