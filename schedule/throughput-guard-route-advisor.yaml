@@ -1,14 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-29T17:33:45.973118638Z
+last_run: 2026-12-29T18:31:52.031347797Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #6730 is approved at 79504deb and has not landed for 44 min (approved at 79504debed2d) -> land #6730 (the reconciler shows BLOCKED: wait)'
-due_since: 2026-12-29T18:28:24.502675488Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-29T18:28:24Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #6730 is approved at 79504deb and has not landed for 44 min (approved at 79504debed2d) -> land #6730 (the reconciler shows BLOCKED: wait)'
+note: 6730 waits for its full CI, chain running
