@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:22:28.146659Z
-modified_at: 2026-12-29T21:02:20.864241145Z
+modified_at: 2026-12-29T21:12:39.034957734Z
 req_type: Bug
 tags:
 - gitlab
@@ -482,6 +482,13 @@ comments:
   content: 'Advisor sign-off 2026-12-29: only the size limits changed: slice 1 now sha b03771164034.'
   created_at: 2026-12-29T21:02:20.864241145Z
   modified_at: 2026-12-29T21:02:20.864241145Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c3a5-e713-76e3-8835-bb2be5fca0b1
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: only the text on known red tests was taken out: slice 1 now a3a7b726fd0f.'
+  created_at: 2026-12-29T21:12:39.034957734Z
+  modified_at: 2026-12-29T21:12:39.034957734Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
