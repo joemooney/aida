@@ -233,6 +233,37 @@ comments:
   modified_at: 2026-12-29T20:57:22.298056039Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c3d1-596c-7b01-87ad-26245c8ee6ce
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 8b1991b405d0da0dfde0cfeccfa5385e9e332bda and both pending files. The seat includes a setup merge. The two source files at that HEAD match 0b917a6e37e1856a466a6ce15ad38cb8f635ea65, the reviewed PR head. I checked origin/main...HEAD and the pending diff. Only the two requested files changed.
+
+    AC1: [evidence: behavioral-test] PASS. review_watch.rs:4884 and :5070 serialize the pass and stop on an uncertain edit. bug3107_one_promotion_per_pass, bug3107_overlapping_passes, bug3107_ambiguous_edit and bug3107_delayed_listing check the one-place rule, including a second pass after two and six minutes.
+
+    AC2: [evidence: behavioral-test] PASS. review_watch.rs:4998-5025 compares the validated first parent with the encoded target branch tip. bug3107_old_main and bug3107_own_base cover distinct tips and a slash. bug3107_conflicting_first covers 404, 422 and a different second parent. bug3107_later_read_failure and bug3107_unreadable_evidence check that a failed read prevents every edit.
+
+    AC3: [evidence: behavioral-test] PASS. full_tier.rs:315-368 uses open, non-draft discovery and checks branch plus numeric repository identity for unnamed owners. bug3107_slot_released, bug3107_draft_releases_slot and bug3107_run_owners cover finished, merged, closed, draft, fork and multi-owner runs.
+
+    Probes
+
+    1. The exact branch and repository ID match the pinned PR lookup. Receipt identity includes the head and base. A changed head or base is rechecked before editing.
+    2. The existing branch encoder handles slash escaping. Positive IDs and full SHAs are required. A failed merge lookup alone can yield the explicit absence result for a clear HTTP 404 or 422.
+    3. Empty, single and multiple owner arrays are covered. A malformed second owner stops the pass even after a valid first owner.
+    4. The overlap fixture holds the first edit while a second pass tries to enter. A label edit that reports a timeout after taking effect stops the pass. A second candidate's failed parent read keeps the earlier candidate from editing. The five-minute reservation uses the existing receipt's modification time. A missing listing beyond that interval can release the place.
+    5. The sole label-writing path still uses the existing attested approval, settled FAST check, pinned repository, label policy and current head/base checks. Discovery errors, unreadable run and parent evidence, and a held lock prevent edits. Existing refusal tests remain enabled.
+    6. No contract clauses changed. The round addresses the recorded changes-requested verdict.
+
+    All eleven temporary regressions reached their expected assertion failures in separate isolated test processes. The temporary harness was removed. Portability, 37 ratchets, formatting on 159 Rust targets the agent CLI build and all 477 targeted Rust tests passed, including all 12 BUG-3107 tests. The exact cargo fmt command was refused by the lane runner.
+
+    Publication handoff for PR 6742
+
+    Apply only the two-file delta in one commit on 0b917a6e37e1856a466a6ce15ad38cb8f635ea65, without carrying the setup merge. Use the declared subject and replace the automatic PR text with the supplied commit body. Run cargo fmt --all -- --check and the post-commit make check-ci-fast with umask 022. The sole known exception is test_prerequisite_refusals for auth. Fetch origin main and check git merge-tree --write-tree origin/main HEAD. With a clean result, push once without force or merging main.
+  created_at: 2026-12-29T22:00:06.547198836Z
+  modified_at: 2026-12-29T22:00:06.547198836Z
+  session_id: 01a2c39bf1b9
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c33a-3e27-7cc0-8661-375aabf35bb0
   author: joe
