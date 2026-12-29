@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T20:54:56.931264898Z
-modified_at: 2026-12-29T00:24:36.972666955Z
+modified_at: 2026-12-29T00:25:31.233720746Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:26f4d95a
@@ -156,6 +156,13 @@ comments:
   created_at: 2026-12-29T00:24:37.244231440Z
   modified_at: 2026-12-29T00:24:37.244231440Z
   session_id: 01a2bf2d2889
+- id: 01a2bf30-1e6a-77d2-bbff-902a2c383ff0
+  author: joe
+  content: 'ADVISOR RULING after round 3 (de780110, changes requested): the finding (a recognised race leads node_alias to reset --hard, a concurrent edit is lost) is BUG-3085. Its slice 1 lands first. Round 4 of #6700 is then only a merge of main plus the tests of the finding: edit in another tracked file and edit in the alias file, both with a real moved ref; no edit may be lost, a refusal with exit code not 0 is right. No program change unless a test shows one.'
+  created_at: 2026-12-29T00:25:31.233720746Z
+  modified_at: 2026-12-29T00:25:31.233720746Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2be70-b04a-79c1-9b25-25a1243db3e8
   author: joe
