@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:58:31.267536835Z
-modified_at: 2026-12-29T06:46:06.494203737Z
+modified_at: 2026-12-29T06:46:45.172708653Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -81,6 +81,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-4425-separated-crate-deps` at head `7915b2bb79f13cfa21671c897c17549a2b02549b`.'
   created_at: 2026-12-29T06:46:06.494197433Z
   modified_at: 2026-12-29T06:46:06.494197433Z
+  session_id: 01a2c0736177
+- id: 01a2c08d-24b4-7713-a021-578df3369ef1
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4425-separated-crate-deps` at head `unavailable`.'
+  created_at: 2026-12-29T06:46:45.172701883Z
+  modified_at: 2026-12-29T06:46:45.172701883Z
   session_id: 01a2c0736177
 history:
 - id: 01a2bfbc-cb6a-7e72-9e35-a11f621f84a5
