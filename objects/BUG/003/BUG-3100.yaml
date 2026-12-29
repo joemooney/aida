@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:14:15.020460553Z
-modified_at: 2026-12-29T21:38:40.507413381Z
+modified_at: 2026-12-29T21:43:03.576815185Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2f170f49
@@ -270,6 +270,13 @@ comments:
   content: 'Advisor ruling 2026-12-29 on the review of PR 6739 at 7ec19d16: right. GIT_CONFIG changes what ''git config'' reads, but not what ''git commit'' uses, so the check could pass on a host where a lane can not commit. Round 3 of 4, nothing else in it: remove GIT_CONFIG from the environment of the two identity reads, beside clear_routing (as landing_preflight.rs does it); GIT_CONFIG_GLOBAL stays. The test with the foreign repository gets this case: neither key in main or global, GIT_CONFIG points to a file that has both, expected FAIL with both named; red without the line. At most 25 changed lines. The titles keep (BUG-3100).'
   created_at: 2026-12-29T21:38:16.270580023Z
   modified_at: 2026-12-29T21:38:16.270580023Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c3c1-bdc6-7eb1-8c63-076453b7551a
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: PR 6739 round 3 of 4, brief sha e42e9d9daf7c (codex). GIT_CONFIG_SYSTEM stays, for the reason in the brief.'
+  created_at: 2026-12-29T21:43:03.576815185Z
+  modified_at: 2026-12-29T21:43:03.576815185Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
