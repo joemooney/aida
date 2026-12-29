@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 6726 landed 09:50; 6729 full CI running with landing chain; 6730 draft, fix coming
+due_since: 2026-12-29T17:15:15.541243604Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-29T17:08:27.177646469Z
+  job: stalled-reviews
+  error: 'exit 1: '
