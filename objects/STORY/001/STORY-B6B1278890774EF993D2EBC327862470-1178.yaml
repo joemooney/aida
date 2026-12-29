@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-29T17:23:38.025854125Z
+modified_at: 2026-12-29T18:38:20.106079003Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1476,6 +1476,20 @@ comments:
   modified_at: 2026-12-29T17:20:15.724426654Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c318-9dca-7a02-b9ac-d4fda0095ebe
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 98b6242fa51 (D2 round 4). No program change: the help of --delete, the docs page (Three limits) and the golden help snapshot name limit c; two tests in story_4595_mailbox_purge_readers.rs.
+    Acceptance evidence: T1 (receipt removed while open, at_opened on the old receipt): the first read showed the fresh mail with a 'mail view partial (UnsafeEntry)' line and 'not marked read: record discovery was incomplete'; exit 0 through the internal caller (a terminal would give exit 37, inbox read incomplete); the fresh mail was not marked. T2 (at_opened on an older third mail's receipt, so the old receipt is gone before it is looked for): the first read showed fresh, old and third mail and ended with exit 1, 'recording it as read did not finish: the mail changed after it was shown'; not marked. In both the next peek showed the fresh mail with exit 0 and not the old one; the next inbox marked it; the peek after that was empty. Points a and b hold; limit c is what the first read shows.
+    Must fail: shown mail marked via record_seen before the refusal (switch behind fault-4595-r4/placeholder): both tests red at readers.rs:426 (assertion 3). A first form that marked the deleted mail too made T2 red at assertion 1 instead; narrowed to mail whose file is still there. Switch removed, git diff cmp-equal to the saved diff, git grep clean.
+    Probe fix: assertion 4 first asked that the next inbox NOT show the fresh mail when it was already marked; inbox also lists read mail, so that direction was dropped before the push.
+    Gates: portability + 3 Python ratchets rc=0 first; build exit 0; fmt clean; targeted set 181 passed, 2 failed (bug3015_*, story4555_* need the built CLI; lane overlay only); ci-guards 61 passed; check-ci-fast 51 gates passed; merge-tree against origin/main a8fd44301ff clean.
+    Residual risk: limit c stays (a reader can show a deleted mail once more as unread or end with an error that it marked nothing); the remedy is the next read.
+  created_at: 2026-12-29T18:38:20.106079003Z
+  modified_at: 2026-12-29T18:38:20.106079003Z
+  session_id: 01a2c2d31f80
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
