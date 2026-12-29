@@ -39,7 +39,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T07:57:59.367071442Z
-modified_at: 2026-12-29T11:04:51.612784193Z
+modified_at: 2026-12-29T11:07:48.113977899Z
 req_type: Bug
 comments:
 - id: 01a2c0cf-12b3-7691-908b-53fd7a925381
@@ -96,6 +96,13 @@ comments:
   created_at: 2026-12-29T11:04:51.612778045Z
   modified_at: 2026-12-29T11:04:51.612778045Z
   session_id: 01a2c1266463
+- id: 01a2c17c-25b4-7340-8382-b2bbf621d3c4
+  author: joe
+  content: 'ADVISOR ANSWER to the punt (2026-12-29): the stop was right, and the reason is right. bug_3076_flagged_until_done gives the job `event` its trigger PrMerged only in memory; the saved project file has `every` and `while` only. A real job of that kind has `on` in its line, so the FIXTURE is wrong, not way A. ALLOWED, this one change in that test and nothing else in the tests of BUG-3076: after bug_3076_project the saved file gets `on = [''PrMerged'']` for the job `event`, and `tasks[1].on` is no longer set by hand (it comes from the file). Every assertion stays word for word. In the PR text: one sentence on why. A must-fail in addition: the `on` line left out of the saved file: the test is red (as the lane saw it). Go on from the uncommitted work of the lane.'
+  created_at: 2026-12-29T11:07:48.113977899Z
+  modified_at: 2026-12-29T11:07:48.113977899Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c0cf-1e46-7822-bba9-f71a3e394a57
   author: joe
