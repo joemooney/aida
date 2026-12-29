@@ -13,10 +13,8 @@ CHECK = 'scripts/check-separated-crate-deps.py'
 LEDGER = 'scripts/separated-crate-deps.json'
 FILE = 'aida-tui/src/lib.rs'
 MANIFEST = 'aida-tui/Cargo.toml'
-TRAIT_WRITER = 'aida_core::db::traits::DatabaseBackend::add_requirement'
-OPEN = 'aida_core::db::cache::open'
-CACHE = 'aida_core::db::cache::Cache'
-CALL = f'fn read() {{ {OPEN}(); }}\n'
+WRITER = 'db::cache::open'
+READER = 'db::cache_refresh::note'
 
 
 class SeparatedCrates(unittest.TestCase):
@@ -30,12 +28,17 @@ class SeparatedCrates(unittest.TestCase):
         self.write('Cargo.toml', '[workspace]\nmembers = ["aida-*"]\n')
         self.write('aida-core/Cargo.toml', '[package]\nname = "aida-core"\n')
         self.write(MANIFEST, '[dependencies]\naida-core = { path = "../aida-core" }\n')
+        self.write('aida-core/src/db/cache.rs', 'pub mod declared;')
+        self.write('aida-core/src/db/cache_refresh/mod.rs', '')
+        self.write('aida-core/src/gates.rs', 'pub struct GateDef;')
+        self.write('aida-core/src/gate_ledger_read.rs', 'pub fn read_pr() {}')
         self.write('scripts/store-writers.toml', """
             writer = [
                 { path = "aida-core/src/db/cache.rs", item = "open" },
                 { path = "aida-core/src/db/cache.rs", item = "impl Cache::save" },
-                { path = "aida-core/src/db/cache.rs", item = "tests::test_writer" },
-                { path = "aida-cli-lib/src/text.rs", item = "open" },
+                { path = "aida-core/src/db/traits.rs", item = "trait Backend::add" },
+                { path = "aida-core/src/db/cache.rs", item = "peek", disposition = "read_only" },
+                { path = "aida-cli-lib/src/text.rs", item = "peek" },
             ]
         """)
         self.write(FILE, '')
@@ -46,9 +49,8 @@ class SeparatedCrates(unittest.TestCase):
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(source)
 
-    def ledger(self, count=0, reason='Existing reader (TASK-100)', target=OPEN):
-        edges = {FILE: {target: {'count': count, 'reason': reason}}} if count else {}
-        self.write(LEDGER, json.dumps({'edges': edges}))
+    def ledger(self, entries=None, file=FILE):
+        self.write(LEDGER, json.dumps({'files': {file: entries} if entries else {}}))
 
     def check(self, *args, error=None, root=None):
         run = subprocess.run([sys.executable, CHECK, *args], cwd=root or self.root,
@@ -67,211 +69,185 @@ class SeparatedCrates(unittest.TestCase):
                                         '-c', 'commit.gpgSign=false', *args],
                                        cwd=self.root, text=True).strip()
 
-    def test_writer_function(self):
-        self.write(FILE, '\n' + CALL)
-        self.check(error=f'{FILE}:2: forbidden {OPEN}')
+    def test_whole_lowercase_path(self):
+        self.write(FILE, 'fn read() { aida_core::db::cache_refresh::note(); }')
+        self.check(error=f'{FILE}:1: {READER}: missing ledger entry')
+        self.ledger({READER: 'reads the note'})
+        self.check()
 
-    def test_writer_type(self):
-        self.write(FILE, f'fn read(cache: &{CACHE}) {{}}')
-        self.check(error=f'{FILE}:1: forbidden {CACHE}')
+    def test_root_item(self):
+        self.write(FILE, 'use ::aida_core::Requirement;')
+        self.check(error=f'{FILE}:1: Requirement: missing ledger entry')
+        self.ledger({'Requirement': 'reads a spec'})
+        self.check()
 
-    def test_renamed_group_import(self):
-        self.write(FILE, 'use aida_core::{db::{cache::Cache as C}};\nfn read() { C::open(); }')
-        self.ledger(1, target=CACHE)
-        self.check(error=f'{FILE}:2: forbidden {CACHE} (1 -> 2)')
+    def test_first_capital_segment(self):
+        self.write(FILE, 'fn f() { aida_core::models::RequirementsStore::new(); }')
+        self.check(error='models::RequirementsStore: missing ledger entry')
+        self.ledger({'models::RequirementsStore': 'constructs a local store'})
+        self.check()
 
-    def test_reexports_and_renames_across_modules(self):
-        self.write(FILE, 'pub mod api;\nuse self::api::Reader as R;\nfn f() { R::open(); }\n'
-                   'mod other { use super::api::*; fn f() { Reader::read(); } }')
-        self.write('aida-tui/src/api.rs', 'pub use aida_core::db::{self as data};\n'
-                   'pub use self::data::cache::Cache as Reader;\n'
-                   'mod child { use super::Reader as Local; fn f() { Local::read(); } }')
-        output = self.check(error=f'{FILE}:3: forbidden {CACHE}')
-        self.assertIn(f'aida-tui/src/api.rs:3: forbidden {CACHE}', output)
-        self.assertIn(f'{FILE}:2: forbidden {CACHE}', output)
-        self.assertIn(f'{FILE}:4: forbidden {CACHE}', output)
+    def test_nested_group(self):
+        self.write(FILE, 'use aida_core::{a::B, c::{d as other, E}};')
+        entries = {'a::B': 'first', 'c::d': 'second', 'c::E': 'third'}
+        for path in entries:
+            self.ledger({k: v for k, v in entries.items() if k != path})
+            self.check(error=f'{FILE}:1: {path}: missing ledger entry')
+        self.ledger(entries)
+        self.check()
 
-    def test_core_exports(self):
-        self.write('aida-core/src/lib.rs', 'pub use db::{Handle, open as start};\n'
-                   'pub use crate::gates::decide as check;')
-        self.write('aida-core/src/db/mod.rs', 'pub use cache::{Cache as Handle, open};')
-        self.write(FILE, 'fn f() { aida_core::start(); aida_core::check(); }\n'
-                   'fn g() { aida_core::db::cache::Cache::read(); }')
-        output = self.check(error=f'{FILE}:1: forbidden {OPEN}')
-        self.assertIn(f'{FILE}:1: forbidden aida_core::gates::decide', output)
-        self.assertIn(f'{FILE}:2: forbidden aida_core::Handle', output)
+    def test_self_is_module_even_when_listed(self):
+        self.write(FILE, 'use aida_core::{db::cache::{self as alias, peek}};')
+        for entries in ({}, {'db::cache': 'alias', 'db::cache::peek': 'reads'}):
+            self.ledger(entries)
+            self.check(error=f'{FILE}:1: module db::cache refused')
+
+    def test_bare_crate(self):
+        for source in ('use aida_core;', 'extern crate aida_core;', 'let x = aida_core;'):
+            with self.subTest(source=source):
+                self.write(FILE, '\n' + source)
+                self.check(error=f'{FILE}:2: bare aida_core refused')
+
+    def test_bare_alias(self):
+        self.write(FILE, 'use aida_core as x;')
+        self.check(error=f'{FILE}:1: bare aida_core refused')
 
     def test_glob(self):
-        for source in ('use aida_core::db::*;', 'use aida_core::db as d;\nuse d::*;'):
-            with self.subTest(source=source):
-                self.write(FILE, '\n' + source)
-                self.check(error=f'{FILE}:{source.count(chr(10)) + 2}: forbidden glob import aida_core::db::*')
+        for source in ('use aida_core::*;', 'use aida_core::{db::{cache::*}};'):
+            self.write(FILE, source)
+            self.check(error=f'{FILE}:1: glob refused')
 
-    def test_gate_modules(self):
-        for module in ('gates', 'gate_ledger_read'):
-            with self.subTest(module=module):
-                self.write(FILE, f'use aida_core::{module} as g;\nfn f() {{ g::read(); }}')
-                self.check(error=f'{FILE}:2: forbidden aida_core::{module}::read')
+    def test_module_last_segment(self):
+        for path in ('db::cache', 'db::cache_refresh', 'db::cache::declared'):
+            with self.subTest(path=path):
+                self.write(FILE, f'use aida_core::{path} as output;')
+                self.ledger({path: 'alias'})
+                self.check(error=f'{FILE}:1: module {path} refused')
 
-    def test_readers_and_helpers(self):
-        self.write(FILE, 'use aida_core::db::cache::{Reader, helper, test_writer};\n'
-                   'fn f(r: Reader) { helper(); test_writer(); }')
-        self.check()
-
-    def test_same_name_harmless_function(self):
-        self.write(FILE, 'fn f() { aida_core::text::open(); }')
-        self.check()
-
-    def test_cfg_test(self):
-        self.write(FILE, '#[cfg(test)] mod tests { ' + CALL + '}\n'
-                   '#[cfg(test)] #[allow(dead_code)] fn fixture() { ' + OPEN + '(); }\n'
-                   'const TEXT: &str = "' + OPEN + '"; // ' + OPEN)
-        self.check()
-
-    def test_production_mod_tests(self):
-        source = 'mod tests { fn load() { aida_core::gates::library(); } }'
-        for cfg in ('', '#[cfg(any(test, unix))]', '#[cfg(all(any(test, unix), not(test)))]'):
-            with self.subTest(cfg=cfg):
-                self.write(FILE, cfg + source)
-                self.check(error=f'{FILE}:1: forbidden aida_core::gates::library')
-        for cfg in ('all(test, unix)', 'all(unix, test)', 'all(unix, all(test, feature = "x"))'):
-            with self.subTest(cfg=cfg):
-                self.write(FILE, f'#[cfg({cfg})]' + source)
-                self.check()
-
-    def core_inventory(self):
-        for path in ('scripts/store-writers.toml', 'aida-core/src/lib.rs', 'aida-core/src/db/mod.rs'):
-            (self.root / path).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(ROOT / path, self.root / path)
-
-    def test_trait_writer_paths(self):
-        self.core_inventory()
-        for source in (
-            'aida_core::DatabaseBackend::add_requirement',
-            '<T as aida_core::DatabaseBackend>::add_requirement',
-            'use aida_core::DatabaseBackend as DB; DB::add_requirement',
-            'use aida_core::DatabaseBackend as DB; <T as DB>::add_requirement',
-            'use aida_core::db::DatabaseBackend::add_requirement as add;',
-        ):
-            with self.subTest(source=source):
-                self.write(FILE, '\n' + source)
-                self.check(error=f'{FILE}:2: forbidden {TRAIT_WRITER} (0 -> 1)')
-
-    def test_trait_reader(self):
-        self.core_inventory()
-        self.write(FILE, 'use aida_core::DatabaseBackend;\n'
-                   'fn read() { DatabaseBackend::get_requirement; }')
-        self.check()
-
-    def test_renamed_core_dependency(self):
-        rename = 'engine = { package = "aida-core", path = "../aida-core" }'
-        self.write(MANIFEST, '[dependencies]\n' + rename)
-        self.check(error=f'{MANIFEST}: renamed aida-core dependency engine')
+    def test_renamed_dependency(self):
+        self.write(MANIFEST, '[dev-dependencies]\nx = { package = "aida-core", version = "1" }')
+        self.check(error=f'{MANIFEST}:2: renamed aida-core dependency x')
         self.write('Cargo.toml', '[workspace]\nmembers = ["aida-*"]\n'
-                   '[workspace.dependencies]\n' + rename)
-        self.write(MANIFEST, '[target."cfg(unix)".dependencies]\nengine.workspace = true')
-        self.check(error=f'{MANIFEST}: renamed aida-core dependency engine')
-
-    def test_outside_src_targets(self):
-        for target in ('[lib]', '[[bin]]\nname = "inspect"'):
-            with self.subTest(target=target):
-                self.write(MANIFEST, target + '\npath = "tools/inspect.rs"')
-                self.check(error=f'{MANIFEST}: aida-tui/tools/inspect.rs outside src/')
-        self.write(MANIFEST, '[[bin]]\nname = "inspect"\npath = "src/bin/inspect.rs"')
-        self.check()
-
-    def test_build_script(self):
-        self.write('aida-tui/build.rs', 'fn main() {}')
-        self.check(error=f'{MANIFEST}: build script build.rs')
-        self.write(MANIFEST, '[package]\nbuild = false')
-        self.check()
-        self.write(MANIFEST, '[package]\nbuild = "tools/build.rs"')
-        self.check(error=f'{MANIFEST}: build script tools/build.rs')
-
-    def test_outside_src_module(self):
-        for attr in ('path = "../x.rs"', 'path = r#"../x.rs"#',
-                     'cfg_attr(unix, path = "../x.rs")'):
-            with self.subTest(attr=attr):
-                self.write(FILE, f'\n#[{attr}] mod x;')
-                self.check(error=f'{FILE}:2: aida-tui/src/../x.rs outside src/')
-        self.write(FILE, 'mod nested { #[path = "../x.rs"] mod x; }')
-        self.check()
-
-    def test_mailbox_forwarders(self):
-        self.core_inventory()
-        for name in ('write_local_message', 'write_local_message_quiet'):
-            with self.subTest(name=name):
-                target = 'aida_core::mailbox::' + name
-                self.write(FILE, f'use {target};')
-                self.check(error=f'{FILE}:1: forbidden {target}')
-
-    def test_read_only_inventory(self):
-        self.core_inventory()
-        self.write(FILE, 'use aida_core::review_engine::ProjectReviewRulesConfig;\n'
-                   'use aida_core::git_ops::read_store_gc_attempt;')
-        self.check()
-
-    def test_count_above_ledger(self):
-        self.write(FILE, CALL * 2)
-        self.ledger(1)
-        self.check(error=f'{FILE}:2: forbidden {OPEN} (1 -> 2)')
-        before = (self.root / LEDGER).read_text()
-        self.check('--update', error=f'{FILE}:2: forbidden {OPEN}')
-        self.assertEqual((self.root / LEDGER).read_text(), before)
-
-    def test_below_ledger(self):
-        self.write(FILE, CALL)
-        self.ledger(2)
-        self.check(error=f'ledger is too large: {FILE} {OPEN} 2 -> 1; run {CHECK} --update')
-        self.check('--update')
-        entry = json.loads((self.root / LEDGER).read_text())['edges'][FILE][OPEN]
-        self.assertEqual(entry, {'count': 1, 'reason': 'Existing reader (TASK-100)'})
-        self.check()
-        self.write(FILE, '')
-        self.check('--update')
-        self.assertEqual(json.loads((self.root / LEDGER).read_text()), {'edges': {}})
-
-    def test_missing_spec(self):
-        self.write(FILE, CALL)
-        self.ledger(1, 'A reason without a spec')
-        self.check(error='reason requires a spec ID')
-
-    def test_duplicate_ledger_key(self):
-        self.write(LEDGER, '{"edges": {}, "edges": {}}')
-        self.check(error='duplicate key')
+                   '[workspace.dependencies]\nx = { package = "aida-core", version = "1" }')
+        self.write(MANIFEST, '[target."cfg(unix)".dependencies]\nx.workspace = true')
+        self.check(error=f'{MANIFEST}:2: renamed aida-core dependency x')
 
     def test_new_workspace_crate(self):
-        self.write('aida-new/Cargo.toml', '[target."cfg(unix)".dependencies]\n'
-                   'engine = { package = "aida-core", path = "../aida-core" }\n')
-        self.check(error='aida-new depends on aida-core')
+        self.write('aida-extra/Cargo.toml', '[dependencies]\naida-core = "1"')
+        self.check(error='add aida-extra to SEPARATED or NOT_SEPARATED')
 
-    def branch(self, count):
-        self.write(FILE, CALL * count)
-        self.ledger(count)
-        self.git('init', '-q')
-        self.git('add', '.')
-        self.git('commit', '-qm', 'Existing reader (TASK-100)')
-        base = self.git('rev-parse', 'HEAD')
-        self.write(FILE, CALL * (count + 1))
-        self.git('add', FILE)
-        # The old ID is also in scope, so only the reason comparison can reject it.
-        self.git('commit', '-qm', 'Add a reader (TASK-100 TASK-200)', '-m', 'Body only (TASK-300)')
-        return base
+    def test_include(self):
+        self.write(FILE, 'const S: &str = include_str!("text");')
+        self.check()
+        self.write(FILE, 'include!("local.rs");')
+        self.check(error=f'{FILE}:1: include! refused')
 
-    def test_raised_with_old_reason(self):
-        base = self.branch(1)
-        self.ledger(2)
-        self.check('--base', base, error='growth requires a changed reason')
+    def test_path_must_be_rust_inside_crate(self):
+        self.write('aida-tui/src/hidden', 'use aida_core::Secret;')
+        self.write('aida-core/src/other.rs', '')
+        for value in ('hidden', '../../aida-core/src/other.rs'):
+            self.write(FILE, f'#[path = r#"{value}"#] mod different;')
+            self.check(error=f'{FILE}:1: {value} refused')
+
+    def test_path_module_with_different_name(self):
+        self.write(FILE, '#[path = "actual.rs"] mod different;')
+        other = 'aida-tui/src/actual.rs'
+        self.write(other, 'use aida_core::Requirement;')
+        self.check(error=f'{other}:1: Requirement: missing ledger entry')
+        self.ledger({'Requirement': 'reads a spec'}, other)
+        self.check()
+
+    def test_declared_targets(self):
+        self.write('aida-core/src/other.rs', '')
+        self.write('aida-tui/custom.rs', '')
+        for section in ('[lib]', '[[bin]]', '[[test]]', '[[bench]]', '[[example]]', '[package]'):
+            key = 'build' if section == '[package]' else 'path'
+            with self.subTest(section=section):
+                self.write(MANIFEST, f'{section}\n{key} = "custom.rs"')
+                self.check()
+                self.write(MANIFEST, f'{section}\n{key} = "../aida-core/src/other.rs"')
+                self.check(error=f'{MANIFEST}:2: ../aida-core/src/other.rs refused')
+
+    def test_outside_src(self):
+        for path in ('build.rs', 'tests/t.rs', 'benches/b.rs', 'examples/e.rs', 'custom.rs'):
+            file = f'aida-tui/{path}'
+            self.write(file, 'use aida_core::Requirement;')
+            self.check(error=f'{file}:1: Requirement: missing ledger entry')
+            self.write(file, '')
+
+    def test_cfg_does_not_hide_uses(self):
+        for source in ('fn f(#[cfg(test)] x: u8) { aida_core::run(); }',
+                       '#[cfg(test)] fn f() { aida_core::run(); }',
+                       '#[cfg(test)] mod tests { use aida_core::run; }'):
+            self.write(FILE, source)
+            self.ledger()
+            self.check(error=f'{FILE}:1: run: missing ledger entry')
+            self.ledger({'run': 'calls the helper'})
+            self.check()
+
+    def test_local_aliases(self):
+        self.write(FILE, 'fn a() { use aida_core::first as x; x(); }\n'
+                         'fn b() { use aida_core::second as x; x(); }')
+        self.ledger({'first': 'runs first'})
+        self.check(error=f'{FILE}:2: second: missing ledger entry')
+        self.ledger({'first': 'runs first', 'second': 'runs second'})
+        self.check()
+
+    def test_comments_and_strings(self):
+        self.write(FILE, '/* aida_core::gates */ // aida_core::gates\n'
+                         'let s = r#"aida_core::gates"#; let t = "aida_core::gates";')
+        self.check()
+
+    def test_unused_entry(self):
+        self.write(FILE, 'use aida_core::read;')
+        self.ledger({'read': 'reads', 'unused': 'stale'})
+        self.check(error=f'ledger entry not used: {FILE} unused; remove it')
+        self.check('--update')
+        self.assertEqual(json.loads((self.root / LEDGER).read_text()),
+                         {'files': {FILE: {'read': 'reads'}}})
+        self.write(FILE, 'use aida_core::new;')
+        self.check('--update', error='new: missing ledger entry')
+        self.assertEqual(json.loads((self.root / LEDGER).read_text()),
+                         {'files': {FILE: {'read': 'reads'}}})
+
+    def test_writer_requires_spec(self):
+        self.write(FILE, f'use aida_core::{WRITER};')
+        self.ledger({WRITER: 'opens cache'})
+        self.check(error=f'{FILE}:1: {WRITER}: writer or gate reason requires a spec ID')
+        self.ledger({WRITER: 'opens cache for TASK-100'})
+        self.check()
+
+    def test_sensitive_paths(self):
+        for path in ('db::cache::Cache', 'db::traits::Backend', 'Cache', 'Backend', 'open',
+                     'gates::GateDef', 'gate_ledger_read::read_pr', 'GateDef', 'read_pr'):
+            with self.subTest(path=path):
+                self.write(FILE, f'use aida_core::{path};')
+                self.ledger({path: 'no ID'})
+                self.check(error='requires a spec ID')
+                self.ledger({path: 'uses this item for TASK-100'})
+                self.check()
+
+    def test_whole_writer_path_and_read_only(self):
+        self.write(FILE, 'use aida_core::{other::open, db::cache::peek, peek};')
+        self.ledger({'other::open': 'reads other data', 'db::cache::peek': 'reads cache',
+                     'peek': 'reads a value'})
+        self.check()
 
     def test_growth_requires_branch_subject(self):
-        for count in (0, 1):
-            with self.subTest(old=count):
-                base = self.branch(count)
-                self.ledger(count + 1, 'New reader (TASK-300)')
-                self.check('--base', base, error='spec ID in branch commit subjects')
-                self.ledger(count + 1, 'New reader (TASK-200)')
-                self.check('--base', base)
-                self.check('--base', 'HEAD', error='growth requires a changed reason')
+        self.git('init', '-q')
+        self.git('add', '.')
+        self.git('commit', '-qm', 'base')
+        base = self.git('rev-parse', 'HEAD')
+        self.git('commit', '--allow-empty', '-qm', 'Add a reader and a writer (TASK-100)')
+        self.write(FILE, f'use aida_core::{{{WRITER}, {READER}}};')
+        self.ledger({WRITER: 'opens cache for TASK-200', READER: 'reads the note'})
+        self.check('--base', base, error='requires a spec ID in branch commit subjects')
+        self.ledger({WRITER: 'opens cache for TASK-100', READER: 'reads the note'})
+        self.check('--base', base)
+
+    def test_duplicate_ledger_key(self):
+        self.write(LEDGER, '{"files": {}, "files": {}}')
+        self.check(error='duplicate key')
 
     def test_real_tree(self):
         self.check(root=ROOT)
