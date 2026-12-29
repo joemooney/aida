@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:11:13.966785664Z
-modified_at: 2026-12-29T19:37:19.252235831Z
+modified_at: 2026-12-29T20:33:26.290810033Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:b52868d2
@@ -70,6 +70,24 @@ comments:
   created_at: 2026-12-29T19:27:09.819523468Z
   modified_at: 2026-12-29T19:27:09.819523468Z
   session_id: 01a2c341b99b
+- id: 01a2c382-0106-7f13-8e28-d59382013942
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a3bc318aae3743bc52fe789705d20ebe4c4f4a82 and the pending native-seat diff. The merge-base diff was empty. Only review_watch.rs and full_tier.rs changed.
+
+    AC1: [evidence: behavioral-test] review_watch.rs:5445 verifies one edit in discovery order and the PR-61 skip reason at line 5018.
+    AC2: [evidence: behavioral-test] review_watch.rs:5460 verifies both short SHAs and zero edits for an old first parent. Line 4983 reads the GitHub merge ref and live main, also checking the reviewed head.
+    AC3: [evidence: behavioral-test] review_watch.rs:5478 covers queued and in-progress runs, then completion, merge, closure and draft on the next pass. full_tier.rs:305 scopes the run query to pull_request, excluding main pushes.
+    AC4: [evidence: behavioral-test] review_watch.rs:5499 verifies read errors and malformed evidence for runs and merge parents, with no edits across two candidates.
+
+    All four tests failed on the original code with two promotions in each case. The patched review_watch, full_tier and standalone review fixture run passed 470 tests. The lane flagged overlay-stale, with completed test results and exit zero. The fast gate flagged the compound test cfg on a fixture writer. I adopted the neighboring separate test and Unix attributes. The rerun passed all 51 fast gates. Formatting and git diff --check passed.
+
+    Deep pass checked exact tier names, SHA validation before slicing, pagination, empty and ambiguous ownership, train inclusion, and error handling before label writes. Existing receipt and head checks still apply. Unknown active tiers block requests. Residual risk is the interval before GitHub registers a run across separate passes. Tests use injected local gh fixtures.
+  created_at: 2026-12-29T20:33:26.290810033Z
+  modified_at: 2026-12-29T20:33:26.290810033Z
+  session_id: 01a2c34e4fbc
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c33a-3e27-7cc0-8661-375aabf35bb0
   author: joe
