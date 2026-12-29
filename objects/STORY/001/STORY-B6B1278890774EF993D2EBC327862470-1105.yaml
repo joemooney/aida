@@ -2,30 +2,44 @@ id: 01a299bd-ea7f-77e0-828c-ac41a02bd70e
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-1105
 agreed_id: STORY-4458
 title: Old grant records leave the live store, so mandate renew and status no longer read every grant ever issued
-description: |
-  Reported by the operator on 2026-12-21: `aida mandate renew` can take minutes, and `aida mandate status --json` prints 6.7 MB.
+description: 'Reported by the operator on 2026-12-21: `aida mandate renew` can take minutes, and `aida mandate status --json` prints 6.7 MB.
 
-  MEASURED on the operator's machine
+
+  MEASURED on the operator''s machine
+
   - The grant store holds 16,481 records and nothing ever removes one. 303 are valid. About 1,200 are added a week.
+
   - `renew` and `status` read every record. In memory that takes about 1.3 s. From a spinning disk it takes 15 ms a file, about 256 s in all. The logged renewals took either 1 to 4 s or 170 to 250 s; the one of 2026-12-21 took 960 s. In that time the command prints nothing, and seven of 27 renewals have no audit event, which fits a command that was interrupted.
+
   - The mandate is renewed first and the grants last, so an interrupted renewal leaves seats with grants that expire earlier than the operator thinks.
 
+
   WANTED
+
   1. Records that can no longer matter leave the live store: expired or revoked for more than 30 days, with no valid descendant. They move, unchanged, to an archive that the ordinary commands do not read. Nothing is deleted.
+
   2. `mandate status --json` lists valid and recently expired grants, gives the number of the others, and has a flag for all of them.
+
   3. `renew` says at once that the mandate is renewed and that it now extends the grants, with progress. An interrupted renewal says what was not extended, and running it again finishes the rest.
 
+
   ACCEPTANCE
+
   1. A store with 20,000 old records and 300 valid ones: after retirement, renew and status read only the live store. The test counts reads, not seconds.
+
   2. A retired grant is refused exactly like an expired one, never as valid, and a record with a valid descendant is not retired. A move that races a renewal or a revocation loses nothing.
+
   3. Which grants are valid, and how far a renewal extends them, does not change.
-  Changes under gate/: needs a sketch and the advisor's signed exception.
+
+  Changes under gate/: needs a sketch and the advisor''s signed exception.
+
+  '
 status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-21T17:54:50.111586557Z
-modified_at: 2026-12-29T18:16:40.632587193Z
+created_at: 2026-12-21 17:54:50.111586+00:00
+modified_at: 2026-12-29 18:16:40.632587+00:00
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -36,216 +50,252 @@ tags:
 comments:
 - id: 01a299ca-f356-7f80-a6b0-9d27e46ce616
   author: joe
-  content: |
-    ADVISOR DISPOSITION (2026-12-21 11:1x MST), STORY-HOME-1105: approved as a problem worth solving; NO code before a signed sketch, because it moves records that decide permissions.
+  content: 'ADVISOR DISPOSITION (2026-12-21 11:1x MST), STORY-HOME-1105: approved as a problem worth solving; NO code before a signed sketch, because it moves records that decide permissions.
+
     ORDER OF SLICES in the sketch: (1) item 3, the messages: renew says at once that the mandate is renewed, shows progress on the grants, and an interrupted run says what was not extended; (2) item 2, the shorter status output; (3) item 1, the archive, last.
+
     THE SKETCH FOR ITEM 1 answers: what happens when an archived grant is presented (refused like an expired one, never "unknown, so valid"); how a move cannot race a renewal or a revocation; how it is undone; what happens after a crash halfway. Nothing is deleted.
+
     Slice 3 needs an independent review as code that controls permissions. After the four specs for the other project.
-  created_at: 2026-12-21T18:09:04.110761644Z
-  modified_at: 2026-12-21T18:09:04.110761644Z
+
+    '
+  created_at: 2026-12-21 18:09:04.110761+00:00
+  modified_at: 2026-12-21 18:09:04.110761+00:00
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
 - id: 01a2ab62-0548-77e3-b791-03fd241c2190
   author: joe
   content: 'ADVISOR SIGNOFF 2026-12-24, slice 1 ONLY (messages of mandate renew): brief-STORY-4458-renew-text.md sha ecb6cdcd5398 is the signed sketch. Text and its order only, nothing under gate/. Slices 2 and 3 still need their own signed sketch.'
-  created_at: 2026-12-25T04:07:37.347521569Z
-  modified_at: 2026-12-25T04:07:37.347521569Z
+  created_at: 2026-12-25 04:07:37.347521+00:00
+  modified_at: 2026-12-25 04:07:37.347521+00:00
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 - id: 01a2abe7-0662-7b02-8257-c155da0f6b58
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4458-renew-says-so` at head `cf8e729ad1b5e0984eb2fdff1c7af6432f59d788`.'
-  created_at: 2026-12-25T06:32:54.114805922Z
-  modified_at: 2026-12-25T06:32:54.114805922Z
+  created_at: 2026-12-25 06:32:54.114805+00:00
+  modified_at: 2026-12-25 06:32:54.114805+00:00
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2abea-b7dd-7052-bbd5-b9b882942d43
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:8fe8a911
+  content: '## Deferred review finding — finding-hash:8fe8a911
+
 
     from-review:PR-6551
+
     Reviewed sha: cf8e729ad1b5e0984eb2fdff1c7af6432f59d788
 
-    STORY-4458 follow-up. A closed stdout pipe can still stop extension when a renewal changes a flag or retains protected paths. The unchanged println! calls at mandate.rs:1346-1351 can panic before announce_then, after persistence. Main 803dc72128b776e42d9b01b1735e3cbe8f610750 has the same calls before renew_covered_grants. Use fallible writes for these preliminary lines and cover the flag-change and retained-path cases.
-  created_at: 2026-12-25T06:36:56.157291644Z
-  modified_at: 2026-12-25T06:36:56.157291644Z
+
+    STORY-4458 follow-up. A closed stdout pipe can still stop extension when a renewal changes a flag or retains protected paths. The unchanged println! calls at mandate.rs:1346-1351 can panic before announce_then, after persistence. Main 803dc72128b776e42d9b01b1735e3cbe8f610750 has the same calls before renew_covered_grants. Use fallible writes for these preliminary lines and cover the flag-change and retained-path cases.'
+  created_at: 2026-12-25 06:36:56.157291+00:00
+  modified_at: 2026-12-25 06:36:56.157291+00:00
   session_id: 01a2abe880d0
 - id: 01a2abea-b86e-7611-aaf2-c81b26c93b94
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:4869164b
+  content: '## Deferred review finding — finding-hash:4869164b
+
 
     from-review:PR-6551
+
     Reviewed sha: cf8e729ad1b5e0984eb2fdff1c7af6432f59d788
 
-    STORY-4458 follow-up. Complete the PR evidence requested by the signed brief. The Must-fail runs section still contains a placeholder. Attach the three separate assertion failures for early extension, removed flush and early return on write failure, plus the final focused pass count and gate outputs for cf8e729ad1b5.
-  created_at: 2026-12-25T06:36:56.302010215Z
-  modified_at: 2026-12-25T06:36:56.302010215Z
+
+    STORY-4458 follow-up. Complete the PR evidence requested by the signed brief. The Must-fail runs section still contains a placeholder. Attach the three separate assertion failures for early extension, removed flush and early return on write failure, plus the final focused pass count and gate outputs for cf8e729ad1b5.'
+  created_at: 2026-12-25 06:36:56.302010+00:00
+  modified_at: 2026-12-25 06:36:56.302010+00:00
   session_id: 01a2abe880d0
 - id: 01a2abf6-d04d-7282-b300-8cf05512b860
   author: joe
   content: 'Advisor ruling: PR 6551: fix round 1 by the INTEGRATION SEAT, ruling .aida/tmp/ruling-6551-r1.md sha ec5b8a38a87d, same branch. The approval of cf8e729ad1b must not land. No dell1 lane and no timer takes this round.'
-  created_at: 2026-12-25T06:50:08.845261070Z
-  modified_at: 2026-12-25T06:50:08.845261070Z
+  created_at: 2026-12-25 06:50:08.845261+00:00
+  modified_at: 2026-12-25 06:50:08.845261+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2ac1f-2420-7eb3-bf54-2d39fd9ca8c8
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4458-renew-says-so` at head `804f2825b28328f70f640383e325c4d2bde90d00`.'
-  created_at: 2026-12-25T07:34:11.744345270Z
-  modified_at: 2026-12-25T07:34:11.744345270Z
+  created_at: 2026-12-25 07:34:11.744345+00:00
+  modified_at: 2026-12-25 07:34:11.744345+00:00
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2ac5f-2ba0-7672-af23-72f7ebc87559
   author: aida-auto-bump
-  content: |-
-    [aida:refs-landing] 0765f40a22b3
-    A reference merge (commit 0765f40a22b3, `(Refs STORY-4458)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
-  created_at: 2026-12-25T08:44:07.968256981Z
-  modified_at: 2026-12-25T08:44:07.968256981Z
+  content: '[aida:refs-landing] 0765f40a22b3
+
+    A reference merge (commit 0765f40a22b3, `(Refs STORY-4458)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
+  created_at: 2026-12-25 08:44:07.968256+00:00
+  modified_at: 2026-12-25 08:44:07.968256+00:00
 - id: 01a2ac9b-78b2-7050-9c0c-d593ecd6a7e4
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4458-status-json` at head `3bbfc25c62c082736f2fac1d231aae75c6e29673`.'
-  created_at: 2026-12-25T09:49:59.858756636Z
-  modified_at: 2026-12-25T09:49:59.858756636Z
+  created_at: 2026-12-25 09:49:59.858756+00:00
+  modified_at: 2026-12-25 09:49:59.858756+00:00
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2acba-eea3-73d0-8046-63b30f2ffe46
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4458-status-json` at head `75bf14d431f87147d5916def773e16e67df9a75c`.'
-  created_at: 2026-12-25T10:24:21.667543603Z
-  modified_at: 2026-12-25T10:24:21.667543603Z
+  created_at: 2026-12-25 10:24:21.667543+00:00
+  modified_at: 2026-12-25 10:24:21.667543+00:00
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2acbe-8963-7cf3-a6ff-a9121ef677b3
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:06a3f61b
+  content: '## Deferred review finding — finding-hash:06a3f61b
+
 
     from-review:PR-6554
+
     Reviewed sha: 75bf14d431f87147d5916def773e16e67df9a75c
 
-    STORY-4458 follow-up. Correct test b in the PR description. It claims listed plus omitted equals the --all list, but mandate.rs:1822–1826 checks only absence of the fixture ID and a positive count, then presence and zero with --all. A count of 2 with one omitted record would pass. Describe the actual assertions or isolate the fixture and assert the exact count of 1 requested by the brief.
-  created_at: 2026-12-25T10:28:17.891804310Z
-  modified_at: 2026-12-25T10:28:17.891804310Z
+
+    STORY-4458 follow-up. Correct test b in the PR description. It claims listed plus omitted equals the --all list, but mandate.rs:1822–1826 checks only absence of the fixture ID and a positive count, then presence and zero with --all. A count of 2 with one omitted record would pass. Describe the actual assertions or isolate the fixture and assert the exact count of 1 requested by the brief.'
+  created_at: 2026-12-25 10:28:17.891804+00:00
+  modified_at: 2026-12-25 10:28:17.891804+00:00
   session_id: 01a2acbc603e
 - id: 01a2ad1b-e97d-75f2-bf23-447b2422a34a
   author: aida-auto-bump
-  content: |-
-    [aida:refs-landing] 5c807c1b002a
-    A reference merge (commit 5c807c1b002a, `(Refs STORY-4458)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
-  created_at: 2026-12-25T12:10:17.341499873Z
-  modified_at: 2026-12-25T12:10:17.341499873Z
+  content: '[aida:refs-landing] 5c807c1b002a
+
+    A reference merge (commit 5c807c1b002a, `(Refs STORY-4458)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
+  created_at: 2026-12-25 12:10:17.341499+00:00
+  modified_at: 2026-12-25 12:10:17.341499+00:00
 - id: 01a2c05f-4cc4-7232-8fad-8de2827ace29
   author: joe
   content: 'ADVISOR on the sketch for the last part (2026-12-28), agreed with changes: a record leaves the live folder 7 days after it expired or was revoked (setting, at least 2), unchanged and never deleted; with 30 days about 7,100 of 18,038 would stay, with 7 about 1,900. A put-away grant that is presented is refused with its own reason. The move is one rename that never replaces a file, under the record''s lock and one lock for the run; a record that can not be read stops the run. A command does it, at most 500 per run. Everything is tested on made records; the first run on a real folder is the operator''s decision. A signed brief follows; no code before it.'
-  created_at: 2026-12-29T05:56:40.334858393Z
-  modified_at: 2026-12-29T05:56:40.334858393Z
+  created_at: 2026-12-29 05:56:40.334858+00:00
+  modified_at: 2026-12-29 05:56:40.334858+00:00
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c064-2c42-7371-8f14-0a3b2c90da8e
   author: joe
   content: 'ADVISOR SIGNOFF (2026-12-28), slice 3A only: brief-STORY-4458-s3a-retire-grants.md sha 44e9a5c671b6 (a put-away grant is refused with its own reason; the command that puts old ones away). Strict: lands only on a clean independent approval. Slice 3B (restore, doctor, timer) needs its own signature. Nobody runs the command on a real folder before the operator decides it.'
-  created_at: 2026-12-29T06:01:59.607070159Z
-  modified_at: 2026-12-29T06:01:59.607070159Z
+  created_at: 2026-12-29 06:01:59.607070+00:00
+  modified_at: 2026-12-29 06:01:59.607070+00:00
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c2ac-1fcb-74e0-9a83-f63069b8f4b8
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4458-retire-grants` at head `165aba4e08ff8ffc0f7f1beda2330e877b96de10`.'
-  created_at: 2026-12-29T16:39:49.963616972Z
-  modified_at: 2026-12-29T16:39:49.963616972Z
+  created_at: 2026-12-29 16:39:49.963616+00:00
+  modified_at: 2026-12-29 16:39:49.963616+00:00
   session_id: 01a2c2903abf
 - id: 01a2c2ac-5a3e-7742-a0d0-001d97eb21cb
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `story-4458-retire-grants` at head `165aba4e08ff8ffc0f7f1beda2330e877b96de10`.'
-  created_at: 2026-12-29T16:40:04.926381252Z
-  modified_at: 2026-12-29T16:40:04.926381252Z
+  created_at: 2026-12-29 16:40:04.926381+00:00
+  modified_at: 2026-12-29 16:40:04.926381+00:00
   session_id: 01a2c2903abf
 - id: 01a2c2bd-4284-7d10-8e43-d12729c5da0d
   author: joe
   content: 'ADVISOR SIGNOFF (2026-12-29): slice 3A is split after the lane stopped on size. PR 1 of 2 only: brief-STORY-4458-s3a1-lookup.md sha 77390cefad79 (a grant that was put away is refused with its own reason; the refusal names no seat). It replaces the sign-off of 44e9a5c671b6 for this part. PR 2 (the command that puts old records away, up to 400 program lines) needs its own signed brief after PR 1 is on main. Strict: lands only on a clean independent approval. Nobody runs the command on a real folder before the operator decides it.'
-  created_at: 2026-12-29T16:58:32.568175459Z
-  modified_at: 2026-12-29T16:58:32.568175459Z
+  created_at: 2026-12-29 16:58:32.568175+00:00
+  modified_at: 2026-12-29 16:58:32.568175+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c2bd-48e8-74f3-85cf-cef3d7679972
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: Slice 3A is over the brief''s size stop. Formatted program lines, tests not counted: about 345 in the new mover module (gate/grant_retire.rs, about 10 of them the production pass-through test seams), about 100 for the archive lookup in seat_authority.rs and the CLI variant, handler and status line. That is about 450 against the brief''s ''about 250'', so I stopped as the brief says. The full slice is committed on branch story-4458-retire-grants (165aba4e08f, one commit, Refs only, no PR opened). It compiles with no warnings (cargo check --tests). The tests for (a) to (i) are written; their first run was still building at punt time. The must-fail list, check-ci-fast and check-ci-compile have not been run. Nothing has been run against a real ~/.aida.. No triage reason was given.'
-  created_at: 2026-12-29T16:58:34.600470263Z
-  modified_at: 2026-12-29T16:58:34.600470263Z
+  created_at: 2026-12-29 16:58:34.600470+00:00
+  modified_at: 2026-12-29 16:58:34.600470+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c300-fbaf-7dd0-b932-ef61cedbb37d
   author: joe
   content: 'Measurement from another project, 2026-12-29 (handoff ho-cf03312f): on one computer with a very busy disk (io pressure about 90 percent) ''aida mandate status --json'' did not answer within 40 seconds; in quiet times about 1.5 s. It opened about 3,000 small grant files one after the other. Callers with a limit of 8 s then report ''Rules readable'' and ''Permission'' as unknown. Their wish is this story: read only what can still be in force, so that the answer does not grow with history. A good before and after measurement when the lookup is in use.'
-  created_at: 2026-12-29T18:12:30.987361655Z
-  modified_at: 2026-12-29T18:12:30.987361655Z
+  created_at: 2026-12-29 18:12:30.987361+00:00
+  modified_at: 2026-12-29 18:12:30.987361+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c304-c9b8-75f1-ab98-de2ff78ae545
   author: dirtlab
-  content: |-
-    ## Implementer self-review
-    Reviewed HEAD: 987ef0ec774 (slice 3A PR 1, archive lookup). Acceptance evidence: tests a-g in gate/tests/story_4458_archive_lookup_tests.rs plus the --fold test in task_3870_fold_list_tests.rs; each of the six must-fail faults turned at least one test red (notice test red on the archive-as-Ok and seat-named faults; pipe watchdog red without O_NONBLOCK/file check; 64 KiB+1 red without the limit; mode-000 test red with the widened NotFound). Probes: fail-open: no path from the archive returns Ok; archived_refusal always returns a rejection; archived_record has one caller. Non-canonical spellings (braces, urn, upper case) are Unreadable before any path is built, so the id[..2] slice is ASCII. Writers (read_grant) never look in the archive. Fixes during review: an upper-case spelling test that used an all-digit id (a no-op) now uses hex letters; a test's std::env::var replaced with current_grant (exec-context ratchet); one read_only store-writer row added. Residual: the deputy forecasts an in-date archived (Retired) record as 'claim unknown' rather than 'would be refused' (still refused at submit); relay hold returns None quietly for an archived grant. Focused cargo run: all new and bug_1983 tests pass; 9 failures in the filter come from the lane sandbox (missing built CLI, read-only target/, no session key). make check-ci-fast rc 0.
-  created_at: 2026-12-29T18:16:40.632587193Z
-  modified_at: 2026-12-29T18:16:40.632587193Z
+  content: '## Implementer self-review
+
+    Reviewed HEAD: 987ef0ec774 (slice 3A PR 1, archive lookup). Acceptance evidence: tests a-g in gate/tests/story_4458_archive_lookup_tests.rs plus the --fold test in task_3870_fold_list_tests.rs; each of the six must-fail faults turned at least one test red (notice test red on the archive-as-Ok and seat-named faults; pipe watchdog red without O_NONBLOCK/file check; 64 KiB+1 red without the limit; mode-000 test red with the widened NotFound). Probes: fail-open: no path from the archive returns Ok; archived_refusal always returns a rejection; archived_record has one caller. Non-canonical spellings (braces, urn, upper case) are Unreadable before any path is built, so the id[..2] slice is ASCII. Writers (read_grant) never look in the archive. Fixes during review: an upper-case spelling test that used an all-digit id (a no-op) now uses hex letters; a test''s std::env::var replaced with current_grant (exec-context ratchet); one read_only store-writer row added. Residual: the deputy forecasts
+    an in-date archived (Retired) record as ''claim unknown'' rather than ''would be refused'' (still refused at submit); relay hold returns None quietly for an archived grant. Focused cargo run: all new and bug_1983 tests pass; 9 failures in the filter come from the lane sandbox (missing built CLI, read-only target/, no session key). make check-ci-fast rc 0.'
+  created_at: 2026-12-29 18:16:40.632587+00:00
+  modified_at: 2026-12-29 18:16:40.632587+00:00
   session_id: 01a2c2c10314
   harness_version: 2.1.337 (Claude Code)
 - id: 01a2c30d-29b0-7113-b04c-ec4a81a203f7
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:e61843c7
+  content: '## Deferred review finding — finding-hash:e61843c7
+
 
     from-review:PR-6733
+
     Reviewed sha: 9efa381b004196d357e08ba8a87a86831804d47a
 
-    STORY-4458 PR claim “at most 64 KiB are read.” With the test's 65,537-byte padded record, archived_record at seat_authority.rs:1057–1061 reads 65,537 bytes before returning Malformed. Main a8fd44301ff79e737696fbaef394d7ca1e73126a had no archive reader. The outcome test checks the classification alone. Enforce the stated byte limit using the opened file's length and a bounded read with growth handling, or document the one-byte overflow probe explicitly.
-  created_at: 2026-12-29T18:25:49.488121951Z
-  modified_at: 2026-12-29T18:25:49.488121951Z
+
+    STORY-4458 PR claim “at most 64 KiB are read.” With the test''s 65,537-byte padded record, archived_record at seat_authority.rs:1057–1061 reads 65,537 bytes before returning Malformed. Main a8fd44301ff79e737696fbaef394d7ca1e73126a had no archive reader. The outcome test checks the classification alone. Enforce the stated byte limit using the opened file''s length and a bounded read with growth handling, or document the one-byte overflow probe explicitly.'
+  created_at: 2026-12-29 18:25:49.488121+00:00
+  modified_at: 2026-12-29 18:25:49.488121+00:00
   session_id: 01a2c307c850
 - id: 01a2c30d-2ace-7172-9deb-3e7ce3e709ed
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:7f1cab8e
+  content: '## Deferred review finding — finding-hash:7f1cab8e
+
 
     from-review:PR-6733
+
     Reviewed sha: 9efa381b004196d357e08ba8a87a86831804d47a
 
-    STORY-4458 PR claim “Revoked/Expired exactly as the live record would say.” Use grant_check_at with a supplied time just before the record's expiry, then check the same ID at that same instant after moving the record, once wall time has passed expiry. The live lifetime check uses the supplied instant. The new archived_refusal at seat_authority.rs:1076 takes a fresh Utc::now() and returns Expired instead of Retired. The reverse mismatch occurs with a future supplied instant. Main a8fd44301ff79e737696fbaef394d7ca1e73126a used the supplied time for live checks and returned Unreadable for missing IDs. Pass the verdict's time into archive classification and exercise both sides of the boundary. Both archive outcomes refuse authority.
-  created_at: 2026-12-29T18:25:49.774987661Z
-  modified_at: 2026-12-29T18:25:49.774987661Z
+
+    STORY-4458 PR claim “Revoked/Expired exactly as the live record would say.” Use grant_check_at with a supplied time just before the record''s expiry, then check the same ID at that same instant after moving the record, once wall time has passed expiry. The live lifetime check uses the supplied instant. The new archived_refusal at seat_authority.rs:1076 takes a fresh Utc::now() and returns Expired instead of Retired. The reverse mismatch occurs with a future supplied instant. Main a8fd44301ff79e737696fbaef394d7ca1e73126a used the supplied time for live checks and returned Unreadable for missing IDs. Pass the verdict''s time into archive classification and exercise both sides of the boundary. Both archive outcomes refuse authority.'
+  created_at: 2026-12-29 18:25:49.774987+00:00
+  modified_at: 2026-12-29 18:25:49.774987+00:00
   session_id: 01a2c307c850
 - id: 01a2c30e-475e-7302-b452-0694e806920b
   author: joe
-  content: |-
-    # Ruling 2026-12-29 on the review of PR 6733 at 9efa381b (round 1 of 4). STORY-4458 slice 3A PR 1, round 2
+  content: '# Ruling 2026-12-29 on the review of PR 6733 at 9efa381b (round 1 of 4). STORY-4458 slice 3A PR 1, round 2
+
     Both blocking findings are right. The cause is point 1 of the brief (77390cefad79): the archive lookup sits in `read_grant_checked`, which the parent walk, the inventory and the renewal also read through. This ruling replaces points 1, 3 (place only) and 6 and the tests named below; the rest of the brief stays.
 
+
     THE CHANGE
+
     1. `read_grant_checked` is again exactly as on main: live folder only. So are the parent walk, `grant_inventory`, `inventory_principal`, `extend_grants` and `ended_only`: they never open an archive file.
-    2. The archive is asked in ONE place: at the end of the verdict on the PRESENTED grant, `grant_check_at` and `grant_check_id` (one small function for both). Only when the verdict is `Rejected` with no seat and reason `Unreadable` for the presented ID itself, and the live record does not exist (NotFound; any other error stays `Unreadable`), the reason is replaced by the archive's reason. ID and seat (none) stay. The verdict can only change from one refusal to another.
-    3. A child whose PARENT is put away stays `Parent(Unreadable)`, as on main today. No new reason for parents: the relay reads a parent's `Expired` as "wait for the renewal".
-    4. The archive's reason is judged at the time of the verdict (the `now` handed in), not at a fresh clock.
+
+    2. The archive is asked in ONE place: at the end of the verdict on the PRESENTED grant, `grant_check_at` and `grant_check_id` (one small function for both). Only when the verdict is `Rejected` with no seat and reason `Unreadable` for the presented ID itself, and the live record does not exist (NotFound; any other error stays `Unreadable`), the reason is replaced by the archive''s reason. ID and seat (none) stay. The verdict can only change from one refusal to another.
+
+    3. A child whose PARENT is put away stays `Parent(Unreadable)`, as on main today. No new reason for parents: the relay reads a parent''s `Expired` as "wait for the renewal".
+
+    4. The archive''s reason is judged at the time of the verdict (the `now` handed in), not at a fresh clock.
+
     5. The size: say what is done, "at most 64 KiB; one byte more is read to see that a file is larger". No other change there.
 
+
     TESTS, beside those that stay
+
     - (b) becomes: the child of an archived parent, expired and in date: `Parent(Unreadable)` both times, 0 archive reads.
+
     - Relay: `relay_grant::hold` is None for a live child with an archived expired parent whose seat differs, and for a presented grant that is itself archived; no renewal notice, no wait.
+
     - (e) on the paths the program uses: status and renewal WITHOUT a principal handed in, with (1) a recently expired live child of an archived parent among the 300, (2) an archived `AIDA_SESSION_GRANT`: 0 archive reads in both.
+
     - Time: the same record a moment before and after its expiry, with the time handed in: `Retired` before, `Expired` after.
+
     - 2,000 archived files instead of 20,000 are enough, the reads are counted.
+
     MUST FAIL, new: the lookup back in `read_grant_checked` (relay and (e) red); a fresh clock (time test red). The six faults of round 1 again where they still apply.
+
     Look for further callers of `grant_check_at` and `grant_check_id` that treat `Expired` or `Revoked` specially (`expired_at()` too), and list them in the PR text with what an archived presented grant does there.
-    SIZE: smaller than round 1. One commit on top, subject `[AI:claude] fix(grants): only the verdict on the presented grant looks into the archive (Refs STORY-4458)`.
-  created_at: 2026-12-29T18:27:02.157829291Z
-  modified_at: 2026-12-29T18:27:02.157829291Z
+
+    SIZE: smaller than round 1. One commit on top, subject `[AI:claude] fix(grants): only the verdict on the presented grant looks into the archive (Refs STORY-4458)`.'
+  created_at: 2026-12-29 18:27:02.157829+00:00
+  modified_at: 2026-12-29 18:27:02.157829+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c30e-82e8-7633-915e-91d008e2a07c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-4458-archive-lookup` at head `9efa381b004196d357e08ba8a87a86831804d47a`.'
+  created_at: 2026-12-29 18:27:17.864338+00:00
+  modified_at: 2026-12-29 18:27:17.864338+00:00
+  session_id: 01a2c2c10314
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
   author: joe
-  timestamp: 2026-12-21T18:09:08.054937901Z
+  timestamp: 2026-12-21 18:09:08.054937+00:00
   session_id: 01a29611-8f5f-7c93-831b-5759aadb7937
   harness_version: 2.1.353 (Claude Code)
   changes:
@@ -254,24 +304,24 @@ history:
     new_value: Approved
 - id: 01a299db-6779-7053-bdcc-d6fa99ef1993
   author: joe
-  timestamp: 2026-12-21T18:27:02.649970617Z
+  timestamp: 2026-12-21 18:27:02.649970+00:00
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
   changes: []
 - id: 01a2ab62-00bb-7c93-8f12-f025020245f9
   author: joe
-  timestamp: 2026-12-25T04:07:36.379696908Z
+  timestamp: 2026-12-25 04:07:36.379696+00:00
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes: []
 - id: 01a2abc8-c46f-74f2-87ce-6bfbc36ce095
   author: joe
-  timestamp: 2026-12-25T05:59:51.151546234Z
+  timestamp: 2026-12-25 05:59:51.151546+00:00
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
   changes: []
 - id: 01a2abc9-8bff-74a3-81af-ed462682bb2a
   author: aida-session-start
-  timestamp: 2026-12-25T06:00:42.239578820Z
+  timestamp: 2026-12-25 06:00:42.239578+00:00
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -280,7 +330,7 @@ history:
     new_value: InProgress
 - id: 01a2abf7-40df-7251-a90b-cac0fe9b2884
   author: joe
-  timestamp: 2026-12-25T06:50:37.663019866Z
+  timestamp: 2026-12-25 06:50:37.663019+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -289,7 +339,7 @@ history:
     new_value: Approved
 - id: 01a2abf7-6ff6-7ba3-aad3-bfe058dddbb7
   author: aida-session-start
-  timestamp: 2026-12-25T06:50:49.718080139Z
+  timestamp: 2026-12-25 06:50:49.718080+00:00
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -298,7 +348,7 @@ history:
     new_value: InProgress
 - id: 01a2ac36-5663-71c1-a17b-68652aca4484
   author: joe
-  timestamp: 2026-12-25T07:59:31.939551238Z
+  timestamp: 2026-12-25 07:59:31.939551+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -307,7 +357,7 @@ history:
     new_value: Approved
 - id: 01a2ac6e-289b-7680-97f2-7762af12b7b8
   author: aida-session-start
-  timestamp: 2026-12-25T09:00:30.235182319Z
+  timestamp: 2026-12-25 09:00:30.235182+00:00
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -316,7 +366,7 @@ history:
     new_value: InProgress
 - id: 01a2aca6-ee8d-7fa1-91b3-63784ddc0d3e
   author: joe
-  timestamp: 2026-12-25T10:02:30.925110225Z
+  timestamp: 2026-12-25 10:02:30.925110+00:00
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
   changes:
   - field_name: status
@@ -324,7 +374,7 @@ history:
     new_value: Approved
 - id: 01a2acae-2835-7052-9047-2acbce11e545
   author: aida-session-start
-  timestamp: 2026-12-25T10:10:24.437043835Z
+  timestamp: 2026-12-25 10:10:24.437043+00:00
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -333,7 +383,7 @@ history:
     new_value: InProgress
 - id: 01a2acd6-0012-7e20-8c0b-a96ff64888af
   author: joe
-  timestamp: 2026-12-25T10:53:55.602548262Z
+  timestamp: 2026-12-25 10:53:55.602548+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -342,14 +392,14 @@ history:
     new_value: Approved
 - id: 01a2c290-829d-7042-ad8b-519eb7231815
   author: aida-session-start
-  timestamp: 2026-12-29T16:09:40.253119007Z
+  timestamp: 2026-12-29 16:09:40.253119+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2c2aa-e7cf-72f3-83ef-266844cb0b85
   author: dirtlab
-  timestamp: 2026-12-29T16:38:30.095370166Z
+  timestamp: 2026-12-29 16:38:30.095370+00:00
   session_id: 01a2c2903abf
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -358,7 +408,7 @@ history:
     new_value: NeedsAttention
 - id: 01a2c2bd-48e8-74f3-85cf-cee843e773a6
   author: joe
-  timestamp: 2026-12-29T16:58:34.600454111Z
+  timestamp: 2026-12-29 16:58:34.600454+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -367,7 +417,7 @@ history:
     new_value: Approved
 - id: 01a2c2c1-563b-72f2-aeb5-0e70954abce5
   author: aida-session-start
-  timestamp: 2026-12-29T17:03:00.155230960Z
+  timestamp: 2026-12-29 17:03:00.155230+00:00
   changes:
   - field_name: status
     old_value: Approved
