@@ -228,6 +228,11 @@ comments:
   content: 'Lane exit evidence: retained branch `story-4551-until-wake` at head `a3bc318aae3743bc52fe789705d20ebe4c4f4a82`.'
   created_at: 2026-12-29T19:45:05.700297903Z
   modified_at: 2026-12-29T19:45:05.700297903Z
+- id: 01a2c356-3ca7-7de2-9e00-30fc14ac5b95
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `story-4551-until-wake` at head `a3bc318aae3743bc52fe789705d20ebe4c4f4a82`.'
+  created_at: 2026-12-29T19:45:38.471065845Z
+  modified_at: 2026-12-29T19:45:38.471065845Z
 - id: 01a2c356-a70e-7a33-9903-c5d60283acee
   author: joe
   content: 'Advisor sign-off 2026-12-29: slice 1 brief now sha e08a5a06e7df (only a paragraph on starting from the saved draft added).'
@@ -304,6 +309,13 @@ history:
   timestamp: 2026-12-29T19:43:44.855241520Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
+- id: 01a2c356-3ca7-7de2-9e00-310485f89479
+  author: lane-recovery
+  timestamp: 2026-12-29T19:45:38.471081439Z
   changes:
   - field_name: status
     old_value: InProgress
