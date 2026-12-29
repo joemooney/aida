@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:11:13.966785664Z
-modified_at: 2026-12-29T22:14:41.872505949Z
+modified_at: 2026-12-29T22:19:09.901724973Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:567eeee7
@@ -35,6 +35,7 @@ tags:
 - deferred-comment:finding-hash:b52868d2
 - deferred-comment:finding-hash:b84d8f6d
 - deferred-comment:finding-hash:cb35dd61
+- deferred-comment:finding-hash:eb79c7e1
 relationships:
 - rel_type:
     custom: implemented-by
@@ -276,6 +277,18 @@ comments:
   created_at: 2026-12-29T22:14:41.872500956Z
   modified_at: 2026-12-29T22:14:41.872500956Z
   session_id: 01a2c39bf1b9
+- id: 01a2c3e2-cacd-74f3-8133-4dc2e03403e8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:eb79c7e1
+
+    from-review:BUG-3107
+    Reviewed sha: c6e438803533d605880f18bf71684e8d9e71e8d1
+
+    Advisor follow-up for BUG-3107. aida show reports done. Restore in-progress before a partial Refs landing because db_reconcile.rs:2770-2776 can complete a Done spec on a Refs merge under BUG-2696.
+  created_at: 2026-12-29T22:19:09.901720290Z
+  modified_at: 2026-12-29T22:19:09.901720290Z
+  session_id: 01a2c3df6337
 history:
 - id: 01a2c33a-3e27-7cc0-8661-375aabf35bb0
   author: joe
