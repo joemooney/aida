@@ -162,10 +162,9 @@ impl Fixture {
     }
 }
 
-#[test]
-fn bug_2378_root_registered_by_label_verifies_identifies_and_syncs_after_backfill() {
-    let f = Fixture::new();
-
+/// A root clone right after a successful backfill, before any push: its node
+/// and the tip both hubs still have.
+fn backfilled(f: &Fixture) -> (String, String) {
     // The first add binds the clone to its native node.
     let out = f.aida(&[
         "add",
@@ -222,6 +221,40 @@ fn bug_2378_root_registered_by_label_verifies_identifies_and_syncs_after_backfil
     );
     f.aida_ok(&["doctor", "--fix", "agreed-ids", "--yes"]);
     f.assert_store_clean("the backfill");
+    (node, stale)
+}
+
+/// The backfill's own blocks are spent before the first push, as offline work.
+// trace:BUG-3085 | ai:claude
+#[test]
+fn bug_3085_root_spends_its_backfill_block_before_the_first_push() {
+    for policy in ["blocks-only", "blocks-then-fallback"] {
+        let f = Fixture::new();
+        backfilled(&f);
+        let config = f.root.join(".aida/config.toml");
+        let text = fs::read_to_string(&config).unwrap();
+        fs::write(&config, format!("{text}[id_format]\npolicy='{policy}'\n")).unwrap();
+        let out = f
+            .command(
+                false,
+                &["add", "--type", "faq", "--title", "After backfill"],
+            )
+            .env("AIDA_ADD_NO_REMOTE_SYNC", "1")
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{policy}: {out:?}");
+        let filed = aida_core::object_store::load_all_objects(&f.store.join("objects")).unwrap();
+        let filed = filed.iter().find(|r| r.title == "After backfill").unwrap();
+        assert!(filed.agreed_id.is_some(), "{policy}: {out:?}");
+    }
+}
+
+#[test]
+fn bug_2378_root_registered_by_label_verifies_identifies_and_syncs_after_backfill() {
+    let f = Fixture::new();
+
+    let (node, stale) = backfilled(&f);
+    let registry = f.store.join("registry");
     let nodes = fs::read_to_string(registry.join("nodes.toml")).unwrap();
     assert!(nodes.contains("retired_at"), "{nodes}");
     assert!(

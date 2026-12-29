@@ -3327,6 +3327,7 @@ fn run_add(
                             // trace:TASK-281 BUG-372 STORY-4648 | ai:codex
                             use crate::db_block::AutoClaimOutcome;
                             let mut claim_warning = None;
+                            let mut taken_back = false; // trace:BUG-3085 | ai:claude
                             match ensure_block_capacity(
                                 store_path,
                                 &project_dir,
@@ -3362,7 +3363,11 @@ fn run_add(
                                         new_remaining,
                                     );
                                 }
-                                Ok(None) => {
+                                claim @ (Ok(None) | Ok(Some(AutoClaimOutcome::TakenBack))) => {
+                                    taken_back = matches!(claim, Ok(Some(_)));
+                                    if taken_back {
+                                        crate::db_block::refuse_staged_after_take_back(store_path)?;
+                                    }
                                     if let Some(warning) = &claim_warning {
                                         if id_policy.requires_block() {
                                             eprintln!("{warning}");
@@ -3370,6 +3375,19 @@ fn run_add(
                                             eprintln!("{warning} Using a node-aware id.");
                                         }
                                     }
+                                }
+                                // The claim commit and the edit are both still
+                                // there; the cause chain names the edited file.
+                                // trace:BUG-3085 | ai:claude
+                                Err(e)
+                                    if e.downcast_ref::<crate::db_block::ClaimRollbackRefused>(
+                                    )
+                                    .is_some() =>
+                                {
+                                    return Err(e.context(format!(
+                                        "auto-claim failed before dispensing a new {type_prefix} id. \
+                                         Refusing to continue with a potentially stale local block"
+                                    )));
                                 }
                                 Err(e) => {
                                     anyhow::bail!(
@@ -3425,6 +3443,8 @@ fn run_add(
                                         // authoritative clone either.
                                         // trace:STORY-B6B1278890774EF993D2EBC327862470-164 | ai:claude
                                         let active = match active {
+                                            // trace:BUG-3085 | ai:claude
+                                            Some(_) if taken_back => None,
                                             Some(idx) if delegated_idx.is_none() => {
                                                 match aida_core::allocation_authority::unpushed_hub_claim(
                                                     store_path,
