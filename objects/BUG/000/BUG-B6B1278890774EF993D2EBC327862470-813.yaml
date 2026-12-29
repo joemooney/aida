@@ -20,12 +20,12 @@ description: |
 
   ## Limits
   - Strict path (deletion of folders): lands only on a clean independent approval. What `session end` does once the session is chosen does not change.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T04:36:30.968592022Z
-modified_at: 2026-12-29T08:22:23.238305908Z
+modified_at: 2026-12-29T08:28:19.294287602Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00de61d9
@@ -245,6 +245,12 @@ comments:
   modified_at: 2026-12-29T08:22:31.466859436Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c0ea-22d5-71f1-bca5-9457fb2ba276
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-29T08:28:19.541727575Z
+  modified_at: 2026-12-29T08:28:19.541727575Z
+  session_id: 01a2c0e653f5
 history:
 - id: 01a2c023-7f55-77c3-aa9a-dcf07011f7b7
   author: aida-session-start
@@ -356,6 +362,14 @@ history:
 
       ## Limits
       - Strict path (deletion of folders): lands only on a clean independent approval. What `session end` does once the session is chosen does not change.
+- id: 01a2c0ea-22d5-71f1-bca5-944646c180bc
+  author: aida-orchestrator
+  timestamp: 2026-12-29T08:28:19.541726240Z
+  session_id: 01a2c0e653f5
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 64db9be74943bfda94c6c411ecf7267ca702e3a4
   branch: main
@@ -365,3 +379,21 @@ filed_at:
   vendor: claude
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    BUG-3090 round 2. Reviewed all 35 files in the supplied diff and verified it byte for byte against protected main 799ba544c2fee9465489c9d3e31066fa32bf5ffc and landed tree 2623feb25f2ac74495b257840eab8f37cff09208. The head is three commits behind. The intervening queue_cmd/work.rs changes concern reviewer pickup and do not affect the findings. CI pending at review time. Source review and existing evidence only.
+
+    PASS AC1. The recorded main reproduction at 32a035e5814 selected c0ffee003090 via each former fallback before the writer refusal.
+    PASS AC2. session_end.rs:87–167 selects the nearest Git root or innermost containing folder before the confirmation at line 1517. The environment, ancestry and lease count only contribute hints. The new local and nested tests cover yes, an opposing environment ID and noninteractive refusal. The advisor's revised criterion requires no simulated terminal.
+    PASS AC3. Active sessions elsewhere cause an error before teardown. The outside tests check the full hint, empty stdout and unchanged clone, lease, claim and pin. Zero sessions retain the BUG-779 note and exit 0, and explicit blanks fail.
+    PASS AC4. The caller inventory covers automated ID and spec targets, wrapper forwarding and the TUI's cwd with error reporting. The drain instructions now require the pickup ID and a successful result before continuing.
+    PASS AC5. CLI help, snapshot, role guide and MCP schema agree on the worktree boundary.
+    PASS AC6. The separately reported fallback mutations failed their respective env, ancestor and single tests. The tests remain independent of the two live clone checks below.
+
+    The title and both implementation subjects carry (BUG-3090), consistent with the revised criteria. Two new test regressions block approval. On Linux without usable Bubblewrap the pinned base skips live cases outside the required-live gate. The new tests instead fail before reaching the assertions they intend to exercise. Preserve the live checks on capable hosts and the required-live gate.
+  recovery_hint: address the review findings, move BUG-3090 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-29T08:28:19.294287602Z
