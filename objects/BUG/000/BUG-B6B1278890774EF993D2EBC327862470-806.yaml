@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:01:26.967867661Z
-modified_at: 2026-12-29T14:19:07.132085265Z
+modified_at: 2026-12-29T14:19:58.776280233Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -61,6 +61,12 @@ comments:
   content: Implementer push fdbd9b20952f declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-29T14:17:36.869569913Z
   modified_at: 2026-12-29T14:17:36.869569913Z
+  session_id: 01a2c1d1e015
+- id: 01a2c22c-15b8-7b01-aeb8-c21837d132cc
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3083-list-bound` at head `fdbd9b20952f2dfa6ec1e2960c54758f8ca61dfe`.'
+  created_at: 2026-12-29T14:19:58.776275366Z
+  modified_at: 2026-12-29T14:19:58.776275366Z
   session_id: 01a2c1d1e015
 history:
 - id: 01a2c1cc-503f-70d1-bf69-b7340e44de95
