@@ -4646,8 +4646,12 @@ fn bug_3076_flagged_until_done() {
         root,
         &[("interval", "advisor", cond), ("event", "advisor", cond)],
     );
-    let mut tasks = all_tasks(root).unwrap();
-    tasks[1].on = vec![EventTrigger::parse("event", "PrMerged").unwrap()];
+    // The due list reads the project's file, so the trigger stands there too;
+    // the event job is the last one in it. trace:BUG-3093 | ai:claude
+    let config_path = root.join(aida_core::adoption_projection::CONFIG);
+    let body = std::fs::read_to_string(config_path).unwrap() + "on = ['PrMerged']\n";
+    crate::test_env::write_project_config_fixture(root, &body);
+    let tasks = all_tasks(root).unwrap();
     let mut state = ScheduleState::default();
     state
         .tasks
@@ -4710,6 +4714,322 @@ fn bug_3076_tick_reports_unknown() {
     .unwrap();
     assert_eq!(lines, ["schedule tick: idle `while` predicate error: queue.project_work_idle: project feature-work queue evidence is unknown: missing project cache"]);
     assert!(schedule_ledger::load(&store_root(tmp.path()), "idle").is_none());
+}
+
+// trace:BUG-3093 | ai:codex
+fn bug_3093_config(root: &Path, jobs: &[(&str, &str)]) {
+    let mut body = "[store]\nmode = 'distributed'\nstore_path = '.aida-store'\n".to_owned();
+    for (name, triggers) in jobs {
+        body.push_str(&format!(
+            "[[schedule.jobs]]\nname = '{name}'\nseats = ['advisor']\nprompt = 'check'\nenabled = true\n{triggers}\n"
+        ));
+    }
+    crate::test_env::write_project_config_fixture(root, &body);
+}
+
+fn bug_3093_tick(root: &Path) {
+    // Advance past the driver's minimum gap without sleeping.
+    let mut state = load_state(root).unwrap();
+    state.last_tick_at = None;
+    save_state(root, &state).unwrap();
+    bug_3076_cli(root, &["tick", "--hook"]);
+}
+
+fn bug_3093_due(root: &Path) -> Vec<serde_json::Value> {
+    let json = bug_3076_cli(root, &["due", "--seat", "advisor", "--json"]);
+    serde_json::from_str(&json).unwrap()
+}
+
+fn bug_3093_replace_when(root: &Path, idle: bool) -> JobLedger {
+    bug_3076_project(root, &[]);
+    bug_3093_config(root, &[("ask", "when = 'queue.project_work_idle == true'")]);
+    bug_3093_tick(root);
+    let mark = schedule_ledger::load(&store_root(root), "ask").unwrap();
+    assert_eq!(mark.due_reason.as_deref(), Some("when"));
+    assert!(mark.due_since.is_some());
+    let interval = format!("every = '4h'\nwhile = 'queue.project_work_idle == {idle}'");
+    bug_3093_config(root, &[("ask", &interval)]);
+    mark
+}
+
+#[test]
+fn bug_3093_a_false_while() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let mut expected = bug_3093_replace_when(root, false);
+    let status = bug_3076_cli(root, &["status", "--json"]);
+    let rows: Vec<serde_json::Value> = serde_json::from_str(&status).unwrap();
+    assert_eq!(rows[0]["status"], "pending");
+    assert!(
+        status.contains("queue.project_work_idle == false` is false"),
+        "{status}"
+    );
+    assert!(bug_3093_due(root).is_empty());
+    assert!(due_seat_jobs(root, Some("advisor")).is_empty());
+    assert!(scheduled_due(root, Some("advisor"), false, Reader::Notice).is_empty());
+    bug_3093_tick(root);
+    expected.due_since = None;
+    expected.due_reason = None;
+    assert_eq!(
+        schedule_ledger::load(&store_root(root), "ask").unwrap(),
+        expected
+    );
+    assert!(bug_3093_due(root).is_empty());
+}
+
+#[test]
+fn bug_3093_b_rearm_once() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let old = bug_3093_replace_when(root, true);
+    let wakes = || {
+        events::read_all(root)
+            .iter()
+            .filter(|ev| matches!(&ev.kind, EventKind::CronJobFired { job, .. } if job == "ask"))
+            .count()
+    };
+    let before = wakes();
+    bug_3093_tick(root);
+    let mark = schedule_ledger::load(&store_root(root), "ask").unwrap();
+    assert_eq!(mark.due_reason.as_deref(), Some("every 4h"));
+    assert_eq!(mark.episode, old.episode);
+    assert_eq!(wakes(), before + 1);
+    bug_3093_tick(root);
+    assert_eq!(wakes(), before + 1);
+    assert_eq!(
+        schedule_ledger::load(&store_root(root), "ask").unwrap(),
+        mark
+    );
+}
+
+#[test]
+fn bug_3093_c_edited_triggers_stay_due() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    bug_3076_project(root, &[]);
+    bug_3093_config(
+        root,
+        &[("interval", "every = '4h'"), ("event", "on = ['PrMerged']")],
+    );
+    bug_3093_tick(root);
+    events::emit(root, &Event::new(None, "", EventKind::PrMerged { pr: 1 }));
+    bug_3093_tick(root);
+    let store = store_root(root);
+    let interval = schedule_ledger::load(&store, "interval").unwrap();
+    let event = schedule_ledger::load(&store, "event").unwrap();
+    assert_eq!(interval.due_reason.as_deref(), Some("every 4h"));
+    assert_eq!(event.due_reason.as_deref(), Some("on PrMerged"));
+    bug_3093_config(
+        root,
+        &[
+            (
+                "interval",
+                "every = '2h'\nwhile = 'queue.project_work_idle == false'",
+            ),
+            ("event", "on = ['CronJobFired']"),
+        ],
+    );
+    for _ in 0..2 {
+        let due = bug_3093_due(root);
+        assert_eq!(due.len(), 2);
+        assert!(due.iter().any(|job| job["reason"] == "every 4h"));
+        assert!(due.iter().any(|job| job["reason"] == "on PrMerged"));
+        bug_3093_tick(root);
+    }
+    assert_eq!(schedule_ledger::load(&store, "interval").unwrap(), interval);
+    assert_eq!(schedule_ledger::load(&store, "event").unwrap(), event);
+}
+
+#[test]
+fn bug_3093_d_trigger_kinds() {
+    let bare = seat_task("ask", &["advisor"], None, &[]);
+    let mut ledger = JobLedger::new("ask");
+    ledger.due_since = Some(at(10));
+    assert!(valid_due_mark(&bare, &ledger));
+    ledger.due_reason = Some("legacy reason".into());
+    assert!(valid_due_mark(&bare, &ledger));
+    let mut condition = bare.clone();
+    condition.when = Some(schedule_predicate::parse("queue.depth == 0").unwrap());
+    let event = seat_task("ask", &["advisor"], None, &["PrMerged"]);
+    let interval = seat_task("ask", &["advisor"], Some("2h"), &[]);
+    for (reason, task) in [
+        ("when", &condition),
+        ("on CronJobFired:other", &event),
+        ("every 4h", &interval),
+        ("every 4h + on PrMerged", &event),
+        // A bound job name may contain the separator.
+        ("on CronJobFailed:build + deploy", &event),
+    ] {
+        ledger.due_reason = Some(reason.into());
+        assert!(valid_due_mark(task, &ledger), "{reason}");
+        assert!(!valid_due_mark(&bare, &ledger), "{reason}");
+    }
+}
+
+fn bug_3093_failure(name: &str, reason: &str) -> JobLedger {
+    let mut ledger = JobLedger::new(name);
+    ledger.due_since = Some(at(10));
+    ledger.due_reason = Some(reason.into());
+    ledger.due_failure = Some(schedule_ledger::RoutedFailure {
+        trip_id: "trip".into(),
+        performance: vec![],
+        job: Some("check".into()),
+        error: Some("alarm evidence".into()),
+    });
+    ledger
+}
+
+#[test]
+fn bug_3093_d_guard_routes() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    bug_3076_project(root, &[]);
+    let store = store_root(root);
+    let names = [
+        crate::land::stalls::route_job_name("advisor"),
+        crate::lane_liveness::route_job_name("advisor"),
+        crate::mail_backlog::route_job_name("advisor"),
+    ];
+    let mut marks = Vec::new();
+    for name in &names {
+        let ledger = bug_3093_failure(name, &format!("on CronJobFired:{name}"));
+        schedule_ledger::save(&store, &ledger).unwrap();
+        let builtin = builtin_routed_seat_task(&store, name).unwrap();
+        assert!(valid_due_mark(&builtin, &ledger));
+        marks.push(ledger);
+    }
+    let jobs = names.each_ref().map(|name| (name.as_str(), "every = '4h'"));
+    bug_3093_config(root, &jobs);
+    bug_3093_tick(root);
+    for mark in marks {
+        assert_eq!(schedule_ledger::load(&store, &mark.job).unwrap(), mark);
+    }
+}
+
+/// What another writer does to the job's ledger while a tick is running,
+/// between the tick's reading and its commit. Returns the ledger afterwards.
+fn bug_3093_tick_with_writer(name: &str, open: bool, write: fn(&mut JobLedger)) -> JobLedger {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    bug_3076_project(root, &[]);
+    let store = store_root(root);
+    let mut old = JobLedger::new(name);
+    old.due_since = Some(at(10));
+    old.due_reason = Some("when".into());
+    schedule_ledger::save(&store, &old).unwrap();
+    let mut seat = seat_task(name, &["advisor"], Some("4h"), &[]);
+    seat.while_ = Some(schedule_predicate::parse("mandate.dispatch_active == true").unwrap());
+    let ran = std::cell::Cell::new(false);
+    tick_core(
+        root,
+        config(vec![task("check", "1h", "remote mirror-sync"), seat]),
+        &mut ScheduleState::default(),
+        at(12),
+        false,
+        |_, _| {
+            schedule_ledger::write_cas(&store, name, write).unwrap();
+            ran.set(true);
+            Ok(TaskOutcome {
+                status: 0,
+                stdout: String::new(),
+                stderr: String::new(),
+            })
+        },
+        |_| Snapshot {
+            mandate_dispatch_active: open,
+            ..Default::default()
+        },
+        &[],
+    )
+    .unwrap();
+    assert!(ran.get());
+    schedule_ledger::load(&store, name).unwrap()
+}
+
+#[test]
+fn bug_3093_f_mark_written_during_the_tick() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    // A guard keeps the time of the old mark and brings its own evidence.
+    let after = bug_3093_tick_with_writer("lane-liveness-advisor", false, |ledger| {
+        let alarm = bug_3093_failure(
+            "lane-liveness-advisor",
+            "on CronJobFired:lane-liveness-advisor",
+        );
+        ledger.due_reason = alarm.due_reason;
+        ledger.due_failure = alarm.due_failure;
+        ledger.note = Some("alarm".into());
+    });
+    let alarm = bug_3093_failure(
+        "lane-liveness-advisor",
+        "on CronJobFired:lane-liveness-advisor",
+    );
+    assert_eq!(after.due_since, alarm.due_since);
+    assert_eq!(after.due_reason, alarm.due_reason);
+    assert_eq!(after.due_failure, alarm.due_failure);
+    assert_eq!(after.note.as_deref(), Some("alarm"));
+    // The seat reports the job done in between: no mark, whether the tick only
+    // drops the old one or sets a new one. The job rests for its interval.
+    let seat = seat_task("ask", &["advisor"], Some("4h"), &[]);
+    let due =
+        |ledger: &JobLedger, hour| due_reason(&seat, Some(ledger), None, at(hour), |_| Ok(true));
+    for open in [false, true] {
+        let after = bug_3093_tick_with_writer("ask", open, |ledger| {
+            clear_due_mark(ledger);
+            ledger.last_run = Some(at(13));
+            ledger.result = Some("done".into());
+        });
+        assert_eq!(
+            (after.due_since, &after.due_reason),
+            (None, &None),
+            "{open}"
+        );
+        assert_eq!(after.last_run, Some(at(13)));
+        assert_eq!(due(&after, 14), Ok(None));
+        assert_eq!(due(&after, 17), Ok(Some("every 4h".into())));
+    }
+    // Nobody wrote in between: the new mark of the tick holds.
+    let after = bug_3093_tick_with_writer("ask", true, |ledger| ledger.note = Some("x".into()));
+    assert_eq!(after.due_since, Some(at(12)));
+    assert_eq!(after.due_reason.as_deref(), Some("every 4h"));
+}
+
+#[test]
+fn bug_3093_e_void_failure() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    bug_3076_project(root, &[("ask", "advisor", "")]);
+    let store = store_root(root);
+    let mark = bug_3093_failure("ask", "on CronJobFailed:check");
+    schedule_ledger::save(&store, &mark).unwrap();
+    let due = bug_3093_due(root);
+    assert_eq!(due[0]["reason"], "every 1h");
+    assert!(due[0]["due_since"].is_null());
+    assert!(due[0]["failure"].is_null());
+    mail_due_failures(root, &load_registry(root).unwrap().unwrap());
+    assert!(crate::mailbox_store::read_local_messages(root)
+        .unwrap()
+        .is_empty());
+    bug_3093_tick(root);
+    let fresh = schedule_ledger::load(&store, "ask").unwrap();
+    assert_eq!(fresh.due_reason.as_deref(), Some("every 1h"));
+    assert!(fresh.due_failure.is_none());
 }
 
 #[test]

@@ -448,13 +448,58 @@ enum Trigger {
 }
 
 impl Trigger {
+    const EVERY: &'static str = "every ";
+    const ON: &'static str = "on ";
+    const WHEN: &'static str = "when";
+    const JOIN: &'static str = " + ";
+
     fn label(&self) -> String {
         match self {
-            Trigger::Every(d) => format!("every {}", format_duration(*d)),
-            Trigger::Event(k) => format!("on {k}"),
-            Trigger::Condition => "when".to_string(),
+            Trigger::Every(d) => format!("{}{}", Self::EVERY, format_duration(*d)),
+            Trigger::Event(k) => format!("{}{k}", Self::ON),
+            Trigger::Condition => Self::WHEN.to_string(),
         }
     }
+}
+
+/// A tick can record several triggers together. Any surviving kind keeps the mark.
+// trace:BUG-3093 | ai:codex
+fn valid_due_mark(task: &Task, ledger: &JobLedger) -> bool {
+    if ledger.due_since.is_none() {
+        return false;
+    }
+    let Some(reason) = ledger.due_reason.as_deref() else {
+        return true;
+    };
+    // Guards raise their own route jobs even when the project overrides the schedule.
+    if reason
+        .strip_prefix(Trigger::ON)
+        .and_then(|s| s.strip_prefix("CronJobFired:"))
+        == Some(task.name.as_str())
+    {
+        return true;
+    }
+    let mut in_event = false;
+    reason.split(Trigger::JOIN).any(|label| {
+        if label == Trigger::WHEN {
+            task.when.is_some()
+        } else if label.starts_with(Trigger::ON) {
+            in_event = true;
+            !task.on.is_empty()
+        } else if label.starts_with(Trigger::EVERY) {
+            task.interval.is_some()
+        } else {
+            // The job name an event is bound to may contain the separator; the
+            // rest of such a name is no trigger of its own.
+            !in_event
+        }
+    })
+}
+
+fn clear_due_mark(ledger: &mut JobLedger) {
+    ledger.due_since = None;
+    ledger.due_reason = None;
+    ledger.due_failure = None;
 }
 
 /// A due seat job as delivered to a seat — the one shape every surface
@@ -1734,6 +1779,12 @@ where
         let ledger = ledgers.get(&task.name);
         let local = state.tasks.get(&task.name);
         let last_run = effective_last_run(ledger, local);
+        let already_due = staged_ledgers.get_mut(&task.name).is_some_and(|staged| {
+            if staged.due_since.is_some() && !valid_due_mark(task, staged) {
+                clear_due_mark(staged);
+            }
+            staged.due_since.is_some()
+        });
         let mut triggers: Vec<Trigger> = Vec::new();
 
         if let Some(interval) = task.interval {
@@ -1855,7 +1906,7 @@ where
             .iter()
             .map(Trigger::label)
             .collect::<Vec<_>>()
-            .join(" + ");
+            .join(Trigger::JOIN);
 
         match task.kind {
             JobKind::Substrate => {
@@ -1882,7 +1933,6 @@ where
             JobKind::Seat => {
                 // Deliver, never execute: mark due once per episode; the seat
                 // clears it with `aida schedule done`.
-                let already_due = ledger.is_some_and(|l| l.due_since.is_some());
                 if already_due {
                     continue;
                 }
@@ -1941,7 +1991,7 @@ fn mail_due_failures(project_root: &Path, config: &LoadedScheduleConfig) {
         if !task.enabled || task.kind != JobKind::Seat || quiet_now(task, Utc::now()) {
             continue;
         }
-        let Some(ledger) = ledgers.get(&task.name) else {
+        let Some(ledger) = ledgers.get(&task.name).filter(|l| valid_due_mark(task, l)) else {
             continue;
         };
         let (Some(since), Some(failure)) = (ledger.due_since, ledger.due_failure.as_ref()) else {
@@ -2379,9 +2429,7 @@ fn done_as(
         l.last_by = Some(by.clone());
         l.result = Some("done".to_string());
         l.note = note.map(str::to_string);
-        l.due_since = None;
-        l.due_reason = None;
-        l.due_failure = None;
+        clear_due_mark(l);
     })?;
     let mut state = load_state(project_root)?;
     let entry = state.tasks.entry(job.to_string()).or_default();
@@ -2520,8 +2568,12 @@ fn due_reason(
     if !task.enabled || task.watch_skip.is_some() {
         return Ok(None);
     }
-    if let Some(reason) = ledger.and_then(|l| l.due_since.map(|_| l.due_reason.clone())) {
-        return Ok(Some(reason.unwrap_or_else(|| "due".to_string())));
+    if let Some(mark) = ledger
+        .filter(|l| valid_due_mark(task, l) || (l.due_since.is_some() && quiet_now(task, now)))
+    {
+        return Ok(Some(
+            mark.due_reason.clone().unwrap_or_else(|| "due".to_string()),
+        ));
     }
     let Some(interval) = task
         .interval
@@ -3160,7 +3212,8 @@ fn scheduled_due(
         }) else {
             continue;
         };
-        let failure = ledger.and_then(|l| l.due_failure.clone());
+        let mark = ledger.filter(|l| valid_due_mark(task, l));
+        let failure = mark.and_then(|l| l.due_failure.clone());
         let report = failure
             .as_ref()
             .and_then(|f| schedule_report::note(project_root, f.job.as_deref()?, &f.trip_id));
@@ -3174,7 +3227,7 @@ fn scheduled_due(
             command: task.command.as_ref().map(|c| format!("aida {}", c.display)),
             last_run: effective_last_run(ledger, local),
             last_by: ledger.and_then(|l| l.last_by.as_ref()).map(last_by_label),
-            due_since: ledger.and_then(|l| l.due_since),
+            due_since: mark.and_then(|l| l.due_since),
             failure,
             report,
         });
