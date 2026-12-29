@@ -2492,12 +2492,12 @@ fn reviewer_marker_block(store: &Store, change: &forge::Change) -> Option<String
     }
 }
 
-/// The one line a refused reviewer launch prints before exiting 0; `holder`
+/// The one line a refused watch child prints before exiting 0; `holder`
 /// is `review-watch reservation KEY`, `pid P` or `marker`.
 // trace:BUG-2913 | ai:claude
 pub(crate) fn pickup_refusal_line(key: &str, head: &str, holder: &str) -> String {
-    let short = Some(&head[..head.len().min(9)]).filter(|s| !s.is_empty());
-    let short = short.unwrap_or("an unknown head");
+    let short = Some(head.chars().take(9).collect::<String>()).filter(|s| !s.is_empty());
+    let short = short.as_deref().unwrap_or("an unknown head");
     format!("{key} at {short}: a review is already running ({holder}); not launching")
 }
 
@@ -2525,12 +2525,18 @@ pub(crate) fn claim_review_pickup(root: &Path, pr: u64, head: &str) -> Result<Pi
 
 type PickupClaim = std::result::Result<crate::gate::review_marker::MarkerGuard, String>;
 
+// trace:BUG-3078 | ai:codex
+pub(crate) fn watch_child() -> bool {
+    let env = aida_core::exec_context::Environment::capture();
+    env.get(WATCH_HEAD).is_some_and(|head| !head.is_empty())
+}
+
 fn claim_pickup_in(store: &Store, key: &str, pr: u64, head: &str) -> Result<PickupClaim> {
     let env = aida_core::exec_context::Environment::capture();
-    let watch_child = env
+    let matches_head = env
         .var(WATCH_HEAD)
         .is_ok_and(|h| !head.is_empty() && h == head);
-    let me = watch_child.then(Identity::current).transpose()?;
+    let me = matches_head.then(Identity::current).transpose()?;
     store.transaction(key, |state| {
         let own = |a: &Attempt| {
             me.is_some()
@@ -2541,8 +2547,17 @@ fn claim_pickup_in(store: &Store, key: &str, pr: u64, head: &str) -> Result<Pick
         };
         let attempts = state.entries.get(key).map_or(&[][..], |e| &e.attempts);
         let covers = |a: &Attempt| crate::gate::review_marker::covers_head(&a.head, Some(head));
-        if attempts.iter().any(|a| active(a) && covers(a) && !own(a)) {
-            let holder = format!("review-watch reservation {key}");
+        if let Some(a) = attempts.iter().find(|a| active(a) && covers(a) && !own(a)) {
+            let mut holder = format!("review-watch reservation {key}");
+            if !watch_child() {
+                if let Some(vendor) = &a.vendor {
+                    holder.push_str(&format!(" by {vendor}"));
+                }
+                if let Some(reviewer) = &a.reviewer {
+                    holder.push_str(&format!(" (pid {})", reviewer.pid));
+                }
+                return Ok(Err(format!("{holder} holds this review since an unknown time, until the attempt ends. See `aida review watch status`.")));
+            }
             return Ok(Err(pickup_refusal_line(key, head, &holder)));
         }
         claim_marker(&store.root, key, pr, head)
@@ -2552,13 +2567,28 @@ fn claim_pickup_in(store: &Store, key: &str, pr: u64, head: &str) -> Result<Pick
 /// Refuse while a live marker holds `head`, else write and hold this
 /// process's marker. An unreadable marker refuses (fails closed).
 fn claim_marker(root: &Path, key: &str, pr: u64, head: &str) -> Result<PickupClaim> {
-    use crate::gate::review_marker::{hold, read, Marker};
+    use crate::gate::review_marker::{covers_head, hold, read_snapshot, Marker};
     let blocked = blocks_review_dispatch(root, pr, head);
     if !matches!(blocked, Ok(false)) {
-        let holder = match (blocked, read(root, pr)) {
-            (Ok(true), Some(m)) if m.pid != 0 => format!("pid {}", m.pid),
+        let child = watch_child();
+        let holder = match (blocked, read_snapshot(root, pr)) {
+            (Ok(true), Ok(Some((_, m))))
+                if !child && m.started_at != 0 && covers_head(&m.head_sha, Some(head)) =>
+            {
+                let mut description = m.describe();
+                if m.pid != 0 {
+                    description.push_str("; a new start waits until that process ends");
+                }
+                description
+            }
+            (Err(_), _) | (_, Err(_)) if !child => "a claim that could not be read".to_string(),
+            _ if !child => "a claim that has just changed; try again".to_string(),
+            (Ok(true), Ok(Some((_, m)))) if m.pid != 0 => format!("pid {}", m.pid),
             _ => "marker".to_string(),
         };
+        if !child {
+            return Ok(Err(format!("{key}: {holder}. For an abandoned review use `aida review claim --pr {pr} --release`.")));
+        }
         return Ok(Err(pickup_refusal_line(key, head, &holder)));
     }
     let marker = Marker::for_this_process(pr, Some(head), None, "reviewer pickup");

@@ -206,6 +206,7 @@ fn run_mock_reviewer_in(
         false,
         launch_vendor,
         crate::seat_clone::launcher_main().as_deref(),
+        &mut None,
     );
     crate::session::set_headless_vendor_override(None);
     (result, project)
