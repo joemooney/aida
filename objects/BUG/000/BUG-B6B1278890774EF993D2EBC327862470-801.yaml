@@ -25,11 +25,19 @@ modified_at: 2026-12-29T11:55:56.568528789Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2cc41cd3
+- deferred-comment:finding-hash:35fd6af9
 - deferred-comment:finding-hash:39439014
 - deferred-comment:finding-hash:561342c1
+- deferred-comment:finding-hash:604005ba
+- deferred-comment:finding-hash:6a55a33f
 - deferred-comment:finding-hash:78bde074
 - deferred-comment:finding-hash:78cf1cbc
+- deferred-comment:finding-hash:7e8cba06
+- deferred-comment:finding-hash:9acbb457
+- deferred-comment:finding-hash:ac6996dc
 - deferred-comment:finding-hash:af497ef1
+- deferred-comment:finding-hash:db0a8fb6
+- deferred-comment:finding-hash:dc145fa2
 - deferred-comment:finding-hash:fd8c0b7e
 comments:
 - id: 01a2be78-fe68-74b3-8aaf-5c5123e4b461
@@ -409,6 +417,102 @@ comments:
   created_at: 2026-12-29T11:54:22.078422433Z
   modified_at: 2026-12-29T11:54:22.078422433Z
   session_id: 01a2c1222ea2
+- id: 01a2c1a7-1bb8-7dc1-ae63-b7b9580c8a1d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6a55a33f
+
+    from-review:BUG-3078
+    Reviewed sha: a17ce9e42717cc772310078d067c5bd0677a4e8e
+
+    ac42652d, “with a command that works as it is printed”. In the PR's own test at bug_3078_s2_filter_refusal_tests.rs:265–273, a Claude-authored head, a Codex refusal and all three vendors enabled produce `aida queue work PR-12 --role reviewer --vendor agy`. The new review_watch.rs:3833 selector checks only configuration and authorship. The printed command is interactive, and queue_cmd/work.rs:6922 calls preflight_launch_vendor(agy, true), which always refuses at session/headless.rs:1116. Even headless AGY is currently barred by launch/agy.rs:15. An enabled but absent or out-of-service Claude also passes the selector and fails at work.rs:5481 or 6922. Check launch eligibility for the actual command and give the no-candidate message when necessary. Test the printed argv through launch preflight, including the existing AGY fixture.
+  created_at: 2026-12-29T11:54:44.024437074Z
+  modified_at: 2026-12-29T11:54:44.024437074Z
+  session_id: 01a2c1a0a18c
+- id: 01a2c1a7-1c57-7370-93a6-931e3b98965d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7e8cba06
+
+    from-review:BUG-3078
+    Reviewed sha: a17ce9e42717cc772310078d067c5bd0677a4e8e
+
+    ac42652d, “tells the advisor seat once”. With AIDA_EVENTS_DISABLE=1, mail succeeds and events.rs:1378 returns Err. review_watch.rs:3849–3884 returns before notified is saved, so every pass sends another message with a new UUID (mailbox_cmd.rs:521). A failed receipt write or two watchers after the pass claim is released at 5754 has the same duplicate-delivery window. Use a stable per-repository/change/head delivery identity and durable receipt, with separate event retry. The existing stale notice at 3248–3298 illustrates no-clobber delivery. Test post-send failure and overlapping passes.
+  created_at: 2026-12-29T11:54:44.183907243Z
+  modified_at: 2026-12-29T11:54:44.183907243Z
+  session_id: 01a2c1a0a18c
+- id: 01a2c1a7-1cf2-7a23-91a4-2d6acf0d5ddf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9acbb457
+
+    from-review:BUG-3078
+    Reviewed sha: a17ce9e42717cc772310078d067c5bd0677a4e8e
+
+    ac42652d, “after the first refusal the watch starts no review of that head by itself, with any vendor”. A refuses, B is pushed and dispatched, then the branch is reset to A. The new refusal exists only on Attempt, which select_with_probes clears at review_watch.rs:2398 when B dispatches. A is then eligible again, even with a different --vendor. Closing or drafting and reopening A also loses the hold and notice receipt through settle at 1016–1040. Keep refusal and delivery evidence keyed by change and exact head across attempt replacement/pruning, with explicit release and conclusive-verdict handling. Test A→B→A and reopen.
+  created_at: 2026-12-29T11:54:44.338553733Z
+  modified_at: 2026-12-29T11:54:44.338553733Z
+  session_id: 01a2c1a0a18c
+- id: 01a2c1a7-1d8a-7702-9660-ddad0c5e8331
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ac6996dc
+
+    from-review:BUG-3078
+    Reviewed sha: a17ce9e42717cc772310078d067c5bd0677a4e8e
+
+    ac42652d, “the watch starts no review of that head by itself, with any vendor”. With a shared admission hub, node A records a filter refusal locally, then finish_admission at review_watch.rs:3496–3515 publishes ordinary NoVerdict evidence. Node B has no local Attempt for this head. gate/review_publication/admission.rs:211–245 and 553–573 accept a Retry for that terminal, allowing a second automatic reviewer. Main uses the same ordinary retry for generic exits. Carry the new refusal through shared admission and test two independent runtimes against one hub.
+  created_at: 2026-12-29T11:54:44.490280790Z
+  modified_at: 2026-12-29T11:54:44.490280790Z
+  session_id: 01a2c1a0a18c
+- id: 01a2c1a7-1e27-7843-bd12-72dcdac060d3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dc145fa2
+
+    from-review:BUG-3078
+    Reviewed sha: a17ce9e42717cc772310078d067c5bd0677a4e8e
+
+    ac42652d, “tells the advisor seat once”. A Codex refusal followed by an active outage for the configured vendor before the next pass leaves the advisor with zero notices. admit_change returns at review_watch.rs:5574–5595 before reaching the only filter_refusal_notice call at 5761. A stale-base follow-up or failed base probe also bypasses it. Process pending refusal notices independently of eligibility for another launch. Exercise the full pass with a refused head and a vendor outage.
+  created_at: 2026-12-29T11:54:44.647210102Z
+  modified_at: 2026-12-29T11:54:44.647210102Z
+  session_id: 01a2c1a0a18c
+- id: 01a2c1a7-1ec1-76c0-af54-b1d1a0e5ac0c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:db0a8fb6
+
+    from-review:BUG-3078
+    Reviewed sha: a17ce9e42717cc772310078d067c5bd0677a4e8e
+
+    ac42652d, “after the first refusal the watch starts no review of that head by itself”. If the state lock stays busy for the five-second retry deadline at review_watch.rs:96,3571, note_filter_refusal at 3776–3784 prints an error and returns success to the caller. Once the lock clears, the dispatcher persists a normal Exited attempt without the refusal, and the next due pass retries it. Preserve a recoverable refusal receipt or keep automatic retry fenced until the outcome is known. Test contention through the terminal transition.
+  created_at: 2026-12-29T11:54:44.801095578Z
+  modified_at: 2026-12-29T11:54:44.801095578Z
+  session_id: 01a2c1a0a18c
+- id: 01a2c1a7-1f57-79b0-a82c-d55f3c0124c1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:35fd6af9
+
+    from-review:BUG-3078
+    Reviewed sha: a17ce9e42717cc772310078d067c5bd0677a4e8e
+
+    The supplied untraced list includes accbd4ab and ac6ee8a2. The base has marker and CLI tests, but the diff adds neither criterion-specific trace nor a production watch-exit test connecting the new log read to claim release, foreign-claim preservation and manual refusal. Link the existing evidence to the exact criteria and cover the new exit path with a real watched reviewer fixture. The new tests call mark_filter_refusal directly and synthesize Exited state.
+  created_at: 2026-12-29T11:54:44.951437222Z
+  modified_at: 2026-12-29T11:54:44.951437222Z
+  session_id: 01a2c1a0a18c
+- id: 01a2c1a7-1fef-7963-9f0f-1af979773dd9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:604005ba
+
+    from-review:BUG-3078
+    Reviewed sha: a17ce9e42717cc772310078d067c5bd0677a4e8e
+
+    The supplied untraced ac42652d has new BUG-3078-level tests but no criterion trace or end-to-end evidence of the actual advisor delivery and command launch. The sender is a callback, the command check only parses Claude argv, and the hold test always selects Codex. Add a traced watch-to-mailbox regression with actual pickup preflight, a second vendor, and the retry cases above.
+  created_at: 2026-12-29T11:54:45.103675651Z
+  modified_at: 2026-12-29T11:54:45.103675651Z
+  session_id: 01a2c1a0a18c
 - id: 01a2c1a8-3718-7781-beaf-213cfb3cb861
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3078-filter-refusal` at head `a17ce9e42717cc772310078d067c5bd0677a4e8e`.'
