@@ -1,0 +1,32 @@
+id: 01a2c302-90ec-7ac0-9ce6-39352033d624
+spec_id: BUG-3100
+agreed_id: BUG-3100
+title: aida doctor --lane-host passes on a host without a git name and address
+description: |-
+  ORIGIN (agent, 2026-12-29 11:15): seen by integration while a second lane host was set up; the first lane there was refused.
+
+  ## Problem
+  `aida doctor --lane-host` ends with rc 0 on a host whose main checkout has no git name and address, neither global nor local. The first store pull of a lane wants to commit and fails with "Author identity unknown" (exit 128); the pickup stops before it starts, and staged store files stay behind.
+
+  ## Acceptance
+  - [ ] `aida doctor --lane-host` reports FAIL when `git config user.name` or `git config user.email`, read in the main checkout, is empty. It names which of the two is missing and the command that sets it for this checkout: `git config --local user.name ...`, `git config --local user.email ...`. It never prints the values that are set.
+  - [ ] A value set locally, globally or by GIT_AUTHOR_/GIT_COMMITTER_ variables of the lane's own environment counts, exactly as git would use it.
+  - [ ] Without `--lane-host` the doctor is unchanged.
+  - [ ] Tests: none set (FAIL, both named), one missing (FAIL, that one named), both set locally (OK), both set globally in a made-up home (OK).
+  - [ ] The lane-host checklist in the docs names the step before the doctor.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T18:14:15.020460553Z
+modified_at: 2026-12-29T18:14:15.020460553Z
+req_type: Bug
+filed_at:
+  code_sha: 43078bb388cf4a63471466dcffb565bad58653ee
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 43078bb388c
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
