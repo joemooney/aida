@@ -9,11 +9,11 @@ description: |-
   `aida doctor --lane-host` ends with rc 0 on a host whose main checkout has no git name and address, neither global nor local. The first store pull of a lane wants to commit and fails with "Author identity unknown" (exit 128); the pickup stops before it starts, and staged store files stay behind.
 
   ## Acceptance
-  - [ ] `aida doctor --lane-host` reports FAIL when `git config user.name` or `git config user.email`, read in the main checkout, is empty. It names which of the two is missing and the command that sets it for this checkout: `git config --local user.name ...`, `git config --local user.email ...`. It never prints the values that are set.
-  - [ ] Only what `git config` gives in the main checkout counts, set locally or globally. Values that come only from GIT_AUTHOR_ or GIT_COMMITTER_ variables do NOT count, because the lane's clone reads the configuration and nothing else. Variables that point git to another repository (GIT_DIR and its kin) or `git config` to another file (GIT_CONFIG) do not change the answer. GIT_CONFIG_GLOBAL and GIT_CONFIG_SYSTEM stay in force: they name the files every git process of this person reads, also the one of the lane.
-  - [ ] Without `--lane-host` the doctor is unchanged.
-  - [ ] Tests: none set (FAIL, both named), one missing (FAIL, that one named), both set locally (OK), both set globally in a made-up home (OK), only the variables set (FAIL).
-  - [ ] The lane-host checklist in the docs names the step before the first call of the doctor.
+  - [x] `aida doctor --lane-host` reports FAIL when `git config user.name` or `git config user.email`, read in the main checkout, is empty. It names which of the two is missing and the command that sets it for this checkout: `git config --local user.name ...`, `git config --local user.email ...`. It never prints the values that are set.
+  - [x] Only what `git config` gives in the main checkout counts, set locally or globally. Values that come only from GIT_AUTHOR_ or GIT_COMMITTER_ variables do NOT count, because the lane's clone reads the configuration and nothing else. Variables that point git to another repository (GIT_DIR and its kin) or `git config` to another file (GIT_CONFIG) do not change the answer. GIT_CONFIG_GLOBAL and GIT_CONFIG_SYSTEM stay in force: they name the files every git process of this person reads, also the one of the lane.
+  - [x] Without `--lane-host` the doctor is unchanged.
+  - [x] Tests: none set (FAIL, both named), one missing (FAIL, that one named), both set locally (OK), both set globally in a made-up home (OK), only the variables set (FAIL).
+  - [x] The lane-host checklist in the docs names the step before the first call of the doctor.
 
   DECISION (agent, 2026-12-29 11:15): criterion 2 changed at the approval; the text here follows it since 12:35.
   Why: seat_clone.rs reads the configuration of the main checkout, so a host with only the variables would pass the doctor and its lane would still fail.
@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:14:15.020460553Z
-modified_at: 2026-12-29T22:06:37.593685211Z
+modified_at: 2026-12-29T22:30:31.704155193Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2f170f49
@@ -454,6 +454,43 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Done
+- id: 01a2c3ed-3218-7713-a953-e024693f4905
+  author: joe
+  timestamp: 2026-12-29T22:30:31.704147354Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |-
+      ORIGIN (agent, 2026-12-29 11:15): seen by integration while a second lane host was set up; the first lane there was refused.
+
+      ## Problem
+      `aida doctor --lane-host` ends with rc 0 on a host whose main checkout has no git name and address, neither global nor local. The first store pull of a lane wants to commit and fails with "Author identity unknown" (exit 128); the pickup stops before it starts, and staged store files stay behind.
+
+      ## Acceptance
+      - [ ] `aida doctor --lane-host` reports FAIL when `git config user.name` or `git config user.email`, read in the main checkout, is empty. It names which of the two is missing and the command that sets it for this checkout: `git config --local user.name ...`, `git config --local user.email ...`. It never prints the values that are set.
+      - [ ] Only what `git config` gives in the main checkout counts, set locally or globally. Values that come only from GIT_AUTHOR_ or GIT_COMMITTER_ variables do NOT count, because the lane's clone reads the configuration and nothing else. Variables that point git to another repository (GIT_DIR and its kin) or `git config` to another file (GIT_CONFIG) do not change the answer. GIT_CONFIG_GLOBAL and GIT_CONFIG_SYSTEM stay in force: they name the files every git process of this person reads, also the one of the lane.
+      - [ ] Without `--lane-host` the doctor is unchanged.
+      - [ ] Tests: none set (FAIL, both named), one missing (FAIL, that one named), both set locally (OK), both set globally in a made-up home (OK), only the variables set (FAIL).
+      - [ ] The lane-host checklist in the docs names the step before the first call of the doctor.
+
+      DECISION (agent, 2026-12-29 11:15): criterion 2 changed at the approval; the text here follows it since 12:35.
+      Why: seat_clone.rs reads the configuration of the main checkout, so a host with only the variables would pass the doctor and its lane would still fail.
+    new_value: |-
+      ORIGIN (agent, 2026-12-29 11:15): seen by integration while a second lane host was set up; the first lane there was refused.
+
+      ## Problem
+      `aida doctor --lane-host` ends with rc 0 on a host whose main checkout has no git name and address, neither global nor local. The first store pull of a lane wants to commit and fails with "Author identity unknown" (exit 128); the pickup stops before it starts, and staged store files stay behind.
+
+      ## Acceptance
+      - [x] `aida doctor --lane-host` reports FAIL when `git config user.name` or `git config user.email`, read in the main checkout, is empty. It names which of the two is missing and the command that sets it for this checkout: `git config --local user.name ...`, `git config --local user.email ...`. It never prints the values that are set.
+      - [x] Only what `git config` gives in the main checkout counts, set locally or globally. Values that come only from GIT_AUTHOR_ or GIT_COMMITTER_ variables do NOT count, because the lane's clone reads the configuration and nothing else. Variables that point git to another repository (GIT_DIR and its kin) or `git config` to another file (GIT_CONFIG) do not change the answer. GIT_CONFIG_GLOBAL and GIT_CONFIG_SYSTEM stay in force: they name the files every git process of this person reads, also the one of the lane.
+      - [x] Without `--lane-host` the doctor is unchanged.
+      - [x] Tests: none set (FAIL, both named), one missing (FAIL, that one named), both set locally (OK), both set globally in a made-up home (OK), only the variables set (FAIL).
+      - [x] The lane-host checklist in the docs names the step before the first call of the doctor.
+
+      DECISION (agent, 2026-12-29 11:15): criterion 2 changed at the approval; the text here follows it since 12:35.
+      Why: seat_clone.rs reads the configuration of the main checkout, so a host with only the variables would pass the doctor and its lane would still fail.
 filed_at:
   code_sha: 43078bb388cf4a63471466dcffb565bad58653ee
   branch: main
