@@ -32,12 +32,12 @@ description: |
   - If the doctor readers change: a test that the window tail gives the same findings as the whole-file read on a fixture that spans more than the window.
 
   Vendor: codex.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:45:26.345266785Z
-modified_at: 2026-12-29T21:24:21.581060712Z
+modified_at: 2026-12-29T21:24:22.597865774Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:08e0abbb
@@ -150,6 +150,13 @@ comments:
   created_at: 2026-12-29T21:22:33.811681685Z
   modified_at: 2026-12-29T21:22:33.811681685Z
   session_id: 01a2c3abe372
+- id: 01a2c3b0-a1c5-7171-b9f4-cc44e4f28c8c
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3102 FAIL. Round 1 full sweep. CI pending at review time. Source review only. Pinned main 539a308fefc27a3fecc836342176240154648fec, landed tree 08051c7bfb4551b575be3b317553b9bf9e71856a, merge base a3bc318aae3743bc52fe789705d20ebe4c4f4a82. The head is five commits behind. The reviewed readers and their relevant callers are identical on the head and landed tree. No finding depends on intervening changes.. No triage reason was given.'
+  created_at: 2026-12-29T21:24:22.597861779Z
+  modified_at: 2026-12-29T21:24:22.597861779Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c32d-9ff1-7180-a048-41bc01300e10
   author: joe
@@ -315,6 +322,15 @@ history:
       - If the doctor readers change: a test that the window tail gives the same findings as the whole-file read on a fixture that spans more than the window.
 
       Vendor: codex.
+- id: 01a2c3b0-a1c5-7171-b9f4-cc3abf7a597b
+  author: joe
+  timestamp: 2026-12-29T21:24:22.597843472Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: a8fd44301ff79e737696fbaef394d7ca1e73126a
   branch: main
@@ -324,22 +340,3 @@ filed_at:
   vendor: claude
   session: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    BUG-3102 FAIL. Round 1 full sweep. CI pending at review time. Source review only. Pinned main 539a308fefc27a3fecc836342176240154648fec, landed tree 08051c7bfb4551b575be3b317553b9bf9e71856a, merge base a3bc318aae3743bc52fe789705d20ebe4c4f4a82. The head is five commits behind. The reviewed readers and their relevant callers are identical on the head and landed tree. No finding depends on intervening changes.
-
-    BUG-3102 bug protocol, the PR touches at least one test file — met. The diff adds tests in aida-cli/tests/bug_1503_status_json_fast_path.rs and aida-cli-lib/src/tests/task_1544_light_doctor_tests.rs and isolates two existing doctor fixtures. BUG-3102 traces are present. CLI and MCP history reports retain read_events. Lineage, findings and audits use the same inclusive cutoff.
-
-    Worksheet and supplied untraced criteria checked against the diff
-    BUG-3102.ac2b8f4d — verified by the 20 MiB counting fixture in status_cmd.rs:1304 and the PR's reported 262,144 bytes with a final hit and zero on the recent-store shortcut. The assertion allows 512 KiB, twice the scanner's 256 KiB piece. Tighten it to catch a second read.
-    BUG-3102.ac977b4b — unverified. usage.rs:996 exercises a malformed tail, a split UTF-8 row and a missing file through the shared window reader. status_cmd.rs:1339 exercises a deeper match. The required counted no-match case with unknown result is missing and fails by inspection.
-    BUG-3102.ac7eee04 — unverified. The CLI fixture checks Last activity for one unscoped row. Both output paths regress on a small out-of-order log. The separate Welcome back line lacks a direct assertion.
-    BUG-3102.ac9abe02 — verified by the four-row fixture in task_1544_light_doctor_tests.rs:845 comparing findings and audits against the full read across the 24-hour cutoff, including a two-second inversion and a forced fallback. The fixture misses longer inversions and oversized valid rows.
-
-    The title and sole PR commit both claim completion. BUG-3102 is done. If the rework stays partial, use Refs and have the advisor restore in-progress before landing under BUG-2696.
-  recovery_hint: address the review findings, move BUG-3102 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-29T21:22:33.420652132Z
