@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586557Z
-modified_at: 2026-12-29T16:40:04.926385047Z
+modified_at: 2026-12-29T16:58:32.568175459Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -160,6 +160,13 @@ comments:
   created_at: 2026-12-29T16:40:04.926381252Z
   modified_at: 2026-12-29T16:40:04.926381252Z
   session_id: 01a2c2903abf
+- id: 01a2c2bd-4284-7d10-8e43-d12729c5da0d
+  author: joe
+  content: 'ADVISOR SIGNOFF (2026-12-29): slice 3A is split after the lane stopped on size. PR 1 of 2 only: brief-STORY-4458-s3a1-lookup.md sha 77390cefad79 (a grant that was put away is refused with its own reason; the refusal names no seat). It replaces the sign-off of 44e9a5c671b6 for this part. PR 2 (the command that puts old records away, up to 400 program lines) needs its own signed brief after PR 1 is on main. Strict: lands only on a clean independent approval. Nobody runs the command on a real folder before the operator decides it.'
+  created_at: 2026-12-29T16:58:32.568175459Z
+  modified_at: 2026-12-29T16:58:32.568175459Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
   author: joe
