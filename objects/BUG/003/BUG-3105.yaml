@@ -23,8 +23,26 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:09:34.833919577Z
-modified_at: 2026-12-29T21:13:10.717201235Z
+modified_at: 2026-12-29T21:21:51.707118229Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:069df0d6
+- deferred-comment:finding-hash:10403503
+- deferred-comment:finding-hash:31b53ace
+- deferred-comment:finding-hash:3ad2e130
+- deferred-comment:finding-hash:45982751
+- deferred-comment:finding-hash:4b1d59cd
+- deferred-comment:finding-hash:4d54d8f9
+- deferred-comment:finding-hash:5e406e05
+- deferred-comment:finding-hash:65a5a0f6
+- deferred-comment:finding-hash:a0a38ebd
+- deferred-comment:finding-hash:bd78ba16
+- deferred-comment:finding-hash:d17424e9
+- deferred-comment:finding-hash:d47325f4
+- deferred-comment:finding-hash:d76f77eb
+- deferred-comment:finding-hash:db5ded7d
+- deferred-comment:finding-hash:e7bc326e
+- deferred-comment:finding-hash:f92dda66
 relationships:
 - rel_type:
     custom: implemented-by
@@ -78,6 +96,210 @@ comments:
   created_at: 2026-12-29T21:13:10.717193629Z
   modified_at: 2026-12-29T21:13:10.717193629Z
   session_id: 01a2c34173b6
+- id: 01a2c3ae-4aca-74a1-8feb-f8e9b0a9150c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bd78ba16
+
+    from-review:BUG-3105
+    Reviewed sha: 841639ab5e4d3a73bb7758cbd82ed591b3a65de0
+
+    BUG-3105.ac71a214 requires `aida queue work <ID> --no-publish`. For an Approved single implementer spec the exact command fails before pickup. queue_cmd_args.rs:1066 requires no_human and queue_cmd/work.rs:11939 asserts this failure. Make the flag select the supported headless route itself or obtain a revised criterion. Exercise the exact command with a stub vendor.
+  created_at: 2026-12-29T21:21:49.258219900Z
+  modified_at: 2026-12-29T21:21:49.258219900Z
+  session_id: 01a2c3a5f31d
+- id: 01a2c3ae-4b5f-7c72-872c-bd974237d7ed
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d17424e9
+
+    from-review:BUG-3105
+    Reviewed sha: 841639ab5e4d3a73bb7758cbd82ed591b3a65de0
+
+    BUG-3105.ac88c9c9 requires 'a comment that the lane ended without publishing'. On a successful dirty seat the early return at standalone_implementer.rs:2031 persists a lane receipt only. lane_result.rs:521 suppresses even generic exit reconciliation. Record a spec comment on kept exit while preserving the existing status and concurrent edits.
+  created_at: 2026-12-29T21:21:49.407437994Z
+  modified_at: 2026-12-29T21:21:49.407437994Z
+  session_id: 01a2c3a5f31d
+- id: 01a2c3ae-4bf7-7d83-bb09-bf27791d765c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f92dda66
+
+    from-review:BUG-3105
+    Reviewed sha: 841639ab5e4d3a73bb7758cbd82ed591b3a65de0
+
+    BUG-3105.ac411a61 requires 'a commit the HOST made of leftovers is published as a draft, and its text says that the host committed it and that the lane did not.' With no flag, a successful Claude lane leaving a file and no PR still goes through standalone_implementer.rs:1578, ship_from_seat.rs:432-455 and :3283. The default subject is derived from the spec and OpenChange uses draft=false, just as on 539a308fefc27a3fecc836342176240154648fec. The changed run path retains this behavior. Carry actual host-commit provenance through publication, including the native path, and use it for draft and explicit attribution. Preserve lane-authored publication behavior.
+  created_at: 2026-12-29T21:21:49.559644467Z
+  modified_at: 2026-12-29T21:21:49.559644467Z
+  session_id: 01a2c3a5f31d
+- id: 01a2c3ae-4c8e-7692-a4ae-701e4a9a4891
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3ad2e130
+
+    from-review:BUG-3105
+    Reviewed sha: 841639ab5e4d3a73bb7758cbd82ed591b3a65de0
+
+    BUG-3105.ace493be requires 'A test for each point, with a made-up vendor program.' The new bug_3105_keeps_work invokes run_recorded directly with a prebuilt lease and pure-git. It cannot detect a session_start status bump, checks no exit comment and never observes a forge draft or host attribution. The older bug_2705_real_lane_exit_commits_leftovers_gates_the_committed_tree_and_publishes checks the subject and ref only. Add a real queue pickup fixture and a fake forge capturing the default host-leftover request and text, with a vendor-authored control.
+  created_at: 2026-12-29T21:21:49.710212750Z
+  modified_at: 2026-12-29T21:21:49.710212750Z
+  session_id: 01a2c3a5f31d
+- id: 01a2c3ae-4d24-7511-84b6-aa3a80e9a156
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:db5ded7d
+
+    from-review:BUG-3105
+    Reviewed sha: 841639ab5e4d3a73bb7758cbd82ed591b3a65de0
+
+    BUG-3105.ac71a214 says 'nothing is committed, pushed or opened'. The new mode still sends /aida-pickup and merely appends a short suffix at standalone_implementer.rs:1854. The pickup workflow instructs ordinary vendors to commit and open a PR, and native vendors to declare via ship -m. queue_cmd/work.rs:2855 adds an explicit commit and PR instruction for SPIKE work. Supply a mode-specific pickup contract with no publication instructions, including for research lanes.
+  created_at: 2026-12-29T21:21:49.860012926Z
+  modified_at: 2026-12-29T21:21:49.860012926Z
+  session_id: 01a2c3a5f31d
+- id: 01a2c3ae-4db9-7df2-9e0c-8d1610ae57ef
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:069df0d6
+
+    from-review:BUG-3105
+    Reviewed sha: 841639ab5e4d3a73bb7758cbd82ed591b3a65de0
+
+    BUG-3105.ac88c9c9 says the spec 'goes back to the state it had before the lane'. The new host skips the bump but leaves the pickup command's own status instructions in place. aida-core/templates/commands/aida-pickup.md steps 4 and 7 and .claude/skills/aida-pickup/SKILL.md:364,587 command an Approved spec's vendor to edit it to In Progress and to run queue done outside native mode. The kept exit never reverses the first write. A normal vendor following step 4 leaves In Progress. Suppress these workflow writes in this mode and test the actual delivered prompt. Preserve independent human edits.
+  created_at: 2026-12-29T21:21:50.009968498Z
+  modified_at: 2026-12-29T21:21:50.009968498Z
+  session_id: 01a2c3a5f31d
+- id: 01a2c3ae-4e50-71d1-8b24-203115980faf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:10403503
+
+    from-review:BUG-3105
+    Reviewed sha: 841639ab5e4d3a73bb7758cbd82ed591b3a65de0
+
+    BUG-3105.ac71a214 'nothing is committed, pushed or opened'. A vendor that parks on background work with no PR can be resumed by standalone_implementer.rs:2006-2024. headless_background.rs:35-53,690 replaces the initial instruction with 'then commit, push and open the PR' for both completion and timeout. A self-publishing vendor following that message can publish directly. Carry the mode through both resume prompts and test a parked stub.
+  created_at: 2026-12-29T21:21:50.160729794Z
+  modified_at: 2026-12-29T21:21:50.160729794Z
+  session_id: 01a2c3a5f31d
+- id: 01a2c3ae-4ee7-7463-b2f1-80942e8f6853
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:45982751
+
+    from-review:BUG-3105
+    Reviewed sha: 841639ab5e4d3a73bb7758cbd82ed591b3a65de0
+
+    BUG-3105.ac71a214 'nothing is committed, pushed or opened'. On an ordinary linked worktree with a writable origin, a vendor invoking aida pr hold still reaches pr_cmd/hold.rs:31,114 and pushes before writing its signal. The new lock covers ship and native declarations only. Refuse the push for a live kept lane and support a local hold signal without claiming a remote push. Test origin refs with a real hold request.
+  created_at: 2026-12-29T21:21:50.311048493Z
+  modified_at: 2026-12-29T21:21:50.311048493Z
+  session_id: 01a2c3a5f31d
+- id: 01a2c3ae-4f7c-73a1-aabc-2955e888fde6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:65a5a0f6
+
+    from-review:BUG-3105
+    Reviewed sha: 841639ab5e4d3a73bb7758cbd82ed591b3a65de0
+
+    BUG-3105.ac71a214 'nothing is committed, pushed or opened'. queue_cmd/work.rs:5686 treats Fresh vendor launch as a fresh lane even with rework_pr. With an open PR and diverged, cleanly mergeable base, :7112 calls prepare_rework_merge before the lock. seat_clone.rs:4648 runs git merge --no-edit --no-verify, creating a host merge commit even with a no-op vendor. Reject this route before setup or prepare without committing. Test the diverged case.
+  created_at: 2026-12-29T21:21:50.460819678Z
+  modified_at: 2026-12-29T21:21:50.460819678Z
+  session_id: 01a2c3a5f31d
+- id: 01a2c3ae-5029-7b81-ac17-dba7d2c98b33
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:31b53ace
+
+    from-review:BUG-3105
+    Reviewed sha: 841639ab5e4d3a73bb7758cbd82ed591b3a65de0
+
+    BUG-3105.ac71a214 requires output saying where the worktree is and that nothing was published. A successful vendor in a clone with submodules gets Probe::HasSubmodules at seat_clone.rs:2354. standalone_implementer.rs:2036 bails before emitting the kept result. lane_result.rs:582 only appends the path on Known dirty evidence. The launcher reports failure with no seat path. Report the retained path and publication state even when counts are unknown, and preserve the actual vendor exit.
+  created_at: 2026-12-29T21:21:50.633481725Z
+  modified_at: 2026-12-29T21:21:50.633481725Z
+  session_id: 01a2c3a5f31d
+- id: 01a2c3ae-50c5-7881-99b6-a610b72ae5c2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4d54d8f9
+
+    from-review:BUG-3105
+    Reviewed sha: 841639ab5e4d3a73bb7758cbd82ed591b3a65de0
+
+    A stub writing a punt signal and exiting 0 is classified Punted at standalone_implementer.rs:2014, then the new early return at :2046 records Kept and returns 0. The pinned base 539a308fefc27a3fecc836342176240154648fec routes this signal to exit 32. This is a new mode. Preserve the explicit punt result and exit 32 before counting work, without publication. Extend the existing stub_vendor_that_punts_exits_32_as_a_live_implementer_lane_with_no_grant_leaked fixture.
+  created_at: 2026-12-29T21:21:50.789930138Z
+  modified_at: 2026-12-29T21:21:50.789930138Z
+  session_id: 01a2c3a5f31d
+- id: 01a2c3ae-515e-7d03-8750-073a309b363d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5e406e05
+
+    from-review:BUG-3105
+    Reviewed sha: 841639ab5e4d3a73bb7758cbd82ed591b3a65de0
+
+    A stub writing a hold signal and exiting 0 likewise loses Held at standalone_implementer.rs:2046 and reports Kept with exit 0. The pinned base 539a308fefc27a3fecc836342176240154648fec hold path reports exit 33. Keep the explicit hold result and exit 33 under --no-publish. Exercise both receipt and launcher result with the hold stub. Keep the publication veto independent of the receipt reason.
+  created_at: 2026-12-29T21:21:50.942961748Z
+  modified_at: 2026-12-29T21:21:50.942961748Z
+  session_id: 01a2c3a5f31d
+- id: 01a2c3ae-51fc-79d0-85a8-15e2ab7dc1e0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4b1d59cd
+
+    from-review:BUG-3105
+    Reviewed sha: 841639ab5e4d3a73bb7758cbd82ed591b3a65de0
+
+    standalone_implementer.rs:1864 omits all lane job guidance although the runner starts. On an agent-profile project the vendor loses the aida lane job run and wait instructions needed for a build beyond 60 seconds. Preserve the local testing paragraph without commit, push or final gate directions, and retain PROJECT_NEUTRAL_JOB_CONTRACT for other projects. Capture both prompts in a vendor test.
+  created_at: 2026-12-29T21:21:51.100080617Z
+  modified_at: 2026-12-29T21:21:51.100080617Z
+  session_id: 01a2c3a5f31d
+- id: 01a2c3ae-5296-7052-b5b1-78ecec81a7a5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a0a38ebd
+
+    from-review:BUG-3105
+    Reviewed sha: 841639ab5e4d3a73bb7758cbd82ed591b3a65de0
+
+    standalone_implementer.rs:2032,2047 discards the stopped runner's tally and passes false for untested. A stub exiting without running any tests stores untested=false, even with no runner. Derive this field from actual test evidence and cover a zero-test exit and an executed test.
+  created_at: 2026-12-29T21:21:51.254516048Z
+  modified_at: 2026-12-29T21:21:51.254516048Z
+  session_id: 01a2c3a5f31d
+- id: 01a2c3ae-532c-7803-be7b-03947a740fbd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d76f77eb
+
+    from-review:BUG-3105
+    Reviewed sha: 841639ab5e4d3a73bb7758cbd82ed591b3a65de0
+
+    BUG-3105.ac71a214 'nothing is committed, pushed or opened'. The lease is visible during queue_cmd/work.rs:7072-7578 before standalone_implementer.rs:1825 obtains the exclusive lock. A concurrent from-seat ship can pass ship_from_seat.rs:89 on NotFound with no guard, then continue while the vendor runs. Bind the veto before publishing the lease, and serialize both sides even on first use. Exercise a ship already in progress at the launch boundary.
+  created_at: 2026-12-29T21:21:51.404998466Z
+  modified_at: 2026-12-29T21:21:51.404998466Z
+  session_id: 01a2c3a5f31d
+- id: 01a2c3ae-53c5-7a71-b48c-3de958ad4591
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d47325f4
+
+    from-review:BUG-3105
+    Reviewed sha: 841639ab5e4d3a73bb7758cbd82ed591b3a65de0
+
+    The new per-lease .no-publish.lock in ship_from_seat.rs:83 survives every ended session. session_end.rs:2297 cleans the other per-lease companions only. Retire this sidecar safely at lease teardown after the last holder has gone.
+  created_at: 2026-12-29T21:21:51.557256874Z
+  modified_at: 2026-12-29T21:21:51.557256874Z
+  session_id: 01a2c3a5f31d
+- id: 01a2c3ae-545b-7f31-94d0-1bb679795e9d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e7bc326e
+
+    from-review:BUG-3105
+    Reviewed sha: 841639ab5e4d3a73bb7758cbd82ed591b3a65de0
+
+    Deferred advisor follow-up. aida show BUG-3105 reports Done from this publication. BUG-2696 in db_reconcile.rs allows a Refs landing to complete a Done spec. Set BUG-3105 back to in-progress before any partial landing.
+  created_at: 2026-12-29T21:21:51.707114575Z
+  modified_at: 2026-12-29T21:21:51.707114575Z
+  session_id: 01a2c3a5f31d
 history:
 - id: 01a2c33a-14e7-7650-b82b-15da3aa317c3
   author: joe
