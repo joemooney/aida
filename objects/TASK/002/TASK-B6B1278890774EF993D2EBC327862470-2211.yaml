@@ -9,10 +9,10 @@ description: |
   Eighteen guides name source files that have moved, mostly from `aida-cli/src/` to `aida-cli-lib/src/`. A reader or an agent that follows such a path finds nothing.
 
   ## Acceptance Criteria
-  - [ ] Every line of the list below names the file where it stands now. Where two places are given, the text around it decides; where no file of that name exists, the sentence is corrected to what is true today or removed.
-  - [ ] Templates are changed at their source under `aida-core/templates/` and the mirrors are generated; `make check-templates` is green.
-  - [ ] Documents that are dated records (plans, frozen history) are not changed.
-  - [ ] The PR text says how the list was compared again at the end, with the number of wrong paths left in these files.
+  - [x] Every line of the list below names the file where it stands now. Where two places are given, the text around it decides; where no file of that name exists, the sentence is corrected to what is true today or removed.
+  - [x] Templates are changed at their source under `aida-core/templates/` and the mirrors are generated; `make check-templates` is green.
+  - [x] Documents that are dated records (plans, frozen history) are not changed.
+  - [x] The PR text says how the list was compared again at the end, with the number of wrong paths left in these files.
 
   ## List
   | Document | Line | Names | Stands now at |
@@ -123,6 +123,95 @@ history:
   timestamp: 2026-12-29T10:45:27.615396108Z
   session_id: 01a2c14f1e81
   changes: []
+- id: 01a2c168-7a86-71a0-96f4-f25fcafee051
+  author: joe
+  timestamp: 2026-12-29T10:46:19.526041962Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-28 19:34): a list from another project's advisor seat, compared with main at 538648a35ca.
+
+      ## Problem
+      Eighteen guides name source files that have moved, mostly from `aida-cli/src/` to `aida-cli-lib/src/`. A reader or an agent that follows such a path finds nothing.
+
+      ## Acceptance Criteria
+      - [ ] Every line of the list below names the file where it stands now. Where two places are given, the text around it decides; where no file of that name exists, the sentence is corrected to what is true today or removed.
+      - [ ] Templates are changed at their source under `aida-core/templates/` and the mirrors are generated; `make check-templates` is green.
+      - [ ] Documents that are dated records (plans, frozen history) are not changed.
+      - [ ] The PR text says how the list was compared again at the end, with the number of wrong paths left in these files.
+
+      ## List
+      | Document | Line | Names | Stands now at |
+      |---|---|---|---|
+      | `REVIEW.md` | 46, 59, 72 | `aida-cli/src/cli.rs` | `aida-cli-lib/src/cli.rs` |
+      | `aida-core/templates/commands/aida-ecosystem-scan.md` | 20 | `docs/competitive-analysis/ecosystem-watch.md` | `docs/internal/competitive-analysis/ecosystem-watch.md` |
+      | `aida-core/templates/docs/agents/claude-surfaces-codex-parity.md` | 225 | `aida-cli/src/auto_complete.rs` | `aida-cli-lib/src/auto_complete.rs` |
+      | `aida-core/templates/docs/agents/claude-surfaces-codex-parity.md` | 226 | `aida-cli/src/compete.rs` | `aida-cli-lib/src/compete.rs` |
+      | `aida-core/templates/docs/agents/claude-surfaces-codex-parity.md` | 104, 224 | `aida-cli/src/session.rs` | no file of this name |
+      | `aida-core/templates/docs/agents/cross-agent-onboarding.md` | 33 | `aida-cli/src/mcp.rs` | `aida-cli-lib/src/mcp.rs` or `aida-mcp/src/mcp.rs` |
+      | `aida-core/templates/skills/aida-ecosystem-scan.md` | 44, 67 | `docs/competitive-analysis/ecosystem-watch.md` | `docs/internal/competitive-analysis/ecosystem-watch.md` |
+      | `docs/advanced/autonomous-drain.md` | 1378 | `aida-cli/src/auto_complete.rs` | `aida-cli-lib/src/auto_complete.rs` |
+      | `docs/agents/claude-surfaces-codex-parity.md` | 225 | `aida-cli/src/auto_complete.rs` | `aida-cli-lib/src/auto_complete.rs` |
+      | `docs/agents/claude-surfaces-codex-parity.md` | 226 | `aida-cli/src/compete.rs` | `aida-cli-lib/src/compete.rs` |
+      | `docs/agents/claude-surfaces-codex-parity.md` | 104, 224 | `aida-cli/src/session.rs` | no file of this name |
+      | `docs/agents/cross-agent-onboarding.md` | 37 | `aida-cli/src/mcp.rs` | `aida-cli-lib/src/mcp.rs` or `aida-mcp/src/mcp.rs` |
+      | `docs/environment-variables.md` | 457 | `aida-cli/build.rs` | `aida-cli-lib/build.rs` or `aida-core/build.rs` |
+      | `docs/environment-variables.md` | 110, 111, 479, 550 | `aida-cli/src/session.rs` | no file of this name |
+      | `docs/internal/agents/aida-repository-guide.md` | 642 | `aida-cli/src/drain_lock.rs` | `aida-cli-lib/src/drain_lock.rs` |
+      | `docs/internal/api/aida-core.md` | 54 | `aida-cli/src/mcp.rs` | `aida-cli-lib/src/mcp.rs` or `aida-mcp/src/mcp.rs` |
+      | `docs/internal/architecture/autonomy-and-escalation.md` | 268, 490, 943, 950 | `aida-cli/src/auto_complete.rs` | `aida-cli-lib/src/auto_complete.rs` |
+      | `docs/internal/architecture/autonomy-and-escalation.md` | 268, 942 | `aida-cli/src/punt.rs` | `aida-cli-lib/src/punt.rs` |
+      | `docs/internal/architecture/mcp-coordination-surface.md` | 105 | `aida-cli/src/mcp.rs` | `aida-cli-lib/src/mcp.rs` or `aida-mcp/src/mcp.rs` |
+      | `docs/internal/architecture/one-engine-invariant.md` | 3, 37 | `aida-cli/tests/adr9_one_engine_guardrail.rs` | `aida-cli-lib/tests/adr9_one_engine_guardrail.rs` |
+      | `docs/internal/architecture/one-orchestration-engine.md` | 8, 107 | `aida-cli/src/auto_complete.rs` | `aida-cli-lib/src/auto_complete.rs` |
+      | `docs/internal/architecture/one-orchestration-engine.md` | 65 | `aida-cli/src/orchestration_routing.rs` | `aida-cli-lib/src/orchestration_routing.rs` |
+      | `docs/internal/security/config-trust-boundary.md` | 69, 92 | `aida-cli/src/pr_rebase.rs` | `aida-cli-lib/src/pr_rebase.rs` |
+      | `docs/internal/security/config-trust-boundary.md` | 64, 88 | `aida-cli/src/trusted_config.rs` | `aida-cli-lib/src/trusted_config.rs` |
+      | `docs/internal/testing/multi-user-test-cases.md` | 233, 239 | `aida-cli/src/coordination.rs` | `aida-cli-lib/src/coordination.rs` |
+      | `tests/fixtures/task-1800-replay/README.md` | 21 | `aida-cli-lib/src/tests/task_1800_trace_replay_tests.rs` | `aida-cli-lib/src/gate/tests/task_1800_trace_replay_tests.rs` |
+    new_value: |
+      ORIGIN (agent, 2026-12-28 19:34): a list from another project's advisor seat, compared with main at 538648a35ca.
+
+      ## Problem
+      Eighteen guides name source files that have moved, mostly from `aida-cli/src/` to `aida-cli-lib/src/`. A reader or an agent that follows such a path finds nothing.
+
+      ## Acceptance Criteria
+      - [x] Every line of the list below names the file where it stands now. Where two places are given, the text around it decides; where no file of that name exists, the sentence is corrected to what is true today or removed.
+      - [x] Templates are changed at their source under `aida-core/templates/` and the mirrors are generated; `make check-templates` is green.
+      - [x] Documents that are dated records (plans, frozen history) are not changed.
+      - [x] The PR text says how the list was compared again at the end, with the number of wrong paths left in these files.
+
+      ## List
+      | Document | Line | Names | Stands now at |
+      |---|---|---|---|
+      | `REVIEW.md` | 46, 59, 72 | `aida-cli/src/cli.rs` | `aida-cli-lib/src/cli.rs` |
+      | `aida-core/templates/commands/aida-ecosystem-scan.md` | 20 | `docs/competitive-analysis/ecosystem-watch.md` | `docs/internal/competitive-analysis/ecosystem-watch.md` |
+      | `aida-core/templates/docs/agents/claude-surfaces-codex-parity.md` | 225 | `aida-cli/src/auto_complete.rs` | `aida-cli-lib/src/auto_complete.rs` |
+      | `aida-core/templates/docs/agents/claude-surfaces-codex-parity.md` | 226 | `aida-cli/src/compete.rs` | `aida-cli-lib/src/compete.rs` |
+      | `aida-core/templates/docs/agents/claude-surfaces-codex-parity.md` | 104, 224 | `aida-cli/src/session.rs` | no file of this name |
+      | `aida-core/templates/docs/agents/cross-agent-onboarding.md` | 33 | `aida-cli/src/mcp.rs` | `aida-cli-lib/src/mcp.rs` or `aida-mcp/src/mcp.rs` |
+      | `aida-core/templates/skills/aida-ecosystem-scan.md` | 44, 67 | `docs/competitive-analysis/ecosystem-watch.md` | `docs/internal/competitive-analysis/ecosystem-watch.md` |
+      | `docs/advanced/autonomous-drain.md` | 1378 | `aida-cli/src/auto_complete.rs` | `aida-cli-lib/src/auto_complete.rs` |
+      | `docs/agents/claude-surfaces-codex-parity.md` | 225 | `aida-cli/src/auto_complete.rs` | `aida-cli-lib/src/auto_complete.rs` |
+      | `docs/agents/claude-surfaces-codex-parity.md` | 226 | `aida-cli/src/compete.rs` | `aida-cli-lib/src/compete.rs` |
+      | `docs/agents/claude-surfaces-codex-parity.md` | 104, 224 | `aida-cli/src/session.rs` | no file of this name |
+      | `docs/agents/cross-agent-onboarding.md` | 37 | `aida-cli/src/mcp.rs` | `aida-cli-lib/src/mcp.rs` or `aida-mcp/src/mcp.rs` |
+      | `docs/environment-variables.md` | 457 | `aida-cli/build.rs` | `aida-cli-lib/build.rs` or `aida-core/build.rs` |
+      | `docs/environment-variables.md` | 110, 111, 479, 550 | `aida-cli/src/session.rs` | no file of this name |
+      | `docs/internal/agents/aida-repository-guide.md` | 642 | `aida-cli/src/drain_lock.rs` | `aida-cli-lib/src/drain_lock.rs` |
+      | `docs/internal/api/aida-core.md` | 54 | `aida-cli/src/mcp.rs` | `aida-cli-lib/src/mcp.rs` or `aida-mcp/src/mcp.rs` |
+      | `docs/internal/architecture/autonomy-and-escalation.md` | 268, 490, 943, 950 | `aida-cli/src/auto_complete.rs` | `aida-cli-lib/src/auto_complete.rs` |
+      | `docs/internal/architecture/autonomy-and-escalation.md` | 268, 942 | `aida-cli/src/punt.rs` | `aida-cli-lib/src/punt.rs` |
+      | `docs/internal/architecture/mcp-coordination-surface.md` | 105 | `aida-cli/src/mcp.rs` | `aida-cli-lib/src/mcp.rs` or `aida-mcp/src/mcp.rs` |
+      | `docs/internal/architecture/one-engine-invariant.md` | 3, 37 | `aida-cli/tests/adr9_one_engine_guardrail.rs` | `aida-cli-lib/tests/adr9_one_engine_guardrail.rs` |
+      | `docs/internal/architecture/one-orchestration-engine.md` | 8, 107 | `aida-cli/src/auto_complete.rs` | `aida-cli-lib/src/auto_complete.rs` |
+      | `docs/internal/architecture/one-orchestration-engine.md` | 65 | `aida-cli/src/orchestration_routing.rs` | `aida-cli-lib/src/orchestration_routing.rs` |
+      | `docs/internal/security/config-trust-boundary.md` | 69, 92 | `aida-cli/src/pr_rebase.rs` | `aida-cli-lib/src/pr_rebase.rs` |
+      | `docs/internal/security/config-trust-boundary.md` | 64, 88 | `aida-cli/src/trusted_config.rs` | `aida-cli-lib/src/trusted_config.rs` |
+      | `docs/internal/testing/multi-user-test-cases.md` | 233, 239 | `aida-cli/src/coordination.rs` | `aida-cli-lib/src/coordination.rs` |
+      | `tests/fixtures/task-1800-replay/README.md` | 21 | `aida-cli-lib/src/tests/task_1800_trace_replay_tests.rs` | `aida-cli-lib/src/gate/tests/task_1800_trace_replay_tests.rs` |
 filed_at:
   code_sha: 538648a35caaf332c60763c96115f9b6772b06e9
   branch: main
