@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586Z
-modified_at: 2026-12-29T18:57:30.925189997Z
+modified_at: 2026-12-29T20:30:36.975030157Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -268,6 +268,42 @@ comments:
   modified_at: 2026-12-29T18:55:13.043153850Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c37f-69af-79e3-85f3-0c03cf2e31d4
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 756cdc80692 (slice 3A PR 1, round 2 of 4 on PR 6733; brief a3eada2fa9b7, ruling 03976445f05f).
+
+    **Acceptance evidence.** read_grant_checked is back to main word for word. The archive is asked only in with_archive, which only grant_check_at and grant_check_id call on their finished verdict. It acts only on a refusal that names no seat, has the reason Unreadable, and whose live file symlink_metadata reports NotFound. It replaces only the reason, with archived_refusal(id, now) at the verdict's time. Tests a to i are green (12/12 story_4458). The focused filter ran 668 passed, 9 failed (the round-1 lane-sandbox set: no built CLI, read-only target/, no session key), 1 ignored. make check-ci-fast rc 0 (491 s). The three first gates and fmt are rc 0. Program lines in seat_authority.rs vs the merge base: 67 added, 5 removed (round 1: 68, 2).
+
+    **Must-fail.** Nine faults, one switch build, each alone, each red:
+    - archive answer turned into Valid: a
+    - seat named: a, f
+    - O_NONBLOCK left out: d
+    - file check left out: d
+    - size limit left out: d
+    - absent check widened to any read error: c
+    - lookup back in read_grant_checked: b, e, h
+    - absent check removed: c
+    - Utc::now() in archived_refusal: i
+
+    With the switches removed, git diff is byte-identical to the saved diff.
+
+    **Probes.**
+    - Fail-open: no path from the archive yields Valid, and the verdict only changes from one refusal to another (the F1 fault proves the test catches it).
+    - Races (live file restored, archive moved): every outcome is a refusal.
+    - Non-canonical uuid spellings are Unreadable.
+    - BadHandle and Absent are untouched.
+
+    **Residual risks (in the PR text).**
+    1. A running relay whose own root grant is archived while it is expired: validate_child_delegation now gets Expired, so ChildGrantRefused::is_parent_expired is true. The agent_launch rotation loop then repeats relaunch_gate (hold None, countdown) and retries until Ctrl-C, where main ends the relay. This was read from the code, not run. The advisor should decide: either PR 2 does not move a grant that a live relay was launched under, or is_parent_expired ignores a refusal that names no seat.
+    2. The deputy's own check still says Unreadable, so its forecast is 'claim unknown'. This is as on main.
+
+    **Note.** The seat's local branch had a launcher-made merge of main (09b574f) on top of 9efa381. git reset --hard is blocked here, so the commit was made in detached HEAD on 9efa381 and pushed as HEAD:story-4458-archive-lookup (a fast-forward, with no main merge). The local branch ref still points at the merge commit.
+  created_at: 2026-12-29T20:30:36.975030157Z
+  modified_at: 2026-12-29T20:30:36.975030157Z
+  session_id: 01a2c329c5a6
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
   author: joe
