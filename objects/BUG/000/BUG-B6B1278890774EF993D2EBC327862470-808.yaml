@@ -32,7 +32,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:21:44.067699677Z
-modified_at: 2026-12-29T12:02:09.820593572Z
+modified_at: 2026-12-29T13:39:33.923330159Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03085a10
@@ -285,6 +285,31 @@ comments:
   modified_at: 2026-12-29T10:43:44.396713114Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c207-15a3-7760-b493-fe5ca64f058f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 2907dd264bf (branch bug-3085-add-claim, slice 2b, Refs).
+
+    Acceptance evidence (brief slice 2b, behavioral tests via the real `aida add`, aida-cli/tests/bug_2017_allocation_policy.rs):
+    - (a) stop when rollback refused, first+replacement; second add node-aware, block next unchanged, names `origin`: bug_3085_add_stops_when_rollback_refused — ok.
+    - (b) seed.txt edit during refused claim push, first+replacement: exit 0, node-aware, edit byte for byte, no claim left: bug_3085_add_keeps_foreign_edit_after_take_back — ok. blocks.yaml edit after take-back (during the retry fetch, via upload-pack wrapper): bug_3085_add_keeps_late_registry_edit_without_clean_up — ok.
+    - (c) push_hubs=["gitlab"], stale origin tracking ref, first+replacement, blocks-then-fallback and blocks-only: short ID twice: bug_3085_add_counts_claim_on_push_hub — ok.
+    - (d) bug_3085_own_clean_refusal_falls_back unchanged and green; no-remote store: bug_3085_add_without_remote_spends_block — ok.
+    Must-fail (one build, one switch file at a time, all removed, `git diff origin/main` cmp-equal to the commit, `git grep` clean): origin alone -> counts_claim_on_push_hub red; stop for every refusal -> both (b) tests red; clean-up in case 2 -> late_registry_edit red; arm left out -> stops_when_rollback_refused red (edit lost, exit 0); guard left out -> stops_when_rollback_refused red (second add got FAQ-1).
+
+    Probe findings / deviations:
+    - (b) uses a hub that refuses claim pushes only (origin does not move). `aida add` commits pending changes first ("sync pending changes before id allocation"), so the edit has to come during the push. If origin has moved, the spec's own publication retry refuses over the kept edit (BUG-2490 rule, exit 1, same as main), so exit 0 can't happen there.
+    - The new run_add arm also covers a threshold-cross claim whose rollback is refused. That case already stopped on main; its text now carries the cause chain naming the file, instead of the one-line form.
+    - Moving the allocator body into a new function moved its `std::env::var("USER")`; it now reads through Environment::capture(), and the ledger entry is pruned (ceiling 1147).
+    - The unpublished check is fail-closed for remote names containing '/' (treated as unpublished -> node-aware ID).
+
+    Gates: portability rc=0; three python ratchets OK; build ok; fmt ok; aida-ci-guards lib 61 ok; aida-core allocation+git_ops ok; aida-cli-lib filters 157 ok, 1 failed: bug_2381_unpinned_store_discovery_never_starts_in_the_workspace_checkout (checks the process working folder for store discovery; the lane runs tests inside the workspace; the diff does not touch discovery); aida-cli bug_2017 16, story_164 18, story_105 16 ok.
+    Residual risk: a claim published by a path that updates no remote-tracking ref (push by URL) counts as unpublished until a fetch, and that clone then issues node-local IDs.
+  created_at: 2026-12-29T13:39:33.923330159Z
+  modified_at: 2026-12-29T13:39:33.923330159Z
+  session_id: 01a2c1ad015e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2bef6-5978-7c80-87be-f0891a34d5ec
   author: joe
