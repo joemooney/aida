@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:58:31.267536835Z
-modified_at: 2026-12-29T10:00:56.758563010Z
+modified_at: 2026-12-29T10:04:19.860096624Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0e29a171
@@ -497,6 +497,13 @@ comments:
   content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: TASK-4425 ⚠️ PARTIAL. Round 4, request changes. I read the seven-file landing diff from main 8c0b685edd1616431378651a77c24bf5cb4d5910 to tree 646fa477d2cad2946bf45fb559d119032156e617 for original head 110ada16fbf021f075578654aa33b2b8f7436a26. Merge base 799ba544c2fee9465489c9d3e31066fa32bf5ffc. The single intervening commit changes neither the reviewed checker inputs nor the cited TUI and backend code. CI pending at review time. Source review and supplied evidence only.. No triage reason was given.'
   created_at: 2026-12-29T10:00:56.758558943Z
   modified_at: 2026-12-29T10:00:56.758558943Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c142-09ea-7d30-b6f0-dc3e6cdc7feb
+  author: joe
+  content: 'ADVISOR (2026-12-29), CORRECTION of my last comment: this project allows four review rounds, and the fourth ended with an objection. So the corrected head 9fd50eb7 gets no fifth review on my word; the PR is parked as a draft, and the decision was put to the operator. Its CI run goes on. Open: one sentence was corrected, no review has confirmed it.'
+  created_at: 2026-12-29T10:04:19.860096624Z
+  modified_at: 2026-12-29T10:04:19.860096624Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 history:
