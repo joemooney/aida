@@ -20,8 +20,16 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T22:24:03.561875289Z
-modified_at: 2026-12-29T06:50:25.219607464Z
+modified_at: 2026-12-29T06:51:30.058009943Z
 req_type: Bug
+comments:
+- id: 01a2c091-7dfc-7a40-af18-bba54528a6f1
+  author: dirtlab
+  content: Stopped under the signed addendum at e42938170d6. git_backend_cmd.rs:1963 routes show to with_inner_stale_snapshot. cached_git_backend.rs:1114 returns Deferred before refresh election or worker startup. tests/test_show_latency.py:115-132 checks that show leaves no refresh request or worker log and the stale stamp stays unchanged. statusbar_cmd.rs:306 opens once and the loop reuses that backend. Reopening the snapshot alone cannot make new store commits appear when the loop is the only command running. The ordinary reader can refresh inline and uses a different path. A revised direction is needed to authorize a refresh path for loop mode. No code changed or tests run.
+  created_at: 2026-12-29T06:51:30.058009943Z
+  modified_at: 2026-12-29T06:51:30.058009943Z
+  session_id: 01a2c0900f57
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bec1-a2bd-7ae0-ba8d-7d097ba2ae0b
   author: joe
@@ -39,6 +47,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c091-0f43-79f2-82f1-dcf97608fe31
+  author: dirtlab
+  timestamp: 2026-12-29T06:51:01.827572128Z
+  session_id: 01a2c0900f57
+  harness_version: codex-cli 0.167.0
+  changes: []
 filed_at:
   code_sha: 2f5e1b261c4df28dc1e8d87299cc606229d8164e
   branch: main
