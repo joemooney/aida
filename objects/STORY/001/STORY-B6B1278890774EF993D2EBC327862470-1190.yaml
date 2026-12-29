@@ -25,12 +25,12 @@ description: |
 
   - Before the save the add looks once more whether a file of that name exists, and refuses. The search for taken numbers before it already finds every such file, so this second look can not be reached through the program: its function has committed tests, the call is proved once by hand with the search made blind, and the output stands in the pull request. No test seam in the program for it.
   - The root's first claim of a new type may lie inside its own used shared block. That is safe without a change to the claim: one clone, adds one after the other under the store lock, and numbers in use are skipped. A test holds exactly this order.
-status: InProgress
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T05:43:16.811920Z
-modified_at: 2026-12-29T08:08:57.039642180Z
+modified_at: 2026-12-29T08:09:00.074253085Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:1f0700fa
@@ -774,6 +774,15 @@ history:
 
       - Before the save the add looks once more whether a file of that name exists, and refuses. The search for taken numbers before it already finds every such file, so this second look can not be reached through the program: its function has committed tests, the call is proved once by hand with the search made blind, and the output stands in the pull request. No test seam in the program for it.
       - The root's first claim of a new type may lie inside its own used shared block. That is safe without a change to the claim: one clone, adds one after the other under the store lock, and numbers in use are skipped. A test holds exactly this order.
+- id: 01a2c0d8-71aa-7640-9062-16c3cbb2ad58
+  author: joe
+  timestamp: 2026-12-29T08:09:00.074249658Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 filed_at:
   code_sha: 17e59cd04a37904e696578b2661b8319d35035d6
   branch: main
@@ -782,3 +791,6 @@ filed_at:
   aida_build_sha: 17e59cd04a3
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-29T08:08:59.865494996Z
