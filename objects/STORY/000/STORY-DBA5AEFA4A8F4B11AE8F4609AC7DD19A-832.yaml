@@ -1,0 +1,34 @@
+id: 01a2c1ea-332b-7072-8db3-b264ceff33f4
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-832
+title: 'Review PR-6724: [AI:codex] feat(ship): says when a push takes the completion away from an open pull request (TASK-4414)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2c186`) for branch `task-4414-partial-note`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6724>
+  - Branch: `task-4414-partial-note` → `main`
+
+  ## Covers
+
+  - TASK-4414
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6724` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T13:08:00.939624904Z
+modified_at: 2026-12-29T13:08:00.939624904Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 202ff518a0183592ef93bee2198d6b60ca15df99
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 202ff518a01
+  session: 01a2c18601ba
