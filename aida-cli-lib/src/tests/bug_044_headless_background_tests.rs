@@ -948,6 +948,7 @@ impl Fixture {
             contained,
             child_grant: &grant,
             host_main: contained.then_some(self.project.as_path()),
+            no_publish: false,
         })
     }
 

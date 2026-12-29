@@ -309,6 +309,8 @@ pub(crate) fn declare(
             crate::codex_native_sandbox::normal_terminal_publication(tree, false)
         )
     })?;
+    // trace:BUG-3105 | ai:codex
+    let _publication = crate::ship_from_seat::publication_lock(&main, &lease.id, false)?;
     // trace:BUG-2827 | ai:codex
     let (store, _, _aliases) = crate::ship_from_seat::host_trailer_store(&main);
     let scope = &lease.scope;

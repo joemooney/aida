@@ -282,6 +282,8 @@ pub(crate) enum Outcome {
     NoPr,
     // trace:BUG-2488 | ai:codex
     NoChange,
+    // trace:BUG-3105 | ai:codex
+    Kept,
 }
 
 /// Classify a finished run the way the drain's phase 1 does: a punt signal
@@ -336,6 +338,10 @@ pub(crate) fn report(
         // BUG-050: a stall leaves work in the seat; name it as the reason.
         // trace:BUG-B6B1278890774EF993D2EBC327862470-050 | ai:claude
         Outcome::NoChange => ("implementer: no-change".into(), 0),
+        Outcome::Kept => (
+            "implementer: kept reason=no-publish".into(),
+            vendor_code.unwrap_or(NO_PR_EXIT_CODE),
+        ),
         Outcome::NoPr => (
             match unshipped {
                 Some(Unshipped::UncommittedWork(n)) => {
@@ -1139,6 +1145,7 @@ pub(crate) struct Launch<'a> {
     /// into the seat; the child's boundary is built from it.
     // trace:TASK-2032 | ai:claude
     pub(crate) host_main: Option<&'a Path>,
+    pub(crate) no_publish: bool,
 }
 
 /// The audit reason for a baseline child whose launcher presented no grant at
@@ -1812,7 +1819,14 @@ fn run(
     // trace:BUG-2682 | ai:claude
     let startup =
         crate::lane_admission::Startup::start_reserved(&main_root, Some(launch.spec), slot)?;
-    claim_spec(launch.project_root, launch.spec);
+    // trace:BUG-3105 | ai:codex
+    let _publication = if launch.no_publish {
+        eprintln!("--no-publish: nothing will be published.");
+        crate::ship_from_seat::publication_lock(&main_root, launch.lease_id, true)?
+    } else {
+        claim_spec(launch.project_root, launch.spec);
+        None
+    };
     let worktree = lease_worktree(launch.project_root, launch.lease_id);
     // Resolve transport now, but retain the prior veto until command policy
     // and preparation have succeeded at the final spawn boundary.
@@ -1830,12 +1844,16 @@ fn run(
     // the lane reports untested=true. An unset os_wrap defaults on for this
     // lane's runner alone when bubblewrap works (BUG-2434).
     // trace:BUG-2434 | ai:claude
-    let mut _fast_gate = crate::lane_fast_gate::reserve(&main_root, launch.branch)?;
+    let mut fast_gate = (!launch.no_publish)
+        .then(|| crate::lane_fast_gate::reserve(&main_root, launch.branch))
+        .transpose()?;
     let lane_jobs = crate::lane_job::offer(&main_root, &worktree, launch.lease_id);
     let prompt = format!(
         "{}{}{}",
         launch.prompt,
-        if launch.vendor == crate::session::HeadlessVendor::Codex
+        if launch.no_publish {
+            "\n\nThis lane uses --no-publish. Nothing will be published. Leave your work in the seat and exit."
+        } else if launch.vendor == crate::session::HeadlessVendor::Codex
             && crate::session::containment_posture(launch.vendor, launch.contained)?
                 == crate::session::ContainmentPosture::Native
         {
@@ -1843,7 +1861,7 @@ fn run(
         } else {
             STOP_CONTRACT
         },
-        if lane_jobs.is_some() {
+        if lane_jobs.is_some() && !launch.no_publish {
             lane_job_contract(&main_root) // trace:BUG-2835 | ai:claude
         } else {
             ""
@@ -1875,8 +1893,9 @@ fn run(
     );
     let tee_opts =
         crate::headless_tee::TeeOptions::from_env_and_flag(false).with_label(launch.branch);
-    let store_commit =
-        crate::child_store_commit::ChildStoreCommit::arm(launch.project_root, "implementer");
+    let store_commit = (!launch.no_publish).then(|| {
+        crate::child_store_commit::ChildStoreCommit::arm(launch.project_root, "implementer")
+    });
     let customize = |cmd: &mut std::process::Command| {
         apply_standalone_child_env(cmd, launch.lease_id, &punt_signal, &hold_signal);
         if let Some(lane_jobs) = &lane_jobs {
@@ -1996,7 +2015,7 @@ fn run(
         let outcome = classify(punt, hold, || lookup_pr(launch.project_root, launch.branch));
         let done = match &outcome {
             Outcome::NoPr => false,
-            Outcome::NoChange => true,
+            Outcome::NoChange | Outcome::Kept => true,
             Outcome::PrOpened { .. } => {
                 !launch_seat.is_stale(&outcome, &bg::SeatState::read(&worktree, launch.branch))
             }
@@ -2008,6 +2027,37 @@ fn run(
     let mut finished = finished?;
     attempt.check_started()?; // trace:STORY-2690 | ai:codex
     reconcile_signals(&main_root, &worktree, launch.spec)?;
+    // trace:BUG-3105 | ai:codex
+    if launch.no_publish {
+        let _ = runner.map(crate::lane_job::Runner::stop);
+        let status = finished.status;
+        let clone = crate::seat_clone::host_recorded_clone(&main_root, &worktree);
+        let (uncommitted, commits): (_, u64) = if clone.is_some() {
+            match crate::seat_clone::probe(&main_root, &worktree) {
+                crate::seat_clone::Probe::Known(facts) => (facts.dirty.len(), facts.unpushed),
+                _ => anyhow::bail!("cannot count retained seat work"),
+            }
+        } else {
+            let args = ["rev-list", "--count", "HEAD", "--not", "--remotes"];
+            let count = crate::ship_from_seat::git_text(&worktree, &args)?;
+            let dirty = bg::uncommitted_paths(&worktree).context("cannot count pending files")?;
+            (dirty, count.parse()?)
+        };
+        let (line, code) = report(&Outcome::Kept, status.code(), None);
+        attempt.finish_outcome(&Outcome::Kept, status.success(), true, false)?;
+        crate::lane_result::emit_line(&format!(
+            "{line} uncommitted={uncommitted} commits={commits} seat={}",
+            worktree.display()
+        ));
+        if code != 0 {
+            return Err(anyhow::Error::new(StandaloneImplementerExit {
+                code,
+                vendor_exit: true,
+                message: format!("vendor exited with {status}"),
+            }));
+        }
+        return Ok(());
+    }
     let host_published =
         crate::vendors::headless::host_publishes_implementer(launch.vendor, launch.contained);
     let mut publish_native = host_published;
@@ -2050,7 +2100,8 @@ fn run(
             finished.verdict,
             Outcome::Punted { .. } | Outcome::Held { .. }
         ) {
-        _fast_gate.exit_branch(&worktree)
+        let gate = fast_gate.as_mut().context("missing fast gate")?;
+        gate.exit_branch(&worktree)
     } else {
         launch.branch.to_owned()
     };
@@ -2082,7 +2133,9 @@ fn run(
         log: run_log,
     } = finished;
     reconcile_signals(&main_root, &worktree, launch.spec)?;
-    store_commit.commit();
+    if let Some(store_commit) = store_commit {
+        store_commit.commit();
+    }
     // trace:STORY-3134 | ai:claude
     let outage_note = crate::vendors::usage_limit::note_failed_run(
         &main_root,

@@ -14,6 +14,8 @@ use std::{
 pub(crate) enum Kind {
     Pushed,
     NoChangeWithReason,
+    // trace:BUG-3105 | ai:codex
+    Kept,
     RefusedBeforeStart,
     Punted,
     Held,
@@ -441,6 +443,13 @@ impl Attempt {
                 Some(*pr),
                 Some(head.as_str()),
             ),
+            // trace:BUG-3105 | ai:codex
+            Outcome::Kept => {
+                let kind = success
+                    .then_some(Kind::Kept)
+                    .unwrap_or(Kind::FailedAfterStart);
+                (kind, "no-publish", "kept, not published", None, None)
+            }
             Outcome::NoChange if success => (
                 Kind::NoChangeWithReason,
                 "no-work-produced",
@@ -508,7 +517,8 @@ impl Attempt {
         // trace:BUG-2549 | ai:codex
         {
             let r = self.receipt.borrow();
-            if r.started {
+            // trace:BUG-3105 | ai:codex
+            if r.started && r.reason_code.as_deref() != Some("no-publish") {
                 if let Some(branch) = &r.branch {
                     let main = self
                         .path

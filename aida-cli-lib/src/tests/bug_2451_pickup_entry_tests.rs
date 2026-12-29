@@ -83,6 +83,7 @@ fn bug_2211_session_reuses_local_and_remote_only_branches_without_config_writes(
             PathReentry::None,
             Some(None),
             false,
+            false,
         )
         .unwrap_or_else(|err| panic!("local={local}, explicit_reuse={explicit_reuse}: {err:#}"));
         receipt.disarm();
@@ -133,6 +134,7 @@ fn start(
         PathReentry::None,
         resolved,
         /* done_rework_admitted */ false,
+        false,
     )
 }
 
@@ -413,6 +415,7 @@ fn queue_work_with(
         over_wip,
         None,
         None,
+        false,
     )
 }
 
@@ -1927,6 +1930,7 @@ fn headless_pickup_on_branch(storage: &crate::Storage, branch: Option<&str>) -> 
         false,
         None,
         None,
+        false,
     )
 }
 

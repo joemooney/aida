@@ -5166,6 +5166,7 @@ pub(crate) fn handle_queue_work(
     over_wip: bool,
     brief_file: Option<&std::path::Path>,
     report_to: Option<String>,
+    no_publish: bool,
 ) -> Result<()> {
     // Record admission before any pickup gate; previews and interactive sessions
     // do not claim a headless lane attempt. trace:STORY-2690 | ai:codex
@@ -5682,6 +5683,10 @@ pub(crate) fn handle_queue_work(
             Some(QueueWorkLaunch::Fresh(id)) if implementer_route => Some(id),
             _ => None,
         };
+        // trace:BUG-3105 | ai:codex
+        let fresh =
+            fresh_standalone_id.is_some() && batch_name.is_none() && plan.entries.len() == 1;
+        anyhow::ensure!(!no_publish || fresh, "--no-publish requires a fresh lane");
         let needs_reservation =
             fresh_standalone_id.filter(|_| reserved.is_none() && !dry_run && !list_sessions);
         // Defer an exempt branch or explicit override's audit to the authoritative pass.
@@ -7061,6 +7066,7 @@ pub(crate) fn handle_queue_work(
                 // trace:STORY-2690 | ai:claude
                 /* done_rework_admitted */
                 plan.done_rework_change.is_some(),
+                no_publish,
             )
         };
         let setup_receipt = if no_launch {
@@ -7581,6 +7587,7 @@ pub(crate) fn handle_queue_work(
                             contained,
                             child_grant,
                             host_main: host_main.as_deref(),
+                            no_publish,
                         },
                         reserved.context("missing cold-start reservation")?.2,
                         attempt.as_ref(),
@@ -10272,6 +10279,7 @@ pub(super) fn handle_queue_command(
             require_head,
             from_pr,
             no_human,
+            no_publish,
             report_to,
             escalate_blocks,
             escalate_defaults,
@@ -10298,6 +10306,13 @@ pub(super) fn handle_queue_command(
             let read_only_preview =
                 resume_dry_run_preview_route(*resume_dry_run, *resume_drain, *from_pr)
                     .map_err(|msg| anyhow::anyhow!(msg))?;
+            // trace:BUG-3105 | ai:codex
+            if *no_publish {
+                let role = role.as_deref().unwrap_or("implementer");
+                let id = id.as_deref().unwrap_or_default().to_ascii_lowercase();
+                let valid = role.eq_ignore_ascii_case("implementer") && !id.starts_with("batch:");
+                anyhow::ensure!(valid, "--no-publish requires a single implementer pickup");
+            }
             if report_to.is_some() {
                 anyhow::ensure!(
                     role.as_deref()
@@ -11471,6 +11486,7 @@ pub(super) fn handle_queue_command(
                 *over_wip,
                 brief.as_deref(),
                 report_to,
+                *no_publish,
             )?;
             super::fold::refuse_unconsumed("")?; // trace:TASK-3870 | ai:claude
         }
@@ -11911,5 +11927,25 @@ fn task_3709_only_a_fresh_implementer_pickup_takes_the_track_base() {
         let flags = (case == "--stack", (case == "--base").then_some("x"));
         let got = default_track_base((track, role), flags, case == "PR-N", || case == "re-entry");
         assert_eq!(got, (case == "fresh").then_some("integration"), "{case}");
+    }
+}
+
+// trace:BUG-3105 | ai:codex
+#[test]
+fn bug_3105_options() {
+    let parse = |args: &str| crate::TEST_CLI.try_parse_from(args.split_whitespace());
+    let base = "aida queue work BUG-1 --no-publish --no-human";
+    assert!(parse(base).is_ok());
+    assert!(parse("aida queue work BUG-1 --no-publish").is_err());
+    for flag in "--auto-complete --drain --resume --batch=x --batches=x,y".split_whitespace() {
+        assert!(parse(&format!("{base} {flag}")).is_err(), "{flag}");
+    }
+    let path = std::path::Path::new("unused");
+    let reviewer = format!("{base} --role reviewer");
+    for args in [reviewer, base.replace("BUG-1", "batch:x")] {
+        let cli = parse(&args).unwrap();
+        let cmd = cli.command.registered::<crate::queue_cmd::QueueArgs>();
+        let err = handle_queue_command(&cmd.inner, &Storage::new(path), path).unwrap_err();
+        assert!(err.to_string().contains("--no-publish"));
     }
 }

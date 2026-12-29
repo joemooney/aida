@@ -294,20 +294,21 @@ fn leave_edit(clone: &Path, extra: &str) -> String {
 
 /// Run the lane through the real runner; its result and emitted lines.
 fn run_lane(lane: &RefusedLaunch) -> (anyhow::Result<()>, Vec<String>) {
-    run_lane_as(lane, crate::session::HeadlessVendor::Claude, false)
+    run_lane_as(lane, crate::session::HeadlessVendor::Claude, false, None)
 }
 
 fn run_lane_as(
     lane: &RefusedLaunch,
     vendor: crate::session::HeadlessVendor,
     contained: bool,
+    on_started: Option<&dyn Fn()>,
 ) -> (anyhow::Result<()>, Vec<String>) {
     let grant = crate::gate::seat_authority::HeadlessChildGrant::Baseline {
         cause: "test".into(),
     };
     crate::lane_result::take_emitted_lines();
-    let result =
-        crate::standalone_implementer::run_for_test(crate::standalone_implementer::Launch {
+    let result = crate::standalone_implementer::run_recorded(
+        crate::standalone_implementer::Launch {
             project_root: &lane.fx.main,
             vendor,
             prompt: "go",
@@ -318,7 +319,13 @@ fn run_lane_as(
             contained,
             child_grant: &grant,
             host_main: Some(&lane.fx.main),
-        });
+            no_publish: on_started.is_some(),
+        },
+        crate::lane_admission::Startup::reserve_pickup().unwrap(),
+        None,
+        on_started,
+        None,
+    );
     (result, crate::lane_result::take_emitted_lines())
 }
 
@@ -387,7 +394,7 @@ echo '{"type":"turn.completed"}'"#,
         },
     );
     crate::lane_fast_gate::take_last_messages();
-    let outcome = run_lane_as(&lane, crate::session::HeadlessVendor::Codex, true);
+    let outcome = run_lane_as(&lane, crate::session::HeadlessVendor::Codex, true, None);
     let messages = crate::lane_fast_gate::take_last_messages();
     assert_eq!(messages.len(), 1, "{outcome:?} {messages:?}");
 }
@@ -556,4 +563,78 @@ fn bug_2705_real_lane_pushed_then_dirty_records_the_skip_reason() {
         detail.contains("fast gate: fast gate needs a clean committed seat"),
         "{detail}"
     );
+}
+
+// trace:BUG-3105 | ai:codex
+#[test]
+fn bug_3105_keeps_work() {
+    use crate::session::HeadlessVendor::{Claude, Codex};
+    use aida_core::RequirementStatus::{Approved, NeedsAttention};
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    for (vendor, commit, exit, change) in [
+        (Codex, false, 0, false),
+        (Claude, true, 0, false),
+        (Claude, true, 17, false),
+        (Claude, false, 0, true),
+    ] {
+        let lane = started_lane_configured(
+            false,
+            "\n[forge]\nprovider = \"pure-git\"\n[contained.vendors]\ncodex = \"native\"\n",
+            |_, clone| {
+                let extra = if commit {
+                    "git -c maintenance.auto=false -c gc.auto=0 add -A && git -c maintenance.auto=false -c gc.auto=0 -c core.hooksPath=/dev/null -c user.name=Lane -c user.email=lane@example.com commit -qm 'proof (BUG-1)'"
+                } else {
+                    ""
+                };
+                leave_edit(clone, &format!("{extra}\nexit {exit}"))
+            },
+            |fx, _| {
+                seed_lane_spec(fx, Approved);
+                Vec::new()
+            },
+        );
+        let head = || git_ok(&lane.clone, &["rev-parse", "HEAD"]);
+        let refs = || git_ok(&lane.fx.origin, &["show-ref"]);
+        let before = (head(), refs());
+        let ship = || crate::ship_from_seat::run_at(&lane.fx.main, opts(&lane.clone, false, false));
+        let started = || {
+            assert_eq!(
+                ship().unwrap_err().to_string(),
+                "This lane is running with --no-publish, so publication is refused."
+            );
+            if change {
+                crate::lane_recovery::storage_for(&lane.fx.main)
+                    .unwrap()
+                    .update_atomically(|s| {
+                        s.get_requirement_by_spec_id_mut("BUG-1").unwrap().status = NeedsAttention
+                    })
+                    .unwrap();
+            }
+        };
+        let (result, lines) = run_lane_as(&lane, vendor, vendor == Codex, Some(&started));
+        if exit == 0 {
+            result.unwrap();
+            assert_eq!(finished(&lane.fx.main).1, "kept, not published");
+            let expected = format!(
+                "implementer: kept reason=no-publish uncommitted={} commits={} seat={}",
+                usize::from(!commit),
+                usize::from(commit),
+                lane.clone.display()
+            );
+            assert_eq!(lines, [expected]);
+        } else {
+            assert_eq!(crate::exit_code_for_error(&result.unwrap_err()), exit);
+        }
+        let status = super::seat_publish_tests::lane_bug_1_status(&lane.fx);
+        assert_eq!(status, if change { NeedsAttention } else { Approved });
+        assert_eq!(refs(), before.1);
+        assert_eq!(head() != before.0, commit);
+        assert!(lane.clone.join(LEFTOVER).is_file());
+        assert!(!lane.fx.main.join(".aida/fast-gates").exists());
+        if commit && exit == 0 {
+            ship().unwrap();
+        }
+    }
 }
