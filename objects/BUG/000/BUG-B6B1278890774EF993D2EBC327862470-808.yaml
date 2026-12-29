@@ -32,7 +32,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:21:44.067699677Z
-modified_at: 2026-12-29T04:34:25.311847767Z
+modified_at: 2026-12-29T05:10:07.006856652Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03085a10
@@ -161,6 +161,33 @@ comments:
   created_at: 2026-12-29T04:34:25.311847767Z
   modified_at: 2026-12-29T04:34:25.311847767Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c034-ac96-75c0-81d2-26e731381f11
+  author: joe
+  content: |-
+    FOR SLICE 3 (from the BUG-3079 round 4 work, integration, 2026-12-28; the core advisor asked that it be kept here so that nobody writes it twice). One of the ignored rollback results: aida-core/src/node_alias.rs, mutate_cas, on PushFailure::NonFastForward.
+
+    Today: `let _ = git_ops::rollback_commit_if_head_matches(store_root, &sha);`. When a passing pre-push hook has edited the alias file itself and the remote ref really moved, BUG-3085's check refuses the rollback ("rollback failed without conflict: the edits to <file> and local commit <sha> are both still there. Run `git -C … status`"). That refusal is dropped, and the user only sees the retry's general "pending store changes" refusal, with no word that the label commit is saved locally and not published. Safe (commit and edit both stay), but not precise.
+
+    Proposed change:
+    -                    let _ = git_ops::rollback_commit_if_head_matches(store_root, &sha);
+    +                    if let Err(err) = git_ops::rollback_commit_if_head_matches(store_root, &sha) {
+    +                        if git_ops::is_dirty_store_refusal(&err) {
+    +                            return Err(err);
+    +                        }
+    +                    }
+    Other rollback errors stay ignored as today.
+
+    Test (first draft; after #6700 it would replace the middle of node_alias_tests.rs `bug_3079_passing_hook_editing_the_alias_file_keeps_commit_and_edit`, which today asserts the general refusal):
+        let head = run_git(repo, &["rev-parse", "HEAD"]);
+        assert_ne!(head, seed, "our commit must stay");
+        for detail in ["rollback failed without conflict", NODE_ALIASES_TOML_REL, &head[..10]] {
+            assert!(msg.contains(detail), "{detail} missing: {msg}");
+        }
+    Measured on the round 4 trial tree: today this draft fails at "rollback failed without conflict missing: store publication retry refused: pending store changes at …". Must-fail for the slice: the change back to `let _` turns it red.
+  created_at: 2026-12-29T05:10:07.006856652Z
+  modified_at: 2026-12-29T05:10:07.006856652Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bef6-5978-7c80-87be-f0891a34d5ec
