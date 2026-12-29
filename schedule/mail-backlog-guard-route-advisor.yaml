@@ -5,4 +5,10 @@ last_by:
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: 'PR-6713 review cap: parked as draft, question with the operator since 03:04'
+note: 'advisor: unread [request] from review-watch, 66m old: PR-6724: ready to ship after its branch is updated; advisor: unread [request] from schedule, 63m old: Scheduled check failed: landing-drought; advisor: unread [request] from review-watch, 59m old: PR-6727: ready to ship; advisor: unread [request] from review-watch, 46m old: PR-6726: ready to ship after its branch is updated'
+due_since: 2026-12-29T15:55:57.321317123Z
+due_reason: on CronJobFired:mail-backlog-guard-route-advisor
+due_failure:
+  trip_id: mail-backlog-guard-route-advisor@2026-12-29T15:55:57Z
+  job: mail-backlog
+  error: 'advisor: unread [request] from review-watch, 66m old: PR-6724: ready to ship after its branch is updated; advisor: unread [request] from schedule, 63m old: Scheduled check failed: landing-drought; advisor: unread [request] from review-watch, 59m old: PR-6727: ready to ship; advisor: unread [request] from review-watch, 46m old: PR-6726: ready to ship after its branch is updated'
