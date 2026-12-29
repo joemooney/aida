@@ -34,8 +34,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:45:26.345266785Z
-modified_at: 2026-12-29T21:19:47.609621540Z
+modified_at: 2026-12-29T21:22:18.141613342Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:08e0abbb
+- deferred-comment:finding-hash:0e5a620e
+- deferred-comment:finding-hash:41cc5167
+- deferred-comment:finding-hash:613f6efa
 relationships:
 - rel_type:
     custom: implemented-by
@@ -88,6 +93,54 @@ comments:
   created_at: 2026-12-29T21:19:47.609614331Z
   modified_at: 2026-12-29T21:19:47.609614331Z
   session_id: 01a2c33cfd67
+- id: 01a2c3ae-b9c8-71b0-8cd9-10b5b23ca9a3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:08e0abbb
+
+    from-review:BUG-3102
+    Reviewed sha: 2d67b5e517ddd420c11a7c860fbc755ed69e0679
+
+    BUG-3102.ac977b4b “no match in either (result unknown, bytes read at most the two pieces)”. status_cmd.rs:1039 passes u64::MAX to usage.rs:342-347. With no store or event timestamp and 20 MiB of recent valid away-scoped rows, neither found nor past can stop the loop. It returns None after reading all 20 MiB. A matching row before the allowed tail would also be returned instead of unknown. Enforce one bounded larger tail after the initial piece and add the missing counted no-match assertion with other=None. The current cutoff test returns Some(old) and the peak-buffer check measures memory. Main also reads the full log, so this is a missed claim.
+  created_at: 2026-12-29T21:22:17.672680004Z
+  modified_at: 2026-12-29T21:22:17.672680004Z
+  session_id: 01a2c3abe372
+- id: 01a2c3ae-ba68-7733-8bc7-27f6f964b7fa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:41cc5167
+
+    from-review:BUG-3102
+    Reviewed sha: 2d67b5e517ddd420c11a7c860fbc755ed69e0679
+
+    BUG-3102.ac2b8f4d “asserts the count stays under the bounded piece size.” status_cmd.rs:1338 allows 512 KiB for a final hit when usage.rs:339 reads 256 KiB pieces. A regression reading two pieces would still pass. Assert the single-piece limit against the counting reader.
+  created_at: 2026-12-29T21:22:17.832178255Z
+  modified_at: 2026-12-29T21:22:17.832178255Z
+  session_id: 01a2c3abe372
+- id: 01a2c3ae-bb01-7e51-94cf-601915c31b59
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0e5a620e
+
+    from-review:BUG-3102
+    Reviewed sha: 2d67b5e517ddd420c11a7c860fbc755ed69e0679
+
+    BUG-3102.ac7eee04. The new bug_1503_status_json_fast_path.rs test invokes status only. Add a small-log assertion for the separate absence_notice_line output via awaiting --notice or the helper, including the expected day count.
+  created_at: 2026-12-29T21:22:17.985567666Z
+  modified_at: 2026-12-29T21:22:17.985567666Z
+  session_id: 01a2c3abe372
+- id: 01a2c3ae-bb9d-7173-8417-98dddffb37a3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:613f6efa
+
+    from-review:BUG-3102
+    Reviewed sha: 2d67b5e517ddd420c11a7c860fbc755ed69e0679
+
+    Advisor follow-up for partial publication. aida show BUG-3102 reports done. Restore in-progress before a partial Refs landing because BUG-2696 can complete a done spec from that commit.
+  created_at: 2026-12-29T21:22:18.141595496Z
+  modified_at: 2026-12-29T21:22:18.141595496Z
+  session_id: 01a2c3abe372
 history:
 - id: 01a2c32d-9ff1-7180-a048-41bc01300e10
   author: joe
