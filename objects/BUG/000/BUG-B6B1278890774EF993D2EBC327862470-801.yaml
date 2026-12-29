@@ -16,12 +16,12 @@ description: |
   ## Limits
   - A claim is released only when the attempt it belongs to is proven ended; unknown stays held.
   - No change of what counts as an approval, and none of the merge holds.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T20:41:30.023582Z
-modified_at: 2026-12-29T12:02:54.844296248Z
+modified_at: 2026-12-29T13:58:50.035701064Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2cc41cd3
@@ -808,6 +808,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2c218-b9b3-75e3-a673-5bd13e536b22
+  author: aida-session-start
+  timestamp: 2026-12-29T13:58:50.035697442Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 7bfa72b4ab5a42b39a915ee175970e0465ecbbae
   branch: main
