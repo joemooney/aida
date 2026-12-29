@@ -19,7 +19,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:15:11.944547529Z
-modified_at: 2026-12-29T13:10:40.318484377Z
+modified_at: 2026-12-29T13:11:28.367277745Z
 req_type: Task
 relationships:
 - rel_type:
@@ -73,6 +73,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-4422-doctor-wave` at head `30746aaee20086852f4e035240684c7895d49398`.'
   created_at: 2026-12-29T13:10:40.318479675Z
   modified_at: 2026-12-29T13:10:40.318479675Z
+  session_id: 01a2c17e50ed
+- id: 01a2c1ed-5d6f-7613-acdd-738a3c8f9b8f
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4422-doctor-wave` at head `unavailable`.'
+  created_at: 2026-12-29T13:11:28.367272530Z
+  modified_at: 2026-12-29T13:11:28.367272530Z
   session_id: 01a2c17e50ed
 history:
 - id: 01a2bf95-7c2a-7463-a2b6-c8fa037fc4b6
