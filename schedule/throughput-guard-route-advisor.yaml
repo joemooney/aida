@@ -5,4 +5,10 @@ last_by:
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: 6723 waits only for CI lib-1 of its full run; landing script alive
+note: '[STUCK-MERGE] #6725 is approved at 3b90058c and has not landed for 44 min (approved at 3b90058cb518) -> land #6725 (the reconciler shows BLOCKED: wait)'
+due_since: 2026-12-29T15:04:40.579644550Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-29T15:04:40Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #6725 is approved at 3b90058c and has not landed for 44 min (approved at 3b90058cb518) -> land #6725 (the reconciler shows BLOCKED: wait)'
