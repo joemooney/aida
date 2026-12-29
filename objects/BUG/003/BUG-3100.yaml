@@ -17,12 +17,12 @@ description: |-
 
   DECISION (agent, 2026-12-29 11:15): criterion 2 changed at the approval; the text here follows it since 12:35.
   Why: seat_clone.rs reads the configuration of the main checkout, so a host with only the variables would pass the doctor and its lane would still fail.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:14:15.020460553Z
-modified_at: 2026-12-29T21:37:12.284190902Z
+modified_at: 2026-12-29T21:37:28.435199792Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2f170f49
@@ -252,6 +252,12 @@ comments:
   created_at: 2026-12-29T21:37:12.284186547Z
   modified_at: 2026-12-29T21:37:12.284186547Z
   session_id: 01a2c3ba516d
+- id: 01a2c3bc-a0b5-7fe3-8b0f-6d8979d87ba3
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-29T21:37:28.757919439Z
+  modified_at: 2026-12-29T21:37:28.757919439Z
+  session_id: 01a2c3ba516d
 history:
 - id: 01a2c303-5549-7131-86d5-9ed2c07522e9
   author: joe
@@ -357,6 +363,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2c3bc-a0b5-7fe3-8b0f-6d7b8684e618
+  author: aida-orchestrator
+  timestamp: 2026-12-29T21:37:28.757915375Z
+  session_id: 01a2c3ba516d
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 43078bb388cf4a63471466dcffb565bad58653ee
   branch: main
@@ -366,3 +380,11 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: BUG-3100 PARTIAL. Round 2 reviewed the full landed diff against main 539a308fefc27a3fecc836342176240154648fec, tree 78662014b3b058fb488b962c03fe7380afa0a061. The merge-base diff from 1086a310ff06 covers the same four files. Neither intervening base commit changes the relevant paths. CI pending at review time. Source review and read-only Git configuration inspection. AC1 and AC2 PARTIAL. The required row handles blank keys, per-key local commands and private output. The revised criterion correctly excludes author and committer variables. GIT_DIR is cleared, but GIT_CONFIG can still substitute another checkout's config and produce a false PASS. AC3 PASS. doctor_cmd.rs:2928–2933 routes only --lane-host to the new check and task_1808_solo_mode_line.rs:111 covers plain doctor. AC4 PASS. lane_host.rs:710–833 covers missing, single, local, isolated global and environment-only cases plus linked worktrees and foreign GIT_DIR. AC5 PASS. The checklist gives both commands before the first doctor invocation. The title and both non-merge commits claim completion. BUG-3100 is done, so a partial landing also needs the advisor's status correction. The manual claim command replaced a live pickup claim with a 30-minute claim for the same head.
+  recovery_hint: address the review findings, move BUG-3100 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-29T21:37:28.435199792Z
