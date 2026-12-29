@@ -23,8 +23,11 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T17:30:55.503636115Z
-modified_at: 2026-12-29T13:11:15.326662284Z
+modified_at: 2026-12-29T13:13:43.075108640Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:b7537144
+- deferred-comment:finding-hash:dfd5517f
 relationships:
 - rel_type:
     custom: implemented-by
@@ -68,6 +71,30 @@ comments:
   created_at: 2026-12-29T13:11:15.326658194Z
   modified_at: 2026-12-29T13:11:15.326658194Z
   session_id: 01a2c18601ba
+- id: 01a2c1ef-6b06-7ff2-96d6-3ba058d03fcb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b7537144
+
+    from-review:TASK-4414
+    Reviewed sha: 332d120f5b8c00d012188993601b978010dbd282
+
+    TASK-b6b1278890774ef993d2ebc327862470-2203.ac19f88d — “`aida ship --partial-slice` on a branch whose open pull request completes the spec prints one line: the pull request completed <spec> until now and no longer does; in a repair round leave the option out.” With BUG-1 as the sole spec, no open children and PR-7 titled “fix: preserve UTF-8 (BUG-1)”, publish a partial repair with tip “fix: repair (Refs BUG-1)”. The completing trailer is BUG-1 alone (pr_ship.rs:327–390). The host retitles to “fix: preserve UTF-8 (Refs BUG-1)”. Expected the completion loss line and advice to omit --partial-slice. Instead ship_from_seat.rs:3160 sends all title prose through pr_lookup.rs:2376, which matches UTF-8 and BUG-1. The count is two, so the helper returns None and the existing retitle message is all the user gets. Check actual claim groups instead of counting arbitrary ID-shaped prose. Cover this case alongside the mixed and adjacent group exclusions. Base c982d45f11457be266f2a5f7970a28812f56cef3 has the same retitle and no warning. This is a missed new promise.
+  created_at: 2026-12-29T13:13:42.918204433Z
+  modified_at: 2026-12-29T13:13:42.918204433Z
+  session_id: 01a2c1ebde16
+- id: 01a2c1ef-6ba3-7753-9dca-7fe37954b78f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dfd5517f
+
+    from-review:TASK-4414
+    Reviewed sha: 332d120f5b8c00d012188993601b978010dbd282
+
+    TASK-b6b1278890774ef993d2ebc327862470-2203 — aida show TASK-4414 reports Done from the publication at 332d120f5b8c. Ask the advisor to return TASK-4414 to in-progress before landing partial work. A Refs commit can complete an already Done spec under BUG-2696 in db_reconcile.rs.
+  created_at: 2026-12-29T13:13:43.075104470Z
+  modified_at: 2026-12-29T13:13:43.075104470Z
+  session_id: 01a2c1ebde16
 history:
 - id: 01a2b88f-a4da-7671-83a9-dc0d4146b622
   author: joe
