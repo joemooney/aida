@@ -32,7 +32,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:21:44.067699677Z
-modified_at: 2026-12-29T02:51:04.624099301Z
+modified_at: 2026-12-29T02:51:19.950669874Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:458859a2
@@ -85,6 +85,22 @@ comments:
   content: 'Advisor ruling: PR 6706: round 2 of 4: the ruling of 2026-12-28 19:49 and its correction on the spec'
   created_at: 2026-12-29T02:51:04.372948239Z
   modified_at: 2026-12-29T02:51:04.372948239Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2bfb5-9ace-73e0-b12b-cbbd5c446e4c
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6706):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 8cbea6a1877f
+    Recorded: 2026-12-29T02:48:28.173557195+00:00
+    Findings:
+    1. BUG-3085 ace59419 requires “the caller ends with an error that names the file and what to do.” Delete the lease file after the acquisition commit and reject the push. At 64db9be74943 rollback_claim_commit reports changed identity and directs the operator to inspect leases and history. At 1701–1703 and 1736–1739 the new unconditional context instead says the lease is held and advises reverting the commit, even though read_claim returns None at 1780. The outer error alone hides the identity refusal. A deleted lock file likewise contradicts the held message at 2594–2624. Preserve the identity diagnostic and report a held claim only after checking the current claim. Test a deleted or replaced file as well as an appended comment.
+    2. BUG-3085 db_block.rs:475 and 1182 newly assert “The block is not published” on rollback failure. A peer can publish a descendant of the claim before the original push, making that push non-fast-forward. Edit registry/blocks.yaml after the local commit to trigger the rollback refusal. The hub already contains the claim. The same ambiguity is exercised for leases by coordination.rs:5210–5309. push_exact at git_ops.rs:2110–2123 only classifies stderr. At 64db9be74943 the failure context reports rejection and rollback failure without declaring the block absent. The new assertion can lead the operator to claim another range. Report the rejected attempt and require a check of the authoritative hub before retrying, or establish publication from its tip.
+    3. BUG-3085 aida-ci-guards/bug_3085_rollback_results.rs:31–53 misses a ninth discard written as a bare rollback_commit_if_head_matches(repo, sha); statement. The visitor counts only wildcard bindings, .ok() and drop(). Add a statement visitor and a fixture for the bare call so the guard enforces the advertised ceiling.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-29T02:51:19.630177972Z
+  modified_at: 2026-12-29T02:51:19.630177972Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
