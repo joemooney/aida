@@ -25,7 +25,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-29T18:53:59.722455668Z
+modified_at: 2026-12-29T18:54:50.799287562Z
 req_type: Story
 relationships:
 - rel_type: Child
@@ -124,6 +124,24 @@ comments:
   created_at: 2026-12-29T18:53:59.722455668Z
   modified_at: 2026-12-29T18:53:59.722455668Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c327-bce4-7392-8294-8f09fd8dfcc6
+  author: joe
+  content: |-
+    ADVISOR SIGN-OFF, 2026-12-29: the sketch (sha b50ec03eef49) is AGREED with the points below. Lanes start when PR 6714 is on main. The two ways of sending were compared line by line at 98b6242f: the differences a) to f) are there, also the missing event (e).
+
+    ANSWERS: 1 relay_mail outside: yes. 2 slice 5 as an open change of MCP: yes; it is the one named exception from "output stays the same". 3 result note after slice 5, and slices 6 to 10 only after the decision on it: yes. 4 BUG-3032 before slice 9: yes. 5 the four warnings in aida-core stay until slice 7: yes.
+
+    ADDED
+    A. THE BODY IS READ LATE. Today the command line first resolves the recipient and only then reads the file or stdin. If the body is a finished text in the request, a person who types it at a terminal learns only afterwards that the recipient is wrong, and the text is lost; with two faults at once another message comes first. So `send` gets the body as a function it calls at the same place as today; MCP passes a function that returns its text.
+    B. WORDS OF THE CALLER. Not only `delivery_sidecar` names options: "--in-reply-to ... reply refused", "specify --to", "--allow-second-person" and "invalid --intent" do too; MCP has its own wording. The engine must not know option names. One small value from the caller holds these words; no `if mcp` in the engine. The command line's text stays as it is.
+    C. WHO SENDS is worked out by the caller, because it comes from the environment: name, source, role, seat, session and vendor in ONE type `Sender`, filled by ONE function that both callers use, with the mailbox root as its argument. Today the seat is resolved in two ways (with and without the root); slice 5 names that as difference h). For f): the session is stored only if it is proven to be the session that calls the tool; else it stays empty.
+    D. THE EVENT is written under the mailbox root, also from a seat clone, and as today it never makes a send fail.
+    E. REFUSAL: agreed with notes and cause. Its `source()` gives the original typed error, so that callers and tests that look for "not found" or "ambiguous" in the chain still find it. The command line prints the notes in ONE helper, before the refusal.
+    F. Slice 1 also covers two faults at once (wrong recipient with a missing body file) and a refusal after a warning.
+  created_at: 2026-12-29T18:54:50.799287562Z
+  modified_at: 2026-12-29T18:54:50.799287562Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c323-e97c-78f0-a555-7ea4b6265709
