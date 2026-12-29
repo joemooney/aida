@@ -20,12 +20,12 @@ description: |
 
   ## Limits
   - Strict path (deletion of folders): lands only on a clean independent approval. What `session end` does once the session is chosen does not change.
-status: NeedsAttention
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T04:36:30.968592022Z
-modified_at: 2026-12-29T06:51:02.663916788Z
+modified_at: 2026-12-29T06:51:06.006728465Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00de61d9
@@ -158,6 +158,13 @@ comments:
   modified_at: 2026-12-29T06:51:02.663916788Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c091-1f96-78c3-92c5-f6140699104d
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: FAIL BUG-3090 (BUG-b6b1278890774ef993d2ebc327862470-813), round 1. Reviewed all 28 files in the landed diff e42938170d6c9bcfac6110f3e6569e6548111048 → a16fbd2759817de57a0a1d51723095496867744e, with merge base 32a035e5814 and original head 274f9c965b72cb126d9ab33057979c100ce3b8cc. The four-commit base drift in session_start.rs and scripts/exec-context-legacy.json affects separate lines. No finding depends on those changes. BUG-3090 bug protocol, the PR touches at least one test file — met by aida-cli/tests/bug_3090_session_end.rs and library tests.. No triage reason was given.'
+  created_at: 2026-12-29T06:51:06.006722685Z
+  modified_at: 2026-12-29T06:51:06.006722685Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c023-7f55-77c3-aa9a-dcf07011f7b7
   author: aida-session-start
@@ -193,6 +200,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2c091-1f96-78c3-92c5-f60c537a9f9a
+  author: joe
+  timestamp: 2026-12-29T06:51:06.006703362Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 filed_at:
   code_sha: 64db9be74943bfda94c6c411ecf7267ca702e3a4
   branch: main
@@ -202,22 +218,3 @@ filed_at:
   vendor: claude
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    FAIL BUG-3090 (BUG-b6b1278890774ef993d2ebc327862470-813), round 1. Reviewed all 28 files in the landed diff e42938170d6c9bcfac6110f3e6569e6548111048 → a16fbd2759817de57a0a1d51723095496867744e, with merge base 32a035e5814 and original head 274f9c965b72cb126d9ab33057979c100ce3b8cc. The four-commit base drift in session_start.rs and scripts/exec-context-legacy.json affects separate lines. No finding depends on those changes. BUG-3090 bug protocol, the PR touches at least one test file — met by aida-cli/tests/bug_3090_session_end.rs and library tests.
-
-    Worksheet against the six supplied untraced criteria, in order
-    acf58b4f — verified by the PR's main reproduction transcript at 32a035e5814 and the diff's outside fixtures. The environment, ancestor and single-active runs each selected c0ffee003090 before mail retention stopped cleanup.
-    ac26eb1d — unverified. The shared CLI and MCP selector requires a containing folder and the nearest Git root. Local and nested tests cover piped --yes. Bare terminal selection and refusal remain untested.
-    ac5e290a — unverified. The three outside tests assert nonzero, full commands, folders and unchanged snapshots with leases present. The zero-lease case explicitly expects success.
-    acac30f5 — unverified. The PR lists explicit subprocess callers, the forwarding wrapper, the TUI's cwd action and MCP peek. The review and orchestration templates now name IDs. The drain skill still emits a bare command. Queue recovery uses a positional spec and ignores child status, a pre-existing limitation for explicit requests.
-    ac957e29 — verified by agent_launch_args.rs and the help snapshot at 15524 for the current-worktree rule, explicit selectors and noninteractive confirmation. The session guide also describes the zero-lease exception.
-    ac580a66 — verified by the PR's three individual fault-build results and the corresponding outside assertions in cargo test -p aida-cli --test bug_3090_session_end. Each restored fallback defeats the expected refusal or changes the snapshot.
-
-    Source review and existing evidence only. The author reports that the live printed-command teardown test failed on an unreadable mail writer and the separate library test passed with a controlled inventory. Job 162308267476 failed its aggregate check with TIER, BUILD, GATES and COMPILE canceled. Replacement CI was running. The completion claim needs correction independently of CI. Both the title and sole commit currently complete BUG-3090. The spec is Done, so even a Refs landing can complete it under BUG-2696. Ask the advisor to restore In Progress before landing a partial fix.
-  recovery_hint: address the review findings, move BUG-3090 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-29T06:49:53.032549355Z
