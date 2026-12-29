@@ -1,0 +1,33 @@
+id: 01a2bff8-8875-72f0-93e7-41417a024e92
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-812
+agreed_id: BUG-3089
+title: 'Flaky CI step: the show latency test takes a late background refresh for a refresh by show'
+description: |
+  ORIGIN (agent, 2026-12-28 21:07): CI run 52442073424 on main, commit 1a8e63a4, job contracts, step "Run single-spec show latency regression".
+
+  ## Problem
+  `tests/test_show_latency.py` line 171 failed: after a commit in the store, the cache's `source_head_sha` was no longer the value read before. The same test was green on the head of that change (eb8be04e) and on the next one, and the change touches neither `show` nor the cache. All printed times were 62 to 87 ms; it is not a matter of speed.
+
+  Suspected, not proved: a background refresh of the cache, started by an earlier step of the test, ends only after the test has read `old_head` and made its commit. It then writes the new head, and the test reads that as a refresh by `show`.
+
+  ## Acceptance Criteria
+  - [ ] The cause is shown first: the failure is made to happen on purpose (for example a refresh worker held until after the commit). If it is `show` itself that refreshes, this is a product fault: say so and stop.
+  - [ ] If it is the test: it waits until no refresh worker is running before it reads `old_head`, with a limit and a clear message. No sleep of a fixed length.
+  - [ ] The test still turns red when a plain `show` refreshes a stale cache.
+  - [ ] 50 runs in a row are green under load.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T04:04:25.845262977Z
+modified_at: 2026-12-29T04:04:25.845262977Z
+req_type: Bug
+filed_at:
+  code_sha: 64db9be74943bfda94c6c411ecf7267ca702e3a4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 64db9be7494
+  vendor: claude
+  session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
