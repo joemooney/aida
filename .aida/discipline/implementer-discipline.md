@@ -25,7 +25,7 @@ The implementer does not hold dispatch or disposition authority: it consumes
 work already routed and disposed by the appropriate seats. See
 `authority-boundaries.md`. <!-- trace:STORY-1353 | ai:codex -->
 
-Substrate enforcement: BUG-376's `IMPLEMENTER COMPLETE — EXIT NOW` banner fires at the end of `aida pr ship`. When you see it, exit (Ctrl+D in Claude Code; the equivalent in your agent CLI). The lease's worktree gets cleaned up either by `aida session end` from the parent shell, or by `aida doctor heal stale-leases` later.
+Substrate enforcement: BUG-376's `IMPLEMENTER COMPLETE — EXIT NOW` banner fires at the end of `aida pr ship`. When you see it, exit (Ctrl+D in Claude Code; the equivalent in your agent CLI). The lease's worktree gets cleaned up either by `aida session end <ID>` from the parent shell using the full session ID, or by `aida doctor heal stale-leases` later.
 
 ### 3. Poll AIDA brief surface as ground truth
 

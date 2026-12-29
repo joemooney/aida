@@ -429,17 +429,18 @@ fn unknown_id_query_bails() {
     assert!(s.contains("aida session leases"), "{}", s);
 }
 
-/// No-arg + zero leases never reaches the chain (caller short-circuits)
-/// — but multi-lease, no env, cwd not under any worktree yields the
-/// "no resolvable" error with a listing.
+/// A folder without a lease gets a refusal and the active list.
 // trace:STORY-73 | ai:claude
 #[test]
 fn unresolvable_lists_active_leases() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
     let leases = vec![
         lease("019e10260000", "EPIC-1", "/nonexistent/wt-1", None),
         lease("019e10271111", "EPIC-2", "/nonexistent/wt-2", None),
     ];
-    // Clear env so #2 doesn't fire. TASK-521: route through
+    // Clear env to keep the hint list deterministic. TASK-521: route through
     // `EnvVarGuard` so a parallel test that legitimately sets
     // AIDA_SESSION_ID can't see it gone, and the prior value (a
     // real shell session running the test suite) is restored on
@@ -447,21 +448,54 @@ fn unresolvable_lists_active_leases() {
     let _session_guard = crate::test_env::EnvVarGuard::unset("AIDA_SESSION_ID");
     let err = resolve_session_to_end(None, None, None, &leases, false).unwrap_err();
     let s = err.to_string();
-    assert!(s.contains("no active session resolvable"), "{}", s);
+    assert!(s.contains("no session of its own"), "{}", s);
     assert!(s.contains("EPIC-1"), "{}", s);
     assert!(s.contains("EPIC-2"), "{}", s);
 }
 
-/// -y on single-active fallback skips the prompt.
+/// A lone session elsewhere is a hint even with -y.
 // trace:STORY-73 | ai:claude
 #[test]
-fn single_active_with_yes_resolves() {
+fn bug_3090_single_active_with_yes_refuses() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
     let leases = vec![lease("019e10260000", "EPIC-1", "/nonexistent/wt-1", None)];
     // TASK-521: serialised env-var swap (see sibling test above).
     // trace:TASK-521 | ai:claude
     let _session_guard = crate::test_env::EnvVarGuard::unset("AIDA_SESSION_ID");
-    let got = resolve_session_to_end(None, None, None, &leases, true).unwrap();
-    assert_eq!(got.scope, "EPIC-1");
+    let err = resolve_session_to_end(None, None, None, &leases, true).unwrap_err();
+    let msg = err.to_string();
+    assert!(
+        msg.contains("EPIC-1") && msg.contains("aida session end 019e10260000"),
+        "{msg}"
+    );
+}
+
+// trace:BUG-3090 | ai:codex
+#[test]
+fn bug_3090_innermost_without_git() {
+    let tmp = tempfile::tempdir().unwrap();
+    let outer = tmp.path().canonicalize().unwrap();
+    let inner = outer.join("inner");
+    let cwd = inner.join("sub");
+    std::fs::create_dir_all(&cwd).unwrap();
+    let candidate = |folder| EndCandidate {
+        id: "123456789abc",
+        folder,
+        role: None,
+        scope: "TASK-3090",
+        branch: "test",
+        creator_pid: None,
+    };
+    assert_eq!(
+        resolve_end_folder_at(&cwd, &[candidate(&outer), candidate(&inner)]).unwrap(),
+        1
+    );
+    assert_eq!(
+        resolve_end_folder_at(&cwd, &[candidate(&inner), candidate(&outer)]).unwrap(),
+        0
+    );
 }
 
 /// TASK-489: `--spec` resolves by lease scope, case-insensitively.

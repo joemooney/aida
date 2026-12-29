@@ -1299,8 +1299,8 @@ Don't skip the "Sync local main" row — local main is behind origin/main immedi
 
 Print exactly one block — don't dump both templates.
 
-(Don't call `aida session end` from inside the skill — the user runs it from
-outside the worktree so their shell's cwd doesn't go stale.)
+(Don't call `aida session end` from inside the skill — the user runs `aida session end <session-id>`
+from outside the worktree so their shell's cwd doesn't go stale.)
 
 ### 11a. Hand the outcome to the advisor via the substrate — close the cut-n-paste loop — trace:STORY-613
 

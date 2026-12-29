@@ -1162,13 +1162,16 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
                     // otherwise-successful drive. trace:BUG-711 | ai:claude
                     if let Err(e) = self.end_implementer_session() {
                         if !self.json {
-                            eprintln!(
+                            if let Some(lease) = self.implementer_lease.as_deref() {
+                                eprintln!(
                                 "  {} PR-{} shipped, but ending the implementer session failed \
-                                 ({}) — release it manually: `aida session end`",
+                                 ({}) — release it manually: `aida session end {}`",
                                 crate::glyph(crate::glyphs::Glyph::Warning).yellow(),
                                 pr.number,
                                 e.reason,
+                                crate::shell_quote(lease),
                             );
+                            }
                         }
                     }
                     if !self.json {

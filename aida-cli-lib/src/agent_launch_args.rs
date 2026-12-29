@@ -407,11 +407,10 @@ pub enum SessionCommand {
     /// forgotten `gh pr create` doesn't leave the reviewer unaware.
     // trace:STORY-66 | ai:claude
     End {
-        /// Session id (8-char prefix accepted) to end. Omit to end the
-        /// session matching the current cwd. Also accepts a SPEC-ID
-        /// (e.g. `TASK-<n>` — treated as `--spec`) or a branch name
-        /// (e.g. `task-<n>` — treated as `--branch`) when the lease
-        /// covering cwd isn't the one you want to end.
+        /// Session id (8-char prefix accepted) to end. Omit to end only
+        /// the session of the current Git worktree. From elsewhere, pass
+        /// an id, SPEC-ID (e.g. `TASK-<n>`) or branch name (e.g. `task-<n>`).
+        // trace:BUG-3090 | ai:codex
         // trace:TASK-489 | ai:claude
         // A session id or branch name is not alias-shaped, so the spec-ID
         // parser keeps it as typed.

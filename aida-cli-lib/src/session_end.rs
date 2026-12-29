@@ -8,13 +8,13 @@ use crate::{
     branch_commits_ahead_main, branch_unshipped_patch_count_default, change_lookup_for_branch,
     ci_probe_with_forge, coordination, cross_role_queue_waiting, decide_ci_action,
     detect_distributed_store_from, detect_merged_pr_for_branch_via_forge, dirty_gate_outcome,
-    find_main_worktree_root, find_project_root, humanize_age_secs, lease_covers_cwd, lease_path,
-    leases_dir, list_leases, looks_like_spec_id, lossless_prune_worktrees, main_worktree_root_from,
-    maybe_auto_push_store, maybe_digest_mailbox_best_effort, network_retry,
-    peer_lease_sharing_worktree, pr_number_from_scope, probe_live_claudes_in_worktree,
-    process_probe, punt, read_queue_role_counts, render_auto_queue_outcome, resolve_aida_exe,
-    salvage_worktree_patch, session, session_activity_path, session_end_cross_role_warning,
-    session_manifest, status_sections, unlink_worktree_aida_runtime, wait_for_ci_terminal,
+    find_project_root, humanize_age_secs, lease_path, leases_dir, list_leases, looks_like_spec_id,
+    lossless_prune_worktrees, main_worktree_root_from, maybe_auto_push_store,
+    maybe_digest_mailbox_best_effort, network_retry, peer_lease_sharing_worktree,
+    pr_number_from_scope, probe_live_claudes_in_worktree, process_probe, punt,
+    read_queue_role_counts, render_auto_queue_outcome, resolve_aida_exe, salvage_worktree_patch,
+    session, session_activity_path, session_end_cross_role_warning, session_manifest,
+    status_sections, unlink_worktree_aida_runtime, wait_for_ci_terminal,
     watch_ci_for_context_via_forge, workflow_hints, worktree_dirty_entries, zen, AutoQueueOrigin,
     AutoQueueOutcome, AutoQueueStatus, CiAction, DirtyGateOutcome, PrLookup, SessionLease,
     StoreAutoPushMode,
@@ -26,7 +26,7 @@ use std::io::IsTerminal;
 
 /// trace:STORY-73 | ai:claude
 /// TASK-243: format the `Claude session: <id>… (last active …)` line for
-/// `aida session end`'s ambiguity prompt. Pure — `age_secs` is resolved
+/// `aida session end`'s session summary. Pure — `age_secs` is resolved
 /// by the caller. trace:TASK-243 | ai:claude
 pub(crate) fn format_claude_session_line(claude_id: &str, age_secs: Option<u64>) -> String {
     let short: String = claude_id.chars().take(8).collect();
@@ -52,7 +52,7 @@ fn branch_retained_line(branch: &str) -> String {
 /// TASK-243: one-line ambiguity-resolution summary for `aida session
 /// end` — `(headline, optional Claude-session line)`. Pure formatter so
 /// the role / Claude-id surfacing is unit-testable independent of the
-/// interactive prompt. trace:TASK-243 | ai:claude
+/// session lookup. trace:TASK-243 | ai:claude
 pub(crate) fn format_session_end_summary(
     id: &str,
     role: Option<&str>,
@@ -63,7 +63,7 @@ pub(crate) fn format_session_end_summary(
 ) -> (String, Option<String>) {
     let headline = format!(
         "{} (role:{}, scope {}, branch {})",
-        &id[..id.len().min(8)],
+        id.chars().take(8).collect::<String>(),
         role.unwrap_or("unset"),
         scope,
         branch
@@ -72,33 +72,97 @@ pub(crate) fn format_session_end_summary(
     (headline, claude_line)
 }
 
-/// TASK-243: resolve the Claude conversation linked to a lease — the
-/// `claude_session_id` recorded in the session manifest (TASK-112) plus
-/// a best-effort "last active" age from the conversation JSONL's mtime.
-/// Returns `(None, None)` when there's no manifest or no recorded id.
-/// trace:TASK-243 | ai:claude
-pub(crate) fn resolve_lease_claude_session(lease: &SessionLease) -> (Option<String>, Option<u64>) {
-    let project_root = find_main_worktree_root()
-        .ok()
-        .or_else(|| lease.parent_project_root.clone());
-    let Some(root) = project_root else {
-        return (None, None);
-    };
-    let manifest_path = session_manifest::manifest_path(&root, &lease.id);
-    let Some(claude_id) = session_manifest::load(&manifest_path)
-        .ok()
-        .and_then(|m| m.claude_session_id)
-    else {
-        return (None, None);
-    };
-    let age_secs = session::claude_project_dir(&lease.worktree_path)
-        .ok()
-        .map(|dir| dir.join(format!("{}.jsonl", claude_id)))
-        .and_then(|p| std::fs::metadata(p).ok())
-        .and_then(|m| m.modified().ok())
-        .and_then(|t| t.elapsed().ok())
-        .map(|d| d.as_secs());
-    (Some(claude_id), age_secs)
+// trace:BUG-3090 | ai:codex
+pub struct EndCandidate<'a> {
+    pub id: &'a str,
+    pub folder: &'a std::path::Path,
+    pub role: Option<&'a str>,
+    pub scope: &'a str,
+    pub branch: &'a str,
+    pub creator_pid: Option<u32>,
+}
+
+/// The CLI and MCP peek share the same folder boundary. Inspect the nearest
+/// Git marker without running host Git in a private clone.
+pub fn resolve_end_folder(leases: &[EndCandidate<'_>]) -> Result<usize> {
+    let cwd = std::env::current_dir()?.canonicalize()?;
+    resolve_end_folder_at(&cwd, leases)
+}
+
+pub(crate) fn resolve_end_folder_at(
+    cwd: &std::path::Path,
+    leases: &[EndCandidate<'_>],
+) -> Result<usize> {
+    let mut root = None;
+    for dir in cwd.ancestors() {
+        match dir.join(".git").symlink_metadata() {
+            Ok(_) => {
+                root = Some(dir);
+                break;
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(e) => return Err(e.into()),
+        }
+    }
+
+    let mut hints = vec![false; leases.len()];
+    let mut local = None;
+    for (i, lease) in leases.iter().enumerate() {
+        if lease.folder.as_os_str().is_empty() || !cwd.starts_with(lease.folder) {
+            continue;
+        }
+        if root.is_some_and(|dir| dir != lease.folder) {
+            hints[i] = true;
+        } else if local.is_none_or(|j: usize| {
+            leases[j].folder != lease.folder && lease.folder.starts_with(leases[j].folder)
+        }) {
+            local = Some(i);
+        }
+    }
+    if let Some(i) = local {
+        return Ok(i);
+    }
+
+    let env_id = aida_core::exec_context::Environment::capture()
+        .var("AIDA_SESSION_ID")
+        .unwrap_or_default()
+        .to_lowercase();
+    let ancestors = process_probe::walk_ancestor_pids(std::process::id());
+    let mut msg = String::from("This folder has no session of its own. Pass an explicit ID.");
+    for (i, lease) in leases.iter().enumerate() {
+        if hints[i]
+            || leases.len() == 1
+            || (!env_id.trim().is_empty() && lease.id.to_lowercase().starts_with(&env_id))
+            || lease
+                .creator_pid
+                .is_some_and(|pid| ancestors.contains(&pid))
+        {
+            let (headline, _) = format_session_end_summary(
+                lease.id,
+                lease.role,
+                lease.scope,
+                lease.branch,
+                None,
+                None,
+            );
+            msg.push_str(&format!(
+                "\n  {headline} ({})\n  aida session end {}",
+                lease.folder.display(),
+                crate::shell_quote(lease.id)
+            ));
+        }
+    }
+    msg.push_str("\n\nActive sessions:");
+    for lease in leases {
+        msg.push_str(&format!(
+            "\n  {} role:{} {} ({})",
+            lease.id.chars().take(8).collect::<String>(),
+            lease.role.unwrap_or("unset"),
+            lease.scope,
+            lease.folder.display()
+        ));
+    }
+    Err(crate::agent_errors::ErrorWithAdviceLines(msg).into())
 }
 
 pub(crate) fn resolve_session_to_end(
@@ -106,8 +170,16 @@ pub(crate) fn resolve_session_to_end(
     spec_query: Option<&str>,
     branch_query: Option<&str>,
     leases: &[SessionLease],
-    yes: bool,
+    _yes: bool,
 ) -> Result<SessionLease> {
+    // trace:BUG-3090 | ai:codex
+    anyhow::ensure!(
+        ![id_query, spec_query, branch_query]
+            .into_iter()
+            .flatten()
+            .any(|q| q.trim().is_empty()),
+        "session end requires a non-empty ID, spec or branch when supplied"
+    );
     // TASK-489: explicit --spec / --branch take precedence over the
     // positional id resolution. Both are scoped lookups against the
     // lease list rather than the id-prefix lookup.
@@ -170,113 +242,18 @@ pub(crate) fn resolve_session_to_end(
         };
     }
 
-    // 1. cwd
-    if let Ok(cwd) = std::env::current_dir() {
-        let canon = cwd.canonicalize().unwrap_or(cwd);
-        if let Some(l) = leases.iter().find(|&l| lease_covers_cwd(l, &canon)) {
-            return Ok(l.clone());
-        }
-    }
-
-    // 2. AIDA_SESSION_ID env var
-    if let Ok(env_id) = std::env::var("AIDA_SESSION_ID") {
-        if !env_id.trim().is_empty() {
-            if let Ok(l) = find_lease_by_id_prefix(&env_id, leases) {
-                eprintln!(
-                    "{} resolved session via {} env var",
-                    "→".dimmed(),
-                    "AIDA_SESSION_ID".cyan()
-                );
-                return Ok(l);
-            }
-        }
-    }
-
-    // 3. ancestor PID
-    let my_chain = process_probe::walk_ancestor_pids(std::process::id());
-    let chain_set: std::collections::HashSet<u32> = my_chain.into_iter().collect();
-    let ancestor_match: Vec<&SessionLease> = leases
+    let candidates: Vec<_> = leases
         .iter()
-        .filter(|l| {
-            l.creator_pid
-                .map(|p| chain_set.contains(&p))
-                .unwrap_or(false)
+        .map(|l| EndCandidate {
+            id: &l.id,
+            folder: &l.worktree_path,
+            role: l.role.as_deref(),
+            scope: &l.scope,
+            branch: &l.branch,
+            creator_pid: l.creator_pid,
         })
         .collect();
-    match ancestor_match.len() {
-        0 => {}
-        1 => {
-            eprintln!(
-                "{} resolved session via ancestor PID match (creator_pid {})",
-                "→".dimmed(),
-                ancestor_match[0].creator_pid.unwrap()
-            );
-            return Ok(ancestor_match[0].clone());
-        }
-        n => {
-            eprintln!(
-                "{} {} active leases all have an ancestor PID match — pass an id explicitly",
-                "Warning:".yellow().bold(),
-                n
-            );
-        }
-    }
-
-    // 4. single-active fallback
-    if leases.len() == 1 {
-        let only = &leases[0];
-        // TASK-243: surface role + the linked Claude session so the
-        // user can tell which session they're about to end without a
-        // separate `aida session leases` cross-reference.
-        let (claude_id, age_secs) = resolve_lease_claude_session(only);
-        let (headline, claude_line) = format_session_end_summary(
-            &only.id,
-            only.role.as_deref(),
-            &only.scope,
-            &only.branch,
-            claude_id.as_deref(),
-            age_secs,
-        );
-        if yes {
-            eprintln!(
-                "{} only one active session ({}); -y given, ending it",
-                "→".dimmed(),
-                headline
-            );
-            return Ok(only.clone());
-        }
-        eprintln!("Only one active session: {}", headline);
-        if let Some(line) = &claude_line {
-            eprintln!("  {}", line.dimmed());
-        }
-        eprint!("End it? [y/N] ");
-        use std::io::Write;
-        let _ = std::io::stderr().flush();
-        let mut ans = String::new();
-        std::io::stdin().read_line(&mut ans)?;
-        if matches!(ans.trim().to_ascii_lowercase().as_str(), "y" | "yes") {
-            return Ok(only.clone());
-        }
-        anyhow::bail!("aborted by user");
-    }
-
-    // 5. error with listing
-    let mut msg = String::from(
-        "no active session resolvable from this shell — pass an id or `aida session leases`\n\nActive sessions:",
-    );
-    for l in leases {
-        // TASK-243: include role here too so the multi-session listing
-        // is consistent with the single-active prompt and `aida session
-        // leases`. trace:TASK-243 | ai:claude
-        msg.push_str(&format!(
-            "\n  {} role:{} {} ({})",
-            &l.id[..8],
-            l.role.as_deref().unwrap_or("unset"),
-            l.scope,
-            l.worktree_path.display()
-        ));
-    }
-    anyhow::bail!(msg)
+    Ok(leases[resolve_end_folder(&candidates)?].clone())
 }
 
 /// BUG-2205: are `entries` (porcelain status lines) only staged changes, with
@@ -989,7 +966,7 @@ mod bug776_session_end_confirm_tests;
 /// while an EXPLICIT target that cannot exist is a failed request that must
 /// exit non-zero so its error text is never eval'd as shell.
 ///
-/// Returns the named target (first of id / --spec / --branch), ignoring blanks.
+/// Returns the first explicit target, including blanks, which must fail too.
 // trace:BUG-779 | ai:claude
 pub(crate) fn session_end_explicit_target(
     id_query: Option<&str>,
@@ -1000,7 +977,7 @@ pub(crate) fn session_end_explicit_target(
         .into_iter()
         .flatten()
         .map(str::trim)
-        .find(|q| !q.is_empty())
+        .next()
         .map(str::to_string)
 }
 
@@ -1163,6 +1140,8 @@ pub(crate) fn session_end_with_discard_unpushed(
     }
 
     let target = resolve_session_to_end(id_query, spec_query, branch_query, &leases, yes)?;
+    // trace:BUG-3090 | ai:codex
+    let retry = format!("aida session end {}", crate::shell_quote(&target.id));
     // TASK-2053: a seat clone's git state comes only from the sandboxed probe;
     // host git never runs in the clone (seat-written config and hooks would
     // run outside the sandbox). An unreadable clone is kept: fail closed.
@@ -1666,16 +1645,16 @@ pub(crate) fn session_end_with_discard_unpushed(
                     msg.push_str(&evidence.join("; ").replace('\n', "\\n"));
                 }
                 if is_clone {
-                    msg.push_str(
-                        "\n\nPush the branch from inside the seat, or pass `--force` to `aida \
-                         session end` to end the session while retaining the clone. Explicit \
-                         `--force --discard-unpushed` salvages and removes it.",
-                    );
+                    msg.push_str(&format!(
+                        "\n\nPush the branch from inside the seat, or run `{retry} --force` \
+                         to end the session while retaining the clone. Explicit \
+                         `--force --discard-unpushed` salvages and removes it."
+                    ));
                 } else {
-                    msg.push_str(
-                "\nPass `--force` to `aida session end` to discard these and remove the worktree.\n\
-                 (Gitignored files like target/ and .aida/cache.db never require --force.)",
-            );
+                    msg.push_str(&format!(
+                        "\nRun `{retry} --force` to discard these and remove the worktree.\n\
+                         (Gitignored files like target/, .aida/cache.db never require --force.)"
+                    ));
                 }
                 return Err(ErrorWithExplicitHelp {
                     message: msg,
@@ -1847,7 +1826,7 @@ pub(crate) fn session_end_with_discard_unpushed(
                 anyhow::bail!(
                     "{}\n\nThe session was NOT ended: its lease is kept (marked ending-retained, \
                      its grant revoked) and its worktree was not removed or reset. Retry \
-                     `aida session end` once the cause is fixed.",
+                     `{retry}` once the cause is fixed.",
                     crate::mail_retention::refusal_lines(&refusal).join("\n")
                 );
             }
@@ -2107,7 +2086,7 @@ pub(crate) fn session_end_with_discard_unpushed(
                 // of its own is ended as before.
                 None => eprintln!(
                     "{} the worktree could not be removed ({e:#}); it was left in place. \
-                     Retry `aida session end` once the cause is fixed",
+                     Retry `{retry}` once the cause is fixed",
                     "Warning:".yellow().bold(),
                 ),
             },
@@ -2124,14 +2103,14 @@ pub(crate) fn session_end_with_discard_unpushed(
     // trace:STORY-1843 | ai:claude
     let kept = match (late_refusal, failed_step) {
         (Some(refusal), _) => Some((
-            crate::mail_retention::late_refusal_lines(&refusal, "aida session end"),
+            crate::mail_retention::late_refusal_lines(&refusal, &retry),
             refusal,
         )),
         (None, Some(failure)) => {
             let refusal =
                 crate::mail_retention::failed_step_refusal(&target.worktree_path, failure);
             Some((
-                crate::mail_retention::failed_step_lines(&refusal, "aida session end"),
+                crate::mail_retention::failed_step_lines(&refusal, &retry),
                 refusal,
             ))
         }

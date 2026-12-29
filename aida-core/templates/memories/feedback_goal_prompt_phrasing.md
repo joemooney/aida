@@ -12,7 +12,9 @@ A `/goal` autonomous-loop prompt has two failure modes, both phrasing bugs.
 
 **2. The mechanism clause shapes the workflow.** The verbs in the prompt decide how handoffs route:
 
-- Reviewer-honoring drain: `commit + push + open PR + aida session end` — session-end queues the PR for the reviewer.
+- Reviewer-honoring drain: `commit + push + open PR + aida session end <ID> --yes` — session-end queues the PR for the reviewer.
+  Use the full session ID from this pickup or `aida session leases`.
+  Check for success before continuing. On failure, stop and report.
 - Self-merge drain (no reviewer): `commit + push + PR + autonomous-merge each` — bypasses the reviewer queue.
 
 **Why:** Both failure modes look like the loop "broke" but are purely phrasing — the loop did exactly what the words said.
@@ -24,8 +26,10 @@ Reference phrasing for a reviewer-honoring implementer drain:
 ```
 /goal drain the implementer queue, one item per session via `aida queue work`
       (the no-arg form picks the queue head),
-      commit + push + open PR + `aida session end` (queues the PR for review),
-      until `aida queue list` shows no items routed to implementer
+      commit + push + open PR, then run `aida session end <ID> --yes` with the full
+      session ID for this pickup (printed at pickup or listed by `aida session leases`).
+      Check that it succeeded before picking up the next item. If it fails, stop and report.
+      Continue until `aida queue list` shows no items routed to implementer
 ```
 
 Composes with [[verify-before-filing]] (check queue state before assuming the loop failed) and [[run-help-before-suggesting-flags]].

@@ -116,6 +116,7 @@ fn test_protected_and_default_branch_gives_inspect_only_hint() {
             wt,
             branch,
             Some("fix: something"),
+            "lease-id",
             Some("TASK-100"),
             false,
             false,
@@ -149,6 +150,7 @@ fn test_feature_branch_retains_salvage_hint() {
             wt,
             branch,
             Some("fix: something"),
+            "lease-id",
             Some("TASK-100"),
             false,
             false,
@@ -201,6 +203,7 @@ fn test_untracked_only_vs_tracked_change_detection() {
         repo,
         "main",
         Some("commit"),
+        "lease-id",
         Some("BUG-1680"),
         false,
         true,
@@ -300,6 +303,7 @@ fn test_checked_out_branch_overrides_lease_branch_for_protected_check() {
         repo,
         "task-123", // stale lease records a feature branch
         Some("commit"),
+        "lease-id",
         Some("TASK-123"),
         false,
         false,
@@ -412,6 +416,7 @@ fn test_fixture_dead_harness_sessions_on_main_checkout_with_tool_dirs() {
         repo,
         "main",
         Some("init main"),
+        "lease-id",
         None, // harness-worktree has no spec ID
         false,
         true, // untracked_only
