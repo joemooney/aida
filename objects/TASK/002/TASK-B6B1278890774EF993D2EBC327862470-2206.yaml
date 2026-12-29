@@ -21,7 +21,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T04:46:38.204595868Z
-modified_at: 2026-12-29T16:06:25.924835114Z
+modified_at: 2026-12-29T16:06:38.198025730Z
 req_type: Task
 comments:
 - id: 01a2bb5b-c5b1-7993-9c02-5d32e605231c
@@ -75,6 +75,12 @@ comments:
   modified_at: 2026-12-29T15:53:31.001448429Z
   session_id: 01a2c25f172e
   harness_version: codex-cli 0.167.0
+- id: 01a2c28d-2d39-78f3-8085-d27c3b76fed7
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4417-small-readers` at head `e3e3abe7a4ca5e7bc4b57e4bf7ad7bdf89d3e805`.'
+  created_at: 2026-12-29T16:06:01.785627664Z
+  modified_at: 2026-12-29T16:06:01.785627664Z
+  session_id: 01a2c25f172e
 - id: 01a2c28d-8b84-7cf0-acb0-ed8fbec8a2a4
   author: aida-auto-bump
   content: |-
@@ -82,6 +88,12 @@ comments:
     A reference merge (commit b59bd137d97c, `(Refs TASK-4417)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-29T16:06:25.924828180Z
   modified_at: 2026-12-29T16:06:25.924828180Z
+- id: 01a2c28d-bb76-7b51-9e2b-2ae37b9198d0
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4417-small-readers` at head `unavailable`.'
+  created_at: 2026-12-29T16:06:38.198021442Z
+  modified_at: 2026-12-29T16:06:38.198021442Z
+  session_id: 01a2c25f172e
 history:
 - id: 01a2bafb-68ed-71c2-9a10-36c8b8b51e0d
   author: joe
