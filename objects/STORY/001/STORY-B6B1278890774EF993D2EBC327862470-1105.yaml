@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586557Z
-modified_at: 2026-12-29T16:38:30.072839726Z
+modified_at: 2026-12-29T16:39:49.963620689Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -148,6 +148,12 @@ comments:
   modified_at: 2026-12-29T06:01:59.607070159Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c2ac-1fcb-74e0-9a83-f63069b8f4b8
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-4458-retire-grants` at head `165aba4e08ff8ffc0f7f1beda2330e877b96de10`.'
+  created_at: 2026-12-29T16:39:49.963616972Z
+  modified_at: 2026-12-29T16:39:49.963616972Z
+  session_id: 01a2c2903abf
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
   author: joe
