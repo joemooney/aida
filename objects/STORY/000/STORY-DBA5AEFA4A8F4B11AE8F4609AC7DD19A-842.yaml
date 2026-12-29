@@ -1,0 +1,51 @@
+id: 01a2c305-439b-7850-bfab-70c0f870dab7
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-842
+title: 'Review PR-6733: [AI:claude] feat(grants): a grant that was put away is refused with its own reason (Refs STORY-4458)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2c2c1`) for branch `story-4458-archive-lookup`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6733>
+  - Branch: `story-4458-archive-lookup` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-4458
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6733` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T18:17:11.835682795Z
+modified_at: 2026-12-29T18:17:17.577365703Z
+req_type: Story
+tags:
+- review-entry
+relationships:
+- rel_type:
+    custom: covers
+  target_id: 01a299bd-ea7f-77e0-828c-ac41a02bd70e
+  created_at: 2026-12-29T18:17:17.577312957Z
+  created_by: dirtlab
+history:
+- id: 01a2c305-665d-7e63-9dc2-512155f6dcea
+  author: dirtlab
+  timestamp: 2026-12-29T18:17:20.733096661Z
+  session_id: 01a2c2c10314
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
+filed_at:
+  code_sha: 9efa381b004196d357e08ba8a87a86831804d47a
+  branch: story-4458-archive-lookup
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 43078bb388c
+  vendor: claude
+  session: 01a2c2c10314
+  harness_version: 2.1.337 (Claude Code)

@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586557Z
-modified_at: 2026-12-29T18:12:30.987361655Z
+modified_at: 2026-12-29T18:16:40.632587193Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -181,6 +181,15 @@ comments:
   modified_at: 2026-12-29T18:12:30.987361655Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c304-c9b8-75f1-ab98-de2ff78ae545
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 987ef0ec774 (slice 3A PR 1, archive lookup). Acceptance evidence: tests a-g in gate/tests/story_4458_archive_lookup_tests.rs plus the --fold test in task_3870_fold_list_tests.rs; each of the six must-fail faults turned at least one test red (notice test red on the archive-as-Ok and seat-named faults; pipe watchdog red without O_NONBLOCK/file check; 64 KiB+1 red without the limit; mode-000 test red with the widened NotFound). Probes: fail-open: no path from the archive returns Ok; archived_refusal always returns a rejection; archived_record has one caller. Non-canonical spellings (braces, urn, upper case) are Unreadable before any path is built, so the id[..2] slice is ASCII. Writers (read_grant) never look in the archive. Fixes during review: an upper-case spelling test that used an all-digit id (a no-op) now uses hex letters; a test's std::env::var replaced with current_grant (exec-context ratchet); one read_only store-writer row added. Residual: the deputy forecasts an in-date archived (Retired) record as 'claim unknown' rather than 'would be refused' (still refused at submit); relay hold returns None quietly for an archived grant. Focused cargo run: all new and bug_1983 tests pass; 9 failures in the filter come from the lane sandbox (missing built CLI, read-only target/, no session key). make check-ci-fast rc 0.
+  created_at: 2026-12-29T18:16:40.632587193Z
+  modified_at: 2026-12-29T18:16:40.632587193Z
+  session_id: 01a2c2c10314
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
   author: joe
