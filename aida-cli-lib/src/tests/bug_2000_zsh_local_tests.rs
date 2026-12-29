@@ -52,7 +52,7 @@ fn wrapper_option_changes_do_not_escape_the_function() {
 /// sits in the non-zsh branch.
 #[test]
 fn bare_local_dash_is_guarded_from_zsh() {
-    let helpers = crate::dev_cmd::SHELL_HELPERS;
+    let helpers = crate::shell_wrapper::SHELL_HELPERS;
     let lines: Vec<&str> = helpers.lines().map(str::trim).collect();
     let local_dash: Vec<usize> = lines
         .iter()

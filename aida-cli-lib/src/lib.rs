@@ -107,6 +107,7 @@ static CLI_SUPPORT: cmdkit::CliSupport<cli::Cli> = cmdkit::CliSupport::new(
 #[cfg(test)]
 use CLI_SUPPORT as TEST_CLI;
 
+mod checkout_env;
 mod comment_cmd;
 mod commit;
 mod compete;
@@ -834,6 +835,7 @@ mod session_hygiene;
 // trace:TASK-1171 | ai:claude — the dedicated marker-delimited channel the
 // `aida()` wrapper evals, so ordinary stdout is never an eval candidate.
 mod shell_eval;
+mod shell_wrapper;
 // trace:STORY-627 | ai:claude — per-repo solo-loop lock + liveness sentinel.
 mod solo_lock;
 mod stacks;
@@ -1543,6 +1545,11 @@ use worker_gc::{run_worker_gc, worker_gc_target_still_dead};
 // trace:STORY-2539 | ai:codex
 #[path = "tests/story_2539_vendor_literal_ratchet_tests.rs"]
 mod story_2539_vendor_literal_ratchet_tests;
+
+#[cfg(test)]
+// trace:STORY-3962 | ai:codex
+#[path = "tests/story_3962_dev_boundary_tests.rs"]
+mod story_3962_dev_boundary_tests;
 
 #[cfg(test)]
 // trace:TASK-3965 | ai:claude
