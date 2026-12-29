@@ -1479,6 +1479,7 @@ jobs:
       # trace:TASK-4425 | ai:codex
       - name: Separated crate dependency ratchet
         if: matrix.shard == 'gates'
+        timeout-minutes: 6
         env:
           GATE_DEPENDENCIES_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
         run: |
