@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T21:26:18.876231465Z
-modified_at: 2026-12-29T09:58:34.650231240Z
+modified_at: 2026-12-29T09:58:38.186016073Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0b884f02
@@ -185,6 +185,20 @@ comments:
   created_at: 2026-12-29T09:54:24.839066314Z
   modified_at: 2026-12-29T09:54:24.839066314Z
   session_id: 01a2c132a577
+- id: 01a2c13c-d336-72a0-abc5-c384766c72c1
+  author: joe
+  content: |-
+    ADVISOR RULING, slice 2, round 2 of 4 for PR 6717 (2026-12-29, head 63b1d282, request-changes). The matrix, the planner and the two moved steps had no finding and stay.
+    1. The 12 minutes of "Install Linux system dependencies" are allowed, a named exception: the step installs, sets up and probes, and a slow package mirror needs them, as on main. The criterion says so now. Its helper retries a download inside the step, as on main; the criterion forbids a second try of a STEP.
+    2. The limit test checks the VALUE: at most 6 minutes for every network step; the exceptions stand by name and number in the test (the install 12). Must fail: the SPEC-ID fetch at 30.
+    3. A test for the ownership of the gates: every step of the test job that is no preparation runs, in FULL, in exactly one shard, or in the shards that a short literal list in the test gives it (the test steps; the builds). Read from the conditions in ci.yml, for all nine names of the matrix. Must fail: the format check selected in gates AND sandbox; the format check selected nowhere.
+    4. "A landing with a missing new shard is refused": NO change of full_tier.rs. It accepts a run only with a green "Build (ubuntu-latest)", and that job needs the result of the whole matrix; a job that is missing in the matrix is caught by the literal list of the tests. A run of before this change ran every test under its old split and is not weaker. In addition the advisor's landing script asks for every job name of main and of the tested head; shown on 2026-12-29: a complete run with seven names is refused for lib-2 and sandbox. Two sentences about this in the PR text.
+    5. Title and commits keep (TASK-4421): with 2 and 3 all criteria are met.
+    Tests and PR text only; ci.yml stays as it is, so that the run at 63b1d282 gives the first real minutes.
+  created_at: 2026-12-29T09:58:38.186016073Z
+  modified_at: 2026-12-29T09:58:38.186016073Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2be8f-2165-7e13-b281-0b5b88417b6c
   author: joe
