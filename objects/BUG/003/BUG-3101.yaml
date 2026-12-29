@@ -1,0 +1,40 @@
+id: 01a2c30a-1732-7933-8107-0e814a3a58e4
+spec_id: BUG-3101
+agreed_id: BUG-3101
+title: On GitLab the ship gate looks for a verdict under PR-n, so an approval or refusal recorded under MR-n is not seen
+description: |
+  ORIGIN (agent, 2026-12-29): reported by a project on GitLab (aida 0.17.0, 43078bb388c); the code read by the advisor on main a8fd44301ff, not run yet.
+
+  ## Problem
+  On a GitLab project `aida pr ship <number>`, as advisor under an active mandate, refuses a merge request that is approved at its head: "PR-0 has no approval recorded at its head". `aida review verdict MR-<n>` shows the approval.
+
+  `impl From<u64> for ChangeKey` (gate/ledger/mod.rs ~63) always makes a PR key. Three landing paths hand a bare number to the verdict lookup: `ship_preflight_gates` and the gate before the merge (pr_cmd/mod.rs ~240 and ~1398), the batch ship (pr_ship_batch.rs ~550) and the mandate check (gate/mandate_ship.rs ~687). The lookup asks for PR-n while the verdict lies under MR-n. A change that completes its spec passes, because the verdict is also found under the spec's name.
+
+  ## The other direction, to be tested first
+  A refusal recorded only under MR-n is not found by the same lookup. If the spec has an older approval, does the ship go through? If yes, that is the worse half.
+
+  ## Acceptance
+  - [ ] Proof first, on made records: (a) approval at the head only under MR-n: refused today; (b) refusal at the head only under MR-n beside an approval under the spec: say what happens today.
+  - [ ] Every landing path that starts from a bare number takes the key from the project's forge: ship, batch, train, mandate, hold release, gate state, phase driver. Each `Into<ChangeKey>` caller with a bare number is looked at and named.
+  - [ ] (a) lands, (b) is refused, on each of the three ship paths. On GitHub nothing changes.
+  - [ ] Messages name the change as the forge does (MR-n), and never "PR-0".
+  - [ ] A bare number can no longer turn into a PR key unseen: the conversion goes, or a ratchet test keeps new uses out.
+
+  Approval and landing code: strict, sketch with the list of callers first, clean independent approval only.
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T18:22:28.146659877Z
+modified_at: 2026-12-29T18:22:28.146659877Z
+req_type: Bug
+tags:
+- gitlab
+- landing
+- strict
+filed_at:
+  aida_version: 0.17.0
+  aida_build_sha: 43078bb388c
+  vendor: claude
+  session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
