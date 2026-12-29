@@ -54,6 +54,9 @@ relationships:
   target_id: 01a263df-eacd-7c40-bf19-9f226272aa77
   created_at: 2026-12-11T06:53:32.955634885Z
   created_by: joe
+- rel_type: Parent
+  target_id: 01a2c323-a0af-79d2-b68a-afcb09748084
+  created_at: 2026-12-29T18:50:37.611112999Z
 comments:
 - id: 01a21482-6c9d-7fc3-9f87-f35a35493836
   author: joe
@@ -126,6 +129,12 @@ history:
   timestamp: 2026-12-11T06:53:35.935453027Z
   session_id: 01a26396-526b-7c01-86c8-4ae64cb90b30
   harness_version: 2.1.345 (Claude Code)
+  changes: []
+- id: 01a2c323-f77a-7a32-801f-141bbaebbd0b
+  author: joe
+  timestamp: 2026-12-29T18:50:43.962931844Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
   code_sha: eb1b39c30c9f9f6ce3f5ccf1c5ffd8966e5f8a23
