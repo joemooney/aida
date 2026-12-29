@@ -12,17 +12,17 @@ description: |-
   MEASURED 2026-12-29 (see the comment): the list resolves every key ever reviewed (about 2,800) and starts two git processes for each. No retry loop, no lock.
 
   Acceptance (made exact after the measurement; replaces the first version):
-  - [ ] `aida review list` looks at the newest 30 reviewed keys, newest first; `--limit N` changes the number, `--all` looks at every key.
-  - [ ] When keys were left out, one line on stderr says how many of how many were looked at and how to see all; `--json` keeps the same array and fields on stdout.
-  - [ ] The number of git processes depends on the number of keys looked at, not on the number of keys in the project; a test counts them.
-  - [ ] With 30 keys or fewer the rows are those of today.
+  - [x] `aida review list` looks at the newest 30 reviewed keys, newest first; `--limit N` changes the number, `--all` looks at every key.
+  - [x] When keys were left out, one line on stderr says how many of how many were looked at and how to see all; `--json` keeps the same array and fields on stdout.
+  - [x] The number of git processes depends on the number of keys looked at, not on the number of keys in the project; a test counts them.
+  - [x] With 30 keys or fewer the rows are those of today.
   Not part of it: the cost per key (one lookup of the published review for each); that belongs to slice 2 of BUG-3080.
 status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:01:26.967867661Z
-modified_at: 2026-12-29T14:19:58.776280233Z
+modified_at: 2026-12-29T14:20:43.576613488Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -140,6 +140,43 @@ history:
   timestamp: 2026-12-29T14:19:13.655448504Z
   session_id: 01a2c1d1e015
   changes: []
+- id: 01a2c22c-c4b8-7203-965c-177f0f82c90f
+  author: joe
+  timestamp: 2026-12-29T14:20:43.576605315Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |-
+      ORIGIN (agent, 2026-12-28 16:03): reported by the advisor; `aida review list` held up a seat today.
+
+      `aida review list` is slow again. Seen on 2026-12-28 on the main development machine under load: one call was ended by hand after about 25 minutes; at 408 s it had used 32 s of CPU time, so it mostly waited. Another call had not ended after 50 s at load 35. When looked at, the process was asleep in `hrtimer_nanosleep`. An earlier look showed it going through `.aida/gate-ledger/bindings` (1476 files there). BUG-2543 (completed) had the same symptom; its cause was git subprocesses per verdict key.
+
+      Not known yet: where the time goes. A retry loop with a sleep is possible, not proven.
+
+      MEASURED 2026-12-29 (see the comment): the list resolves every key ever reviewed (about 2,800) and starts two git processes for each. No retry loop, no lock.
+
+      Acceptance (made exact after the measurement; replaces the first version):
+      - [ ] `aida review list` looks at the newest 30 reviewed keys, newest first; `--limit N` changes the number, `--all` looks at every key.
+      - [ ] When keys were left out, one line on stderr says how many of how many were looked at and how to see all; `--json` keeps the same array and fields on stdout.
+      - [ ] The number of git processes depends on the number of keys looked at, not on the number of keys in the project; a test counts them.
+      - [ ] With 30 keys or fewer the rows are those of today.
+      Not part of it: the cost per key (one lookup of the published review for each); that belongs to slice 2 of BUG-3080.
+    new_value: |-
+      ORIGIN (agent, 2026-12-28 16:03): reported by the advisor; `aida review list` held up a seat today.
+
+      `aida review list` is slow again. Seen on 2026-12-28 on the main development machine under load: one call was ended by hand after about 25 minutes; at 408 s it had used 32 s of CPU time, so it mostly waited. Another call had not ended after 50 s at load 35. When looked at, the process was asleep in `hrtimer_nanosleep`. An earlier look showed it going through `.aida/gate-ledger/bindings` (1476 files there). BUG-2543 (completed) had the same symptom; its cause was git subprocesses per verdict key.
+
+      Not known yet: where the time goes. A retry loop with a sleep is possible, not proven.
+
+      MEASURED 2026-12-29 (see the comment): the list resolves every key ever reviewed (about 2,800) and starts two git processes for each. No retry loop, no lock.
+
+      Acceptance (made exact after the measurement; replaces the first version):
+      - [x] `aida review list` looks at the newest 30 reviewed keys, newest first; `--limit N` changes the number, `--all` looks at every key.
+      - [x] When keys were left out, one line on stderr says how many of how many were looked at and how to see all; `--json` keeps the same array and fields on stdout.
+      - [x] The number of git processes depends on the number of keys looked at, not on the number of keys in the project; a test counts them.
+      - [x] With 30 keys or fewer the rows are those of today.
+      Not part of it: the cost per key (one lookup of the published review for each); that belongs to slice 2 of BUG-3080.
 filed_at:
   code_sha: f883abcd11f7aa8f56c7f5fc946353c370cc01c6
   branch: main
