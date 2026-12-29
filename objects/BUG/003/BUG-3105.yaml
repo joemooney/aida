@@ -59,6 +59,13 @@ comments:
   created_at: 2026-12-29T21:10:06.985472145Z
   modified_at: 2026-12-29T21:10:06.985472145Z
   session_id: 01a2c34173b6
+- id: 01a2c3a5-df33-7441-9d3d-f00a2474cc26
+  author: joe
+  content: 'Advisor reading of PR 6744 at 841639ab: the ends, the lock, the counts and the status are right. Two points for round 2, together with what the running review finds. (1) With --no-publish the text about local tests (LANE_JOB_CONTRACT) is left out. A lane that proves something is the one that needs it most: without it the vendor does not learn of ''aida lane job run'', starts cargo itself and is cut off after 60 seconds. Give it a text of its own: the same paragraph without the sentences about commit, push and the final gate. The other project text (PROJECT_NEUTRAL_JOB_CONTRACT) unchanged. A test on the prompt of such a lane: the job command is in it, no word of push. (2) A lane that punts or holds ends as ''kept'' with exit code 0; the launcher then does not see it. Look at the verdict before the early return: a punt or a hold keeps its own result line and exit code as today, and still nothing is committed or pushed. A test for each. The status that stays unchanged while such a lane runs is wanted; the lease shows it.'
+  created_at: 2026-12-29T21:12:36.669346466Z
+  modified_at: 2026-12-29T21:12:36.669346466Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 - id: 01a2c3a5-f96d-7bf3-aafd-0b5a1489ac97
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3105-lane-no-publish` at head `841639ab5e4d3a73bb7758cbd82ed591b3a65de0`.'
