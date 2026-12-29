@@ -1,0 +1,34 @@
+id: 01a2bfad-b461-7a20-b864-7d652e3240a7
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2212
+agreed_id: TASK-4424
+title: The dev boundary test refuses any dev_ module in lib.rs that is not on its list
+description: |
+  The STORY-3962 dev boundary test (aida-cli-lib/src/tests/story_3962_dev_boundary_tests.rs) matches only the five names dev_(cmd|build|autopromote|fresh|provisional). A sixth module `mod dev_x;` declared in lib.rs and called from core passes it today.
+
+  Change (test only, no product code):
+  - The test also reads aida-cli-lib/src/lib.rs and refuses every `mod dev_<name>;` line, with or without a visibility (`pub`, `pub(crate)`), whose name is not in its list; the failure names the file, the line and the module.
+  - The name regex is built from that same list, so the two cannot drift.
+
+  Acceptance:
+  - A fixture lib.rs text with `mod dev_extra;` (and one with `pub(crate) mod dev_extra;`) makes the check fail and names dev_extra.
+  - The real lib.rs passes.
+  - Must-fail: remove the lib.rs scan and the fixture test goes green (named in the PR body).
+  - make check-ci-fast green.
+
+  Approved by the core advisor on 2026-12-28 without a brief signature (codex, test only). The last slice of STORY-3962: the story stops after D3 (see its D4/D5 sketch comment).
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T02:42:41.889365886Z
+modified_at: 2026-12-29T02:42:41.889365886Z
+req_type: Task
+filed_at:
+  code_sha: 47248201a2de3eba3a61d7150e93b5737fb84bda
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 538648a35ca
+  vendor: claude
+  session: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
