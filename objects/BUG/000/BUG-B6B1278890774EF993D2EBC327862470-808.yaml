@@ -32,7 +32,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:21:44.067699677Z
-modified_at: 2026-12-29T13:39:33.923330159Z
+modified_at: 2026-12-29T14:37:58.468905329Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03085a10
@@ -310,6 +310,32 @@ comments:
   modified_at: 2026-12-29T13:39:33.923330159Z
   session_id: 01a2c1ad015e
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2c23c-9083-73f3-801b-5f927c8e7bee
+  author: joe
+  content: |-
+    ADVISOR RULING, slice 2b, round 2 of 4 for PR 6728 (STRICT). The review of 45d11ff4 is right in both points. It replaces what the ruling of slice 2 said about "the same registry/blocks.yaml": that comparison looks at the file of HEAD and not at the block that is about to be spent, and it was a mistake of the ruling. One new commit on top, same branch and PR, no amend, no merge of main unless there is a conflict.
+
+    1. THE REMOTE NAME (point 1). The tracking ref of the remote that receives the push is looked at under its exact name, first. Other tracking refs count when their name ends with "/<branch>". A remote name may contain a slash.
+
+    2. WHAT COUNTS AS PUBLISHED (point 2). Always the block that is about to be spent, in this order:
+       a) the receiving remote has no tracking ref for the store branch: no check, as on main;
+       b) a tracking ref records the same claim (`same_claim`): usable;
+       c) the registry/blocks.yaml of HEAD does not record it AND this session leaves its store commits to the host (`store_commit_deferred_to_host`): usable, as on main; the host commits the block later;
+       d) everything else: not spent.
+       The comparison of the two files (`same_file`) goes away.
+
+    3. AFTER A TAKE-BACK `aida add` spends no block at all in this call. `claim_first_block` says so to its caller with an outcome of its own (not through the words of the warning), and `run_add` then goes straight to the node-aware ID; `blocks-only` ends with the message it has for "no block". registry/blocks.yaml is neither written nor staged in that call.
+
+    TESTS, through the real `aida add`:
+    - `bug_3085_add_counts_claim_on_push_hub`: also with a remote named `team/gitlab`, both policies, first and replacement.
+    - `bug_3085_add_keeps_late_registry_edit_without_clean_up`: also with a late edit that adds a VALID new block for this node (range 1 to 50, next 1): node-aware ID, the file byte for byte, the block not in the pushed commit; `blocks-only`: exit code not 0, the file byte for byte.
+    - the deferred case (the git folder of the store not writable), HEAD equal to the tracking ref and HEAD ahead of it, first and replacement, `blocks-only`: a short number twice, as on main.
+    MUST FAIL, each alone, with the red test named: the name cut at the first slash; 2c left out; 2c without the question for the deferred session; 3 left out, shown where 2 alone does not catch it (a tracking ref that records the late block, or none for the receiving remote); the five faults of round 1 once more where their lines changed.
+    The PR text names the changed rule and the deferred case. Everything else stays as in 45d11ff4.
+  created_at: 2026-12-29T14:37:58.468905329Z
+  modified_at: 2026-12-29T14:37:58.468905329Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bef6-5978-7c80-87be-f0891a34d5ec
   author: joe
