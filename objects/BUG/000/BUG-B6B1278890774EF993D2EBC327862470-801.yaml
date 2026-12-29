@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T20:41:30.023582Z
-modified_at: 2026-12-29T01:41:51.084199701Z
+modified_at: 2026-12-29T01:42:01.776428198Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2cc41cd3
@@ -254,6 +254,24 @@ comments:
   content: 'Advisor ruling: PR 6702: Slice 1 round 3 of 4: only the two points of the advisor''s ruling of 2026-12-28 on BUG-3078 (three answers of clear; open the folder as a directory without waiting).'
   created_at: 2026-12-29T01:41:50.943541726Z
   modified_at: 2026-12-29T01:41:50.943541726Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2bf76-2850-7771-917f-69a6c744c5b2
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6702):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: eafe79a4aebb
+    Recorded: 2026-12-29T01:39:42.732861487+00:00
+    Findings:
+    1. BUG-3078 manual release regression. Keep a live PR-7 claim and hold the marker directory flock for more than two seconds without changing the claim, as in bug_3078_r2_busy_directory_refuses_mutations. On pinned main 865baffa45fb, gate/review_marker.rs:412 directly unlinks PR-7 despite that advisory lock. The new clear at :429 returns false on timeout. review_commands.rs:2526–2534 converts that into 'no review claim on PR-7 — nothing to release' and exit 0 while the claim still blocks pickup. Preserve the lock and distinguish absence from a retryable failure. Test the CLI result and retained marker.
+    2. BUG-3078 bounded cleanup regression. If .aida/review-in-progress is a FIFO with no writer, explicit release on pinned main 865baffa45fb returns promptly because remove_file on its PR-7 child fails with ENOTDIR. The new gate/review_marker.rs:376–378 opens the parent for reading before starting the lock deadline. On Linux that open waits indefinitely, so clear at :430 and guard drop at :647 can hang. Open a directory-only, nonblocking handle and test prompt refusal for a non-directory parent with a child deadline.
+    3. BUG-3078 AC1, 'the claim that this attempt left for the same PR and head is released'. A fresh native Codex watch worker runs review claim for the pinned head and exits without a verdict. queue_cmd/work.rs:7090–7092 and :7429 put the lease ID in the guard and the launcher's environment. The fresh command in session/headless.rs:518–586 never sets it explicitly. vendors/profile.rs:235–239 removes unassigned TOOL_ENV keys, including AIDA_SESSION_ID (codex_tool_env.rs:15). review_commands.rs:2582–2587 therefore writes an empty session, which gate/review_marker.rs:660–662 correctly retains. Main 865baffa45fb also left the claim. Bind the launched lease explicitly and cover the Codex path alongside the Claude restart fixture. Keep unknown sessions held.
+    4. BUG-3078 AC3, 'says who holds it, since when, and until when'. The round 2 body promises a generic refusal for a changed claim. In the AFTER_MARKER_SNAPSHOT seam replace live A with B for the same head, a different holder and a start time older than B's TTL. A blocks, but review_watch.rs:2571–2582 rereads B and reports B as the holder with zero minutes left. Main 865baffa45fb gave a generic refusal. Use the validated blocking snapshot or check exact snapshot equality. The new different-head test misses this same-head replacement.
+    5. BUG-3078 AC3, 'A start by hand that is refused because of a claim ... does not end with exit code 0.' Start by hand with an inherited nonempty AIDA_REVIEW_WATCH_HEAD equal to the live marker head and no watch reservation. review_watch.rs:2529–2532 and :2572–2592 classify it as a watch child solely from the variable, so queue_cmd/work.rs:6718–6721 still prints the terse line and exits 0. Main 865baffa45fb also returned zero. Distinguish an actual watch pickup from inherited context, preserving the genuine watch refusal protocol. The new CLI fixture sets only this variable and has no reservation.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-29T01:42:01.552627450Z
+  modified_at: 2026-12-29T01:42:01.552627450Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
