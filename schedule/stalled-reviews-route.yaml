@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-29T15:33:42.857924615Z
+last_run: 2026-12-29T16:03:36.770038703Z
 last_by:
   seat: advisor
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: approved PRs wait in the chain behind 6724
-due_since: 2026-12-29T15:57:33.627369829Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-29T15:54:22.911105464Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: '09:04 sweep: 6727 in full CI, 6726 6729 approved in line, 6730 review running, lanes alive'
