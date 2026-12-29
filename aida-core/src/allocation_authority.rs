@@ -765,9 +765,8 @@ fn home_claims(
 /// found it active: it carries the hub's pool id but the identical claim is
 /// not on the hub's store ref (committed locally and never pushed, or only
 /// present in an imported store). `None` outside single-hub mode and for a
-/// claim that is on the hub; a block that is not hub-stamped is checked
-/// against the remote this clone's store push goes to instead
-/// ([`unpublished_claim`]). This
+/// claim that is on the hub; a block that is not hub-stamped is refused only
+/// after a claim whose take-back was refused ([`unpublished_claim`]). This
 /// is the check an authoritative (legacy root) clone's dispense applies;
 /// a non-root clone gets it through [`delegated_block_in`].
 // trace:STORY-B6B1278890774EF993D2EBC327862470-164 | ai:claude
@@ -804,37 +803,57 @@ pub fn unpushed_hub_claim(
     }))
 }
 
-/// [`unpushed_hub_claim`] for a block without a hub stamp: a claim that was
-/// committed here and never published (a refused claim push whose rollback
-/// was refused leaves one), or that somebody else has just written into the
-/// file. `None` when the remote this clone's store push goes to has no
-/// tracking ref for the store branch (nothing to check against), when any
-/// remote-tracking ref of the branch records the claim, or when `HEAD` does
-/// not record it in a session that leaves its store commits to the host,
-/// which commits the claim later.
+/// The local ref that records the refused claim `label` (`TYPE-first..last`).
+/// The type of the counter all types share is `*`, which no ref name may hold.
+// trace:BUG-3085 | ai:claude
+fn refused_claim_ref(label: &str) -> String {
+    let name = label
+        .to_ascii_uppercase()
+        .replace(crate::IdCounterScope::GLOBAL_TYPE_PREFIX, "_GLOBAL")
+        .replace("..", "-");
+    format!("refs/aida/refused-claim/{name}")
+}
+
+/// Record that the claim `label` was refused and its commit could not be
+/// taken back. The ref is local and never pushed; it has no effect once a
+/// remote-tracking ref records the claim.
+// trace:BUG-3085 | ai:claude
+pub fn record_refused_claim(root: &Path, label: &str, sha: &str) -> Result<()> {
+    let out = crate::git_ops::host_git_command(root)
+        .args(["update-ref", &refused_claim_ref(label), sha])
+        .output()?;
+    if !out.status.success() {
+        anyhow::bail!("{}", String::from_utf8_lossy(&out.stderr).trim());
+    }
+    Ok(())
+}
+
+/// [`unpushed_hub_claim`] for a block without a hub stamp: not spendable only
+/// when [`record_refused_claim`] recorded exactly this claim and no
+/// remote-tracking ref of the store branch has it. Every other block that is
+/// not published (a backfill, a claim made offline or left to the host) is
+/// spent.
 // trace:BUG-3085 | ai:claude
 // remote-creds-ok(TASK-2001): reads local refs only; no network
 fn unpublished_claim(
     root: &Path,
     block: &crate::node::AgreedIdBlock,
 ) -> Result<Option<crate::allocation_lineage::Unusable>> {
-    let branch = crate::git_ops::current_branch(root).unwrap_or_else(|_| "aida-store".into());
-    let remote = claim_authority(root)
-        .map(|a| a.remote().to_string())
-        .unwrap_or_else(|_| "origin".to_string());
-    let target = crate::git_ops::store_pull_remote(root, &remote, &branch);
-    let target_ref = format!("refs/remotes/{target}/{branch}");
-    if resolve_literal_ref(root, &target_ref)?.is_none() {
-        return Ok(None);
-    }
     let records = |git_ref: &str| -> Result<bool> {
         Ok(ref_blocks(root, git_ref)?
             .iter()
             .any(|b| crate::allocation_lineage::same_claim(b, block)))
     };
-    if records(&target_ref)? {
+    // The claim commit also has every older block, so the ref must be the one
+    // named after this block.
+    let label = format!(
+        "{}-{}..{}",
+        block.type_prefix, block.range_start, block.range_end
+    );
+    if !records(&refused_claim_ref(&label))? {
         return Ok(None);
     }
+    let branch = crate::git_ops::current_branch(root).unwrap_or_else(|_| "aida-store".into());
     let listed = crate::git_ops::host_git_command(root)
         .args(["for-each-ref", "--format=%(refname)", "refs/remotes/"])
         .output()?;
@@ -845,14 +864,12 @@ fn unpublished_claim(
             return Ok(None);
         }
     }
-    if crate::git_ops::store_commit_deferred_to_host(root)
-        && !records(&format!("refs/heads/{branch}"))?
-    {
-        return Ok(None);
-    }
+    let remote = claim_authority(root)
+        .map(|a| a.remote().to_string())
+        .unwrap_or_else(|_| "origin".to_string());
     Ok(Some(crate::allocation_lineage::Unusable::NotOnHub {
         type_prefix: block.type_prefix.to_ascii_uppercase(),
-        hub: target,
+        hub: crate::git_ops::store_pull_remote(root, &remote, &branch),
     }))
 }
 

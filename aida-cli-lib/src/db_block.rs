@@ -1215,12 +1215,18 @@ pub(crate) fn auto_allocate_block_inner(
                 // trace:BUG-2194 | ai:claude
                 aida_core::git_ops::rollback_commit_if_head_matches(store_path, &committed_sha)
                     .with_context(|| {
-                        ClaimRollbackRefused(block_rollback_message(
+                        let mut text =
+                            block_rollback_message(store_path, &remote, &branch, &committed_sha);
+                        // The next `aida add` must not spend this block.
+                        // trace:BUG-3085 | ai:claude
+                        if let Err(e) = aida_core::allocation_authority::record_refused_claim(
                             store_path,
-                            &remote,
-                            &branch,
+                            &label,
                             &committed_sha,
-                        ))
+                        ) {
+                            text.push_str(&format!(" The refused claim could not be recorded ({e}), so a later `aida add` may spend {label}: do not add before this is solved."));
+                        }
+                        ClaimRollbackRefused(text)
                     })?;
                 continue;
             }
@@ -1245,6 +1251,31 @@ impl std::fmt::Display for ClaimRollbackRefused {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(&self.0)
     }
+}
+
+/// After a claim was taken back nothing of ours is staged, so what is staged
+/// is somebody's edit, and the new item's commit would take it along: stop
+/// before anything is filed, file and index untouched.
+// trace:BUG-3085 | ai:claude
+pub(crate) fn refuse_staged_after_take_back(store_path: &std::path::Path) -> Result<()> {
+    let out = aida_core::git_ops::host_git_command(store_path)
+        .args(["diff", "--cached", "--name-only"])
+        .output()?;
+    anyhow::ensure!(
+        out.status.success(),
+        "could not read what is staged in the store: {}",
+        String::from_utf8_lossy(&out.stderr).trim()
+    );
+    let staged = String::from_utf8_lossy(&out.stdout);
+    let files: Vec<&str> = staged.lines().collect();
+    anyhow::ensure!(
+        files.is_empty(),
+        "Nothing was added: staged changes in the store {} would go out with the new item: {}. \
+         Commit or unstage them, then run the command again.",
+        store_path.display(),
+        files.join(", ")
+    );
+    Ok(())
 }
 
 /// Read the `[block_allocation]` section (and any `[block_allocation.<type>]`

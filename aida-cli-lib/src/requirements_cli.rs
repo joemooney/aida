@@ -3365,6 +3365,9 @@ fn run_add(
                                 }
                                 claim @ (Ok(None) | Ok(Some(AutoClaimOutcome::TakenBack))) => {
                                     taken_back = matches!(claim, Ok(Some(_)));
+                                    if taken_back {
+                                        crate::db_block::refuse_staged_after_take_back(store_path)?;
+                                    }
                                     if let Some(warning) = &claim_warning {
                                         if id_policy.requires_block() {
                                             eprintln!("{warning}");
