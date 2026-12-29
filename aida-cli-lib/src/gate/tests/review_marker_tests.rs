@@ -1,6 +1,17 @@
 use super::*;
 use std::time::Duration;
 
+// trace:BUG-3078 | ai:codex
+thread_local! {
+    static BEFORE_DELETE: std::cell::Cell<Option<fn(&Path, u64)>> = const { std::cell::Cell::new(None) };
+}
+
+pub(super) fn before_delete(root: &Path, pr: u64) {
+    if let Some(hook) = BEFORE_DELETE.take() {
+        hook(root, pr);
+    }
+}
+
 fn claim(pr: u64, head: &str, started_at: u64, ttl: u64) -> Marker {
     Marker {
         pr,
@@ -56,6 +67,151 @@ fn bug_3078_marker_compatibility_and_live_merge_gate() {
     let gate = merge_gate(dir.path(), 7, || Some(m.head_sha.clone()));
     assert_eq!(gate, MergeGate::UnderReview(m.clone()));
     assert!(refusal_message(&m).contains("under review"));
+}
+
+#[test]
+fn bug_3078_r2_empty_host_keeps_claim() {
+    let dir = tempfile::tempdir().unwrap();
+    let (guard, marker) = waited_claim(dir.path(), "");
+    drop(guard);
+    assert_eq!(read(dir.path(), 7), Some(marker));
+}
+
+fn waited_claim(root: &Path, host: &str) -> (MarkerGuard, Marker) {
+    let mut pickup = Marker::for_this_process(7, Some("abc"), None, "pickup");
+    pickup.host = host.into();
+    let mut guard = hold(root, pickup).unwrap();
+    guard.session = "A".into();
+    guard.waited = true;
+    let mut marker = claim(7, "abc", now_secs(), CLAIM_TTL_SECS);
+    marker.host = host.into();
+    marker.session = guard.session.clone();
+    write(root, &marker).unwrap();
+    (guard, marker)
+}
+
+#[test]
+fn bug_3078_r2_replacement_during_drop_survives() {
+    use std::sync::mpsc;
+    use std::thread;
+    use std::time::Instant;
+    thread_local! {
+        static WRITER: std::cell::Cell<Option<thread::JoinHandle<()>>> = const { std::cell::Cell::new(None) };
+    }
+    fn replace(root: &Path, pr: u64) {
+        let mut marker = read(root, pr).unwrap();
+        marker.session = "B".into();
+        let root = root.to_owned();
+        let (started, ready) = mpsc::channel();
+        let writer = thread::spawn(move || {
+            started.send(()).unwrap();
+            write(&root, &marker).unwrap();
+        });
+        ready.recv_timeout(Duration::from_secs(1)).unwrap();
+        thread::sleep(Duration::from_millis(100));
+        assert!(!writer.is_finished(), "B wrote while A was comparing");
+        WRITER.set(Some(writer));
+    }
+
+    let dir = tempfile::tempdir().unwrap();
+    let (guard, mut expected) = waited_claim(dir.path(), "here");
+    expected.session = "B".into();
+    BEFORE_DELETE.set(Some(replace));
+    drop(guard);
+    let writer = WRITER.take().unwrap();
+    let deadline = Instant::now() + Duration::from_secs(3);
+    while !writer.is_finished() {
+        assert!(Instant::now() < deadline, "B did not finish");
+        thread::sleep(Duration::from_millis(5));
+    }
+    writer.join().unwrap();
+    assert_eq!(
+        std::fs::read(marker_path(dir.path(), 7)).unwrap(),
+        serialize(&expected).as_bytes()
+    );
+}
+
+#[test]
+fn bug_3078_r2_busy_directory_refuses_mutations() {
+    use std::time::Instant;
+    const CHILD: &str = "AIDA_BUG_3078_BUSY_CHILD";
+    if aida_core::exec_context::Environment::capture()
+        .get(CHILD)
+        .is_none()
+    {
+        let module = module_path!().split_once("::").unwrap().1;
+        let test = format!("{module}::bug_3078_r2_busy_directory_refuses_mutations");
+        return run_test_child_with_deadline(&test, CHILD, Duration::from_secs(15));
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let (guard, mut marker) = waited_claim(root, "here");
+    let original = serialize(&marker);
+    let lock = lock_markers(root).unwrap();
+    let start = Instant::now();
+    drop(guard);
+    assert!(start.elapsed() < Duration::from_secs(3));
+    assert_eq!(
+        std::fs::read_to_string(marker_path(root, 7)).unwrap(),
+        original
+    );
+    assert!(!clear(root, 7));
+    marker.session = "B".into();
+    let error = write(root, &marker).unwrap_err().to_string();
+    assert!(
+        error.contains(&markers_dir(root).display().to_string()),
+        "{error}"
+    );
+    assert!(error.contains("try again"), "{error}");
+    assert_eq!(
+        std::fs::read_to_string(marker_path(root, 7)).unwrap(),
+        original
+    );
+    drop(lock);
+}
+
+#[test]
+fn bug_3078_r2_two_processes_write_and_clear() {
+    const ROOT: &str = "AIDA_BUG_3078_PROCESS_ROOT";
+    let env = aida_core::exec_context::Environment::capture();
+    if let Some(root) = env.get(ROOT) {
+        let root = Path::new(root);
+        let mut marker = claim(7, "abc", 12345, CLAIM_TTL_SECS);
+        marker.session = "A".into();
+        let first = serialize(&marker);
+        marker.session = "B".into();
+        let second = serialize(&marker);
+        if env.get("AIDA_BUG_3078_WRITER").unwrap() == "A" {
+            marker.session = "A".into();
+        }
+        for _ in 0..200 {
+            write(root, &marker).unwrap();
+            match std::fs::read_to_string(marker_path(root, 7)) {
+                Ok(body) => assert!(body == first || body == second, "{body}"),
+                Err(e) => assert_eq!(e.kind(), std::io::ErrorKind::NotFound),
+            }
+            clear(root, 7);
+        }
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let module = module_path!().split_once("::").unwrap().1;
+    let test = format!("{module}::bug_3078_r2_two_processes_write_and_clear");
+    let mut children = ["A", "B"].map(|session| {
+        std::process::Command::new(crate::aida_bin::current_executable_path().unwrap())
+            .args(["--exact", &test])
+            .env(ROOT, dir.path())
+            .env("AIDA_BUG_3078_WRITER", session)
+            .spawn()
+            .unwrap()
+    });
+    for child in &mut children {
+        assert!(child.wait().unwrap().success());
+    }
+    assert_eq!(
+        std::fs::read_dir(markers_dir(dir.path())).unwrap().count(),
+        0
+    );
 }
 
 #[test]

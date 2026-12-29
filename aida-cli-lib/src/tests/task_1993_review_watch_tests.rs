@@ -321,6 +321,131 @@ mod reviewer_marker_admission {
         crate::queue_cmd::reviewer_pickup_claim(root, target, "reviewer", false).unwrap()
     }
 
+    // trace:BUG-3078 | ai:codex
+    #[test]
+    fn bug_3078_r2_changed_head_refuses_without_naming_replacement() {
+        fn replace(root: &Path, pr: u64) {
+            let mut marker = review_marker::read(root, pr).unwrap();
+            marker.head_sha = "different".into();
+            marker.by = "replacement".into();
+            review_marker::write(root, &marker).unwrap();
+        }
+        let (temp, _) = pinned_fixture();
+        let c = change(7, 1, false);
+        let mut marker = Marker::for_this_process(c.id, Some(&c.head), None, "first");
+        marker.pid = 0;
+        review_marker::write(temp.path(), &marker).unwrap();
+        AFTER_MARKER_SNAPSHOT.set(Some(replace));
+        let line = pickup(temp.path(), &c, None).unwrap_err();
+        assert!(
+            line.contains("a claim that has just changed; try again"),
+            "{line}"
+        );
+        assert!(!line.contains("replacement"), "{line}");
+    }
+
+    #[test]
+    fn bug_3078_r2_invalid_start_time_refuses_without_age() {
+        let (temp, _) = pinned_fixture();
+        let c = change(7, 1, false);
+        let mut marker = Marker::for_this_process(c.id, Some(&c.head), None, "holder");
+        marker.pid = 0;
+        let started_at = marker.started_at;
+        marker.started_at = 0;
+        review_marker::write(temp.path(), &marker).unwrap();
+        let line = pickup(temp.path(), &c, None).unwrap_err();
+        assert!(line.contains("a claim that could not be read"), "{line}");
+        assert!(!line.contains("started reviewing"), "{line}");
+        marker.started_at = started_at;
+        AFTER_MARKER_SNAPSHOT.set(Some(|root, pr| {
+            let mut marker = review_marker::read(root, pr).unwrap();
+            marker.started_at = 0;
+            review_marker::write(root, &marker).unwrap();
+        }));
+        review_marker::write(temp.path(), &marker).unwrap();
+        let line = pickup(temp.path(), &c, None).unwrap_err();
+        assert!(
+            line.contains("a claim that has just changed; try again"),
+            "{line}"
+        );
+        assert!(!line.contains("started reviewing"), "{line}");
+    }
+
+    #[test]
+    fn bug_3078_r2_unreadable_claim_is_generic() {
+        let (temp, _) = pinned_fixture();
+        let c = change(7, 1, false);
+        let marker = Marker::for_this_process(c.id, Some(&c.head), None, "holder");
+        let path = review_marker::write(temp.path(), &marker).unwrap();
+        std::fs::write(path, [0xff]).unwrap();
+        let line = pickup(temp.path(), &c, None).unwrap_err();
+        assert!(line.contains("a claim that could not be read"), "{line}");
+    }
+
+    #[test]
+    fn bug_3078_r2_process_timing_and_new_start() {
+        let (temp, _) = pinned_fixture();
+        let c = change(7, 1, false);
+        let mut child = Command::new("sleep").arg("30").spawn().unwrap();
+        let mut marker = Marker::for_this_process(c.id, Some(&c.head), None, "holder");
+        marker.pid = child.id();
+        marker.pid_start = aida_core::liveness::process_start_identity(child.id());
+        marker.started_at -= 119 * 60;
+        review_marker::write(temp.path(), &marker).unwrap();
+        let gate = review_marker::merge_gate(temp.path(), c.id, || Some(c.head.clone()));
+        let result = pickup(temp.path(), &c, None);
+        child.kill().unwrap();
+        child.wait().unwrap();
+        assert_eq!(gate, review_marker::MergeGate::UnderReview(marker.clone()));
+        let merge = review_marker::refusal_message(&marker);
+        assert!(merge.contains("expires in 1m"), "{merge}");
+        assert!(!merge.contains("new start"), "{merge}");
+        let line = result.unwrap_err();
+        assert!(line.contains("expires in 1m"), "{line}");
+        assert!(
+            line.contains("a new start waits until that process ends"),
+            "{line}"
+        );
+    }
+
+    #[test]
+    fn bug_3078_r2_running_reservation_names_reviewer() {
+        let (temp, store) = pinned_fixture();
+        let c = change(7, 1, false);
+        let attempt = dispatch(select(&store, &c, Some("codex".into()), 2).unwrap());
+        store
+            .transition("PR-7", &attempt.token, Phase::Running)
+            .unwrap();
+        store.record_worker("PR-7", &attempt.token, None).unwrap();
+        let reviewer = Identity::current().unwrap();
+        let pid = reviewer.pid;
+        store
+            .record_reviewer("PR-7", &c.head, Some(reviewer))
+            .unwrap();
+        let line = pickup(temp.path(), &c, None).unwrap_err();
+        for expected in ["codex", &format!("pid {pid}"), "since an unknown time"] {
+            assert!(line.contains(expected), "{line}");
+        }
+    }
+
+    #[test]
+    fn bug_3078_r2_empty_watch_head_is_manual() {
+        let (temp, store) = pinned_fixture();
+        let c = change(7, 1, false);
+        dispatch(select(&store, &c, None, 2).unwrap());
+        let line = pickup(temp.path(), &c, Some("")).unwrap_err();
+        assert!(line.contains("since an unknown time"), "{line}");
+        assert!(line.contains("aida review watch status"), "{line}");
+    }
+
+    #[test]
+    fn bug_3078_r2_unicode_pickup_line() {
+        assert_eq!(
+            pickup_refusal_line("PR-7", "12345678éx", "marker"),
+            "PR-7 at 12345678é: a review is already running (marker); not launching"
+        );
+    }
+
     // AC1, deputy first: the pickup claim keeps review-watch from dispatching.
     // trace:BUG-2913 | ai:claude
     #[test]

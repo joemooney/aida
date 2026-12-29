@@ -459,7 +459,7 @@ fn bug_3078_hand_refuses_claim_and_process() {
                         aida_core::liveness::process_start_identity(std::process::id()).unwrap()
                     ),
                 ),
-            "until that process ends",
+            "a new start waits until that process ends",
         ),
     ] {
         std::fs::write(&path, &marker).unwrap();
@@ -477,6 +477,54 @@ fn bug_3078_hand_refuses_claim_and_process() {
         }
         assert_eq!(std::fs::read_to_string(&path).unwrap(), marker);
     }
+}
+
+// trace:BUG-3078 | ai:codex
+#[test]
+fn bug_3078_r2_empty_watch_head_exits_44() {
+    let fx = bug_3078_fixture();
+    let claim = as_advisor(&fx)
+        .args(["review", "claim", "--pr", "7", "--sha", &fx.sha])
+        .output()
+        .unwrap();
+    assert!(claim.status.success(), "{}", text(&claim));
+    let out = bug_3078_start(&fx)
+        .env("AIDA_REVIEW_WATCH_HEAD", "")
+        .output()
+        .unwrap();
+    let log = text(&out);
+    assert_eq!(out.status.code(), Some(44), "{log}");
+    assert!(log.contains("started reviewing"), "{log}");
+}
+
+#[test]
+fn bug_3078_r2_unknown_head_unicode_claim_exits_44() {
+    let fx = bug_3078_fixture();
+    let gh = fx.bin.join("gh");
+    let script = std::fs::read_to_string(&gh).unwrap();
+    std::fs::write(
+        &gh,
+        script.replace(
+            "case \"$*\" in",
+            "case \"$*\" in\n*url,state,headRefOid,labels*) exit 1 ;;",
+        ),
+    )
+    .unwrap();
+    let path = bug_3078_marker(&fx);
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    std::fs::write(
+        &path,
+        format!("pr=7\nhead_sha=12345678é\nby=holder\npid=0\nstarted_at={now}\nttl_secs=1800\n"),
+    )
+    .unwrap();
+    let out = bug_3078_start(&fx).output().unwrap();
+    let log = text(&out);
+    assert_eq!(out.status.code(), Some(44), "{log}");
+    assert!(log.contains("head 12345678é"), "{log}");
 }
 
 #[test]

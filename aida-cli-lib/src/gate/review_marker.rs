@@ -34,7 +34,7 @@
 // mandate-gate
 
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// TTL backstop for a marker whose holder process is watched (pid-backed).
 pub(crate) const PID_BACKED_TTL_SECS: u64 = 2 * 60 * 60;
@@ -133,13 +133,13 @@ impl Marker {
         let head = if self.head_sha.is_empty() {
             "an unrecorded head".to_string()
         } else {
-            format!("head {}", &self.head_sha[..self.head_sha.len().min(9)])
+            format!("head {}", self.head_sha.chars().take(9).collect::<String>())
         };
         let left = self.ttl_secs.saturating_sub(age).div_ceil(60);
         let holder = if self.pid == 0 {
             format!("claimed; expires in {left}m")
         } else {
-            format!("pid {} on {}; until that process ends", self.pid, self.host)
+            format!("pid {} on {}; expires in {left}m", self.pid, self.host)
         };
         format!(
             "{} started reviewing {head} {}m ago ({holder})",
@@ -372,9 +372,21 @@ fn redundant_claim(root: &Path, m: &Marker, head: Option<&str>) -> bool {
             })
 }
 
+// trace:BUG-3078 | ai:codex
+fn lock_markers(root: &Path) -> std::io::Result<std::fs::File> {
+    let file = std::fs::File::open(markers_dir(root))?;
+    super::kernel_deps::lock_exclusive_until(&file, Instant::now() + Duration::from_secs(2))?;
+    Ok(file)
+}
+
 /// Write (or replace) the marker for `m.pr`.
 pub(crate) fn write(root: &Path, m: &Marker) -> std::io::Result<PathBuf> {
-    std::fs::create_dir_all(markers_dir(root))?;
+    let _lock = std::fs::create_dir_all(markers_dir(root))
+        .and_then(|()| lock_markers(root))
+        .map_err(|e| {
+            let message = format!("{}: {e}; try again", markers_dir(root).display());
+            std::io::Error::new(e.kind(), message)
+        })?;
     let path = marker_path(root, m.pr);
     let tmp = path.with_extension(format!("tmp-{}", std::process::id()));
     std::fs::write(&tmp, serialize(m))?;
@@ -415,6 +427,10 @@ pub(crate) fn read_snapshot(root: &Path, pr: u64) -> anyhow::Result<Option<(Stri
 
 /// Remove the marker for `pr`. Returns whether one was there.
 pub(crate) fn clear(root: &Path, pr: u64) -> bool {
+    lock_markers(root).is_ok_and(|_lock| self::clear_locked(root, pr))
+}
+
+fn clear_locked(root: &Path, pr: u64) -> bool {
     std::fs::remove_file(marker_path(root, pr)).is_ok()
 }
 
@@ -628,6 +644,9 @@ pub(crate) struct MarkerGuard {
 
 impl Drop for MarkerGuard {
     fn drop(&mut self) {
+        let Ok(_lock) = lock_markers(&self.root) else {
+            return;
+        };
         let Ok(Some((body, current))) = read_snapshot(&self.root, self.marker.pr) else {
             return;
         };
@@ -637,12 +656,15 @@ impl Drop for MarkerGuard {
                 && current.pid == 0
                 && !current.head_sha.is_empty()
                 && current.head_sha == self.marker.head_sha
+                && !current.host.is_empty()
                 && current.host == self.marker.host
                 && !current.session.is_empty()
                 && current.session == self.session
                 && body == serialize(&current))
         {
-            clear(&self.root, self.marker.pr);
+            #[cfg(test)]
+            tests::before_delete(&self.root, self.marker.pr);
+            self::clear_locked(&self.root, self.marker.pr);
         }
     }
 }
