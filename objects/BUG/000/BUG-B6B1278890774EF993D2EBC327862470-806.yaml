@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:01:26.967867661Z
-modified_at: 2026-12-29T14:24:07.349580573Z
+modified_at: 2026-12-29T14:24:37.168586234Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -79,6 +79,13 @@ comments:
   content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3083 — FAIL, round 1. CI pending at review time. Reviewed the full landed diff against main 60d081053996eeaaf0a69c06bb429e0926bde966 and checked the merge-base diff. The four intervening commits did not change the relevant ledger or verdict readers. The generated worksheet used the origin ID and omitted the inline acceptance list, so I checked all four rows from aida show BUG-3083 --full --comments. Evidence comes from source and the implementer''s reported results.. No triage reason was given.'
   created_at: 2026-12-29T14:24:07.349573Z
   modified_at: 2026-12-29T14:24:07.349573Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c230-565e-70c1-b1cc-8b986cf06a61
+  author: joe
+  content: 'ADVISOR RULING, round 2 of 4 (review of fdbd9b20: right). The time of a key is the newest change time of ALL files its verdict can come from: the legacy file; for a change key its ledger (ledger_file); for a spec key its unbound ledger (store::unbound_file, by-spec/<SPEC>.jsonl) AND the ledger of every change bound to it (bindings::bound_changes_lossy, then ledger_file). A new verdict on a change does not touch the index by-spec/<SPEC>.json, so its time is not used. No git, no content read. Tests: 30 older legacy keys and one newer spec key with only an unbound ledger: it is the first row, the oldest is out; the same with --limit 1; a spec key whose only newer file is the ledger of its bound change; mixed with change keys. Must-fail, each ALONE: without the unbound ledger; without the bound changes; and the four of round 1. The title stays a completion.'
+  created_at: 2026-12-29T14:24:37.168586234Z
+  modified_at: 2026-12-29T14:24:37.168586234Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 history:
