@@ -1527,8 +1527,9 @@ fn story_4595_a_side_file_of_mail_that_goes_refuses_and_is_named() {
 }
 
 // trace:STORY-4595 | ai:claude
-/// Every file below the mailbox but `.read`: bytes, mode and file time
-/// (seconds, or with `nanos` to the nanosecond).
+/// Every file below the mailbox but `.read` and the identity of the folder,
+/// which no archive holds: bytes, mode and file time (seconds, or with
+/// `nanos` to the nanosecond).
 fn files_in(dir: &Path, nanos: bool) -> BTreeMap<String, (Vec<u8>, u32, i64, i64)> {
     let mut found = BTreeMap::new();
     let mut todo = vec![dir.to_path_buf()];
@@ -1538,7 +1539,7 @@ fn files_in(dir: &Path, nanos: bool) -> BTreeMap<String, (Vec<u8>, u32, i64, i64
             let meta = path.symlink_metadata().unwrap();
             if meta.is_dir() && path != dir.join(".read") {
                 todo.push(path);
-            } else if !meta.is_dir() {
+            } else if !meta.is_dir() && path != dir.join(".source-id") {
                 let name = path
                     .strip_prefix(dir)
                     .unwrap()
@@ -2291,4 +2292,236 @@ fn story_4595_strict_an_archive_of_an_incomplete_choice() {
     assert_eq!(list[&name], "verified");
     assert_eq!(list["older.jsonl.gz"], "verified");
     fs::remove_file(older).unwrap();
+}
+
+// trace:STORY-4595 | ai:claude
+/// Old mail `id` written by the message writer itself, so that a mailbox it
+/// makes is born with its `.source-id`.
+fn written(root: &Path, id: &str) {
+    let message = json!({"id": id, "thread_id": id, "from": "seat:one", "body": "hello",
+        "to": {"kind":"agent","agent":"lane-bot"}, "timestamp": 10});
+    let _guard = AmbientGuard::hermetic(root, None);
+    let message = serde_json::from_value(message).unwrap();
+    aida_core::mailbox::write_local_message(root, &message).unwrap();
+}
+
+/// Whether a write here now gets a permit; the permit is given back.
+fn admitted(root: &Path) -> bool {
+    use aida_core::mailbox_lifecycle::{cover_local_write, AdmissionCoverage};
+    let _guard = AmbientGuard::hermetic(root, None);
+    match cover_local_write(root).unwrap() {
+        AdmissionCoverage::Admitted(permit) => permit.complete().is_ok(),
+        AdmissionCoverage::Uncovered(_) => false,
+    }
+}
+
+const SOURCE: &str = ".source-id";
+
+#[test]
+fn story_4595_source_a_missing_mailbox_is_made_as_the_writer_makes_it() {
+    use aida_core::mailbox_lifecycle::{activation::test_writer_scan, guard::retire_checkout};
+    let tmp = fixture();
+    let root = tmp.path();
+    let dir = mailbox_dir(root);
+    written(root, "first");
+    written(root, REAL);
+    let old = fs::read(dir.join(SOURCE)).unwrap();
+    assert!(admitted(root));
+    let first = archive(root);
+    let before = files_in(&dir, false);
+    assert_eq!(before.len(), 2, "{:?}", before.keys());
+    fs::remove_dir_all(&dir).unwrap();
+    let out = restore_from(root, &first, &[]).unwrap();
+    assert!(
+        out.starts_with("2 mails restored (2 files); 0 files"),
+        "{out}"
+    );
+    assert_eq!(files_in(&dir, false), before, "equal bytes, mode and time");
+    let new = fs::read(dir.join(SOURCE)).expect("born with its identity");
+    assert_ne!(new, old, "a new source");
+    assert!(admitted(root));
+    written(root, "later");
+    assert!(dir.join("later.json").is_file());
+    // A second run writes nothing and keeps the one identity.
+    let out = restore_from(root, &first, &[]).unwrap();
+    let none = "0 mails restored (0 files); 2 files were already there;";
+    assert!(out.starts_with(none), "{out}");
+    assert_eq!(fs::read(dir.join(SOURCE)).unwrap(), new);
+    // The restore asks for its permit after the folder is made: a source
+    // that retires in between refuses it, and nothing is written.
+    fs::remove_dir_all(&dir).unwrap();
+    let _writers = test_writer_scan(true);
+    let seen = std::rc::Rc::new(RefCell::new(None));
+    let (keep, folder, checkout) = (seen.clone(), dir.clone(), root.to_path_buf());
+    at("restore", move || {
+        let born = folder.join(SOURCE).is_file();
+        let retirement = retire_checkout(&checkout, "fixture").unwrap().unwrap();
+        *keep.borrow_mut() = Some((born, files_in(&folder, true), retirement));
+    });
+    let err = format!("{:#}", restore_from(root, &first, &[]).unwrap_err());
+    assert!(err.contains("retir"), "{err}");
+    let (born, files, retirement) = seen.take().expect("the hook ran");
+    assert!(born, "the folder and its identity exist before the permit");
+    assert_eq!(files_in(&dir, true), files, "nothing was written");
+    retirement.reopen().unwrap();
+}
+
+#[test]
+fn story_4595_source_two_restores_at_once_into_a_missing_mailbox() {
+    let tmp = fixture();
+    let root = tmp.path();
+    let dir = mailbox_dir(root);
+    written(root, "one");
+    written(root, "two");
+    let first = archive(root);
+    fs::remove_dir_all(&dir).unwrap();
+    let argv = ["mailbox", "purge", "--restore", first.to_str().unwrap()];
+    let crate::cli::MailboxCommand::Purge(args) = MailboxArgs::parse_from(argv).inner else {
+        unreachable!()
+    };
+    let home = first.parent().unwrap();
+    let identity = rows_of(&first)[0]["identity"].as_str().unwrap().to_owned();
+    let _shared = ARCHIVE_MODE.read().unwrap_or_else(|e| e.into_inner());
+    let _guard = AmbientGuard::hermetic(root, None);
+    let both = std::sync::Barrier::new(2);
+    let outs: Vec<String> = std::thread::scope(|s| {
+        let run = || {
+            both.wait();
+            restore(root, home, &identity, &first, &args).unwrap()
+        };
+        let runs = [s.spawn(run), s.spawn(run)];
+        runs.map(|r| r.join().unwrap()).into()
+    });
+    let count = |out: &String| {
+        let (_, rest) = out.split_once(" mails restored (").unwrap();
+        rest.split_once(' ').unwrap().0.parse::<usize>().unwrap()
+    };
+    assert_eq!(outs.iter().map(count).sum::<usize>(), 2, "{outs:?}");
+    let names: Vec<_> = files_in(&dir, false).into_keys().collect();
+    assert_eq!(names, ["one.json", "two.json"], "{outs:?}");
+    assert!(dir.join(SOURCE).is_file());
+}
+
+#[test]
+fn story_4595_source_a_refused_restore_makes_no_mailbox() {
+    let tmp = fixture();
+    let root = tmp.path();
+    let dir = mailbox_dir(root);
+    written(root, "old");
+    let first = archive(root);
+    fs::remove_dir_all(&dir).unwrap();
+    let damaged = copy_as(&first, "damaged.jsonl.gz", |r| {
+        r[1]["sha256"] = json!("0".repeat(64))
+    });
+    let other = format!("{:x}", Sha256::digest(b"/elsewhere"));
+    let foreign = copy_as(&first, "foreign.jsonl.gz", |r| {
+        r[0]["identity"] = json!(other)
+    });
+    for (path, more, why) in [
+        (&damaged, &[][..], "wrong hash"),
+        (&first, &["--id", "missing"][..], "does not hold missing"),
+        (&foreign, &[][..], "foreign archive"),
+    ] {
+        let err = format!("{:#}", restore_from(root, path, more).unwrap_err());
+        assert!(err.contains(why), "{err}");
+        assert!(!dir.exists(), "{why}: nothing was made");
+    }
+}
+
+#[test]
+fn story_4595_source_a_file_time_before_1970_comes_back() {
+    let tmp = fixture();
+    let root = tmp.path();
+    let dir = mailbox_dir(root);
+    let path = quiet(root, "old", json!({}));
+    let early = std::time::UNIX_EPOCH - std::time::Duration::from_secs(86_400);
+    let file = fs::File::options().append(true).open(&path).unwrap();
+    file.set_modified(early).unwrap();
+    let before = files_in(&dir, false);
+    assert_eq!(before["old.json"].2, -86_400);
+    let first = archive(root);
+    let name = first.file_name().unwrap().to_string_lossy().into_owned();
+    assert_eq!(listed(root)[&name], "verified");
+    assert_eq!(rows_of(&first)[1]["mtime"], -86_400);
+    move_away(root);
+    restore_from(root, &first, &[]).unwrap();
+    assert_eq!(files_in(&dir, false), before, "the same time");
+    // A number that is no time, and a mode below zero, are refused at once.
+    move_away(root);
+    let never = copy_as(&first, "never.jsonl.gz", |r| {
+        r[1]["mtime"] = json!(i64::MIN)
+    });
+    let minus = copy_as(&first, "minus.jsonl.gz", |r| r[1]["mode"] = json!(-1));
+    let list = listed(root);
+    for (path, file) in [(&never, "never.jsonl.gz"), (&minus, "minus.jsonl.gz")] {
+        assert_eq!(list[file], "old.json: impossible mode or time");
+        let err = format!("{:#}", restore_from(root, path, &[]).unwrap_err());
+        assert!(err.contains("is damaged; nothing was written"), "{err}");
+        assert!(!dir.exists(), "{file}: nothing was written");
+    }
+}
+
+#[test]
+fn story_4595_source_a_stop_names_what_was_written() {
+    let tmp = fixture();
+    let root = tmp.path();
+    let dir = mailbox_dir(root);
+    quiet(root, "old", json!({}));
+    record_seen(root, "seat:a", &["old"]).unwrap();
+    record_seen(root, "seat:b", &["old"]).unwrap();
+    let first = archive(root);
+    let rows = rows_of(&first);
+    let paths = rows.iter().filter_map(|r| r["path"].as_str());
+    let receipts: Vec<_> = paths.filter(|p| p.contains('/')).collect();
+    assert_eq!(receipts.len(), 2, "{receipts:?}");
+    let before = files_in(&dir, false);
+    move_away(root);
+    // The second folder written to is a link.
+    let second = dir.join(receipts[1].rsplit_once('/').unwrap().0);
+    let other = root.join("other");
+    fs::create_dir(&other).unwrap();
+    fs::create_dir_all(second.parent().unwrap()).unwrap();
+    std::os::unix::fs::symlink(&other, &second).unwrap();
+    let err = restore_from(root, &first, &[]).unwrap_err().to_string();
+    let stop = "stopped after 1 files were written; what is there stays, run it again after the cause is gone: ";
+    assert!(err.starts_with(stop), "{err}");
+    assert!(err.contains("is a link or not your folder"), "{err}");
+    let now = files_in(&dir, false);
+    let there: Vec<_> = now.keys().filter(|n| before.contains_key(*n)).collect();
+    assert_eq!(there, [receipts[0]], "the number is what is there");
+    assert_eq!(fs::read_dir(&other).unwrap().count(), 0);
+    fs::remove_file(&second).unwrap();
+    let out = restore_from(root, &first, &[]).unwrap();
+    let rest = "1 mails restored (2 files); 1 files were already there;";
+    assert!(out.starts_with(rest), "{out}");
+    assert_eq!(files_in(&dir, false), before);
+}
+
+#[test]
+fn story_4595_source_a_link_or_file_at_the_mailbox_path_is_refused() {
+    let tmp = fixture();
+    let root = tmp.path();
+    let dir = mailbox_dir(root);
+    quiet(root, "old", json!({}));
+    let first = archive(root);
+    move_away(root);
+    let refused = |what: &str| {
+        let err = restore_from(root, &first, &[]).unwrap_err().to_string();
+        let why = "is a link or not your folder; nothing was written";
+        assert!(err.contains(why), "{what}: {err}");
+    };
+    let outside = root.join("outside");
+    fs::create_dir(&outside).unwrap();
+    std::os::unix::fs::symlink(&outside, &dir).unwrap();
+    refused("a link to a folder");
+    assert_eq!(fs::read_dir(&outside).unwrap().count(), 0);
+    fs::remove_file(&dir).unwrap();
+    let gone = root.join("gone");
+    std::os::unix::fs::symlink(&gone, &dir).unwrap();
+    refused("a dangling link");
+    assert!(!gone.exists() && dir.is_symlink());
+    fs::remove_file(&dir).unwrap();
+    fs::write(&dir, "a file").unwrap();
+    refused("a file");
+    assert_eq!(fs::read(&dir).unwrap(), b"a file");
 }
