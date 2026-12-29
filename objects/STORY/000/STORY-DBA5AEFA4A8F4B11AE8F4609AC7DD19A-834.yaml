@@ -1,0 +1,36 @@
+id: 01a2c227-8b56-7cd0-902e-675983b20dcf
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-834
+title: 'Review PR-6725: [AI:codex] refactor(pr): three lookup functions without a caller are gone (Refs TASK-4417)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2c1f8`) for branch `task-4417-pr-lookup`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6725>
+  - Branch: `task-4417-pr-lookup` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4417
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6725` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T14:15:01.206140674Z
+modified_at: 2026-12-29T14:15:01.206140674Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: be730836bbc860873575c21f656b87bb8c37409a
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: be730836bbc
+  session: 01a2c1f8aa58
