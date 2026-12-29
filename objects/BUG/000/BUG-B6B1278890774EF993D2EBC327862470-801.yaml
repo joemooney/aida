@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T20:41:30.023582Z
-modified_at: 2026-12-29T14:38:47.881788078Z
+modified_at: 2026-12-29T15:54:18.377601177Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2cc41cd3
@@ -561,6 +561,45 @@ comments:
     Ways to make it smaller, if wanted: give status in text no testable function (keep `println!`, about -30 lines, but text status then has no unit test), or drop the separate error rows for a broken history file (about -10 lines, but that is criterion g).
   created_at: 2026-12-29T14:38:47.881788078Z
   modified_at: 2026-12-29T14:38:47.881788078Z
+  session_id: 01a2c2184f6a
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2c27b-3283-7661-92b4-1c845c78456c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 1a3c0d6f930 (branch bug-3078-filter-held, slice 2A, Refs).
+
+    Acceptance evidence (criterion 2, the part this slice covers: "after the first refusal the watch starts no review of that head by itself, with any vendor"):
+    - Recognising (a, b): bug_3078_s2a_only_the_last_event_names_a_refusal and bug_3078_s2a_a_replaced_log_returns_at_once. The second covers a FIFO without a writer, a symlink, and a probe showing that a log of another vendor is never opened.
+    - Hold (c–f, h): the_head_stays_held_without_its_attempt (B pushed and back, both vendors, close/draft via prune, restart), written_while_another_holds_the_state_lock, only_the_refused_head_is_held, a_verdict_a_release_or_age_ends_the_hold, blockers_name_the_filter_after_one_attempt.
+    - Broken files (g): a_broken_file_holds_and_status_says_so, in text and JSON.
+    - End to end (i), in aida-cli/tests/bug_2201_outside_project_reviewer.rs: bug_3078_s2a_refused_watch_review_holds_its_head and _keeps_another_claim. A real watch-launch queue work runs with a fake codex on PATH that writes the two real last lines and exits 1. The claim is released, another session's claim stays, status JSON names the head, and two `aida review watch --once` passes start nothing.
+    - Must-fail: each of the six faults in the brief, switched on alone in one build, turned its named test red. All switches are out; `git diff HEAD` matched the saved diff (cmp), and git grep finds no trace of the switch folder.
+
+    Probe findings and fixes:
+    - The end-to-end test found that `--format json` was refused ("no JSON projection"). `status` now has a hidden `--json` flag, and the help golden (JSON surface) is updated.
+    - A trace comment had leaked into the flag's help text. It is now a plain comment.
+    - A PR-state snapshot without the folder would have lost the three-attempt rule. The blocker now takes `Option<&Directory>`.
+    - A conclusive verdict wins in pr_state::classify (retry_exhausted only counts with no verdict).
+
+    Residual risks:
+    - Size is about 213 net program lines against the brief's 150. See the size comment; the PR is held for that decision.
+    - The 30-day sweep is tested by calling its removal directly, not by starting a watch. Its one call site sits after --release in run_with_program.
+    - A refusal file replaced by a directory is not tested separately. It takes the same read-error path as a broken file, which holds.
+    - Shared hub: another machine may start one first review of a held head; that is slice 2B.
+  created_at: 2026-12-29T15:46:23.491820596Z
+  modified_at: 2026-12-29T15:46:23.491820596Z
+  session_id: 01a2c2184f6a
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2c282-7189-7300-881b-a475686e5bbe
+  author: dirtlab
+  content: |-
+    ## Slice 2A: committed, not pushed (implementer, claude)
+    Commit 1a3c0d6f930 `[AI:claude] fix(review): a review refused by the content filter holds its head (Refs BUG-3078)` is on local branch `bug-3078-filter-held` in seat worktree aida-seat-aida-bug-b6b1278890774ef993d2ebc327862470-801-2. It is one commit on origin/main e51b922a40a, and merge-tree against origin/main b59bd137d97 shows no conflict.
+    Green: cargo build -p aida-cli; cargo fmt --check; aida-cli-lib --lib tests (bug_3078 review_watch review_marker usage_limit vendor_outage advisor_loop: 501 passed, the help golden then updated and its rerun passed); aida-ci-guards --lib (61 passed); aida-cli bug_2201 bug_3078 integration tests (22 passed); the six must-fail faults each red; make check-ci-fast exit 0.
+    Not pushed: `aida pr hold` could not push, because git has no credentials for https://github.com in this sandbox ('could not read Username'). I did not route around that. The PR is meant to be held anyway, for the size decision in the comment above. The PR body is in the seat at .aida/pr-body-bug-3078-s2a.md (git-ignored).
+  created_at: 2026-12-29T15:54:18.377601177Z
+  modified_at: 2026-12-29T15:54:18.377601177Z
   session_id: 01a2c2184f6a
   harness_version: 2.1.337 (Claude Code)
 history:

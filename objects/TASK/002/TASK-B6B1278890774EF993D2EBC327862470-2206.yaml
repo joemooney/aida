@@ -21,7 +21,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T04:46:38.204595868Z
-modified_at: 2026-12-29T15:16:29.547914779Z
+modified_at: 2026-12-29T15:53:31.001448429Z
 req_type: Task
 comments:
 - id: 01a2bb5b-c5b1-7993-9c02-5d32e605231c
@@ -68,6 +68,13 @@ comments:
   created_at: 2026-12-29T14:17:53.861222523Z
   modified_at: 2026-12-29T14:17:53.861222523Z
   session_id: 01a2c1f8aa58
+- id: 01a2c281-b8f2-7e31-9438-959b271bfe5d
+  author: dirtlab
+  content: "## Implementer self-review\nReviewed HEAD: b59bd137d97ca1372f115a4127afbe4ff9370c40 with the seven-file working diff. The merge-base diff is empty at this native seat's base. I inspected git diff HEAD and checked for untracked additions. No untracked additions or whitespace errors.\n\nAC1: [evidence: manual-inspection] The Rust search and removal list below cover the second slice. The only store mention of the unique names was a historical comment in completed STORY-1226. The live aida-term ledger entry stays.\n\nAC2: [evidence: manual-inspection] Read STORY-1473, STORY-646 and BUG-2148. team.rs:348 drops an unused list builder. gate/seat_authority.rs:533 still refuses absent rosters and checks canonical membership. status_sections.rs:1310 retains new and line 1335 checks strict identity before signals. The refusal cases include task_3104_main_roster_refusal_wins_over_the_seat_roster and bug_2148_terminate_pids_with_grace_never_signals_recycled_or_unknown_identity.\n\nAC3: [evidence: behavioral-test] The binding brief specifies seven CLI files. Checked driver_view.rs:488, headless_tail.rs:136, output_format.rs:127, complexity_calibration.rs:177 and stacks.rs:223 against their surviving callers. Checked cross-references, format handling, empty/single/multiple inputs and edge cases including unknown log names, mixed-case tags, absent roster entries, PID reuse and multiple stack parents. The removed code had no live path for those inputs. No contract blocks changed or actionable findings.\n\nAC4: N/A for this partial slice. The host can count dead code with a forced lint. The lane accepts build, test and check jobs. The host needs to fetch main and check the merge tree because Git refused its temporary object in this read-only seat.\n\n### PR text for the publishing host\n\nI checked all Rust files with `git grep -nw` at b59bd137d97, including glob imports and macro uses, and searched the spec store for the removed names. I found no production callers or open specs that need them.\n\n- `status_suffix` had no caller for the extra driver label.\n- `known_kinds` had no callers, including in the tail tests.\n- `allowed_seats_for_user` had no callers. The seat check reads the roster directly.\n- `TerminateTarget::from_live_process` had no callers. The live path uses recorded process identity.\n- The CLI wrapper for `output_format_from_env` was unused. The terminal library reads the format itself.\n- The CLI wrapper for `maybe_emit_toon_switch_hint` was unused. The terminal library emits the hint itself.\n- `complexity_from_tags` was only used by its tests.\n- `assistance_est_from_tags` was only used by its tests.\n- `AssistanceLevel::parse_str` lost its only production reference when the assistance tag reader went away. The display check stays.\n- `parents_merged_in` was only used by its test. The cascade selects parents inline.\n\nRemoved the three tests that only exercised those readers and the stack helper, `complexity_from_tags_returns_none_when_absent`, `complexity_from_tags_reads_first_matching` and `parents_merged_in_filters_and_orders`.\n \nPortability, 37 Python tests, the CLI build, 61 CI guard tests and all 51 fast gates passed, including workspace formatting. The CLI library run had 813 passes and four lane failures. Three BUG-2133 fixtures hit a read-only crate directory at line 374. The BUG-2151 resume test hit ENOTDIR at line 506. Its isolated rerun logged the unverified clone refusal. The runner mounts a read-only snapshot without Git metadata at the seat path, so the clone lookup returns the unverified path under /dev/null.\n"
+  created_at: 2026-12-29T15:53:31.001448429Z
+  modified_at: 2026-12-29T15:53:31.001448429Z
+  session_id: 01a2c25f172e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bafb-68ed-71c2-9a10-36c8b8b51e0d
   author: joe
