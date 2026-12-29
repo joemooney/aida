@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-29T18:03:28.836567991Z
+last_run: 2026-12-29T18:33:22.764945749Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 6731 9/9 green, landing now; 6730 next in chain
-due_since: 2026-12-29T18:06:25.259952008Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-29T18:01:31.117601994Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 6730 full CI 7 of 9 green; 6728 and 6732 approved and in line; 6733 and 6714 are drafts in rework
