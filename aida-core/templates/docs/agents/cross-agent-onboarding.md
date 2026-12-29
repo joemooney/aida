@@ -5,7 +5,7 @@
 This brief is what you need to know to participate productively in an AIDA project. It assumes you can speak MCP, run shell commands, and read/write files in a worktree.
 
 For agent-session communication details that cut across Claude, Codex, and
-Antigravity, see `docs/advanced/session-communication.md`. That file is the
+Antigravity, see `docs/agents/session-communication.md`. That file is the
 durable reference for hook pause/abort/defer behavior, brief routing, and
 which substrate channel to use when an agent must stop, ask, or resume.
 
@@ -30,7 +30,7 @@ The strategic positioning: the IDE-embedded coding assistants (Cursor, Cline, Ai
 
 AIDA's MCP server exposes **57 tools** in six clusters:
 
-**Important:** the canonical argument names come from `tools/list` over MCP. The list below mirrors what the server actually advertises (see `handle_tools_list` in `aida-mcp/src/mcp.rs` and the `inputSchema` descriptors in `aida-cli-lib/src/mcp_schema.rs`). If a future edit to this doc drifts from the source, **trust `tools/list`**, file a finding, and `aida` will fix the doc.
+**Important:** the canonical argument names come from `tools/list` over MCP. The list below mirrors what the server actually advertises (see `handle_tools_list` in `aida-mcp/src/mcp.rs` and the `inputSchema` descriptors in `aida-cli-lib/src/mcp_schema.rs`, both in the AIDA repository). If a future edit to this doc drifts from the source, **trust `tools/list`**, file a finding, and `aida` will fix the doc.
 
 ### Cluster 1 — Spec graph (12 tools)
 
@@ -252,7 +252,7 @@ In priority order for an agent boarding the project:
 1. **`CLAUDE.md`** (project root) — the project's own orientation; conventions, architecture, the MCP positioning. *Required reading.*
 2. **`.aida/discipline/`** — six canonical guides on workflow, lifecycle vocabulary, advisor role, session discipline. The conventions that make an AIDA project run well.
 3. **`docs/agents/aida-mcp-install-matrix.md`** — per-client MCP setup, marketplace/package surface, and safe write-tool posture for Claude, Codex, Cursor, Windsurf, Continue, Cline, Copilot, Devin, and others.
-4. **`docs/archive/spikes/2026-05-20-spike-9-mcp-as-bus.md`** — the architectural verdict on filesystem-canonical + MCP-as-transport. Explains *why* the surface looks the way it does.
+4. **`docs/archive/spikes/2026-05-20-spike-9-mcp-as-bus.md`** (in the AIDA repository, like 5 to 7) — the architectural verdict on filesystem-canonical + MCP-as-transport. Explains *why* the surface looks the way it does.
 5. **`docs/archive/spikes/2026-05-20-spike-11-session-forking.md`** — fork-from-live advisor (STORY-360, shipped). Lets a live advisor session be consulted during a drain.
 6. **`docs/advanced/multi-advisor-coordination.md`** — SPIKE-10 verdict on subsystem-scoping + sibling-advisor initiation. The shape this brief is the first concrete instance of.
 7. **`docs/advanced/autonomous-drain.md`** — how the project ships work end-to-end.

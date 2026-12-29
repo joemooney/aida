@@ -86,7 +86,7 @@ Master review of spike-35-v2 (SPIKE-35 v2 + SPIKE-37) found 3 minor follow-ups â
 
 2. Stale v1 REVIEW.md: the root REVIEW.md committed in ebff464b (v1, one-global-file format) is still tracked. v2 assembles REVIEW.md from per-spec fragments at PR-open time, so the committed v1 content is stale until next assemble. Regenerate via 'aida review assemble' + commit, or remove and let /aida-pr assemble it.
 
-3. Leftover thinking-comment: aida-cli-lib/src/tests/delegated_reviewer_tests.rs has a '// wait, ... is not valid JSON under standard serde_json' comment that reads as half-finished thought. Tidy.
+3. Leftover thinking-comment: aida-cli-lib/src/tests/delegated_reviewer_tests.rs has a comment ("Let's test a valid JSON with single quoted marker") that reads as half-finished thought. Tidy.
 
 Origin: master review 2026-05-29.
 
