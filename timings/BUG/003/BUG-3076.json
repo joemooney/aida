@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3076",
+  "publishes": [
+    {
+      "at": "2026-12-29T03:17:30.200581421Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-28T20:44:44.012925556Z",
+      "spec": "BUG-3076",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6695,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "0b78c91daacb9382ed45a0a5e2760b6bc2cb634d"
+      }
+    },
+    {
+      "ts": "2026-12-28T20:45:20.012483064Z",
+      "spec": "BUG-3076",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 • REQUEST CHANGES • BUG-3076 partial. Reviewed the complete 40,872-byte landed diff against main 7bfa72b4ab5a42b39a915ee175970e0465ecbbae at tree 6de3990394c71e8fbde0b17f6f81581647be4fd2. Attesting PR head 0b78c91daacb9382ed45a0a5e2760b6bc2cb634d. The three intervening base commits do not change the paths behind these findings. CI pending at review time. I used source, the generated worksheet and the PR's reported cargo test --profile agent -p aida-cli-lib --lib -- bug_3076 (six passed). No local tests run. The two reported STORY-1917 sandbox process-scan failures concern separate cleanup code.\n\nBUG-3076 bug protocol — the PR touches at least one test file — met. Three test files changed. The six previously untraced rows for BUG-b6b1278890774ef993d2ebc327862470-799 are evaluated below against maintenance_schedule_tests.rs:4400–4710.\n\nace9fc96 — unverified. The dispatch fixture covers due, launch, pickup rendering and awaiting. tick_core only emits a new interval wake on an open gate, but the PR omits the watch feed and the diff lacks a gated wake test.\nacc85502 — verified by the dispatch test's pending JSON row and condition note in both text and JSON, plus the queued-work CLI status check.\nacb85f38 — unverified. The dispatch fixture verifies the normal true case and every 1h reason. A true short-circuit expression loses delivery on cache failure.\nac615d2f — unverified. The tick diagnostic and status_rows tests cover unknown evidence, but a failed cache open prevents the CLI from reaching the new status logic.\nace44af0 — verified by the interval and PrMerged tick fixture, delivery after closing the gate, and clearance via done_as. due_reason checks due_since first. The existing seat_when_stays_debounced_after_done_clears_due test and the common ledger path cover when.\nac8d0d17 — verified by the zero-read and single-snapshot assertions for listings and five before/after runs in the PR on the same warm 5,000-spec store copy. Median due time was 28.1 to 25.5 ms for plain and 27.1 to 52.8 ms for idle. The tick retains its earlier eager evaluation.\n\nBlocking regressions affect advisory notices and true compound conditions. The PR title and only commit both claim completion. aida show BUG-3076 reports Done. If the change lands as Refs, the advisor needs to restore in-progress first.",
+        "recovery_hint": "address the review findings, move BUG-3076 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-28T22:32:20.091380557Z",
+      "spec": "BUG-3076",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6695,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "ece2cb05598a08974c3d60ea9e30182eaa9c1a18"
+      }
+    },
+    {
+      "ts": "2026-12-28T22:34:13.758864628Z",
+      "spec": "BUG-3076",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-3076 request changes. Reviewed ece2cb05598a08974c3d60ea9e30182eaa9c1a18 on f883abcd11f7aa8f56c7f5fc946353c370cc01c6 using landed tree c69b067b66028f2758284efedc3c3de73e4dae22. The pinned diff matched byte for byte. The merge base 7bfa72b4ab5a42b39a915ee175970e0465ecbbae attributes the changes to this PR. Neither intervening base commit changes the affected paths.\n\nAC1 PASS for evaluated false conditions. The due CLI, launch, pickup and awaiting share scheduled_due. Tick emits CronJobFired only on a trigger and the supplied wake fixture checks both outcomes. The PR names the delivery paths. The queue count follow-up below limits the evidence for real drain queues.\nAC2 PASS for readable false predicates. status_row gives pending, retains next_due and appends the condition to the note.\nAC3 FAIL. True mail and session conditions disappear from the per-turn notice and meter. The new summary reads also lose cold-cache escalations and findings. The new notice predicate path can trigger a full object scan.\nAC4 PARTIAL. Reached cache errors are reported and short-circuiting is preserved. Blocked startup and unreadable queue or mail evidence still leave missing diagnostics.\nAC5 PASS. due_since precedes the interval and predicate. The event and interval fixture verifies delivery through done. The when episode survives an unknown evaluation.\nAC6 PASS for listings. Interval checks precede field discovery and evaluation. The PR reports five before and after samples for plain and idle jobs on a 5,000-spec copy. The tick still evaluates while before checking the interval.\n\nThe source spec is in-progress. The completing title and first commit require correction if the work remains partial. The PR reports 12 focused tests passing. I reviewed source and existing evidence only. Build job 162079981806 failed because both FAST lanes were cancelled. The aggregate log identifies no failing test.",
+        "recovery_hint": "address the review findings, move BUG-3076 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-29T00:09:14.995076199Z",
+      "spec": "BUG-3076",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6695,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "9daaa58bdc414717ac3fc3c530cbbc8fd7edcb52"
+      }
+    },
+    {
+      "ts": "2026-12-29T00:09:21.258937512Z",
+      "spec": "BUG-3076",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 3, BUG-3076. Request changes for the offline PR lookup regression. Previous head ece2cb05598a08974c3d60ea9e30182eaa9c1a18 already had it (yes), with Full for non-notice reports and scan_reapable at maintenance_schedule.rs:4487. Main 12dc9be5ba680ac713f2e365a77485ccd1973357 used a file-only listing. The two intervening base commits do not affect the finding. Reviewed landed tree 581c2feed5005de11a06eb0290b3af36d7e4493b and checked the completing title and commit subjects. PASS on the six spec rows by source review. The shared while_open gate covers due, launch and pickup, and the tick controls the wake event. Status names false and unknown conditions. Full readers evaluate eligible intervals, while the notice and meter use flags for conditioned jobs and retain the original summary reads. Ledger flags precede evaluation and the listing checks the interval before collecting fields. The PR reports before and after timings. CI pending at review time. No local tests run.",
+        "recovery_hint": "address the review findings, move BUG-3076 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-29T02:15:03.303960047Z",
+      "spec": "BUG-3076",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6695,
+        "verdict": "APPROVED",
+        "reviewed_sha": "d1fd53477267fac15e4a3c78c415d583f721a7dc"
+      }
+    },
+    {
+      "ts": "2026-12-29T03:17:29.737393320Z",
+      "spec": "BUG-3076",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "64db9be74943bfda94c6c411ecf7267ca702e3a4",
+        "pr": 6695,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
