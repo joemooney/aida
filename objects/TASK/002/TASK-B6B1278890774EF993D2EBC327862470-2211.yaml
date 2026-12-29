@@ -43,13 +43,21 @@ description: |
   | `docs/internal/security/config-trust-boundary.md` | 64, 88 | `aida-cli/src/trusted_config.rs` | `aida-cli-lib/src/trusted_config.rs` |
   | `docs/internal/testing/multi-user-test-cases.md` | 233, 239 | `aida-cli/src/coordination.rs` | `aida-cli-lib/src/coordination.rs` |
   | `tests/fixtures/task-1800-replay/README.md` | 21 | `aida-cli-lib/src/tests/task_1800_trace_replay_tests.rs` | `aida-cli-lib/src/gate/tests/task_1800_trace_replay_tests.rs` |
-status: Approved
+status: InProgress
 priority: Low
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:32:37.781602711Z
-modified_at: 2026-12-29T02:32:37.781602711Z
+modified_at: 2026-12-29T10:19:07.173176477Z
 req_type: Task
+history:
+- id: 01a2c14f-9225-7400-8261-11ac03879b97
+  author: aida-session-start
+  timestamp: 2026-12-29T10:19:07.173174921Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 538648a35caaf332c60763c96115f9b6772b06e9
   branch: main
