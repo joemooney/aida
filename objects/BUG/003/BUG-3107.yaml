@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:11:13.966785664Z
-modified_at: 2026-12-29T22:19:49.025048939Z
+modified_at: 2026-12-29T22:19:58.416180469Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:567eeee7
@@ -295,6 +295,19 @@ comments:
   created_at: 2026-12-29T22:19:49.423550333Z
   modified_at: 2026-12-29T22:19:49.423550333Z
   session_id: 01a2c3df6337
+- id: 01a2c3e3-89f4-7563-aaf6-143c6d3c8528
+  author: joe
+  content: |-
+    Advisor ruling 2026-12-29 on the review of PR 6742 at c6e43880 (round 3 of 4). Both findings are right. In the round, and nothing else:
+    1. A young receipt holds the place only while its full run is NOT LISTED yet. As soon as a full run for that head is listed, the run decides: active holds, ended in any way (success, failure, cancelled, timed out) frees. The answer must not come from reviewed_fast_settled, which goes back to the older fast run after a cancelled full one. Test: receipt two minutes old, full run listed as completed/cancelled, an older successful fast run: the other PR is promoted. Must-fail: the old question.
+    2. An empty owner list: a run belongs to an open PR only if branch, head repository AND the run's head commit fit its current head. Otherwise it is the run of a closed PR or of an older head, and does not count. Test: the branch name used again by an open PR with another commit: free; the same commit: held. Must-fail: the comparison of the commit left out. A run without a readable head commit is an error as before.
+    3. When two passes meet, the second one ends as an ordinary skip with one line and exit code 0. Only a lock held by another counts as that; every other lock error stays an error. The test follows.
+    4. The overlapping-passes test waits up to 60 seconds for the first pass, not 5.
+    At most 40 program and 120 test lines; more than that: stop with the count, no squeezing. The titles keep (BUG-3107).
+  created_at: 2026-12-29T22:19:58.416180469Z
+  modified_at: 2026-12-29T22:19:58.416180469Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c33a-3e27-7cc0-8661-375aabf35bb0
   author: joe
