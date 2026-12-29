@@ -32,7 +32,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:21:44.067699677Z
-modified_at: 2026-12-29T15:46:55.928472575Z
+modified_at: 2026-12-29T15:51:01.514173206Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03085a10
@@ -397,6 +397,13 @@ comments:
     Everything else in the ruling stays, also the look at the hub's tree and not only at the local commit.
   created_at: 2026-12-29T15:46:55.928472575Z
   modified_at: 2026-12-29T15:46:55.928472575Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c27f-718d-7bd0-a2d3-b46f9bc132ec
+  author: joe
+  content: 'ADVISOR, round 3 of PR 6728, point 2a made exact (found by product): the guard reads only the ref NAMED after the block that is about to be spent and compares the claim in it; other refs do not count, because the tree of a claim commit also holds every older block. One function builds the name for the stop and the guard. Test: an older unpushed block is still spent after a stop for a later one.'
+  created_at: 2026-12-29T15:51:01.514173206Z
+  modified_at: 2026-12-29T15:51:01.514173206Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 history:
