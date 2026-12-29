@@ -32,7 +32,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:21:44.067699677Z
-modified_at: 2026-12-29T07:04:02.615825253Z
+modified_at: 2026-12-29T07:10:30.086130229Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03085a10
@@ -208,6 +208,13 @@ comments:
   created_at: 2026-12-29T07:04:02.615819270Z
   modified_at: 2026-12-29T07:04:02.615819270Z
   session_id: 01a2c08b0254
+- id: 01a2c0a2-e3be-7110-b154-917d79a9ad45
+  author: joe
+  content: 'SIGNED by the core advisor (2026-12-29): slice 2 goes to a Claude lane, brief sha256 f0057d71eeba (the signed order plus the state it starts from). The first session was ended by its provider before a commit; its saved work is a starting point to be checked, not a result. Strict: clean independent approval.'
+  created_at: 2026-12-29T07:10:30.086130229Z
+  modified_at: 2026-12-29T07:10:30.086130229Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bef6-5978-7c80-87be-f0891a34d5ec
   author: joe
