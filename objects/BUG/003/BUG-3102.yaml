@@ -37,7 +37,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:45:26.345266785Z
-modified_at: 2026-12-29T21:24:22.597865774Z
+modified_at: 2026-12-29T21:24:24.570874224Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:08e0abbb
@@ -155,6 +155,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3102 FAIL. Round 1 full sweep. CI pending at review time. Source review only. Pinned main 539a308fefc27a3fecc836342176240154648fec, landed tree 08051c7bfb4551b575be3b317553b9bf9e71856a, merge base a3bc318aae3743bc52fe789705d20ebe4c4f4a82. The head is five commits behind. The reviewed readers and their relevant callers are identical on the head and landed tree. No finding depends on intervening changes.. No triage reason was given.'
   created_at: 2026-12-29T21:24:22.597861779Z
   modified_at: 2026-12-29T21:24:22.597861779Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c3b0-aa67-7a03-9695-2b71091d95e6
+  author: joe
+  content: |-
+    Advisor ruling 2026-12-29 on the review of PR 6745 (round 2 of 4). The spec text is corrected to the contract ruled before the build: no byte limit and no "unknown" for quiet projects.
+    Order of the lines: the time is taken in cli_entry.rs when the command has ended, directly before the line is appended, so steps back are the time between two statements of parallel processes (measured: under 2 seconds). The 60 seconds stay. The two examples with rows that are days or 61 seconds out of order need a clock that was set back; they are not covered, and the spec says so. Say it in one comment at the constant.
+    In round 2:
+    1. A line over 1 MiB is still not kept in memory, but a read that skipped one is not complete: the doctor falls back to the whole file (it does so already for `complete == false`), and the absence lookup reads the whole file as before unless it already found a match. Test with a padded valid line for both.
+    2. The test for a match at the end asserts ONE piece (256 KiB), not two.
+    3. A counted test without any other time and without a match: the whole log read, no result, buffer bounded.
+    4. A small-log test for the absence notice line too, with its number of days.
+    Titles keep "(BUG-3102)": with this the spec is complete.
+  created_at: 2026-12-29T21:24:24.570874224Z
+  modified_at: 2026-12-29T21:24:24.570874224Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
