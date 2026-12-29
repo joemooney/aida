@@ -31,7 +31,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:11:13.966785664Z
-modified_at: 2026-12-29T23:25:44.898345486Z
+modified_at: 2026-12-29T23:29:29.499457015Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ec567eb
@@ -403,6 +403,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 4. BUG-3107 is partial. Reviewed the complete landed diff against main 315ccac37e8e299eca2dbbb2898d2c69989f7982, tree f1ea74fd4da5f3f4b2743bc6b8031c4f1d5470f0, and the PR delta from 698ae939cfa24e1b95402cfdc09dbfb299135ce2. The four intervening commits leave both changed files and the CI workflow intact. No finding depends on them. CI pending at review time. Source review and existing evidence only.. No triage reason was given.'
   created_at: 2026-12-29T23:25:44.898336940Z
   modified_at: 2026-12-29T23:25:44.898336940Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c423-2ede-7323-b057-2f2fdd917f33
+  author: joe
+  content: 'Advisor 2026-12-29: one more review past the limit of four is allowed by the operator (confirmed), only for the head-commit check in front of the owner question and its test. It lands only on an approval with all checks green. No sixth round.'
+  created_at: 2026-12-29T23:29:29.499457015Z
+  modified_at: 2026-12-29T23:29:29.499457015Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
