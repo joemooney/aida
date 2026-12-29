@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:22:28.146659877Z
-modified_at: 2026-12-29T18:33:15.016947744Z
+modified_at: 2026-12-29T18:45:04.252896830Z
 req_type: Bug
 tags:
 - gitlab
@@ -45,6 +45,13 @@ comments:
   content: 'Advisor sign-off 2026-12-29: brief for step 1 (proof and sketch, no program change), sha ef03f537e80c. If a refused change can land, that is reported at once, before the rest.'
   created_at: 2026-12-29T18:28:07.895590931Z
   modified_at: 2026-12-29T18:28:07.895590931Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c31e-c9b6-7d33-9c28-72417f0234c6
+  author: joe
+  content: '2026-12-29, from the reporting project: shown by a run now. A person typed the ship command at a terminal: refused, ''has no approval recorded at its head''. So a person meets it too. The message then advises to record an approval by hand, which is misleading when a review lies under MR-n: the message should name the key it looked for and what it found.'
+  created_at: 2026-12-29T18:45:04.252896830Z
+  modified_at: 2026-12-29T18:45:04.252896830Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
