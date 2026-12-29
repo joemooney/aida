@@ -212,6 +212,21 @@ comments:
   modified_at: 2026-12-29T22:20:36.638798265Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c42e-4247-76d1-bc22-8209509186e5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 251540c109fd916c7fab113e576a7a74f8619655 plus pending native edits. The lane already included a merge of origin/main into the PR head. Reviewed origin/main...HEAD, git diff HEAD and untracked files.
+    AC1: [evidence: behavioral-test] status_cmd.rs:1322 counts at most 512 KiB on 20 MiB of one-second samples, zero with young activity. Corrected the old-piece fixture for a carried row.
+    AC2: [evidence: behavioral-test] usage.rs:1004 and status_cmd.rs:1322–1457 cover missing, malformed, split UTF-8, multiple matches, stray old rows, no match to byte zero, scoped fallback on I/O error and padded JSON. The no-match fixture checks a 512 KiB peak scan buffer.
+    AC3: [evidence: behavioral-test] bug_1503_status_json_fast_path.rs:245–273 starts both programs and checks the 21-day text.
+    AC4: [evidence: behavioral-test] task_1544_light_doctor_tests.rs:845 compares findings and audits including a slow cutoff sample, an isolated stale row, a whole piece 30 seconds early and padded JSON. doctor/report.rs:988 uses the same inclusive window.
+    Probes checked case-insensitive scope, unscoped rows, timestamp parsing, missing newline, split and invalid records, and multiple inverted timestamps. All ten isolated mutation cases failed as intended and were removed. No authority or contract changes. Residual risks are a whole piece outside the assumed clock margin, full reads on exceptional input, and linear I/O for quiet scopes.
+    Validation passed 22 usage, 52 filtered library and four CLI tests after building the matching CLI for four process fixtures. Portability, 37 ratchet tests, store-writer inventory and make check-ci-fast including workspace formatting returned zero. Native publication and post-commit Git checks belong to the host.
+  created_at: 2026-12-29T23:41:35.418026965Z
+  modified_at: 2026-12-29T23:41:35.418026965Z
+  session_id: 01a2c3e8b9aa
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2c32d-9ff1-7180-a048-41bc01300e10
   author: joe
