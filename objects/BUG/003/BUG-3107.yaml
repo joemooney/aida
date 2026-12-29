@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:11:13.966785664Z
-modified_at: 2026-12-29T20:49:46.374010436Z
+modified_at: 2026-12-29T20:50:40.772394835Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:567eeee7
@@ -189,6 +189,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 • BUG-3107 FAIL. Reviewed the full landed diff on main 1086a310ff06f4db2f2c144559459cfcf71d0688, tree ccc2fce9b2461a6c83eb12968a2ee58ed82da162. The three intervening commits leave both changed files intact. No finding depends on those commits. CI pending at review time. Source review and existing evidence only.. No triage reason was given.'
   created_at: 2026-12-29T20:49:46.374004076Z
   modified_at: 2026-12-29T20:49:46.374004076Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c391-c8f2-7902-90eb-cbfc1a95b6cb
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: brief of round 2 now sha 249ff2900f72 (A and B are in it).'
+  created_at: 2026-12-29T20:50:40.772394835Z
+  modified_at: 2026-12-29T20:50:40.772394835Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
