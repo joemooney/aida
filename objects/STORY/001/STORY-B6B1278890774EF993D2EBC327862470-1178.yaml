@@ -1297,6 +1297,20 @@ comments:
   modified_at: 2026-12-29T09:53:15.996200208Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c204-95da-79e1-bf1f-8ab9434116b4
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 6c01133dbda (PR #6714, round 2 of 4 of D2, one new commit on 5827a887138).
+
+    - All 13 points are done. The work folder is `.aida/mailbox-purge/<archive>/`. The parent is kept, git ignores it and the review engine leaves it out. Only live local reads are lenient, and only when they see a deletion. The store is checked again before the first move. The named limit is in the help and the docs. `same` re-checks that the archive is private. Only ENOENT counts as absence. Records stay while a mail has their name. Names are checked by shape first. Each handle stays open until its unlink. The finishing number counts files. The stress reader is a guard. There is an archive hint after an unknown ID, and the n = 0 text.
+    - Tests A to I are in the delete and readers files, the core logical tests and the review-engine test. Seven must-fail faults were each red in one shared tree, and the cleanup was checked with cmp and git grep.
+    - Gates: make check-ci-fast passed 50 gates with exit 0. The focused cargo sets are green: cli-lib 172 + 2, core 412, ci-guards 61. Both earlier gate misses were fixed in the same commit: the ratchet-set listing and the structural exclusions for the two core tests. store-writers.toml is unchanged, with no raised number.
+    - Known limits: the diff is about 280 net program lines, over the 200 note. `mailbox list` says "partial read evidence" for a seat mail whose record went during a read. Under the new commit lies a merge of main that the seat made before this round.
+  created_at: 2026-12-29T13:36:50.138061364Z
+  modified_at: 2026-12-29T13:36:50.138061364Z
+  session_id: 01a2c13a9e5f
+  harness_version: 2.1.337 (Claude Code)
 - id: 01a2c208-b38f-7370-a9c8-0152f3e005b3
   author: joe
   content: 'ADVISOR, D2 round 2 of 4, head 6c01133dbda05f0d5714547aff890ccd1933647e: read in full, agreed. The place of the work folder, the watch of the readers (only a seen deletion is lenient, every unclear look is strict), the repeated look at store and archive, ENOENT only, the records, the names and the open handle are as ruled; seven must-fails each name the right test. About 280 program lines instead of 200: accepted, it is said in the text and the largest part is the watch of point 2. STRICT: lands only on a clean independent approval. The story stays open after it; no seat ever runs --delete.'
