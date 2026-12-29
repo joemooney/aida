@@ -39,7 +39,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T07:57:59.367071442Z
-modified_at: 2026-12-29T08:06:45.302429882Z
+modified_at: 2026-12-29T09:07:09.691733805Z
 req_type: Bug
 comments:
 - id: 01a2c0cf-12b3-7691-908b-53fd7a925381
@@ -54,6 +54,13 @@ comments:
   content: 'SIGNED by the core advisor (2026-12-29): brief sha256 1eef31a129be; codex, after BUG-3080. Agreed: only the kind of trigger is compared; a reason that names the job''s own CronJobFired event was written by a guard and is always valid; a mark without a stored reason is valid.'
   created_at: 2026-12-29T08:06:45.302429882Z
   modified_at: 2026-12-29T08:06:45.302429882Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c10d-b1fb-7951-801b-33d080f2f5a3
+  author: joe
+  content: 'SIGNED by the core advisor (2026-12-29): the brief is now sha256 9f1482e7ab7b (replaces 1eef31a129be). One line more: four quick checks first, before any long run. Nothing else differs.'
+  created_at: 2026-12-29T09:07:09.691733805Z
+  modified_at: 2026-12-29T09:07:09.691733805Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 history:
