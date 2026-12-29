@@ -18,12 +18,12 @@ description: |
   - One test starts from the command line.
 
   Not part of it: the text of the refusal in `aida pr ship`.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-27T17:30:55.503636115Z
-modified_at: 2026-12-29T12:55:26.590602149Z
+modified_at: 2026-12-29T13:07:28.604501035Z
 req_type: Task
 comments:
 - id: 01a2c1de-b156-7872-944e-fb41164f2e32
@@ -44,6 +44,12 @@ comments:
   modified_at: 2026-12-29T12:55:26.590602149Z
   session_id: 01a2c18601ba
   harness_version: codex-cli 0.167.0
+- id: 01a2c1e9-b4dc-7df1-9d09-f73d9a926db6
+  author: aida-publication-done
+  content: Implementer push 332d120f5b8c declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-29T13:07:28.604500030Z
+  modified_at: 2026-12-29T13:07:28.604500030Z
+  session_id: 01a2c18601ba
 history:
 - id: 01a2b88f-a4da-7671-83a9-dc0d4146b622
   author: joe
@@ -72,6 +78,14 @@ history:
   session_id: 01a2c18601ba
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2c1e9-b4dc-7df1-9d09-f7206ff40e95
+  author: aida-publication-done
+  timestamp: 2026-12-29T13:07:28.604496172Z
+  session_id: 01a2c18601ba
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 3c632984e95ae0a0bc381f69c7e16122c000cc7e
   branch: main
