@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: '4 lanes on dell1 (4458 PR1, 4429 p2, 4595 r4, BUG-3097), 0 stalled; PRs: 6728 landing, 6731 approved in line, 6730 and 6714 drafts in rework; dell2 in setup, first lane after 6731; nothing waits on the operator; next check 11:03'
+due_since: 2026-12-29T18:34:10.758585385Z
+due_reason: every 1h
