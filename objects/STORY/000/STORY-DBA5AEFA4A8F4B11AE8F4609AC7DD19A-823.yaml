@@ -1,0 +1,34 @@
+id: 01a2c089-c1b7-7603-be33-2e15880cd4e3
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-823
+title: 'Review PR-6712: [AI:codex] fix(session): end without an ID ends only the session of this folder (BUG-3090)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2c023`) for branch `bug-3090-end-needs-id`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6712>
+  - Branch: `bug-3090-end-needs-id` → `main`
+
+  ## Covers
+
+  - BUG-3090
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6712` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T06:43:03.223665040Z
+modified_at: 2026-12-29T06:43:03.223665040Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: b6f377c15655ac94ca5044e8ca0654c5525cab55
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b6f377c1565
+  session: 01a2c02336b1
