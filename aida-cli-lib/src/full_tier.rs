@@ -291,23 +291,38 @@ pub(crate) fn bounded(root: &Path, cli: &str, args: &[String]) -> Result<(bool, 
 }
 
 // trace:BUG-3107 | ai:codex
-pub(crate) fn promotion_api(root: &Path, slug: &str, path: &str) -> anyhow::Result<Vec<u8>> {
+pub(crate) fn promotion_api(
+    root: &Path,
+    slug: &str,
+    path: &str,
+) -> anyhow::Result<Option<Vec<u8>>> {
     use anyhow::Context;
     let (host, repo) = slug.split_once('/').context("missing GitHub project")?;
     let endpoint = format!("repos/{repo}/{path}");
     let args = ["api".into(), "--hostname".into(), host.into(), endpoint];
     let (ok, output) = bounded(root, "gh", &args).map_err(anyhow::Error::msg)?;
-    anyhow::ensure!(ok, "gh api {path} failed: {}", output.trim());
-    Ok(output.into_bytes())
+    let error = output.trim();
+    let absent = error.starts_with("gh: ")
+        && matches!(error.rsplit_once(" (HTTP "), Some((_, "404)" | "422)")));
+    if !ok && path.starts_with("commits/pull/") && absent {
+        return Ok(None);
+    }
+    anyhow::ensure!(ok, "gh api {path} failed: {error}");
+    Ok(Some(output.into_bytes()))
 }
 
 // trace:BUG-3107 | ai:codex
 pub(crate) fn active_full_ci(
-    open: &std::collections::BTreeSet<u64>,
+    open: &[(crate::review_watch::forge::Change, bool)],
     api: &mut impl FnMut(&str) -> anyhow::Result<Vec<u8>>,
 ) -> anyhow::Result<Option<u64>> {
     use crate::forge::tier_runs::{list, outcome};
     use anyhow::Context;
+    let id = |v: &serde_json::Value| {
+        v.as_u64()
+            .filter(|n| *n > 0)
+            .context("missing or invalid ID")
+    };
     for status in ["queued", "in_progress", "waiting", "pending", "requested"] {
         let path = format!("actions/workflows/ci.yml/runs?event=pull_request&status={status}");
         for run in list(&path, "workflow_runs", api)? {
@@ -317,21 +332,49 @@ pub(crate) fn active_full_ci(
             }
             outcome(&run)?;
             let owners = run["pull_requests"].as_array().context("missing owners")?;
-            anyhow::ensure!(owners.len() == 1, "ambiguous CI owner");
-            let pr = owners[0]["number"].as_u64().context("missing PR number")?;
-            if !open.contains(&pr) {
-                continue;
+            let mut owner = None;
+            for row in owners {
+                let pr = id(&row["number"])?;
+                if open.iter().any(|(change, _)| change.id == pr) {
+                    owner = Some(pr);
+                }
             }
-            let id = run["id"].as_u64().context("missing CI run ID")?;
-            let attempt = run["run_attempt"].as_u64().context("missing CI attempt")?;
-            let path = format!("actions/runs/{id}/attempts/{attempt}/jobs");
+            if owners.is_empty() {
+                let branch = run["head_branch"]
+                    .as_str()
+                    .filter(|s| !s.is_empty())
+                    .context("missing run branch")?;
+                let repo = id(&run["head_repository"]["id"])?;
+                for (change, _) in open {
+                    if change.head_branch.as_deref().context("missing PR branch")? != branch {
+                        continue;
+                    }
+                    let pr: serde_json::Value =
+                        serde_json::from_slice(&api(&format!("pulls/{}", change.id))?)?;
+                    anyhow::ensure!(
+                        pr["number"] == change.id
+                            && pr["head"]["ref"] == branch
+                            && pr["head"]["sha"] == change.head
+                            && pr["state"] == "open"
+                            && pr["draft"] == false,
+                        "PR changed during owner lookup"
+                    );
+                    if id(&pr["head"]["repo"]["id"])? == repo {
+                        owner = Some(change.id);
+                        break;
+                    }
+                }
+            }
+            let Some(pr) = owner else { continue };
+            let (run_id, attempt) = (id(&run["id"])?, id(&run["run_attempt"])?);
+            let path = format!("actions/runs/{run_id}/attempts/{attempt}/jobs");
             let jobs = list(&path, "jobs", api)?;
             let named = |name: &str| jobs.iter().any(|job| job["name"] == name);
             if named(FULL_MARKER) {
                 return Ok(Some(pr));
             }
             let known = named("ci-tier: fast") || named("label event (CI tier unchanged)");
-            anyhow::ensure!(known, "unknown tier for CI run {id}");
+            anyhow::ensure!(known, "unknown tier for CI run {run_id}");
         }
     }
     Ok(None)
