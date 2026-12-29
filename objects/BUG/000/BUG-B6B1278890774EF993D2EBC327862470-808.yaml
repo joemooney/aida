@@ -32,7 +32,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:21:44.067699677Z
-modified_at: 2026-12-29T07:00:47.699731268Z
+modified_at: 2026-12-29T07:03:43.574511847Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:03085a10
@@ -196,6 +196,12 @@ comments:
     A reference merge (commit 4c5a5eed2db5, `(Refs BUG-3085)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-29T07:00:47.699726619Z
   modified_at: 2026-12-29T07:00:47.699726619Z
+- id: 01a2c09c-aed6-7831-a2e7-51a3f151aed3
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3085-own-paths` at head `e42938170d6c9bcfac6110f3e6569e6548111048`.'
+  created_at: 2026-12-29T07:03:43.574507987Z
+  modified_at: 2026-12-29T07:03:43.574507987Z
+  session_id: 01a2c08b0254
 history:
 - id: 01a2bef6-5978-7c80-87be-f0891a34d5ec
   author: joe
