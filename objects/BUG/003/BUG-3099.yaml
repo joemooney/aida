@@ -15,12 +15,12 @@ description: |-
   - [x] A made-up parent folder with another wrapper in its `.cargo/config.toml` stands above the test's folder: red without the repair, green with it.
   - [x] The other tests of the file are checked for the same dependence, and named.
   - [x] No change to scripts/check-ci-gates.py.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:05:52.383682903Z
-modified_at: 2026-12-29T21:08:29.141456078Z
+modified_at: 2026-12-29T21:08:39.260514097Z
 req_type: Bug
 comments:
 - id: 01a2c2fd-cfa2-7c31-8e8c-7fa5bedecdd4
@@ -132,6 +132,15 @@ history:
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2c3a2-3cdc-7e01-ba6f-1a61886ec417
+  author: joe
+  timestamp: 2026-12-29T21:08:39.260507941Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
 filed_at:
   code_sha: 43078bb388cf4a63471466dcffb565bad58653ee
   branch: main
@@ -141,3 +150,6 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-29T21:08:37.809757731Z
