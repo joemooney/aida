@@ -1631,6 +1631,8 @@ pub(crate) static DOCTOR_CATEGORY_ALIASES: &[(&[&str], &str)] = &[
         &["cache-refresh", "refresh-worker", "cache-worker"],
         "cache-refresh",
     ),
+    // trace:TASK-4422 | ai:codex
+    (&["schedule"], "schedule"),
     (&["repair-reservations"], "repair-reservations"),
     (&["stale-lease", "stale-leases", "leases"], "stale-leases"),
     (
