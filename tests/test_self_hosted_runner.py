@@ -625,6 +625,30 @@ class Routing(unittest.TestCase):
 
 class LauncherRefusals(unittest.TestCase):
     """Execute real shell guards with isolated paths and mocked host tools."""
+
+    # trace:BUG-3103 | ai:codex
+    def substitute_prerequisite_paths(self, script, auth, home):
+        paths = {'/home/dirtlab/.codex/auth.json': str(auth), '/home/dirtlab': str(home)}
+        found = set()
+
+        def replace(match):
+            path = match.group()
+            found.add(path)
+            return paths[path]
+
+        # Match the longer path first and never scan the inserted paths.
+        pattern = '|'.join(re.escape(path) for path in paths)
+        script = re.sub(pattern, replace, script)
+        self.assertEqual(found, set(paths))
+        return script
+
+    def test_prerequisite_paths_preserve_home_prefix(self):
+        script = '/home/dirtlab/.codex/auth.json\n/home/dirtlab'
+        auth = '/home/dirtlab/tmp/operator/auth.json'
+        home = '/home/dirtlab/tmp/absent'
+        self.assertEqual(self.substitute_prerequisite_paths(script, auth, home),
+                         f'{auth}\n{home}')
+
     def test_prerequisite_refusals(self):
         import subprocess
         import tempfile
@@ -636,8 +660,9 @@ class LauncherRefusals(unittest.TestCase):
                 auth = home / 'auth.json'
                 auth.write_text('fixture')
                 script = (ROOT / 'scripts/runner/check-prerequisites.sh').read_text()
-                script = script.replace('/home/dirtlab/.codex/auth.json', str(auth) if failure == 'auth' else str(root / 'absent'))
-                script = script.replace('/home/dirtlab', str(home) if failure == 'home' else str(root / 'absent'))
+                script = self.substitute_prerequisite_paths(
+                    script, auth if failure == 'auth' else root / 'absent',
+                    home if failure == 'home' else root / 'absent')
                 for name in ('cc', 'git', 'curl', 'python3', 'pkg-config', 'protoc', 'zsh', 'rg', 'bwrap', 'zstd', 'jq', 'ssh-keygen', 'dbus-run-session', 'sudo', 'id'):
                     body = 'exit 0'
                     if name == 'id':
