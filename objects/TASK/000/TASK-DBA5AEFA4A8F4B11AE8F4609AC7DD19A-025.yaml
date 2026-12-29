@@ -3,12 +3,12 @@ spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-025
 agreed_id: TASK-4418
 title: 'make check-ci-fast crashes: stall watcher decodes /proc stat as UTF-8'
 description: scripts/check-ci-gates.py:574 process_tree() calls Path('/proc/<pid>/stat').read_text(). During the first fast gate (External-prose classifier inventory) a process with byte 0xff in its name is live, and the whole run dies with UnicodeDecodeError ('utf-8' codec can't decode byte 0xff in position 12) before any gate result. Reproduced twice in a lane on 2026-12-28 (PR 6666). Read the file as bytes (or errors='replace') and parse the fields after the last ')'. The lane runner accepts only bare 'make check-ci-fast', so AIDA_GATE_STALL_SECS=0 cannot be used to get past it.
-status: Approved
+status: Completed
 priority: Medium
 owner: dirtlab
 feature: Uncategorized
 created_at: 2026-12-28T07:01:15.478024925Z
-modified_at: 2026-12-29T17:21:32.517539306Z
+modified_at: 2026-12-29T17:21:35.148735741Z
 req_type: Task
 tags:
 - from-advisor:general
@@ -38,6 +38,15 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2c2d2-59ac-7383-8d35-5b1128d5d925
+  author: joe
+  timestamp: 2026-12-29T17:21:35.148730011Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 filed_at:
   code_sha: b1766cd59491e5a9ecb8da84db7bb25607bb4f86
   branch: story-4595-mail-selection
@@ -47,3 +56,6 @@ filed_at:
   vendor: claude
   session: 01a2baefe284
   harness_version: 2.1.337 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-29T17:21:34.987343360Z
