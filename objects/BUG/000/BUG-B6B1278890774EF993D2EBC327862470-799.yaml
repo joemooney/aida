@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T18:10:01.834752367Z
-modified_at: 2026-12-29T00:15:48.519754116Z
+modified_at: 2026-12-29T00:16:16.639066080Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:48454f55
@@ -422,6 +422,20 @@ comments:
   content: 'Advisor ruling: PR 6695: round 4 per signed brief 6f4e6a6dc57b; ruling round 4 on the spec'
   created_at: 2026-12-29T00:15:48.355976439Z
   modified_at: 2026-12-29T00:15:48.355976439Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2bf27-7ac8-7b10-ba9e-d76686ac2c7a
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3076):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 9daaa58bdc41
+    Recorded: 2026-12-29T00:09:12.178123386+00:00
+    Findings:
+    1. P1 regression in aida-cli-lib/src/status_awaiting.rs:1082 and maintenance_schedule.rs:3139,4479. With an enabled advisor job every 1h, while = 'sessions.finished_unreaped > 0', no last run or due flag, and an exited reviewer lease for PR-42 whose ordinary worktree branch tip equals its recorded PR head, aida awaiting --no-ci on GitHub can invoke gh pr view 42. The offline option promises to skip gh-backed PR lookups. The new Full reader checks notice_fast alone and the listing snapshot calls scan_reapable. session_reap.rs:1132 checks the exited review lease and calls reap_pr_terminal through review_authority.rs:1873, queue_cmd/prune_gc.rs:126 and forge.rs:3670. The scan can wait on the network even when the condition ultimately returns false. Main 12dc9be5ba680ac713f2e365a77485ccd1973357 used a file-only due_reason and skipped this scan. Previous head ece2cb05598a08974c3d60ea9e30182eaa9c1a18 already failed the same scenario. Its non-notice reader also selected Full, and its listing snapshot called scan_reapable at line 4487. Carry the offline policy into the snapshot and report unknown when the count needs a forge lookup. Exercise the full --no-ci path with a recording gh fixture and a qualifying lease.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-29T00:16:05.320444041Z
+  modified_at: 2026-12-29T00:16:05.320444041Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
