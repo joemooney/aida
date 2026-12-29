@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-29T16:03:36.770038703Z
+last_run: 2026-12-29T16:33:36.749354695Z
 last_by:
   seat: advisor
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: '09:04 sweep: 6727 in full CI, 6726 6729 approved in line, 6730 review running, lanes alive'
-due_since: 2026-12-29T16:24:25.022147095Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-29T16:18:59.968741625Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: '09:34 sweep: 6726 in full CI, 6729 6730 6731 approved in line; 6729''s red is replaced by its full run (BUG-3097)'
