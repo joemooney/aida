@@ -20,12 +20,12 @@ description: |
 
   ## Limits
   - Strict path (deletion of folders): lands only on a clean independent approval. What `session end` does once the session is chosen does not change.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T04:36:30.968592022Z
-modified_at: 2026-12-29T06:33:48.088808418Z
+modified_at: 2026-12-29T06:42:21.166323542Z
 req_type: Bug
 comments:
 - id: 01a2c081-4af8-7a03-917e-c6c24602c51a
@@ -49,6 +49,12 @@ comments:
   modified_at: 2026-12-29T06:33:48.088808418Z
   session_id: 01a2c02336b1
   harness_version: codex-cli 0.167.0
+- id: 01a2c089-1d6e-7161-bc6a-7285949393c8
+  author: aida-publication-done
+  content: Implementer push 274f9c965b72 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-29T06:42:21.166322702Z
+  modified_at: 2026-12-29T06:42:21.166322702Z
+  session_id: 01a2c02336b1
 history:
 - id: 01a2c023-7f55-77c3-aa9a-dcf07011f7b7
   author: aida-session-start
@@ -63,6 +69,14 @@ history:
   session_id: 01a2c02336b1
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2c089-1d6e-7161-bc6a-7277a19df6a1
+  author: aida-publication-done
+  timestamp: 2026-12-29T06:42:21.166319853Z
+  session_id: 01a2c02336b1
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 64db9be74943bfda94c6c411ecf7267ca702e3a4
   branch: main
