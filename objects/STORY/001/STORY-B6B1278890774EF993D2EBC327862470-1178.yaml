@@ -37,12 +37,17 @@ created_at: 2026-12-26T21:49:24.870593Z
 modified_at: 2026-12-29T09:25:35.494895086Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:023f6e2d
 - deferred-comment:finding-hash:0bbea79b
 - deferred-comment:finding-hash:0c723fbd
+- deferred-comment:finding-hash:0f730d3a
 - deferred-comment:finding-hash:19907ff8
+- deferred-comment:finding-hash:2227e3b0
 - deferred-comment:finding-hash:29344d63
 - deferred-comment:finding-hash:3458623a
+- deferred-comment:finding-hash:3d94a821
 - deferred-comment:finding-hash:401c0339
+- deferred-comment:finding-hash:40830466
 - deferred-comment:finding-hash:4384cd92
 - deferred-comment:finding-hash:4ca42656
 - deferred-comment:finding-hash:5039236c
@@ -54,13 +59,18 @@ tags:
 - deferred-comment:finding-hash:5ce74e34
 - deferred-comment:finding-hash:61f9e5dc
 - deferred-comment:finding-hash:6b0ee90a
+- deferred-comment:finding-hash:6de47953
 - deferred-comment:finding-hash:7083ca42
 - deferred-comment:finding-hash:71bbef66
 - deferred-comment:finding-hash:741f79ad
 - deferred-comment:finding-hash:76cf6ca5
+- deferred-comment:finding-hash:77680ef7
 - deferred-comment:finding-hash:8b3b3f2f
 - deferred-comment:finding-hash:9d9a0b4b
+- deferred-comment:finding-hash:a4784b85
+- deferred-comment:finding-hash:aa3dbd71
 - deferred-comment:finding-hash:aad30d53
+- deferred-comment:finding-hash:af1c5132
 - deferred-comment:finding-hash:b446255f
 - deferred-comment:finding-hash:c0f8683b
 - deferred-comment:finding-hash:cbc4d872
@@ -68,6 +78,7 @@ tags:
 - deferred-comment:finding-hash:db49301a
 - deferred-comment:finding-hash:e9913f5d
 - deferred-comment:finding-hash:ee1298d4
+- deferred-comment:finding-hash:ee2a9b6a
 - deferred-comment:finding-hash:ef537c1d
 comments:
 - id: 01a2b7a3-74ad-7521-96cb-8e087e6490e7
@@ -1060,6 +1071,138 @@ comments:
   modified_at: 2026-12-29T09:19:08.994814722Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c11d-7d8e-7970-82ed-c8e710790755
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:af1c5132
+
+    from-review:PR-6714
+    Reviewed sha: 5827a887138ab719f2f9d266bc3b48e78376483e
+
+    STORY-4595 AC6 “With mail in the store branch as well, the command refuses and says why, instead of deleting only one of two copies.” During the number prompt run mailbox sync --all-local-mail and let it commit the selected local message. The expected refusal becomes a local deletion. mailbox_purge.rs:622–633 checks the store once, and mailbox_purge_delete.rs:232–263 only repeats select. The local permit allows canonical publication (store_push_pull.rs:783–803). The resulting store copy also blocks the advertised restore. Main 799ba544c2f only archives. Recheck store evidence at deletion and coordinate with concurrent publication, including an already captured digest.
+  created_at: 2026-12-29T09:24:25.102210618Z
+  modified_at: 2026-12-29T09:24:25.102210618Z
+  session_id: 01a2c1177693
+- id: 01a2c11d-7e3a-7dd0-a579-2ee0993ba5aa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3d94a821
+
+    from-review:PR-6714
+    Reviewed sha: 5827a887138ab719f2f9d266bc3b48e78376483e
+
+    STORY-4595 AC3 “Never taken ... a thread with a newer mail.” Start with one eligible old m0. At the folder hook in mailbox_purge_delete.rs:247–253, before any rename, deliver a current message with thread_id m0. Both should stay. The second select has already run and the loop at 259–263 checks only the cached choice and m0 bytes, so it deletes m0. This window precedes removal of any file. The test at story_4595_mailbox_purge_delete.rs:318 adds the new thread member at typed, before reselection. Main 799ba544c2f leaves both. Close the pre-move window or coordinate selection with delivery.
+  created_at: 2026-12-29T09:24:25.274303804Z
+  modified_at: 2026-12-29T09:24:25.274303804Z
+  session_id: 01a2c1177693
+- id: 01a2c11d-7ef6-7ef1-ab81-9d603d00bc7d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6de47953
+
+    from-review:PR-6714
+    Reviewed sha: 5827a887138ab719f2f9d266bc3b48e78376483e
+
+    STORY-4595 AC2 “The archive is written first, outside the repository and readable by its owner only” and AC5 “Listing and restoring from the archive work without other tools.” Change the checked archive mode from 0600 to 0644 at the typed hook. The command should stop with the mail intact. Archive::same at mailbox_purge_delete.rs:397–405 accepts unchanged bytes and inode, then fresh deletes. The normal list and restore reject the sole backup at mailbox_purge.rs:396–400. Main 799ba544c2f keeps the mail. Revalidate the private file policy on the held file and path before deleting, including recovery.
+  created_at: 2026-12-29T09:24:25.462708316Z
+  modified_at: 2026-12-29T09:24:25.462708316Z
+  session_id: 01a2c1177693
+- id: 01a2c11d-7f90-7362-93e7-58dad1799ac0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:77680ef7
+
+    from-review:PR-6714
+    Reviewed sha: 5827a887138ab719f2f9d266bc3b48e78376483e
+
+    STORY-4595 recovery. Interrupt at folder with m0.json and its receipt still live. In finish at mailbox_purge_delete.rs:626–659 a transient EIO on symlink_metadata(m0.json) in the second gone scan is treated as absence. The code removes the matching receipt while the mail remains, even after a prompt for zero files. Main 799ba544c2f has no destructive recovery. Use pinned statat, accept only ENOENT as absence and stop on other errors. Test the failure after confirmation.
+  created_at: 2026-12-29T09:24:25.616940152Z
+  modified_at: 2026-12-29T09:24:25.616940152Z
+  session_id: 01a2c1177693
+- id: 01a2c11d-8028-7d83-a999-e23b8d9bdda9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:40830466
+
+    from-review:PR-6714
+    Reviewed sha: 5827a887138ab719f2f9d266bc3b48e78376483e
+
+    STORY-4595 record ownership. At mailbox_purge_delete.rs:263–280 write a replacement m0.json via the normal atomic marker writer at the mail hook, after Took::Deleted but before pass 2. The stale deleted set still removes the unchanged receipt and delivery record of the live replacement. A replacement arriving before the first stat is protected by Took::Replaced. This later arrival can make a read mail unread or leave a seat message without its sidecar. Main 799ba544c2f preserves the records. Coordinate writers with cleanup and exercise this interleaving, including finish:655–659.
+  created_at: 2026-12-29T09:24:25.768894154Z
+  modified_at: 2026-12-29T09:24:25.768894154Z
+  session_id: 01a2c1177693
+- id: 01a2c11d-80c0-7653-8bb3-b2eb2a345449
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:aa3dbd71
+
+    from-review:PR-6714
+    Reviewed sha: 5827a887138ab719f2f9d266bc3b48e78376483e
+
+    STORY-4595 recovery. mailbox_purge_delete.rs:447–449,495–501,615–624 accepts an impossible encoded receipt path such as .read-receipts%2F..%2Fnote.txt in an archive-shaped run directory. With .read-receipts present and no matching row, finish follows the parent component and moves the foreign entry into mailbox/note.txt instead of refusing the run. Main 799ba544c2f has no such move. Apply the same component restrictions as mailbox_purge.rs:435–444, validate exact writer shapes and reject foreign entries before changing anything.
+  created_at: 2026-12-29T09:24:25.920796416Z
+  modified_at: 2026-12-29T09:24:25.920796416Z
+  session_id: 01a2c1177693
+- id: 01a2c11d-8159-7f20-86d9-33e7df2a2bab
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a4784b85
+
+    from-review:PR-6714
+    Reviewed sha: 5827a887138ab719f2f9d266bc3b48e78376483e
+
+    STORY-4595 D2 condition d. Work::equals at mailbox_purge_delete.rs:566–584 consumes the File in a temporary Take, which closes at the end of read_to_end before the name check. Work::settle then unlinks by name at 547. A replacement reusing the freed inode can pass the dev/ino check. Main 799ba544c2f performs no unlink. Retain the open handle through the final check and unlink, and test a replacement after reading.
+  created_at: 2026-12-29T09:24:26.073108746Z
+  modified_at: 2026-12-29T09:24:26.073108746Z
+  session_id: 01a2c1177693
+- id: 01a2c11d-81f0-7200-9212-6e69f1b5b0fe
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:023f6e2d
+
+    from-review:PR-6714
+    Reviewed sha: 5827a887138ab719f2f9d266bc3b48e78376483e
+
+    STORY-4595 recovery prompt at mailbox_purge_delete.rs:631–637 counts distinct owners with records as files. Interrupt after deleting m0 in the old(root, 1) fixture. The prompt asks for 1 file although it removes the receipt, delivery and handover, three files. Count the actual files or explicitly ask for moved files plus mail IDs with pending records. Test the prompt directly instead of echoing it in finish_it.
+  created_at: 2026-12-29T09:24:26.224120898Z
+  modified_at: 2026-12-29T09:24:26.224120898Z
+  session_id: 01a2c1177693
+- id: 01a2c11d-8288-70c1-9abf-28f64f571825
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0f730d3a
+
+    from-review:PR-6714
+    Reviewed sha: 5827a887138ab719f2f9d266bc3b48e78376483e
+
+    STORY-4595 reader stress test at story_4595_mailbox_purge_delete.rs:808–843 starts a background loop but only sets its stop flag after the deletion unwrap succeeds. A deletion failure leaves the detached reader running, potentially spinning on a removed fixture for the rest of the test suite. Stop and join on all exits and synchronize the first read with the deletion.
+  created_at: 2026-12-29T09:24:26.376008669Z
+  modified_at: 2026-12-29T09:24:26.376008669Z
+  session_id: 01a2c1177693
+- id: 01a2c11d-8322-77b2-b1aa-682e2a91bf40
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2227e3b0
+
+    from-review:PR-6714
+    Reviewed sha: 5827a887138ab719f2f9d266bc3b48e78376483e
+
+    STORY-4595 D2 signed sketch and condition i. The help and PR describe irreversible deletion, but the diff supplies no operator documentation and mailbox read/thread still give only the missing-ID error (mailbox_cmd.rs:1132,1290–1292,1373). Add the promised --list <ID> discovery hint when the archive folder exists and document the archive-only recovery path and repeat-notice limit.
+  created_at: 2026-12-29T09:24:26.530230462Z
+  modified_at: 2026-12-29T09:24:26.530230462Z
+  session_id: 01a2c1177693
+- id: 01a2c11d-83b9-7321-ba1e-18139159aebb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ee2a9b6a
+
+    from-review:PR-6714
+    Reviewed sha: 5827a887138ab719f2f9d266bc3b48e78376483e
+
+    STORY-4595 mailbox_purge_delete.rs:172–175,202–204 creates the archive directory and delete.lock before checking for zero candidates, then says no file was written. The new zero-mail test only counts gz files. Say no archive was written and no mail was deleted, or defer lock creation for an empty run.
+  created_at: 2026-12-29T09:24:26.681445843Z
+  modified_at: 2026-12-29T09:24:26.681445843Z
+  session_id: 01a2c1177693
 - id: 01a2c11e-9086-7901-88b1-e8e6a3126a08
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4595-delete` at head `5827a887138ab719f2f9d266bc3b48e78376483e`.'
