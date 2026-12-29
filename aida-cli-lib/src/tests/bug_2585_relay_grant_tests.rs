@@ -216,6 +216,76 @@ fn a_delegated_relay_grant_holds_without_adopting_a_renewed_root() {
     assert_eq!(authority::current_grant_id().unwrap(), mid.id);
 }
 
+/// STORY-4458: the record of `id` is gone from the live folder: put away in
+/// the archive, as the mover of PR 2 will, or simply deleted.
+fn gone(id: &str, archive: bool) {
+    let live = authority::grant_dir().unwrap().join(format!("{id}.json"));
+    if !archive {
+        return std::fs::remove_file(live).unwrap();
+    }
+    let away = authority::grant_archive_dir().unwrap().join(&id[..2]);
+    std::fs::create_dir_all(&away).unwrap();
+    std::fs::rename(live, away.join(format!("{id}.json"))).unwrap();
+}
+
+/// What the relay does under the grant it exports: its hold, whether the
+/// wait goes on at once, the ticks it waited and what it printed.
+fn relay_outcome(root: &Path) -> (Option<Hold>, bool, usize, String) {
+    let held = hold(root, "implementer", true);
+    let stop = AtomicBool::new(false);
+    let (mut ticks, mut out) = (0, Vec::new());
+    let proceeded = await_parent(
+        root,
+        "h",
+        "implementer",
+        &stop,
+        &mut || {
+            ticks += 1;
+            stop.store(true, Ordering::SeqCst);
+        },
+        &mut out,
+    );
+    (held, proceeded, ticks, String::from_utf8(out).unwrap())
+}
+
+/// STORY-4458: to the relay an archived grant is an absent one. A live
+/// child whose expired parent of another seat lies only in the archive, and
+/// an expired presented grant that was itself put away: no hold, no renewal
+/// command, no wait; the same as when the record is simply deleted.
+// trace:STORY-4458 | ai:claude
+#[test]
+fn story_4458_an_archived_grant_does_not_hold_the_relay() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let mut env = pinned_env(root);
+    let mut outcomes = Vec::new();
+    for archive in [true, false] {
+        let parent = mint_grant_for(root, SUBJECT, "product", &["advisor"]);
+        let child = mint_grant_for(root, SUBJECT, "advisor", &["implementer"]);
+        rewrite_grant(&child, |g| g.parent_grant_id = Some(parent.clone()));
+        env.set_key(GRANT_ENV, &child);
+        assert!(matches!(authority::grant_check(root), GrantCheck::Valid(_)));
+        expire(&parent);
+        assert!(hold(root, "implementer", false).is_some(), "a live parent");
+        gone(&parent, archive);
+        outcomes.push(relay_outcome(root));
+
+        let own = mint_grant_for(root, SUBJECT, "advisor", &["implementer"]);
+        env.set_key(GRANT_ENV, &own);
+        expire(&own);
+        gone(&own, archive);
+        let GrantCheck::Rejected { reason, .. } = authority::grant_check(root) else {
+            panic!("a grant that is gone is refused");
+        };
+        // Only the presented grant's own verdict names the archive's reason.
+        assert_eq!(reason.expired_at().is_some(), archive, "{reason:?}");
+        outcomes.push(relay_outcome(root));
+    }
+    for outcome in &outcomes {
+        assert_eq!(*outcome, (None, true, 0, String::new()));
+    }
+}
+
 /// The seat of a supervised session reports its relay's grant: in the
 /// banner line, the statusline suffix and `aida doctor`, for a baseline
 /// seat too, and only under `--rotate`. Only a renewed grant that covers

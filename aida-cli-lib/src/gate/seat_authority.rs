@@ -20,10 +20,8 @@ pub(crate) const GRANT_ENV: &str = "AIDA_SESSION_GRANT";
 // trace:STORY-1662 | ai:claude
 pub(crate) const GRANT_FILE_ENV: &str = "AIDA_SESSION_GRANT_FILE";
 const GRANT_DIR: &str = "session-grants";
-/// Where old records are put away, beside the live store.
-// trace:STORY-4458 | ai:claude
-const ARCHIVE_DIR: &str = "session-grants-archive";
-/// The largest archived record read; a larger one is `Malformed`.
+/// The largest archived record; a larger one is `Malformed`. At most 64 KiB
+/// and one byte are read, the one byte to see that a file is larger.
 // trace:STORY-4458 | ai:claude
 const MAX_ARCHIVED_RECORD: u64 = 64 * 1024;
 const MAX_GRANT_AGE: Duration = Duration::hours(24);
@@ -116,16 +114,11 @@ pub(crate) fn grant_dir() -> Result<PathBuf> {
     Ok(home.join(".aida").join(GRANT_DIR))
 }
 
-/// `session-grants-archive/`, beside the live grant store.
+/// `session-grants-archive/`, beside the live grant store: where old records
+/// are put away.
 // trace:STORY-4458 | ai:claude
 pub(crate) fn grant_archive_dir() -> Result<PathBuf> {
-    Ok(grant_dir()?.with_file_name(ARCHIVE_DIR))
-}
-
-/// Only a lower-case hyphenated uuid names a record the archive can hold.
-// trace:STORY-4458 | ai:claude
-pub(crate) fn canonical_grant_id(id: &str) -> bool {
-    Uuid::parse_str(id).is_ok_and(|u| u.hyphenated().to_string() == id)
+    Ok(grant_dir()?.with_file_name("session-grants-archive"))
 }
 
 fn grant_path(id: &str) -> Result<PathBuf> {
@@ -341,12 +334,7 @@ pub(crate) fn held_grants_in(
                     .and_then(|n| n.to_str())
                     .is_some_and(|n| n.starts_with('.'))
         })
-        .filter_map(|p| {
-            // trace:STORY-4458 | ai:claude
-            #[cfg(test)]
-            GRANT_READS.set(GRANT_READS.get() + 1);
-            std::fs::read(p).ok()
-        })
+        .filter_map(|p| std::fs::read(p).ok())
         .filter_map(|bytes| serde_json::from_slice::<SeatGrant>(&bytes).ok())
         .filter(|g| {
             crate::gate::dispatch_deps::canonical_role_name(&g.seat)
@@ -1030,7 +1018,8 @@ thread_local! {
 
 /// STORY-4458: the archived record of `id`. Opened O_NOFOLLOW | O_NONBLOCK
 /// (a link or a named pipe never hangs a gate), a regular file by its open
-/// handle, at most [`MAX_ARCHIVED_RECORD`] bytes. Only [`archived_refusal`]
+/// handle; at most [`MAX_ARCHIVED_RECORD`] bytes and one byte (the one more
+/// read sees that a file is larger, `Malformed`). Only [`archived_refusal`]
 /// calls it, so no path from here reaches [`GrantCheck::Valid`].
 // trace:STORY-4458 | ai:claude
 fn archived_record(id: &str) -> Result<SeatGrant, GrantRejection> {
@@ -1038,7 +1027,8 @@ fn archived_record(id: &str) -> Result<SeatGrant, GrantRejection> {
     use std::os::unix::fs::OpenOptionsExt;
     #[cfg(test)]
     ARCHIVE_READS.set(ARCHIVE_READS.get() + 1);
-    if !canonical_grant_id(id) {
+    // Only a lower-case hyphenated uuid names a record the archive can hold.
+    if !Uuid::parse_str(id).is_ok_and(|u| u.hyphenated().to_string() == id) {
         return Err(GrantRejection::Unreadable);
     }
     let path = grant_archive_dir()
@@ -1049,35 +1039,48 @@ fn archived_record(id: &str) -> Result<SeatGrant, GrantRejection> {
         .read(true)
         .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
         .open(path)
-        .map_err(|_| GrantRejection::Unreadable)?;
-    if !file.metadata().is_ok_and(|m| m.is_file()) {
-        return Err(GrantRejection::Unreadable);
-    }
+        .ok()
+        .filter(|file| file.metadata().is_ok_and(|m| m.is_file()))
+        .ok_or(GrantRejection::Unreadable)?;
     let mut bytes = Vec::new();
     file.take(MAX_ARCHIVED_RECORD + 1)
         .read_to_end(&mut bytes)
         .map_err(|_| GrantRejection::Unreadable)?;
-    if bytes.len() as u64 > MAX_ARCHIVED_RECORD {
-        return Err(GrantRejection::Malformed);
+    match serde_json::from_slice::<SeatGrant>(&bytes) {
+        Ok(grant) if grant.id == id && bytes.len() as u64 <= MAX_ARCHIVED_RECORD => Ok(grant),
+        _ => Err(GrantRejection::Malformed),
     }
-    let grant: SeatGrant = serde_json::from_slice(&bytes).map_err(|_| GrantRejection::Malformed)?;
-    if grant.id != id {
-        return Err(GrantRejection::Malformed);
-    }
-    Ok(grant)
 }
 
-/// STORY-4458: why a put-away grant is refused: revoked or expired exactly as
-/// its live record would say, [`GrantRejection::Retired`] if it would still
-/// pass its lifetime. Always a refusal.
+/// STORY-4458: why a put-away grant is refused at `now`, the time of the
+/// verdict: revoked or expired as its live record would say,
+/// [`GrantRejection::Retired`] if it would still pass its lifetime. Always a
+/// refusal.
 // trace:STORY-4458 | ai:claude
-fn archived_refusal(id: &str) -> GrantRejection {
-    match archived_record(id) {
-        Ok(grant) => check_lifetime(&grant, Utc::now())
-            .err()
-            .unwrap_or(GrantRejection::Retired),
-        Err(reason) => reason,
+fn archived_refusal(id: &str, now: DateTime<Utc>) -> GrantRejection {
+    let lifetime = archived_record(id).and_then(|grant| check_lifetime(&grant, now));
+    lifetime.err().unwrap_or(GrantRejection::Retired)
+}
+
+/// STORY-4458: the archive is asked only here, on the finished verdict on
+/// the PRESENTED grant ([`grant_check_at`], [`grant_check_id`]). Only a
+/// refusal naming no seat for `Unreadable`, whose live file does not exist,
+/// takes the archive's reason; it stays a refusal naming no seat. A parent's
+/// `Unreadable` arrives as `Parent(..)` with a seat and never gets here.
+// trace:STORY-4458 | ai:claude
+fn with_archive(mut check: GrantCheck, now: DateTime<Utc>) -> GrantCheck {
+    if let GrantCheck::Rejected {
+        id,
+        seat: None,
+        reason: reason @ GrantRejection::Unreadable,
+    } = &mut check
+    {
+        let live = grant_path(id).map(|p| p.symlink_metadata().map_err(|e| e.kind()));
+        if matches!(live, Ok(Err(std::io::ErrorKind::NotFound))) {
+            *reason = archived_refusal(id, now);
+        }
     }
+    check
 }
 
 fn read_grant_checked(id: &str) -> GrantRead {
@@ -1087,16 +1090,7 @@ fn read_grant_checked(id: &str) -> GrantRead {
         return Err(GrantRejection::BadHandle);
     }
     let path = grant_path(id).map_err(|_| GrantRejection::BadHandle)?;
-    let bytes = match std::fs::read(&path) {
-        Ok(bytes) => bytes,
-        // STORY-4458: only a live record that does not exist is looked up
-        // in the archive, and that lookup is always a refusal. A restore
-        // that moves the record back between the two reads leaves both
-        // missing: `Unreadable`, a refusal too.
-        // trace:STORY-4458 | ai:claude
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(archived_refusal(id)),
-        Err(_) => return Err(GrantRejection::Unreadable),
-    };
+    let bytes = std::fs::read(&path).map_err(|_| GrantRejection::Unreadable)?;
     let grant: SeatGrant = serde_json::from_slice(&bytes).map_err(|_| GrantRejection::Malformed)?;
     if grant.id != id {
         return Err(GrantRejection::Malformed);
@@ -1178,7 +1172,7 @@ pub(crate) fn grant_check_at(project_root: &Path, now: DateTime<Utc>) -> GrantCh
     };
     // BUG-1934: an env-presented grant must also be bound to this process.
     // trace:BUG-1934 | ai:claude
-    with_presenter(
+    let check = with_presenter(
         grant_check_for_at(
             project_root,
             &id,
@@ -1186,7 +1180,8 @@ pub(crate) fn grant_check_at(project_root: &Path, now: DateTime<Utc>) -> GrantCh
             now,
         ),
         &presenter_tokens(),
-    )
+    );
+    with_archive(check, now) // trace:STORY-4458 | ai:claude
 }
 
 /// [`grant_check_at`] for grant `id` instead of the one this process
@@ -1195,15 +1190,17 @@ pub(crate) fn grant_check_at(project_root: &Path, now: DateTime<Utc>) -> GrantCh
 /// same presenter check.
 // trace:STORY-2338 | ai:claude
 pub(crate) fn grant_check_id(project_root: &Path, id: &str) -> GrantCheck {
-    with_presenter(
+    let now = Utc::now();
+    let check = with_presenter(
         grant_check_for_at(
             project_root,
             id,
             &crate::gate::kernel_deps::current_user_id(None),
-            Utc::now(),
+            now,
         ),
         &presenter_tokens(),
-    )
+    );
+    with_archive(check, now) // trace:STORY-4458 | ai:claude
 }
 
 /// BUG-1934 (SKETCH v2): a fresh grant secret: 32 random bytes, hex encoded
