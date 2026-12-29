@@ -237,13 +237,16 @@ pub(crate) fn fold_run(run: &[&aida_core::AgreedIdBlock]) -> MergedBlockRow {
 // trace:BUG-2162 | ai:claude
 // trace:BUG-2017 | ai:claude
 fn pull_unless_refused(store_path: &std::path::Path, remote: &str, branch: &str) -> Result<()> {
+    use aida_core::git_ops as git;
     match aida_core::git_ops::pull_rebase(store_path, remote, branch) {
-        Err(e)
-            if aida_core::git_ops::is_sync_refusal(&e)
-                || aida_core::git_ops::is_dirty_store_refusal(&e) =>
-        {
-            Err(e)
-        }
+        // Untracked files must not mask an evidence or allocation refusal.
+        // trace:BUG-3085 | ai:codex
+        Err(e) if git::is_dirty_store_refusal(&e) => Err(git::DirtyStoreRefusal(format!(
+            "pending store changes at {}. {e}",
+            store_path.display()
+        ))
+        .into()),
+        Err(e) if git::is_sync_refusal(&e) => Err(e),
         _ => Ok(()),
     }
 }
@@ -469,7 +472,7 @@ pub(crate) fn handle_block_command(cmd: &BlockCommand, store_path: &std::path::P
                             store_path,
                             &committed_sha,
                         )
-                        .context("block claim push was rejected and its rollback failed")?;
+                        .context("block claim push was rejected and its rollback failed. The block is not published")?;
                         if attempt + 1 == max_retries {
                             anyhow::bail!(
                                 "Could not push block claim after {} attempts. Run `aida db sync --pull` and retry.",
@@ -1176,7 +1179,7 @@ pub(crate) fn auto_allocate_block_inner(
             Ok(false) => {
                 // trace:BUG-2194 | ai:claude
                 aida_core::git_ops::rollback_commit_if_head_matches(store_path, &committed_sha)
-                    .context("block claim push was rejected and its rollback failed")?;
+                    .context("block claim push was rejected and its rollback failed. The block is not published")?;
                 continue;
             }
             Err(e) => anyhow::bail!("Push failed: {}", e),
