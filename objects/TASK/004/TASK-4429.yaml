@@ -24,12 +24,12 @@ description: |-
   - [ ] For each part a decision stands on this spec.
   - [ ] What is removed goes with its tests and its entries in the lists, one pull request per part, without a change in behaviour.
   - [ ] What stays has one comment line with the story that needs it.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T13:20:41.292301311Z
-modified_at: 2026-12-29T17:54:28.819483747Z
+modified_at: 2026-12-29T18:06:18.887941659Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:33d7e7d5
@@ -103,6 +103,12 @@ comments:
   modified_at: 2026-12-29T17:54:28.819483747Z
   session_id: 01a2c2d13cee
   harness_version: codex-cli 0.167.0
+- id: 01a2c2fb-4d07-77f0-8f54-144ee26d75cc
+  author: aida-publication-done
+  content: Implementer push 204741bddba5 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-29T18:06:18.887939630Z
+  modified_at: 2026-12-29T18:06:18.887939630Z
+  session_id: 01a2c2d13cee
 history:
 - id: 01a2c202-e35b-74c0-9a9d-a769b0b86860
   author: joe
@@ -136,6 +142,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c2fb-4d07-77f0-8f54-143f4c9ba764
+  author: aida-publication-done
+  timestamp: 2026-12-29T18:06:18.887935878Z
+  session_id: 01a2c2d13cee
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 202ff518a0183592ef93bee2198d6b60ca15df99
   branch: main
