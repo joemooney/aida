@@ -640,7 +640,8 @@ notifies product only if the drain lock is free and `queue.drain_mode_ready`
 is positive. That count includes each Approved or Planned drain-mode spec once
 across the project’s queue files, for rows with no role or the implementer role.
 For an existing project, change the job’s `when` to `while` to gate the interval.
-The next tick clears any old due mark from `when`.
+The next tick that handles the job clears an old due mark from `when`; in quiet
+hours the mark stays until they are over.
 
 A missing own queue or mailbox folder contributes zero. A broken or unreadable
 queue makes the ready count unknown, and the caller’s own broken queue also

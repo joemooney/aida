@@ -479,15 +479,19 @@ fn valid_due_mark(task: &Task, ledger: &JobLedger) -> bool {
     {
         return true;
     }
+    let mut in_event = false;
     reason.split(Trigger::JOIN).any(|label| {
         if label == Trigger::WHEN {
             task.when.is_some()
         } else if label.starts_with(Trigger::ON) {
+            in_event = true;
             !task.on.is_empty()
         } else if label.starts_with(Trigger::EVERY) {
             task.interval.is_some()
         } else {
-            true
+            // The job name an event is bound to may contain the separator; the
+            // rest of such a name is no trigger of its own.
+            !in_event
         }
     })
 }

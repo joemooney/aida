@@ -4866,6 +4866,8 @@ fn bug_3093_d_trigger_kinds() {
         ("on CronJobFired:other", &event),
         ("every 4h", &interval),
         ("every 4h + on PrMerged", &event),
+        // A bound job name may contain the separator.
+        ("on CronJobFailed:build + deploy", &event),
     ] {
         ledger.due_reason = Some(reason.into());
         assert!(valid_due_mark(task, &ledger), "{reason}");
@@ -4914,6 +4916,75 @@ fn bug_3093_d_guard_routes() {
     for mark in marks {
         assert_eq!(schedule_ledger::load(&store, &mark.job).unwrap(), mark);
     }
+}
+
+/// What another writer does to the job's ledger while a tick is running,
+/// between the tick's reading and its commit. Returns the ledger afterwards.
+fn bug_3093_tick_with_writer(name: &str, write: fn(&mut JobLedger)) -> JobLedger {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    bug_3076_project(root, &[]);
+    let store = store_root(root);
+    let mut old = JobLedger::new(name);
+    old.due_since = Some(at(10));
+    old.due_reason = Some("when".into());
+    schedule_ledger::save(&store, &old).unwrap();
+    let mut seat = seat_task(name, &["advisor"], Some("4h"), &[]);
+    seat.while_ = Some(schedule_predicate::parse("mandate.dispatch_active == true").unwrap());
+    let ran = std::cell::Cell::new(false);
+    tick_core(
+        root,
+        config(vec![task("check", "1h", "remote mirror-sync"), seat]),
+        &mut ScheduleState::default(),
+        at(12),
+        false,
+        |_, _| {
+            schedule_ledger::write_cas(&store, name, write).unwrap();
+            ran.set(true);
+            Ok(TaskOutcome {
+                status: 0,
+                stdout: String::new(),
+                stderr: String::new(),
+            })
+        },
+        |_| Snapshot::default(),
+        &[],
+    )
+    .unwrap();
+    assert!(ran.get());
+    schedule_ledger::load(&store, name).unwrap()
+}
+
+#[test]
+fn bug_3093_f_mark_written_during_the_tick() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    // A guard keeps the time of the old mark and brings its own evidence.
+    let after = bug_3093_tick_with_writer("lane-liveness-advisor", |ledger| {
+        let alarm = bug_3093_failure(
+            "lane-liveness-advisor",
+            "on CronJobFired:lane-liveness-advisor",
+        );
+        ledger.due_reason = alarm.due_reason;
+        ledger.due_failure = alarm.due_failure;
+        ledger.note = Some("alarm".into());
+    });
+    let alarm = bug_3093_failure(
+        "lane-liveness-advisor",
+        "on CronJobFired:lane-liveness-advisor",
+    );
+    assert_eq!(after.due_since, alarm.due_since);
+    assert_eq!(after.due_reason, alarm.due_reason);
+    assert_eq!(after.due_failure, alarm.due_failure);
+    assert_eq!(after.note.as_deref(), Some("alarm"));
+    // The seat reports the job done in between: no mark, and its report stays.
+    let after = bug_3093_tick_with_writer("ask", |ledger| {
+        clear_due_mark(ledger);
+        ledger.last_run = Some(at(11));
+    });
+    assert_eq!((after.due_since, after.due_reason), (None, None));
+    assert_eq!(after.last_run, Some(at(11)));
 }
 
 #[test]
