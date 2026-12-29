@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: approved PRs wait in the chain behind 6724
+due_since: 2026-12-29T15:44:51.024290052Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-29T15:40:32.974594919Z
+  job: landing-drought
+  error: 'exit 1: '
