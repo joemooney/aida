@@ -32,8 +32,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T18:58:29.031480549Z
-modified_at: 2026-12-29T19:01:10.096386372Z
+modified_at: 2026-12-29T19:01:21.329331040Z
 req_type: Bug
+comments:
+- id: 01a2c32d-b5a3-75d2-9233-58a034bec764
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: brief sha c9e10a718180 (codex, small).'
+  created_at: 2026-12-29T19:01:21.329331040Z
+  modified_at: 2026-12-29T19:01:21.329331040Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c32d-8550-7de3-ae8f-3abd020b7ac1
   author: joe
