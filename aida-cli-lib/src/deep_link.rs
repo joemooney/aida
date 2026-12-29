@@ -173,6 +173,21 @@ mod tests {
         assert!(r.url.contains("q=review%20open%20PRs"));
     }
 
+    // trace:TASK-4417 | ai:codex
+    #[test]
+    fn render_accepts_exactly_5000_ascii_letters() {
+        let r = DeepLink::new().with_prompt("a".repeat(5000)).render();
+        assert_eq!(r.q_len, 5000);
+        assert!(!r.exceeds);
+    }
+
+    #[test]
+    fn render_counts_encoded_spaces_against_the_limit() {
+        let r = DeepLink::new().with_prompt(" ".repeat(5000)).render();
+        assert_eq!(r.q_len, 15000);
+        assert!(r.exceeds);
+    }
+
     #[test]
     fn render_reports_exceeds_when_q_too_long() {
         let s: String = "a".repeat(5001);
