@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T21:26:18.876231465Z
-modified_at: 2026-12-29T08:59:27.449290114Z
+modified_at: 2026-12-29T09:36:37.948393158Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:8de9a5c2
@@ -95,6 +95,27 @@ comments:
   modified_at: 2026-12-29T08:38:56.919503026Z
   session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c128-aca4-76b2-b6c9-30ab8f4c3098
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 799ba544c2fee9465489c9d3e31066fa32bf5ffc and the 21-file native working diff. The merge-base diff is empty before host commit. No untracked additions. Scope follows the slice 2 pickup file.
+
+    AC1: [evidence: behavioral-test] tests/test_ci_test_shards.py:388 evaluated all nine workflow routes. Both bwrap steps are exclusive to sandbox. Each appears once in make check-ci-list. I compared both bodies with main.
+    AC2: [evidence: behavioral-test] scripts/ci-test-shards.py:89 and tests/test_ci_test_shards.py:142 cover three disjoint nonempty parts, overlapping filters and unsplittable inputs. Replayed 17,278 distinct names from 52378288745. Maximum 3681.76 to 2454.53 weighted seconds with 7363.43 total in both plans.
+    AC3: [evidence: behavioral-test] tests/test_ci_test_shards.py:422 checks action and network steps. Narrowed the APT command matcher after a cache-directory false positive. Retained the 12-minute install limit required by tests/test_self_hosted_runner.py:811. Six minutes for previously unbounded steps.
+    AC4: [evidence: configuration-validation] Compared all shell bodies, parsed budget values, existing timeouts and previous lane routes for full and docs-only with success and prior failure. Only the two live steps moved. The required aggregate and fast jobs match main.
+    AC5: [evidence: behavioral-test] Five isolated failures as expected. Removing lib-2 once or from both inventories failed test_workflow_aggregate_fails_unless_all_lanes_succeed. Duplicating the live build failed test_sandbox_runs_only_the_live_gate_with_its_preparation. Removing the store timeout failed test_network_steps_have_timeouts. Removing lib-1 from controller.py failed test_dell1_lists_match_and_are_matrix_members.
+    AC6: [evidence: behavioral-test] ci_inventory.rs:754 and promotion_failures_tests.rs:940 cover the nine jobs. Corrected the Rust test expectation after its first run caught the missing sandbox suffix. Both new jobs stay hosted. The advisor handles the separate landing script at landing.
+    AC7: [evidence: manual-inspection] New wall times await hosted runs. The weight replay measures test sums. The 18-minute goal remains unverified.
+
+    Probes covered exact names and artifact keys, YAML conditions and TOML values, empty and overlapping parts, missing jobs in old and new runs, prior failures and cache writers. The aggregate still refuses a failed or skipped full matrix. No retry or authority change. Sandbox failures lack timing evidence and refuse promotion. No contract clauses changed.
+
+    254 Python tests, 61 guard tests, 100 targeted library tests, formatting and 50 fast gates passed. All 16 Python relay fixtures passed with the installed CLI, including the three-SHA case separately. Its additional Rust wrapper stopped at git ls-files in the Git-less lane sandbox. The host owns the post-commit gate, fresh main fetch and merge-tree check before publication.
+  created_at: 2026-12-29T09:36:37.948393158Z
+  modified_at: 2026-12-29T09:36:37.948393158Z
+  session_id: 01a2c10654f8
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2be8f-2165-7e13-b281-0b5b88417b6c
   author: joe
