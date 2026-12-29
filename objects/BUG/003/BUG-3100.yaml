@@ -14,12 +14,12 @@ description: |-
   - [ ] Without `--lane-host` the doctor is unchanged.
   - [ ] Tests: none set (FAIL, both named), one missing (FAIL, that one named), both set locally (OK), both set globally in a made-up home (OK).
   - [ ] The lane-host checklist in the docs names the step before the doctor.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:14:15.020460553Z
-modified_at: 2026-12-29T19:12:32.485811677Z
+modified_at: 2026-12-29T19:21:21.410586897Z
 req_type: Bug
 comments:
 - id: 01a2c303-5aae-72a0-beb0-13c5fd474c2d
@@ -53,6 +53,12 @@ comments:
   modified_at: 2026-12-29T19:12:32.485811677Z
   session_id: 01a2c31789ec
   harness_version: codex-cli 0.167.0
+- id: 01a2c340-0102-7ad0-8dfe-9e38d92d50c8
+  author: aida-publication-done
+  content: Implementer push 3d724dd77c10 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-29T19:21:21.410586284Z
+  modified_at: 2026-12-29T19:21:21.410586284Z
+  session_id: 01a2c31789ec
 history:
 - id: 01a2c303-5549-7131-86d5-9ed2c07522e9
   author: joe
@@ -70,6 +76,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c340-0102-7ad0-8dfe-9e2bde40ae78
+  author: aida-publication-done
+  timestamp: 2026-12-29T19:21:21.410584742Z
+  session_id: 01a2c31789ec
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 43078bb388cf4a63471466dcffb565bad58653ee
   branch: main
