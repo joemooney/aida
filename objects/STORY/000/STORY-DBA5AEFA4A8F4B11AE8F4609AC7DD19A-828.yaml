@@ -1,0 +1,36 @@
+id: 01a2c136-2dd4-7ab0-9593-0bb5e9db967c
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-828
+title: 'Review PR-6716: [AI:claude] fix(git): a store commit that can be taken back holds only its own files (Refs BUG-3085)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a2c0a9`) for branch `bug-3085-own-paths`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6716>
+  - Branch: `bug-3085-own-paths` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-3085
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6716` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T09:51:23.092363029Z
+modified_at: 2026-12-29T09:51:23.092363029Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 799ba544c2fee9465489c9d3e31066fa32bf5ffc
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 799ba544c2f
+  session: 01a2c0a9f7cd
