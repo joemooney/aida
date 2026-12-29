@@ -392,7 +392,7 @@ fn wrapper_prompt_hook_clears_a_dangling_marker_in_bash() {
              echo \"ps1:$PS1\"\n\
              echo \"marker:${{AIDA_WT_PS1_PREFIX-unset}}\"\n\
              echo \"session:${{AIDA_SESSION_ID-unset}}\"\n",
-            helpers = crate::dev_cmd::SHELL_HELPERS,
+            helpers = crate::shell_wrapper::SHELL_HELPERS,
             lease_file = lease_file,
         );
         let out = std::process::Command::new("bash")

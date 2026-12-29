@@ -759,7 +759,7 @@ fn start_refuses_without_a_human_terminal_or_the_shell_function() {
 
 #[test]
 fn the_installed_shell_function_advertises_deputy() {
-    let helpers = crate::dev_cmd::SHELL_HELPERS;
+    let helpers = crate::shell_wrapper::SHELL_HELPERS;
     let line = helpers
         .lines()
         .find(|l| l.starts_with("export AIDA_SHELL_WRAPPER="))

@@ -183,7 +183,7 @@ fn every_eval_list_subcommand_is_guarded() {
 // trace:BUG-779 | ai:claude
 #[test]
 fn wrapper_has_no_unconditional_eval() {
-    let helpers = crate::dev_cmd::SHELL_HELPERS;
+    let helpers = crate::shell_wrapper::SHELL_HELPERS;
     assert!(
         !helpers.contains("eval \"$(command aida \"$@\")\""),
         "the eval-list branch must capture the output and check the status first"
