@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-29T02:42:16.804030278Z
+modified_at: 2026-12-29T02:46:10.009727068Z
 req_type: Story
 tags:
 - architecture
@@ -3189,6 +3189,35 @@ comments:
   created_at: 2026-12-29T02:42:16.804030278Z
   modified_at: 2026-12-29T02:42:16.804030278Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2bfb0-e4ec-7843-8d06-ecd79ccd6570
+  author: joe
+  content: |-
+    ACCEPTANCE, one by one (integration, 2026-12-28, read on main 64db9be7494). The core advisor ruled that item 4 stops after D3 (comment above). Not completable yet: AC3 and AC5 are open, and so are items 1 to 3 of the wave.
+
+    AC1 (one written rule): MET by ADR-602 (accepted 2026-12-11; replaces points 2 and 3 of ADR-601). Point 3 gives the reviewer's test (the veto, then a to f), and point 5 says where a part lives: its own repository with its own releases or users; otherwise its own program in this repository, which may use the crates but no store writer and no gate module. The case from item 4 is added on ADR-602 as an example (a comment, not an edit of the signed text): a part that uses gate or store-writer functions stays in core, or the function is first offered as a command.
+
+    AC2 (no copies; a plan for the Workbench copies): RULE MET by ADR-602 point 2 ("No file is copied between them") and its REJECTED list. PLAN: STORY-3963 (approved, open): the AI reviewer moves from core into the Workbench's repository and replaces about 22,000 copied lines. Its AC1 is the per-file table, which takes in bounded_process, trusted_config and review_prepare. The plan exists; carrying it out is STORY-3963's work, not this story's.
+
+    AC3 (CI check): HALF.
+    - Met: a new top-level command needs a stated reason. scripts/check-help-golden-cochange.sh with scripts/core-command-reasons.txt (6b8b0f5f691, #6299), with negative controls in that PR.
+    - OPEN: the dependency half was deferred in #6299 "until the first slice that puts a separated part into this workspace". That has happened: aida-tui is its own crate since 980c167846b (#6667). It depends on aida-core and uses, among others, aida_core::db (7 uses) and aida_core::mailbox (8). Whether any of those is a store writer is exactly what the missing check must decide against the store-writer inventory.
+    - Next: a task for a CI check that refuses an aida-core or aida-cli-lib dependency of a separated crate (today aida-tui and aida-porcelain) on a module in the store-writer inventory or under gate/, with a must-fail fixture; the existing uses are either removed or listed with a reason.
+
+    AC4 (each item its own spec, a sketch, callers, lines; a move or deletion; one at a time):
+    - Item 1, review UI: TASK-4385 completed, 8f78757e604 (#6218), a deletion; aida review ui points to the Workbench.
+    - Item 2, regeneration: sketch docs/plans/2026-12-18-story-3962-regen-out-of-core.md. Done so far: reconstitute deleted (0e4a709bcca), the regen summary left digest and the status line (e7bf33801f2), the unused report and gap filing deleted (3ca17a63b08). The rest is in the separate aida-regen repository: R2 (the scorer's rules, slices C1 to C5 landed, C7 next), then R3 (core deletes its copy). STILL IN CORE: aida-cli-lib/src/regen.rs and regen/ (9,716 lines), compete.rs and compete_cmd.rs (3,602).
+    - Item 3, server and web: React pages removed (314ba46e06d, #6631), the server moved out (cc9692af56c, #6638), and the PostgreSQL backend dropped (f474c5cf2eb, TASK-4420, #6690); nothing of it is left in aida-core. DONE, apart from AC5's numbers.
+    - Item 4, aida dev: D1 to D3 (f883abcd11f #6697, 12dc9be5ba6 #6701, 538648a35ca #6705), each a move with no change of behaviour. It STAYS in core after D3: every promotion decision uses the same gate and forge functions as landing. Measured (dell1, three runs each): an edit in a dev module rebuilds aida in 31 to 63 s, while a program on aida-core alone rebuilds in 4 to 5 s. But aida-dev would need about 25 aida-cli-lib modules (landing_policy, gate::kernel_deps, pr_emergency_land, promotion_failures, forge's CI judgement), so it would link the whole library or widen core along the trust boundary. The 7,105 lines are 0.5% of aida-cli-lib. TASK-4424 closes the boundary (the test refuses any other dev_ module in lib.rs).
+    - One move at a time: held in practice (the commit list is sequential).
+
+    AC5 (numbers before and after): OPEN until the wave ends (item 2's R3). Measured now, for the record, against the last commit before the first move (2dbfa1fd62d, 2026-12-17, parent of #6218):
+    - aida-cli-lib/src lines of Rust without its tests/ folders: 894,619 before, 886,467 now (-8,152). The review UI and the server were mostly outside aida-cli-lib, so this number undercounts the wave.
+    - Top-level commands in the help golden: 173 before, 167 now. Removed: reconstitute, schema, server, tui, user-guide, wiki.
+    - The final row is written after R3.
+  created_at: 2026-12-29T02:46:10.009727068Z
+  modified_at: 2026-12-29T02:46:10.009727068Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
