@@ -32,7 +32,12 @@ pub(super) enum Control {
     /// Clear the active review-watch pause.
     Resume,
     /// Show the launch pause and outstanding review reservations.
-    Status,
+    Status {
+        // trace:BUG-3078 | ai:claude
+        /// The pause and the held heads as JSON (`--format json`).
+        #[arg(long, hide = true)]
+        json: bool,
+    },
 }
 
 /// An active pause, as observed at a launch point.
@@ -306,43 +311,61 @@ pub(super) fn ended_early_lines(store: &Store, state: &State) -> Vec<String> {
     state.entries.iter().filter_map(line).collect()
 }
 
-pub(super) fn run(store: &Store, control: &Control) -> Result<()> {
-    if matches!(control, Control::Status) {
-        let journal = {
-            let _lock = store.dir.lock(LOCK)?;
-            observe_locked(store, Utc::now())?
-        };
-        if let Some(receipt) = journal.active() {
-            println!(
-                "Paused until {} by {} ({})",
-                receipt.expires_at, receipt.actor, receipt.reason
-            );
-        } else {
-            println!("Review-watch launch pause inactive.");
-        }
-        let state = store.load()?;
-        let holders = capacity_holders(&state);
-        if !holders.is_empty() {
-            println!("Outstanding review reservations: {holders}");
-        }
-        for (key, entry) in &state.entries {
-            for attempt in &entry.attempts {
-                if attempt.phase == Phase::RemoteHeld {
-                    println!("{key}: reservation held at the admission hub");
-                } else if !active(attempt)
-                    && (!attempt.recorded().is_empty()
-                        || attempt.unrecorded_descendant()
-                        || attempt.pgid.is_some())
-                {
-                    if let Err(reason) = confirm(attempt) {
-                        println!("{key}: reviewer exit unconfirmed: {reason}");
-                    }
+/// `aida review watch status`; in JSON only the pause and the held heads.
+pub(super) fn status(store: &Store, json: bool) -> Result<String> {
+    use std::fmt::Write as _;
+    let journal = {
+        let _lock = store.dir.lock(LOCK)?;
+        observe_locked(store, Utc::now())?
+    };
+    // trace:BUG-3078 | ai:claude
+    let holds = super::refusal::status_rows(store);
+    if json {
+        let paused = journal.active().is_some();
+        return Ok(serde_json::json!({"paused": paused, "filter_refusals": holds}).to_string());
+    }
+    let mut out = String::new();
+    if let Some(receipt) = journal.active() {
+        writeln!(
+            out,
+            "Paused until {} by {} ({})",
+            receipt.expires_at, receipt.actor, receipt.reason
+        )?;
+    } else {
+        writeln!(out, "Review-watch launch pause inactive.")?;
+    }
+    for hold in &holds {
+        writeln!(out, "{}", hold["text"].as_str().unwrap_or_default())?;
+    }
+    let state = store.load()?;
+    let holders = capacity_holders(&state);
+    if !holders.is_empty() {
+        writeln!(out, "Outstanding review reservations: {holders}")?;
+    }
+    for (key, entry) in &state.entries {
+        for attempt in &entry.attempts {
+            if attempt.phase == Phase::RemoteHeld {
+                writeln!(out, "{key}: reservation held at the admission hub")?;
+            } else if !active(attempt)
+                && (!attempt.recorded().is_empty()
+                    || attempt.unrecorded_descendant()
+                    || attempt.pgid.is_some())
+            {
+                if let Err(reason) = confirm(attempt) {
+                    writeln!(out, "{key}: reviewer exit unconfirmed: {reason}")?;
                 }
             }
         }
-        for line in ended_early_lines(store, &state) {
-            println!("{line}");
-        }
+    }
+    for line in ended_early_lines(store, &state) {
+        writeln!(out, "{line}")?;
+    }
+    Ok(out.trim_end().to_string())
+}
+
+pub(super) fn run(store: &Store, control: &Control) -> Result<()> {
+    if let Control::Status { json } = control {
+        println!("{}", status(store, *json)?);
         return Ok(());
     }
     let limits = limits(&store.root)?;
@@ -399,7 +422,7 @@ fn change_locked(
             "Review-watch launch pause cleared.".into()
         }
         Control::Resume => return Ok("Review-watch launch pause already inactive.".into()),
-        Control::Status => unreachable!("handled before mutation"),
+        Control::Status { .. } => unreachable!("handled before mutation"),
     };
     save(store, &journal)?;
     Ok(message)

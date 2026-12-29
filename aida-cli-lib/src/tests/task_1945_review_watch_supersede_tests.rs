@@ -471,7 +471,7 @@ fn release_refused_while_superseding_process_alive() {
     assert!(store.release("PR-1").is_err());
     group.kill_all();
     until("the group empties", || group.empty());
-    assert_eq!(store.release("PR-1").unwrap(), 1);
+    assert_eq!(store.release("PR-1").unwrap().0, 1);
 }
 
 // trace:TASK-1945 | ai:claude
@@ -1039,7 +1039,7 @@ fn bug2863_owed_receipt_keeps_the_slot() {
         attempt.settle.as_mut().unwrap().settler = dead_process();
     });
     assert_eq!(store.prune(&BTreeSet::new()).unwrap(), 0);
-    assert_eq!(store.release("PR-1").unwrap(), 1);
+    assert_eq!(store.release("PR-1").unwrap().0, 1);
 }
 
 // trace:BUG-2863 | ai:codex

@@ -3038,7 +3038,7 @@ fn release_retries_an_exited_head_and_refuses_a_live_one() {
         .unwrap();
     record_skip(&store, &c, Some(&reason)).unwrap();
     assert_eq!(skipped_changes(&store.root).len(), 1);
-    assert_eq!(store.release("PR-1").unwrap(), 1);
+    assert_eq!(store.release("PR-1").unwrap().0, 1);
     assert!(skipped_changes(&store.root).is_empty());
     let again = dispatch(select(&store, &c, None, 2).unwrap());
     assert_ne!(again.token, attempt.token);
@@ -3789,10 +3789,12 @@ fn bug2518_no_verdict_backoff_cap_and_new_head() {
                 let blockers = service::retry_blockers(&store.root, &store.dir).unwrap();
                 assert_eq!(blockers.len(), 1);
                 assert!(blockers[0].contains("PR-1:") && blockers[0].contains("reviewer ended"));
-                assert!(
-                    no_verdict_blocker(&store.load().unwrap().entries["PR-1"].attempts[0])
-                        .is_some()
-                );
+                assert!(no_verdict_blocker(
+                    Some(&store.dir),
+                    "PR-1",
+                    &store.load().unwrap().entries["PR-1"].attempts[0]
+                )
+                .is_some());
                 break;
             }
             assert!(reason.contains("retry after"), "{reason}");
@@ -4106,10 +4108,12 @@ fn bug2521_waiting_backoff_cap_and_new_head() {
                 let blockers = service::retry_blockers(&store.root, &store.dir).unwrap();
                 assert_eq!(blockers.len(), 1);
                 assert!(blockers[0].contains("PR-1:") && blockers[0].contains("reviewer ended"));
-                assert!(
-                    no_verdict_blocker(&store.load().unwrap().entries["PR-1"].attempts[0])
-                        .is_some()
-                );
+                assert!(no_verdict_blocker(
+                    Some(&store.dir),
+                    "PR-1",
+                    &store.load().unwrap().entries["PR-1"].attempts[0]
+                )
+                .is_some());
                 break;
             }
             assert!(reason.contains("retry after"), "{reason}");
@@ -4876,7 +4880,7 @@ fn story3291_status_names_the_full_log_of_the_newest_early_end() {
         let put = |s: &mut State| Ok(s.entries.insert("PR-1".into(), entry));
         store.transaction("PR-1", put).unwrap();
         let before = store.dir.read(STATE).unwrap();
-        pause::run(&store, &pause::Control::Status).unwrap();
+        pause::run(&store, &pause::Control::Status { json: false }).unwrap();
         let lines = pause::ended_early_lines(&store, &store.load().unwrap());
         assert_eq!(store.dir.read(STATE).unwrap(), before);
         lines
@@ -7397,7 +7401,7 @@ mod task3883_capped_pickup {
             verdict: verdict.map(|kind| Verdict { head, kind, identity: "r".into(), attested: true }),
             retry_exhausted: false, owners: crate::pr_state::Owners { advisor: vec!["a".into()],
                 implementer: vec!["i".into()], reviewer: vec!["r".into()], train: vec!["t".into()] } };
-        apply_pr_state_snapshot(&PrStateSnapshot(Some(state), Vec::new()), &mut f);
+        apply_pr_state_snapshot(&PrStateSnapshot(Some(state), Vec::new(), None), &mut f);
         f
     }
     #[test]
@@ -7422,3 +7426,7 @@ mod task3883_capped_pickup {
         assert_eq!(classify(f).state, PrState::ReadyForTrain);
     }
 }
+
+// trace:BUG-3078 | ai:claude
+#[path = "bug_3078_s2a_filter_held_tests.rs"]
+mod bug_3078_s2a;
