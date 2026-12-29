@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 6731 9/9 green, landing now; 6730 next in chain
+due_since: 2026-12-29T18:06:25.259952008Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-29T18:01:31.117601994Z
+  job: stalled-reviews
+  error: 'exit 1: '
