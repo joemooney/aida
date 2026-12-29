@@ -1036,6 +1036,23 @@ comments:
     A reference merge (commit b6f377c15655, `(Refs STORY-4595)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-29T06:32:48.153598098Z
   modified_at: 2026-12-29T06:32:48.153598098Z
+- id: 01a2c116-1f9e-7a13-9f72-207e4449b4e5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 5827a887138 (PR #6714, branch story-4595-delete, D2 STRICT: lands only on a clean independent approval).
+
+    Acceptance evidence: `aida mailbox purge --delete` refuses in order: person check, younger than 7 days, incomplete choice (it names gone work folders and advises `git worktree prune` without running it). Then lock (delete.lock 0600, one try), permit (anything but Admitted refuses before an archive is written), the shared archive_step, a full check of the archive (hash, full read, hash again), the typed exact number on stderr, a second choice with the same cutoff, a private .purge/<archive> folder, pass 1 for mails (rename NOREPLACE, compare to the archive, unlink, or put back), pass 2 for records, end with fsync. The person check and archive identity are checked again after the number is typed. An unfinished run is named by --list, --archive and the report, refused by --restore, and finished by the next --delete. Tests 1-11 plus the addendum are 15 tests in tests/story_4595_mailbox_purge_delete.rs; story_4595: 84 passed. Every person-check cause is exercised through the test_ambient seam at both places, with no pseudo-terminal.
+
+    Probe findings: 11 fault switches (compare, before, receipts, choice, person1, person2, lock, check, week, restore, plain rename), one build, all 11 red at their place; the switches were removed and git diff was empty afterwards. A reader audit found every mail reader skips .purge; retirement counts its files as mail, as intended.
+
+    Fixes during the round: the single hook slot is now chained; the test lock is 0600; restore checks for an unfinished run after the mailbox-folder check; the executable-fixture ratchet is met with set_readonly; the ExecContext ratchet is met with AmbientGuard::set_key instead of std::env::set_var; the store-writer inventory has only the two rows the gate prescribed plus the stale-row removal.
+
+    Residual risks: the size is over budget (595 + 72 program lines against a stop at 350); the advisor should decide. The choice is made twice but not per mail. An imitated terminal passes the person check. A notice older than 30 days whose event still lasts can come once more. Two mailbox_cmd process-fixture tests fail only in the lane sandbox (no built CLI). The first real run is a person's own step (condition h); no seat ran --delete on a real mailbox.
+  created_at: 2026-12-29T09:16:22.302638889Z
+  modified_at: 2026-12-29T09:16:22.302638889Z
+  session_id: 01a2c070713b
+  harness_version: 2.1.337 (Claude Code)
 - id: 01a2c118-ac4a-7c22-9f5d-0920200b77a8
   author: joe
   content: 'ADVISOR (2026-12-29), slice D2, PR 6714 at 5827a887: the whole program part read against the signed order; no objection. SIZE: about 600 program lines instead of 350 are accepted: every part is a step of the order (a to h, the unfinished run, the addendum), and a deletion without one of them would be worse than a long one. NAMED LIMIT, no change asked: a file is moved under its path with / and % written out, so a folder of read marks with a name of more than about 195 characters would stop the run at that record (nothing is lost; the longest name today has 41). It lands only on a clean independent approval. The story stays open after it: the first real run is done by the person only, in the three steps of condition h.'
