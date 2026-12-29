@@ -20,7 +20,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T22:24:03.561875289Z
-modified_at: 2026-12-29T07:04:30.655332131Z
+modified_at: 2026-12-29T07:10:35.849657906Z
 req_type: Bug
 comments:
 - id: 01a2c091-7dfc-7a40-af18-bba54528a6f1
@@ -54,6 +54,13 @@ comments:
   created_at: 2026-12-29T07:04:30.655327627Z
   modified_at: 2026-12-29T07:04:30.655327627Z
   session_id: 01a2c0900f57
+- id: 01a2c0a2-fa4f-7e81-a605-7958afed8acb
+  author: joe
+  content: 'ADVISOR RULING (2026-12-29): the addendum about a refresh worker is WITHDRAWN. The loop today opens its backend once and then reads the cache without ever refreshing it, so it only follows what other commands have read; aida show starts no worker either. The change: per round of the loop a new snapshot of the last committed state, no worker, no refresh of its own. The docs of the command say in one sentence that the bar shows the last state a command has read. Test: another command refreshes the cache while the loop runs, the next round shows it. All other points of the signed brief stand.'
+  created_at: 2026-12-29T07:10:35.849657906Z
+  modified_at: 2026-12-29T07:10:35.849657906Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bec1-a2bd-7ae0-ba8d-7d097ba2ae0b
   author: joe
