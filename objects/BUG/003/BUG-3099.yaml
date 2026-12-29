@@ -15,12 +15,12 @@ description: |-
   - [ ] A made-up parent folder with another wrapper in its `.cargo/config.toml` stands above the test's folder: red without the repair, green with it.
   - [ ] The other tests of the file are checked for the same dependence, and named.
   - [ ] No change to scripts/check-ci-gates.py.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:05:52.383682903Z
-modified_at: 2026-12-29T18:09:03.063143947Z
+modified_at: 2026-12-29T18:25:28.102675948Z
 req_type: Bug
 comments:
 - id: 01a2c2fd-cfa2-7c31-8e8c-7fa5bedecdd4
@@ -40,6 +40,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2c30c-d626-7862-80b9-384e7ea00daf
+  author: aida-session-start
+  timestamp: 2026-12-29T18:25:28.102667646Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 43078bb388cf4a63471466dcffb565bad58653ee
   branch: main
