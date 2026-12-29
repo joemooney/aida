@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:58:31.267536835Z
-modified_at: 2026-12-29T11:24:11.854098786Z
+modified_at: 2026-12-29T12:37:21.681085552Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0e29a171
@@ -511,6 +511,13 @@ comments:
   content: 'ADVISOR (2026-12-29): the operator allowed one more review past the cap of four, only for head 9fd50eb77221b3b44ea8994aa848c4f18f47035d. It lands only if that review approves and full CI on today''s main is green. If it objects, the PR is parked and the work is cut anew; no further round.'
   created_at: 2026-12-29T11:24:11.854098786Z
   modified_at: 2026-12-29T11:24:11.854098786Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c1ce-24c0-7912-a1a1-f4745a1f4445
+  author: joe
+  content: 'ADVISOR 2026-12-29: PR 6713 is approved at 9fd50eb7 but does not land: on today''s main its new CI step has no time limit, which test_network_steps_have_timeouts (from #6717) requires for every step that uses the network. Draft. The next version differs by one line (timeout-minutes: 6) and needs the operator''s yes for one more review, because the limit of four is used up.'
+  created_at: 2026-12-29T12:37:21.681085552Z
+  modified_at: 2026-12-29T12:37:21.681085552Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 history:
