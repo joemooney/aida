@@ -857,35 +857,6 @@ pub(crate) fn set_phase_with_tuning(
     );
 }
 
-/// BUG-872: record the concrete phase session id alongside the phase. Drain
-/// status and `aida tail drain` use this id to resolve the active log; retries
-/// for the same spec must never inherit an older sibling attempt's mtime.
-///
-/// BUG-1290: this compatibility wrapper predates the announce/attach split
-/// below and always behaved as an *announcement* (it is the historical sole
-/// entry point for a phase that has no separate `set_phase_with_tuning`
-/// call), so it keeps that behavior — `announce: true`.
-// trace:BUG-872 | ai:codex
-#[allow(dead_code)] // compatibility wrapper; new call sites use set_phase_session_vendor
-pub(crate) fn set_phase_session(
-    project_root: &Path,
-    spec: &str,
-    phase_index: i32,
-    phase_slug: &str,
-    session_id: &str,
-) {
-    let vendor = crate::session::resolve_headless_vendor(project_root);
-    set_phase_session_vendor(
-        project_root,
-        spec,
-        phase_index,
-        phase_slug,
-        session_id,
-        vendor,
-        true,
-    );
-}
-
 /// BUG-1290: record which concrete session/vendor is serving the CURRENT
 /// phase entry. `announce` distinguishes the two shapes this call has:
 ///
