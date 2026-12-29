@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: '06:56: 4 lanes working (3085, 3083, 3096, 4417), 3078 refused because 6720 is open, product told; reviews: 6724; 6713 in full CI; dell1 load 12, disk 76 percent'
+due_since: 2026-12-29T14:56:23.122723479Z
+due_reason: every 1h
