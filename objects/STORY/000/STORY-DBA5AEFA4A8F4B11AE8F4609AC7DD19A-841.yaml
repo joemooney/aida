@@ -1,0 +1,34 @@
+id: 01a2c2fb-b477-73c0-83a7-8fcb0028e432
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-841
+title: 'Review PR-6732: [AI:codex] refactor(lanes): the park record nobody uses is gone (TASK-4429)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2c2d1`) for branch `task-4429-park`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6732>
+  - Branch: `task-4429-park` → `main`
+
+  ## Covers
+
+  - TASK-4429
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6732` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-29T18:06:45.367431290Z
+modified_at: 2026-12-29T18:06:45.367431290Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 43078bb388cf4a63471466dcffb565bad58653ee
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 43078bb388c
+  session: 01a2c2d13cee
