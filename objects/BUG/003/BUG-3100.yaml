@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:14:15.020460553Z
-modified_at: 2026-12-29T19:22:01.823070925Z
+modified_at: 2026-12-29T19:23:24.306610161Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -64,6 +64,12 @@ comments:
   content: Implementer push 3d724dd77c10 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-29T19:21:21.410586284Z
   modified_at: 2026-12-29T19:21:21.410586284Z
+  session_id: 01a2c31789ec
+- id: 01a2c341-e112-7180-9a03-a19936986355
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3100-lane-host-git-name` at head `3d724dd77c100f337ea0fa4e28826d786c1bfd8a`.'
+  created_at: 2026-12-29T19:23:24.306602192Z
+  modified_at: 2026-12-29T19:23:24.306602192Z
   session_id: 01a2c31789ec
 history:
 - id: 01a2c303-5549-7131-86d5-9ed2c07522e9
