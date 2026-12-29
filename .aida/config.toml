@@ -160,10 +160,13 @@ every = "15m"
 enabled = true
 
 # trace:BUG-2729 | ai:codex
+# Every 10m until BUG-3106 and BUG-3107 are on main, then back to 2m: each pass
+# reads every reviewed spec's gate ledgers. Nothing waits on it; the landing
+# chain starts its own full CI. trace:TASK-4432 | ai:claude
 [[schedule.jobs]]
 name = "approved-head-full-ci"
 command = "review --promote-approved-heads"
-every = "2m"
+every = "10m"
 enabled = true
 
 # Catch up an existing enabled history index; disabled/missing/busy is a no-op.
