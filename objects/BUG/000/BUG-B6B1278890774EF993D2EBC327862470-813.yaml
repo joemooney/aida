@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T04:36:30.968592022Z
-modified_at: 2026-12-29T07:09:22.619129858Z
+modified_at: 2026-12-29T08:10:39.657945362Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:00de61d9
@@ -205,6 +205,27 @@ comments:
   modified_at: 2026-12-29T07:07:12.891239589Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c0d9-f738-7840-9048-9c1e621c224b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 21101866dcf and the native working diff for round 2. This includes the original 274f9c965b72 change and the tracked template mirrors. The local origin/main is already an ancestor. The host owns the final commit and publication.
+
+    - AC1: [evidence: behavioral-test] The original PR's main reproduction at 32a035e5814 reached c0ffee003090 by environment, ancestor and sole-session selection. A live writer refusal kept the clone. The fixture in aida-cli/tests/bug_3090_session_end.rs:220 exercises those same cases from the parent folder.
+    - AC2: [evidence: behavioral-test] session_end.rs:92 selects by current folder and leases before confirmation at :1517. The local test checks the full BUG-776 message and surviving lease without --yes. Local and nested cases exercise --yes. The nearest Git boundary wins, with plain containment tested in session_end_resolution_tests.rs:477. The advisor's ruling uses code inspection for terminal independence.
+    - AC3: [evidence: behavioral-test] The outside tests exercise --yes, --force and no flags. The printed command test at bug_3090_session_end.rs:259 checks the one selected ID and the peer's lease and folder. task_2053_seat_clone_lifecycle_tests.rs:1199 exercises actual removal with a controlled writer scan. The zero-session note and exit 0 follow the advisor's ruling at session_end.rs:1125.
+    - AC4: [evidence: manual-inspection] Checked the literal command, argv, direct calls, shell wrapper, hooks, Makefile and template masters. The review loop at skills/aida-drain-queue.md:101 uses the full ID from the pickup, checks success and stops on failure. The parent-shell discipline and both copies of the goal examples agree. The PR body includes the caller table.
+    - AC5: [evidence: documentation-inspection] agent_launch_args.rs:410, docs/cli/06-roles-sessions.md:101 and mcp_schema.rs:1426 agree on the folder boundary. The template mirrors match and the portable pack passed sync and check in a temporary directory.
+    - AC6: [evidence: behavioral-test] The first round's three independent fallback probes turned bug_3090_env, bug_3090_ancestor and bug_3090_single red. In a temporary fixture, the wrong ID printed c0ffee003091 and failed the expected c0ffee003090 assertion in bug_3090_printed_commands_select_only_the_named_clone. Forcing the sole ID from outside failed bug_3090_single. Adding --yes in the local session failed bug_3090_local_without_yes_keeps_session when cleanup succeeded. Removed the fixture.
+
+    The review covered empty selectors, case-insensitive prefixes, shell quoting, zero, one and multiple sessions, nested Git boundaries, conflicting environment hints and the shell wrapper's error path. The MCP peek uses the same folder resolver. The new tests retain the peer's lease bytes and a file in its folder. All program changes are from round 1. The writer scan remains mandatory. Independent review is required.
+
+    All eight CLI tests, the CLI build and all 50 fast gates passed. I corrected a private-clone folder name in the local test and added the function-level Linux guard required by the portability check. The library filter passed 172 tests including every BUG-3090 test and the help snapshot. Six existing bug_home_149_init_side_channel_tests failed with inherited SIGINT ignored. The runner reported a stale overlay. The tracked templates passed make check-templates. The seat blocked the .agents write, so I verified the portable pack in a temporary copy.
+  created_at: 2026-12-29T08:10:39.657945362Z
+  modified_at: 2026-12-29T08:10:39.657945362Z
+  session_id: 01a2c0a19479
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c023-7f55-77c3-aa9a-dcf07011f7b7
   author: aida-session-start
