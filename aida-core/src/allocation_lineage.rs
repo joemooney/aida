@@ -197,16 +197,19 @@ pub fn enroll_root(store_root: &Path, node: &str) -> Result<EnrollOutcome> {
                 staged.push(POOLS_YAML_REL);
             }
             git_ops::add(store_root, &staged)?;
-            git_ops::commit(
+            Ok(Some(git_ops::commit_own_paths(
                 store_root,
                 &format!("chore(registry): enroll node {node} as allocation root"),
-            )?;
-            Ok(Some(git_ops::head_sha(store_root)?))
+                &staged,
+            )?))
         })?;
         let Some(sha) = committed else {
             return Ok(EnrollOutcome::AlreadyRoot);
         };
-        if local_only || git_ops::push_exact(store_root, &remote, &sha, &branch)? {
+        let Some(sha) = sha.filter(|_| !local_only) else {
+            return Ok(EnrollOutcome::Enrolled);
+        };
+        if git_ops::push_exact(store_root, &remote, &sha, &branch)? {
             return Ok(EnrollOutcome::Enrolled);
         }
         let _ = git_ops::rollback_commit_if_head_matches(store_root, &sha);
@@ -488,13 +491,16 @@ pub fn record_pools(
             std::fs::create_dir_all(path.parent().context("invalid pool registry path")?)?;
             crate::write_atomic(&path, serde_yaml::to_string(&pools)?)?;
             git_ops::add(store_root, &[POOLS_YAML_REL])?;
-            git_ops::commit(store_root, message)?;
-            Ok(Some((git_ops::head_sha(store_root)?, new_pools)))
+            let sha = git_ops::commit_own_paths(store_root, message, &[POOLS_YAML_REL])?;
+            Ok(Some((sha, new_pools)))
         })?;
         let Some((sha, new_pools)) = committed else {
             return Ok(Vec::new());
         };
-        if local_only || git_ops::push_exact(store_root, remote, &sha, &branch)? {
+        let Some(sha) = sha.filter(|_| !local_only) else {
+            return Ok(new_pools);
+        };
+        if git_ops::push_exact(store_root, remote, &sha, &branch)? {
             return Ok(new_pools);
         }
         let _ = git_ops::rollback_commit_if_head_matches(store_root, &sha);

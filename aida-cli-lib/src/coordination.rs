@@ -1645,10 +1645,8 @@ pub(crate) fn acquire_claim_bound(
                     "chore(coordination): claim lease {scope} (node {})",
                     ours.node_id
                 );
-                // `commit` returns Ok(false) for "nothing to commit" — treat as a
-                // successful no-op (our claim already matched what was on disk).
-                // Preserve main's error cleanup; a failed commit supplies no receipt.
-                let committed = match aida_core::git_ops::commit(store_root, &msg) {
+                // A matching claim is a successful no-op. Preserve error cleanup.
+                let sha = match aida_core::git_ops::commit_own_paths(store_root, &msg, &staged) {
                     Ok(committed) => committed,
                     Err(error) => {
                         let _ = aida_core::git_ops::host_git_command(store_root)
@@ -1666,6 +1664,7 @@ pub(crate) fn acquire_claim_bound(
                         return Err(error);
                     }
                 };
+                let committed = sha.is_some();
                 if committed || adopted {
                     failed.committed = (!adopted).then(|| mine.clone());
                 }
@@ -1673,13 +1672,7 @@ pub(crate) fn acquire_claim_bound(
                     Some(reason) => AcquireOutcome::Reclaimed(reason),
                     None => AcquireOutcome::Acquired,
                 };
-                Ok((
-                    outcome,
-                    committed,
-                    Some(mine),
-                    adopted,
-                    Some(aida_core::git_ops::head_sha(store_root)?),
-                ))
+                Ok((outcome, committed, Some(mine), adopted, sha))
             })?;
         let receipt = written.clone().filter(|_| !adopted);
         if !committed {
@@ -2565,20 +2558,16 @@ pub(crate) fn acquire_lock_claim(
                     ours.node_id
                 );
                 // trace:TASK-1930 | ai:agy
-                let committed = match aida_core::git_ops::commit(store_root, &msg) {
-                    Ok(c) => c,
-                    Err(e) => {
-                        let _ = aida_core::git_ops::host_git_command(store_root)
-                            .args(["reset", "-q", "HEAD", "--", &rel])
-                            .status();
-                        return Err(e);
-                    }
-                };
-                let committed_sha = if committed {
-                    Some(aida_core::git_ops::head_sha(store_root)?)
-                } else {
-                    None
-                };
+                let committed_sha =
+                    match aida_core::git_ops::commit_own_paths(store_root, &msg, &[&rel]) {
+                        Ok(sha) => sha,
+                        Err(e) => {
+                            let _ = aida_core::git_ops::host_git_command(store_root)
+                                .args(["reset", "-q", "HEAD", "--", &rel])
+                                .status();
+                            return Err(e);
+                        }
+                    };
                 Ok(LockClaimStep::Ready {
                     outcome_note,
                     committed_sha,
