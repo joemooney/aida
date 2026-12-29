@@ -27,7 +27,7 @@ description: |-
   3. For each caller the spec or the PR text says what it does with a refusal; no `let _ =` on this result remains without a reason.
   4. The branch below (HEAD has moved on, `git rebase --onto`): with uncommitted edits it leaves commit and edits alone and says so (today: to be measured).
   5. With a clean store everything is as today, including the peer's commit that is kept.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -64,6 +64,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2bf9f-9376-75c3-95d3-f4e3bad3d695
+  author: joe
+  timestamp: 2026-12-29T02:27:15.958213499Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: f883abcd11f7aa8f56c7f5fc946353c370cc01c6
   branch: main
