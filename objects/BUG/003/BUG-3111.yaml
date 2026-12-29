@@ -27,7 +27,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T23:44:15.293340012Z
-modified_at: 2026-12-29T23:44:47.062665650Z
+modified_at: 2026-12-29T23:46:38.789697095Z
 req_type: Bug
 comments:
 - id: 01a2c431-2f10-7183-b4bb-bf43bdb6b787
@@ -35,6 +35,13 @@ comments:
   content: 'Advisor 2026-12-29: approved as a small codex filler, test code only. For the half ''not opened'' the writer must be proven to wait first, else that half proves nothing.'
   created_at: 2026-12-29T23:44:47.062665650Z
   modified_at: 2026-12-29T23:44:47.062665650Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c432-e344-7011-9dcb-b0e71db69e6f
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: brief sha 66ec49cdc926 (codex). One note: /proc exists on Linux only; if the test file is also compiled for macOS, the proof by /proc and this test are for Linux (cfg), not silently skipped at run time.'
+  created_at: 2026-12-29T23:46:38.789697095Z
+  modified_at: 2026-12-29T23:46:38.789697095Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
