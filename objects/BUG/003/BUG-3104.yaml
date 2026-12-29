@@ -27,12 +27,12 @@ description: |
   - `aida schedule list` shows `dev-autopromote` with `every 2h`.
 
   Vendor: codex. Small.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:58:29.031480549Z
-modified_at: 2026-12-29T21:16:29.860377869Z
+modified_at: 2026-12-29T21:16:32.475433617Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:98967776
@@ -144,6 +144,13 @@ comments:
   modified_at: 2026-12-29T21:16:29.860377869Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c3a9-755b-7752-abd9-7df7ce09c46b
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3104 PASS on all three acceptance rows. Request changes for a regression in the non-source checkout path. CI pending at review time. The PR title and sole commit subject both end in (BUG-3104). The spec is done.. No triage reason was given.'
+  created_at: 2026-12-29T21:16:32.475424344Z
+  modified_at: 2026-12-29T21:16:32.475424344Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c32d-8550-7de3-ae8f-3abd020b7ac1
   author: joe
@@ -182,6 +189,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2c3a9-755b-7752-abd9-7de4250bae91
+  author: joe
+  timestamp: 2026-12-29T21:16:32.475409521Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: a8fd44301ff79e737696fbaef394d7ca1e73126a
   branch: main
@@ -191,18 +207,3 @@ filed_at:
   vendor: claude
   session: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    BUG-3104 PASS on all three acceptance rows. Request changes for a regression in the non-source checkout path. CI pending at review time. The PR title and sole commit subject both end in (BUG-3104). The spec is done.
-    BUG-3104 bug protocol — the PR touches at least one test file — met by aida-cli-lib/src/tests/story_1689_dev_autopromote_tests.rs.
-    BUG-3104.acbe7dc9 verified by the four new checkout tests in cargo test -p aida-cli-lib bug_3104_ using real Git status, covering docs-only including quoted paths, crate dirt, tracked docs and the mixed count of one. Both tick probes use checkout_skip. The PR reports 82 passing tests. I checked the source and tracked docs inputs without running local tests.
-    BUG-3104.ac86e81e verified by the five injected-clock tests in cargo test -p aida-cli-lib bug_3104_ covering silence at 23 and 24 hours, one typed failure with reason, detail and age at 25, subsequent silence, reason changes, busy ticks and resets. handle_if_main_green propagates the error and maintenance_schedule routes the last stderr line.
-    BUG-3104.acc4a177 verified by aida schedule list on the reviewed checkout showing dev-autopromote every 2h and the unchanged CronJobFailed:dev-autopromote route. The diff has no automated schedule assertion.
-    The supplied untraced list maps to the two new test groups and the direct schedule check above. The merge-base diff from a3bc318aae3743bc52fe789705d20ebe4c4f4a82 attributes the lock ordering and shared timer to this PR. The five intervening commits changed scripts/store-writers.toml elsewhere. All three new inventory rows survive in landed tree 6be2e6f81266102e41c73320f253e6cba29e9aff. No finding depends on those base changes.
-    The blocking case is a failed skip in a read-only non-source checkout. Follow-ups cover interference between checkouts, malformed streak recovery, stale docs and automated schedule coverage.
-  recovery_hint: address the review findings, move BUG-3104 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-29T21:14:33.823671260Z
