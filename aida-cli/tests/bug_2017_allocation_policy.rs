@@ -928,11 +928,19 @@ fn bug_3085_add_via_push_hub(replacement: bool, policy: &str, push_hub: &str) {
 #[cfg(target_os = "linux")]
 #[test]
 fn bug_3085_add_counts_claim_on_push_hub() {
-    for push_hub in ["gitlab", "team/gitlab"] {
-        for replacement in [false, true] {
-            bug_3085_add_via_push_hub(replacement, "blocks-then-fallback", push_hub);
-            bug_3085_add_via_push_hub(replacement, "blocks-only", push_hub);
-        }
+    for replacement in [false, true] {
+        bug_3085_add_via_push_hub(replacement, "blocks-then-fallback", "gitlab");
+        bug_3085_add_via_push_hub(replacement, "blocks-only", "gitlab");
+    }
+}
+
+/// The same with a hub whose name has a slash.
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3085_add_counts_claim_on_nested_push_hub() {
+    for replacement in [false, true] {
+        bug_3085_add_via_push_hub(replacement, "blocks-then-fallback", "team/gitlab");
+        bug_3085_add_via_push_hub(replacement, "blocks-only", "team/gitlab");
     }
 }
 
