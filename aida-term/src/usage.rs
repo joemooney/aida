@@ -327,12 +327,12 @@ pub struct UsageScan {
     pub peak_buffer_bytes: usize,
 }
 
-/// Visit newest first. A true vote stops after the current piece.
-/// Complete means we reached the start or passed the cutoff with slack.
+/// Visit in reverse append order. A true vote raises the cutoff to at least this time.
+/// Writers timestamp immediately before appending. Measured backward steps were under two seconds.
 // trace:BUG-3102 | ai:codex
 pub fn scan_usage(
     reader: &mut (impl Read + Seek),
-    cutoff: Option<DateTime<Utc>>,
+    mut cutoff: Option<DateTime<Utc>>,
     max_bytes: u64,
     mut visit: impl FnMut(UsageEvent, DateTime<Utc>) -> bool,
 ) -> io::Result<UsageScan> {
@@ -343,9 +343,10 @@ pub fn scan_usage(
     let mut buf = Vec::new();
     let mut peak_buffer_bytes = 0;
     let mut skipping = false;
-    let mut past = false;
-    let mut found = false;
-    while end > floor && !past && !found {
+    let mut skipped = false;
+    let mut covered = false;
+    while end > floor && !covered {
+        let mut newest = None;
         let n = (end - floor).min(PIECE as u64) as usize;
         end -= n as u64;
         reader.seek(SeekFrom::Start(end))?;
@@ -360,12 +361,14 @@ pub fn scan_usage(
         while let Some(line) = lines.next() {
             if lines.peek().is_none() && end != 0 {
                 skipping |= line.len() > MAX_LINE;
+                skipped |= skipping;
                 if !skipping {
                     keep = line.len();
                 }
                 break;
             }
             if std::mem::take(&mut skipping) || line.len() > MAX_LINE {
+                skipped = true;
                 continue;
             }
             let Some(ev) = std::str::from_utf8(line).ok().and_then(parse_event) else {
@@ -375,13 +378,18 @@ pub fn scan_usage(
                 continue;
             };
             let time = ts.to_utc();
-            past |= cutoff.is_some_and(|c| c - time > chrono::Duration::seconds(60));
-            found |= visit(ev, time);
+            newest = newest.max(Some(time));
+            if visit(ev, time) {
+                cutoff = cutoff.max(Some(time));
+            }
         }
+        covered = cutoff
+            .zip(newest)
+            .is_some_and(|(c, t)| c - t > chrono::Duration::seconds(60));
         buf.resize(keep, 0);
     }
     Ok(UsageScan {
-        complete: past || end == 0,
+        complete: !skipped && (covered || end == 0),
         peak_buffer_bytes,
     })
 }
@@ -1013,7 +1021,9 @@ mod explicit_home_tests {
             line.trim_end_matches("é\"}")
         );
         std::fs::write(path, data).unwrap();
-        let events = read().events;
+        let window = read();
+        assert!(!window.complete);
+        let events = window.events;
         assert_eq!(events.len(), 2);
         assert_eq!(events[0].scope.as_deref(), Some("é"));
         assert_eq!(events[0].cmd, "show");

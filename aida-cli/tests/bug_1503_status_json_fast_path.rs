@@ -264,4 +264,11 @@ fn bug_3102_absence_line() {
         out.status.success() && stdout.contains(&format!("Last activity: {local}, 21 days ago")),
         "{stdout}"
     );
+    let notice = aida(&repo, &home, &["awaiting", "--notice"]);
+    let stdout = String::from_utf8_lossy(&notice.stdout);
+    assert!(
+        notice.status.success()
+            && stdout.contains("Welcome back: back after 21 days, run aida status."),
+        "{stdout}"
+    );
 }

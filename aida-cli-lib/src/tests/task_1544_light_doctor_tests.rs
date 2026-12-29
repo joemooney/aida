@@ -859,7 +859,7 @@ fn bug_3102_performance_window_and_fallback() {
     let pad = " ".repeat((256 << 10) - tail.len());
     let oldest = row(chrono::DateTime::UNIX_EPOCH);
     let data = format!("{oldest}\n{}{pad}{tail}", row(edge));
-    std::fs::write(path, data).unwrap();
+    std::fs::write(&path, data).unwrap();
     let whole = aida_term::usage::read_events(home);
     let budgets = [PerformanceBudget {
         cmd: "show".into(),
@@ -878,6 +878,30 @@ fn bug_3102_performance_window_and_fallback() {
         assert_eq!(
             serde_json::to_value(actual.findings).unwrap(),
             serde_json::to_value(&expected.findings).unwrap()
+        );
+        assert_eq!(actual.performance_audits, expected.performance_audits);
+    }
+    let other = |seconds| {
+        let event = row(edge - chrono::Duration::seconds(seconds)).replace("show", "list");
+        format!("{event:<255}\n")
+    };
+    let sample = row(edge);
+    let stray = format!(
+        "{oldest}\n{sample:<255}\n{}{}",
+        other(61),
+        other(-1).repeat(2046)
+    );
+    let delayed = format!("{sample}\n{}", other(30).repeat(1024));
+    let padded = row(now) + &" ".repeat(1 << 20);
+    for log in [stray, delayed, padded] {
+        std::fs::write(&path, log).unwrap();
+        let expected = report(&aida_term::usage::read_events(home));
+        assert_eq!(expected.performance_audits[0].denominator, 1);
+        assert_eq!(expected.findings.len(), 1);
+        let actual = report(&performance_events(home, &policy, now, 256 << 20));
+        assert_eq!(
+            serde_json::to_value(actual.findings).unwrap(),
+            serde_json::to_value(expected.findings).unwrap()
         );
         assert_eq!(actual.performance_audits, expected.performance_audits);
     }
