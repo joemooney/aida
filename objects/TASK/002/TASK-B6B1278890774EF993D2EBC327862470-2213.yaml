@@ -15,8 +15,20 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T02:58:31.267536835Z
-modified_at: 2026-12-29T06:46:45.172708653Z
+modified_at: 2026-12-29T06:54:57.109475968Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:0e29a171
+- deferred-comment:finding-hash:430d1910
+- deferred-comment:finding-hash:73a31c62
+- deferred-comment:finding-hash:9f8a39bc
+- deferred-comment:finding-hash:a0d8f384
+- deferred-comment:finding-hash:d33e0724
+- deferred-comment:finding-hash:d8bdbfe5
+- deferred-comment:finding-hash:e74441b3
+- deferred-comment:finding-hash:f5f96c55
+- deferred-comment:finding-hash:f837ab9f
+- deferred-comment:finding-hash:fde9fb75
 relationships:
 - rel_type: Child
   target_id: 01a263df-eacd-7c40-bf19-9f226272aa77
@@ -88,6 +100,138 @@ comments:
   created_at: 2026-12-29T06:46:45.172701883Z
   modified_at: 2026-12-29T06:46:45.172701883Z
   session_id: 01a2c0736177
+- id: 01a2c094-9d5a-7c01-829d-8d0972254115
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e74441b3
+
+    from-review:TASK-4425
+    Reviewed sha: 7915b2bb79f13cfa21671c897c17549a2b02549b
+
+    TASK-4425 says “A ledger by file holds today's uses with a count and a reason, and may only get shorter”. scripts/check-separated-crate-deps.py:327–338 accepts a new edge or count increase when a changed reason mentions a branch subject ID. tests/test_separated_crate_deps.py:182–190 explicitly expects both 0→1 and 1→2 to pass with TASK-200. Require a non-increasing ceiling after the two approved initial entries. A new use with a valid subject must still fail.
+  created_at: 2026-12-29T06:54:54.810396294Z
+  modified_at: 2026-12-29T06:54:54.810396294Z
+  session_id: 01a2c08f683f
+- id: 01a2c094-9e81-79a1-adfc-03cf3ea112f4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d8bdbfe5
+
+    from-review:TASK-4425
+    Reviewed sha: 7915b2bb79f13cfa21671c897c17549a2b02549b
+
+    TASK-4425 “refuses a NEW use” of a writer or gate. scripts/check-separated-crate-deps.py:89–90 drops every inline mod tests, including production code. In aida-porcelain/src/main.rs, mod tests { pub fn load() { let _ = aida_core::gates::library(); } } without cfg emits zero edges. The test_cfg_test fixture at lines 123–128 actually requires this omission for a writer. Filter on test conditions and add a production module regression.
+  created_at: 2026-12-29T06:54:55.105260439Z
+  modified_at: 2026-12-29T06:54:55.105260439Z
+  session_id: 01a2c08f683f
+- id: 01a2c094-9f44-7e23-a314-5f623304a488
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f5f96c55
+
+    from-review:TASK-4425
+    Reviewed sha: 7915b2bb79f13cfa21671c897c17549a2b02549b
+
+    TASK-4425 “cfg(test) code is left out.” scripts/check-separated-crate-deps.py:71–94,281–282 only recognize the exact attribute and scan every file separately. With #[cfg(test)] mod fixtures; in main.rs and aida_core::gates::library() in fixtures.rs the declaration disappears but its file still generates an edge. An inline #[cfg(all(test, unix))] mod fixtures { ... } also generates an edge. Track test-only module declarations and compound test conditions, with fixtures for both forms.
+  created_at: 2026-12-29T06:54:55.300557575Z
+  modified_at: 2026-12-29T06:54:55.300557575Z
+  session_id: 01a2c08f683f
+- id: 01a2c094-a041-7a03-9ec4-3c8930c985cb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d33e0724
+
+    from-review:TASK-4425
+    Reviewed sha: 7915b2bb79f13cfa21671c897c17549a2b02549b
+
+    TASK-4425 “Reading types and functions are allowed.” scripts/check-separated-crate-deps.py:135–149 treats every non-test row as a writer. Importing aida_core::review_engine::ProjectReviewRulesConfig is refused solely because store-writers.toml:3382 marks load_from_root read_only. Importing aida_core::conflict::detect_conflict is also refused because row 2832 references the string-shortening helper truncate (conflict.rs:1374). Exclude read-only evidence and distinguish in-memory operations from storage sinks. Test these real inventory cases.
+  created_at: 2026-12-29T06:54:55.553262277Z
+  modified_at: 2026-12-29T06:54:55.553262277Z
+  session_id: 01a2c08f683f
+- id: 01a2c094-a17c-7bc2-8319-9775f75b5479
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0e29a171
+
+    from-review:TASK-4425
+    Reviewed sha: 7915b2bb79f13cfa21671c897c17549a2b02549b
+
+    TASK-4425 “a writer function, or a type with an inventoried writer method.” scripts/check-separated-crate-deps.py:144–149 ignores trait rows. aida_core::DatabaseBackend::add_requirement is a direct path to an inventoried writer (store-writers.toml:3068, db/traits.rs:250, re-exported by db/mod.rs:91 and lib.rs:285). The scanner reports zero edges because it only recognizes impl headers and bare functions. Resolve inventoried trait methods individually so existing read-only DatabaseBackend uses remain allowed.
+  created_at: 2026-12-29T06:54:55.868903759Z
+  modified_at: 2026-12-29T06:54:55.868903759Z
+  session_id: 01a2c08f683f
+- id: 01a2c094-a266-7273-b470-d81843d64516
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:73a31c62
+
+    from-review:TASK-4425
+    Reviewed sha: 7915b2bb79f13cfa21671c897c17549a2b02549b
+
+    TASK-4425 “Reading types and functions are allowed.” scripts/check-separated-crate-deps.py:288–290 rejects every core glob before looking at its contents. In aida-porcelain/src/main.rs, replacing the existing named output_format import with use aida_core::output_format::*; raises forbidden glob import although this module exports only OutputFormat and parse_output_format. Restrict refusals to globs exposing forbidden items and add a harmless glob fixture.
+  created_at: 2026-12-29T06:54:56.102397839Z
+  modified_at: 2026-12-29T06:54:56.102397839Z
+  session_id: 01a2c08f683f
+- id: 01a2c094-a309-7183-90ea-58148d71b23d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fde9fb75
+
+    from-review:TASK-4425
+    Reviewed sha: 7915b2bb79f13cfa21671c897c17549a2b02549b
+
+    TASK-4425 “Names are resolved through `use` imports and aliases.” scripts/check-separated-crate-deps.py:204–238,241–259,281–291 combines function-local aliases across a whole module. In one function use aida_core::gates as g and call g::library(). In a second function use aida_core::output_format as g and call g::parse_output_format(None). The second call resolves through both bindings and is counted as aida_core::gates::parse_output_format, a nonexistent gate item. Track lexical scopes and add a fixture with these disjoint imports.
+  created_at: 2026-12-29T06:54:56.265440839Z
+  modified_at: 2026-12-29T06:54:56.265440839Z
+  session_id: 01a2c08f683f
+- id: 01a2c094-a3a4-7423-bdde-a4bad23c45a4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f837ab9f
+
+    from-review:TASK-4425
+    Reviewed sha: 7915b2bb79f13cfa21671c897c17549a2b02549b
+
+    TASK-4425 “refuses a NEW use” by a separated crate. scripts/check-separated-crate-deps.py:35–54 skips the manifests of classified crates and :226–243 only seeds the literal aida_core name. Rename the porcelain dependency to engine = { package = "aida-core", path = "../aida-core" }, update the existing output_format import and add use engine::gates::library. The import has no resolved target. Read dependency aliases from the classified manifests and cover a renamed dependency in a fixture.
+  created_at: 2026-12-29T06:54:56.420063228Z
+  modified_at: 2026-12-29T06:54:56.420063228Z
+  session_id: 01a2c08f683f
+- id: 01a2c094-a4b3-7e01-86cd-2d0770da5e66
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9f8a39bc
+
+    from-review:TASK-4425
+    Reviewed sha: 7915b2bb79f13cfa21671c897c17549a2b02549b
+
+    TASK-4425 “refuses a NEW use” by a separated crate. scripts/check-separated-crate-deps.py:274–282 scans only src/**/*.rs. A porcelain [[bin]] with name = "inspect" and path = "tools/inspect.rs" containing fn main() { let _ = aida_core::gates::library(); } is production code with zero scanned sites. Include declared production target roots or reject unsupported layouts.
+  created_at: 2026-12-29T06:54:56.691260944Z
+  modified_at: 2026-12-29T06:54:56.691260944Z
+  session_id: 01a2c08f683f
+- id: 01a2c094-a58e-7e11-87c8-d4c02174e6f6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:430d1910
+
+    from-review:TASK-4425
+    Reviewed sha: 7915b2bb79f13cfa21671c897c17549a2b02549b
+
+    Follow-up for the lexical writer inventory at scripts/check-separated-crate-deps.py:108–128. The single-tail-call heuristic misses the public mailbox::write_local_message_quiet wrapper (mailbox.rs:1310–1316) because it has cfg branches. A direct import of that wrapper generates no edge even though it delegates to write_local_message. Cover this forwarding form with an explicit mapping or inventory entry.
+  created_at: 2026-12-29T06:54:56.910628709Z
+  modified_at: 2026-12-29T06:54:56.910628709Z
+  session_id: 01a2c08f683f
+- id: 01a2c094-a655-7d73-9ee8-688c51365494
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a0d8f384
+
+    from-review:TASK-4425
+    Reviewed sha: 7915b2bb79f13cfa21671c897c17549a2b02549b
+
+    Deferred follow-up for the advisor. TASK-4425 is Done from the 7915b2bb79f1 publication. Restore it to in-progress before any partial landing. Under BUG-2696 in db_reconcile.rs even a Refs commit can complete an already-Done spec.
+  created_at: 2026-12-29T06:54:57.109472107Z
+  modified_at: 2026-12-29T06:54:57.109472107Z
+  session_id: 01a2c08f683f
 history:
 - id: 01a2bfbc-cb6a-7e72-9e35-a11f621f84a5
   author: joe
