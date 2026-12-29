@@ -12,12 +12,12 @@ description: |-
   - [x] The test gives the same result wherever TMPDIR lies; shown by a run with TMPDIR below a folder with exactly the name the script uses, made up for the test, or by a test of the replacement itself.
   - [x] Each case still turns red when its guard is taken out of the script.
   - [x] No change of the script and of other cases.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:46:55.039800548Z
-modified_at: 2026-12-29T21:08:34.555670965Z
+modified_at: 2026-12-29T21:10:19.970546382Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -123,6 +123,22 @@ history:
       - [x] The test gives the same result wherever TMPDIR lies; shown by a run with TMPDIR below a folder with exactly the name the script uses, made up for the test, or by a test of the replacement itself.
       - [x] Each case still turns red when its guard is taken out of the script.
       - [x] No change of the script and of other cases.
+- id: 01a2c3a3-c61f-7e31-b913-d3cc7340ee74
+  author: aida-auto-bump
+  timestamp: 2026-12-29T21:10:19.935232788Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a2c3a3-c642-7d30-85c2-34211306be5c
+  timestamp: 2026-12-29T21:10:19.970540777Z
+  agent: aida
+  commit_sha: 539a308fefc27a3fecc836342176240154648fec
+  summary: PASS BUG-3103. CI pending at review time. Reviewed the entire landed diff against main a3bc318aae3743bc52fe789705d20ebe4c4f4a82. The head is one commit behind. Both relevant files match landed tree 6edbb4d626720ad5d6fb0de9850d4e2aea4b136f. The title and commit claim completion. No actionable defects. BUG-3103.ac059bf1 verified by the new test_prerequisite_paths_preserve_home_prefix in tests/test_self_hosted_runner.py. Both replacement strings start with /home/dirtlab. The exact output assertion catches the old second pass rewriting auth. The longer-first regex and callback replace only original matches. BUG-3103.ac0944bf verified by source inspection of test_prerequisite_refusals and check-prerequisites.sh plus the PR's reported auth and home guard removals. Removing either path guard drops a required match. Removing the root or sudo guard or omitting any of zstd, jq, ssh-keygen or dbus-run-session from the required tools lets that isolated case reach the successful bwrap stub. The test requires both a nonzero exit and the corresponding diagnostic. BUG-3103.ac5f2d17 verified by the pinned diff. Only the replacement helper, its regression test and its call site changed. The script, other tests, eight inputs and refusal assertions are intact. The author reported 70 passing tests twice with different TMPDIR settings. Review used source and existing evidence without local test execution.
+  review_verdict: approved
 filed_at:
   code_sha: a8fd44301ff79e737696fbaef394d7ca1e73126a
   branch: main
@@ -132,3 +148,7 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-29T21:10:19.935226295Z
+  completion_sha: 539a308fefc27a3fecc836342176240154648fec
