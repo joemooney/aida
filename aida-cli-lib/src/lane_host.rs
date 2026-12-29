@@ -564,6 +564,9 @@ fn inspect(root: &Path, live_store: bool) -> Vec<Check> {
         let mut cmd = Command::new("git");
         cmd.current_dir(root).args(["config", "--get", key]);
         crate::review_watch::forge::clear_routing(&mut cmd);
+        // GIT_CONFIG redirects `git config` alone. GIT_CONFIG_GLOBAL and
+        // GIT_CONFIG_SYSTEM stay: every Git process of this person reads them.
+        cmd.env_remove("GIT_CONFIG");
         read_git(cmd)
     };
     let name = identity("user.name");
@@ -764,6 +767,7 @@ mod tests {
                 ("AIDA_HOME", home.to_str()),
                 ("GIT_CONFIG_GLOBAL", global.to_str()),
                 ("GIT_CONFIG_NOSYSTEM", Some("1")),
+                ("GIT_CONFIG", None),
                 ("GIT_CONFIG_COUNT", None),
                 ("GIT_CONFIG_PARAMETERS", None),
                 ("GIT_DIR", None),
@@ -797,14 +801,23 @@ mod tests {
         };
         assert!(!identity().pass);
         let other = crate::test_git::submodule::repo();
-        ambient.set_key("GIT_DIR", other.path().join(".git").to_str().unwrap());
-        let row = inspect(&main, false)
-            .into_iter()
-            .find(|row| row.id == "git-identity")
-            .unwrap();
-        assert!(!row.pass);
-        assert_eq!(row.detail, "missing user.name and user.email");
-        ambient.unset_key("GIT_DIR");
+        for key in ["user.name", "user.email"] {
+            let value = git(other.path(), &["config", "--local", "--get", key]);
+            assert!(
+                !value.trim().is_empty(),
+                "{key} missing in the other repository"
+            );
+        }
+        for (variable, target) in [("GIT_DIR", ".git"), ("GIT_CONFIG", ".git/config")] {
+            ambient.set_key(variable, other.path().join(target).to_str().unwrap());
+            let row = inspect(&main, false)
+                .into_iter()
+                .find(|row| row.id == "git-identity")
+                .unwrap();
+            assert!(!row.pass, "{variable}");
+            assert_eq!(row.detail, "missing user.name and user.email");
+            ambient.unset_key(variable);
+        }
 
         git(&main, &["config", "--local", "user.name", "Fixture"]);
         assert!(!identity().pass);
