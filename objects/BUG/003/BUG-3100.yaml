@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:14:15.020460553Z
-modified_at: 2026-12-29T19:33:41.283991561Z
+modified_at: 2026-12-29T19:34:21.262671499Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2f170f49
@@ -157,6 +157,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3100 – PARTIAL. Round 1 full sweep of 3d724dd77c100f337ea0fa4e28826d786c1bfd8a against main a3bc318aae3743bc52fe789705d20ebe4c4f4a82, landed tree 08d3b71ac67b3d35b8c21c2fab512696fb7f7def. The merge-base diff and landed diff contain the same three files. Neither intervening commit changes the findings. CI pending at review time. Source review only.. No triage reason was given.'
   created_at: 2026-12-29T19:33:41.283985314Z
   modified_at: 2026-12-29T19:33:41.283985314Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c34b-e94f-7950-bb83-166e2dcaa207
+  author: joe
+  content: 'Advisor 2026-12-29: PR 6739 round 2 of 4, brief sha 950f7506519f (codex), agreed. The first finding of the review is answered by the corrected text of criterion 2: only git''s configuration counts, because the lane''s clone does not read the variables.'
+  created_at: 2026-12-29T19:34:21.262671499Z
+  modified_at: 2026-12-29T19:34:21.262671499Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
