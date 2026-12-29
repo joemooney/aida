@@ -21,12 +21,12 @@ description: |
   - [ ] A bare number can no longer turn into a PR key unseen: the conversion goes, or a ratchet test keeps new uses out.
 
   Approval and landing code: strict, sketch with the list of callers first, clean independent approval only.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:22:28.146659877Z
-modified_at: 2026-12-29T19:01:08.989501813Z
+modified_at: 2026-12-29T19:02:16.425192489Z
 req_type: Bug
 tags:
 - gitlab
@@ -401,6 +401,12 @@ comments:
   modified_at: 2026-12-29T19:01:08.989501813Z
   session_id: 01a2c313a5e3
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2c32e-8869-7010-aa4d-41e7504c7667
+  author: aida-publication-done
+  content: Implementer push c9d49a73c705 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-29T19:02:16.425189622Z
+  modified_at: 2026-12-29T19:02:16.425189622Z
+  session_id: 01a2c313a5e3
 history:
 - id: 01a2c313-f608-7cd2-ab7a-c304f97c88a5
   author: aida-session-start
@@ -409,6 +415,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c32e-8869-7010-aa4d-41d08a8da685
+  author: aida-publication-done
+  timestamp: 2026-12-29T19:02:16.425188133Z
+  session_id: 01a2c313a5e3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: 43078bb388c
