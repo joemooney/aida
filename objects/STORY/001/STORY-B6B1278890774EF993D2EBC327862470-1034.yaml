@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-11T06:52:28.749756759Z
-modified_at: 2026-12-29T01:49:44.460946059Z
+modified_at: 2026-12-29T01:50:21.474032336Z
 req_type: Story
 tags:
 - architecture
@@ -3115,6 +3115,13 @@ comments:
   created_at: 2026-12-29T01:49:44.460941496Z
   modified_at: 2026-12-29T01:49:44.460941496Z
   session_id: 01a2bf746358
+- id: 01a2bf7d-ca20-7670-95fe-a10e15f1ff38
+  author: joe
+  content: 'ADVISOR (2026-12-28 18:51), D3 approved at 399504b7 with three deferred findings on the new boundary test. Take ONE into the next slice of this story: a new dev_ module (a sixth file, declared in lib.rs and called from core) passes the test today, because it knows only the five names; the test must refuse every dev_ module declaration in lib.rs that is not in its list. The other two (a block comment inside a use, the path inside a string or a trailing comment) do not occur in the code today and are not worth a tokenizer; change them only if one ever gives a wrong answer.'
+  created_at: 2026-12-29T01:50:21.474032336Z
+  modified_at: 2026-12-29T01:50:21.474032336Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a263e0-d75f-7c81-8fe6-99f0b8497b3e
   author: joe
