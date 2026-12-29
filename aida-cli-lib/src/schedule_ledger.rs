@@ -409,14 +409,11 @@ pub(crate) fn write_cas_opts(
                     job,
                     next.result.as_deref().unwrap_or("update")
                 );
-                if !git_ops::commit(store_root, &msg)? {
-                    // Nothing staged (identical bytes) — treat as written.
-                    return Ok(StepOutcome::Return(true));
+                let sha = git_ops::commit_own_paths(store_root, &msg, &[rel.as_str()])?;
+                match sha.filter(|_| !local_only) {
+                    Some(sha) => Ok(StepOutcome::NeedPush(sha)),
+                    None => Ok(StepOutcome::Return(true)),
                 }
-                if local_only {
-                    return Ok(StepOutcome::Return(true));
-                }
-                Ok(StepOutcome::NeedPush(git_ops::head_sha(store_root)?))
             }) {
                 Ok(step) => step,
                 Err(err) => {
@@ -464,6 +461,11 @@ pub(crate) fn write_cas_opts(
 /// (`next` differs from `base`) takes the tick's value; every other field keeps
 /// whatever is on disk NOW (`fresh`), which may be a concurrent writer's update
 /// made since the tick loaded `base`. Pure.
+/// The mark (`due_since`, `due_reason`, `due_failure`) is one unit when the tick
+/// dropped or replaced a mark it had read: another mark written meanwhile, a
+/// guard's alarm for example, stays as it is on disk, and a job reported done
+/// meanwhile stays without a mark.
+// trace:BUG-3093 | ai:claude
 // trace:TASK-1280 | ai:claude
 pub(crate) fn reapply_delta(
     base: Option<&JobLedger>,
@@ -496,6 +498,19 @@ pub(crate) fn reapply_delta(
         episode,
         cold_boot_at
     );
+    let mark = |l: &JobLedger| (l.due_since, l.due_reason.clone(), l.due_failure.clone());
+    let replaced = base.due_since.is_some()
+        && (next.due_since != base.due_since || next.due_reason != base.due_reason);
+    let done = fresh.due_since.is_none() && fresh.last_run != base.last_run;
+    let other = fresh.due_since.is_some() && mark(fresh) != mark(&base);
+    if replaced && (done || other) {
+        let own_failure = next.due_failure.is_some() && next.due_failure != base.due_failure;
+        (out.due_since, out.due_reason) = (fresh.due_since, fresh.due_reason.clone());
+        // The other mark brought no evidence of its own: this tick's stays.
+        if done || !(own_failure && fresh.due_failure == base.due_failure) {
+            out.due_failure = fresh.due_failure.clone();
+        }
+    }
     // BUG-1961: failure_trips is an append-only history, not a scalar, so a
     // whole-field take would clobber a concurrent writer's trips. Append the
     // trips THIS tick added (in `next`, not in `base`) onto the fresh list by
@@ -581,13 +596,11 @@ pub(crate) fn write_batch_cas_opts(
                 let refs = rels.iter().map(String::as_str).collect::<Vec<_>>();
                 git_ops::add(store_root, &refs)?;
                 let msg = format!("schedule: tick ({} jobs)", writes.len());
-                if !git_ops::commit(store_root, &msg)? || local_only {
-                    return Ok(BatchStepOutcome::Return(writes.len()));
+                let sha = git_ops::commit_own_paths(store_root, &msg, &refs)?;
+                match sha.filter(|_| !local_only) {
+                    Some(sha) => Ok(BatchStepOutcome::NeedPush(writes.len(), sha)),
+                    None => Ok(BatchStepOutcome::Return(writes.len())),
                 }
-                Ok(BatchStepOutcome::NeedPush(
-                    writes.len(),
-                    git_ops::head_sha(store_root)?,
-                ))
             },
         ) {
             Ok(step) => step,
@@ -885,6 +898,67 @@ mod tests {
         .unwrap();
         assert!(!wrote, "a mid-rebase store must not be written");
         assert!(load(root, "mailbox-triage").is_none());
+    }
+
+    // trace:BUG-3093 | ai:claude
+    #[test]
+    fn bug_3093_reapply_delta_keeps_a_mark_written_meanwhile() {
+        let mut base = JobLedger::new("route");
+        base.due_since = Some(at(9, 0));
+        base.due_reason = Some("when".into());
+        let mut dropped = base.clone();
+        dropped.due_since = None;
+        dropped.due_reason = None;
+        let mut done = dropped.clone();
+        done.last_run = Some(at(10, 1));
+        done.result = Some("done".into());
+        let mut again = base.clone();
+        again.due_since = Some(at(10, 0));
+        again.due_reason = Some("every 4h".into());
+        let mut alarm = base.clone();
+        alarm.due_reason = Some("on CronJobFired:route".into());
+        alarm.due_failure = Some(RoutedFailure {
+            trip_id: "alarm".into(),
+            performance: Vec::new(),
+            job: None,
+            error: None,
+        });
+        for next in [&dropped, &again] {
+            // The mark the tick has read: its change holds.
+            assert_eq!(&reapply_delta(Some(&base), next, Some(&base)), next);
+            // Another mark: it stays whole, also on a second attempt.
+            let merged = reapply_delta(Some(&base), next, Some(&alarm));
+            assert_eq!(merged, alarm);
+            assert_eq!(reapply_delta(Some(&base), next, Some(&merged)), alarm);
+            // Reported done meanwhile: no mark, also on a second attempt.
+            let merged = reapply_delta(Some(&base), next, Some(&done));
+            assert_eq!(merged, done);
+            assert_eq!(reapply_delta(Some(&base), next, Some(&merged)), done);
+            // Another tick dropped the mark, nobody reported: this tick decides.
+            assert_eq!(&reapply_delta(Some(&base), next, Some(&dropped)), next);
+        }
+        // The tick has evidence of its own: it is kept when the other mark
+        // brought none, and gives way to the evidence of that mark.
+        let mut failed = again.clone();
+        failed.due_failure = Some(RoutedFailure {
+            trip_id: "tick".into(),
+            performance: Vec::new(),
+            job: None,
+            error: None,
+        });
+        let mut bare = alarm.clone();
+        bare.due_failure = None;
+        let merged = reapply_delta(Some(&base), &failed, Some(&bare));
+        assert_eq!(merged.due_reason, alarm.due_reason);
+        assert_eq!(merged.due_failure, failed.due_failure);
+        assert_eq!(reapply_delta(Some(&base), &failed, Some(&alarm)), alarm);
+        assert_eq!(reapply_delta(Some(&base), &failed, Some(&done)), done);
+        // A job without a mark at the start: the tick's first mark holds.
+        let mut first = again.clone();
+        first.due_since = Some(at(11, 0));
+        let merged = reapply_delta(Some(&dropped), &first, Some(&done));
+        assert_eq!(merged.due_since, first.due_since);
+        assert_eq!(merged.last_run, done.last_run);
     }
 
     // trace:TASK-1280 | ai:claude

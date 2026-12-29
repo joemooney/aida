@@ -1,6 +1,6 @@
 # The one per-spec engine invariant (ADR-7 / ADR-9)
 
-**Status:** enforced by CI (`aida-cli/tests/adr9_one_engine_guardrail.rs`)
+**Status:** enforced by CI (`aida-cli-lib/tests/adr9_one_engine_guardrail.rs`)
 **Decisions:** ADR-7 (the invariant), ADR-9 (the enforcement), ADR-10 (autonomy mode as a typed engine parameter)
 
 ## The invariant (ADR-7)
@@ -15,7 +15,7 @@ How each driver reaches the engine:
 
 | Driver | How it routes through the engine |
 |---|---|
-| `aida queue work --auto-complete` | Calls `orchestrate_with_resume` **in-process** (the one production call site, in `main.rs`). |
+| `aida queue work --auto-complete` | Calls `orchestrate_with_resume` **in-process** (the one production call site, in `aida-cli-lib/src/drain_gate.rs` at `run_auto_complete`). |
 | `aida zen <spec>` | **Self-invokes** `aida queue work <spec> --auto-complete --no-human <mode>` — a subprocess that re-enters the engine. It does NOT reimplement the phases. |
 | `aida integrate` | Re-enters the engine via `queue work --from-pr` (phases 3–6 for already-Done PRs). |
 
@@ -34,7 +34,7 @@ confident agent: at zen slice-1 (PR #1231) a per-spec driver reimplemented a
 truncated flow that stopped at implement+PR with **zero review**. Substrate-as-
 bouncer: the invariant is now a **CI test**, not a convention.
 
-`aida-cli/tests/adr9_one_engine_guardrail.rs` asserts that the engine
+`aida-cli-lib/tests/adr9_one_engine_guardrail.rs` asserts that the engine
 (`orchestrate_with_resume`) is called in production only from an explicit
 allow-list of source files (the engine module + the `queue work` handler). A new
 per-spec driver:

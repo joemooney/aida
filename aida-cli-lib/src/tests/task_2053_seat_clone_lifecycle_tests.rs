@@ -785,19 +785,7 @@ fn task_2053_bwrap_t7_planted_config_never_runs_on_the_host() {
         .expect("git on PATH")
         .display()
         .to_string();
-    let shim_dir = fx.root.join("shim");
-    std::fs::create_dir_all(&shim_dir).unwrap();
-    let log = fx.root.join("git.log");
-    std::fs::write(&log, "").unwrap();
-    crate::test_exec::write_executable(
-        &shim_dir.join("git"),
-        format!(
-            "#!/bin/sh\n{{ printf '%s\\t%s\\t' \"${{{ACCESSOR_ENV}:-0}}\" \"$PWD\"; \
-             for a in \"$@\"; do printf '%s\\037' \"$a\"; done; printf '\\n'; }} >> '{}'\n\
-             exec '{real_git}' \"$@\"\n",
-            log.display()
-        ),
-    );
+    let (shim_dir, log) = logging_git_shim_for(&fx, &real_git);
     let _path = crate::test_env::EnvVarGuard::prepend_path(&shim_dir);
 
     assert!(known(probe(&fx.main, &clone)).unshipped());
@@ -815,12 +803,7 @@ fn task_2053_bwrap_t7_planted_config_never_runs_on_the_host() {
     for canary in [&fsmonitor, &filter, &hook] {
         assert!(!canary.exists(), "{} ran on the host", canary.display());
     }
-    let log_body = std::fs::read_to_string(&log).unwrap();
-    let untagged: Vec<String> = clone_invocations(&log_body, &clone)
-        .into_iter()
-        .filter(|(tagged, _)| !tagged)
-        .map(|(_, line)| line)
-        .collect();
+    let untagged = untagged_git_in(&log, &clone);
     assert!(
         untagged.is_empty(),
         "host git ran in the clone: {untagged:#?}"
@@ -1875,18 +1858,40 @@ fn logging_git_shim(fx: &Fixture) -> (PathBuf, PathBuf) {
         .expect("git on PATH")
         .display()
         .to_string();
+    logging_git_shim_for(fx, &real_git)
+}
+
+// trace:BUG-3094 | ai:codex
+fn logging_git_shim_for(fx: &Fixture, real_git: &str) -> (PathBuf, PathBuf) {
     let shim_dir = fx.root.join("shim");
     std::fs::create_dir_all(&shim_dir).unwrap();
     let log = fx.root.join("git.log");
     std::fs::write(&log, "").unwrap();
+    // Only the accessor can run with a read-only log. Deliberately fail
+    // untagged calls before git runs so a missing record can't hide host git.
+    let shim = shim_dir.join("git");
     crate::test_exec::write_executable(
-        &shim_dir.join("git"),
+        &shim,
         format!(
-            "#!/bin/sh\n{{ printf '%s\\t%s\\t' \"${{{ACCESSOR_ENV}:-0}}\" \"$PWD\"; \
-             for a in \"$@\"; do printf '%s\\037' \"$a\"; done; printf '\\n'; }} >> '{}'\n\
-             exec '{real_git}' \"$@\"\n",
-            log.display()
+            "#!/bin/sh\n( printf '%s\\t%s\\t' \"${{{ACCESSOR_ENV}:-0}}\" \"$PWD\" || exit 1; \
+             for a in \"$@\"; do printf '%s\\037' \"$a\" || exit 1; done; printf '\\n' ) 2>/dev/null >> {} \
+             || [ \"${{{ACCESSOR_ENV}:-0}}\" = 1 ] || exit 97\n\
+             exec {} \"$@\"\n",
+            aida_core::work_binding::shell_quote(&log.display().to_string()),
+            aida_core::work_binding::shell_quote(real_git)
         ),
+    );
+    let check = crate::test_exec::output(
+        std::process::Command::new(&shim)
+            .current_dir(&fx.root)
+            .env_remove(ACCESSOR_ENV)
+            .arg("--version"),
+    )
+    .unwrap();
+    assert!(check.status.success(), "{check:?}");
+    assert_eq!(
+        std::fs::read_to_string(&log).unwrap(),
+        format!("0\t{}\t--version\x1f\n", fx.root.display())
     );
     (shim_dir, log)
 }
@@ -1918,7 +1923,10 @@ fn task_2053_bwrap_session_end_and_dismiss_run_no_host_git_and_never_follow_a_cl
     let id = "c0ffee000031";
     let ended = seat(&fx, "end-shim", id);
     seat_commit(&ended, "work.txt");
-    let decoy = fx.root.join("decoy-aida");
+    // Keep the decoy visible to host cleanup but hidden by salvage's /tmp
+    // mount. A visible directory symlink correctly makes salvage refuse.
+    let decoy_root = tempfile::tempdir_in("/tmp").unwrap();
+    let decoy = decoy_root.path().join("decoy-aida");
     std::fs::create_dir_all(&decoy).unwrap();
     std::fs::write(decoy.join("sentinel"), "keep\n").unwrap();
     std::fs::write(decoy.join("cache.db"), "keep\n").unwrap();

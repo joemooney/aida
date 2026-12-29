@@ -38,7 +38,7 @@ This table is the spine; almost every case is a consequence of it.
 | Solo lock | `.aida/solo.lock` (local mirror) + `coordination/solo.lock.toml` (shared, STORY-638) | ✓ | ✓ | pid (local) + clone_path (shared) |
 
 **The two headline consequences for multi-user:**
-1. **Queue is shared and keyed by OS user**, so two same-host clones run by the same `$USER` operate on *one* queue (`current_user_id()`, `main.rs`). Different `AIDA_USER` → separate queues.
+1. **Queue is shared and keyed by OS user**, so two same-host clones run by the same `$USER` operate on *one* queue (`current_user_id()`, `aida-cli-lib/src/kernel.rs`). Different `AIDA_USER` → separate queues.
 2. **Leases and locks are per-clone-local**, so they provide **no cross-clone coordination** — two clones can lease the same spec and run drains simultaneously without either noticing (MU-504/505/506). This is the biggest multi-user gap.
 
 ---
@@ -50,7 +50,7 @@ This table is the spine; almost every case is a consequence of it.
 - **Steps:** Inspect each clone's `.aida/node.toml` and the shared `registry/nodes.toml`.
 - **Expected:** Distinct node ids (1, 2); both registered in `nodes.toml`.
 - **Validates:** CAS allocation, append-only registry.
-- **Status:** ✅ — `git_ops::register_node_full` (CAS push loop); test `test_register_node_local` (git_ops.rs).
+- **Status:** ✅ — `git_ops::register_node_full` (CAS push loop); test `test_register_node_local` (aida-core/src/git_ops.rs).
 
 ### MU-102 — concurrent registration of the *same preferred* node id
 - **Setup:** Two clones, both `aida node acquire --id JM` simultaneously.
@@ -64,7 +64,7 @@ This table is the spine; almost every case is a consequence of it.
 - **Steps:** Each `aida add` offline; push both.
 - **Expected:** Ids are node-namespaced (e.g. `TASK-1-001` vs `TASK-2-001`) → no collision even before pull.
 - **Validates:** Node-namespaced dispenser output.
-- **Status:** ✅ — `dispenser.rs` distributed mode; `test_memory_dispenser_distributed`.
+- **Status:** ✅ — `aida-core/src/dispenser.rs` distributed mode; `test_memory_dispenser_distributed`.
 
 ### MU-104 — offline add on both clones, both push
 - **Setup:** Both clones add specs offline, then both `aida pull` + push.
@@ -113,7 +113,7 @@ This table is the spine; almost every case is a consequence of it.
 - **Setup:** A edits FR-1, B edits BUG-1; both push.
 - **Steps:** Second pusher rebases.
 - **Expected:** No conflict (separate files `objects/FR/000/FR-1.yaml` vs `objects/BUG/000/BUG-1.yaml`); both specs present after both pull.
-- **Validates:** Per-file object layout (`object_store.rs`).
+- **Validates:** Per-file object layout (`aida-core/src/object_store.rs`).
 - **Status:** 🟡 — expected-clean by file isolation; untested end-to-end.
 
 ### MU-203 — NON-mergeable store conflict still surfaces for manual resolve
@@ -145,7 +145,7 @@ This table is the spine; almost every case is a consequence of it.
 ### MU-207 — duplicate spec id across clones is detected, not silently accepted
 - **Setup:** Force two different specs to claim the same spec id (e.g. corrupted dispenser).
 - **Expected:** `ensure_no_spec_id_collisions` errors with a recovery message; AIDA refuses to continue.
-- **Status:** ✅ (detection) / 🟡 (repair tooling `aida db check --collisions --repair` is planned, not shipped — `main.rs` recovery message).
+- **Status:** ✅ (detection) / 🟡 (repair tooling `aida db check --collisions --repair` is planned, not shipped — `aida-cli-lib/src/store_sync.rs` recovery message).
 
 ### MU-208 — concurrent same-spec COMMENTS (and relationship/dependency edits) AUTO-MERGE on pull
 - **Setup:** A and B each `aida comment add <SPEC> "..."` a **different** comment on the SAME spec (each rewrites the spec object YAML's `comments:` array), both commit.
@@ -230,13 +230,13 @@ This table is the spine; almost every case is a consequence of it.
 - **Setup:** A `aida session start --owns FR-1`; B `aida session start --owns FR-1`.
 - **Expected:** A acquires; **B is REFUSED** with the holder's host / clone path / agent / age (pass `--force` to override). A shared lease claim lives at `coordination/leases/<scope>.toml` on the `aida-store` branch; `session start --owns` (and `aida agent new --spec`) pull-check-claim-push it. Liveness: same-host pid for process-backed claims + a universal TTL/heartbeat backstop; an `aida session end` deletes the claim. Best-effort: no remote / unreachable store WARNs and proceeds local-only.
 - **Validates:** Cross-clone double-work prevention.
-- **Status:** ✅ **closed by STORY-637** (slice 1) — `aida-cli/src/coordination.rs` (`decide_claim` pure decision + `acquire_claim`/`release_claim`/`list_claims`); harness `case_MU-504` is `EXPECT=pass`. Foreign claims are surfaced in `aida session leases`. trace:STORY-637
+- **Status:** ✅ **closed by STORY-637** (slice 1) — `aida-cli-lib/src/coordination.rs` (`decide_claim` pure decision + `acquire_claim`/`release_claim`/`list_claims`); harness `case_MU-504` is `EXPECT=pass`. Foreign claims are surfaced in `aida session leases`. trace:STORY-637
 
 ### MU-505 — two clones run drains simultaneously
 - **Setup:** A `aida burndown run`; B `aida queue work --auto-complete`.
 - **Expected:** A acquires; **B is REFUSED** naming the holder (host / clone path / pid / cmd / age). A shared, process-backed drain claim lives at `coordination/drain.lock.toml` on the `aida-store` branch; both drain entry points (`burndown run`, `queue work --auto-complete`, `queue integrate`) pull-check-claim-push it BEFORE the local `.aida/drain.lock`. Liveness: same-host pid (drain IS the process) + TTL/heartbeat backstop (folds in `AIDA_DRAIN_LOCK_STALE_SECS`); a background heartbeat thread keeps a long drain fresh; the `DrainGuard` deletes the claim on exit. `AIDA_DRAIN_FORCE=1` overrides. Best-effort: no remote / unreachable store WARNs and proceeds local-only.
 - **Validates:** Cross-clone drain coordination (double-drive prevention).
-- **Status:** ✅ **closed by STORY-638** (slice 2) — `aida-cli/src/coordination.rs` (`LockKind::Drain`, `acquire_lock_claim`/`release_lock_claim`/`heartbeat_lock_claim`) + `drain_lock::acquire_drain_lock`; harness `case_MU-505` is `EXPECT=pass`. trace:STORY-638
+- **Status:** ✅ **closed by STORY-638** (slice 2) — `aida-cli-lib/src/coordination.rs` (`LockKind::Drain`, `acquire_lock_claim`/`release_lock_claim`/`heartbeat_lock_claim`) + `drain_lock::acquire_drain_lock`; harness `case_MU-505` is `EXPECT=pass`. trace:STORY-638
 
 ### MU-506 — two clones run solo loops simultaneously
 - **Setup:** A `aida solo run`; B `aida solo run`.

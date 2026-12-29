@@ -279,7 +279,7 @@ Run all four heavy shards through the two slots. Confirm no OOM/memory limit
 failures, cgroup survivors, cleanup overlaps or namespace-policy regressions.
 
 Routing sends only MAIN and TRAIN heavy jobs to dell1 and keeps ordinary/fork
-PRs and merge groups hosted, with the seven lanes, timeouts and hosted required
+PRs and merge groups hosted, with all nine lanes and the hosted required
 aggregate unchanged. During acceptance, also confirm on the installed runner
 that the adopt step's workspace link is honored by every later step (`pwd -P`
 is the prepared tree), that cargo-nextest installs into

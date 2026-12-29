@@ -2,10 +2,12 @@
 """Coverage, failure, and safety regressions for CI fan-out.
 trace:TASK-1949 | ai:codex
 """
+import ast
 import importlib.util
 import io
 import json
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -85,8 +87,8 @@ class ShardsTest(unittest.TestCase):
         packages = [dict(name='aida-cli', targets=[target('aida', 'bin'), target('one'), target('two')]),
                     dict(name='aida-cli-lib', targets=[target('lib', 'lib'), target('future')])]
         plan = {s: shards.commands(s, packages, {}) for s in shards.SHARDS}
-        for half in ('lib-0', 'lib-1'):
-            self.assertEqual(plan[half], [['cargo', 'test', '--no-fail-fast', '-p', 'aida-cli-lib', '--lib']])
+        for part in ('lib-0', 'lib-1', 'lib-2'):
+            self.assertEqual(plan[part], [['cargo', 'test', '--no-fail-fast', '-p', 'aida-cli-lib', '--lib']])
         cli = plan['cli-0'][0] + plan['cli-1'][0]
         self.assertEqual(cli.count('--test'), 2)
         rest = plan['rest']
@@ -98,13 +100,13 @@ class ShardsTest(unittest.TestCase):
         self.assertEqual(rest[3][-2:], ['--test', 'future'])
 
     # trace:TASK-1979 | ai:claude
-    def test_lib_halves_are_a_disjoint_balanced_cover(self):
+    def test_lib_parts_are_a_disjoint_balanced_cover(self):
         # `leases::` also matches ship::leases::q and `tests::` matches cli::tests::b,
-        # so those modules must share a half, or a test would run in both.
+        # so those modules must share a part, or a test would run in both.
         names = ['tests::a', 'cli::tests::b', 'cli::x', 'ship::leases::q', 'leases::z',
                  'leases::w', 'other::y', 'other::v', 'root_test']
-        a, b = shards.lib_halves(names)
-        self.assertEqual(shards.lib_halves(list(reversed(names))), (a, b))
+        a, b = shards.lib_parts(names, {}, 2)
+        self.assertEqual(shards.lib_parts(list(reversed(names)), {}, 2), (a, b))
         ran_a, ran_b = shards.matched(a, names), shards.matched(b, names)
         self.assertFalse(ran_a & ran_b)
         self.assertEqual(ran_a | ran_b, set(names))
@@ -113,12 +115,12 @@ class ShardsTest(unittest.TestCase):
         self.assertIn('root_test', a + b)
         self.assertLessEqual(abs(len(ran_a) - len(ran_b)), 3)
 
-    def test_lib_halves_balance_measured_seconds_not_counts(self):
+    def test_lib_parts_balance_measured_seconds_not_counts(self):
         names = [f'slow::t{i}' for i in range(2)] + [f'fast::t{i}' for i in range(50)] + \
                 [f'mid::t{i}' for i in range(10)] + ['new::t0']
-        a, b = shards.lib_halves(names, {'slow': 100.0, 'fast': 5.0, 'mid': 90.0})
+        a, b = shards.lib_parts(names, {'slow': 100.0, 'fast': 5.0, 'mid': 90.0}, 2)
         self.assertEqual({tuple(a), tuple(b)}, {('slow::',), ('fast::', 'mid::', 'new::')})
-        self.assertEqual(shards.lib_halves(names, {'slow': 100.0, 'fast': 5.0, 'mid': 90.0}), (a, b))
+        self.assertEqual(shards.lib_parts(names, {'slow': 100.0, 'fast': 5.0, 'mid': 90.0}, 2), (a, b))
 
     def test_lib_weights_read_test_times_from_dispatch_order(self):
         # Two workers: a and b start at once; c starts when a (the first
@@ -137,34 +139,43 @@ class ShardsTest(unittest.TestCase):
             path.write_text(log)
             self.assertEqual(shards.lib_weights([str(path)], 2), ['"x" = 7.0', '"y" = 8.0'])
 
-    def test_lib_halves_refuses_an_unsplittable_binary(self):
+    def test_three_lib_parts_cover_every_test_once(self):
+        weights = {'slow': 1000, 'medium': 90, 'fast': 2, 'tiny': 1}
+        names = [f'{module}::t{i}' for module, size in
+                 [('slow', 1), ('medium', 5), ('fast', 200), ('tiny', 10)] for i in range(size)]
+        parts = shards.lib_parts(names, weights, 3)
+        self.assertEqual(parts, (['slow::'], ['medium::'], ['fast::', 'tiny::']))
+        self.assertCountEqual([name for part in parts for name in shards.matched(part, names)], names)
+        self.assertEqual(parts, shards.lib_parts(reversed(names), weights, 3))
+
+    def test_lib_parts_refuses_an_unsplittable_binary(self):
         with self.assertRaises(ValueError):
-            shards.lib_halves(['only::one'])
+            shards.lib_parts(['one::test', 'two::test'], {}, 3)
 
     @ANY_LIB_ENTRY
-    def test_lib_lane_runs_its_half_as_filters(self):
-        names = ['a::one', 'b::two', 'b::three']
+    def test_lib_lane_runs_its_part_as_filters(self):
+        names = ['a::one', 'b::two', 'b::three', 'c::four']
         with patch.object(shards, 'lib_test_names', return_value=names), \
                 patch.object(shards, 'run_watched', return_value=WATCHED_OK) as call:
             self.assertEqual(shards.main(['--shard', 'lib-1', '--profile', 'agent']), 0)
         command = call.call_args.args[0]
-        self.assertEqual(command[command.index('--') + 1:], list(shards.lib_halves(names)[1]))
+        self.assertEqual(command[command.index('--') + 1:], list(shards.lib_parts(names, {}, 3)[1]))
         self.assertEqual(command[command.index('--') - 2:command.index('--')], ['--profile', 'agent'])
         # trace:TASK-1957 | ai:claude
         with patch.object(shards, 'lib_test_names', return_value=names), \
                 patch.object(shards, 'run_watched', return_value=WATCHED_OK) as call, \
                 patch.object(shards, 'nextest_installed', return_value=True), \
                 patch.object(shards, 'keep_junit') as keep:
-            self.assertEqual(shards.main(['--shard', 'lib-1', '--runner', 'nextest', '--profile', 'agent']), 0)
+            self.assertEqual(shards.main(['--shard', 'lib-2', '--runner', 'nextest', '--profile', 'agent']), 0)
         command = call.call_args.args[0]
         self.assertEqual(command[:3], ['cargo', 'nextest', 'run'])
-        self.assertEqual(command[command.index('--') + 1:], list(shards.lib_halves(names)[1]))
+        self.assertEqual(command[command.index('--') + 1:], list(shards.lib_parts(names, {}, 3)[2]))
         self.assertEqual(command[command.index('--') - 2:command.index('--')], ['--cargo-profile', 'agent'])
-        self.assertEqual(keep.call_args.args[1:], ('lib-1', 0))
+        self.assertEqual(keep.call_args.args[1:], ('lib-2', 0))
 
     # trace:BUG-2940 | ai:claude
     def test_unknown_lib_budget_entry_fails_the_lane_after_its_tests(self):
-        names = ['a::one', 'b::two']
+        names = ['a::one', 'b::two', 'c::three']
         entries = {'aida-cli-lib a::one': 20, 'aida-cli-lib a::gone': 20,
                    'aida-cli-lib::path_isolation x': 20, 'aida-core a::gone': 20}
         self.assertEqual(shards.unknown_lib_entries(entries, names), ['aida-cli-lib a::gone'])
@@ -310,7 +321,7 @@ class ShardsTest(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertIn('deadline', cause)
         self.assertIn('::error::CI (rest): deadline: still running', err.getvalue())
-        names = ['a::one', 'b::two']
+        names = ['a::one', 'b::two', 'c::three']
         with patch.object(shards, 'lib_test_names', return_value=names), \
                 patch.object(shards, 'run_watched', return_value=(-15, (None, None), 'deadline: x')), \
                 patch('sys.stdout', new_callable=io.StringIO) as out:
@@ -349,7 +360,9 @@ class ShardsTest(unittest.TestCase):
     def test_workflow_aggregate_fails_unless_all_lanes_succeed(self):
         workflow = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())
         build = workflow['jobs']['build']
-        self.assertEqual(build['strategy']['matrix']['shard'], [*shards.SHARDS, 'gates', 'contracts'])
+        expected = ['lib-0', 'lib-1', 'lib-2', 'cli-0', 'cli-1', 'rest', 'gates', 'contracts', 'sandbox']
+        self.assertEqual(build['strategy']['matrix']['shard'], expected)
+        self.assertEqual(list(shards.SHARDS), expected[:6])
         self.assertFalse(build['strategy']['fail-fast'])
         aggregate = workflow['jobs']['build-result']
         # Label events that leave the tier alone report under another name.
@@ -370,6 +383,113 @@ class ShardsTest(unittest.TestCase):
         self.assertEqual(steps['Build aida binary for lib unit tests']['if'],
                          "${{ startsWith(matrix.shard, 'lib-') && (steps.changes.outputs.full_ci == 'true') }}")
         self.assertIn('!cancelled()', steps['Test shard root hygiene']['if'])
+
+    # trace:TASK-4421 | ai:codex
+    def test_sandbox_runs_only_the_live_gate_with_its_preparation(self):
+        from tests.test_gdma_ci import adapter
+        build = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']['build']
+        live = {'Build live bwrap test binaries', 'Live bwrap OS-wrap confinement gate'}
+        tests = {'Install cargo-nextest', 'Run tests', 'Test shard root hygiene',
+                 'Test time budget', 'Upload test timings'}
+        for lane in build['strategy']['matrix']['shard']:
+            with self.subTest(lane=lane):
+                ctx = adapter.context(lane, True)
+                selected = [step.get('name') for step in build['steps']
+                            if adapter.condition(step.get('if', 'true'), ctx)]
+                self.assertCountEqual([name for name in selected if name in live],
+                                      live if lane == 'sandbox' else [])
+                self.assertEqual(tests.intersection(selected), tests if lane in shards.SHARDS else set())
+                if lane == 'sandbox':
+                    self.assertIn('Install Linux dependencies', selected)
+                    self.assertIn('Build all packages', selected)
+                    self.assertEqual(adapter.step_environment(build, ctx, {})['AIDA_CI_PREBUILT_CLI'], '1')
+                cache = next(step['with'] for step in build['steps']
+                             if step.get('name') == 'Cache Rust dependencies')
+                self.assertEqual(adapter.condition(cache['save-if'], ctx),
+                                 lane not in ('contracts', 'sandbox', 'lib-1', 'lib-2'))
+
+    def test_dell1_lists_match_and_are_matrix_members(self):
+        build = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']['build']
+        hosted = set(json.loads(build['runs-on'].split("fromJSON('")[1].split("'")[0]))
+        self.assertLessEqual(hosted, set(build['strategy']['matrix']['shard']))
+        for file in ('controller.py', 'select-job.py'):
+            source = (ROOT / 'scripts/runner' / file).read_text()
+            for key in (('SHARDS', 'FAMILIES') if file == 'controller.py' else ('FAMILIES',)):
+                value = ast.literal_eval(re.search(rf'^{key} = (.*)$', source, re.M)[1])
+                names = set(value) if key == 'SHARDS' else set().union(*value.values())
+                self.assertEqual(names, hosted, f'{file} {key}')
+
+    # trace:TASK-4421 | ai:claude
+    # A network step waits at most NETWORK_MINUTES; only the steps named here
+    # may wait longer, up to their own number.
+    NETWORK_MINUTES = 6
+    NETWORK_EXCEPTIONS = {
+        # Installs, sets up and probes; a slow package mirror needs it, as on main.
+        'Install Linux dependencies': 12,
+    }
+
+    def test_network_steps_have_timeouts(self):
+        build = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']['build']
+        names = {step.get('name', step.get('uses')) for step in build['steps']}
+        self.assertLessEqual(set(self.NETWORK_EXCEPTIONS), names)
+        for step in build['steps']:
+            if 'uses' in step or re.search(r'\b(?:apt(?:-get|-install\.sh)?|curl|git fetch|rustup default)\s',
+                                           step.get('run', '')):
+                name = step.get('name', step.get('uses'))
+                with self.subTest(step=name):
+                    minutes = step.get('timeout-minutes', 0)
+                    self.assertGreater(minutes, 0, name)
+                    self.assertLessEqual(minutes, self.NETWORK_EXCEPTIONS.get(name, self.NETWORK_MINUTES), name)
+
+    # trace:TASK-4421 | ai:claude
+    # Steps that prepare a lane, not gates: in every lane, or only on a
+    # self-hosted runner, on main, or in a docs-only run.
+    PREPARATION = {
+        'actions/checkout@v5', 'Adopt host-prepared exact source', 'Detect full-CI changes',
+        'Select full or docs-only CI', 'CI docs-only short-circuit', 'Install Rust toolchain',
+        'Pin stable toolchain & verify cargo', 'Prepare Linux dependency cache',
+        'Restore Linux dependency archives', 'Install Linux dependencies', 'Save Linux dependency archives',
+        'Install zsh (shell-wrapper test matrix)', 'Verify self-hosted prerequisites',
+        'Cache Rust dependencies', 'Verify self-hosted cargo-nextest location',
+        'Minimal aida-cli build for docs-only guards',
+    }
+    # Steps that run in more than one lane, and exactly in these.
+    SHARED = {
+        'Build all packages': {'gates', 'contracts', 'sandbox'},
+        'Build aida binary for lib unit tests': {'lib-0', 'lib-1', 'lib-2'},
+        'Build porcelain binary for CLI parity tests': {'cli-0', 'cli-1'},
+        **{name: set(shards.SHARDS) for name in (
+            'Install cargo-nextest', 'Run tests', 'Test shard root hygiene',
+            'Test time budget', 'Upload test timings')},
+    }
+
+    def test_every_gate_runs_in_exactly_one_shard(self):
+        """In a full hosted run, for every lane of the matrix, read from the
+        conditions: a gate runs in one lane, never in two and never nowhere."""
+        from tests.test_gdma_ci import adapter
+        build = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']['build']
+        steps = [(step.get('name', step.get('uses')), step) for step in build['steps']]
+        names = [name for name, _ in steps]
+        self.assertEqual(len(names), len(set(names)), 'step names must be unique')
+        self.assertLessEqual(self.PREPARATION | set(self.SHARED), set(names))
+        lanes = build['strategy']['matrix']['shard']
+        self.assertEqual(len(lanes), 9)
+        runs = {name: set() for name in names}
+        for lane in lanes:
+            for event in ('pull_request', 'push'):
+                ctx = adapter.context(lane, True)
+                ctx['github.event_name'] = event
+                for name, step in steps:
+                    if adapter.condition(step.get('if', 'true'), ctx):
+                        runs[name].add(lane)
+        for name in names:
+            if name in self.PREPARATION:
+                continue
+            with self.subTest(step=name):
+                if name in self.SHARED:
+                    self.assertEqual(runs[name], self.SHARED[name], name)
+                else:
+                    self.assertEqual(len(runs[name]), 1, f'{name} runs in {sorted(runs[name]) or "no lane"}')
 
     # trace:TASK-1957 | ai:claude
     def test_nextest_runner_keeps_selection_and_leaves_doctests_on_cargo_test(self):
@@ -422,7 +542,7 @@ class ShardsTest(unittest.TestCase):
 
     @ANY_LIB_ENTRY
     def test_totals_count_only_ignored_tests_in_a_filtered_lib_lane(self):
-        # lib-0 under nextest: the other half's 5260 tests are skipped too.
+        # lib-0 under nextest: the other parts' 5260 tests are skipped too.
         log = ['+ cargo test -p aida-cli-lib --lib -- --list --format terse',
                '# lib-0: 40 module filters, 5260 tests filtered out',
                '+ cargo nextest run --no-fail-fast --profile ci --no-tests warn -p aida-cli-lib --lib -- a:: b::',
@@ -435,13 +555,13 @@ class ShardsTest(unittest.TestCase):
                    '     Running unittests src/lib.rs (target/debug/deps/aida_cli_lib-0123)',
                    'test result: ok. 4006 passed; 0 failed; 2 ignored; 0 measured; 5260 filtered out; finished in 9.0s']
         self.assertEqual(shards.totals(log), dict(passed=4006, failed=0, ignored=2))
-        names = ['a::one', 'b::two', 'b::three']
+        names = ['a::one', 'b::two', 'b::three', 'c::four']
         with patch.object(shards, 'lib_test_names', return_value=names), \
                 patch.object(shards, 'run_watched', return_value=WATCHED_OK), \
                 patch('sys.stdout', new_callable=io.StringIO) as out:
             shards.main(['--shard', 'lib-1'])
         marker = next(line for line in out.getvalue().splitlines() if line.startswith('# lib-1'))
-        excluded = len(names) - len(shards.matched(shards.lib_halves(names)[1], names))
+        excluded = len(names) - len(shards.matched(shards.lib_parts(names, {}, 3)[1], names))
         self.assertEqual(shards.FILTERED_RE.search(marker).group(1), str(excluded))
 
     def test_each_nextest_invocation_keeps_its_own_junit_report(self):
@@ -636,7 +756,10 @@ class TallyTest(unittest.TestCase):
             ([job('CI (lib)', 'success'), job('CI (rest)', 'skipped', 2)], ('incomplete', [])),
             ([job(f'CI ({lane})', 'success') for lane in shards.SHARDS] + [job('CI (gates)', 'skipped'), job('CI (contracts)', 'skipped')], ('pass', [])),
             ([job(f'CI ({lane})', 'success') for lane in ('lib', 'cli-0', 'cli-1', 'rest')], ('pass', [])),
+            ([job(f'CI ({lane})', 'success') for lane in ('lib-0', 'lib-1', 'cli-0', 'cli-1', 'rest')], ('pass', [])),
             ([job(f'CI ({lane})', 'success') for lane in ('lib-0', 'cli-0', 'cli-1', 'rest')], ('incomplete', [])),
+            ([job(f'CI ({lane})', 'success') for lane in ('lib-0', 'lib-1', 'cli-0', 'cli-1', 'rest', 'sandbox')],
+             ('incomplete', [])),
             ([job('CI (lib)', 'failure'), job('CI (rest)', 'failure', 2)], ('fail', [1, 2])),
         ]
         for jobs, expected in cases:

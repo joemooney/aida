@@ -133,7 +133,7 @@ pub fn set_cas(store_root: &Path, goal: AdvisorGoal) -> Result<()> {
     let message = format!("chore(registry): set advisor goal ({})", goal.set_by);
 
     for attempt in 0..MAX_RETRIES {
-        let committed = crate::db::with_store_write_lock(store_root, || -> Result<String> {
+        let committed = crate::db::with_store_write_lock(store_root, || {
             if attempt > 0 && !local_only {
                 git_ops::pull_rebase_store_retry(store_root, "origin", &branch)?;
             }
@@ -141,12 +141,11 @@ pub fn set_cas(store_root: &Path, goal: AdvisorGoal) -> Result<()> {
             log.goals.push(goal.clone());
             write_log(store_root, &log)?;
             git_ops::add(store_root, &[ADVISOR_GOAL_REL])?;
-            git_ops::commit_paths(store_root, &message, &[ADVISOR_GOAL_REL])?;
-            git_ops::head_sha(store_root)
+            git_ops::commit_own_paths(store_root, &message, &[ADVISOR_GOAL_REL])
         })?;
-        if local_only {
+        let Some(committed) = committed.filter(|_| !local_only) else {
             return Ok(());
-        }
+        };
         if git_ops::push_exact(store_root, "origin", &committed, &branch)? {
             return Ok(());
         }

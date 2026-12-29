@@ -449,10 +449,7 @@ pub fn set_allowed_seats_cas(
                 // rollback against another writer's commit.
                 git_ops::add(store_root, &["registry/team.toml"])?;
                 let msg = format!("chore(registry): set team seats for {}", user_id);
-                if !git_ops::commit(store_root, &msg)? {
-                    return Ok(None);
-                }
-                Ok(Some(git_ops::head_sha(store_root)?))
+                git_ops::commit_own_paths(store_root, &msg, &["registry/team.toml"])
             })
             .map_err(io_err)?;
         let Some(committed_sha) = committed_sha else {
@@ -509,8 +506,9 @@ fn update_seats_cas(
 
     for attempt in 0..MAX_RETRIES {
         // trace:TASK-1930 | ai:agy
-        let committed_sha =
-            crate::db::with_store_write_lock(store_root, || -> anyhow::Result<Option<String>> {
+        let committed_sha = crate::db::with_store_write_lock(
+            store_root,
+            || -> anyhow::Result<Option<Option<String>>> {
                 if attempt > 0 && !local_only {
                     // trace:BUG-2490 | ai:codex
                     git_ops::pull_rebase_store_retry(store_root, "origin", &branch)?;
@@ -535,12 +533,19 @@ fn update_seats_cas(
                 git_ops::add(store_root, &["registry/team.toml"])?;
                 let verb = if allow { "allow" } else { "disallow" };
                 let msg = format!("chore(registry): {} {} for {}", verb, seat, user_id);
-                git_ops::commit(store_root, &msg)?;
-                Ok(Some(git_ops::head_sha(store_root)?))
-            })
-            .map_err(io_err)?;
+                Ok(Some(git_ops::commit_own_paths(
+                    store_root,
+                    &msg,
+                    &["registry/team.toml"],
+                )?))
+            },
+        )
+        .map_err(io_err)?;
         let Some(committed_sha) = committed_sha else {
             return Ok(false);
+        };
+        let Some(committed_sha) = committed_sha else {
+            return Ok(true);
         };
         if local_only {
             return Ok(true);
@@ -578,8 +583,9 @@ pub fn unset_role_cas(store_root: &Path, user_id: &str) -> std::io::Result<bool>
 
     for attempt in 0..MAX_RETRIES {
         // trace:TASK-1930 | ai:agy
-        let committed_sha =
-            crate::db::with_store_write_lock(store_root, || -> anyhow::Result<Option<String>> {
+        let committed_sha = crate::db::with_store_write_lock(
+            store_root,
+            || -> anyhow::Result<Option<Option<String>>> {
                 // Step 1: pull latest (skip first attempt / solo).
                 if attempt > 0 && !local_only {
                     // trace:BUG-2490 | ai:codex
@@ -595,12 +601,19 @@ pub fn unset_role_cas(store_root: &Path, user_id: &str) -> std::io::Result<bool>
                 // Step 3: stage + commit.
                 git_ops::add(store_root, &["registry/team.toml"])?;
                 let msg = format!("chore(registry): unset team role for {}", user_id);
-                git_ops::commit(store_root, &msg)?;
-                Ok(Some(git_ops::head_sha(store_root)?))
-            })
-            .map_err(io_err)?;
+                Ok(Some(git_ops::commit_own_paths(
+                    store_root,
+                    &msg,
+                    &["registry/team.toml"],
+                )?))
+            },
+        )
+        .map_err(io_err)?;
         let Some(committed_sha) = committed_sha else {
             return Ok(false);
+        };
+        let Some(committed_sha) = committed_sha else {
+            return Ok(true);
         };
 
         // Step 4: push (or stop here when solo).
@@ -1477,6 +1490,16 @@ ttl_secs = 1800
     // trace:TASK-1930 | ai:agy
     #[test]
     fn task_1930_set_allowed_seats_cas_noop_write_does_not_capture_sha_or_push_or_rollback() {
+        noop_seats_with_peer(false);
+    }
+
+    // trace:BUG-3085 | ai:codex
+    #[test]
+    fn bug_3085_own_team_write_restoring_head_keeps_peer() {
+        noop_seats_with_peer(true);
+    }
+
+    fn noop_seats_with_peer(restore_seat: bool) {
         use crate::git_ops;
 
         let dir = tempfile::tempdir().unwrap();
@@ -1533,7 +1556,17 @@ ttl_secs = 1800
         // 3. Second write with the identical value produces Ok(false) ("nothing to commit")
         // and MUST return early without capturing `peer_sha`, without pushing, and
         // without rolling back `unpushed_peer.txt`.
-        set_allowed_seats_cas(&clone_a, "alice", &["advisor".to_string()]).unwrap();
+        if restore_seat {
+            // The edit changes the worktree but restores the committed bytes.
+            std::fs::remove_file(clone_a.join("registry/team.toml")).unwrap();
+            allow_seat_cas(&clone_a, "alice", "advisor").unwrap();
+            assert_eq!(
+                std::fs::read(clone_a.join("unpushed_peer.txt")).unwrap(),
+                b"precious\n"
+            );
+        } else {
+            set_allowed_seats_cas(&clone_a, "alice", &["advisor".to_string()]).unwrap();
+        }
         assert_eq!(
             git_ops::head_sha(&clone_a).unwrap(),
             peer_sha,

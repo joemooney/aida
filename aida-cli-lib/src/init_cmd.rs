@@ -2877,8 +2877,15 @@ fn enqueue_initial_scaffold_task(root: &std::path::Path, db_path: &std::path::Pa
     Ok(())
 }
 
+// trace:TASK-4422 | ai:codex
+pub(crate) const PRODUCT_WAVE_CONDITION: &str =
+    "drain.lock_free == true && queue.drain_mode_ready > 0";
+
 pub(crate) fn init_schedule_config_section() -> &'static str {
-    r#"
+    static SECTION: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
+        let condition = aida_core::toml_quote::toml_string(PRODUCT_WAVE_CONDITION);
+        format!(
+            r#"
 # Per-seat job registry (`aida schedule`, alias `aida cron`). Two job kinds:
 #   substrate — `command = "<allow-listed aida subcommand>"`; no LLM; run by
 #               `aida schedule tick` (the per-turn hook) or real cron
@@ -2915,7 +2922,7 @@ enabled = true
 name = "product-wave-relaunch"
 seats = ["product"]
 every = "5m"
-while = "drain.lock_free == true && queue.drain_mode_ready > 0"
+while = {condition}
 prompt = "The drain lock is free and eligible work is queued. Verify the queue head and launch the next product wave."
 enabled = true
 
@@ -3183,6 +3190,9 @@ enabled = true
 # enabled = false
 #
 "#
+        )
+    });
+    &SECTION
 }
 
 #[cfg(test)]

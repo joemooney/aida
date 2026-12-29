@@ -9,7 +9,7 @@ only the expressions currently used by that job; unknown contexts, actions,
 functions, shell substitutions or job/strategy/matrix/step settings refuse before
 commands run. String comparisons and `startsWith` ignore case, as on GitHub.
 
-The root `.gitlab-ci.yml` includes `.gitlab/ci/gdma.yml`. Its seven jobs run on
+The root `.gitlab-ci.yml` includes `.gitlab/ci/gdma.yml`. Its nine jobs run on
 pushes to retained relay branches `ci/<positive attempt number>` when both
 `GDMA_CI_IMAGE` and `GDMA_RUNNER_TAG` are set. Existing
 GitLab merge, scheduled, manual, Pages and release jobs retain their rules.
