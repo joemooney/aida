@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: leftover red marks of cancelled runs; 6725 in full CI, others wait for their turn
+due_since: 2026-12-29T15:10:58.885847821Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-29T15:02:55.957328432Z
+  job: landing-drought
+  error: 'exit 1: '
