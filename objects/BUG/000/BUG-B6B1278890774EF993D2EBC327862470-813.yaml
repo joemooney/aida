@@ -25,8 +25,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T04:36:30.968592022Z
-modified_at: 2026-12-29T06:45:50.331472594Z
+modified_at: 2026-12-29T06:49:32.135976843Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:00de61d9
+- deferred-comment:finding-hash:9a1c6620
+- deferred-comment:finding-hash:9c1c1801
+- deferred-comment:finding-hash:ca33d026
+- deferred-comment:finding-hash:fd86389e
 relationships:
 - rel_type:
     custom: implemented-by
@@ -73,6 +79,66 @@ comments:
   created_at: 2026-12-29T06:45:50.331466790Z
   modified_at: 2026-12-29T06:45:50.331466790Z
   session_id: 01a2c02336b1
+- id: 01a2c08f-ae41-7212-a69d-8434c4f00402
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:00de61d9
+
+    from-review:BUG-3090
+    Reviewed sha: 274f9c965b72cb126d9ab33057979c100ce3b8cc
+
+    BUG-3090.ac5e290a requires “Otherwise the command refuses, ends nothing, removes nothing, has a nonzero exit code, and says that this folder has no session.” In a fresh initialized project with no leases, bare session end --yes returns 0 and prints (no active sessions) at aida-cli-lib/src/session_end.rs:1125–1140, bypassing the new folder refusal. The new bug_3090_zero_and_blank_selectors at aida-cli/tests/bug_3090_session_end.rs:305–309 asserts that exception and docs/cli/06-roles-sessions.md:101 documents it. Pinned main e42938170d6c9bcfac6110f3e6569e6548111048 already has the BUG-779 no-op. Resolve the conflicting requirements explicitly, then align the CLI, wrapper, help and zero-lease test or keep the spec open.
+  created_at: 2026-12-29T06:49:31.457422524Z
+  modified_at: 2026-12-29T06:49:31.457422524Z
+  session_id: 01a2c08b4295
+- id: 01a2c08f-aef1-77b3-92e6-1bed7f9f5eb4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9a1c6620
+
+    from-review:BUG-3090
+    Reviewed sha: 274f9c965b72cb126d9ab33057979c100ce3b8cc
+
+    BUG-3090.acac30f5 requires “Every caller that runs session end without an ID (code, scripts, hooks, skills, templates, shell wrapper) is listed and either passes an ID or runs in the session's own folder”. The PR's caller inventory omits aida-core/templates/skills/aida-drain-queue.md:101–115. Its review-mode /goal tells the parent loop to run bare session end after opening the PR, without establishing the picked-up worktree as cwd. From main with one sibling session, pinned main e42938170d6c9bcfac6110f3e6569e6548111048 offered the lone-session prompt. The new resolver refuses before that prompt, leaving the lease open and skipping the promised end-of-session handoff. List the skill, carry the picked-up lease ID into the command, and check cleanup success before advancing the loop. Cover the parent-folder path.
+  created_at: 2026-12-29T06:49:31.633023242Z
+  modified_at: 2026-12-29T06:49:31.633023242Z
+  session_id: 01a2c08b4295
+- id: 01a2c08f-af9b-7fe1-8117-4afaa28b93f1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fd86389e
+
+    from-review:BUG-3090
+    Reviewed sha: 274f9c965b72cb126d9ab33057979c100ce3b8cc
+
+    BUG-3090.ac26eb1d specifies “with and without --yes, on a terminal and without one”. The new aida-cli/tests/bug_3090_session_end.rs:220–283 and 330–369 use piped output for every implicit invocation. The sole PTY path runs the printed explicit ID. Add bare PTY cases with and without --yes, including accepting a prompt from outside and verifying no prompt or teardown. Cover local selection with confirmation, and verify that a noninteractive local call without --yes preserves the lease under BUG-776. This is a gap in the new selector evidence, not a demonstrated regression.
+  created_at: 2026-12-29T06:49:31.803270663Z
+  modified_at: 2026-12-29T06:49:31.803270663Z
+  session_id: 01a2c08b4295
+- id: 01a2c08f-b04c-7fc3-a35c-4c4d2b525336
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ca33d026
+
+    from-review:BUG-3090
+    Reviewed sha: 274f9c965b72cb126d9ab33057979c100ce3b8cc
+
+    The new cargo test -p aida-cli --test bug_3090_session_end bug_3090_printed_commands_end_only_the_named_clone at aida-cli/tests/bug_3090_session_end.rs:260–287 asserts successful live clone removal under the host's ambient writer inventory. The PR reports a failure on an unreadable unrelated mail writer. The controlled library test exercises a separate explicit call. Make the regression deterministic by checking the printed command reaches the named target before teardown and using controlled writer evidence for deletion, preserving production admission checks.
+  created_at: 2026-12-29T06:49:31.980422035Z
+  modified_at: 2026-12-29T06:49:31.980422035Z
+  session_id: 01a2c08b4295
+- id: 01a2c08f-b0e7-72d1-946c-9c3aa7c4b78b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9c1c1801
+
+    from-review:BUG-3090
+    Reviewed sha: 274f9c965b72cb126d9ab33057979c100ce3b8cc
+
+    Aida show BUG-3090 reports Done. Under BUG-2696 in aida-cli-lib/src/db_reconcile.rs:2770, a Refs landing can still complete a Done spec. Ask the advisor to set BUG-3090 back to In Progress before a partial landing.
+  created_at: 2026-12-29T06:49:32.135972673Z
+  modified_at: 2026-12-29T06:49:32.135972673Z
+  session_id: 01a2c08b4295
 history:
 - id: 01a2c023-7f55-77c3-aa9a-dcf07011f7b7
   author: aida-session-start
