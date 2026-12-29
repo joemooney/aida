@@ -1,14 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-29T16:04:31.859507740Z
+last_run: 2026-12-29T16:33:45.261692431Z
 last_by:
   seat: advisor
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   vendor: claude
 result: done
-note: '[STUCK-MERGE-RED] #6729 is approved at b7d00057 but its CI is red (Build (ubuntu-latest) run 52555062615 attempt 1 tier FULL conclusion failure (selected, not superseded), CI (cli-1) run 52555062615 attempt 1 tier FULL conclusion failure (selected, not superseded); base not fresh: CI run 52549166632 tested base 078c29b1e74a, current base is d05faee9de24), for 63 min; failing tests: bug_3063_worker_rebuilds_after_a_repair_without_a_commit; cause undetermined: the log of `Build (ubuntu-latest)` names no failing test; no failing test of `CI (cli-1)` is in a file this change touches, but whether `CI (cli-1)` passes on the base branch is unknown (`CI (cli-1)` has not passed at the base branch''s tip) -> read the failed job on #6729: rerun it once if the failure is unrelated to the change, otherwise route rework'
-due_since: 2026-12-29T16:20:25.055213826Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-29T16:20:25Z
-  job: throughput-guard
-  error: '[STUCK-MERGE-RED] #6729 is approved at b7d00057 but its CI is red (Build (ubuntu-latest) run 52555062615 attempt 1 tier FULL conclusion failure (selected, not superseded), CI (cli-1) run 52555062615 attempt 1 tier FULL conclusion failure (selected, not superseded); base not fresh: CI run 52549166632 tested base 078c29b1e74a, current base is d05faee9de24), for 63 min; failing tests: bug_3063_worker_rebuilds_after_a_repair_without_a_commit; cause undetermined: the log of `Build (ubuntu-latest)` names no failing test; no failing test of `CI (cli-1)` is in a file this change touches, but whether `CI (cli-1)` passes on the base branch is unknown (`CI (cli-1)` has not passed at the base branch''s tip) -> read the failed job on #6729: rerun it once if the failure is unrelated to the change, otherwise route rework'
+note: '09:34 sweep: 6726 in full CI, 6729 6730 6731 approved in line; 6729''s red is replaced by its full run (BUG-3097)'
