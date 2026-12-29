@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2c32b-1027-79f2-9b2f-86897ce68ede
+  position: -2645000
+  added_by: role:implementer
+  note: 'PR 6743: foreign checkouts need the lock and touch the clock; broken streak file; docs; interval test'
+  added_at: 2026-12-29T21:35:13.295892429Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c336-bc2e-7c22-9e9e-1728a7b3eb79
   position: -2644000
   added_by: role:implementer
