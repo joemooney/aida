@@ -962,12 +962,19 @@ pub fn mutate_cas(
             refuse_colliding_labels(store_root, &before, &map)?;
             map.save(store_root)?;
             git_ops::add(store_root, &[NODE_ALIASES_TOML_REL])?;
-            git_ops::commit(store_root, &format!("chore(registry): {describe}"))?;
+            let sha = git_ops::commit_own_paths(
+                store_root,
+                &format!("chore(registry): {describe}"),
+                &[NODE_ALIASES_TOML_REL],
+            )?;
             let bindings = map.bindings.into_iter();
             let written = bindings.filter(|b| before.binding(&b.label) != Some(b));
-            Ok(Some((git_ops::head_sha(store_root)?, written.collect())))
+            Ok(Some((sha, written.collect())))
         })?;
         let Some((sha, written)) = committed else {
+            return Ok(MutateCasOutcome::Unchanged);
+        };
+        let Some(sha) = sha else {
             return Ok(MutateCasOutcome::Unchanged);
         };
         let origin = if local_only {

@@ -452,20 +452,24 @@ pub(crate) fn handle_block_command(cmd: &BlockCommand, store_path: &std::path::P
 
                             // Commit the new block
                             aida_core::git_ops::add(store_path, &["registry/blocks.yaml"])?;
-                            aida_core::git_ops::commit(
+                            let sha = aida_core::git_ops::commit_own_paths(
                                 store_path,
                                 &format!(
                                     "chore: claim {}-{}..{} for node {}",
                                     type_prefix, block.range_start, block.range_end, node_id
                                 ),
+                                &["registry/blocks.yaml"],
                             )?;
-                            let sha = aida_core::git_ops::head_sha(store_path)?;
                             Ok((block, sha))
                         })
                     })?;
 
                 // Push — retry on rejection
-                match aida_core::git_ops::push_exact(store_path, &remote, &committed_sha, &branch) {
+                let pushed = match &committed_sha {
+                    Some(sha) => aida_core::git_ops::push_exact(store_path, &remote, sha, &branch),
+                    None => Ok(true),
+                };
+                match pushed {
                     Ok(true) => {
                         println!(
                             "{} Claimed {}-{}..{} for node {} ({})",
@@ -479,6 +483,8 @@ pub(crate) fn handle_block_command(cmd: &BlockCommand, store_path: &std::path::P
                         return Ok(());
                     }
                     Ok(false) => {
+                        let committed_sha =
+                            committed_sha.context("missing block commit identity")?;
                         // Push rejected — undo commit, pull, retry. A rollback
                         // that fails leaves the store unclean: stop, never retry.
                         // trace:BUG-2194 | ai:claude
@@ -491,9 +497,9 @@ pub(crate) fn handle_block_command(cmd: &BlockCommand, store_path: &std::path::P
                         })?;
                         if attempt + 1 == max_retries {
                             anyhow::bail!(
-                                "Could not push block claim after {} attempts. Run `aida db sync --pull` and retry.",
-                                max_retries
-                            );
+                                    "Could not push block claim after {} attempts. Run `aida db sync --pull` and retry.",
+                                    max_retries
+                                );
                         }
                         eprintln!(
                             "{} Push rejected (concurrent claim), retrying ({}/{})...",
@@ -1165,8 +1171,11 @@ pub(crate) fn auto_allocate_block_inner(
                         None
                     } else {
                         aida_core::git_ops::add(store_path, &["registry/blocks.yaml"])?;
-                        aida_core::git_ops::commit(store_path, &commit_subject)?;
-                        Some(aida_core::git_ops::head_sha(store_path)?)
+                        aida_core::git_ops::commit_own_paths(
+                            store_path,
+                            &commit_subject,
+                            &["registry/blocks.yaml"],
+                        )?
                     };
 
                     Ok(Some((
@@ -1540,6 +1549,8 @@ pub(crate) fn claim_first_block(
         Ok(Some(label)) => label,
         Ok(None) => return Ok(None),
         Err(e) if e.downcast_ref::<PoolExhausted>().is_some() => return Ok(None),
+        // trace:BUG-3085 | ai:codex — the claim and the overlapping edit must survive together.
+        Err(e) if aida_core::git_ops::is_dirty_store_refusal(&e) => return Err(e),
         Err(e) => {
             rollback_unpushed_claim(store_path, pre_head.as_deref(), node_id, type_prefix);
             *warning = Some(format!(

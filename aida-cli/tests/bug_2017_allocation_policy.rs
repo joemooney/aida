@@ -316,6 +316,109 @@ fn bug_3085_r2_checks_block_publication_on_hub() {
 }
 
 fn bug_3085_block_claim(edit_registry: bool, publish_claim: bool) {
+    bug_3085_claim_fixture(edit_registry, publish_claim, false);
+}
+
+#[test]
+fn bug_3085_own_block_claim_keeps_foreign_files() {
+    bug_3085_claim_fixture(false, false, true);
+}
+
+#[test]
+fn bug_3085_own_first_add_preserves_refused_claim() {
+    bug_3085_own_add(false);
+}
+
+#[test]
+fn bug_3085_own_replacement_add_preserves_refused_claim() {
+    bug_3085_own_add(true);
+}
+
+fn bug_3085_own_add(replacement: bool) {
+    let f = bug_3085_hub(true, false, Some(replacement));
+    let store = f.store.to_str().unwrap();
+    let blocks = f.store.join("registry/blocks.yaml");
+    let before = f.git(&["-C", store, "rev-parse", "HEAD"]);
+    let add = |title| f.aida(&["add", "--type", "faq", "--title", title]);
+    let first = add("First attempt");
+    let error = String::from_utf8_lossy(&first.stderr);
+    assert!(first.status.code().is_some_and(|n| n != 0), "{error}");
+    assert!(
+        error.contains("Refusing to continue") && error.contains("registry/blocks.yaml"),
+        "{error}"
+    );
+    assert!(f.objects().is_empty());
+    assert_eq!(f.git(&["-C", store, "rev-parse", "HEAD~1"]), before);
+    let subject = f.git(&["-C", store, "log", "-1", "--format=%s"]);
+    let kind = if replacement { "replacement" } else { "first" };
+    assert!(subject.contains(&format!("claim {kind} FAQ-")), "{subject}");
+    let saved = f
+        .command(true, &["-C", store, "show", "HEAD:registry/blocks.yaml"])
+        .output()
+        .unwrap();
+    assert!(saved.status.success());
+    let mut expected = saved.stdout.clone();
+    expected.extend_from_slice(b"# pending edit\n");
+    assert_eq!(fs::read(&blocks).unwrap(), expected);
+    fs::write(&blocks, &saved.stdout).unwrap();
+    let second = add("Second attempt");
+    let output = String::from_utf8_lossy(&second.stderr);
+    let objects = f.objects();
+    eprintln!(
+        "second add: {output} {:?}",
+        objects.iter().map(|r| &r.spec_id).collect::<Vec<_>>()
+    );
+    assert!(second.status.success(), "{output}");
+    assert_eq!(objects.len(), 1);
+    assert!(objects[0].spec_id.as_deref().unwrap().starts_with("FAQ-7-"));
+    assert!(objects[0].agreed_id.is_none());
+    assert_eq!(
+        aida_core::BlockRegistry::load(&blocks)
+            .unwrap()
+            .blocks
+            .last()
+            .unwrap()
+            .next,
+        if replacement { 3 } else { 1 }
+    );
+}
+
+#[test]
+fn bug_3085_own_clean_refusal_falls_back() {
+    use std::os::unix::fs::PermissionsExt;
+    for replacement in [false, true] {
+        let f = bug_3085_hub(false, false, Some(replacement));
+        let hook = f._dir.path().join("hub.git/hooks/pre-receive");
+        fs::write(&hook, "#!/bin/sh\necho refused >> refused\nexit 1\n").unwrap();
+        fs::set_permissions(&hook, fs::Permissions::from_mode(0o700)).unwrap();
+        let store = f.store.to_str().unwrap();
+        let before = f.git(&["-C", store, "rev-parse", "HEAD"]);
+        let blocks = f.store.join("registry/blocks.yaml");
+        let bytes = fs::read(&blocks).unwrap();
+        let out = f.aida(&["add", "--type", "faq", "--title", "Clean refusal"]);
+        let error = String::from_utf8_lossy(&out.stderr);
+        assert!(out.status.success(), "{error}");
+        assert!(f._dir.path().join("hub.git/refused").exists(), "{error}");
+        let objects = f.objects();
+        assert_eq!(objects.len(), 1);
+        assert!(objects[0].spec_id.as_deref().unwrap().starts_with("FAQ-7-"));
+        assert!(objects[0].agreed_id.is_none());
+        assert_eq!(f.git(&["-C", store, "rev-parse", "HEAD"]), before);
+        assert_eq!(fs::read(&blocks).unwrap(), bytes);
+        assert!(f
+            .git(&[
+                "-C",
+                store,
+                "status",
+                "--porcelain",
+                "--",
+                "registry/blocks.yaml"
+            ])
+            .is_empty());
+    }
+}
+
+fn bug_3085_hub(edit_registry: bool, publish_claim: bool, spent: Option<bool>) -> Fixture {
     use std::os::unix::fs::PermissionsExt;
     let f = Fixture::new();
     test_git::enroll_synthetic_home(&f.store);
@@ -329,8 +432,21 @@ fn bug_3085_block_claim(edit_registry: bool, publish_claim: bool) {
     let file = f.store.join("seed.txt");
     fs::write(&file, "seed\n").unwrap();
     f.git(&["-C", store, "add", "seed.txt"]);
+    if let Some(replacement) = spent {
+        let config = f.root.join(".aida/config.toml");
+        let original = fs::read_to_string(&config).unwrap();
+        fs::write(config, format!("{original}\n[id_format]\ncounter_scope='per-type'\npolicy='blocks-then-fallback'\n[block_allocation.faq]\nauto_claim_size=50\n")).unwrap();
+        let mut registry = aida_core::BlockRegistry::default();
+        if replacement {
+            registry.claim_block("7".into(), "owner".into(), "host".into(), "FAQ".into(), 2);
+            registry.blocks[0].next = 3;
+        }
+        registry
+            .save(&f.store.join("registry/blocks.yaml"))
+            .unwrap();
+        f.git(&["-C", store, "add", "registry/blocks.yaml"]);
+    }
     f.git(&["-C", store, "commit", "-qm", "seed"]);
-    let before = f.git(&["-C", store, "rev-parse", "HEAD"]);
     f.git(&["push", "-q", "origin", "aida-store"]);
     f.git(&["clone", "-q", "--no-local", hub_path, peer_path]);
     if !publish_claim {
@@ -366,8 +482,24 @@ fn bug_3085_block_claim(edit_registry: bool, publish_claim: bool) {
         "#!/bin/sh\nset -eu\nif test \"$1\" = refs/heads/peer; then exit 0; fi\necho push >> pushes\nif test ! -f moved; then\n  touch moved\n  {on_push}\n  {publish}\n  git update-ref \"$1\" refs/heads/peer \"$2\"\nfi\n"
     )).unwrap();
     fs::set_permissions(&hook, fs::Permissions::from_mode(0o700)).unwrap();
+    f
+}
+
+fn bug_3085_claim_fixture(edit_registry: bool, publish_claim: bool, stage_foreign: bool) {
+    let f = bug_3085_hub(edit_registry, publish_claim, None);
+    let hub = f._dir.path().join("hub.git");
+    let peer = f._dir.path().join("peer");
+    let hub_path = hub.to_str().unwrap();
+    let peer_path = peer.to_str().unwrap();
+    let store = f.store.to_str().unwrap();
+    let file = f.store.join("seed.txt");
+    let before = f.git(&["-C", store, "rev-parse", "HEAD"]);
     let edit = b"my pending edit\n\x00\xff";
     fs::write(&file, edit).unwrap();
+    if stage_foreign {
+        fs::write(f.store.join("new.txt"), b"new file\n").unwrap();
+        f.git(&["-C", store, "add", "seed.txt", "new.txt"]);
+    }
     let out = f.aida(&["db", "block", "claim", "--type", "FR", "--size", "50"]);
     let after = f.git(&["-C", store, "rev-parse", "HEAD"]);
     let bytes = fs::read(&file).unwrap();
@@ -378,6 +510,18 @@ fn bug_3085_block_claim(edit_registry: bool, publish_claim: bool) {
     );
     eprintln!("aida db block claim --type FR --size 50\nBefore: {edit:?}\n{output}Exit: {:?}\nAfter: {bytes:?}\nHEAD: {before} -> {after}", out.status.code());
     assert_eq!(bytes, edit);
+    if stage_foreign {
+        assert_eq!(fs::read(f.store.join("new.txt")).unwrap(), b"new file\n");
+        assert_eq!(
+            f.git(&["--git-dir", hub_path, "ls-tree", "--name-only", "HEAD"]),
+            "seed.txt"
+        );
+        assert_eq!(
+            f.git(&["--git-dir", hub_path, "show", "HEAD:seed.txt"]),
+            "seed"
+        );
+        assert!(!output.contains("staged"), "{output}");
+    }
     assert!(out.status.code().is_some_and(|code| code != 0));
     if edit_registry {
         assert!(!output.contains("block is not published"), "{output}");
