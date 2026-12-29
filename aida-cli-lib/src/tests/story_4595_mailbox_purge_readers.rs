@@ -112,6 +112,15 @@ fn arrange(case: &str, command: &str, root: &Path) {
             });
             return;
         }
+        // A receipt the deletion takes while the reader looks at receipts:
+        // the old one when it is open, or a third one read before it.
+        // trace:STORY-4595 | ai:claude
+        "receipt-open" | "receipt-gone" => {
+            let name = if case == "receipt-open" { OLD } else { THIRD };
+            let root = root.to_path_buf();
+            read_hook::at_opened(&receipt(&root, name), move || receipt_deletion(&root));
+            return;
+        }
         _ => return,
     };
     let stage = if command == "list" { "records" } else { stage };
@@ -326,4 +335,119 @@ fn story_4595_delete_an_inbox_at_the_entry_limit_reads_the_same_beside_a_run() {
     }
     assert_eq!(view(exact), before);
     assert!(view(exact - 1).is_empty());
+}
+
+const THIRD: &str = "thirdmail";
+
+/// The receipt of `id` for bob.
+fn receipt(root: &Path, id: &str) -> PathBuf {
+    mailbox_dir(root).join(format!(".read-receipts/bob/{id}.txt"))
+}
+
+/// Direct mails to bob, each in its own thread, no delivery record: the
+/// old one read by a receipt of its own, the fresh one unread and, with
+/// `third`, an older read mail whose receipt is looked at first.
+fn receipts(third: bool) -> tempfile::TempDir {
+    let tmp = crate::test_git::submodule::repo();
+    let root = tmp.path();
+    let store = crate::test_git::git_command()
+        .arg("-C")
+        .arg(root)
+        .args(["worktree", "add", "-q", "--detach", ".aida-store"])
+        .status();
+    assert!(store.unwrap().success());
+    let bob = json!({"kind": "agent", "agent": "bob"});
+    let now = Utc::now().timestamp_millis();
+    let mut read = vec![(OLD, 123)];
+    if third {
+        read.push((THIRD, 100));
+    }
+    for (id, at) in read {
+        mail(root, id, json!({"to": bob, "timestamp": at, "body": id}));
+        crate::mailbox_store::record_seen(root, "bob", &[id]).unwrap();
+        assert!(receipt(root, id).exists());
+    }
+    let body = format!("{FRESH} body");
+    mail(
+        root,
+        FRESH,
+        json!({"to": bob, "timestamp": now, "body": body}),
+    );
+    // Without a deletion only the fresh mail is unread.
+    let (code, text) = reads(root, "none", "unread");
+    assert_eq!(code, 0, "{text}");
+    assert!(
+        shows_fresh("unread", &text) && !text.contains(OLD),
+        "{text}"
+    );
+    tmp
+}
+
+/// A deletion of the old mail first and then its receipt, beside a run
+/// folder that is there before the first removal and gone afterwards.
+fn receipt_deletion(root: &Path) {
+    let run = work(root).join("20261228T101010Z-0123abcd");
+    fs::DirBuilder::new()
+        .mode(0o700)
+        .recursive(true)
+        .create(&run)
+        .unwrap();
+    fs::remove_file(mailbox_dir(root).join(format!("{OLD}.json"))).unwrap();
+    fs::remove_file(receipt(root, OLD)).unwrap();
+    fs::remove_dir(&run).unwrap();
+}
+
+/// D2 point 2 a and limit c: nothing marked that was not shown, the next
+/// reads complete; the first read's answer is printed, not asserted.
+fn receipt_race(case: &str) {
+    let tmp = receipts(case == "receipt-gone");
+    let root = tmp.path();
+    let (code, first) = reads(root, case, "inbox");
+    // 1. The deletion ran.
+    let gone = mailbox_dir(root).join(format!("{OLD}.json"));
+    assert!(
+        !gone.exists() && !receipt(root, OLD).exists(),
+        "{case}: {first}"
+    );
+    println!("{case}: first read exit {code}:\n{first}");
+    // 2. The fresh mail is shown, or the view says it is incomplete.
+    let incomplete = first.contains("partial") || first.contains("incomplete");
+    assert!(first.contains(FRESH) || incomplete, "{case}: {first}");
+    // 3. Nothing marked that was not shown, nor when marking was refused.
+    let (peek_code, peek) = reads(root, "none", "unread");
+    assert_eq!(peek_code, 0, "{case}: {peek}");
+    assert!(
+        !peek.contains(OLD) && !peek.contains("partial"),
+        "{case}: {peek}"
+    );
+    let refused = code != 0 || first.contains("not marked") || first.contains("did not finish");
+    let unread = shows_fresh("unread", &peek);
+    if !first.contains(FRESH) || refused {
+        assert!(unread, "{case}: refused, yet marked: {first}\n{peek}");
+    }
+    println!("{case}: fresh mail marked by the first read: {}", !unread);
+    // 4. The next read is complete; after it nothing is unread.
+    let (code, next) = reads(root, "none", "inbox");
+    assert_eq!(code, 0, "{case}: {next}");
+    assert!(!next.contains(OLD), "{case}: {next}");
+    // `inbox` lists read mail too: only an unread fresh mail must be there.
+    assert!(!unread || shows_fresh("inbox", &next), "{case}: {next}");
+    let (code, last) = reads(root, "none", "unread");
+    assert_eq!(code, 0, "{case}: {last}");
+    assert!(
+        !last.contains(FRESH) && !last.contains(OLD),
+        "{case}: {last}"
+    );
+}
+
+// trace:STORY-4595 | ai:claude
+#[test]
+fn story_4595_delete_a_receipt_gone_while_open_marks_nothing_unshown() {
+    receipt_race("receipt-open");
+}
+
+// trace:STORY-4595 | ai:claude
+#[test]
+fn story_4595_delete_a_receipt_gone_before_its_lookup_marks_nothing_unshown() {
+    receipt_race("receipt-gone");
 }

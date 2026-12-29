@@ -481,7 +481,11 @@ pub(crate) struct Purge {
     /// removal the file is looked at once more; a file that differs goes
     /// back. Not seen: a change in the moment between that last look and
     /// the removal, and a copy that reaches the store branch after the look
-    /// at the start of the removing.
+    /// at the start of the removing. A reader of the same mailbox meanwhile
+    /// can show a deleted mail once more as unread, or end with an error
+    /// that it marked nothing, or not everything, as read, when a read
+    /// receipt or an unread mail goes in the middle of its reading. Running
+    /// the reader again is the remedy.
     // trace:STORY-4595 | ai:claude
     #[clap(long, conflicts_with_all = ["json", "list", "restore", "id", "archive"])]
     pub delete: bool,
