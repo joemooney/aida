@@ -22,7 +22,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:14:15.020460553Z
-modified_at: 2026-12-29T20:38:37.146297487Z
+modified_at: 2026-12-29T21:12:44.255000279Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2f170f49
@@ -199,6 +199,21 @@ comments:
   modified_at: 2026-12-29T20:34:39.601548927Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c3a5-fa7b-7f53-89d8-b2845fbac8fb
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 591c97b065bbbada1f18f79b6005b197d8fa95b4 and the pending native-seat diff. I checked the merge-base diff, pending changes and untracked files. The brief’s head is an ancestor of the current checkout.
+    AC1: [evidence: behavioral-test] PASS. lane_host.rs:50,712 checks both missing keys, individual hints, whitespace and redaction in text and JSON.
+    AC2: [evidence: behavioral-test] PASS. lane_host.rs:563,748–833 uses the shared routing cleanup for both config reads. The other-repository fixture failed at !row.pass before the change and passed after it. The linked checkout, local, global and author-only cases passed.
+    AC3: [evidence: behavioral-test] PASS. task_1808_solo_mode_line.rs:111 runs plain doctor in a temporary home with the local user section removed and checks the JSON report for absence of git-identity.
+    AC4: [evidence: behavioral-test] PASS. Both identity tests passed among 37 library tests. The separate plain-doctor test and 61 CI guard tests passed.
+    AC5: [evidence: documentation-inspection] PASS. lane-host-checklist.md:1–3 gives both local commands before the first doctor invocation. I restored the exact wording Clone the project after the existing FAQ test flagged it. The rerun passed. I inspected the order manually.
+    Probes covered key spelling, blank and trimmed values, zero, one and two missing keys, a linked worktree and a foreign Git directory. The shared helper also clears worktree, common directory and command-scope overrides while preserving the global config path. The bounded reader treats errors as missing evidence. The check grants no authority. No contract changes or weakened tests. The other override variants were checked by inspection. Portability, 37 Python tests, store writers and direct rustfmt on 160 targets passed. The runner refused cargo fmt.
+  created_at: 2026-12-29T21:12:44.255000279Z
+  modified_at: 2026-12-29T21:12:44.255000279Z
+  session_id: 01a2c3865784
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c303-5549-7131-86d5-9ed2c07522e9
   author: joe
