@@ -11,10 +11,12 @@ description: |
 
   ## Change
 
-  1. The newest-activity lookup works out the newest time of the store and of the event stream first. Is one of them younger than the absence threshold, the usage log is not read at all: it can not change the answer. Only else the log is read FROM THE END, in pieces of 256 KiB with constant memory and without a byte limit, with the same scope filter as today (unscoped lines still count).
-     - It stops after the first piece in which every valid line is more than 60 seconds older than the cutoff, or at the start of the file. The cutoff is the newest other time; a matching line raises it to its own time.
-     - A line cut by a piece's border is put together; a broken or half-written line is skipped, never an error.
-     - A line over 1 MiB, or a read error, makes the scan unproven: the whole-file reader of today answers then.
+  1. The newest-activity lookup reads the usage log FROM THE END, in a bounded piece (for example the last 256 KiB), and takes the newest valid line whose scope matches this project (the same scope filter as today, unscoped lines still count).
+     - A cut first line of the piece, or a broken or half-written last line, is skipped, never an error.
+     - The store and the event stream are asked first. If one of them is younger than the absence threshold, the log is not read at all.
+     - Otherwise the log is read backwards piece by piece, with bounded memory, until a piece holds a matching line, or the lines are older than the newest other time, or the start of the file is reached. There is no byte limit: a quiet project gets the same answer as before, not "unknown".
+     - Order: a line gets its time at the moment it is appended, so lines are in time order up to small steps back (measured: under 2 seconds). 60 seconds are allowed for. Larger inversions, as after a clock that was set back, are not covered.
+     - A line longer than 1 MiB is not kept in memory. A read that skipped one is NOT complete: the caller then reads the whole file as before.
   2. The two performance readers in `doctor_cmd.rs` (~977, the performance category, and ~1764, `performance_light_report`) also call `usage::read_events()`. Check what they need. The policy has `window_hours` (default 24 h): if they need only events inside that window, read only the tail that covers it (bounded, stop at the first line older than the window). If `resolve_binary_lineage` needs older events, say so in the PR and leave that reader unchanged.
   3. Report commands that are meant to read the whole history (`aida usage`, the MCP usage tool) stay as they are.
 
@@ -24,9 +26,9 @@ description: |
 
   ## Acceptance
 
-  - A test builds a large made-up usage log (20 MiB of valid lines in time order, newest matching line at the end), runs the newest-activity lookup through a reader that COUNTS BYTES READ, and asserts at most two pieces (512 KiB). With a store or event stream younger than the threshold: zero bytes. No timing assertion.
-  - Tests for: a broken last line; a line cut by a border; no matching scope in the first piece but one in a later piece; no match at all (the answer is the other time, or none; at most two pieces in memory at once); one stray old line among recent ones does not stop the scan; missing file.
-  - `aida status` and the absence line of `aida awaiting --notice` print the same as before on a small log.
+  - A test builds a large made-up usage log (many MB of valid lines, newest matching line at the end), runs the newest-activity lookup through a reader that COUNTS BYTES READ, and asserts the count stays under the bounded piece size. No timing assertion.
+  - Tests for: a broken last line (the line before it is used); a cut first line of the piece; no matching scope in the first piece but one in a later piece; no match newer than the other sources (the read stops soon after that time, bytes counted, and the other time is the answer); no other time and no match (whole log read, no result, memory bounded); missing file (unknown).
+  - `aida status` and the absence line print the same as before on a small log.
   - If the doctor readers change: a test that the window tail gives the same findings as the whole-file read on a fixture that spans more than the window.
 
   Vendor: codex.
@@ -35,7 +37,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:45:26.345266785Z
-modified_at: 2026-12-29T21:24:01.721575251Z
+modified_at: 2026-12-29T21:24:21.581060712Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:08e0abbb
@@ -245,6 +247,71 @@ history:
       - A test builds a large made-up usage log (20 MiB of valid lines in time order, newest matching line at the end), runs the newest-activity lookup through a reader that COUNTS BYTES READ, and asserts at most two pieces (512 KiB). With a store or event stream younger than the threshold: zero bytes. No timing assertion.
       - Tests for: a broken last line; a line cut by a border; no matching scope in the first piece but one in a later piece; no match at all (the answer is the other time, or none; at most two pieces in memory at once); one stray old line among recent ones does not stop the scan; missing file.
       - `aida status` and the absence line of `aida awaiting --notice` print the same as before on a small log.
+      - If the doctor readers change: a test that the window tail gives the same findings as the whole-file read on a fixture that spans more than the window.
+
+      Vendor: codex.
+- id: 01a2c3b0-9dcd-77a0-b0e6-7531ae43c0d4
+  author: joe
+  timestamp: 2026-12-29T21:24:21.581055109Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ## Problem
+
+      `aida status` reads the whole machine-global usage log (`~/.aida/usage.jsonl`) to find one timestamp. Measured on a developer host with a 598 MB log: `aida status` took 5.1 s wall and 1.9 GB peak memory. The log grows by about 25 MB a day, so the cost keeps rising.
+
+      The path: `status_cmd.rs` `collect_absence_report` → `newest_activity_at` → `newest_usage_at` (~line 1049) → `usage::read_events()` → `aida_term::usage::read_events`, which runs `read_to_string` on the whole file and parses every line, only to take the newest time of the events whose scope is this project. The same path runs for the absence notice line (`absence_notice_line`, called from `status_awaiting.rs` ~1927).
+
+      ## Change
+
+      1. The newest-activity lookup works out the newest time of the store and of the event stream first. Is one of them younger than the absence threshold, the usage log is not read at all: it can not change the answer. Only else the log is read FROM THE END, in pieces of 256 KiB with constant memory and without a byte limit, with the same scope filter as today (unscoped lines still count).
+         - It stops after the first piece in which every valid line is more than 60 seconds older than the cutoff, or at the start of the file. The cutoff is the newest other time; a matching line raises it to its own time.
+         - A line cut by a piece's border is put together; a broken or half-written line is skipped, never an error.
+         - A line over 1 MiB, or a read error, makes the scan unproven: the whole-file reader of today answers then.
+      2. The two performance readers in `doctor_cmd.rs` (~977, the performance category, and ~1764, `performance_light_report`) also call `usage::read_events()`. Check what they need. The policy has `window_hours` (default 24 h): if they need only events inside that window, read only the tail that covers it (bounded, stop at the first line older than the window). If `resolve_binary_lineage` needs older events, say so in the PR and leave that reader unchanged.
+      3. Report commands that are meant to read the whole history (`aida usage`, the MCP usage tool) stay as they are.
+
+      ## Not in this change
+
+      Rotating, capping, cutting or deleting `usage.jsonl`. That file is the operator's usage history; a cap is a separate question for the operator, and nothing in this change deletes or rewrites it.
+
+      ## Acceptance
+
+      - A test builds a large made-up usage log (20 MiB of valid lines in time order, newest matching line at the end), runs the newest-activity lookup through a reader that COUNTS BYTES READ, and asserts at most two pieces (512 KiB). With a store or event stream younger than the threshold: zero bytes. No timing assertion.
+      - Tests for: a broken last line; a line cut by a border; no matching scope in the first piece but one in a later piece; no match at all (the answer is the other time, or none; at most two pieces in memory at once); one stray old line among recent ones does not stop the scan; missing file.
+      - `aida status` and the absence line of `aida awaiting --notice` print the same as before on a small log.
+      - If the doctor readers change: a test that the window tail gives the same findings as the whole-file read on a fixture that spans more than the window.
+
+      Vendor: codex.
+    new_value: |
+      ## Problem
+
+      `aida status` reads the whole machine-global usage log (`~/.aida/usage.jsonl`) to find one timestamp. Measured on a developer host with a 598 MB log: `aida status` took 5.1 s wall and 1.9 GB peak memory. The log grows by about 25 MB a day, so the cost keeps rising.
+
+      The path: `status_cmd.rs` `collect_absence_report` → `newest_activity_at` → `newest_usage_at` (~line 1049) → `usage::read_events()` → `aida_term::usage::read_events`, which runs `read_to_string` on the whole file and parses every line, only to take the newest time of the events whose scope is this project. The same path runs for the absence notice line (`absence_notice_line`, called from `status_awaiting.rs` ~1927).
+
+      ## Change
+
+      1. The newest-activity lookup reads the usage log FROM THE END, in a bounded piece (for example the last 256 KiB), and takes the newest valid line whose scope matches this project (the same scope filter as today, unscoped lines still count).
+         - A cut first line of the piece, or a broken or half-written last line, is skipped, never an error.
+         - The store and the event stream are asked first. If one of them is younger than the absence threshold, the log is not read at all.
+         - Otherwise the log is read backwards piece by piece, with bounded memory, until a piece holds a matching line, or the lines are older than the newest other time, or the start of the file is reached. There is no byte limit: a quiet project gets the same answer as before, not "unknown".
+         - Order: a line gets its time at the moment it is appended, so lines are in time order up to small steps back (measured: under 2 seconds). 60 seconds are allowed for. Larger inversions, as after a clock that was set back, are not covered.
+         - A line longer than 1 MiB is not kept in memory. A read that skipped one is NOT complete: the caller then reads the whole file as before.
+      2. The two performance readers in `doctor_cmd.rs` (~977, the performance category, and ~1764, `performance_light_report`) also call `usage::read_events()`. Check what they need. The policy has `window_hours` (default 24 h): if they need only events inside that window, read only the tail that covers it (bounded, stop at the first line older than the window). If `resolve_binary_lineage` needs older events, say so in the PR and leave that reader unchanged.
+      3. Report commands that are meant to read the whole history (`aida usage`, the MCP usage tool) stay as they are.
+
+      ## Not in this change
+
+      Rotating, capping, cutting or deleting `usage.jsonl`. That file is the operator's usage history; a cap is a separate question for the operator, and nothing in this change deletes or rewrites it.
+
+      ## Acceptance
+
+      - A test builds a large made-up usage log (many MB of valid lines, newest matching line at the end), runs the newest-activity lookup through a reader that COUNTS BYTES READ, and asserts the count stays under the bounded piece size. No timing assertion.
+      - Tests for: a broken last line (the line before it is used); a cut first line of the piece; no matching scope in the first piece but one in a later piece; no match newer than the other sources (the read stops soon after that time, bytes counted, and the other time is the answer); no other time and no match (whole log read, no result, memory bounded); missing file (unknown).
+      - `aida status` and the absence line print the same as before on a small log.
       - If the doctor readers change: a test that the window tail gives the same findings as the whole-file read on a fixture that spans more than the window.
 
       Vendor: codex.
