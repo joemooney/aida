@@ -1283,21 +1283,6 @@ pub(crate) fn print_status_working_tree_section(root: &std::path::Path) {
     println!();
 }
 
-/// Which of `pids` are running right now.
-///
-/// A ZOMBIE does not count. A terminated child stays in the process table until its parent
-/// reaps it — so treating "present" as "alive" would make `agent stop` report that it had
-/// failed to kill something it had just killed. The canonical probe already excludes zombies,
-/// and it is O(1) per pid instead of a full process-table walk.
-// trace:BUG-1703 | ai:claude
-// trace:TASK-1750 | ai:claude
-pub(crate) fn live_pids(pids: &[u32]) -> Vec<u32> {
-    pids.iter()
-        .copied()
-        .filter(|&pid| aida_core::liveness::pid_is_alive(pid))
-        .collect()
-}
-
 /// Target process for termination with recorded start time identity (BUG-2148).
 // trace:BUG-2148 | ai:antigravity
 #[derive(Debug, Clone, PartialEq, Eq)]
