@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T18:10:01.834752367Z
-modified_at: 2026-12-29T00:09:20.111705492Z
+modified_at: 2026-12-29T00:10:31.437505945Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:48454f55
@@ -396,6 +396,20 @@ comments:
   created_at: 2026-12-29T00:09:20.370912917Z
   modified_at: 2026-12-29T00:09:20.370912917Z
   session_id: 01a2bf1dc26d
+- id: 01a2bf22-63db-7740-adba-33d2ee866b26
+  author: joe
+  content: |-
+    ADVISOR RULING, round 4 (the last; review of #6695 at 9daaa58b: changes requested, round 3 of 4).
+    Finding, checked in the code and right: a full listing with sessions.finished_unreaped calls session_reap::scan_reapable, which can ask the forge and fetch (merged PR by branch, state of a reviewed PR). So aida awaiting --no-ci can call gh, and every start and pickup can wait on the network. I read all other fields: they use local files, processes and the project cache only. This is the one field.
+    Rule: a listing never counts finished sessions, with or without --no-ci. listing_snapshot takes the field out before collect_snapshot and records it as unknown with a reason in plain words: it is counted only on a timer tick, and the job shows here once the tick has set it due. That holds for awaiting, schedule due, status and list, seat start and pickup. The tick counts it as today; its due flag makes the job visible everywhere, also in the notice.
+    No offline switch is passed through the readers, and no second, cheaper scan is written: a listing and the tick must not give two different answers to the same condition.
+    An expression that is decided without the field is still decided (the unknown value counts only when the evaluation reaches it).
+    Tests, on the real command path: awaiting --no-ci, schedule due, and status, each with the reviewer's lease (exited reviewer, ordinary worktree, branch tip equal to the recorded PR head) and a recording gh and git: no gh call, no fetch; status names the reason. The same lease on a tick: the recorder sees the call (positive control), the job is flagged and then listed by all three without a call. Must fail when the field is put back into the listing.
+    Nothing else changes in this round.
+  created_at: 2026-12-29T00:10:31.437505945Z
+  modified_at: 2026-12-29T00:10:31.437505945Z
+  session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bdd8-9dde-73e1-9c89-2f977b4dffc8
   author: joe
