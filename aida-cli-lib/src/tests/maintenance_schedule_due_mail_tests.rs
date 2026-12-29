@@ -133,7 +133,7 @@ fn report_due(root: &Path) -> Vec<DueJob> {
         "[[schedule.jobs]]\nname = 'r-check'\ncommand = 'doctor check landing-drought --fail-on-findings'\nevery = '1h'\nenabled = true\n\
          [[schedule.jobs]]\nname = 'r'\nprompt = 'do r'\nseats = ['advisor']\non = ['CronJobFailed:r-check']\nenabled = true\n",
     ).unwrap();
-    scheduled_due(root, Some("advisor"), false)
+    scheduled_due(root, Some("advisor"), false, Reader::Full(None))
 }
 
 // trace:STORY-3321.AC2 | ai:codex
