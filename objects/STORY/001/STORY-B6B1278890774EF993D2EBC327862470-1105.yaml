@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586Z
-modified_at: 2026-12-29T20:38:38.068095750Z
+modified_at: 2026-12-29T20:39:55.174531691Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -363,6 +363,13 @@ comments:
     PR 2 keeps its rule (a grant that a running process presents is not moved); it is then the second of two guards.
   created_at: 2026-12-29T20:38:38.068095750Z
   modified_at: 2026-12-29T20:38:38.068095750Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c387-ef4f-72e2-a5e8-6d23fe398c04
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: PR 6733 round 3 of 4, brief sha 017cf3084497 (Claude, strict).'
+  created_at: 2026-12-29T20:39:55.174531691Z
+  modified_at: 2026-12-29T20:39:55.174531691Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
