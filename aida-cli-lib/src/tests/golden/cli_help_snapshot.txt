@@ -5426,8 +5426,7 @@ Commands:
   archive        Hide read mail from the default inbox, keeping the files on disk
   gc             Hide old read mail and keep the files, like `archive --older-than ... --read-only`;
                  --phantoms also writes readdressed copies
-  purge          Report and archive old mail in a file outside the project, or bring it back from
-                 there
+  purge          Report, archive and delete old mail, or bring it back from its archive
   thread         Show a full conversation thread, oldest-first
   sync           Digest the local layer into the git-canonical store (durable, replayable, shareable
                  across clones) and commit it on the orphan branch. Idempotent
@@ -6148,7 +6147,7 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 ===== aida mailbox purge
-Report and archive old mail in a file outside the project, or bring it back from there
+Report, archive and delete old mail, or bring it back from its archive
 
 Usage: aida mailbox purge [OPTIONS]
 
@@ -6175,6 +6174,26 @@ Options:
       --id <ID>
           With --restore, only this one mail with its receipts and delivery records, not the rest of
           its thread
+
+      --delete
+          Delete old mail for good; the archive it writes first is the only way back. Only for mail
+          older than 7 days, after the person types the number of mails.
+          
+          Nobody but a person at a plain terminal can run it: not a seat, not with a seat grant, not
+          headless, not as a deputy job and not contained. A program that imitates a terminal is not
+          seen by this check. The choice is made twice, before the archive and after the number, but
+          not again for each mail: what arrives after the second choice (an answer, a new mail of
+          the thread) no longer saves an old mail; the archive holds it. A notice whose event still
+          lasts after more than 30 days can come once more. Nothing is moved: each file is compared
+          with the archive where it is, then looked at once more and removed while no other writer
+          of this program writes to the mailbox; a file that differs stays untouched. Not seen:
+          something that writes a mail file without the write permit of this program (an older
+          program, a writer that gave up waiting, an editor) in the moment before the removal; the
+          archive holds the version before it. Nor a copy that reaches the store branch after the
+          look before the first removal. A reader of the same mailbox meanwhile may end with an
+          error or call its view incomplete; it marks nothing as read that it did not show; run it
+          again. An interrupted deletion leaves each file there or gone, and at most the receipts
+          and delivery records of one mail, which have no effect; the same command goes on.
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -39947,7 +39966,7 @@ Working on aida itself
       "mailbox",
       "purge"
     ],
-    "about": "Report and archive old mail in a file outside the project, or bring it back from there",
+    "about": "Report, archive and delete old mail, or bring it back from its archive",
     "flags": [
       {
         "name": "archive",
@@ -39958,6 +39977,11 @@ Working on aida itself
         "name": "canonical-ids",
         "takes_value": false,
         "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "delete",
+        "takes_value": false,
+        "help": "Delete old mail for good; the archive it writes first is the only way back. Only for mail older than 7 days, after the person types the number of mails"
       },
       {
         "name": "format",

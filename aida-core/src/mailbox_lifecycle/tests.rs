@@ -1515,3 +1515,146 @@ fn without_noreplace_the_window_before_the_nonce_fails_closed() {
     let resolved = resolve_source(dir.path()).unwrap().expect("anchored");
     assert_eq!(resolved.mailbox, mailbox(dir.path()));
 }
+
+// ── while_quiet ─────────────────────────────────────────────────────────────
+// trace:STORY-4595 | ai:claude
+
+/// Whether another thread finds the Lifecycle lock busy right now.
+fn busy_elsewhere(anchor: &Path) -> bool {
+    let anchor = anchor.to_path_buf();
+    let taken = std::thread::spawn(move || lock(&anchor, Duration::from_millis(50)).map(drop));
+    matches!(
+        taken.join().unwrap(),
+        Err(LifecycleError::LockTimeout { .. })
+    )
+}
+
+fn quiet_refused<T: std::fmt::Debug>(got: Result<T>) -> String {
+    match got {
+        Err(LifecycleError::NotQuiet(why)) => why,
+        other => panic!("not refused: {other:?}"),
+    }
+}
+
+#[test]
+fn story_4595_delete_while_quiet_runs_under_the_lock_with_only_its_own_row() {
+    let dir = repo();
+    let anchor = source(dir.path()).anchor;
+    let permit = admit_local_write(dir.path()).unwrap().unwrap();
+    let soon = || Instant::now() + Duration::from_millis(200);
+    let ran = permit.while_quiet(soon(), || busy_elsewhere(&anchor));
+    assert!(ran.unwrap(), "f runs while the lock is held");
+    assert!(!busy_elsewhere(&anchor), "and it is released after f");
+    // A row of a writer proven dead does not count.
+    let dead = dead_identity();
+    edit_record(dir.path(), |r| {
+        r.permits.push(Permit {
+            permit_id: "dead".into(),
+            kind: PermitKind::Local,
+            holder: Some(dead),
+            generation: r.generation,
+        })
+    });
+    assert_eq!(permit.while_quiet(soon(), || 7).unwrap(), 7);
+    permit.complete().unwrap();
+}
+
+#[test]
+fn story_4595_delete_while_quiet_waits_for_a_living_or_unknown_row() {
+    let dir = repo();
+    ensure_mailbox(dir.path());
+    let permit = admit_local_write(dir.path()).unwrap().unwrap();
+    let other = admit_local_write(dir.path()).unwrap().unwrap();
+    let start = Instant::now();
+    let deadline = start + Duration::from_millis(150);
+    let why = quiet_refused(permit.while_quiet(deadline, || panic!("ran beside a writer")));
+    assert!(why.contains("1 other writers"), "{why}");
+    assert!(start.elapsed() >= Duration::from_millis(150));
+    other.complete().unwrap();
+    // A row whose writer recorded no process: its life cannot be told.
+    edit_record(dir.path(), |r| {
+        r.permits.push(Permit {
+            permit_id: "unknown".into(),
+            kind: PermitKind::Canonical,
+            holder: None,
+            generation: r.generation,
+        })
+    });
+    let deadline = Instant::now() + Duration::from_millis(100);
+    let why = quiet_refused(permit.while_quiet(deadline, || panic!("ran beside a writer")));
+    assert!(why.contains("1 other writers"), "{why}");
+    edit_record(dir.path(), |r| {
+        r.permits.retain(|p| p.permit_id != "unknown")
+    });
+    // A writer that ends before the deadline is waited for.
+    let other = admit_local_write(dir.path()).unwrap().unwrap();
+    let ends = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(100));
+        other.complete().unwrap();
+    });
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let ran = permit.while_quiet(deadline, || ());
+    ends.join().unwrap();
+    ran.unwrap();
+}
+
+#[test]
+fn story_4595_delete_while_quiet_refuses_a_source_being_retired() {
+    let dir = repo();
+    ensure_mailbox(dir.path());
+    let permit = admit_local_write(dir.path()).unwrap().unwrap();
+    let deadline = Instant::now() + Duration::from_secs(1);
+    edit_record(dir.path(), |r| {
+        r.state = SourceState::Fenced {
+            op_id: "op".into(),
+            reason: "test".into(),
+        }
+    });
+    let why = quiet_refused(permit.while_quiet(deadline, || panic!("ran while fenced")));
+    assert!(why.contains("no longer open"), "{why}");
+    // Open again, but under a new generation: the permit is of the old one.
+    edit_record(dir.path(), |r| {
+        r.state = SourceState::Open;
+        r.generation += 1;
+    });
+    quiet_refused(permit.while_quiet(deadline, || panic!("ran in a new generation")));
+    // Its own row gone.
+    edit_record(dir.path(), |r| r.permits.clear());
+    quiet_refused(permit.while_quiet(deadline, || panic!("ran without its row")));
+}
+
+#[test]
+fn story_4595_delete_while_quiet_counts_a_busy_lock_as_waiting() {
+    let dir = repo();
+    let anchor = source(dir.path()).anchor;
+    let permit = admit_local_write(dir.path()).unwrap().unwrap();
+    let (taken_tx, taken_rx) = std::sync::mpsc::channel();
+    let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
+    let held = anchor.clone();
+    let holder = std::thread::spawn(move || {
+        let _held = lock(&held, LIFECYCLE_LOCK_TIMEOUT).unwrap();
+        taken_tx.send(()).unwrap();
+        let _ = release_rx.recv_timeout(Duration::from_secs(10));
+    });
+    taken_rx.recv().unwrap();
+    let start = Instant::now();
+    let deadline = start + Duration::from_millis(150);
+    let refused = permit.while_quiet(deadline, || panic!("ran without the lock"));
+    let elapsed = start.elapsed();
+    // Released before an assertion can fail, so the holder always ends.
+    release_tx.send(()).unwrap();
+    holder.join().unwrap();
+    assert!(quiet_refused(refused).contains("lock stayed busy"));
+    assert!(elapsed < LIFECYCLE_LOCK_TIMEOUT, "{elapsed:?}");
+    // Released while waiting: it runs.
+    let (taken_tx, taken_rx) = std::sync::mpsc::channel();
+    let holder = std::thread::spawn(move || {
+        let _held = lock(&anchor, LIFECYCLE_LOCK_TIMEOUT).unwrap();
+        taken_tx.send(()).unwrap();
+        std::thread::sleep(Duration::from_millis(100));
+    });
+    taken_rx.recv().unwrap();
+    let ran = permit.while_quiet(Instant::now() + Duration::from_secs(5), || 1);
+    holder.join().unwrap();
+    assert_eq!(ran.unwrap(), 1);
+}

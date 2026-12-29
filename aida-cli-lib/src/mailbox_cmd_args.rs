@@ -369,7 +369,7 @@ pub enum MailboxCommand {
         phantoms: bool,
     },
 
-    /// Report and archive old mail in a file outside the project, or bring it back from there.
+    /// Report, archive and delete old mail, or bring it back from its archive.
     // trace:STORY-4595 | ai:claude
     Purge(Purge),
 
@@ -462,4 +462,32 @@ pub(crate) struct Purge {
     /// records, not the rest of its thread.
     #[clap(long, requires = "restore", value_parser = clap::builder::NonEmptyStringValueParser::new())]
     pub id: Option<String>,
+    /// Delete old mail for good; the archive it writes first is the only way
+    /// back. Only for mail older than 7 days, after the person types the
+    /// number of mails.
+    ///
+    /// Nobody but a person at a plain terminal can run it: not a seat, not
+    /// with a seat grant, not headless, not as a deputy job and not
+    /// contained. A program that imitates a terminal is not seen by this
+    /// check. The choice is made twice, before the archive and after the
+    /// number, but not again for each mail: what arrives after the second
+    /// choice (an answer, a new mail of the thread) no longer saves an old
+    /// mail; the archive holds it. A notice whose event still lasts after
+    /// more than 30 days can come once more. Nothing is moved: each file is compared
+    /// with the archive where it is, then looked at once more and removed
+    /// while no other writer of this program writes to the mailbox; a file
+    /// that differs stays untouched. Not seen: something that writes a mail
+    /// file without the write permit of this program (an older program, a
+    /// writer that gave up waiting, an editor) in the moment before the
+    /// removal; the archive holds the version before it. Nor a copy that
+    /// reaches the store branch after the look before the first removal. A
+    /// reader of the
+    /// same mailbox meanwhile may end with an error or call its view
+    /// incomplete; it marks nothing as read that it did not show; run it
+    /// again. An interrupted deletion leaves each file there or gone, and
+    /// at most the receipts and delivery records of one mail, which have no
+    /// effect; the same command goes on.
+    // trace:STORY-4595 | ai:claude
+    #[clap(long, conflicts_with_all = ["json", "list", "restore", "id", "archive"])]
+    pub delete: bool,
 }
