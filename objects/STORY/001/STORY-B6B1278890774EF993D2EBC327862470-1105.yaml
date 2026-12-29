@@ -30,7 +30,9 @@ req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
 - deferred-comment:finding-hash:4869164b
+- deferred-comment:finding-hash:7f1cab8e
 - deferred-comment:finding-hash:8fe8a911
+- deferred-comment:finding-hash:e61843c7
 comments:
 - id: 01a299ca-f356-7f80-a6b0-9d27e46ce616
   author: joe
@@ -190,6 +192,30 @@ comments:
   modified_at: 2026-12-29T18:16:40.632587193Z
   session_id: 01a2c2c10314
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2c30d-29b0-7113-b04c-ec4a81a203f7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e61843c7
+
+    from-review:PR-6733
+    Reviewed sha: 9efa381b004196d357e08ba8a87a86831804d47a
+
+    STORY-4458 PR claim “at most 64 KiB are read.” With the test's 65,537-byte padded record, archived_record at seat_authority.rs:1057–1061 reads 65,537 bytes before returning Malformed. Main a8fd44301ff79e737696fbaef394d7ca1e73126a had no archive reader. The outcome test checks the classification alone. Enforce the stated byte limit using the opened file's length and a bounded read with growth handling, or document the one-byte overflow probe explicitly.
+  created_at: 2026-12-29T18:25:49.488121951Z
+  modified_at: 2026-12-29T18:25:49.488121951Z
+  session_id: 01a2c307c850
+- id: 01a2c30d-2ace-7172-9deb-3e7ce3e709ed
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7f1cab8e
+
+    from-review:PR-6733
+    Reviewed sha: 9efa381b004196d357e08ba8a87a86831804d47a
+
+    STORY-4458 PR claim “Revoked/Expired exactly as the live record would say.” Use grant_check_at with a supplied time just before the record's expiry, then check the same ID at that same instant after moving the record, once wall time has passed expiry. The live lifetime check uses the supplied instant. The new archived_refusal at seat_authority.rs:1076 takes a fresh Utc::now() and returns Expired instead of Retired. The reverse mismatch occurs with a future supplied instant. Main a8fd44301ff79e737696fbaef394d7ca1e73126a used the supplied time for live checks and returned Unreadable for missing IDs. Pass the verdict's time into archive classification and exercise both sides of the boundary. Both archive outcomes refuse authority.
+  created_at: 2026-12-29T18:25:49.774987661Z
+  modified_at: 2026-12-29T18:25:49.774987661Z
+  session_id: 01a2c307c850
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
   author: joe
