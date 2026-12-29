@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:58:29.031480549Z
-modified_at: 2026-12-29T21:14:33.823671260Z
+modified_at: 2026-12-29T21:16:29.860377869Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:98967776
@@ -137,6 +137,13 @@ comments:
   created_at: 2026-12-29T21:14:42.242607455Z
   modified_at: 2026-12-29T21:14:42.242607455Z
   session_id: 01a2c3a256a0
+- id: 01a2c3a9-6da7-7c31-b485-ab0333227485
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: PR 6743 round 2 of 4, brief sha 0e7c7024f05e (codex) with one addition. live_source_skip has two different cases: the record names ANOTHER checkout, that one is foreign and is never counted; but the record is MISSING or names no checkout means that no checkout is the source, every tick skips, and nobody would ever hear of it: the same silent standstill this bug is about. So only the first case returns before the lock and stays uncounted. The second is counted like any other skip and reported after 24 hours; if the lock can not be opened there, it stays the ordinary skip. Test: record without a checkout name for 25 hours is reported once; must-fail: treated as foreign.'
+  created_at: 2026-12-29T21:16:29.860377869Z
+  modified_at: 2026-12-29T21:16:29.860377869Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c32d-8550-7de3-ae8f-3abd020b7ac1
   author: joe

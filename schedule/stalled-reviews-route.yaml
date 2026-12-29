@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 6736 landed 13:59; 6738 has one CI job left, 6741 next
+due_since: 2026-12-29T21:16:03.153760800Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-29T21:10:00.456754494Z
+  job: stalled-reviews
+  error: 'exit 1: '
