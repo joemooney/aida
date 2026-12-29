@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3097",
+  "publishes": [
+    {
+      "at": "2026-12-29T21:09:52.618159623Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-29T17:21:46.624117484Z",
+      "spec": "BUG-3097",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-29T18:53:20.477161185Z",
+      "spec": "BUG-3097",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6734,
+        "verdict": "APPROVED",
+        "reviewed_sha": "5c0e20eea6291ead8ec705a07de29b982daaa348"
+      }
+    },
+    {
+      "ts": "2026-12-29T20:03:37.830089861Z",
+      "spec": "BUG-3097",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Done"
+      }
+    },
+    {
+      "ts": "2026-12-29T21:09:52.332056386Z",
+      "spec": "BUG-3097",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Done",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-29T21:09:52.334716810Z",
+      "spec": "BUG-3097",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
