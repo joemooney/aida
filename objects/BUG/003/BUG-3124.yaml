@@ -30,7 +30,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T09:54:44.223397Z
-modified_at: 2026-12-30T16:55:43.211191215Z
+modified_at: 2026-12-30T16:56:09.530854350Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:24a50ce1
@@ -211,6 +211,30 @@ comments:
   content: 'Advisor ruling: PR 6782: As in ruling-3124-r2.md: the list holds the sum of what was INSTALLED (end trimmed, one line end), compared byte for byte; init --commit commits without the guides; rights are compared at the second look. Read brief-BUG-3124.md in ~/ai/briefs for gates, limits, the way of the must-fails and publishing. PR text into a UTF-8 file outside the worktree first, then aida ship with --commit-body-file. Touch aida-ci-guards/lib.rs before the guard tests.'
   created_at: 2026-12-30T16:55:42.888996927Z
   modified_at: 2026-12-30T16:55:42.888996927Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c7e1-28a2-7173-9955-5c8d83c8069a
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3124):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 6f5cbe9134a9
+    Recorded: 2026-12-30T16:36:13.802326321+00:00
+    Findings:
+    1. BUG-3124.acade33d “An edited file is not touched”. Add one blank line to the current .aida/discipline/substrate-as-bouncer.md. At 9908a631e8f3 the shipped bytes hash to 6bcd5ba5dec1… and end in one LF. The edited bytes hash to 529c5b6023f4… and are absent from the inventory. Main skips the existing file. The new scaffold_init.rs:342–356 strips one LF, matches the current master, reports Updated and removes the edit. Compare exact installed byte variants only. Add a trailing-blank-line case to bug_3124_edits.
+    2. BUG-3124.acd8ca23 “replace an unedited older pack file with the current one and name it”. Install advisor-role.md from main 5db0b2b1b17. Its master ends in two LFs. That revision’s build.rs trims the end and scaffold_init.rs adds one LF. The list has raw 70cb727889be… but neither the installed 3c6bbd655f49… nor its LF-stripped a87c79d77493…. The current master differs. All three new update paths reject this untouched copy as unknown at scaffold_init.rs:335–345. Generate exact historical installed hashes alongside raw versions and test a real two-LF master. The history check found 54 raw versions whose normalized output misses both lookups.
+    3. BUG-3124.ac7169db “one that changed between reading and replacing [is] left alone and named”. With a known old guide, an editor saving after the second read at scaffold_init.rs:353 and before persist at 356 loses the save to unconditional rename. Main 9908a631e8f3 skips the existing destination. The new test injects only before the second read. Cover the final replacement window and retain concurrent edits. A mode-only change during the same operation is also lost because permissions come from the first stat.
+    4. BUG-3124.ac7169db “A link anywhere in the path … [is] left alone and named”. Pass --project-root pointing through a symlink to a full project with a known old guide. scaffold_cmd.rs:568–575 passes the supplied path into check_pack_path, which starts after root at scaffold_init.rs:303–309. The new updater replaces the linked target and reports Updated. Main 9908a631e8f3 skips that existing file. Check the supplied root and its ancestors as well as the relative path and test this route.
+    5. init_cmd.rs:2595 suppresses the entire explicit --commit when any guide is replaced. In a fresh Git repo containing the old substrate-as-bouncer.md fixture, run aida init --commit. Main 9908a631e8f3 runs commit_init_scaffolding for the requested scaffold, including .aida/config.toml. This head skips it and enqueues a failed-commit onboarding task at 2641. Preserve the explicit commit for unrelated scaffold paths while leaving replacements for review. Cover this alongside the existing first_init_with_commit_flag_commits_scaffolding test.
+    6. BUG-3124.acade33d “one line says that a newer version is shipped and names aida scaffold diff <path>”. For a locally edited older guide, scaffold_init.rs:344 only reports unknown provenance and a compare command. It never says a newer version ships. Also, with four edited guides, the fourth gets only an aggregate count at 381–390. The same cap hides the fourth unreadable or nonregular path, contrary to ac7169db “left alone and named”. Replace the cap with per-path reporting and update bug_3124_limit_and_move, which currently asserts the omission.
+    7. BUG-3124.acade33d “which shows the difference for a pack file”. Put a non-UTF-8 byte into an otherwise readable guide. Refresh recommends scaffold diff, but scaffold_cmd.rs:1552–1593 treats the decoding error as a missing file and prints no difference. Distinguish invalid text from absence and report the byte difference. For a missing final LF, render_unified_diff at 1670–1690 also prints identical minus/plus lines without a newline marker. Cover both cases.
+    8. BUG-3124.ac7169db “A link anywhere in the path … [is] left alone and named”. With docs/aida/discipline linked to a legacy pack and no canonical copy, scaffold_init.rs:255–258 silently skips migration, then installs a separate guide. A linked legacy leaf is also skipped silently at 265. Report the blocked legacy path and avoid shadowing it. For a regular legacy guide with mode 000, the migration renames it before reading it, instead of leaving the unreadable source in place. Test legacy links and unreadable inputs.
+    9. BUG-3124.ac4c8644 and acaa4169. bug_3124_fresh_and_refresh checks output on rerun but never compares guide bytes or file identity after the second call. bug_3124_tracked checks only the index after scaffold refresh. Assert unchanged pack contents and identities on the second run, and check HEAD and index before and after all three ordinary commands with tracked guides.
+    10. Partial completion. Both PR 6782 and its sole commit 6f5cbe9134a9 end in (BUG-3124). With claimed criteria unmet, change the title and completing subject to (Refs BUG-3124) if landing a partial slice. Recheck both at the resulting head.
+    11. Advisor follow-up. aida show BUG-3124 reports done. Set it back to in-progress before a partial landing. The BUG-2696 rule in db_reconcile.rs:2770 can complete a Done spec even with a Refs trailer.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-30T16:55:51.714681020Z
+  modified_at: 2026-12-30T16:55:51.714681020Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
