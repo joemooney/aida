@@ -1,0 +1,33 @@
+id: 01a2c7e9-52f3-7cc1-8c69-b7e6cbced5f3
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-871
+title: 'Review PR-6785: [AI:codex] fix(docs): what we ship holds no private address and no quoted person (BUG-3127)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a2c6c5`) for branch `bug-3127-private-details`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6785>
+  - Branch: `bug-3127-private-details` → `main`
+
+  ## Covers
+
+  - BUG-3127
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6785` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T17:04:46.835134834Z
+modified_at: 2026-12-30T17:04:46.835134834Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 9908a631e8f3ef4a7abb7751602370c0b794b2a1
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9908a631e8f
