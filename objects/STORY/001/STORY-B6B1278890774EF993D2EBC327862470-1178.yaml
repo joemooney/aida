@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-30T04:35:23.252167657Z
+modified_at: 2026-12-30T04:44:10.121519336Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1884,6 +1884,13 @@ comments:
     Residual risks: Emscripten/Fuchsia/Redox keep the read open; size budget used to the limit (23/25 program, 80/80 tests).
   created_at: 2026-12-30T04:35:23.252167657Z
   modified_at: 2026-12-30T04:35:23.252167657Z
+  session_id: 01a2c4ef9143
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2c543-4609-79d0-a2b2-583ca7fee6c2
+  author: dirtlab
+  content: 'Round 3 of PR 6748 pushed as 932ffc22c7b (one commit on e147faa, no force push): .aida opened as a search-only handle (restore works below a 0300 parent); a stopped run counts held plus differing records of the last removed mail; the while_quiet deadline test drives a private clock and measures no time. Must-fail f1-f5 each red alone, clean run green; gates all rc=0, make check-ci-fast 51 passed. Size 23 program / 80 test lines added.'
+  created_at: 2026-12-30T04:44:10.121519336Z
+  modified_at: 2026-12-30T04:44:10.121519336Z
   session_id: 01a2c4ef9143
   harness_version: 2.1.337 (Claude Code)
 history:
