@@ -16,6 +16,8 @@ from tests.test_gdma_ci import adapter
 ROOT = Path(__file__).resolve().parents[1]
 GUARD = runpy.run_path(ROOT / "scripts/check-docs-inputs.py")
 WORKFLOW = ".github/workflows/ci.yml"
+# Paths inside the temporary repository, independent of the real docs inventory.
+GUIDE = (Path("docs") / "guide.md").as_posix()
 
 
 class DocumentInputs(unittest.TestCase):
@@ -25,7 +27,7 @@ class DocumentInputs(unittest.TestCase):
         self.root = Path(directory.name)
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
         self.write("crate/Cargo.toml")
-        self.write("docs/guide.md")
+        self.write(GUIDE)
         self.write("docs/sample.txt")
         self.write("CLAUDE.md")
         self.write(WORKFLOW, "  input_docs:\n    - 'other/**'\n")
@@ -44,11 +46,11 @@ class DocumentInputs(unittest.TestCase):
         return log.getvalue()
 
     def test_multiline_include_and_coverage(self):
-        self.write("crate/src/lib.rs", '\ninclude_str!(\n    "../../docs/guide.md"\n);')
+        self.write("crate/src/lib.rs", f'\ninclude_str!(\n    "../../{GUIDE}"\n);')
         output = self.scan(1)
         self.assertIn("crate/src/lib.rs:2", output)
-        self.assertIn("- 'docs/guide.md'", output)
-        self.write(WORKFLOW, '  input_docs:\n    - "docs/guide.md"\n')
+        self.assertIn(f"- '{GUIDE}'", output)
+        self.write(WORKFLOW, f'  input_docs:\n    - "{GUIDE}"\n')
         self.scan(0)
 
     def test_manifest_and_directory(self):
@@ -60,11 +62,11 @@ class DocumentInputs(unittest.TestCase):
         self.assertIn("docs/sample.txt", self.scan(1))
         self.write("crate/src/lib.rs", 'include_dir!("../../docs");')
         output = self.scan(1)
-        for name in ("docs/guide.md", "docs/sample.txt"):
+        for name in (GUIDE, "docs/sample.txt"):
             self.assertIn(name, output)
 
     def test_test_reads(self):
-        self.write("tests/read.py", "open('docs/guide.md')")
+        self.write("tests/read.py", f"open('{GUIDE}')")
         self.write("tests/read.sh", 'cat "../docs/sample.txt"')
         output = self.scan(1)
         self.assertIn("tests/read.py:1", output)
@@ -82,15 +84,16 @@ class DocumentInputs(unittest.TestCase):
         self.scan(1)
 
     def test_untracked_fixture_is_only_a_note(self):
-        (self.root / "docs/temp.md").touch()
-        self.write("lib.rs", 'write("docs/temp.md", "");')
+        untracked = Path("docs") / "temp.md"
+        (self.root / untracked).touch()
+        self.write("lib.rs", f'write("{untracked}", "");')
         log = self.scan(0)
         self.assertIn("lib.rs:1", log)
         self.assertIn("1 unresolved read", log)
 
     def test_stale_exception(self):
-        exceptions = {("lib.rs", "docs/guide.md"): "sample output"}
-        self.write("lib.rs", 'write("docs/guide.md", "");')
+        exceptions = {("lib.rs", GUIDE): "sample output"}
+        self.write("lib.rs", f'write("{GUIDE}", "");')
         self.scan(0, exceptions)
         self.write("lib.rs")
         self.assertIn("unused fixture", self.scan(1, exceptions))
@@ -139,7 +142,7 @@ class Selection(unittest.TestCase):
         docs = adapter.input_docs(self.steps["paths"])
         self.assertEqual(set(docs), GUARD["patterns"]((ROOT / WORKFLOW).read_text()))
         for path, expected in [
-            ("docs/plain.md", False),
+            ((Path("docs") / "plain.md").as_posix(), False),
             ("aida-core/templates/example.md", True),
             (".aida/discipline/example.md", True),
             ("CLAUDE.md", True),
