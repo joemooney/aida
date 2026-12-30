@@ -962,7 +962,7 @@ pub(crate) fn rework_pr_head_branch_override(
     let mut existing = None;
     for entry in &plan.entries {
         if let Some(change) =
-            crate::session_start::pickup_pr_branch(forge, &entry.spec_id, explicit_branch)?
+            crate::session_start::pickup_pr_branch(forge, &entry.spec_id, explicit_branch, |e| e)?
         {
             if plan.entries.len() != 1 {
                 anyhow::bail!("{} already has open change #{} on `{}`; pick it up individually to continue that branch", entry.spec_id, change.0, change.1);
@@ -980,19 +980,22 @@ pub(crate) fn canonical_resume_branch(
     root: &std::path::Path,
     scope: &str,
     eligible: bool,
+    pickup: Option<(&crate::project_pause::State, Option<&Path>)>,
 ) -> Result<Option<String>> {
+    let (pause, path) = pickup.unwrap_or((&crate::project_pause::State::Running, None));
+    let failure = |e| pause.admit((root, scope, None, path), Err(e)).unwrap_err();
     let branch = slugify(scope);
     if !eligible || !crate::branch_exists_anywhere(root, &branch) {
         return Ok(None);
     }
     let forge = crate::forge::forge_for_open_change(root);
     if !matches!(
-        forge.change_for_branch(&branch)?,
+        forge.change_for_branch(&branch).map_err(failure)?,
         crate::forge::ChangeLookup::NoChange
     ) {
         return Ok(None);
     }
-    match forge.merged_change_for_branch(&branch)? {
+    match forge.merged_change_for_branch(&branch).map_err(failure)? {
         crate::forge::ChangeLookup::NoChange => {}
         crate::forge::ChangeLookup::Found(change) => {
             // Merged residue (including an origin-only branch) with no commits
@@ -1012,7 +1015,13 @@ pub(crate) fn canonical_resume_branch(
                 _ => return Ok(None),
             }
         }
-        _ => anyhow::bail!("cannot establish merged change evidence for `{branch}`"),
+        other => {
+            let message = format!("cannot establish merged change evidence for `{branch}`");
+            if *pause == crate::project_pause::State::Running {
+                anyhow::bail!(message);
+            }
+            return Err(failure(anyhow::anyhow!("{message}: {other:?}")));
+        }
     }
     // A branch name alone cannot override a foreign lease, including stale
     // leases. Read errors retain the branch rather than guessing ownership.
@@ -1272,15 +1281,18 @@ pub(crate) fn resume_autocomplete_conflict_message(
 fn done_rework_branch(
     root: &Path,
     spec: &str,
-    explicit: Option<&str>,
+    (explicit, path): (Option<&str>, Option<&Path>),
 ) -> Result<Option<(ChangeKey, String)>> {
     use crate::forge::ChangeState;
     use crate::forge_observed::Observed;
 
+    let pause = crate::project_pause::for_pickup();
+    let target = (root, spec, explicit, path);
+    let failure = |e| pause.admit(target, Err(e)).unwrap_err();
     let forge = crate::forge::forge_for_open_change(root);
     crate::forge_lookup::with_forge_lookup_deadline(std::time::Duration::from_secs(15), || {
         let Some((number, branch)) =
-            crate::session_start::pickup_pr_branch(&*forge, spec, explicit)?
+            crate::session_start::pickup_pr_branch(&*forge, spec, explicit, failure)?
         else {
             return Ok(None);
         };
@@ -1293,7 +1305,7 @@ fn done_rework_branch(
                 "open change #{number} for {spec} no longer has the expected origin branch `{branch}`"
             ),
             Observed::Known(Err(why)) | Observed::Pending(why) | Observed::Transient(why) => {
-                anyhow::bail!("cannot verify open change #{number} for {spec}: {why}")
+                Err(failure(anyhow::anyhow!("cannot verify open change #{number} for {spec}: {why}")))
             }
         }
     })
@@ -1333,7 +1345,7 @@ pub(crate) fn resolve_queue_work_plan(
         dry_run,
         force_needs_attention,
         role_hint,
-        None,
+        (None, None),
     )
 }
 
@@ -1357,7 +1369,7 @@ pub(crate) fn resolve_queue_work_plan_for_branch(
     // BUG-1195: the explicit `--role` (if any) — the routing role for a
     // non-review scope; PR/MR scopes refuse an explicit non-reviewer role.
     role_hint: Option<&str>,
-    branch: Option<&str>,
+    target: (Option<&str>, Option<&Path>),
 ) -> Result<QueueWorkPlan> {
     refuse_nonreview_change_role(arg, role_hint)?;
     // A `--for <role>` routing lands in the ROUTING user's queue file, so a
@@ -1440,7 +1452,7 @@ pub(crate) fn resolve_queue_work_plan_for_branch(
                         storage.path().parent(),
                         req.spec_id.as_deref().or(req.agreed_id.as_deref()),
                     ) {
-                        done_rework_change = done_rework_branch(root, spec, branch)?;
+                        done_rework_change = done_rework_branch(root, spec, target)?;
                         if done_rework_change.is_some() {
                             require_done_rework_pickable(req, &store)?;
                         }
@@ -5208,6 +5220,7 @@ pub(crate) fn handle_queue_work(
         // unchanged. We try the normal resolution first; only on its failure do we
         // consult the marker, so a still-queued or non-held spec keeps its existing
         // behaviour exactly. trace:TASK-630 | ai:claude
+        let path = path_override.map(Path::new);
         let plan = match resolve_queue_work_plan_for_branch(
             storage,
             user_id,
@@ -5217,7 +5230,7 @@ pub(crate) fn handle_queue_work(
             /* read-only synthesis until launch preflight passes */ true,
             force || force_claim,
             role_override,
-            branch_override,
+            (branch_override, path),
         ) {
             Ok(plan) => plan,
             Err(e) => match arg.filter(|_| resume.is_some()) {
@@ -5530,7 +5543,7 @@ pub(crate) fn handle_queue_work(
             && !plan_only
             && !dry_run
             && plan.review_target.is_none()
-            && crate::kernel::canonical_role_name(&role) == "implementer"
+            && crate::kernel::canonical_role_name(&role).eq_ignore_ascii_case("implementer")
         {
             crate::project_pause::for_pickup()
         } else {
@@ -5553,10 +5566,8 @@ pub(crate) fn handle_queue_work(
                 branch_override,
             )
         };
-        if let Err(error) = &rework_change {
-            pause.admit(&project_root, &plan.scope, Err(error))?;
-        }
-        let rework_change = rework_change?;
+        let target = (&*project_root, plan.scope.as_str(), branch_override, path);
+        let rework_change = rework_change.map_err(|e| pause.admit(target, Err(e)).unwrap_err())?;
         let selected_change = rework_change.as_ref().map(|(key, _)| key.as_key());
         let rework_pr = rework_change.map(|(key, branch)| (key.number, branch));
         // Record the inferred rework branch before the waiting gate can refuse,
@@ -5620,6 +5631,7 @@ pub(crate) fn handle_queue_work(
                 && branch_override.is_none()
                 && rework_branch_override.is_none()
                 && adopt_orphan.is_none(),
+            Some((&pause, path)),
         )?;
         if let Some(branch) = &canonical_resume {
             eprintln!(
@@ -5701,7 +5713,7 @@ pub(crate) fn handle_queue_work(
         // Defer an exempt branch or explicit override's audit to the authoritative pass.
         let wip_exempt = over_wip || pickup == crate::wip_limit::Pickup::Branch;
         // trace:STORY-4658 | ai:codex
-        pause.admit(&project_root, &plan.scope, Ok(rework_pr.is_some()))?;
+        pause.admit(target, Ok(rework_pr.is_some()))?;
         if !list_sessions && !plan_only && !(needs_reservation.is_some() && wip_exempt) {
             crate::wip_limit::admit(
                 &project_root,

@@ -936,7 +936,7 @@ fn bug_2451_github_pickup_sees_all_open_prs_instead_of_first_match() {
     assert!(changes
         .iter()
         .all(|c| c.url.starts_with("https://example.test/pr/")));
-    let error = crate::session_start::pickup_pr_branch(&forge, "BUG-2392", None)
+    let error = crate::session_start::pickup_pr_branch(&forge, "BUG-2392", None, |e| e)
         .unwrap_err()
         .to_string();
     assert!(error.contains("#42") && error.contains("#43"), "{error}");
@@ -1038,7 +1038,7 @@ fn bug_2451_github_pickup_ignores_train_carrying_rider_commits() {
     .unwrap();
     let forge = crate::forge::GitHubForge::new(root);
     assert_eq!(
-        crate::session_start::pickup_pr_branch(&forge, "BUG-2392", None).unwrap(),
+        crate::session_start::pickup_pr_branch(&forge, "BUG-2392", None, |e| e).unwrap(),
         Some((42, "rider".into()))
     );
     use crate::forge::Forge as _;
@@ -1084,7 +1084,7 @@ fn bug_2545_integration_canary_and_promotion_are_not_a_specs_change() {
         "{changes:?}"
     );
     assert_eq!(
-        crate::session_start::pickup_pr_branch(&forge, "BUG-2392", None).unwrap(),
+        crate::session_start::pickup_pr_branch(&forge, "BUG-2392", None, |e| e).unwrap(),
         Some((42, "rider".into()))
     );
     std::fs::write(root.join("search"), &aggregates).unwrap();

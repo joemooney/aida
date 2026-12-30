@@ -449,7 +449,23 @@ pub(crate) fn branch_exists_anywhere(project_root: &std::path::Path, branch: &st
 #[path = "tests/bug_442_distributed_detection_tests.rs"]
 mod bug_442_distributed_detection_tests;
 
-// trace:BUG-2451 | ai:codex
+// trace:STORY-4658 | ai:codex
+use std::path::Path;
+pub(crate) fn registered_branch(root: &Path, path: &Path) -> Option<Option<String>> {
+    (path.exists()
+        && aida_core::git_ops::is_git_repo(path)
+        && std::process::Command::new("git")
+            .arg("-C")
+            .arg(root)
+            .args(["worktree", "list", "--porcelain"])
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| crate::worktree::is_registered(&String::from_utf8_lossy(&o.stdout), path))
+            .unwrap_or(false))
+    .then(|| current_branch_at(path))
+}
+
 fn single_spec_pickup_scope(scope: &str) -> bool {
     aida_core::id_identity::IdKey::parse(scope)
         .is_some_and(|id| !matches!(id.prefix.split('-').next(), Some("EPIC" | "PR" | "MR")))
@@ -462,8 +478,9 @@ pub(crate) fn pickup_pr_branch(
     forge: &dyn crate::forge::Forge,
     spec: &str,
     explicit: Option<&str>,
+    on_failure: impl FnOnce(anyhow::Error) -> anyhow::Error,
 ) -> Result<Option<(u64, String)>> {
-    pickup_pr_branch_with_retry(forge, spec, explicit, |notice| {
+    pickup_pr_branch_with_retry(forge, spec, explicit, on_failure, |notice| {
         use std::time::Duration;
         // Leave time for the second lookup and the caller's head confirmation.
         let Ok(budget) = crate::forge_lookup::remaining_call_budget(Duration::from_secs(19)) else {
@@ -488,6 +505,7 @@ pub(crate) fn pickup_pr_branch_with_retry(
     forge: &dyn crate::forge::Forge,
     spec: &str,
     explicit: Option<&str>,
+    on_failure: impl FnOnce(anyhow::Error) -> anyhow::Error,
     wait_for_retry: impl FnOnce(&str) -> bool,
 ) -> Result<Option<(u64, String)>> {
     // Cluster, feature and path ownership have no single PR head.
@@ -504,12 +522,12 @@ pub(crate) fn pickup_pr_branch_with_retry(
     let mut changes = match first {
         Err(error) if error.is::<OpenChangesUnreachable>() => {
             if !wait_for_retry(&format!("{error}; retrying once")) {
-                return Err(error);
+                return Err(on_failure(error));
             }
             let retry_deadline =
                 deadline.and_then(|end| end.checked_sub(std::time::Duration::from_secs(1)));
             let retry = crate::forge_lookup::with_forge_lookup_deadline_at(retry_deadline, lookup);
-            retry.map_err(|error| {
+            let retry = retry.map_err(|error| {
                 let message = match error.downcast_ref::<OpenChangesUnreachable>() {
                     Some(failure) => format!(
                         "cannot establish open changes for {spec}: {}",
@@ -518,9 +536,10 @@ pub(crate) fn pickup_pr_branch_with_retry(
                     None => format!("{error:#}"),
                 };
                 anyhow::anyhow!("{message} (retried once)")
-            })?
+            });
+            retry.map_err(on_failure)?
         }
-        result => result?,
+        result => result.map_err(on_failure)?,
     };
     // trace:BUG-2656 | ai:codex
     if changes.len() > 1 {
@@ -1018,6 +1037,7 @@ pub(crate) fn resolve_pickup_workspace(
         &*crate::forge::forge_for_open_change(project_root),
         scope,
         None,
+        std::convert::identity,
     )? {
         Some((_, branch)) => branch,
         None => resolve_session_branch(project_root, &slug, branch_style)?,
@@ -2409,6 +2429,7 @@ pub(crate) fn session_start_with_receipt(
                 &*crate::forge::forge_for_open_change(&project_root),
                 owns,
                 branch,
+                std::convert::identity,
             )?
         }
     } else {
@@ -2431,21 +2452,10 @@ pub(crate) fn session_start_with_receipt(
     // BUG-2223: an orphan adoption may re-enter its recorded --path too.
     // TASK-2823: so may a lane launch onto a worktree already on its branch.
     let reenters_path = force_claim || path_reentry != PathReentry::None;
-    let reuse_existing_worktree_path = explicit_path.is_some()
-        && reenters_path
-        && worktree_path.exists()
-        && aida_core::git_ops::is_git_repo(&worktree_path)
-        && std::process::Command::new("git")
-            .arg("-C")
-            .arg(&project_root)
-            .args(["worktree", "list", "--porcelain"])
-            .output()
-            .ok()
-            .filter(|o| o.status.success())
-            .map(|o| {
-                crate::worktree::is_registered(&String::from_utf8_lossy(&o.stdout), &worktree_path)
-            })
-            .unwrap_or(false);
+    let registered = explicit_path
+        .filter(|_| reenters_path)
+        .and_then(|_| registered_branch(&project_root, &worktree_path));
+    let reuse_existing_worktree_path = registered.is_some();
     // BUG-2223: an explicit --path + --force-claim naming the tree of an
     // orphaned lease adopts it in place (`aida queue work --resume`). A seat
     // clone is re-entered only this way: `orphan_lease_to_adopt` refuses a
@@ -3105,8 +3115,7 @@ pub(crate) fn session_start_with_receipt(
             worktree_path.display(),
             branch_name,
         );
-    } else if reuse_existing_worktree_path {
-        let current = current_branch_at(&worktree_path);
+    } else if let Some(current) = registered {
         if current.as_deref() != Some(branch_name.as_str()) {
             anyhow::bail!(
                 "{} exists but is on branch `{}`; retry expected `{}`",

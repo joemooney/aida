@@ -1,5 +1,5 @@
 // trace:STORY-4658 | ai:codex
-use anyhow::{ensure, Result};
+use anyhow::{ensure, Error, Result};
 use serde_json::Value;
 use std::path::Path;
 
@@ -83,27 +83,19 @@ pub(crate) fn for_pickup() -> State {
     main.as_deref().map_or(State::Running, read)
 }
 
+pub(crate) type Target<'a> = (&'a Path, &'a str, Option<&'a str>, Option<&'a Path>);
+
 impl State {
-    pub(crate) fn admit(
-        &self,
-        root: &Path,
-        spec: &str,
-        open: Result<bool, &anyhow::Error>,
-    ) -> Result<()> {
+    pub(crate) fn admit(&self, target: Target<'_>, open: Result<bool, Error>) -> Result<()> {
         let reason = match self {
-            Self::Running => return Ok(()),
+            Self::Running => return open.map(|_| ()),
             Self::Paused { since, by } => format!("since {since} by {by}"),
             Self::Unreadable(why) => why.clone(),
         };
         // Unlike the work limit, In Progress, --resume and a branch alone do not count.
-        if matches!(open, Ok(true))
-            || crate::list_leases(root)
-                .iter()
-                .any(|l| l.scope == spec && l.worktree_path.is_dir())
-            || crate::session_start::pickup_worktree_path(root, &crate::slugify(spec))
-                .is_ok_and(|p| p.is_dir())
-        {
-            return Ok(());
+        let spec = target.1;
+        if matches!(open, Ok(true)) || local(target) {
+            return open.map(|_| ());
         }
         let mut message = format!(
             "{spec} was not started: this project is paused on this computer {reason}. Work under way goes on. The change keeps its status and its place in the queue. Other computers are not affected."
@@ -115,9 +107,25 @@ impl State {
     }
 }
 
-pub(crate) fn check_start(spec: &str, role: Option<&str>) -> Result<()> {
+fn local((root, spec, branch, path): Target<'_>) -> bool {
+    let slug = crate::slugify(spec);
+    crate::list_leases(root)
+        .iter()
+        .any(|l| l.scope == spec && l.worktree_path.is_dir())
+        || path
+            .map(Path::to_owned)
+            .or_else(|| crate::session_start::pickup_worktree_path(root, &slug).ok())
+            .and_then(|p| crate::session_start::registered_branch(root, &p)?)
+            .is_some_and(|current| current == branch.unwrap_or(&slug))
+}
+
+pub(crate) fn check_start(
+    spec: &str,
+    role: Option<&str>,
+    (branch, path): (Option<&str>, Option<&Path>),
+) -> Result<()> {
     let role = role.unwrap_or_else(|| crate::agent_launch::agent_new_scope_role(spec));
-    if crate::kernel::canonical_role_name(role) != "implementer"
+    if !crate::kernel::canonical_role_name(role).eq_ignore_ascii_case("implementer")
         || crate::session_start::parse_review_scope(spec).is_some()
     {
         return Ok(());
@@ -126,9 +134,15 @@ pub(crate) fn check_start(spec: &str, role: Option<&str>) -> Result<()> {
     if state == State::Running {
         return Ok(());
     }
+    let Ok((_, req)) = crate::claim::resolve_spec_for_claim(spec) else {
+        return Ok(());
+    };
     let root = crate::find_main_worktree_root()?;
-    let forge = crate::forge::forge_for_open_change(&root);
-    let change = crate::session_start::pickup_pr_branch(&*forge, spec, None);
-    state.admit(&root, spec, change.as_ref().map(Option::is_some))?;
-    change.map(|_| ())
+    let spec = crate::claim::claim_scope_id(&req);
+    let target = (&*root, spec.as_str(), branch, path);
+    if local(target) {
+        return Ok(());
+    }
+    let changes = crate::forge::forge_for_open_change(&root).open_changes_for_spec(&spec);
+    state.admit(target, changes.map(|rows| !rows.is_empty()))
 }

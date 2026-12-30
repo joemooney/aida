@@ -1172,7 +1172,7 @@ fn story_2690_explicit_done_pickup_reuses_the_open_pr_branch() {
             true,
             false,
             Some("implementer"),
-            branch,
+            (branch, None),
         )
     };
     assert!(resolve_branch(None)

@@ -935,7 +935,7 @@ fn bug_2549_canonical_branch_with_foreign_lease_refuses() {
         toml::to_string(&lease).unwrap(),
     )
     .unwrap();
-    let error = crate::queue_cmd::canonical_resume_branch(&fx.main, "BUG-2451", true)
+    let error = crate::queue_cmd::canonical_resume_branch(&fx.main, "BUG-2451", true, None)
         .unwrap_err()
         .to_string();
     assert!(error.contains("still has a lease"), "{error}");
@@ -1110,7 +1110,7 @@ exit 1
         ),
     );
     assert_eq!(
-        crate::queue_cmd::canonical_resume_branch(&fx.main, "BUG-2451", true).unwrap(),
+        crate::queue_cmd::canonical_resume_branch(&fx.main, "BUG-2451", true, None).unwrap(),
         None
     );
     git_ok(&fx.main, &["checkout", "bug-2451"]);
@@ -1147,7 +1147,7 @@ exit 1
     // Historical merge evidence must remain harmless on repeated discovery.
     for _ in 0..2 {
         assert_eq!(
-            crate::queue_cmd::canonical_resume_branch(&fx.main, "BUG-2451", true).unwrap(),
+            crate::queue_cmd::canonical_resume_branch(&fx.main, "BUG-2451", true, None).unwrap(),
             Some("bug-2451".into())
         );
     }
@@ -1167,7 +1167,7 @@ exit 1
     );
     git_ok(&fx.main, &["branch", "-D", "bug-2451"]);
     assert_eq!(
-        crate::queue_cmd::canonical_resume_branch(&fx.main, "BUG-2451", true).unwrap(),
+        crate::queue_cmd::canonical_resume_branch(&fx.main, "BUG-2451", true, None).unwrap(),
         Some("bug-2451".into())
     );
     queue_work(&storage, false).unwrap();
@@ -1231,7 +1231,7 @@ exit 1
         ),
     );
     assert_eq!(
-        crate::queue_cmd::canonical_resume_branch(&fx.main, "BUG-2451", true).unwrap(),
+        crate::queue_cmd::canonical_resume_branch(&fx.main, "BUG-2451", true, None).unwrap(),
         None
     );
     let (storage, _) = super::orphan_reentry_tests::queued_scope(&fx.main, "BUG-2451");
@@ -1507,7 +1507,7 @@ fn bug_2549_unreadable_merged_head_allocates_a_dated_branch() {
         git_ok(&fx.main, &["branch", "bug-2451"]);
         crate::test_exec::write_executable(&gh, bug_2549_merged_gh(&view));
         assert_eq!(
-            crate::queue_cmd::canonical_resume_branch(&fx.main, "BUG-2451", true).unwrap(),
+            crate::queue_cmd::canonical_resume_branch(&fx.main, "BUG-2451", true, None).unwrap(),
             None,
             "{view}"
         );
@@ -1555,7 +1555,7 @@ fn bug_2549_unresolvable_canonical_tip_allocates_a_dated_branch() {
         bug_2549_merged_gh(&bug_2549_merged_view(&merged_head)),
     );
     assert_eq!(
-        crate::queue_cmd::canonical_resume_branch(&fx.main, "BUG-2451", true).unwrap(),
+        crate::queue_cmd::canonical_resume_branch(&fx.main, "BUG-2451", true, None).unwrap(),
         None
     );
     let (storage, _) = super::orphan_reentry_tests::queued_scope(&fx.main, "BUG-2451");
@@ -2502,7 +2502,7 @@ fi
 mod story_4658 {
     use super::*;
     use crate::project_pause::{read, State};
-    use crate::test_env::{AmbientGuard, HERMETIC_TEST_USER};
+    use crate::test_env::{write_project_config_fixture, AmbientGuard, HERMETIC_TEST_USER};
     use std::fs;
     use std::path::PathBuf;
 
@@ -2589,13 +2589,22 @@ mod story_4658 {
 
     impl Project {
         fn new(pause: Option<&str>) -> Self {
+            Self::with_done(pause, false)
+        }
+
+        fn with_done(pause: Option<&str>, done: bool) -> Self {
             let fx = fixture();
             let mut ambient = AmbientGuard::hermetic_with_seat(&fx.main, "implementer", &[]);
             let gh = forge_fixture(&fx.main, &fx.root, "");
             ambient.set_key("AIDA_TEST_GH_BINARY", &gh);
             story_2768_snapshot(&fx.main, 10);
-            let (storage, _) =
+            let config = "store_path = \".aida-store\"\n[forge]\nprovider = \"github\"\n";
+            write_project_config_fixture(&fx.main, config);
+            let (storage, set_status) =
                 super::super::orphan_reentry_tests::queued_scope(&fx.main, "BUG-2451");
+            if done {
+                set_status(aida_core::RequirementStatus::Done);
+            }
             let file = fx.main.join(".aida/paused.json");
             if let Some(data) = pause {
                 fs::write(&file, data).unwrap();
@@ -2628,15 +2637,80 @@ mod story_4658 {
             crate::session_start::pickup_worktree_path(&self.fx.main, "bug-2451").unwrap()
         }
 
-        fn snapshot(&self) -> (String, String, String, String) {
+        fn tree(&self, path: &Path, branch: &str) {
+            git_ok(
+                &self.fx.main,
+                &["worktree", "add", "-B", branch, path.to_str().unwrap()],
+            );
+        }
+
+        fn run(&self, door: &str, id: &str, flags: &[&str]) -> anyhow::Result<()> {
+            use crate::agent_launch::{AgentArgs, LaneBranch, SessionArgs};
+            use crate::queue_cmd::QueueArgs;
+            let args = match door {
+                "session" => vec!["aida", "session", "start", "--owns", id],
+                "agent" => vec!["aida", "agent", "new", "codex", "--spec", id],
+                _ => vec!["aida", "queue", "work", id, "--no-launch", "--no-pull"],
+            };
+            let cli = crate::TEST_CLI
+                .try_parse_from(args.into_iter().chain(flags.iter().copied()))
+                .unwrap();
+            match door {
+                "session" => crate::agent_launch::handle_session_command(
+                    &cli.command.registered::<SessionArgs>().inner,
+                ),
+                "agent" => {
+                    let crate::cli::AgentCommand::New {
+                        command: Some(command),
+                        ..
+                    } = cli.command.registered::<AgentArgs>().inner
+                    else {
+                        panic!("expected agent new");
+                    };
+                    let o = command.options();
+                    crate::agent_launch::prepare_agent_launch_attempt_on_branch(
+                        &self.fx.main,
+                        o.role.clone(),
+                        o.spec.clone(),
+                        "codex",
+                        None,
+                        o.cwd.as_deref(),
+                        false,
+                        LaneBranch {
+                            branch: o.branch.clone(),
+                            base: o.base.clone(),
+                        },
+                    )
+                    // Dropping the receipt would take the session back.
+                    .map(|(_, receipt)| {
+                        if let Some(mut receipt) = receipt {
+                            receipt.disarm();
+                        }
+                    })
+                }
+                _ => crate::queue_cmd::handle_queue_command(
+                    &cli.command.registered::<QueueArgs>().inner,
+                    &self.storage,
+                    self.storage.path(),
+                ),
+            }
+        }
+
+        fn leased(&self, branch: &str) {
+            let leases = crate::list_leases(&self.fx.main);
+            assert_eq!(leases.len(), 1);
+            assert_eq!(leases[0].branch, branch);
+        }
+
+        fn snapshot(&self) -> (String, String, String, String, String) {
             let main = &self.fx.main;
             let queue = self.storage.queue_list(HERMETIC_TEST_USER, true).unwrap();
             let req = self.storage.load().unwrap().requirements;
-            assert!(crate::list_leases(main).is_empty());
-            assert!(!self.lane().exists());
+
             (
                 format!("{queue:?}"),
                 format!("{req:?}"),
+                format!("{:?}", crate::list_leases(main)),
                 git_ok(main, &["worktree", "list", "--porcelain"]),
                 git_ok(main, &["branch", "--list"]),
             )
@@ -2693,12 +2767,12 @@ mod story_4658 {
         ));
         git_ok(&p.fx.main, &["branch", "bug-2451"]);
         refused(p.work());
-        fs::create_dir(p.lane()).unwrap();
-        passed(p.work());
         drop(p);
         let p = Project::new(Some(PAUSED));
         p.forge("printf '42\\twork (BUG-2451)\\thttps://example.invalid/42\\topen-lane\\tmain\\n'");
-        passed(p.work());
+        git_ok(&p.fx.main, &["branch", "open-lane"]);
+        p.work().unwrap();
+        p.leased("open-lane");
     }
 
     #[test]
@@ -2713,9 +2787,11 @@ mod story_4658 {
                 error.to_string().contains("10 changes are open"),
                 "{error:#}"
             );
-            crate::project_pause::check_start("BUG-2451", None).unwrap();
+            p.forge("echo unavailable >&2; exit 1");
+            let error = p.run("session", "BUG-2451", &[]).unwrap_err();
+            assert!(error.to_string().contains("unavailable"), "{error:#}");
             let calls = fs::read_to_string(&p.calls).unwrap();
-            assert_eq!(calls.lines().count(), 3, "{calls}");
+            assert_eq!(calls.lines().count(), 5, "{calls}");
         }
     }
 
@@ -2734,7 +2810,7 @@ mod story_4658 {
             message.contains("paused on this computer") && message.contains(&error),
             "{message}"
         );
-        fs::create_dir(p.lane()).unwrap();
+        p.tree(&p.lane(), "bug-2451");
         assert_eq!(p.work().unwrap_err().to_string(), error);
     }
 
@@ -2786,62 +2862,182 @@ mod story_4658 {
         ));
     }
 
+    const TWO: &str = "printf '42\\twork (BUG-2451)\\thttps://example.invalid/42\\tfix-a\\tmain\\n43\\twork (BUG-2451)\\thttps://example.invalid/43\\tfix-b\\tmain\\n'";
+
     #[test]
-    fn story_4658_agent_new() {
+    fn story_4658_multiple() {
         if crate::test_env::run_path_isolated_test() {
             return;
         }
-        use crate::agent_launch::{prepare_agent_launch, AgentArgs};
-        use crate::cli::AgentCommand;
-        let p = Project::new(Some(PAUSED));
-        let launch = |project: &Project, extra: &[&str]| {
-            let args = ["aida", "agent", "new", "codex", "--spec", "BUG-2451"];
-            let cli = crate::TEST_CLI
-                .try_parse_from(args.into_iter().chain(extra.iter().copied()))
-                .unwrap();
-            let AgentArgs {
-                inner:
-                    AgentCommand::New {
-                        command: Some(command),
-                        ..
-                    },
-            } = cli.command.registered::<AgentArgs>()
-            else {
-                panic!("expected agent new");
+        for door in ["session", "agent"] {
+            let p = Project::new(Some(PAUSED));
+            git_ok(&p.fx.main, &["branch", "fix-a"]);
+            p.forge(TWO);
+            let error = p.run(door, "BUG-2451", &[]).unwrap_err();
+            assert!(
+                format!("{error:#}")
+                    .contains("multiple open changes: #42 on `fix-a`, #43 on `fix-b`"),
+                "{error:#}"
+            );
+            let flags = match door {
+                "agent" => &["--bg", "--branch", "fix-a"][..],
+                _ => &["--branch", "fix-a"],
             };
-            let options = command.options();
-            prepare_agent_launch(
-                &project.fx.main,
-                options.role.clone(),
-                options.spec.clone(),
-                "codex",
-                None,
-            )
-            .map(|_| ())
-        };
-        let before = p.snapshot();
-        refused(launch(&p, &[]));
-        assert!(crate::agent_handle::list_reservations(&p.fx.main).is_empty());
-        assert_eq!(p.snapshot(), before);
-        fs::create_dir(p.lane()).unwrap();
-        passed(launch(&p, &[]));
-        drop(p);
-        let p = Project::new(Some(PAUSED));
-        passed(launch(&p, &["--role", "advisor"]));
+            p.run(door, "BUG-2451", flags).unwrap();
+            p.leased("fix-a");
+        }
     }
 
     #[test]
-    fn story_4658_session_start() {
+    fn story_4658_custom() {
         if crate::test_env::run_path_isolated_test() {
             return;
         }
         let p = Project::new(Some(PAUSED));
-        let cli = crate::TEST_CLI
-            .try_parse_from(["aida", "session", "start", "--owns", "BUG-2451"])
-            .unwrap();
-        let args = cli.command.registered::<crate::agent_launch::SessionArgs>();
-        refused(crate::agent_launch::handle_session_command(&args.inner));
-        assert!(crate::list_leases(&p.fx.main).is_empty());
+        let tree = p.fx.root.join("custom");
+        p.tree(&tree, "bug-2451");
+        p.run(
+            "session",
+            "BUG-2451",
+            &[
+                "--path",
+                tree.to_str().unwrap(),
+                "--branch",
+                "bug-2451",
+                "--force-claim",
+            ],
+        )
+        .unwrap();
+        p.leased("bug-2451");
+        assert_eq!(crate::list_leases(&p.fx.main)[0].worktree_path, tree);
+    }
+
+    #[test]
+    fn story_4658_folders() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        for kind in ["empty", "foreign", "wrong"] {
+            let p = Project::new(Some(PAUSED));
+            match kind {
+                "empty" => fs::create_dir(p.lane()).unwrap(),
+                "foreign" => {
+                    git_ok(&p.fx.root, &["init", p.lane().to_str().unwrap()]);
+                }
+                _ => p.tree(&p.lane(), "wrong"),
+            }
+            let before = p.snapshot();
+            let sibling = p.fx.root.join("unused");
+            for pause in [PAUSED, "broken"] {
+                fs::write(&p.file, pause).unwrap();
+                for door in ["session", "agent", "queue"] {
+                    refused(p.run(door, "BUG-2451", &[]));
+                    let flag = if door == "agent" { "--cwd" } else { "--path" };
+                    refused(p.run(door, "BUG-2451", &[flag, sibling.to_str().unwrap()]));
+                    assert_eq!(p.snapshot(), before);
+                    assert!(!sibling.exists());
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn story_4658_roles() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let p = Project::new(Some(PAUSED));
+        for door in ["session", "queue"] {
+            for role in ["Implementer", "implementer"] {
+                refused(p.run(door, "BUG-2451", &["--role", role]));
+            }
+        }
+    }
+
+    #[test]
+    fn story_4658_early() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        for done in [true, false] {
+            let p = Project::with_done(Some(PAUSED), done);
+            if done {
+                p.forge("echo unavailable >&2; exit 1");
+            } else {
+                git_ok(&p.fx.main, &["branch", "bug-2451"]);
+                p.forge("case \"$*\" in *merged*) echo unavailable >&2; exit 1;; esac");
+            }
+            let message = refused(p.work());
+            assert!(
+                message.find("paused on this computer").unwrap()
+                    < message.find("unavailable").unwrap(),
+                "{message}"
+            );
+            p.tree(&p.lane(), "bug-2451");
+            let error = p.work().unwrap_err();
+            assert!(!error.is::<crate::project_pause::ProjectPaused>());
+            assert!(
+                error.to_string().contains(if done {
+                    "unavailable"
+                } else {
+                    "cannot establish merged change evidence"
+                }),
+                "{error:#}"
+            );
+            if done {
+                p.forge(TWO);
+                let error = p.work().unwrap_err();
+                assert!(
+                    error.to_string().contains("multiple open changes"),
+                    "{error:#}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn story_4658_ids() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        for door in ["session", "agent"] {
+            for spelling in ["BUG-2451", "bug-2451", "uuid"] {
+                let p = Project::new(Some(PAUSED));
+                let uuid = p.storage.load().unwrap().requirements[0].id.to_string();
+                let id = if spelling == "uuid" { &uuid } else { spelling };
+                refused(p.run(door, id, &[]));
+                p.tree(&p.lane(), "bug-2451");
+                let flag = if door == "session" { "--path" } else { "--cwd" };
+                let error = p
+                    .run(door, id, &[flag, p.lane().to_str().unwrap()])
+                    .unwrap_err();
+                let expected = match spelling {
+                    "uuid" => "already exists — pick a different --path",
+                    _ => "all 1 candidate branch names are taken (slug `bug-2451`)",
+                };
+                assert!(format!("{error:#}").contains(expected), "{error:#}");
+            }
+        }
+    }
+
+    #[test]
+    fn story_4658_local() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        for lease in [false, true] {
+            let p = Project::new(Some(PAUSED));
+            if lease {
+                super::super::orphan_reentry_tests::orphaned_worktree(&p.fx.main, "BUG-2451");
+                fs::write(&p.calls, "").unwrap();
+            } else {
+                p.tree(&p.lane(), "bug-2451");
+            }
+            p.forge("echo unavailable >&2; exit 1");
+            let branch = lease.then_some("other");
+            crate::project_pause::check_start("BUG-2451", None, (branch, None)).unwrap();
+            assert!(fs::read_to_string(&p.calls).unwrap_or_default().is_empty());
+        }
     }
 
     #[test]
