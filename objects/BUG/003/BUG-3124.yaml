@@ -2,47 +2,35 @@ id: 01a2c65f-9b7f-7921-b0a2-78156ff0ffd1
 spec_id: BUG-3124
 agreed_id: BUG-3124
 title: A project never gets a newer version of the discipline texts it was set up with
-description: 'ORIGIN (agent, 2026-12-30 02:50): found while the sketch for TASK-4434 was written; read in the code on main e0f31bf67ff.
-
+description: |
+  ORIGIN (agent, 2026-12-30 02:50): found while the sketch for TASK-4434 was written; read in the code on main e0f31bf67ff.
 
   ## Problem
-
   The files of the discipline pack (`.aida/discipline/`) are written once, when a project is set up. `write_discipline_pack_entries` (aida-cli-lib/src/scaffold_init.rs) skips every file that exists. So `aida scaffold refresh`, the command that delivers newer templates without touching edits, and `aida init --refresh` never bring a newer text: a project keeps the version of its first day, although nobody has edited it. Every improvement of these texts since then has reached new projects only.
 
-
   ## Change
-
   DECISION (agent, 2026-12-30 02:54): a pack file that nobody has edited follows the template; an edited one is never touched.
-
   Why: nobody loses a line of their own, and nobody has to merge by hand who has not written anything.
 
-
-  A file is unedited when its bytes equal a version that was ever on this project''s main branch. The known versions are a checked-in list of checksums per file name.
-
+  A file is unedited when its bytes equal what the program installed for a version that was ever on this project's main branch (the text with its end trimmed, plus one line end). The known versions are a checked-in list of checksums per file name.
 
   ## Acceptance
-
   1. `aida scaffold refresh`, `aida init --refresh`, and `aida init` where it writes the pack today, replace an unedited older pack file with the current one and name it. No session start, status or repair does so.
-
-  2. An edited file is not touched; one line says that a newer version is shipped and names `aida scaffold diff <path>`, which shows the difference for a pack file. No second file is written.
-
-  3. A link anywhere in the path, a file that is not a regular one, one that can not be read, and one that changed between reading and replacing are left alone and named. The rights of a replaced file stay.
-
+  2. An edited file is not touched; one line says that it is not a version this aida knows and names `aida scaffold diff <path>`, which shows the difference for a pack file. No second file is written.
+  3. A link anywhere in `.aida/discipline/<name>` below the project's root (the root the person names is trusted), a file that is not a regular one, one that can not be read, and one whose bytes or rights changed up to the last look directly before the replacement are left alone and named, at most three by name, the rest as a number. The rights of a replaced file stay.
   4. A second run directly after the first changes nothing and names no replaced file.
-
-  5. The list holds every version that was ever on main, the ones from the pack''s old folder included. A gate fails when the current text is not in the list and names one command that adds it.
-
+  5. The list holds every version that was ever on main, the ones from the pack's old folder included. A gate fails when the current text is not in the list and names one command that adds it.
   6. It is shown whether pack files are written word for word or filled in, and a test holds the answer.
+  7. Nothing is committed for the person. `aida init --commit` makes the commit the person asked for, without a replaced guide; the closing line says that the change is there to be looked at.
 
-  7. Nothing is committed for the person; the closing line says that the change is there to be looked at.
-
-  '
+  DECISION (agent, 2026-12-30 09:39): criteria 2, 3 and 7 say what was signed on TASK-4434 and in the ruling after review 1 of PR 6782.
+  Why: a program can not tell an edited old text from a newer one, so it must not claim that a newer one is shipped; and a file system has no "replace only if equal".
 status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-30 09:54:44.223397+00:00
-modified_at: 2026-12-30 16:38:01.233233+00:00
+created_at: 2026-12-30T09:54:44.223397Z
+modified_at: 2026-12-30T16:38:01.233233Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:24a50ce1
@@ -55,207 +43,173 @@ relationships:
 - rel_type:
     custom: implemented-by
   target_id: 01a2c7c7-99f7-7063-8435-2d8265b69ede
-  created_at: 2026-12-30 16:28:35.254645+00:00
+  created_at: 2026-12-30T16:28:35.254645Z
   created_by: dirtlab
 comments:
 - id: 01a2c665-60a6-7201-9775-effc80ad383c
   author: joe
   content: 'Advisor sign-off 2026-12-30: brief, sha f4fdd2d9f819. Added to the version before: a text from a newer aida is not in an older program''s list; it stays, and the line does not claim that a newer version is shipped; the limit of three lines counts for links and unreadable files too.'
-  created_at: 2026-12-30 10:01:02.051690+00:00
-  modified_at: 2026-12-30 10:01:02.051690+00:00
+  created_at: 2026-12-30T10:01:02.051690Z
+  modified_at: 2026-12-30T10:01:02.051690Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c7a5-dfc1-7083-a2e8-76c858c28cff
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 2e7868f2b8b56ba136e9585590f2c462fb2711a7 plus the native working diff and all untracked additions. origin/main...HEAD is empty before host publication. The pickup file governs unknown-version wording.
 
-
     AC1: [evidence: behavioral-test] aida-cli/tests/bug_3124.rs:68,197,229 cover the three commands, nested guides, relocation, and session start/status/doctor. Checked the full-init and early re-init routes in init_cmd.rs:2219,5724 and the footprint guard at scaffold_refresh.rs:468. Full init skips a duplicate pack pass.
-
     AC2: [evidence: behavioral-test] bug_3124.rs:101,143 checks one-byte edits, CRLF, added lines, unknown future text, wrong names and diff exits. scaffold_cmd.rs:682 guards explicit paths. The general diff excludes the pack.
-
     AC3: [evidence: behavioral-test] bug_3124.rs:151,175 and scaffold_init.rs:1007 cover links, non-files, unreadable and unwritable paths, mode and concurrent change with cleanup. An edit in the final read-to-rename interval remains possible.
-
     AC4: [evidence: behavioral-test] bug_3124.rs:68 checks the immediate second run. Lines 151 and 197 check the shared three-message limit.
-
     AC5: [evidence: behavioral-test] tests/test_check_discipline_sums.py and the CI gate verify append-only repair. Full main history yielded 234 distinct pairs across three directories. All five independent faults failed with passing controls, and the restored diff matched.
-
     AC6: [evidence: behavioral-test] bug_3124.rs:68 compares every installed guide to the embedded text plus LF. build.rs trims trailing whitespace and fills in no fields. The checksum inventory itself is outside the embedded pack.
-
     AC7: [evidence: behavioral-test] bug_3124.rs:123 checks the staged blob and tracked message. Line 68 checks the untracked message. init_cmd.rs:2595 suppresses scaffold commits after replacement.
-
 
     Probed path identity, LF and CRLF, zero/one/many files, links and concurrent replacement. No new authority or changed contract blocks. Clean run passed eight CLI tests and one race test. All four source gates, the checksum tests, workspace rustfmt and check-templates passed.
 
-
-    The requested library selection passed 238 tests, with only BUG-3120 failing at init_cmd_bug_2513_run_init_tests_inline_tests.rs:39. Three runs from one base build reproduced the read-only tempdir failure. All 61 CI guards passed. The fast gate passed cargo fmt and stopped on the two untracked includes in scaffold_init.rs:337,1011. An independent temporary repository indexing all pending files passed check-docs-inputs.py with zero errors. Full post-commit validation belongs to the host.'
-  created_at: 2026-12-30 15:51:05.521221+00:00
-  modified_at: 2026-12-30 15:51:05.521221+00:00
+    The requested library selection passed 238 tests, with only BUG-3120 failing at init_cmd_bug_2513_run_init_tests_inline_tests.rs:39. Three runs from one base build reproduced the read-only tempdir failure. All 61 CI guards passed. The fast gate passed cargo fmt and stopped on the two untracked includes in scaffold_init.rs:337,1011. An independent temporary repository indexing all pending files passed check-docs-inputs.py with zero errors. Full post-commit validation belongs to the host.
+  created_at: 2026-12-30T15:51:05.521221Z
+  modified_at: 2026-12-30T15:51:05.521221Z
   session_id: 01a2c6c35068
   harness_version: codex-cli 0.180.0
 - id: 01a2c7c7-19c6-7d50-98c4-d33576d7cf09
   author: aida-publication-done
   content: Implementer push 6f5cbe9134a9 declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-12-30 16:27:23.974323+00:00
-  modified_at: 2026-12-30 16:27:23.974323+00:00
+  created_at: 2026-12-30T16:27:23.974323Z
+  modified_at: 2026-12-30T16:27:23.974323Z
   session_id: 01a2c6c35068
 - id: 01a2c7cb-217e-7792-aaca-9554cf343bdd
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3124-pack-refresh` at head `6f5cbe9134a9e4a3a94b242e8f589ed780fa56e2`.'
-  created_at: 2026-12-30 16:31:48.094485+00:00
-  modified_at: 2026-12-30 16:31:48.094485+00:00
+  created_at: 2026-12-30T16:31:48.094485Z
+  modified_at: 2026-12-30T16:31:48.094485Z
   session_id: 01a2c6c35068
 - id: 01a2c7cb-6108-7c51-a4a4-b6bb4412a0cd
   author: joe
   content: 'Advisor 2026-12-30: PR 6782 (6f5cbe91) read against the brief: known sums per name, second look directly before the rename, links and edits left alone, only init and refresh replace, nothing is committed. STRICT (CI file): clean independent approval. Its place is after 6751.'
-  created_at: 2026-12-30 16:32:03.691646+00:00
-  modified_at: 2026-12-30 16:32:03.691646+00:00
+  created_at: 2026-12-30T16:32:03.691646Z
+  modified_at: 2026-12-30T16:32:03.691646Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c7cb-a355-7c20-be4d-a0789fa3b438
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3124-pack-refresh` at head `unavailable`.'
-  created_at: 2026-12-30 16:32:21.333652+00:00
-  modified_at: 2026-12-30 16:32:21.333652+00:00
+  created_at: 2026-12-30T16:32:21.333652Z
+  modified_at: 2026-12-30T16:32:21.333652Z
   session_id: 01a2c6c35068
 - id: 01a2c7cf-52b0-7592-ae5d-5e59b3cd42b1
   author: joe
-  content: '## Deferred review finding — finding-hash:33e8f190
-
+  content: |-
+    ## Deferred review finding — finding-hash:33e8f190
 
     from-review:BUG-3124
-
     Reviewed sha: 6f5cbe9134a9e4a3a94b242e8f589ed780fa56e2
 
-
-    BUG-3124.acd8ca23 “replace an unedited older pack file with the current one and name it”. Install advisor-role.md from main 5db0b2b1b17. Its master ends in two LFs. That revision’s build.rs trims the end and scaffold_init.rs adds one LF. The list has raw 70cb727889be… but neither the installed 3c6bbd655f49… nor its LF-stripped a87c79d77493…. The current master differs. All three new update paths reject this untouched copy as unknown at scaffold_init.rs:335–345. Generate exact historical installed hashes alongside raw versions and test a real two-LF master. The history check found 54 raw versions whose normalized output misses both lookups.'
-  created_at: 2026-12-30 16:36:22.832161+00:00
-  modified_at: 2026-12-30 16:36:22.832161+00:00
+    BUG-3124.acd8ca23 “replace an unedited older pack file with the current one and name it”. Install advisor-role.md from main 5db0b2b1b17. Its master ends in two LFs. That revision’s build.rs trims the end and scaffold_init.rs adds one LF. The list has raw 70cb727889be… but neither the installed 3c6bbd655f49… nor its LF-stripped a87c79d77493…. The current master differs. All three new update paths reject this untouched copy as unknown at scaffold_init.rs:335–345. Generate exact historical installed hashes alongside raw versions and test a real two-LF master. The history check found 54 raw versions whose normalized output misses both lookups.
+  created_at: 2026-12-30T16:36:22.832161Z
+  modified_at: 2026-12-30T16:36:22.832161Z
   session_id: 01a2c7c95396
 - id: 01a2c7cf-534d-7a90-8519-41eba889c768
   author: joe
-  content: '## Deferred review finding — finding-hash:cfe1cee1
-
+  content: |-
+    ## Deferred review finding — finding-hash:cfe1cee1
 
     from-review:BUG-3124
-
     Reviewed sha: 6f5cbe9134a9e4a3a94b242e8f589ed780fa56e2
 
-
-    BUG-3124.acade33d “one line says that a newer version is shipped and names aida scaffold diff <path>”. For a locally edited older guide, scaffold_init.rs:344 only reports unknown provenance and a compare command. It never says a newer version ships. Also, with four edited guides, the fourth gets only an aggregate count at 381–390. The same cap hides the fourth unreadable or nonregular path, contrary to ac7169db “left alone and named”. Replace the cap with per-path reporting and update bug_3124_limit_and_move, which currently asserts the omission.'
-  created_at: 2026-12-30 16:36:22.989218+00:00
-  modified_at: 2026-12-30 16:36:22.989218+00:00
+    BUG-3124.acade33d “one line says that a newer version is shipped and names aida scaffold diff <path>”. For a locally edited older guide, scaffold_init.rs:344 only reports unknown provenance and a compare command. It never says a newer version ships. Also, with four edited guides, the fourth gets only an aggregate count at 381–390. The same cap hides the fourth unreadable or nonregular path, contrary to ac7169db “left alone and named”. Replace the cap with per-path reporting and update bug_3124_limit_and_move, which currently asserts the omission.
+  created_at: 2026-12-30T16:36:22.989218Z
+  modified_at: 2026-12-30T16:36:22.989218Z
   session_id: 01a2c7c95396
 - id: 01a2c7cf-53ed-7fb3-a30f-40b90d9ee120
   author: joe
-  content: '## Deferred review finding — finding-hash:24a50ce1
-
+  content: |-
+    ## Deferred review finding — finding-hash:24a50ce1
 
     from-review:BUG-3124
-
     Reviewed sha: 6f5cbe9134a9e4a3a94b242e8f589ed780fa56e2
 
-
-    BUG-3124.acade33d “which shows the difference for a pack file”. Put a non-UTF-8 byte into an otherwise readable guide. Refresh recommends scaffold diff, but scaffold_cmd.rs:1552–1593 treats the decoding error as a missing file and prints no difference. Distinguish invalid text from absence and report the byte difference. For a missing final LF, render_unified_diff at 1670–1690 also prints identical minus/plus lines without a newline marker. Cover both cases.'
-  created_at: 2026-12-30 16:36:23.149955+00:00
-  modified_at: 2026-12-30 16:36:23.149955+00:00
+    BUG-3124.acade33d “which shows the difference for a pack file”. Put a non-UTF-8 byte into an otherwise readable guide. Refresh recommends scaffold diff, but scaffold_cmd.rs:1552–1593 treats the decoding error as a missing file and prints no difference. Distinguish invalid text from absence and report the byte difference. For a missing final LF, render_unified_diff at 1670–1690 also prints identical minus/plus lines without a newline marker. Cover both cases.
+  created_at: 2026-12-30T16:36:23.149955Z
+  modified_at: 2026-12-30T16:36:23.149955Z
   session_id: 01a2c7c95396
 - id: 01a2c7cf-5494-7143-b19b-ffa4031f3ecc
   author: joe
-  content: '## Deferred review finding — finding-hash:f1bffbe7
-
+  content: |-
+    ## Deferred review finding — finding-hash:f1bffbe7
 
     from-review:BUG-3124
-
     Reviewed sha: 6f5cbe9134a9e4a3a94b242e8f589ed780fa56e2
 
-
-    BUG-3124.ac7169db “A link anywhere in the path … [is] left alone and named”. With docs/aida/discipline linked to a legacy pack and no canonical copy, scaffold_init.rs:255–258 silently skips migration, then installs a separate guide. A linked legacy leaf is also skipped silently at 265. Report the blocked legacy path and avoid shadowing it. For a regular legacy guide with mode 000, the migration renames it before reading it, instead of leaving the unreadable source in place. Test legacy links and unreadable inputs.'
-  created_at: 2026-12-30 16:36:23.316852+00:00
-  modified_at: 2026-12-30 16:36:23.316852+00:00
+    BUG-3124.ac7169db “A link anywhere in the path … [is] left alone and named”. With docs/aida/discipline linked to a legacy pack and no canonical copy, scaffold_init.rs:255–258 silently skips migration, then installs a separate guide. A linked legacy leaf is also skipped silently at 265. Report the blocked legacy path and avoid shadowing it. For a regular legacy guide with mode 000, the migration renames it before reading it, instead of leaving the unreadable source in place. Test legacy links and unreadable inputs.
+  created_at: 2026-12-30T16:36:23.316852Z
+  modified_at: 2026-12-30T16:36:23.316852Z
   session_id: 01a2c7c95396
 - id: 01a2c7cf-5531-7863-ac20-a53a97d696f3
   author: joe
-  content: '## Deferred review finding — finding-hash:75ba96be
-
+  content: |-
+    ## Deferred review finding — finding-hash:75ba96be
 
     from-review:BUG-3124
-
     Reviewed sha: 6f5cbe9134a9e4a3a94b242e8f589ed780fa56e2
 
-
-    BUG-3124.ac4c8644 and acaa4169. bug_3124_fresh_and_refresh checks output on rerun but never compares guide bytes or file identity after the second call. bug_3124_tracked checks only the index after scaffold refresh. Assert unchanged pack contents and identities on the second run, and check HEAD and index before and after all three ordinary commands with tracked guides.'
-  created_at: 2026-12-30 16:36:23.473281+00:00
-  modified_at: 2026-12-30 16:36:23.473281+00:00
+    BUG-3124.ac4c8644 and acaa4169. bug_3124_fresh_and_refresh checks output on rerun but never compares guide bytes or file identity after the second call. bug_3124_tracked checks only the index after scaffold refresh. Assert unchanged pack contents and identities on the second run, and check HEAD and index before and after all three ordinary commands with tracked guides.
+  created_at: 2026-12-30T16:36:23.473281Z
+  modified_at: 2026-12-30T16:36:23.473281Z
   session_id: 01a2c7c95396
 - id: 01a2c7cf-55cc-7a20-9bdb-69a0921781d6
   author: joe
-  content: '## Deferred review finding — finding-hash:df43b062
-
+  content: |-
+    ## Deferred review finding — finding-hash:df43b062
 
     from-review:BUG-3124
-
     Reviewed sha: 6f5cbe9134a9e4a3a94b242e8f589ed780fa56e2
 
-
-    Advisor follow-up. aida show BUG-3124 reports done. Set it back to in-progress before a partial landing. The BUG-2696 rule in db_reconcile.rs:2770 can complete a Done spec even with a Refs trailer.'
-  created_at: 2026-12-30 16:36:23.628538+00:00
-  modified_at: 2026-12-30 16:36:23.628538+00:00
+    Advisor follow-up. aida show BUG-3124 reports done. Set it back to in-progress before a partial landing. The BUG-2696 rule in db_reconcile.rs:2770 can complete a Done spec even with a Refs trailer.
+  created_at: 2026-12-30T16:36:23.628538Z
+  modified_at: 2026-12-30T16:36:23.628538Z
   session_id: 01a2c7c95396
 - id: 01a2c7cf-c285-7a31-bd5d-ac006a64db0d
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-12-30 16:36:51.461133+00:00
-  modified_at: 2026-12-30 16:36:51.461133+00:00
+  created_at: 2026-12-30T16:36:51.461133Z
+  modified_at: 2026-12-30T16:36:51.461133Z
   session_id: 01a2c7c95396
 - id: 01a2c7d0-cd9b-7ef2-852e-9647bda56d27
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 — BUG-3124 FAIL, request changes. Reviewed the full 74,854-byte landed diff c75e0702293d0e533a87a7e329ffee99369be2ac against protected main 9908a631e8f3ef4a7abb7751602370c0b794b2a1 and attributed changes from merge base 2e7868f2b8b56ba136e9585590f2c462fb2711a7. The head is eight commits behind. The intervening changes to scripts/store-writers.toml, .github/workflows/ci.yml and the CLI help snapshot do not affect these findings. CI pending at review time (fast gates and compile). Source and Git history review only. No local builds or tests run.. No triage reason was given.'
-  created_at: 2026-12-30 16:37:59.835715+00:00
-  modified_at: 2026-12-30 16:37:59.835715+00:00
+  created_at: 2026-12-30T16:37:59.835715Z
+  modified_at: 2026-12-30T16:37:59.835715Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c7d0-d453-72d1-8d37-72ef7b0eacd7
   author: joe
-  content: 'ADVISOR RULING 2026-12-30 on review 1 of PR 6782 (6f5cbe91). Round 2 of 4. One new commit on that head.
-
+  content: |-
+    ADVISOR RULING 2026-12-30 on review 1 of PR 6782 (6f5cbe91). Round 2 of 4. One new commit on that head.
     TRUE, to be changed:
-
-    1. THE LIST HOLDS WHAT WAS INSTALLED. Since the pack exists the program writes the master with its end trimmed plus one "\n" (build.rs `trim_end`, writer `{content}\n`). The sum of a version is the sum of exactly these bytes. Compare the file''s bytes as they are; `strip_suffix` goes out. This cures the added blank line at the end and the 54 versions whose master ends otherwise. Script: `--from-history`, `--add` and the check all make this form (one function); build the list anew; two masters with the same form are one line. If history shows another form that a program once wrote, name it and add that form too.
-
+    1. THE LIST HOLDS WHAT WAS INSTALLED. Since the pack exists the program writes the master with its end trimmed plus one "\n" (build.rs `trim_end`, writer `{content}\n`). The sum of a version is the sum of exactly these bytes. Compare the file's bytes as they are; `strip_suffix` goes out. This cures the added blank line at the end and the 54 versions whose master ends otherwise. Script: `--from-history`, `--add` and the check all make this form (one function); build the list anew; two masters with the same form are one line. If history shows another form that a program once wrote, name it and add that form too.
     2. `aida init --commit` with a replaced guide: the commit is made as on main, but WITHOUT anything under `.aida/discipline`; the closing line for the guides stays. No failed-commit task in the queue because of this. Only the clone rule (`suppress_scaffold_commit`) leaves the whole commit out, as on main.
-
     3. Rights: at the second look the rights are read too. Changed since the first look = left alone, like changed bytes.
-
     4. `docs/aida/discipline` or a file in it is a link: one line that it was left alone (counts for the limit of three). Today it is passed over in silence.
-
     5. Tests: an added blank line at the end (bug_3124_edits); a real old version whose master ends in two "\n", installed form, is replaced; `init --commit` with an old guide in a fresh git project: the commit is there with `.aida/config.toml`, without the guides, no onboarding task; rights changed in the hook; the second run leaves bytes AND inode of every guide; HEAD and index unchanged after all three commands.
-
     NOT TRUE or not wanted (say so in the PR text with these reasons):
-
     6. The moment between the second look and the rename stays. A file system has no "replace only if equal"; the look stands directly before the rename, and a person runs the command. Criterion 3 means "changed up to the last look".
-
     7. `--project-root` that leads through a link: the root the person names is trusted, links count BELOW it, as the brief says. Checking its ancestors would refuse ordinary homes.
-
     8. The limit of three lines and the words "not a version this aida knows" stay: signed on the owning spec. A program can not tell an edited old text from a newer one, so it must not claim that a newer one is shipped. Criterion 2 is corrected.
-
     9. A guide that is not UTF-8, and the marker for a missing last line end in `scaffold diff`: older than this change, not part of it. One low spec for both.
-
     MUST FAIL, each alone: raw sums in the list (the two-"\n" version and the blank line); the whole commit left out when a guide was replaced; the guides inside the commit; rights not compared; and the five of round 1.
-
     SIZE against main as a whole: up to 245 program and 430 test lines, list not counted.
-
-    The title stays "(BUG-3124)": with this all criteria, as corrected, are met.'
-  created_at: 2026-12-30 16:38:01.233233+00:00
-  modified_at: 2026-12-30 16:38:01.233233+00:00
+    The title stays "(BUG-3124)": with this all criteria, as corrected, are met.
+  created_at: 2026-12-30T16:38:01.233233Z
+  modified_at: 2026-12-30T16:38:01.233233Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c663-7b76-7150-a83d-de6dc8c5bfaf
   author: joe
-  timestamp: 2026-12-30 09:58:58.166836+00:00
+  timestamp: 2026-12-30T09:58:58.166836765Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -264,91 +218,61 @@ history:
     new_value: Approved
 - id: 01a2c664-3b5f-7fe3-a8b2-c66bc9b1037a
   author: joe
-  timestamp: 2026-12-30 09:59:47.295103+00:00
+  timestamp: 2026-12-30T09:59:47.295103004Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes:
   - field_name: description
-    old_value: 'ORIGIN (agent, 2026-12-30 02:50): found while the sketch for TASK-4434 was written; read in the code on main e0f31bf67ff.
-
+    old_value: |
+      ORIGIN (agent, 2026-12-30 02:50): found while the sketch for TASK-4434 was written; read in the code on main e0f31bf67ff.
 
       ## Problem
-
       The files of the discipline pack (`.aida/discipline/`) are written once, when a project is set up. `write_discipline_pack_entries` (aida-cli-lib/src/scaffold_init.rs) skips every file that exists. So `aida scaffold apply`, also with its flags, never brings a newer text: a project keeps the version of its first day, although nobody has edited it. Every improvement of these texts since then has reached new projects only.
 
-
       ## Change
-
       DECISION (agent, 2026-12-30 02:54): a pack file that nobody has edited follows the template; an edited one is never touched.
-
       Why: nobody loses a line of their own, and nobody has to merge by hand who has not written anything.
 
-
-      A file is unedited when its bytes equal a version that was ever on this project''s main branch. The known versions are a checked-in list of checksums per file name.
-
+      A file is unedited when its bytes equal a version that was ever on this project's main branch. The known versions are a checked-in list of checksums per file name.
 
       ## Acceptance
-
       1. `aida scaffold apply`, and `aida init` where it writes the pack today, replace an unedited older pack file with the current one and name it. No session start, status or repair does so.
-
       2. An edited file is not touched; one line says that a newer version is shipped and names a command that shows it. No second file is written.
-
       3. A link anywhere in the path, a file that is not a regular one, one that can not be read, and one that changed between reading and replacing are left alone and named. The rights of a replaced file stay.
-
       4. A dry run says the same and writes nothing. A second run directly after the first changes nothing and names no replaced file.
-
-      5. The list holds every version that was ever on main, the ones from the pack''s old folder included. A gate fails when the current text is not in the list and names one command that adds it.
-
+      5. The list holds every version that was ever on main, the ones from the pack's old folder included. A gate fails when the current text is not in the list and names one command that adds it.
       6. It is shown whether pack files are written word for word or filled in, and a test holds the answer.
-
       7. Nothing is committed for the person; the closing line says that the change is there to be looked at.
-
-      '
-    new_value: 'ORIGIN (agent, 2026-12-30 02:50): found while the sketch for TASK-4434 was written; read in the code on main e0f31bf67ff.
-
+    new_value: |
+      ORIGIN (agent, 2026-12-30 02:50): found while the sketch for TASK-4434 was written; read in the code on main e0f31bf67ff.
 
       ## Problem
-
       The files of the discipline pack (`.aida/discipline/`) are written once, when a project is set up. `write_discipline_pack_entries` (aida-cli-lib/src/scaffold_init.rs) skips every file that exists. So `aida scaffold refresh`, the command that delivers newer templates without touching edits, and `aida init --refresh` never bring a newer text: a project keeps the version of its first day, although nobody has edited it. Every improvement of these texts since then has reached new projects only.
 
-
       ## Change
-
       DECISION (agent, 2026-12-30 02:54): a pack file that nobody has edited follows the template; an edited one is never touched.
-
       Why: nobody loses a line of their own, and nobody has to merge by hand who has not written anything.
 
-
-      A file is unedited when its bytes equal a version that was ever on this project''s main branch. The known versions are a checked-in list of checksums per file name.
-
+      A file is unedited when its bytes equal a version that was ever on this project's main branch. The known versions are a checked-in list of checksums per file name.
 
       ## Acceptance
-
       1. `aida scaffold refresh`, `aida init --refresh`, and `aida init` where it writes the pack today, replace an unedited older pack file with the current one and name it. No session start, status or repair does so.
-
       2. An edited file is not touched; one line says that a newer version is shipped and names `aida scaffold diff <path>`, which shows the difference for a pack file. No second file is written.
-
       3. A link anywhere in the path, a file that is not a regular one, one that can not be read, and one that changed between reading and replacing are left alone and named. The rights of a replaced file stay.
-
       4. A second run directly after the first changes nothing and names no replaced file.
-
-      5. The list holds every version that was ever on main, the ones from the pack''s old folder included. A gate fails when the current text is not in the list and names one command that adds it.
-
+      5. The list holds every version that was ever on main, the ones from the pack's old folder included. A gate fails when the current text is not in the list and names one command that adds it.
       6. It is shown whether pack files are written word for word or filled in, and a test holds the answer.
-
       7. Nothing is committed for the person; the closing line says that the change is there to be looked at.
-
-      '
 - id: 01a2c6c3-abb9-71f0-9402-f7803e52fd21
   author: aida-session-start
-  timestamp: 2026-12-30 11:44:01.977812+00:00
+  timestamp: 2026-12-30T11:44:01.977812019Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2c7c7-19c6-7d50-98c4-d32c66e6ce26
   author: aida-publication-done
-  timestamp: 2026-12-30 16:27:23.974320+00:00
+  timestamp: 2026-12-30T16:27:23.974320938Z
   session_id: 01a2c6c35068
   changes:
   - field_name: status
@@ -356,12 +280,12 @@ history:
     new_value: Done
 - id: 01a2c7c8-4250-76f3-a0cd-fc26dcc27bc2
   author: dirtlab
-  timestamp: 2026-12-30 16:28:39.888325+00:00
+  timestamp: 2026-12-30T16:28:39.888325839Z
   session_id: 01a2c6c35068
   changes: []
 - id: 01a2c7cf-c285-7a31-bd5d-abfdb7ca441d
   author: aida-orchestrator
-  timestamp: 2026-12-30 16:36:51.461132+00:00
+  timestamp: 2026-12-30T16:36:51.461132083Z
   session_id: 01a2c7c95396
   changes:
   - field_name: status
@@ -369,13 +293,63 @@ history:
     new_value: NeedsAttention
 - id: 01a2c7d0-cd9b-7ef2-852e-963513c6240e
   author: joe
-  timestamp: 2026-12-30 16:37:59.835696+00:00
+  timestamp: 2026-12-30T16:37:59.835696528Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2c7d2-0ca9-7bf3-9ea2-52f4292748ac
+  author: joe
+  timestamp: 2026-12-30T16:39:21.513484741Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-30 02:50): found while the sketch for TASK-4434 was written; read in the code on main e0f31bf67ff.
+
+      ## Problem
+      The files of the discipline pack (`.aida/discipline/`) are written once, when a project is set up. `write_discipline_pack_entries` (aida-cli-lib/src/scaffold_init.rs) skips every file that exists. So `aida scaffold refresh`, the command that delivers newer templates without touching edits, and `aida init --refresh` never bring a newer text: a project keeps the version of its first day, although nobody has edited it. Every improvement of these texts since then has reached new projects only.
+
+      ## Change
+      DECISION (agent, 2026-12-30 02:54): a pack file that nobody has edited follows the template; an edited one is never touched.
+      Why: nobody loses a line of their own, and nobody has to merge by hand who has not written anything.
+
+      A file is unedited when its bytes equal a version that was ever on this project's main branch. The known versions are a checked-in list of checksums per file name.
+
+      ## Acceptance
+      1. `aida scaffold refresh`, `aida init --refresh`, and `aida init` where it writes the pack today, replace an unedited older pack file with the current one and name it. No session start, status or repair does so.
+      2. An edited file is not touched; one line says that a newer version is shipped and names `aida scaffold diff <path>`, which shows the difference for a pack file. No second file is written.
+      3. A link anywhere in the path, a file that is not a regular one, one that can not be read, and one that changed between reading and replacing are left alone and named. The rights of a replaced file stay.
+      4. A second run directly after the first changes nothing and names no replaced file.
+      5. The list holds every version that was ever on main, the ones from the pack's old folder included. A gate fails when the current text is not in the list and names one command that adds it.
+      6. It is shown whether pack files are written word for word or filled in, and a test holds the answer.
+      7. Nothing is committed for the person; the closing line says that the change is there to be looked at.
+    new_value: |
+      ORIGIN (agent, 2026-12-30 02:50): found while the sketch for TASK-4434 was written; read in the code on main e0f31bf67ff.
+
+      ## Problem
+      The files of the discipline pack (`.aida/discipline/`) are written once, when a project is set up. `write_discipline_pack_entries` (aida-cli-lib/src/scaffold_init.rs) skips every file that exists. So `aida scaffold refresh`, the command that delivers newer templates without touching edits, and `aida init --refresh` never bring a newer text: a project keeps the version of its first day, although nobody has edited it. Every improvement of these texts since then has reached new projects only.
+
+      ## Change
+      DECISION (agent, 2026-12-30 02:54): a pack file that nobody has edited follows the template; an edited one is never touched.
+      Why: nobody loses a line of their own, and nobody has to merge by hand who has not written anything.
+
+      A file is unedited when its bytes equal what the program installed for a version that was ever on this project's main branch (the text with its end trimmed, plus one line end). The known versions are a checked-in list of checksums per file name.
+
+      ## Acceptance
+      1. `aida scaffold refresh`, `aida init --refresh`, and `aida init` where it writes the pack today, replace an unedited older pack file with the current one and name it. No session start, status or repair does so.
+      2. An edited file is not touched; one line says that it is not a version this aida knows and names `aida scaffold diff <path>`, which shows the difference for a pack file. No second file is written.
+      3. A link anywhere in `.aida/discipline/<name>` below the project's root (the root the person names is trusted), a file that is not a regular one, one that can not be read, and one whose bytes or rights changed up to the last look directly before the replacement are left alone and named, at most three by name, the rest as a number. The rights of a replaced file stay.
+      4. A second run directly after the first changes nothing and names no replaced file.
+      5. The list holds every version that was ever on main, the ones from the pack's old folder included. A gate fails when the current text is not in the list and names one command that adds it.
+      6. It is shown whether pack files are written word for word or filled in, and a test holds the answer.
+      7. Nothing is committed for the person. `aida init --commit` makes the commit the person asked for, without a replaced guide; the closing line says that the change is there to be looked at.
+
+      DECISION (agent, 2026-12-30 09:39): criteria 2, 3 and 7 say what was signed on TASK-4434 and in the ruling after review 1 of PR 6782.
+      Why: a program can not tell an edited old text from a newer one, so it must not claim that a newer one is shipped; and a file system has no "replace only if equal".
 filed_at:
   code_sha: 1a506f864a070465ab6721ff2880f7751bb92123
   branch: main
