@@ -20,12 +20,12 @@ description: |
   - [ ] A placeholder record followed by its final approval counts as no round.
   - [ ] A placeholder without a final record is not called an approval.
   - [ ] The same on GitHub and GitLab, through the command itself.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T05:23:37.943747176Z
-modified_at: 2026-12-30T12:34:19.093630828Z
+modified_at: 2026-12-30T13:02:16.484254526Z
 req_type: Bug
 comments:
 - id: 01a2c56a-9777-74b0-8c6a-fbb18012e86a
@@ -57,6 +57,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c70b-5236-7ac0-903a-f3c357ef5daa
+  author: dirtlab
+  timestamp: 2026-12-30T13:02:17.654984246Z
+  session_id: 01a2c6f15297
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: d2d041c65e85c0d07a00a9198acce99c99951b10
   branch: main
@@ -66,3 +75,8 @@ filed_at:
   vendor: claude
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: 'Ruling A stop condition reproduced by bug_3118_t9_refused_approval_must_not_retry_review. With a request then an attested approval on the temporary ledger, the proposed rounds (at_content false, one historical round) and a separate approval refusal give NeedsReview / LaunchReview. The test uses the real queue duplicate check and records launch calls with a test double. Both checks refused the duplicate. After settling the exited child, the second pass asked again. T9 failed with duplicate pickup retried: ["review 7 tree7", "review 7 tree7"]. land_run.rs act starts queue work before the check in queue_cmd/work.rs. Book::settle drops the exited review child and does not charge a timeout. The next pass repeats with no bound. Please decide how to avoid repeated pickup at a conclusive head. Stopped before production changes or publication.'
+  raised_by: implementer
+  raised_at: 2026-12-30T13:02:16.484254526Z
