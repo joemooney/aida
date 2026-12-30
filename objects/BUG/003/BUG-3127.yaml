@@ -20,12 +20,12 @@ description: |
   Why: it stops mistakes; every further spelling would be a round of its own.
 
   What stands in the git history is not part of this; that is a decision for a person.
-status: Approved
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T10:57:39.352228Z
-modified_at: 2026-12-30T17:55:28.096069403Z
+modified_at: 2026-12-30T19:55:06.338888626Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:032e813a
@@ -381,6 +381,15 @@ history:
       Why: it stops mistakes; every further spelling would be a round of its own.
 
       What stands in the git history is not part of this; that is a decision for a person.
+- id: 01a2c885-42e2-7750-8e4b-178005d0ee77
+  author: joe
+  timestamp: 2026-12-30T19:55:06.338878012Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 filed_at:
   code_sha: dd8b389bddce70fdf53c27c9fb916076bd3b3aaa
   branch: main
@@ -390,6 +399,9 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-30T19:55:06.007785474Z
 failure_reason:
   phase: reviewer
   phase_index: 3
