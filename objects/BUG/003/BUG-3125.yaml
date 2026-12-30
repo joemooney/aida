@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T10:14:20.752080206Z
-modified_at: 2026-12-30T18:15:32.784700315Z
+modified_at: 2026-12-30T18:15:33.870999586Z
 req_type: Bug
 comments:
 - id: 01a2c6ad-542b-75f0-9e0b-a309e5fc1331
@@ -106,6 +106,13 @@ comments:
   content: 'Advisor 2026-12-30: round 2 (66d13fad) read: both places use the shared reader, liveness.rs as on main, guard untouched. Ready for review round 2.'
   created_at: 2026-12-30T16:34:33.031323487Z
   modified_at: 2026-12-30T16:34:33.031323487Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c82a-221a-7cf2-8eb9-ab759604ddc4
+  author: joe
+  content: 'Advisor 2026-12-30: PR 6780 landed 11:14. Criterion 5 stays open: one week of CI is counted from today, until 2027-01-06.'
+  created_at: 2026-12-30T18:15:33.870999586Z
+  modified_at: 2026-12-30T18:15:33.870999586Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
