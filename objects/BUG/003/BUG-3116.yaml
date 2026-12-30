@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T05:01:32.219044944Z
-modified_at: 2026-12-30T11:50:39.872574759Z
+modified_at: 2026-12-30T11:51:36.864221154Z
 req_type: Bug
 comments:
 - id: 01a2c554-3fb9-7e02-a600-3d1a16d640a3
@@ -69,6 +69,12 @@ comments:
   modified_at: 2026-12-30T11:50:27.006812277Z
   session_id: 01a2c656b645
   harness_version: codex-cli 0.167.0
+- id: 01a2c6ca-9ca0-7a50-8ebb-4f2f6bb20db2
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3116-lock-copy` at head `e0f31bf67ffba220e11dd102e3760896a25990f6`.'
+  created_at: 2026-12-30T11:51:36.864215577Z
+  modified_at: 2026-12-30T11:51:36.864215577Z
+  session_id: 01a2c656b645
 history:
 - id: 01a2c554-396b-7283-8247-9eb874142986
   author: joe
