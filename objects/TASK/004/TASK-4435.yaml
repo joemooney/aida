@@ -21,7 +21,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T06:46:30.962409908Z
-modified_at: 2026-12-30T07:44:12.038822996Z
+modified_at: 2026-12-30T07:49:12.448897466Z
 req_type: Task
 comments:
 - id: 01a2c5e8-1a67-79b2-abe4-72a587ab2472
@@ -30,6 +30,14 @@ comments:
   created_at: 2026-12-30T07:44:12.038822996Z
   modified_at: 2026-12-30T07:44:12.038822996Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5ec-afb5-7100-84ae-5edf7002cd00
+  author: joe
+  content: |
+    Addition from the advisor's sign-off of part A: a test that skips itself because CI lacks a program it needs (zsh, for example) does not count as run. The skip must be visible in the step's output.
+  created_at: 2026-12-30T07:49:12.448897466Z
+  modified_at: 2026-12-30T07:49:12.448897466Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c5e7-31d3-7a01-b407-f979fca7e22f
