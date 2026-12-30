@@ -37,7 +37,6 @@ pub(crate) fn add_aida_gitignore_entries(
     worktree_dir: &str,
 ) -> Result<bool> {
     use std::io::Write;
-    use std::os::unix::fs::OpenOptionsExt;
     let gitignore_path = cwd.join(".gitignore");
     let store_entry = format!(
         "\n# AIDA distributed store (orphan branch worktree)\n\
@@ -140,7 +139,8 @@ pub(crate) fn add_aida_gitignore_entries(
          .agents/hooks.json\n";
 
     if !gitignore_path.exists() {
-        std::fs::File::create_new(&gitignore_path)?.write_all(
+        std::fs::write(
+            &gitignore_path,
             format!(
                 "{}{}{}{}{}{}{}{}{}",
                 store_entry,
@@ -152,8 +152,7 @@ pub(crate) fn add_aida_gitignore_entries(
                 plans_draft_entry,
                 settings_local_entry,
                 agents_hooks_entry
-            )
-            .as_bytes(),
+            ),
         )?;
         return Ok(false);
     }
@@ -162,7 +161,6 @@ pub(crate) fn add_aida_gitignore_entries(
     let mut wrote = false;
     let mut file = std::fs::OpenOptions::new()
         .append(true)
-        .custom_flags(libc::O_NOFOLLOW)
         .open(&gitignore_path)?;
     if !content.contains(worktree_dir) {
         file.write_all(store_entry.as_bytes())?;
@@ -269,17 +267,77 @@ pub(crate) fn project_git(root: &std::path::Path) -> Option<std::process::Comman
     (git.get_program() != "sh").then_some(git)
 }
 
-pub(crate) fn missing_rule(root: &std::path::Path) -> bool {
-    project_git(root).is_some_and(|mut git| {
-        git.args(["check-ignore", "-q", "--no-index", "--", PROBE])
-            .output()
-            .is_ok_and(|out| out.status.code() == Some(1))
-    })
+pub(crate) enum Rule {
+    Missing,
+    TakenBack(String),
+    Covered,
+}
+
+pub(crate) fn check_ignore(root: &std::path::Path) -> Option<std::process::Child> {
+    use std::process::Stdio;
+    project_git(root)?
+        .args([
+            "check-ignore",
+            "-v",
+            "--no-index",
+            "--non-matching",
+            "-z",
+            "--stdin",
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()
+}
+
+pub(crate) fn rule(root: &std::path::Path) -> Option<Rule> {
+    use std::io::Write;
+    let mut child = check_ignore(root)?;
+    write!(child.stdin.take()?, "{PROBE}\0").ok()?;
+    Some(probe_result(root, &child.wait_with_output().ok()?)?.0)
+}
+
+pub(crate) fn probe_result<'a>(
+    root: &std::path::Path,
+    out: &'a std::process::Output,
+) -> Option<(Rule, &'a [u8])> {
+    if out.status.code() == Some(1) {
+        return Some((Rule::Missing, &[]));
+    }
+    let mut fields = out.stdout.splitn(5, |&b| b == 0);
+    let source = fields.next()?;
+    let number = fields.next()?;
+    let pattern = fields.next()?;
+    (out.status.success() && fields.next()? == PROBE.as_bytes()).then_some(())?;
+    let rest = fields.next()?;
+    if pattern.is_empty() {
+        return Some((Rule::Missing, rest));
+    }
+    if !pattern.starts_with(b"!") {
+        return Some((Rule::Covered, rest));
+    }
+    let path = root.join(".gitignore");
+    if path.try_exists().ok()?
+        && has_aida_runtime_deny_pattern(&std::fs::read_to_string(path).ok()?)
+    {
+        let source = String::from_utf8_lossy(source).escape_debug().to_string();
+        let number = std::str::from_utf8(number).ok()?;
+        let reason = format!("{source}:{number} takes the rule for .aida back; remove that line");
+        return Some((Rule::TakenBack(reason), rest));
+    }
+    Some((Rule::Missing, rest))
 }
 
 pub(crate) fn hint_missing_rule(root: &std::path::Path) {
-    if missing_rule(root) {
-        eprintln!(".gitignore lacks the rule for .aida; add it with: aida scaffold apply");
+    match rule(root) {
+        Some(Rule::TakenBack(reason)) => {
+            eprintln!("  .gitignore: {reason}");
+        }
+        Some(Rule::Missing) => {
+            eprintln!(".gitignore lacks the rule for .aida; add it with: aida scaffold apply")
+        }
+        _ => {}
     }
 }
 

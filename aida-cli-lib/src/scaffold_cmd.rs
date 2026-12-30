@@ -370,7 +370,11 @@ pub(crate) fn handle_scaffold_command(
             drop(skill_recorder);
 
             // trace:BUG-3113 | ai:codex
-            if crate::gitignore_entries::missing_rule(&root) {
+            use crate::gitignore_entries::{rule, Rule};
+            let before = rule(&root);
+            if let Some(Rule::TakenBack(reason)) = before {
+                println!("  .gitignore: {reason}");
+            } else if matches!(before, Some(Rule::Missing)) {
                 let path = root.join(".gitignore");
                 if path.is_symlink() {
                     println!(
@@ -385,7 +389,18 @@ pub(crate) fn handle_scaffold_command(
                     would_update += 1;
                 } else {
                     crate::add_aida_gitignore_entries(&root, ".aida-store")?;
-                    println!("  ~ .gitignore (added the missing rules for .aida)");
+                    match rule(&root) {
+                        Some(Rule::Covered) => {
+                            println!("  ~ .gitignore (added the missing rules for .aida)")
+                        }
+                        Some(Rule::TakenBack(reason)) => {
+                            println!("  .gitignore: {reason} (.gitignore changed)")
+                        }
+                        Some(Rule::Missing) => {
+                            println!("  .gitignore: changed but still lacks the rule for .aida")
+                        }
+                        None => {}
+                    }
                     updated += 1;
                 }
             }
