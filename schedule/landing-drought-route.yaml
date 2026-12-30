@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '11:34: landing 11:14, 6781 in full CI, 6786 and 6788 approved behind it; dell1 six lanes, dell2 two'
+due_since: 2026-12-30T18:34:54.508955124Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-30T18:21:59.521440002Z
+  job: landing-drought
+  error: 'exit 1: '
