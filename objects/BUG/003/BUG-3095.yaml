@@ -16,7 +16,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T03:05:18.912401895Z
+modified_at: 2026-12-30T03:09:59.229500001Z
 req_type: Bug
 comments:
 - id: 01a2c4e8-ce6a-7d02-9c54-c88263bb42b8
@@ -31,6 +31,13 @@ comments:
     Changes the CI rules, so it lands only on a clean independent approval.
   created_at: 2026-12-30T03:05:18.912401895Z
   modified_at: 2026-12-30T03:05:18.912401895Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c4ed-1075-7a62-ba8b-497722a4bf90
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: brief BUG-3095, sha 36073b447c66 (codex, strict). A read from the tree that the guard cannot resolve is named as a note, an include that it cannot resolve is red: agreed.'
+  created_at: 2026-12-30T03:09:59.229500001Z
+  modified_at: 2026-12-30T03:09:59.229500001Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
