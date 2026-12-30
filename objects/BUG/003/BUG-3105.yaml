@@ -515,6 +515,13 @@ comments:
   modified_at: 2026-12-30T03:28:11.710854373Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c4fd-cf4e-7942-8dff-ee3a01bf8af7
+  author: joe
+  content: 'PR 6744: review of 3b3d5400: aida pr ship without a number passes the lock of a lane that publishes nothing'
+  created_at: 2026-12-30T03:28:17.742632964Z
+  modified_at: 2026-12-30T03:28:17.742632964Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c33a-14e7-7650-b82b-15da3aa317c3
   author: joe
