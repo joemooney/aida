@@ -31,7 +31,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T19:10:43.336454202Z
-modified_at: 2026-12-30T00:34:29.634339679Z
+modified_at: 2026-12-30T04:36:26.541271828Z
 req_type: Bug
 comments:
 - id: 01a2c451-3c89-7730-9b8e-34754ea004ae
@@ -53,6 +53,13 @@ comments:
   content: 'Advisor sign-off 2026-12-29: brief sha 158aa5529859 replaces 53529f218bcf (one paragraph added: all faults in one build behind switches; nothing else changed, checked).'
   created_at: 2026-12-30T00:34:29.634339679Z
   modified_at: 2026-12-30T00:34:29.634339679Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c53c-345c-7020-87f0-de743c7ad586
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: brief BUG-3106 (Claude lane; replaces 158aa5529859), sha 76eb7cd69020.'
+  created_at: 2026-12-30T04:36:26.541271828Z
+  modified_at: 2026-12-30T04:36:26.541271828Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
