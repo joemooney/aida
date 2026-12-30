@@ -220,6 +220,9 @@ fn bug_3104_unchanged_and_launch_clear_the_clock() {
 
 /// Fake tick steps: every call is recorded by name.
 struct Fake {
+    // trace:BUG-3104 | ai:codex
+    before_lock: Option<Box<dyn FnOnce()>>,
+    time: Option<chrono::DateTime<chrono::Utc>>,
     probes: Vec<CheckoutState>,
     fetch: Result<(), String>,
     target: String,
@@ -248,6 +251,8 @@ struct Fake {
 impl Fake {
     fn green() -> Self {
         Self {
+            before_lock: None,
+            time: None,
             probes: vec![clean_main()],
             fetch: Ok(()),
             target: TARGET.into(),
@@ -280,6 +285,16 @@ where
 }
 
 impl AutopromoteSteps for Fake {
+    fn before_lock(&mut self) {
+        if let Some(change) = self.before_lock.take() {
+            change();
+        }
+    }
+
+    fn tick_time(&self) -> chrono::DateTime<chrono::Utc> {
+        self.time.unwrap_or_else(now)
+    }
+
     fn probe(&mut self, _repo: &Path) -> Result<CheckoutState> {
         self.calls.push("probe".into());
         let state = if self.probes.len() > 1 {
@@ -442,6 +457,115 @@ fn not_live_source_skips_before_any_fetch() {
     let mut fake = Fake::green();
     assert_eq!(skip_reason(&tick(&f, &mut fake)), "not-live-source");
     assert!(fake.calls.is_empty(), "{:?}", fake.calls);
+}
+
+// trace:BUG-3104 | ai:codex
+#[cfg(unix)]
+#[test]
+fn bug_3104_read_only_live_directory() {
+    use std::os::unix::fs::PermissionsExt;
+    if unsafe { libc::geteuid() } == 0 {
+        return;
+    }
+    let a = fixture();
+    let mut b = fixture();
+    let live = &a.layout.live_dir;
+    b.layout.live_dir = live.clone();
+    let permissions = fs::metadata(live).unwrap().permissions();
+    // Owner can read and traverse the directory but cannot create the lock.
+    let directory_mode = 0o500;
+    for source in [Some(canonical(&a.layout.repo)), None] {
+        set_live(&a, LIVE_SHA, source);
+        fs::set_permissions(live, fs::Permissions::from_mode(directory_mode)).unwrap();
+        let mut fake = Fake::green();
+        let result = run_tick(&b.layout, &b.paths, &mut fake, Instant::now() + TICK_BUDGET);
+        fs::set_permissions(live, permissions.clone()).unwrap();
+        assert_eq!(skip_reason(&result.unwrap()), "not-live-source");
+        assert!(fake.calls.is_empty());
+        assert_eq!(fs::read_dir(live).unwrap().count(), 1);
+    }
+}
+
+fn tick_at(f: &Fixture, hour: i64) -> Result<TickOutcome> {
+    let mut fake = Fake::green();
+    fake.time = Some(chrono::DateTime::UNIX_EPOCH + chrono::Duration::hours(hour));
+    fake.probes[0].untracked = 1;
+    run_tick(&f.layout, &f.paths, &mut fake, Instant::now() + TICK_BUDGET)
+}
+
+#[test]
+fn bug_3104_foreign_ticks_leave_dirty_streak_alone() {
+    let a = fixture();
+    let mut b = fixture();
+    b.layout.live_dir = a.layout.live_dir.clone();
+    assert_eq!(skip_reason(&tick_at(&a, 0).unwrap()), "dirty");
+    assert_eq!(skip_reason(&tick_at(&b, 1).unwrap()), "not-live-source");
+    assert!(tick_at(&a, 26)
+        .unwrap_err()
+        .is::<crate::TypedPayloadEmitted>());
+    assert_eq!(skip_reason(&tick_at(&b, 27).unwrap()), "not-live-source");
+    assert_eq!(skip_reason(&tick_at(&a, 28).unwrap()), "dirty");
+}
+
+#[test]
+fn bug_3104_source_changes_before_lock() {
+    let f = fixture();
+    let other = fixture();
+    let live = &f.layout.live_dir;
+    let record = live.join(PROMOTED_FILE);
+    let mut fake = Fake::green();
+    fake.before_lock = Some(Box::new(move || {
+        fs::copy(other.layout.live_dir.join(PROMOTED_FILE), record).unwrap();
+    }));
+    assert_eq!(skip_reason(&tick(&f, &mut fake)), "not-live-source");
+    assert!(fake.calls.is_empty());
+    assert!(!live.join(SKIP_FILE).exists());
+}
+
+#[test]
+fn bug_3104_no_source_reports_once() {
+    for missing in [true, false] {
+        let f = fixture();
+        if missing {
+            fs::remove_file(f.layout.live_dir.join(PROMOTED_FILE)).unwrap();
+        } else {
+            set_live(&f, LIVE_SHA, None);
+        }
+        for hour in [0, 24] {
+            assert_eq!(skip_reason(&tick_at(&f, hour).unwrap()), "not-live-source");
+        }
+        assert!(tick_at(&f, 25)
+            .unwrap_err()
+            .is::<crate::TypedPayloadEmitted>());
+        assert_eq!(skip_reason(&tick_at(&f, 50).unwrap()), "not-live-source");
+    }
+}
+
+#[test]
+fn bug_3104_broken_streak_restarts_once() {
+    let f = fixture();
+    let live = &f.layout.live_dir;
+    let path = live.join(SKIP_FILE);
+    fs::write(&path, b"{").unwrap();
+    let mut stderr = Vec::new();
+    let lock = try_lock(live, Duration::ZERO).unwrap().unwrap();
+    let skip = Skip::Dirty("modified".into());
+    let first = record_skip(live, skip, chrono::DateTime::UNIX_EPOCH, &mut stderr).unwrap();
+    assert_eq!(skip_reason(&first), "dirty");
+    let message = String::from_utf8(stderr).unwrap();
+    assert_eq!(message.lines().count(), 1);
+    assert!(message.contains(SKIP_FILE));
+    drop(lock);
+    for hour in [1, 24] {
+        assert_eq!(skip_at(&f, hour, Skip::Dirty("modified".into())), None);
+    }
+    assert!(tick_at(&f, 25)
+        .unwrap_err()
+        .is::<crate::TypedPayloadEmitted>());
+    assert_eq!(skip_reason(&tick_at(&f, 50).unwrap()), "dirty");
+    fs::remove_file(&path).unwrap();
+    fs::create_dir(&path).unwrap();
+    assert!(tick_at(&f, 51).unwrap_err().is::<std::io::Error>());
 }
 
 // trace:STORY-1689.ac3e63c0 | ai:claude

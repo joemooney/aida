@@ -728,12 +728,32 @@ fn scaffold_extraction_excludes_the_documentation_placeholder() {
 // trace:STORY-1689.ac481f1d | ai:claude
 #[test]
 fn repo_config_registers_dev_autopromote_and_its_advisor_route() {
+    let tmp = autopromote_project();
+    let mut config = load_config(tmp.path()).unwrap().expect("a [schedule]");
+    disable_unknown_bindings(&mut config);
+    check_dev_autopromote_schedule(&config);
+}
+
+// trace:BUG-3104 | ai:codex
+#[test]
+fn bug_3104_project_autopromote_runs_every_two_hours() {
+    let tmp = autopromote_project();
+    let config = load_display_registry(tmp.path()).unwrap().unwrap();
+    assert_eq!(
+        check_dev_autopromote_schedule(&config),
+        Some(Duration::hours(2))
+    );
+}
+
+fn autopromote_project() -> tempfile::TempDir {
     let tmp = tempfile::tempdir().unwrap();
     let repo_config = Path::new(env!("CARGO_MANIFEST_DIR")).join("../.aida/config.toml");
     std::fs::create_dir_all(tmp.path().join(".aida")).unwrap();
     std::fs::copy(&repo_config, tmp.path().join(".aida/config.toml")).unwrap();
-    let mut config = load_config(tmp.path()).unwrap().expect("a [schedule]");
-    disable_unknown_bindings(&mut config);
+    tmp
+}
+
+fn check_dev_autopromote_schedule(config: &LoadedScheduleConfig) -> Option<Duration> {
     let job = config
         .tasks
         .iter()
@@ -767,6 +787,7 @@ fn repo_config_registers_dev_autopromote_and_its_advisor_route() {
         !prompt.starts_with("The scheduled live-binary build failed"),
         "{prompt}"
     );
+    job.interval
 }
 
 #[test]
