@@ -509,6 +509,9 @@ pub(crate) fn maybe_prompt_role_restore(command: &Command) -> Result<()> {
 // trace:BUG-3087 | ai:codex
 const SHOW_ACTIVITY_LIMIT: Duration = Duration::from_millis(250);
 
+#[cfg(test)]
+pub(crate) const TEST_SHOW_ACTIVITY_LIMIT: Duration = SHOW_ACTIVITY_LIMIT;
+
 pub(crate) enum ActivityStep {
     Lease,
     SessionRead,
@@ -565,6 +568,10 @@ impl Drop for ShowActivity<'_> {
 
 #[cfg(test)]
 pub(crate) static BEFORE_ACTIVITY_READ: std::sync::OnceLock<fn()> = std::sync::OnceLock::new();
+
+// trace:BUG-3087 | ai:codex
+#[cfg(test)]
+pub(crate) static BEFORE_ACTIVITY_WRITE: std::sync::OnceLock<fn()> = std::sync::OnceLock::new();
 
 pub struct ActivityAction<'a>(pub(crate) &'a str, pub(crate) Option<&'a ActivityDeadline>);
 
@@ -627,6 +634,10 @@ pub fn record_role_activity<'a>(spec_id: &str, action: impl Into<ActivityAction<
         }
         ActivityDeadline::start(deadline, ActivityStep::RoleWrite);
         let _write = crate::usage::phase("activity-write");
+        #[cfg(test)]
+        if let Some(hook) = BEFORE_ACTIVITY_WRITE.get() {
+            hook();
+        }
         let _ = save_role_at(&state, &path);
         true
     };
