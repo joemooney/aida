@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-30T10:06:04.593658093Z
+last_run: 2026-12-30T10:35:33.281894324Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 6765 landed 02:43; 6766 waits for the one-line fix of main
-due_since: 2026-12-30T10:11:20.990600698Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-30T10:05:12.006941118Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: main's fix 6772 approved, last CI group running; 6766 re-armed behind it and gets a new full CI
