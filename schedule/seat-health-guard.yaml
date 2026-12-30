@@ -1,5 +1,5 @@
 job: seat-health-guard
-last_run: 2026-12-30T18:17:53.677528044Z
+last_run: 2026-12-30 18:17:53.677528+00:00
 last_by:
   seat: substrate
   session: 01a2c82b4a20
@@ -7,5 +7,5 @@ last_by:
 result: ok
 failure_trips:
 - trip_id: seat-health-guard@2026-12-22T07:32:30.605415748Z
-  at: 2026-12-22T07:32:30.605415Z
+  at: 2026-12-22 07:32:30.605415+00:00
   status: 1
