@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T03:05:55.133050149Z
-modified_at: 2026-12-30T03:36:46.774357543Z
+modified_at: 2026-12-30T04:14:40.350821008Z
 req_type: Task
 comments:
 - id: 01a2c505-95b3-7440-9090-0bcb463a8f57
@@ -23,6 +23,13 @@ comments:
   content: 'Advisor 2026-12-29: goes along in the same text change: the help of `aida team unset-role` says that it needs a person at a terminal and that the person''s allowed seats go with the entry (golden help snapshot moves with it). No change of behaviour.'
   created_at: 2026-12-30T03:36:46.774357543Z
   modified_at: 2026-12-30T03:36:46.774357543Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c528-45f0-7d32-b6c6-cf972ae72b58
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: brief TASK-4426, sha 8c85c6a87080 (codex).'
+  created_at: 2026-12-30T04:14:40.350821008Z
+  modified_at: 2026-12-30T04:14:40.350821008Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
