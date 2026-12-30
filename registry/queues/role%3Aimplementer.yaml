@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2c323-a0af-79d2-b68a-afcb09748084
+  position: -2664000
+  added_by: role:implementer
+  note: 'PR 6763: review of 0af7a7fa: the comparison with the base has no test; spellings the engine check does not read pass it'
+  added_at: 2026-12-30T07:26:25.266246102Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c51e-9e0f-7b00-afc9-42f9f4bc5aa5
   position: -2663000
   added_by: role:implementer
