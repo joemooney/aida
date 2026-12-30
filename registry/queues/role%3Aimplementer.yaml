@@ -1,9 +1,9 @@
 - user_id: role:implementer
   requirement_id: 01a2c4d3-2323-72c1-a0ac-5fb57bfcbb20
-  position: -2668000
+  position: -2669000
   added_by: role:implementer
   note: 'PR 6767: advisor''s reading of d4fc7952: a first init with a linked .gitignore stops half way, added is said when a later line takes the rule back, the doctor names a command that does not help with tracked files'
-  added_at: 2026-12-30T09:04:18.605276657Z
+  added_at: 2026-12-30T09:37:50.437125126Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2c46c-593b-72a3-9b3a-dda3fb401275
