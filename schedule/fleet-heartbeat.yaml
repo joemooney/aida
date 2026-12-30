@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: dell1 5 lanes load 25, dell2 2 lanes; approved 6762 in full CI; drafts 6751 6752 6756 6758 6763 6764 6765 in rework; nothing stuck
+due_since: 2026-12-30T09:00:02.358066537Z
+due_reason: every 1h
