@@ -30,8 +30,16 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T09:32:15.687136718Z
-modified_at: 2026-12-30T09:37:46.994257232Z
+modified_at: 2026-12-30T09:37:47.891844730Z
 req_type: Bug
+comments:
+- id: 01a2c650-1a7e-78c1-a603-cd3e0acd8df2
+  author: joe
+  content: 'Advisor sign-off 2026-12-30: brief, sha ad68fff5361f. The three additions are agreed: the question takes the kind of the verdict; for a seat off the list only the person''s verified receipt gives credit, never the flag; a session without a grant stays as today. Strict: lands only on a clean independent approval.'
+  created_at: 2026-12-30T09:37:47.891844730Z
+  modified_at: 2026-12-30T09:37:47.891844730Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c650-15f2-7230-bc9d-f6d71c5bebb3
   author: joe
