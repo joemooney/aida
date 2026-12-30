@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: '22:07: 6 lanes (dell1 4 of 6, dell2 2 of 2); in line 6748 (approved, full CI), 6744 (review), 6751 (last tests); 6757 back for its test time; old blocked relays of October unchanged; two free places on dell1 -> product; next 23:03'
+due_since: 2026-12-30T06:10:44.375645305Z
+due_reason: every 1h
