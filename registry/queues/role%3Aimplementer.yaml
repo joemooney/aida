@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2c64b-07c7-74c1-b194-a60165374e0f
+  position: -2677000
+  added_by: role:implementer
+  note: 'PR 6789: review of 6a69152d: proof of landed records, text of refusals, copied approvals, two seat names missing in the test'
+  added_at: 2026-12-30T18:12:37.262689251Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c5b3-4932-76b2-891c-3a8d96a39a2a
   position: -2676000
   added_by: role:implementer
