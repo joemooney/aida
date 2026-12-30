@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-30T02:50:44.399568900Z
+modified_at: 2026-12-30T02:51:52.642831105Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:94605cd3
@@ -193,6 +193,13 @@ comments:
   created_at: 2026-12-30T02:50:44.399568900Z
   modified_at: 2026-12-30T02:50:44.399568900Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c4dc-771c-7c40-9bd4-71bbe1246c5d
+  author: joe
+  content: 'Advisor ruling: PR 6751: Under way = at least one open change request, a lease of the scope whose folder exists, or a registered worktree on the branch this start would take; a bare folder is not a lane. All five findings and the two points of the seats are done as in brief-STORY-4658-s1-r2.md.'
+  created_at: 2026-12-30T02:51:52.476634703Z
+  modified_at: 2026-12-30T02:51:52.476634703Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c43c-6ca7-72e0-91c3-1bd987892a1a
