@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3119",
+  "publishes": [
+    {
+      "at": "2026-12-30T17:28:34.920790401Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-30T07:51:09.560625182Z",
+      "spec": "BUG-3119",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T07:51:09.562562343Z",
+      "spec": "BUG-3119",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drain"
+      }
+    },
+    {
+      "ts": "2026-12-30T11:36:44.978966602Z",
+      "spec": "BUG-3119",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6775,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "af512c7196379e38a8259c0c60309e46bda60249"
+      }
+    },
+    {
+      "ts": "2026-12-30T11:37:04.177300573Z",
+      "spec": "BUG-3119",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1. BUG-3119 partial. Reviewed the full merge-base patch and pinned landing tree efc3418afc2b80a6a2faeee38b5fdd14fc86094e against main 2e7868f2b8b56ba136e9585590f2c462fb2711a7. The five intervening commits do not affect the findings. CI pending at review time. Source review and reported runs only.\nBUG-3119 bug protocol — the PR touches at least one test file — met by aida-cli/tests/bug_3119_drain_directives.rs and tests/test_aida_worker.sh.\nBUG-3119.acecaa3d verified by drain_cmd.rs:404,432 and the live-lock, stale and idle assertions in aida-cli/tests/bug_3119_drain_directives.rs. Active and stopped states share the state renderer and the same FIFO count and first-summary append.\nBUG-3119.ac4d9dea verified by drain_cmd.rs:186,392,418 and the same fixtures plus missing and empty queues. Both object paths carry worker_directives_pending and worker_directives_next, including 0 and null.\nBUG-3119.acdadb71 verified by the empty guard in append_worker_toon, the two unchanged human status_line renderings and the exact idle output assertions in the integration test.\nBUG-3119.aca33ff5 verified by the real binary with worker.cmd in the new integration test and the PR fault table reporting failures for each of the four agent and JSON omissions. The implementer reported five passing baseline tests.\nBUG-3119.acac44cd unverified. BUG-3119 comment 2 reports all eight shell tests green with temporary HOME. The script still lacks a runner under TASK-4435's definition. Both the PR title and the sole commit claim completion while the spec is in-progress. The completion trailer is the blocking finding.",
+        "recovery_hint": "address the review findings, move BUG-3119 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-30T11:38:05.267071645Z",
+      "spec": "BUG-3119",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T11:38:05.282035550Z",
+      "spec": "BUG-3119",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T15:27:10.803574632Z",
+      "spec": "BUG-3119",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6775,
+        "verdict": "APPROVED",
+        "reviewed_sha": "47cbcb805f7ad5e1e5c3e1802f632f5eed653e01"
+      }
+    },
+    {
+      "ts": "2026-12-30T17:28:34.583624531Z",
+      "spec": "BUG-3119",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-30T17:28:34.585623281Z",
+      "spec": "BUG-3119",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
