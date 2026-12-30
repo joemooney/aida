@@ -1,14 +1,8 @@
 job: landing-health-guard-route
-last_run: 2026-12-30T19:45:36.771513385Z
+last_run: 2026-12-30T22:44:49.541449644Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: forge not reachable for moments, home network
-due_since: 2026-12-30T22:26:34.129866309Z
-due_reason: on CronJobFailed:landing-health-guard
-due_failure:
-  trip_id: landing-health-guard@2026-12-30T22:22:16.216461981Z
-  job: landing-health-guard
-  error: 'exit 1: Error: landing health forge read failed or timed out'
+note: one failed read of the forge (home network drops); landings go on
