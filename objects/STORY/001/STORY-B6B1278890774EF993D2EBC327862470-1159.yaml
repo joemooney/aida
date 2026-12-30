@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-30T00:49:00.169636173Z
+modified_at: 2026-12-30T00:50:06.317584490Z
 req_type: Story
 tags:
 - antigravity
@@ -410,6 +410,22 @@ comments:
   created_at: 2026-12-30T00:49:00.169631972Z
   modified_at: 2026-12-30T00:49:00.169631972Z
   session_id: 01a2c467c20b
+- id: 01a2c46c-fcc0-7bf3-9bf3-fb4b5e870f5d
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-29 on the first review of PR 6749 (2aac6cc2), round 2 of at most 4. All seven points are taken, and two of the advisor's.
+    1. FILES (points 1 and 5 of the review, and a broken mark). The wait opens `.aida` once as a real folder (not followed if it is a link: an error with the last line) and works only relative to that open handle: lock, token and mark. One small helper opens such a file: no link, no waiting (a pipe does not block), regular file, one link, own, at most 64 KiB. One small helper replaces one: staging name created exclusively, then renamed inside the same folder handle; a name that is taken is never written to. rustix is there already (mailbox purge uses it). `wait_running` uses the same opening.
+       A mark that is there but cannot be parsed, is too big or is no regular file: ONE line that events may be missing, begin at the end of the feed, the new mark replaces it at the end. No error, no circle.
+    2. NO FEED YET (point 2). If events.jsonl is missing at the first wait, the mark remembers that and which file lies under .1 at that moment (or none). The next wait reads .1 from its start if it is ANOTHER file than the remembered one, then the live file.
+    3. NAMES (point 3). The wait without a seat and the wait of a seat called "all" never share a file: `wait-all.*` for no seat, `wait-seat-<name>.*` for a seat.
+    4. TAKE-OVER AT THE END (point 4). Before the first line is printed and once more before the last line the token is looked at; if it is another one: the take-over line instead of "start the wait again". The new wait gets the lock only after the old one has ended. The rest of that moment between look and print is accepted and named in a comment.
+    5. THE LAST LINE (point 6). Options in the form `--seat=...`, `--for=...`, `--only=...`, each quoted; a duration with a control character or a line break is refused. Test: the printed line is split as a shell does and parsed again; the options are the same, also for a seat that begins with "-".
+    6. TESTS (point 7 and mine). The helper writes its events without the AIDA_EVENTS_DISABLE switch of the sibling tests. No limit under 60 s where the test ends at an event anyway (`await_start`, `--for 2s`).
+    Everything else stays as it is. At most about 110 program lines more, tests about 250; no squeezing.
+  created_at: 2026-12-30T00:50:06.317584490Z
+  modified_at: 2026-12-30T00:50:06.317584490Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
   author: joe
