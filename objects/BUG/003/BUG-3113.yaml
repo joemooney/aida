@@ -35,7 +35,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-30T02:42:45.341704810Z
+modified_at: 2026-12-30T02:44:08.605787274Z
 req_type: Bug
 comments:
 - id: 01a2c4d4-1ee3-7711-8c85-19f72ff58c5c
@@ -43,6 +43,13 @@ comments:
   content: 'Advisor 2026-12-29: approved, medium. Measured on one computer: two ordinary projects do not ignore .aida/cache-db/cache.db today, all others do. The five acceptance points count as written; no automatic change outside init and scaffold apply.'
   created_at: 2026-12-30T02:42:45.341704810Z
   modified_at: 2026-12-30T02:42:45.341704810Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c4d5-6458-7c02-ab91-c839db38d904
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: brief sha edd5167da0ba (codex).'
+  created_at: 2026-12-30T02:44:08.605787274Z
+  modified_at: 2026-12-30T02:44:08.605787274Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
