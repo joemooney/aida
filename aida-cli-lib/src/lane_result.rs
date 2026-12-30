@@ -14,6 +14,8 @@ use std::{
 pub(crate) enum Kind {
     Pushed,
     NoChangeWithReason,
+    // trace:BUG-3105 | ai:codex
+    Kept,
     RefusedBeforeStart,
     Punted,
     Held,
@@ -54,6 +56,8 @@ struct Receipt {
 }
 
 pub(crate) struct Attempt {
+    // trace:BUG-3105 | ai:codex
+    pub(crate) no_publish: std::cell::Cell<bool>,
     path: PathBuf,
     receipt: RefCell<Receipt>,
     start_error: RefCell<Option<String>>,
@@ -95,6 +99,7 @@ impl Attempt {
             })
             .transpose()?;
         let attempt = Self {
+            no_publish: Default::default(),
             report_destination,
             path: main.join(".aida/lane-results").join(format!("{id}.json")),
             receipt: RefCell::new(Receipt {
@@ -441,6 +446,13 @@ impl Attempt {
                 Some(*pr),
                 Some(head.as_str()),
             ),
+            // trace:BUG-3105 | ai:codex
+            Outcome::Kept => {
+                let kind = success
+                    .then_some(Kind::Kept)
+                    .unwrap_or(Kind::FailedAfterStart);
+                (kind, "no-publish", "kept, not published", None, None)
+            }
             Outcome::NoChange if success => (
                 Kind::NoChangeWithReason,
                 "no-work-produced",
@@ -508,7 +520,8 @@ impl Attempt {
         // trace:BUG-2549 | ai:codex
         {
             let r = self.receipt.borrow();
-            if r.started {
+            // trace:BUG-3105 | ai:codex
+            if r.started && !self.no_publish.get() {
                 if let Some(branch) = &r.branch {
                     let main = self
                         .path

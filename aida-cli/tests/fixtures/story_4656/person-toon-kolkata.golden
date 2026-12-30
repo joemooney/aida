@@ -1,0 +1,11 @@
+$ aida mailbox inbox Mira --format toon
+exit 0
+--- stdout ---
+Inspecting Mira (1; not one of your inboxes — read-only, this checkout and the store only, nothing marked)
+  [request] ask writer [unattributed] → Mira  2025-01-01 05:36  Which colour?
+cache:
+  stale: false
+
+--- stderr ---
+
+--- end ---

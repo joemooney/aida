@@ -1,0 +1,13 @@
+$ aida mailbox thread root-001 --format toon
+exit 0
+--- stdout ---
+Thread root-001 (3)
+  [request] root writer [unattributed] → reader  2025-01-01 05:31  Review this?
+  reply reader [unattributed] → writer  2025-01-01 05:32  Reading
+  [request] last writer [unattributed] → advisor  2025-01-01 05:33  Any news?
+cache:
+  stale: false
+
+--- stderr ---
+
+--- end ---

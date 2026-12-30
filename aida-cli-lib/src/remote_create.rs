@@ -321,6 +321,7 @@ pub fn remember_host(new: KnownHost) -> Result<PathBuf> {
 /// origin <branch>`. Returns Ok(()) only when both succeed.
 /// trace:STORY-537 | ai:claude
 fn add_origin_and_push(project_root: &Path, url: &str, branch: &str) -> Result<()> {
+    let _publication = crate::ship_from_seat::branch_locks(project_root, branch)?;
     // trace:TASK-2270 | ai:claude
     let add = aida_core::git_ops::output_healing_config_lock(
         project_root,

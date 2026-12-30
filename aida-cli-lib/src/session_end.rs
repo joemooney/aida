@@ -2292,6 +2292,16 @@ pub(crate) fn session_end_with_discard_unpushed(
     // trace:STORY-564 | ai:claude
     zen::clear_needs_human_marker(&project_root, &target.id);
 
+    // trace:BUG-3105 | ai:codex
+    let lock = lease_target.with_extension("no-publish.lock");
+    if let Ok(file) = std::fs::File::open(&lock) {
+        if fs2::FileExt::try_lock_exclusive(&file).is_ok() {
+            if let Err(error) = std::fs::remove_file(&lock) {
+                eprintln!("warning: cannot retire publication lock: {error}");
+            }
+        }
+    }
+
     // BUG-80: drop the planned-cluster manifest for this session, if any.
     // Manifests are runtime per-session state — pinning them around past
     // a closed lease leaks files into `.aida/sessions/`. Quiet on missing.
