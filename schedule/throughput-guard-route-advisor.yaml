@@ -1,14 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-30T17:29:41.277660487Z
+last_run: 2026-12-30T18:33:37.833137809Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #6781 is approved at d6d31863 and has not landed for 79 min (approved at d6d318635be0) -> land #6781 (the reconciler shows BLOCKED: wait); [STUCK-MERGE] #6786 is approved at a1c7088c and has not landed for 23 min (approved at a1c7088c95c2) -> land #6786 (the reconciler shows STALE-CI-BASE: update branch from base)'
-due_since: 2026-12-30T18:23:58.319603187Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-30T18:23:58Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #6781 is approved at d6d31863 and has not landed for 79 min (approved at d6d318635be0) -> land #6781 (the reconciler shows BLOCKED: wait); [STUCK-MERGE] #6786 is approved at a1c7088c and has not landed for 23 min (approved at a1c7088c95c2) -> land #6786 (the reconciler shows STALE-CI-BASE: update branch from base)'
+note: '11:34: landing 11:14, 6781 in full CI, 6786 and 6788 approved behind it; dell1 six lanes, dell2 two'
