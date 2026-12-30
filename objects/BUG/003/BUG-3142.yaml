@@ -23,13 +23,23 @@ description: |
   - [ ] A test with many unrelated ledgers counts the opened files through the real commands and is red when the full read comes back.
   - [ ] Which review starts, which is refused, and why, is the same as before; the refusal cases have tests.
   - [ ] An unreadable or damaged ledger still stops the start where it does today; no result is remembered beyond one command.
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T17:39:08.636927735Z
-modified_at: 2026-12-30T17:39:08.636927735Z
+modified_at: 2026-12-30T17:40:13.233464309Z
 req_type: Bug
+history:
+- id: 01a2c809-c531-7900-a7f7-2cfa9854d975
+  author: joe
+  timestamp: 2026-12-30T17:40:13.233454142Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
