@@ -10,12 +10,12 @@ description: |
   ACCEPTANCE
   - [ ] A lookup that failed is told apart from a branch that is not there: the refusal names the failed connection and says that a second try may work.
   - [ ] A branch that really is not there is refused as today.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T03:56:36.489642348Z
-modified_at: 2026-12-30T17:02:23.938639669Z
+modified_at: 2026-12-30T17:02:40.598574380Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:303472d2
@@ -108,6 +108,12 @@ comments:
   created_at: 2026-12-30T17:02:23.938635316Z
   modified_at: 2026-12-30T17:02:23.938635316Z
   session_id: 01a2c7e3915a
+- id: 01a2c7e7-66fd-76f1-acb0-b027e5029ab9
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-30T17:02:40.893209536Z
+  modified_at: 2026-12-30T17:02:40.893209536Z
+  session_id: 01a2c7e3915a
 history:
 - id: 01a2c525-95bb-7db2-857b-2fa4e673db47
   author: joe
@@ -138,6 +144,14 @@ history:
   timestamp: 2026-12-30T16:56:22.606933695Z
   session_id: 01a2c73523cb
   changes: []
+- id: 01a2c7e7-66fd-76f1-acb0-b0187e5d37fc
+  author: aida-orchestrator
+  timestamp: 2026-12-30T17:02:40.893206458Z
+  session_id: 01a2c7e3915a
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 5b78e0090afd622e3ab1a077372d34a94cebd955
   branch: main
@@ -147,3 +161,22 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 | BUG-3115 | REQUEST CHANGES. A valid remote-only PR head can now be refused when a second branch ends in the same ref pattern. The reserved --path diagnostic is a separate nonblocking follow-up.
+
+    The generated worksheet lacked the plain ACCEPTANCE section. The full BUG-3115 description supplied both rows.
+    AC1 “A lookup that failed is told apart from a branch that is not there: the refusal names the failed connection and says that a second try may work.” verified by cargo test -p aida-cli-lib bug_3115_queue_lookup and source review of session_start.rs:2942–2955. The missing origin path and failing Git shim exercise retry advice, exit 1, no lease or claim, one worktree and URL userinfo redaction.
+    AC2 “A branch that really is not there is refused as today.” verified by the same queue test's exact refusal assertion with a reachable origin and no matching head.
+    Advisor timeout detail and 30-second limit verified by seat_clone.rs:589–625 and cargo test -p aida-cli-lib bug_3115_clone_timeout. The test shortens the limit on its own thread and checks elapsed-time wording, cause, quoted fetch-config command, explicit refusal and default linked-worktree note.
+    Advisor retry assurance verified by session_start.rs:2949 and seat_clone.rs:545–586 for the failed lookup and explicit clone timeout after cleanup. The existing reserved-path exception is noted separately.
+    Ordinary clone error and cleanup boundaries verified by cargo test -p aida-cli-lib bug_3115_clone_failure and cargo test -p aida-cli-lib task_2300_failed_cleanup_refuses_fallback.
+    BUG-3115 bug protocol, the PR touches at least one test file — met. Both bug_2451_pickup_entry_tests.rs and bug_2169_seat_clone_tests.rs changed. BUG-3115 traces are present in all four files.
+
+    Reviewed all four files in the pinned landed diff and checked the merge-base diff. Head d712fd6b79d7587babdfee071ca7e668c8854970 is six commits behind main ff116c108e34981888008d2834f29614443dd579. Neither finding depends on intervening base changes. Title and sole commit end in (BUG-3115). Both acceptance rows are covered. The blocking issue is a regression on successful lookups. CI pending at review time. Test evidence comes from source and the implementer's reported runs. No local tests or builds were run.
+  recovery_hint: address the review findings, move BUG-3115 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-30T17:02:40.598574380Z
