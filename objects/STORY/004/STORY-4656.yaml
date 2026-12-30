@@ -25,11 +25,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-30T12:28:23.530059344Z
+modified_at: 2026-12-30T12:29:58.094593142Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:01b09856
 - deferred-comment:finding-hash:099017e5
+- deferred-comment:finding-hash:1ffcdbdd
+- deferred-comment:finding-hash:2f225f36
 - deferred-comment:finding-hash:32ed0054
 - deferred-comment:finding-hash:6382db70
 - deferred-comment:finding-hash:6d8757c4
@@ -623,6 +625,30 @@ comments:
   created_at: 2026-12-30T12:28:23.530044709Z
   modified_at: 2026-12-30T12:28:23.530044709Z
   session_id: 01a2c63a560e
+- id: 01a2c6ed-b8dd-7871-bcab-1fc0cf2254b1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1ffcdbdd
+
+    from-review:PR-6777
+    Reviewed sha: e0586dd0806c3dd54349e9ee1fb98431dc777a49
+
+    STORY-4656 AC2 says “the number may only fall”. Adding mailbox_engine.rs to scripts/engine-files.json raises the ceiling from 32 on main 888d95168fa67b418f14b06121ec2d31d1ed5e4d to 39. The guard accepts all seven because check_engine allows new-file exceptions. Reconcile the story and guard with the advisor before the next addition, or retire enough exceptions to meet the stated limit.
+  created_at: 2026-12-30T12:29:57.853671185Z
+  modified_at: 2026-12-30T12:29:57.853671185Z
+  session_id: 01a2c6ea3cc3
+- id: 01a2c6ed-b9ce-7090-af41-56bd5f68f77f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2f225f36
+
+    from-review:PR-6777
+    Reviewed sha: e0586dd0806c3dd54349e9ee1fb98431dc777a49
+
+    STORY-4656 rule 2 says “At most 400 changed lines”. The slice against main 888d95168fa67b418f14b06121ec2d31d1ed5e4d has 341 library lines, 65 golden harness lines and 12 ledger lines, already 418 before the 220 fixture lines. Record the 638 total and the 418 subtotal in the trial result and agree on the counting rule for subsequent slices.
+  created_at: 2026-12-30T12:29:58.094589237Z
+  modified_at: 2026-12-30T12:29:58.094589237Z
+  session_id: 01a2c6ea3cc3
 history:
 - id: 01a2c323-e97c-78f0-a555-7ea4b6265709
   author: joe
