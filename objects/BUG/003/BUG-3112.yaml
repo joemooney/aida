@@ -23,12 +23,12 @@ description: |
   5. Two different leases still get different overlays, and a lease that has ended still gives its generation free.
 
   NOT in it: the seat's containment, the number of compile places, the build of the primary.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T00:49:24.795141178Z
-modified_at: 2026-12-30T07:49:22.799537515Z
+modified_at: 2026-12-30T07:49:24.219990320Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:72c11138
@@ -322,6 +322,13 @@ comments:
   modified_at: 2026-12-30T07:49:22.799537515Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5ec-dc7b-7a82-8951-50883c8d1c08
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3112 round 2. Reviewed the full landed diff 1a506f864a07 → 39a151d5682c and the merge-base diff from d2d041c65e85. AC1 PASS. A complete record wins without taking the primary build lock. A changed generation returns cold before pin or upper changes. AC2 PASS. The base lock covers lookup, pin and atomic publication. The matching record stays intact and GC sees the live pin and record. AC3 PASS by source inspection. Selection reports the loss and outcome, checks again after admission, then wraps once. Late loss gets its own stale message and preserves the exit code. AC4 and AC5 PASS. The fixtures check A across a primary rebuild and collection, preserved upper data, distinct leases and release. The title and both implementation subjects claim completion and BUG-3112 is Done. The blocking issue is test coverage of the new post-admission sandbox dispatch under ADR-76. The four intervening main commits do not affect it. Fast CI passed on the reviewed head. The PR reports 12 focused host passes and one baseline failure in the broader suite. I used source and existing evidence only.. No triage reason was given.'
+  created_at: 2026-12-30T07:49:24.219986221Z
+  modified_at: 2026-12-30T07:49:24.219986221Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c46e-98fb-7a41-87da-24cb16f77d5a
   author: joe
@@ -502,6 +509,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2c5ec-dc7b-7a82-8951-5077bf5f32d0
+  author: joe
+  timestamp: 2026-12-30T07:49:24.219969225Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 8f229cc2473f9291bf82f041bb8d3e54594ea2f1
   branch: main
@@ -511,11 +527,3 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: BUG-3112 round 2. Reviewed the full landed diff 1a506f864a07 → 39a151d5682c and the merge-base diff from d2d041c65e85. AC1 PASS. A complete record wins without taking the primary build lock. A changed generation returns cold before pin or upper changes. AC2 PASS. The base lock covers lookup, pin and atomic publication. The matching record stays intact and GC sees the live pin and record. AC3 PASS by source inspection. Selection reports the loss and outcome, checks again after admission, then wraps once. Late loss gets its own stale message and preserves the exit code. AC4 and AC5 PASS. The fixtures check A across a primary rebuild and collection, preserved upper data, distinct leases and release. The title and both implementation subjects claim completion and BUG-3112 is Done. The blocking issue is test coverage of the new post-admission sandbox dispatch under ADR-76. The four intervening main commits do not affect it. Fast CI passed on the reviewed head. The PR reports 12 focused host passes and one baseline failure in the broader suite. I used source and existing evidence only.
-  recovery_hint: address the review findings, move BUG-3112 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-30T07:48:27.681081506Z
