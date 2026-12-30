@@ -1,0 +1,36 @@
+id: 01a2c748-c266-7b81-bc51-f52f40e5215e
+spec_id: BUG-3134
+agreed_id: BUG-3134
+title: Doctor does not name this computer's own .aida files that git already tracks
+description: |
+  ORIGIN (agent, 2026-12-30 07:12): split off from BUG-3113 in its third round.
+
+  ## What is wrong
+  A project that was set up by an older AIDA may already have committed this computer's own files under `.aida/`: the cache database, `agents.toml`, `capabilities.local.toml`, `paused.json`. The ignore rule of BUG-3113 does not help there: git keeps following a file it already tracks. Nothing names such a file, and one computer's state goes on into every clone.
+
+  ## Acceptance
+  1. `aida doctor` names every tracked file under `.aida/` that the ignore rule is meant to cover, whether or not the rule is there. A long list is split into several rows; no name is replaced by a count.
+  2. A file that a "!" line of the user takes out of the rule is not named.
+  3. The row gives the command that takes the file out of git and leaves it on the disk, for the checkout that was looked at, also when doctor is called from another worktree or a subfolder. Names with special characters are quoted for the shell and for git.
+  4. After the command has been run for a file, that file is gone from the report.
+  Doctor itself changes nothing.
+
+  ## Not in it
+  The missing rule itself (BUG-3113). Files that are meant to be shared.
+  Code to start from: aida-cli-lib/src/doctor/local_files.rs at commit 91b8ee95d8e2 (pull request 6767, round 2), and the review of that round, points 7 to 10.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T14:09:24.070360744Z
+modified_at: 2026-12-30T14:09:24.070360744Z
+req_type: Bug
+filed_at:
+  code_sha: 2e7868f2b8b56ba136e9585590f2c462fb2711a7
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2e7868f2b8b
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
