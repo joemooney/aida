@@ -8,20 +8,25 @@ description: |
   ## Problem
   `collect_secret_tokens_from_bytes` (aida-cli-lib/src/launch/review_runner.rs) takes every text of 8 to 4096 signs in a vendor's sign-in file as a secret, whatever its name is. One vendor's file holds `"auth_method": "consumer"`. So the ordinary word "consumer" becomes [REDACTED] in every answer of that vendor. A quoted code line with the word no longer fits the file, and its finding loses its place.
 
-  ## Change (proposal; to be decided at approval, because it hides less than today)
-  A text in the JSON counts as a secret when it has 16 signs or more, or 8 or more under a name with token, secret, key, password, credential or grant that does not end in "type". The rule for a file that is one bare text stays.
+  ## Change
+  Hiding stays the default; only what is known to be harmless comes through.
+  1. A text is NOT taken as a secret only when both hold: its field name stands in one short fixed list in the code (start: `auth_method`, `auth_mode`, `token_type`), compared exactly; and its value has fewer than 16 signs and only ASCII letters, "-" and "_". Everything else stays as today, under any name, at any depth.
+  2. When the same value also stands under another name in the file, it is hidden, as today.
+  3. The rules for a file that is one bare text, for environment values and for `redact_all_forms` do not change. In a JSON file of one line the whole line stays a secret; its harmless word alone does not.
+  4. The list comes from code, test data and the vendors' public documents. Nobody opens, prints or copies a real sign-in file for this. A name that can not be shown to be harmless that way stays off the list.
 
   ## Acceptance
-  - [ ] With a sign-in file that holds `auth_method: consumer` and `token_type: bearer-like`, an answer with these words comes through unchanged, through `aida vendor run` itself.
-  - [ ] Access, refresh and id token, a client secret of 8 signs under its name, and a long text under an unknown name are blacked out as today.
-  - [ ] A short text under an unknown name is not blacked out; the PR text lists by NAME, never by value, which fields of today's sign-in files of the three vendors this touches.
+  - [ ] With made-up sign-in files that hold `auth_method: consumer` and `token_type: bearer-like`, an answer with these words comes through unchanged, through `aida vendor run` itself.
+  - [ ] A listed name with a value of 16 signs, or with a digit in it, is hidden; a text of 8 signs under an unknown name is hidden; the same word also under another name is hidden.
+  - [ ] Access, refresh and id token and a client secret are hidden as today; the whole line of a one-line JSON file is hidden, its harmless word alone is not.
   - [ ] A finding that quotes a code line with the word keeps its place in the file.
+  - [ ] The PR text names for each name on the list the code, test data or public document that shows it is harmless.
 status: Approved
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T13:30:48.278803466Z
-modified_at: 2026-12-30T13:39:58.317145802Z
+modified_at: 2026-12-30T13:45:07.608511657Z
 req_type: Bug
 comments:
 - id: 01a2c72d-c64f-7b21-89e8-bd2a7ac59fed
@@ -48,6 +53,46 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2c732-8918-71b1-8de0-3c22b796a1e0
+  author: joe
+  timestamp: 2026-12-30T13:45:07.608510672Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-30 06:30): reported by the review workbench project from a real review; the code was read on main 5bd4d90cbf7.
+
+      ## Problem
+      `collect_secret_tokens_from_bytes` (aida-cli-lib/src/launch/review_runner.rs) takes every text of 8 to 4096 signs in a vendor's sign-in file as a secret, whatever its name is. One vendor's file holds `"auth_method": "consumer"`. So the ordinary word "consumer" becomes [REDACTED] in every answer of that vendor. A quoted code line with the word no longer fits the file, and its finding loses its place.
+
+      ## Change (proposal; to be decided at approval, because it hides less than today)
+      A text in the JSON counts as a secret when it has 16 signs or more, or 8 or more under a name with token, secret, key, password, credential or grant that does not end in "type". The rule for a file that is one bare text stays.
+
+      ## Acceptance
+      - [ ] With a sign-in file that holds `auth_method: consumer` and `token_type: bearer-like`, an answer with these words comes through unchanged, through `aida vendor run` itself.
+      - [ ] Access, refresh and id token, a client secret of 8 signs under its name, and a long text under an unknown name are blacked out as today.
+      - [ ] A short text under an unknown name is not blacked out; the PR text lists by NAME, never by value, which fields of today's sign-in files of the three vendors this touches.
+      - [ ] A finding that quotes a code line with the word keeps its place in the file.
+    new_value: |
+      ORIGIN (agent, 2026-12-30 06:30): reported by the review workbench project from a real review; the code was read on main 5bd4d90cbf7.
+
+      ## Problem
+      `collect_secret_tokens_from_bytes` (aida-cli-lib/src/launch/review_runner.rs) takes every text of 8 to 4096 signs in a vendor's sign-in file as a secret, whatever its name is. One vendor's file holds `"auth_method": "consumer"`. So the ordinary word "consumer" becomes [REDACTED] in every answer of that vendor. A quoted code line with the word no longer fits the file, and its finding loses its place.
+
+      ## Change
+      Hiding stays the default; only what is known to be harmless comes through.
+      1. A text is NOT taken as a secret only when both hold: its field name stands in one short fixed list in the code (start: `auth_method`, `auth_mode`, `token_type`), compared exactly; and its value has fewer than 16 signs and only ASCII letters, "-" and "_". Everything else stays as today, under any name, at any depth.
+      2. When the same value also stands under another name in the file, it is hidden, as today.
+      3. The rules for a file that is one bare text, for environment values and for `redact_all_forms` do not change. In a JSON file of one line the whole line stays a secret; its harmless word alone does not.
+      4. The list comes from code, test data and the vendors' public documents. Nobody opens, prints or copies a real sign-in file for this. A name that can not be shown to be harmless that way stays off the list.
+
+      ## Acceptance
+      - [ ] With made-up sign-in files that hold `auth_method: consumer` and `token_type: bearer-like`, an answer with these words comes through unchanged, through `aida vendor run` itself.
+      - [ ] A listed name with a value of 16 signs, or with a digit in it, is hidden; a text of 8 signs under an unknown name is hidden; the same word also under another name is hidden.
+      - [ ] Access, refresh and id token and a client secret are hidden as today; the whole line of a one-line JSON file is hidden, its harmless word alone is not.
+      - [ ] A finding that quotes a code line with the word keeps its place in the file.
+      - [ ] The PR text names for each name on the list the code, test data or public document that shows it is harmless.
 filed_at:
   code_sha: 2e7868f2b8b56ba136e9585590f2c462fb2711a7
   branch: main
