@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: line in order; main red since 02:43 by two PRs that are green alone; fix PR under way, then 6766
+due_since: 2026-12-30T10:11:20.990600698Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-30T10:05:12.006941118Z
+  job: landing-drought
+  error: 'exit 1: '

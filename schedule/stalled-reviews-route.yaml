@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 6765 landed 02:43; 6766 waits for the one-line fix of main
+due_since: 2026-12-30T10:11:20.990600698Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-30T10:05:12.006941118Z
+  job: stalled-reviews
+  error: 'exit 1: '
