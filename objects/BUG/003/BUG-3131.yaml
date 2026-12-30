@@ -19,8 +19,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T11:54:24.093084243Z
-modified_at: 2026-12-30T11:54:24.093084243Z
+modified_at: 2026-12-30T11:58:15.557414919Z
 req_type: Bug
+comments:
+- id: 01a2c6d0-b344-7d13-9fec-06f3885d97f8
+  author: joe
+  content: 'Advisor sign-off 2026-12-30: brief, sha 29085bb17ced, before BUG-3125.'
+  created_at: 2026-12-30T11:58:15.557414919Z
+  modified_at: 2026-12-30T11:58:15.557414919Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 filed_at:
   code_sha: 0e6ed2251a3775f1d1a8ff1f47a75e7a47aa36d4
   branch: main
