@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3114",
+  "publishes": [
+    {
+      "at": "2026-12-30T22:30:08.514157639Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-30T03:59:02.561835362Z",
+      "spec": "BUG-3114",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T17:37:41.113092238Z",
+      "spec": "BUG-3114",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6787,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "10e8ead74925dd0bae9adc88e5a33f1ab462e935"
+      }
+    },
+    {
+      "ts": "2026-12-30T17:37:42.988079971Z",
+      "spec": "BUG-3114",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 · BUG-3114 PARTIAL. Reviewed the full landed diff on main d2cc1d304efd790e09d00802524a8eaf3e810685, tree e1006737124020b8b1f272c23f516c78330ed3ec, and checked merge-base attribution. The head is seven commits behind. The base edits to scripts/store-writers.toml concern other writers. No finding depends on them. The inventory covers both new atomic-write entries and the renamed removal helper. The removed auto_complete.rs baseline entry has no remaining origin/main occurrence.\nBUG-3114 bug protocol — the PR touches at least one test file — met by aida-cli-lib/src/tests/story_1689_dev_autopromote_tests.rs.\nBUG-3114.ac1dd324 — verified by source inspection of the injected clock in cargo test -p aida-cli-lib bug_3114_ and the implementer's reported passing run. The reports_once case stays quiet through hour 24, emits 15 skips over 25h once and stays quiet at 27. The command case checks nonzero exit and matching stderr and log. Lock acquisition clears the clock before launch at dev_autopromote.rs:868, as exercised by lock_acquired.\nBUG-3114.ac8993e9 — unverified. The current-tip and empty-scan cases pass by inspection. The persisted older-green case fails and lacks a contention test.\nBUG-3114.ac0505dd — verified by the implementer's BUG-3114 self-review reporting the passing 229-test run including the existing stuck-skip cases. The mixed dirty clock test still exercises the separate BUG-3104 path. The diff preserves record_skip's InFlight handling and adds the dirty interaction test.\nThe supplied untraced list contains all three rows. The diff adds behavioral coverage for the first and part of the second, with existing BUG-3104 tests retained for the third. CI pending at review time on the reviewed head. Fast gates and compile were running, merge-hold-gate passed, and the full shard was skipped. I used source and existing evidence without running local tests.\nThe completing title and both commit subjects need Refs while the second criterion remains open. BUG-3114 is Done after publication. The advisor should restore In Progress before a partial landing under BUG-2696. The log failure is a separate follow-up.",
+        "recovery_hint": "address the review findings, move BUG-3114 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-30T17:38:58.432315544Z",
+      "spec": "BUG-3114",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T17:38:58.470929106Z",
+      "spec": "BUG-3114",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T19:11:03.695584180Z",
+      "spec": "BUG-3114",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6787,
+        "verdict": "APPROVED",
+        "reviewed_sha": "c2aaf5599e1363bc2cda16507dc5167567fa89fa"
+      }
+    },
+    {
+      "ts": "2026-12-30T22:30:08.113174993Z",
+      "spec": "BUG-3114",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-30T22:30:08.115516859Z",
+      "spec": "BUG-3114",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
