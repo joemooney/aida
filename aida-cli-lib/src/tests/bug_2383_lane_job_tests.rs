@@ -875,7 +875,7 @@ fn bug_2383_bwrap_targeted_test_mounts_frozen_tree() {
         Ok(job(&["cargo", "test", "--profile", "agent", "--lib"])),
         &AtomicBool::new(false),
         &Tally::default(),
-        &SeedNote::new(None, "fixture".into(), false),
+        &mut SeedNote::new(None, "fixture".into(), false),
         |_, _| {
             std::fs::write(&source, "live edit").unwrap();
             Duration::from_secs(10)
@@ -916,11 +916,17 @@ fn bug_3004_a_lane_job_gets_a_private_writable_var_tmp() {
         "#!/bin/sh -e\ntest -z \"$(ls -A /var/tmp)\"\necho probe > {probe}\ntest \"$(cat {probe})\" = probe\n"
     ));
     let (stop, tally) = (AtomicBool::new(false), Tally::default());
-    let note = SeedNote::new(None, "fixture".into(), false);
+    let mut note = SeedNote::new(None, "fixture".into(), false);
     let request = Ok(job(&["cargo", "test", "--profile", "agent", "--lib"]));
-    run_one_timed(&lane, "vartmp", request, &stop, &tally, &note, |_, _| {
-        Duration::from_secs(10)
-    });
+    run_one_timed(
+        &lane,
+        "vartmp",
+        request,
+        &stop,
+        &tally,
+        &mut note,
+        |_, _| Duration::from_secs(10),
+    );
     let output = std::fs::read_to_string(out_path(&lane.results, "vartmp")).unwrap();
     assert_eq!(read_rc(&lane.results, "vartmp"), Some(0), "{output}");
     assert!(
