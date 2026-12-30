@@ -30,7 +30,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T09:32:15.687136718Z
-modified_at: 2026-12-30T11:09:19.034913729Z
+modified_at: 2026-12-30T11:11:45.892179843Z
 req_type: Bug
 comments:
 - id: 01a2c650-1a7e-78c1-a603-cd3e0acd8df2
@@ -99,6 +99,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: Brief point 8: review_actionability (gate/review_verdict.rs ~4163) clears closed_by_merge to re-validate a merged approval (BUG-2398), so with the list in authorizes a landed change approved by another seat turns from Resolved to NeedsReview in review list, review verdict and reviewer queue rows. Keeping it as before needs a new input, more than a kind or an existing closed check, so the brief says stop. Also asks to confirm the integration promotion check counts as an open change. Evidence and options A/B/C in the spec comment ''Stopped at point 8''. Nothing was written, committed or pushed.. No triage reason was given.'
   created_at: 2026-12-30T11:09:19.034908007Z
   modified_at: 2026-12-30T11:09:19.034908007Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c6a6-220a-7690-8afd-bafc030e7167
+  author: joe
+  content: 'Advisor sign-off 2026-12-30: brief round 2, sha 44557a3a6c9e (ad68fff5361f is void). Strict as before.'
+  created_at: 2026-12-30T11:11:45.892179843Z
+  modified_at: 2026-12-30T11:11:45.892179843Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
