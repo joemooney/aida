@@ -161,7 +161,13 @@ fn count_calls(size: usize, fail: bool) -> usize {
     }
     let calls = fs::read_to_string(&log).unwrap();
     assert_eq!(calls.matches("worktree list").count(), 1, "{calls}");
-    assert_eq!(calls.matches("status --porcelain=v2").count(), 1, "{calls}");
+    // No known main: nothing to compare with, so the status is not asked.
+    let asked = usize::from(!fail);
+    assert_eq!(
+        calls.matches("status --porcelain=v2").count(),
+        asked,
+        "{calls}"
+    );
     let count = calls.lines().count();
     assert!(count <= 8, "{calls}");
     count
@@ -386,4 +392,154 @@ fn bug_3108_byte_paths() {
         MailboxContext::resolve(&wt, None),
         Err(SourceErrorCode::CommonGitMismatch)
     );
+}
+
+// trace:BUG-3108 | ai:codex
+#[test]
+fn bug_3108_r3_nested() {
+    if let Some(out) = run_path_isolated_test_output() {
+        let stdout = String::from_utf8(out.stdout).unwrap();
+        let lines: Vec<_> = stdout.lines().filter(|s| s.starts_with("αιδα")).collect();
+        let expected = [
+            "αιδα · sample · reader · focus:BUG-7 · role:implementer (default) · ⚠ mail:1 · idle eligible:1",
+            "αιδα · sample · reader · drain:1/1 BUG-7 · auto:?/6 · pause-here · focus:BUG-7 · role:implementer (default) · ⚠ mail:1 · ⌂! · idle eligible:1",
+            "αιδα · sample · reader · focus:BUG-7 · role:implementer (default) · ⚠ mail:1 · idle eligible:1",
+            "αιδα · sample · reader · drain:1/1 BUG-7 · auto:?/6 · pause-here · focus:BUG-7 · role:implementer (default) · ⌂! · idle eligible:1",
+            "αιδα · sample · reader · focus:BUG-7 · role:implementer (default) · ⚠ mail:1 · idle eligible:1",
+            "αιδα · sample · reader · drain:1/1 BUG-7 · auto:?/6 · pause-here · focus:BUG-7 · role:implementer (default) · ⚠ mail:1 · idle eligible:1",
+        ];
+        assert_eq!(lines, expected);
+        return;
+    }
+    use crate::orchestrator;
+    let token = uuid::Uuid::new_v4().to_string();
+    for submodule in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let p = fixture(dir.path(), 1);
+        let c = p.join("vendor/lib");
+        fs::create_dir_all(&c).unwrap();
+        commit_fixture(&c);
+        if submodule {
+            git(&p, &["submodule", "add", "./vendor/lib", "vendor/lib"]);
+            git(&p, &["submodule", "absorbgitdirs"]);
+            assert!(c.join(".git").is_file());
+        }
+        let main = crate::main_worktree_root_from(&c);
+        fs::create_dir_all(main.join(".aida")).unwrap();
+        fs::write(p.join(".aida/config.toml"), "").unwrap();
+        crate::focus::write_focus_marker(&p, "BUG-7").unwrap();
+        let pid = std::process::id();
+        crate::agent_registry::register_existing_agent(
+            &p,
+            "codex",
+            pid,
+            "implementer".into(),
+            None,
+            p.clone(),
+            Some("reader".into()),
+            None,
+        )
+        .unwrap();
+        let now = chrono::Utc::now();
+        let cache = serde_json::json!({
+            "observations": [{"pr":7,"title":"BUG-7","branch":"bug-7","head_sha":"abc",
+                "kind":"unreviewed-push","observed_at":now,
+                "first_observed_at":now - chrono::Duration::minutes(25)}]
+        });
+        fs::write(p.join(".aida/idle-eligible.json"), cache.to_string()).unwrap();
+        let mut msg = crate::mailbox_view::tests::mail("m1", "reader", 1, true);
+        msg.to = aida_core::mailbox::Recipient::Broadcast;
+        crate::mailbox_store::write_message(&dir.path().join("wt0"), &msg).unwrap();
+        std::env::set_current_dir(&c).unwrap();
+        let inputs = {
+            let _git = limited_git(dir.path(), "test ! -f .aida/fail || exit 1");
+            aida_core::exec_context::Environment::capture()
+        };
+        let mut env = EnvVarsGuard::set(&[
+            ("AIDA_BG_FETCH", "0"),
+            ("AIDA_AGENT_NAME", "reader"),
+            (orchestrator::AUTO_COMPLETE_ENV, "1"),
+            (orchestrator::TOKEN_ENV, &token),
+        ]);
+        env.set_key("PATH", inputs.get("PATH").unwrap());
+        let pane = pid.to_string();
+        let args = ["--tmux-pane-pid", &pane];
+        println!("BEGIN");
+        let marker = orchestrator::RunMarker {
+            pid,
+            spec: "BUG-7".into(),
+            started_at: now.to_rfc3339(),
+            zen: false,
+        };
+        for root in [&p, &main] {
+            live_drain(root);
+            orchestrator::publish_run(root, &token, &marker).unwrap();
+            assert_eq!(render(&args), Some(main.clone()));
+            fs::remove_file(root.join(".aida/drain-state.json")).unwrap();
+            orchestrator::remove_run(root, &token);
+        }
+        assert_eq!(lists(dir.path()), 4);
+        if !submodule {
+            let linked = p.join("vendor/linked");
+            git(
+                &c,
+                &["worktree", "add", "--detach", linked.to_str().unwrap()],
+            );
+            std::env::set_current_dir(&linked).unwrap();
+            fs::create_dir_all(linked.join(".aida")).unwrap();
+            live_drain(&c);
+            orchestrator::publish_run(&c, &token, &marker).unwrap();
+            for root in [&linked, &p] {
+                let fail = root.join(".aida/fail");
+                fs::write(&fail, "").unwrap();
+                render(&args);
+                fs::remove_file(fail).unwrap();
+            }
+            assert_eq!(lists(dir.path()), 8);
+        }
+    }
+}
+
+#[test]
+fn bug_3108_r3_configured() {
+    if let Some(out) = run_path_isolated_test_output() {
+        let stdout = String::from_utf8(out.stdout).unwrap();
+        let lines: Vec<_> = stdout.lines().filter(|s| s.starts_with("αιδα")).collect();
+        let expected = [
+            "αιδα · sample · role:implementer (default) · ⌂!",
+            "αιδα · wt0 · role:implementer (default) · ⌂!",
+            "αιδα · sample · role:implementer (default)",
+            "αιδα · wt0 · role:implementer (default)",
+        ];
+        assert_eq!(lines, expected);
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let p = fixture(dir.path(), 1);
+    let c = fixture(&p.join("vendor"), 0);
+    let wt = dir.path().join("wt0");
+    let log = dir.path().join("status");
+    let _git = limited_git(dir.path(), "test ! -f .aida/fail || exit 1");
+    let script = dir.path().join("git");
+    let source = fs::read_to_string(&script).unwrap();
+    let status = format!(
+        r#"case "$*" in *'status --porcelain=v2'*) touch '{}' ;; esac"#,
+        log.display()
+    );
+    let source = source.replace("exec ", &format!("{status}\nexec "));
+    fs::write(&script, source).unwrap();
+    println!("BEGIN");
+    for root in [&p, &wt, &c] {
+        fs::create_dir_all(root.join(".aida")).unwrap();
+        fs::write(root.join(".aida/config.toml"), "").unwrap();
+        std::env::set_current_dir(root).unwrap();
+        render(&[]);
+    }
+    assert_eq!(lists(dir.path()), 3);
+    std::env::set_current_dir(&wt).unwrap();
+    fs::write(wt.join(".aida/fail"), "").unwrap();
+    fs::remove_file(&log).unwrap();
+    assert_eq!(render(&[]), None);
+    assert_eq!(lists(dir.path()), 4);
+    assert!(!log.exists());
 }

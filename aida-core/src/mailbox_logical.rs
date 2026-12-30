@@ -1849,6 +1849,13 @@ pub struct WorktreeList {
 }
 
 impl WorktreeList {
+    // trace:BUG-3108 | ai:codex
+    pub fn covers(&self, checkout: &Path) -> bool {
+        self.common
+            .as_ref()
+            .is_some_and(|common| common_git_of(checkout).as_ref() == Ok(common))
+    }
+
     pub fn read(checkout: &Path, limits: &ReadLimits) -> Self {
         let common = common_git_of(checkout).ok();
         let bytes = list_worktrees(checkout, &mut Budget::new(limits));

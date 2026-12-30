@@ -28,6 +28,27 @@ use crate::{
     OrchestratorBadge, RoleActivity, SessionLease, SCOPE_LABEL_MAX, SESS_LABEL_MAX,
 };
 
+// trace:BUG-3108 | ai:codex
+fn observe_checkout(
+    start: &std::path::Path,
+) -> (
+    Option<std::path::PathBuf>,
+    Option<aida_core::mailbox_logical::WorktreeList>,
+) {
+    let mut list = None;
+    let main = crate::worktree_gc::observed_main(start, || {
+        let limits = crate::mailbox_view::passive_limits();
+        let found = aida_core::mailbox_logical::WorktreeList::read(start, &limits);
+        let list = list.insert(found);
+        let dotgit = start.join(".git");
+        if dotgit.symlink_metadata().is_ok_and(|m| m.is_dir()) {
+            return Some(start.to_path_buf());
+        }
+        list.main(start)
+    });
+    (main, list)
+}
+
 pub(crate) fn handle_statusline_command(
     color: &str,
     title: bool,
@@ -84,17 +105,15 @@ pub(crate) fn handle_statusline_command(
     // trace:BUG-3108 | ai:codex
     let checkout = crate::find_project_root().ok();
     let start = checkout.as_deref().unwrap_or(&project_root);
-    let mut list = None;
-    let main = crate::worktree_gc::observed_main(start, || {
-        let limits = crate::mailbox_view::passive_limits();
-        let found = aida_core::mailbox_logical::WorktreeList::read(start, &limits);
-        let list = list.insert(found);
-        let dotgit = start.join(".git");
-        if dotgit.symlink_metadata().is_ok_and(|m| m.is_dir()) {
-            return Some(start.to_path_buf());
+    let (checkout_main, list) = observe_checkout(start);
+    let project_checkout = crate::find_project_root_from(&project_root).ok();
+    let (main, list) = match project_checkout.as_deref() {
+        Some(root) if root != start && !list.as_ref().is_some_and(|l| l.covers(root)) => {
+            observe_checkout(root)
         }
-        list.main(start)
-    });
+        Some(_) => (checkout_main.clone(), list),
+        None => (Some(project_root.clone()), None),
+    };
     // STORY-79: opportunistic background fetch. Fire-and-forget; uses
     // current state for this render, refreshed state next render.
     // trace:STORY-79 | ai:claude
@@ -184,8 +203,11 @@ pub(crate) fn handle_statusline_command(
     // per-session env. trace:STORY-1843 | ai:claude
     let raw_payload = client.and_then(|_| statusline_contract::read_stdin_payload());
     let refused = std::path::Path::new(crate::seat_clone::UNVERIFIED_MAIN_SENTINEL);
-    *usage_root = main.clone().filter(|p| p != refused && checkout.is_some());
-    let drain_root = usage_root.as_deref();
+    let drain_root = checkout_main.as_deref().filter(|p| *p != refused);
+    *usage_root = checkout
+        .as_ref()
+        .and(drain_root)
+        .map(std::path::Path::to_path_buf);
     if let Some(handle) = main.as_deref().and_then(|root| {
         statusline_session_handle(root, client, raw_payload.as_deref(), tmux_pane_pid)
     }) {
@@ -389,7 +411,7 @@ pub(crate) fn handle_statusline_command(
         .ok()
         .and_then(|cwd| crate::find_aida_project_root_from(&cwd).ok());
     let facts = match identity_root.as_deref() {
-        Some(root) if !root.starts_with(start) => crate::collect_mail_identity_facts_in(Some(root)),
+        Some(root) if root != project_root => crate::collect_mail_identity_facts_in(Some(root)),
         root => crate::mailbox_root::mail_identity_at(root.and(main.as_deref())),
     };
     let (_, mail) = crate::mailbox_view::snapshot_view_with_list(
@@ -465,9 +487,8 @@ pub(crate) fn handle_statusline_command(
     // consults or toggles the process-wide override itself.
     // trace:TASK-1727 | ai:claude
     let drift_color = colored::control::SHOULD_COLORIZE.should_colorize();
-    // Keep one read-only status call. Only a known main can supply the marker.
-    let status = crate::main_checkout_drift::probe(drain_root.unwrap_or(start));
-    if let Some(marker) = drift_statusline_segment(drain_root.and(status.as_ref()), drift_color) {
+    let status = drain_root.and_then(crate::main_checkout_drift::probe);
+    if let Some(marker) = drift_statusline_segment(status.as_ref(), drift_color) {
         parts.push(marker);
     }
     // sess:<scope> segment — emitted when cwd resolves into an active
