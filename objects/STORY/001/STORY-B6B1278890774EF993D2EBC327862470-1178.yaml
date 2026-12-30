@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-30T05:27:26.279736525Z
+modified_at: 2026-12-30T06:02:56.774119105Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1925,6 +1925,13 @@ comments:
   created_at: 2026-12-30T05:03:28.053029784Z
   modified_at: 2026-12-30T05:03:28.053029784Z
   session_id: 01a2c5518db0
+- id: 01a2c58b-667d-7c10-b2ca-0b536d8278d6
+  author: joe
+  content: 'Advisor 2026-12-29: trial with made-up mail prepared on a lane host. Shown without a person: the report picks exactly the 14 planned mails (44 files), archive, list and restore leave the mailbox unchanged, the deletion refuses without a person at a terminal. Open: a person''s own deletion and the restore after it; the page is with the operator.'
+  created_at: 2026-12-30T06:02:56.774119105Z
+  modified_at: 2026-12-30T06:02:56.774119105Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
