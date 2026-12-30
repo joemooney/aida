@@ -28,7 +28,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T00:49:24.795141178Z
-modified_at: 2026-12-30T00:52:20.681580876Z
+modified_at: 2026-12-30T00:53:22.849724215Z
 req_type: Bug
 comments:
 - id: 01a2c46e-a310-7e81-bd7a-98311ac38c28
@@ -36,6 +36,13 @@ comments:
   content: 'Advisor 2026-12-29: approved, high. Direction: a lease that has a complete recorded generation keeps it; a new one is chosen only if there is none or it is incomplete, and that choice is made under the lane-base lock. The build of a lane is never lost silently: criterion 3 is part of the same change. No change to the seat''s containment.'
   created_at: 2026-12-30T00:51:54.145519797Z
   modified_at: 2026-12-30T00:51:54.145519797Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c46f-fe01-72d0-92a0-a589894ca907
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: brief sha 66c2801a612b (codex). It replaces one point of the direction: a recorded build that is no longer complete is left alone (record, pin, upper); that process goes on cold. A new build is chosen only if there is no record or the folder is gone.'
+  created_at: 2026-12-30T00:53:22.849724215Z
+  modified_at: 2026-12-30T00:53:22.849724215Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
