@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T03:05:55.133050149Z
-modified_at: 2026-12-30T07:27:14.297822286Z
+modified_at: 2026-12-30T08:41:18.915481934Z
 req_type: Task
 comments:
 - id: 01a2c505-95b3-7440-9090-0bcb463a8f57
@@ -32,6 +32,18 @@ comments:
   modified_at: 2026-12-30T04:14:40.350821008Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c61c-63fd-7b42-b90f-868e89e380c5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c2eafd3f8d4769c22771492b59d66da73009f45f plus pending native edits. HEAD equals local origin/main. Reviewed the merge-base diff, working diff and untracked list.
+    AC1: [evidence: documentation-inspection] docs/advanced/lane-host-checklist.md:11–28 includes both probes, AIDA-only umask placement, chmod and find. Scratch group-writable tree showed matches before tightening and none afterward, including a new file and a symlink.
+    AC2: [evidence: documentation-inspection] cli.rs:178 matches team_cmd.rs:263 and aida-core/src/team.rs:597. Both unset-role help paths changed, parent menus and catalog unchanged. Snapshot update timed out then hit read-only output, so I applied the two entries manually and confirmed exact rendered equality with help_surface_matches_golden_snapshot (1 passed, no separate unset_role match).
+    AC3: [evidence: configuration-validation] Both doc scripts and make check-ci-fast including workspace formatting passed under native precommit validation. Cross-reference, quoting, absent and multiple seats, symlink and contract checks found no actionable issue. No authority or test logic changed. Host publication and fresh base check remain.
+  created_at: 2026-12-30T08:41:18.915481934Z
+  modified_at: 2026-12-30T08:41:18.915481934Z
+  session_id: 01a2c5d7fae1
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2c4e3-651c-79e1-b711-ce08e8eb2866
   author: joe
