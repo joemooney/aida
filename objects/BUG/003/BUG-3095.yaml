@@ -16,12 +16,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T06:33:43.686611252Z
+modified_at: 2026-12-30T06:41:26.319735904Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1100f37b
 - deferred-comment:finding-hash:1aac511d
 - deferred-comment:finding-hash:4bd8a305
+- deferred-comment:finding-hash:4e1624c1
 - deferred-comment:finding-hash:629aaf7d
 - deferred-comment:finding-hash:7647b779
 - deferred-comment:finding-hash:8a4f702b
@@ -437,6 +438,18 @@ comments:
   modified_at: 2026-12-30T06:10:00.939548443Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5ae-a32f-7bf2-b2eb-51baf313bed1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4e1624c1
+
+    from-review:BUG-3095
+    Reviewed sha: 595d2fb54fa4949f11b69938ed9de66c457d2506
+
+    BUG-3095 AC2 requires “A guard fails when the short path would leave out a document ... that the program or a test names by its path from the root as one literal”. Add Path("docs/cli/02-specs.md").read_text() to a test in scripts/split-lib/tests/test_verify_stack.py, which CI runs from the repository root at .github/workflows/ci.yml:1587. That tracked page matches the shortcut and is absent from input_docs. Expect an uncovered-path error. scripts/check-docs-inputs.py:223-226 skips the entire file because the Python pattern accepts only immediate children of tests/. The literal never reaches python_reads or require. Cover this suite and add a negative fixture for a nested test. The same filter was present at 0d3f2f87c50371758b01bc9b440901f57b83ddfb:224.
+  created_at: 2026-12-30T06:41:26.319730990Z
+  modified_at: 2026-12-30T06:41:26.319730990Z
+  session_id: 01a2c5aadd44
 history:
 - id: 01a2c4e8-6e2f-7b22-b264-541d0a407855
   author: joe
