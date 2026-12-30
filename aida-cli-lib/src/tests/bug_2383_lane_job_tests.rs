@@ -2914,3 +2914,38 @@ fn bug_3054_hard_linked_log_is_refused_and_the_signal_arrives() {
     }
     limit(None);
 }
+
+// trace:BUG-3105 | ai:codex
+#[cfg(unix)]
+#[test]
+fn bug_3105_stopped_runner_receipt() {
+    use crate::standalone_implementer::{finish_kept, Outcome};
+    for run in [false, true] {
+        let tmp = tempfile::tempdir().unwrap();
+        let lane = fixture_lane(tmp.path());
+        let runner = Runner::start(lane.clone());
+        let attempt =
+            crate::lane_result::Attempt::begin(tmp.path(), "BUG-1", Some("proof")).unwrap();
+        attempt.started(123);
+        if run {
+            let pass = job(&[
+                "cargo",
+                "test",
+                "--profile",
+                "agent",
+                "-p",
+                "aida-cli-lib",
+                "--lib",
+                "--",
+                "passing",
+            ]);
+            let (rc, out) = run_through(&lane, &pass);
+            assert_eq!(rc, 0, "{out}");
+        }
+        finish_kept(&attempt, &Outcome::Kept, true, Some(runner)).unwrap();
+        assert!(attempt
+            .line()
+            .unwrap()
+            .contains(&format!("untested={}", !run)));
+    }
+}

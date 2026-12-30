@@ -70,6 +70,11 @@ struct Fixture {
 /// A Claude-enabled project with one approved spec. The fake `claude` on
 /// PATH runs `claude_body`. `config_extra` is appended to the project config.
 fn fixture(claude_body: &str, config_extra: &str) -> Fixture {
+    typed_fixture(claude_body, config_extra, "story")
+}
+
+// trace:BUG-3105 | ai:codex
+fn typed_fixture(claude_body: &str, config_extra: &str, kind: &str) -> Fixture {
     use std::os::unix::fs::PermissionsExt;
     let tmp = tempfile::tempdir().unwrap();
     let base = tmp.path().canonicalize().unwrap();
@@ -134,7 +139,7 @@ fn fixture(claude_body: &str, config_extra: &str) -> Fixture {
         .args([
             "add",
             "--type",
-            "story",
+            kind,
             "--status",
             "approved",
             "--title",
@@ -146,7 +151,7 @@ fn fixture(claude_body: &str, config_extra: &str) -> Fixture {
     let stdout = String::from_utf8_lossy(&add.stdout);
     let spec = stdout
         .split(|c: char| c.is_whitespace() || c == ',')
-        .find(|t| t.starts_with("STORY-"))
+        .find(|t| t.starts_with(&format!("{}-", kind.to_ascii_uppercase())))
         .unwrap_or_else(|| panic!("no spec id in {stdout}"))
         .to_string();
     // Settle the per-command bookkeeping every invocation writes, so the
@@ -496,14 +501,9 @@ fn live_legacy_slot_refuses_before_setup() {
     assert_only_refusal_notice(&before, after);
 }
 
-// trace:BUG-b6b1278890774ef993d2ebc327862470-501.AC1 | ai:codex
-#[test]
+// trace:BUG-3105 | ai:codex
 #[cfg(target_os = "linux")]
-fn bug_2740_sync_pulls_while_pickup_waits_before_its_own_pull_and_claim() {
-    use std::os::linux::net::SocketAddrExt;
-    use std::os::unix::net::{SocketAddr, UnixDatagram};
-    use std::time::{Duration, Instant};
-
+fn ran_in_private_namespace() -> bool {
     // Abstract sockets belong to a network namespace. Occupy the fixture pool
     // without competing with other tests or live launchers on this host.
     let namespace = std::fs::read_link("/proc/self/ns/net").unwrap();
@@ -523,6 +523,20 @@ fn bug_2740_sync_pulls_while_pickup_waits_before_its_own_pull_and_claim() {
             status.success(),
             "private network namespace fixture failed: {status}"
         );
+        return true;
+    }
+    false
+}
+
+// trace:BUG-b6b1278890774ef993d2ebc327862470-501.AC1 | ai:codex
+#[test]
+#[cfg(target_os = "linux")]
+fn bug_2740_sync_pulls_while_pickup_waits_before_its_own_pull_and_claim() {
+    use std::os::linux::net::SocketAddrExt;
+    use std::os::unix::net::{SocketAddr, UnixDatagram};
+    use std::time::{Duration, Instant};
+
+    if ran_in_private_namespace() {
         return;
     }
 
@@ -665,4 +679,159 @@ fn bug_2740_sync_pulls_while_pickup_waits_before_its_own_pull_and_claim() {
     assert!(pickup.0.try_wait().unwrap().is_none());
     drop(pickup);
     drop(holders);
+}
+
+// trace:BUG-3105 | ai:codex
+#[test]
+fn bug_3105_cli_keeps_work_and_status() {
+    if ran_in_private_namespace() {
+        return;
+    }
+    for kind in ["story", "spike", "live"] {
+        let forge = if kind == "live" { "github" } else { "pure-git" };
+        let fx = typed_fixture(
+            r#"if test -f "${0%/*}/spec"; then
+  git -c maintenance.auto=false -c gc.auto=0 commit --allow-empty -m "test: proof (Refs $(cat "${0%/*}/spec"))" || exit 1
+  echo "$AIDA_STANDALONE_IMPLEMENTER" > "${0%/*}/id"
+  echo "$PWD" > "${0%/*}/ready"
+  timeout 60 sh -c 'until test -f "$1"; do sleep .1; done' sh "${0%/*}/release"
+  exit $?
+fi
+for prompt do :; done
+printf '%s' "$prompt" > "${0%/*}/orders"
+echo proof > proof.txt
+"#,
+            &format!("\n[forge]\nprovider = \"{forge}\"\n[contained]\nseat_tree = \"worktree\"\n"),
+            if kind == "live" { "story" } else { kind },
+        );
+        let repo = &fx.repo;
+        let grant = support::grant_seat(&fx.home, repo, "advisor", &["implementer"]);
+        if kind == "spike" {
+            advisor_command(&fx, &grant, &["edit", &fx.spec, "--mode", "drain"]);
+        }
+        std::fs::write(repo.join("Cargo.toml"), "[profile.agent]\n").unwrap();
+        std::fs::write(repo.join("Makefile"), "check-ci-fast:\n").unwrap();
+        git(
+            repo,
+            &["add", "Cargo.toml", "Makefile", ".aida/config.toml"],
+        );
+        git(repo, &["commit", "-qm", "project"]);
+        let remote = fx.base.join("remote.git");
+        git(repo, &["init", "--bare", remote.to_str().unwrap()]);
+        git(repo, &["remote", "add", "origin", remote.to_str().unwrap()]);
+        git(repo, &["push", "-q", "origin", "main"]);
+        let refs = git(&remote, &["show-ref"]);
+        let command = || aida(repo, &fx.home, &fx.bin);
+        let show = || {
+            let out = command()
+                .args(["show", &fx.spec, "--comments"])
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "{out:?}");
+            String::from_utf8(out.stdout).unwrap()
+        };
+        assert!(show().contains("status: approved"));
+        let mut pickup = command();
+        pickup
+            .env("AIDA_SESSION_ROLE", "advisor")
+            .env("AIDA_SESSION_PURPOSE", "advise")
+            .env("AIDA_SESSION_GRANT", grant)
+            .args([
+                "queue",
+                "work",
+                &fx.spec,
+                "--role",
+                "implementer",
+                "--no-human",
+                "--no-publish",
+            ]);
+        if kind == "live" {
+            bug_3105_live_pr_ship(&fx, &remote, pickup, &refs);
+            continue;
+        }
+        let result = pickup.output().unwrap();
+        assert!(result.status.success(), "{result:?}");
+        let stdout = String::from_utf8(result.stdout).unwrap();
+        let seat = stdout
+            .lines()
+            .find_map(|l| {
+                l.strip_prefix("implementer: kept reason=no-publish uncommitted=1 commits=0 seat=")
+            })
+            .unwrap_or_else(|| panic!("{stdout}"));
+        assert!(Path::new(seat).join("proof.txt").is_file());
+        assert_eq!(refs, git(&remote, &["show-ref"]));
+        let after = show();
+        assert!(after.contains("status: approved"), "{after}");
+        let comment = after
+            .lines()
+            .find(|l| l.contains("Lane ended without publishing"))
+            .unwrap();
+        assert!(comment.contains(Path::new(seat).file_name().unwrap().to_str().unwrap()));
+        assert!(comment.contains("uncommitted=1 commits=0") && !comment.contains('/'));
+        let prompt = std::fs::read_to_string(fx.bin.join("orders")).unwrap();
+        assert!(prompt.contains(&format!("aida show {} --full", fx.spec)));
+        assert!(prompt.contains("aida lane job run"));
+        for forbidden in [
+            "/aida-pickup",
+            "git push",
+            "gh pr create",
+            "aida ship",
+            "open the PR",
+            "In Progress",
+            "final gate",
+            "commit it",
+        ] {
+            assert!(!prompt.contains(forbidden), "{prompt}");
+        }
+    }
+}
+
+// trace:BUG-3105 | ai:codex
+fn bug_3105_live_pr_ship(fx: &Fixture, remote: &Path, mut pickup: Command, before: &str) {
+    use std::time::{Duration, Instant};
+    git(&fx.repo, &["remote", "set-head", "origin", "main"]);
+    std::fs::write(fx.bin.join("spec"), &fx.spec).unwrap();
+    std::fs::write(
+        fx.bin.join("gh"),
+        r#"#!/bin/sh
+echo "$@" >> "${0%/*}/calls"
+case "$1 $2" in
+  "pr create") echo https://github.com/test/project/pull/42 ;;
+  *) exit 0 ;;
+esac
+"#,
+    )
+    .unwrap();
+    let calls = || std::fs::read_to_string(fx.bin.join("calls")).unwrap();
+    let lane = std::thread::spawn(move || pickup.output().unwrap());
+    let ready = fx.bin.join("ready");
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while !ready.exists() && !lane.is_finished() && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let seat = std::fs::read_to_string(ready).map(|s| PathBuf::from(s.trim()));
+    let run = |tree: &Path, args: &[&str]| aida(tree, &fx.home, &fx.bin).args(args).output();
+    let refused = seat.as_ref().map(|s| run(s, &["pr", "ship"]));
+    std::fs::File::create(fx.bin.join("release")).unwrap();
+    let result = lane.join().unwrap();
+    assert!(result.status.success(), "{result:?}");
+    let refused = refused.unwrap().unwrap();
+    assert!(!refused.status.success());
+    let message = "This lane is running with --no-publish, so publication is refused.";
+    assert!(
+        String::from_utf8_lossy(&refused.stdout).contains(message),
+        "{refused:?}"
+    );
+    assert_eq!(before, git(remote, &["show-ref"]));
+    assert!(!calls().contains("pr create"));
+    let tree = seat.as_ref().unwrap();
+    let opened = run(tree, &["pr", "ship"]).unwrap();
+    assert!(calls().contains("pr create"), "{opened:?}");
+    let id = std::fs::read_to_string(fx.bin.join("id")).unwrap();
+    let lock = format!(".aida/sessions/{}.no-publish.lock", id.trim());
+    std::fs::File::create(fx.repo.join(lock)).unwrap();
+    let shipped = run(tree, &["ship", "--no-merge"]).unwrap();
+    assert!(shipped.status.success(), "{shipped:?}");
+    assert_eq!(calls().matches("pr create").count(), 2);
+    assert_ne!(before, git(remote, &["show-ref"]));
 }

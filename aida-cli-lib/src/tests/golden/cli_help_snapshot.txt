@@ -27156,6 +27156,9 @@ Options:
           Headless sessions force `--permission-mode bypassPermissions` and log JSON output under
           `.aida/headless-logs/`. Aliases: `--unattended`, `--headless`.
 
+      --no-publish
+          Keep the seat without publishing. Use with --no-human for one fresh implementer lane
+
       --report-to <ADDRESS>
           No-work alert address (seat:<name> or person:<name>) for a fresh headless standalone
           implementer lane
@@ -61258,6 +61261,11 @@ Working on aida itself
         "name": "no-progress-minutes",
         "takes_value": true,
         "help": "With `--auto-complete`: minutes a *headless* phase may make no commit / file-change before the watchdog kills + shelves it (a degenerate echo/sleep spin). Default 10; `0` disables. Overrides `[drain] no_progress_minutes`"
+      },
+      {
+        "name": "no-publish",
+        "takes_value": false,
+        "help": "Keep the seat without publishing. Use with --no-human for one fresh implementer lane"
       },
       {
         "name": "no-pull",
