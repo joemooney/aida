@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T08:11:21.927010850Z
-modified_at: 2026-12-30T10:53:09.972961439Z
+modified_at: 2026-12-30T10:56:00.641251074Z
 req_type: Bug
 comments:
 - id: 01a2c60c-a5cd-7210-a170-e420a27c4961
@@ -66,6 +66,13 @@ comments:
   created_at: 2026-12-30T10:53:09.972951831Z
   modified_at: 2026-12-30T10:53:09.972951831Z
   session_id: 01a2c6464983
+- id: 01a2c697-b669-7a42-b06f-b959f3a2c6fd
+  author: joe
+  content: 'Advisor 2026-12-30: the lane stopped rightly; the spec''s sentence about folders below the temporary folder was wrong. Agreed: the init test uses the ordinary temporary folder, the BUG-2133 fixture goes beside the test binary; tests only, by hand. Brief 5291154c6a5e is void.'
+  created_at: 2026-12-30T10:56:00.641251074Z
+  modified_at: 2026-12-30T10:56:00.641251074Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c607-8b2b-75c1-be60-2e1d468d264d
   author: joe
