@@ -778,6 +778,7 @@ fn test_queue_work_respects_no_launch_for_calling_lane_attribution() {
         /* over_wip */ false,
         None,
         None,
+        false,
     );
     assert!(
         res.is_ok(),

@@ -73,6 +73,43 @@ pub(crate) fn recorded_seat(main: &Path, clone: &Path) -> Result<HostRecordedClo
     })
 }
 
+// trace:BUG-3105 | ai:codex
+pub(crate) fn publication_lock(
+    main: &Path,
+    lease: &str,
+    keep: bool,
+) -> Result<Option<std::fs::File>> {
+    use fs2::FileExt;
+    let path = crate::lease_path(main, lease).with_extension("no-publish.lock");
+    if keep {
+        let file = std::fs::File::create(path)?;
+        file.try_lock_exclusive()?;
+        return Ok(Some(file));
+    }
+    let file = match std::fs::File::open(path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        other => other?,
+    };
+    if let Err(e) = FileExt::try_lock_shared(&file) {
+        if aida_core::file_lock::is_lock_contended(&e) {
+            return Err(e)
+                .context("This lane is running with --no-publish, so publication is refused.");
+        }
+        return Err(e.into());
+    }
+    Ok(Some(file))
+}
+
+// trace:BUG-3105 | ai:codex
+pub(crate) fn branch_locks(root: &Path, branch: &str) -> Result<Vec<Option<std::fs::File>>> {
+    let main = crate::main_worktree_root_from(root);
+    crate::list_leases(&main)
+        .into_iter()
+        .filter(|lease| lease.branch == branch)
+        .map(|lease| publication_lock(&main, &lease.id, false))
+        .collect()
+}
+
 /// Host-side publication failures stay distinguishable from transport errors.
 // trace:BUG-2633 | ai:codex
 #[derive(Debug)]
@@ -2337,7 +2374,10 @@ pub(crate) fn run_from_with_reconciliation(
     let main = crate::main_worktree_root_from(&project_root);
     let seat = recorded_seat(&main, &opts.clone)?;
     let main = seat.main.clone();
-    let (branch, scope) = lease_branch(&seat)?;
+    // trace:BUG-3105 | ai:codex
+    let lease = seat_lease(&seat)?;
+    let _publication = publication_lock(&main, &lease.id, false)?;
+    let (branch, scope) = (lease.branch, lease.scope);
     // trace:BUG-2596 | ai:codex — explicit publication shares the red-gate veto.
     crate::lane_fast_gate::refuse_failed_gate(&main, &branch)?;
     let spec = crate::ship::resolve_spec(opts.spec.as_deref(), &branch, Some(&scope)).ok_or_else(
