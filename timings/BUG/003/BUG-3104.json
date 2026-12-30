@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3104",
+  "publishes": [
+    {
+      "at": "2026-12-30T01:38:39.915195904Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-29T19:01:14.351132991Z",
+      "spec": "BUG-3104",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-29T21:12:50.515441278Z",
+      "spec": "BUG-3104",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6743,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "96ce5663058d26c0d58f1c518187a541f2228c6c"
+      }
+    },
+    {
+      "ts": "2026-12-29T21:14:43.251864268Z",
+      "spec": "BUG-3104",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-3104 PASS on all three acceptance rows. Request changes for a regression in the non-source checkout path. CI pending at review time. The PR title and sole commit subject both end in (BUG-3104). The spec is done.\nBUG-3104 bug protocol — the PR touches at least one test file — met by aida-cli-lib/src/tests/story_1689_dev_autopromote_tests.rs.\nBUG-3104.acbe7dc9 verified by the four new checkout tests in cargo test -p aida-cli-lib bug_3104_ using real Git status, covering docs-only including quoted paths, crate dirt, tracked docs and the mixed count of one. Both tick probes use checkout_skip. The PR reports 82 passing tests. I checked the source and tracked docs inputs without running local tests.\nBUG-3104.ac86e81e verified by the five injected-clock tests in cargo test -p aida-cli-lib bug_3104_ covering silence at 23 and 24 hours, one typed failure with reason, detail and age at 25, subsequent silence, reason changes, busy ticks and resets. handle_if_main_green propagates the error and maintenance_schedule routes the last stderr line.\nBUG-3104.acc4a177 verified by aida schedule list on the reviewed checkout showing dev-autopromote every 2h and the unchanged CronJobFailed:dev-autopromote route. The diff has no automated schedule assertion.\nThe supplied untraced list maps to the two new test groups and the direct schedule check above. The merge-base diff from a3bc318aae3743bc52fe789705d20ebe4c4f4a82 attributes the lock ordering and shared timer to this PR. The five intervening commits changed scripts/store-writers.toml elsewhere. All three new inventory rows survive in landed tree 6be2e6f81266102e41c73320f253e6cba29e9aff. No finding depends on those base changes.\nThe blocking case is a failed skip in a read-only non-source checkout. Follow-ups cover interference between checkouts, malformed streak recovery, stale docs and automated schedule coverage.",
+        "recovery_hint": "address the review findings, move BUG-3104 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-29T21:16:33.634864607Z",
+      "spec": "BUG-3104",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-29T21:16:33.677549183Z",
+      "spec": "BUG-3104",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T00:17:27.099539921Z",
+      "spec": "BUG-3104",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Done",
+        "after": "Done"
+      }
+    },
+    {
+      "ts": "2026-12-30T00:22:27.259154703Z",
+      "spec": "BUG-3104",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6743,
+        "verdict": "APPROVED",
+        "reviewed_sha": "7a79b61f8c43a26cca6f8775b971c295ac199c16"
+      }
+    },
+    {
+      "ts": "2026-12-30T01:38:39.658181109Z",
+      "spec": "BUG-3104",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Done",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-30T01:38:39.660199532Z",
+      "spec": "BUG-3104",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
