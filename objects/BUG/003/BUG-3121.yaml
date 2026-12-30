@@ -1,0 +1,33 @@
+id: 01a2c626-2e27-7723-8bae-af9506db18b0
+spec_id: BUG-3121
+agreed_id: BUG-3121
+title: A claim on a mistyped spec ID succeeds without a word
+description: |
+  ORIGIN (agent, 2026-12-30 01:50): found while two old shell tests were examined; they cut a long ID at its first digits.
+
+  `aida session start --owns BUG-62` succeeds although no such spec exists. The claim then holds the text "BUG-62" and protects no spec. Free text is allowed as a scope on purpose, but an ID that was cut short or mistyped looks the same and nobody notices.
+
+  ## Acceptance
+  - [ ] A scope in the shape of a spec ID that names no spec gives one line on stderr: `BUG-62 names no spec here; the claim holds only this text`. The command goes on with exit 0.
+  - [ ] No line for other free text, for an ID that exists in any of its forms (short, agreed, long, lower or upper case), or when the store can not be read.
+  - [ ] Tests start from the command line in a temporary project: an ID that is cut short, a whole one, an agreed short one, free text, an unreadable store.
+  - [ ] Must-fail: the lookup left out.
+
+  ## Not in it
+  Refusing such a scope; other commands.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T08:52:00.679022641Z
+modified_at: 2026-12-30T08:52:00.679022641Z
+req_type: Bug
+filed_at:
+  code_sha: 1a506f864a070465ab6721ff2880f7751bb92123
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 1a506f864a0
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
