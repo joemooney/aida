@@ -31,12 +31,12 @@ description: |
   - Each of the four states has a test through the real command, with the times.
   - With a thousand grants in a made-up home the short form opens none of them.
   - `--json` and `--line` give what they give today, byte for byte.
-status: Approved
+status: InProgress
 priority: Low
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T16:14:42.011608707Z
-modified_at: 2026-12-30T17:12:48.743387747Z
+modified_at: 2026-12-30T17:48:40.987534159Z
 req_type: Task
 comments:
 - id: 01a2c7be-dc4f-7723-9ff1-4449727be21f
@@ -63,6 +63,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2c811-849b-7f12-972d-52bed2fe1dc5
+  author: aida-session-start
+  timestamp: 2026-12-30T17:48:40.987532446Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
