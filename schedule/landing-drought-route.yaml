@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '10:32: landing 10:25, 6751 in its turn, three approved or in review behind it'
+due_since: 2026-12-30T17:35:03.545323742Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-30T17:31:54.204263142Z
+  job: landing-drought
+  error: 'exit 1: '
