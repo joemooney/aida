@@ -11,7 +11,7 @@ description: |
   - [ ] A change to a file that is embedded in the program or read by a test runs the tests that read it, before it lands; at least everything under `aida-core/templates/`.
   - [ ] A guard fails when a test or the program begins to read an `.md` file that the docs-only rule would skip (the list comes from the sources, not by hand).
   - [ ] A change of plain documents that nothing reads stays as short as today, shown by one run.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -184,6 +184,12 @@ comments:
   created_at: 2026-12-30T04:19:33.199913511Z
   modified_at: 2026-12-30T04:19:33.199913511Z
   session_id: 01a2c528da56
+- id: 01a2c52d-05ff-74a0-a15f-1718a4b735b5
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-30T04:19:51.935216433Z
+  modified_at: 2026-12-30T04:19:51.935216433Z
+  session_id: 01a2c528da56
 history:
 - id: 01a2c4e8-6e2f-7b22-b264-541d0a407855
   author: joe
@@ -214,6 +220,14 @@ history:
   timestamp: 2026-12-30T04:15:58.742162928Z
   session_id: 01a2c4f85cb8
   changes: []
+- id: 01a2c52d-05ff-74a0-a15f-170488c66ef2
+  author: aida-orchestrator
+  timestamp: 2026-12-30T04:19:51.935213533Z
+  session_id: 01a2c528da56
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 0144349e9da500f7ad7cbbfe3da6721dbee8922a
   branch: main
@@ -223,3 +237,20 @@ filed_at:
   vendor: claude
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 — BUG-3095 PARTIAL. Reviewed the entire seven-file landed diff from protected main d2d041c65e85c0d07a00a9198acce99c99951b10 to tree 4de4828a3321d3ee83a9e167f3c97cbf488ff5e8 and checked the merge-base diff for head cc65e37b00187ecdd80355e65e21b0729603ffba. The one intervening change (#6753) affects task_1993_review_watch_tests.rs only. No finding depends on it. CI pending at review time. FAST gates and compile were running, the FULL matrix was skipped. Source review and existing evidence only.
+
+    BUG-3095 bug protocol — the PR touches at least one test file — met by tests/test_docs_inputs.py and tests/test_self_hosted_runner.py. All three supplied untraced criteria were checked against the diff.
+
+    BUG-3095.ac6c52e0 — unverified. The entire template tree is covered by ci.yml:354, the dual selector and the GitLab adapter. The author reports passing python3 -m unittest tests/test_docs_inputs.py and the negative template-removal probe. The selector fixture uses mocked paths. The getting-started guide and .gitignore still skip their readers, and a template-only CI run is outstanding.
+    BUG-3095.ac6dffb9 — unverified. The same suite covers direct includes, directory and manifest forms, literal test paths and stale exceptions. The author reports a new include_str! of an unlisted guide failed as intended. The guard runs on docs-only gates and FAST source checks, but misses split paths, bare root reads and additional reads of exempt pairs.
+    BUG-3095.ac5378c6 — unverified. The reported Bash two-false fixture and mocked adapter case exercise the short branch. The author explicitly deferred the actual plain-document and template runs until after landing. The advisor requested both runs.
+
+    The missed paths also took the shortcut on pinned main. They are unmet claims. The completing PR title and both commit subjects independently require correction for partial completion. BUG-3095 is Done. The advisor should restore In Progress before landing a partial slice because BUG-2696 can complete a Done spec even with Refs.
+  recovery_hint: address the review findings, move BUG-3095 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-30T04:19:51.622922340Z
