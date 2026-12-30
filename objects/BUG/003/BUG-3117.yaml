@@ -15,9 +15,9 @@ description: |
   - [ ] A receipt that vanished during the run is not counted as staying, neither when the run stops nor at a normal end.
   - [ ] Can the folder not be read at the end, the text says that the number is not known, and gives none.
   - [ ] Which files are deleted, and when the run stops, does not change.
-status: Approved
+status: InProgress
 priority: Low
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T05:13:39.102075114Z
 modified_at: 2026-12-30T07:21:03.190313943Z
@@ -54,6 +54,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2c5ce-9cc7-7a02-9cbf-8b37c1252a36
+  author: aida-session-start
+  timestamp: 2026-12-30T07:16:21.831206350Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 - id: 01a2c5d2-e4f3-7193-99c6-f127fecb436e
   author: joe
   timestamp: 2026-12-30T07:21:02.451041961Z
