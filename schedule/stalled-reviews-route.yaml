@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-30T08:40:07.467915776Z
+last_run: 2026-12-30T10:06:04.593658093Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: PR 6762 had landed 01:23
-due_since: 2026-12-30T09:36:52.733789698Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-30T09:28:29.691483120Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 6765 landed 02:43; 6766 waits for the one-line fix of main
