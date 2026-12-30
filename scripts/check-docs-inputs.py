@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Check that documents the program or a test reads are in ci.yml's input_docs.
 
-Fails for a document named by its path from the root, by a path built from
-literal parts, by an include, or lying in the repository's root (read or not).
-Every other form, such as a bare name of a deeper document, is listed as a note.
+FAILS for: a document in the repository's root (read or not); one named by its
+path from the root as one literal; an include; a path put together with `/` in
+Python from Path(__file__) or with .join() in Rust from CARGO_MANIFEST_DIR.
+Other forms, such as joinpath, os.path.join, format strings or a bare name, are
+listed as notes.
 """
 # trace:BUG-3095 | ai:codex
 import ast
@@ -83,6 +85,7 @@ FIXTURES = {
     ("tests/test_doc_audiences.py", "docs/internal/monitor-contract.md"): "audience classifier examples",
     ("tests/test_doc_audiences.py", "docs/spikes/2026-11-10-command-inventory.md"): "audience classifier examples",
     ("tests/test_external_prose_classifiers.py", "docs/internal/architecture/external-tool-output-classifiers.md"): (2, "temporary inventory"),
+    ("tests/test_generate_glossary_check.sh", "docs/advanced/air-gapped-development.md"): "link in a sample page",
     ("tests/test_repair_generated.py", ".claude/skills/aida-test/SKILL.md"): "temporary project fixture",
     ("tests/test_repair_generated.py", "docs/showcase/search-data.js"): "temporary repair tree",
     ("tests/test_showcase_publish.py", "docs/showcase/getting-started.html"): "mock site contents",
@@ -116,8 +119,8 @@ CONCAT = re.compile(
 LITERAL = re.compile(
     r"""(["'])((?:\.\.?/)*docs/[^"'\n]+|[^"'\n]+\.md)\1"""
 )
-# A path behind a variable in a shell test: "$ROOT/docs/x.md", ${ROOT}/x.md.
-SHELL = re.compile(r'\$(?:\w+|\{\w+\})/(?:\.\.?/)*([\w./-]+)')
+# A word in a shell test, quoted or not: a path, with ./ or behind $ROOT/ or ${ROOT}/.
+SHELL = re.compile(r'(?<![\w./$}-])(?:\$(?:\w+|\{\w+\})/)?(?:\.\.?/)*([\w./-]+)')
 
 
 def include_path(source, text, start, files):
@@ -222,6 +225,8 @@ def check(root, fixtures):
             continue
         source = Path(name)
         text = (root / source).read_text()
+        if name.endswith(".sh"):
+            text = re.sub(r"(?m)^[ \t]*#.*", "", text)
 
         # Skip macro examples in Rust comments and generated source strings.
         arguments = set()

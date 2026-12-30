@@ -163,6 +163,12 @@ class DocumentInputs(unittest.TestCase):
                 self.write("tests/read.sh", f"set -e\n{expr}\n")
                 self.assertIn(f"tests/read.sh:2: uncovered {GUIDE}", self.scan(1))
         self.scan(0, {("tests/read.sh", GUIDE): "file in a temporary folder"})
+        # Without quotes too, but not in a comment.
+        self.write("tests/read.sh", f"cat {GUIDE}\ngrep x ./{GUIDE}\ncat < {GUIDE}\n  # see {GUIDE}\n")
+        output = self.scan(1)
+        for line in (1, 2, 3):
+            self.assertIn(f"tests/read.sh:{line}: uncovered {GUIDE}", output)
+        self.assertNotIn("tests/read.sh:4", output)
         self.policy([GUIDE])
         self.scan(0)
 
