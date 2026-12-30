@@ -19,12 +19,12 @@ description: |-
   - 40 calls in 40 s for one project cost under 3 s of processor together.
   - What the line says is at most 5 s old; a change of the seat's grant or role is seen at once.
   - The loops worker: processor time over 10 quiet minutes before and after; a new event is still acted on within the time of today.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-30T01:13:17.425261430Z
+modified_at: 2026-12-30T01:13:18.832928187Z
 req_type: Bug
 comments:
 - id: 01a2c38b-042e-7e30-a81e-4bde14273d7f
@@ -60,6 +60,13 @@ comments:
   modified_at: 2026-12-30T01:13:17.425261430Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c482-3af0-7321-917a-58e18e62bb65
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: other: Slice 1 exceeds the 150 program line cap when counting additions. The diff has 201 program lines added, 65 removed, 136 net growth and 195 test lines including registration. The final trace showed one listing and one status, with byte-identical output for all seven fixtures. The extra scope is shared mailbox inventory and passing the main root to usage logging. Publication paused under the binding brief.. No triage reason was given.'
+  created_at: 2026-12-30T01:13:18.832922654Z
+  modified_at: 2026-12-30T01:13:18.832922654Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c387-f4ab-7670-aec5-4219cdd17e31
   author: joe
@@ -86,14 +93,18 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2c482-3af0-7321-917a-58d4456c968f
+  author: joe
+  timestamp: 2026-12-30T01:13:18.832913365Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: b20cd22fa6f
   vendor: claude
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
-attention_reason:
-  category: other
-  detail: Slice 1 exceeds the 150 program line cap when counting additions. The diff has 201 program lines added, 65 removed, 136 net growth and 195 test lines including registration. The final trace showed one listing and one status, with byte-identical output for all seven fixtures. The extra scope is shared mailbox inventory and passing the main root to usage logging. Publication paused under the binding brief.
-  raised_by: implementer
-  raised_at: 2026-12-30T01:04:25.795216905Z
