@@ -989,6 +989,106 @@ exit 0
     assert_eq!(lines.len(), 1, "no child spawned after the refusal");
 }
 
+/// STORY-4458: between generations the relay's own root grant expires and
+/// is put away in the archive, or simply deleted. Either way it is a missing
+/// record: generation 2's child grant is refused once and the relay ends
+/// with that refusal, as on main; it never enters the relaunch gate, whose
+/// one-second countdown would call `tick`, which panics here. The live
+/// expired control is `bug_2653_rotation_retries_only_the_expired_parent_issuance_refusal`.
+// trace:STORY-4458 | ai:claude
+#[test]
+fn story_4458_rotation_ends_on_an_archived_expired_parent() {
+    use crate::gate::seat_authority::{self, test_support, ChildGrantRefused, GRANT_ENV};
+    use chrono::{Duration, Utc};
+    use std::cell::Cell;
+
+    let _serial = crate::agent_rotation::supervisor_test_lock();
+    for archive in [true, false] {
+        let fx = fixture(
+            r#"
+[ "$AIDA_ROTATION_GENERATION" = 1 ] && handoff "continue"
+exit 0
+"#,
+        );
+        let subject = "rotation-operator";
+        let mut env = crate::test_env::EnvVarsGuard::snapshot(&[
+            "AIDA_USER",
+            "AIDA_HOME",
+            "AIDA_CONTAINED",
+            GRANT_ENV,
+        ]);
+        env.set_key("AIDA_USER", subject);
+        env.set_key("AIDA_HOME", fx._tmp.path().join("home"));
+        env.unset_key("AIDA_CONTAINED");
+        let parent =
+            test_support::mint_grant_for(&fx.project, subject, "advisor", &["implementer"]);
+        env.set_key(GRANT_ENV, &parent);
+
+        let sid = agent_native_session_id_for_new("claude");
+        let mut launch_plan = plan(&fx.project, Some("implementer"), None);
+        launch_plan.native_session_id = sid.clone();
+        let gone = Cell::new(false);
+        let mut gaps = Vec::new();
+        let mut ticks_before_gap = 0;
+        let outcome = run_rotating_agent(
+            &fx.binary,
+            &claude_config(sid.as_deref()),
+            &launch_plan,
+            None,
+            &[],
+            None,
+            false,
+            false,
+            None,
+            Supervision {
+                policy: RotationPolicy {
+                    countdown_secs: 1,
+                    ..RotationPolicy::default()
+                },
+                on_gap: &mut |next| {
+                    gaps.push(next);
+                    test_support::rewrite_grant(&parent, |g| {
+                        let now = Utc::now();
+                        g.issued_at = now - Duration::hours(2);
+                        g.expires_at = now - Duration::hours(1);
+                    });
+                    let name = format!("{parent}.json");
+                    let live = seat_authority::grant_dir().unwrap().join(&name);
+                    if archive {
+                        let away = seat_authority::grant_archive_dir()
+                            .unwrap()
+                            .join(&parent[..2]);
+                        std::fs::create_dir_all(&away).unwrap();
+                        std::fs::rename(live, away.join(name)).unwrap();
+                    } else {
+                        std::fs::remove_file(live).unwrap();
+                    }
+                    gone.set(true);
+                },
+                tick: &mut || {
+                    assert!(
+                        !gone.get(),
+                        "a missing parent entered the relaunch gate (archive={archive})"
+                    );
+                    ticks_before_gap += 1;
+                },
+            },
+            false,
+            || {},
+        );
+        assert_eq!(gaps, [2], "archive={archive}");
+        assert_eq!(ticks_before_gap, 1, "only the gen-1 gap counted down");
+        let error = outcome.expect_err("the missing parent refuses generation 2");
+        assert!(ChildGrantRefused::is_in(&error), "{error:#}");
+        assert!(!ChildGrantRefused::is_parent_expired(&error), "{error:#}");
+        assert_eq!(
+            generations(&fx).len(),
+            1,
+            "no child spawned after the refusal"
+        );
+    }
+}
+
 #[test]
 fn story_985_agent_launcher_effort_argv() {
     use aida_core::vendors::{profile, LaunchVendor};
