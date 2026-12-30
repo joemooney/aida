@@ -27,12 +27,12 @@ description: |
 
   DECISION (agent, 2026-12-30): no late recording; a new review instead.
   Why: the case is rare, a new review costs about 20 minutes, and a second way to record a verdict would be trust code to guard for ever.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:16.139167678Z
-modified_at: 2026-12-30T22:12:03.527024241Z
+modified_at: 2026-12-30T23:49:33.895521487Z
 req_type: Bug
 comments:
 - id: 01a2c8d3-041a-73b0-872b-6f516d497698
@@ -170,6 +170,13 @@ history:
 
       DECISION (agent, 2026-12-30): no late recording; a new review instead.
       Why: the case is rare, a new review costs about 20 minutes, and a second way to record a verdict would be trust code to guard for ever.
+- id: 01a2c95b-ea47-7892-9cdc-8ce5243382ba
+  author: aida-session-start
+  timestamp: 2026-12-30T23:49:33.895519764Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
