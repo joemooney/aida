@@ -19,12 +19,12 @@ description: |
 
   DECISION (agent, 13:18): the story is made where the review starts, not in the watch, and the search for the cause at the publication is dropped.
   Why: one place then serves the watch and a person, whatever made the publication fail; the output that would show the cause is gone.
-status: Approved
+status: InProgress
 priority: Low
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:20:24.589075959Z
-modified_at: 2026-12-30T20:14:13.186747865Z
+modified_at: 2026-12-30T20:54:27.483394918Z
 req_type: Bug
 comments:
 - id: 01a2c896-c54e-7871-acde-2a31d20fefc6
@@ -83,6 +83,13 @@ history:
 
       DECISION (agent, 13:18): the story is made where the review starts, not in the watch, and the search for the cause at the publication is dropped.
       Why: one place then serves the watch and a person, whatever made the publication fail; the output that would show the cause is gone.
+- id: 01a2c8bb-999b-7491-bfcc-a6a47f1580d9
+  author: aida-session-start
+  timestamp: 2026-12-30T20:54:27.483393369Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 2e7868f2b8b56ba136e9585590f2c462fb2711a7
   branch: main
