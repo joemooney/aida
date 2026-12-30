@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T10:57:39.352228Z
-modified_at: 2026-12-30T17:51:10.895952471Z
+modified_at: 2026-12-30T17:51:33.592927146Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:032e813a
@@ -315,6 +315,11 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2c814-2a11-7ab0-aa70-221a07869440
+  author: joe
+  timestamp: 2026-12-30T17:51:34.417345681Z
+  session_id: 01a2c8104209
+  changes: []
 filed_at:
   code_sha: dd8b389bddce70fdf53c27c9fb916076bd3b3aaa
   branch: main
@@ -324,3 +329,17 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    BUG-3127 | ❌ FAIL | Round 2. Reviewed 2880f77bfa549446c06a847dfc3842563c92a1f0 against protected main d2cc1d304efd790e09d00802524a8eaf3e810685. The complete 1,114,332-byte evidence matched the binary diff for landed tree c55abd383ce3137595f2ee81e673304341d68f37. Merge base 2e7868f2b8b56ba136e9585590f2c462fb2711a7. The head is ten commits behind. The base edits to ci.yml and the help snapshot preserve the gate invocation and six identity edits. Neither finding depends on those edits. CI pending at review time. Source review only.
+
+    ⚠️ AC1 partial. Both Antigravity guides use fictional owners in the three changed examples. The prior advisor ruling assigns older passages to separate work. The broad wording still covers existing material such as the attribution at templates/.aida/discipline/implementer-discipline.md:366, present on pinned main. The prior deferred finding eae38232 lists those sites for the advisor.
+    ✅ AC2 and AC5. The mirrored discipline guides retain the reasons for serial work, build slots and load checks. The local-time memory retains its UTC rationale. Both workflow-patterns copies drop the two specified lessons and the obsolete link. TASK-4434 covers the remaining material.
+    ✅ AC3, AC6 and AC7. The former personal address is absent from the landed tree. The internal guide keeps the mail intake and high-water procedure. The showcase catalog differs only in the two identity descriptions. The help snapshot and Rust fixtures use the new identities consistently, including case folding, canonical queue lookup and roster grouping.
+    ❌ AC4 and AC8. The fast documentation step invokes the gate and its tests. The home-path checks and the six round-one mail-link cases are covered. The new whole-address exceptions still admit a suffix of a different address. This makes the completing title premature.
+  recovery_hint: address the review findings, move BUG-3127 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-30T17:51:33.592927146Z
