@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '05:32: 6770 is in its full checks and lands about 05:40; the line behind it is one landing per turn'
+due_since: 2026-12-30T12:33:04.316435794Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-30T12:29:18.386061467Z
+  job: landing-drought
+  error: 'exit 1: '
