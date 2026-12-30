@@ -25,8 +25,16 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T20:15:04.017876831Z
-modified_at: 2026-12-30T20:18:01.246803937Z
+modified_at: 2026-12-30T20:18:04.477457582Z
 req_type: Bug
+comments:
+- id: 01a2c89a-4c4e-79e2-be40-0a19ba0aad3b
+  author: joe
+  content: 'Advisor 2026-12-30: approved, sketch first, BEFORE BUG-3149. The check whether anything is new runs before the lock is taken; when it says no, the lock is not taken at all unless work of a broken-off pull is waiting. The mark that a pull finished is written last.'
+  created_at: 2026-12-30T20:18:04.477457582Z
+  modified_at: 2026-12-30T20:18:04.477457582Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c899-a1df-76a1-a6fa-08cff1726b80
   author: joe
