@@ -1,0 +1,33 @@
+id: 01a2c89d-4f08-7393-8799-e0a0ae206905
+spec_id: BUG-3152
+agreed_id: BUG-3152
+title: aida doctor can wait for ever when .gitignore is a pipe
+description: |
+  ORIGIN (agent, 2026-12-30): deferred point of the last review of pull request 6767.
+
+  ## Problem
+  A plain `aida doctor` can still wait for ever when `.gitignore` is a pipe without a writer: its older checks ask `git status`, git opens the file and waits.
+
+  ## Where the limit belongs
+  In the one place through which doctor's checks start git, so that every such call ends after a fixed time, not in each check. A check whose git call ran out of time says in one line that it could not look, and doctor goes on.
+
+  ## Acceptance
+  - [ ] `aida doctor` returns in a project whose `.gitignore` is a pipe, and names the checks that could not look.
+  - [ ] No check calls a project healthy because git did not answer.
+  - [ ] Ordinary projects: same rows, same exit code.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T20:21:22.312098617Z
+modified_at: 2026-12-30T20:21:22.312098617Z
+req_type: Bug
+filed_at:
+  code_sha: 2d53cceecc85bfbb273882c416d8426ca7b2c9cd
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2d53cceecc8
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
