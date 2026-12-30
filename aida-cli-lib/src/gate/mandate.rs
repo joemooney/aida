@@ -2253,10 +2253,13 @@ pub(crate) fn release_note(mandate_id: &str) -> String {
 // callers a relevant recovery command instead of role-grant wording.
 // trace:TASK-1790 | ai:codex
 pub(crate) fn require_mandate_human() -> Result<()> {
-    crate::gate::seat_authority::require_direct_human().map_err(|_| anyhow::anyhow!(
-        "mandates require a direct human session at an interactive TTY; run `aida mandate start`, `aida mandate renew` or `aida mandate stop` from your terminal"
-    ))
+    crate::gate::seat_authority::require_direct_human()
+        .map_err(|_| anyhow::anyhow!("{MANDATE_HUMAN_REFUSAL}"))
 }
+
+/// The refusal of every operator command of `aida mandate`.
+// trace:STORY-4458 | ai:claude
+pub(crate) const MANDATE_HUMAN_REFUSAL: &str = "mandates require a direct human session at an interactive TTY; run `aida mandate start`, `aida mandate renew` or `aida mandate stop` from your terminal";
 
 #[cfg(test)]
 #[path = "tests/story_1698_mandate_tests.rs"]

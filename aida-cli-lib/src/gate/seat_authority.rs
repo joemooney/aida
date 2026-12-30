@@ -5397,6 +5397,10 @@ pub(crate) mod task_3820_grant_renewal_tests;
 #[path = "tests/story_4458_archive_lookup_tests.rs"]
 mod story_4458_archive_lookup_tests;
 
+// trace:STORY-4458 | ai:claude
+#[path = "grant_retire.rs"]
+pub(crate) mod retire;
+
 // trace:TASK-3119 | ai:codex
 pub(crate) fn renewable_parent(
     root: &Path,

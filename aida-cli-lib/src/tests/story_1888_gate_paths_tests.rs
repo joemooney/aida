@@ -3591,6 +3591,7 @@ const GATE_KERNELS: &[&str] = &[
     "canon.rs",
     "effective.rs",
     "fleet_lanes.rs",
+    "grant_retire.rs", // Puts old grants away; operator only. trace:STORY-4458 | ai:claude
     "hold_collect.rs",
     "kernel_deps.rs",
     "landing_lane.rs", // Read-only lane decision; runs local Git. trace:TASK-4303 | ai:codex

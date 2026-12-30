@@ -121,4 +121,25 @@ pub enum MandateAction {
         #[clap(long, conflicts_with = "json")]
         line: bool,
     },
+    /// Put old session grant records away, unchanged, in
+    /// `~/.aida/session-grants-archive/`: revoked or expired more than --days
+    /// ago, no live record names them as its parent, and no process they are
+    /// bound to is alive (30 days for one bound to no process). A grant that
+    /// was put away is refused. Human at an interactive terminal on the host
+    /// only.
+    // trace:STORY-4458 | ai:claude
+    RetireGrants {
+        /// Only grants that ended more than this many days ago (at least 2).
+        #[clap(long, default_value_t = 7)]
+        days: u32,
+        /// Put away at most this many in one run.
+        #[clap(long, default_value_t = 500)]
+        max: usize,
+        /// Show what would be put away; move, create and lock nothing.
+        #[clap(long)]
+        dry_run: bool,
+        /// Print JSON.
+        #[clap(long)]
+        json: bool,
+    },
 }
