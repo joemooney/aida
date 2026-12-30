@@ -7,7 +7,7 @@ use std::{
     collections::BTreeSet,
     fs,
     io::Write,
-    path::Path,
+    path::{Path, PathBuf},
     process::{Command, Stdio},
 };
 
@@ -287,36 +287,83 @@ fn capture(name: &str, args: &str, tz: &str) -> String {
     )
 }
 
-#[test]
-fn golden() {
+// Only the message lines use local time. Both zones share every other golden.
+fn is_local(name: &str) -> bool {
+    matches!(
+        name.rsplit_once('-'),
+        Some((
+            "inbox" | "archived" | "person" | "no-limit" | "read" | "thread",
+            "human" | "toon"
+        ))
+    )
+}
+
+fn golden_path(name: &str, tz: &str) -> PathBuf {
+    let suffix = if is_local(name) && tz != "UTC" {
+        "-kolkata"
+    } else {
+        ""
+    };
+    Path::new(DIR).join(format!("{name}{suffix}.golden"))
+}
+
+const ZONES: [&str; 2] = ["UTC", "Asia/Kolkata"];
+const PARTS: usize = 6;
+
+// Every sixth case, so that no single test takes long.
+fn golden_part(part: usize) {
     let write = Environment::capture().var("AIDA_TEST_WRITE_MAIL_GOLDEN") == Ok("1");
-    let dir = Path::new(DIR);
     if write {
-        fs::create_dir_all(dir).unwrap();
+        fs::create_dir_all(DIR).unwrap();
     }
-    let mut used = BTreeSet::new();
-    for (name, args) in cases() {
-        // Only the message lines use local time. Both zones share every other golden.
-        let local = matches!(
-            name.rsplit_once('-'),
-            Some((
-                "inbox" | "archived" | "person" | "no-limit" | "read" | "thread",
-                "human" | "toon"
-            ))
-        );
-        for tz in ["UTC", "Asia/Kolkata"] {
-            let suffix = if local && tz != "UTC" { "-kolkata" } else { "" };
-            let path = dir.join(format!("{name}{suffix}.golden"));
-            let first = used.insert(path.clone());
-            assert_eq!(first, tz == "UTC" || local);
+    let mut ran = 0;
+    for (name, args) in cases().into_iter().skip(part).step_by(PARTS) {
+        for tz in ZONES {
+            let path = golden_path(&name, tz);
             let actual = capture(&name, &args, tz);
-            if write && first {
+            if write && (tz == "UTC" || is_local(&name)) {
                 fs::write(&path, &actual).unwrap();
             }
             compare(&path, &actual);
         }
+        ran += 1;
     }
-    for entry in fs::read_dir(dir).unwrap() {
+    assert!(ran > 0, "part {part} has no case");
+}
+
+macro_rules! golden_parts {
+    ($($name:ident = $part:literal),*) => {
+        $(#[test]
+        fn $name() {
+            golden_part($part);
+        })*
+
+        #[test]
+        fn golden_parts_cover_every_case() {
+            let parts: Vec<usize> = vec![$($part),*];
+            assert_eq!(parts, (0..PARTS).collect::<Vec<_>>(), "a part has no test");
+        }
+    };
+}
+golden_parts!(
+    golden_0 = 0,
+    golden_1 = 1,
+    golden_2 = 2,
+    golden_3 = 3,
+    golden_4 = 4,
+    golden_5 = 5
+);
+
+#[test]
+fn golden_files_are_all_used() {
+    let mut used = BTreeSet::new();
+    for (name, _) in cases() {
+        for tz in ZONES {
+            let first = used.insert(golden_path(&name, tz));
+            assert_eq!(first, tz == "UTC" || is_local(&name), "{name}");
+        }
+    }
+    for entry in fs::read_dir(DIR).unwrap() {
         let path = entry.unwrap().path();
         assert!(used.contains(&path), "unused golden {}", path.display());
     }
