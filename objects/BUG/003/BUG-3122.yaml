@@ -9,7 +9,7 @@ description: |
 
   ## Acceptance
   - [ ] A declaration for a new pull request without a body file prints one line: that no text was given, and the option that gives it. The declaration is recorded as before, exit code 0.
-  - [ ] No line when a body file is given, or for a repair round of a pull request that is there already.
+  - [ ] No line when a file with text is given (a file with only white space counts as none), or when the lane's branch was published before as far as this clone knows.
   - [ ] The test goes through the command in a made-up lane, both ways. Must-fail: the line left out.
 
   - [ ] The instructions a lane gets (its launch text and the pickup command and skill) tell it to give the text; today they say to leave the option out when there are no trailers.
@@ -24,7 +24,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T09:04:26.704649026Z
-modified_at: 2026-12-30T20:58:23.993253642Z
+modified_at: 2026-12-30T20:59:19.009345004Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:071d4de8
@@ -188,6 +188,47 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2c8c0-0c61-73d1-8e3a-659b0782315b
+  author: joe
+  timestamp: 2026-12-30T20:59:19.009337845Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-30 01:58): two of three pull requests published by lanes that night arrived with no text but the publication line.
+
+      Inside a lane `aida ship -m "<subject>"` records a declaration and the host publishes it. The text of the pull request comes only from `--commit-body-file <file>`. Without that option the command says nothing, and the pull request is empty; the reviewer and the reader of the history have to look on the spec.
+
+      ## Acceptance
+      - [ ] A declaration for a new pull request without a body file prints one line: that no text was given, and the option that gives it. The declaration is recorded as before, exit code 0.
+      - [ ] No line when a body file is given, or for a repair round of a pull request that is there already.
+      - [ ] The test goes through the command in a made-up lane, both ways. Must-fail: the line left out.
+
+      - [ ] The instructions a lane gets (its launch text and the pickup command and skill) tell it to give the text; today they say to leave the option out when there are no trailers.
+
+      DECISION (agent, 2026-12-30 10:45): the instructions are part of this spec.
+      Why: they are the cause; the note alone would contradict them.
+
+      ## Not in it
+      Refusing such a declaration; making up a text.
+    new_value: |
+      ORIGIN (agent, 2026-12-30 01:58): two of three pull requests published by lanes that night arrived with no text but the publication line.
+
+      Inside a lane `aida ship -m "<subject>"` records a declaration and the host publishes it. The text of the pull request comes only from `--commit-body-file <file>`. Without that option the command says nothing, and the pull request is empty; the reviewer and the reader of the history have to look on the spec.
+
+      ## Acceptance
+      - [ ] A declaration for a new pull request without a body file prints one line: that no text was given, and the option that gives it. The declaration is recorded as before, exit code 0.
+      - [ ] No line when a file with text is given (a file with only white space counts as none), or when the lane's branch was published before as far as this clone knows.
+      - [ ] The test goes through the command in a made-up lane, both ways. Must-fail: the line left out.
+
+      - [ ] The instructions a lane gets (its launch text and the pickup command and skill) tell it to give the text; today they say to leave the option out when there are no trailers.
+
+      DECISION (agent, 2026-12-30 10:45): the instructions are part of this spec.
+      Why: they are the cause; the note alone would contradict them.
+
+      ## Not in it
+      Refusing such a declaration; making up a text.
 execution_mode: drain
 filed_at:
   code_sha: 1a506f864a070465ab6721ff2880f7751bb92123
