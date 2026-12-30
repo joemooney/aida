@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T06:46:30.962409908Z
-modified_at: 2026-12-30T13:46:02.426361855Z
+modified_at: 2026-12-30T13:49:20.967836088Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:e4c9c807
@@ -164,6 +164,13 @@ comments:
   content: 'Advisor 2026-12-30: the deferred finding on PR 6768 goes into part B: a test inside a condition written as ''echo start; if false; then echo skipped'' counts as run. Stop credit at a line that holds more than one command, and add the case to test_a_line_that_is_not_run.'
   created_at: 2026-12-30T13:46:02.426361855Z
   modified_at: 2026-12-30T13:46:02.426361855Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c736-6874-7121-a7e0-a8dbca0c8bd3
+  author: joe
+  content: 'Advisor sign-off 2026-12-30: brief part B, sha 7d27043a39a5 (with the run under the workflow''s env block). 8da5d4bd8296 and 31a9393a43b3 are void. It starts when PR 6768 is on main.'
+  created_at: 2026-12-30T13:49:20.967836088Z
+  modified_at: 2026-12-30T13:49:20.967836088Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
