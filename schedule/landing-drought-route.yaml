@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'line: 6733 landed 18:10, 6743 in its last CI part, 6750 next; no stall'
+due_since: 2026-12-30T07:57:26.368956943Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-30T07:54:16.522450213Z
+  job: landing-drought
+  error: 'exit 1: '
