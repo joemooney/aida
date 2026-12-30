@@ -3053,12 +3053,172 @@ mod story_4658 {
         }
     }
 
+    fn reentry_flags<'a>(door: &str, tree: &'a Path) -> Vec<&'a str> {
+        let path = tree.to_str().unwrap();
+        if door == "agent" {
+            vec!["--bg", "--cwd", path, "--branch", "bug-2451"]
+        } else {
+            vec!["--path", path, "--branch", "bug-2451", "--force-claim"]
+        }
+    }
+
+    fn retained(p: &mut Project, failure: &str) {
+        git_ok(&p.fx.main, &["branch", "bug-2451"]);
+        let reply = format!("case \"$*\" in *--head*) echo '{failure}' >&2; exit 1;; esac");
+        if failure != "CliMissing" {
+            return p.forge(&reply);
+        }
+        let root = &p.fx.root;
+        p.gh = root.join("gh");
+        std::os::unix::fs::symlink("/usr/bin/git", root.join("git")).unwrap();
+        p._ambient.set_key("PATH", root);
+        p._ambient.set_key("AIDA_TEST_FORGE_FALLBACK_DIRS", root);
+        p._ambient.unset_key("AIDA_TEST_GH_BINARY");
+        p.forge("case \"$*\" in *--search*) ;; *) /bin/rm \"$0\";; esac");
+    }
+
+    // trace:STORY-4658 | ai:codex
+    #[test]
+    fn story_4658_table_session() {
+        table(0);
+    }
+
+    #[test]
+    fn story_4658_table_agent() {
+        table(1);
+    }
+
+    #[test]
+    fn story_4658_table_queue() {
+        table(2);
+    }
+
+    fn table(index: usize) {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let held =
+            "all 1 candidate branch names are taken (slug `bug-2451`); pass --branch explicitly";
+        let multiple = "BUG-2451 has multiple open changes: #42 on `fix-a`, #43 on `fix-b`; select a rework branch:\n  #42: aida queue work BUG-2451 --role implementer --branch fix-a --force-claim\n  #43: aida queue work BUG-2451 --role implementer --branch fix-b --force-claim";
+        let errors = "cannot establish open changes for BUG-2451: CliFailed(\"unavailable\")";
+        let door = ["session", "agent", "queue"][index];
+        let occupied = "branch `bug-2451` is held by worktree {tree} before pickup setup. It is idle, clean, and unleased. To retire it, run `git worktree remove {tree}` then retry pickup.";
+        let tree = [(0, "bug-2451"), (1, held), (1, occupied)][index];
+        let failed =
+            "cannot establish open change evidence for `bug-2451`: CliFailed(\"unavailable\")";
+        // Main's forge counts in door order, then (exit, message or branch).
+        let rows = [
+            ("empty", [2, 2, 7], (0, "bug-2451"), (45, "")),
+            ("one", [4, 4, 5], (0, "fix-a"), (0, "fix-a")),
+            ("two", [2, 2, 2], (1, multiple), (1, multiple)),
+            ("tree", [2, 3, 5], tree, tree),
+            ("error", [2, 2, 2], (1, errors), (45, errors)),
+            ("unavailable", [3, 3, 10], (1, held), (45, ["", "", failed][index])),
+            ("network is unreachable", [0, 0, 10], (1, held), (45, "cannot establish open change evidence for `bug-2451`: Unreachable(\"network is unreachable\")")),
+            ("CliMissing", [0, 0, 3], (1, held), (45, "cannot establish open change evidence for `bug-2451`: CliMissing")),
+            ("chosen", [0, 0, 5], (0, "fix-a"), (0, "fix-a")),
+        ];
+        for (case, counts, running, paused) in rows.into_iter().filter(|r| r.1[index] != 0) {
+            for pause in [None, Some(PAUSED), Some("broken")] {
+                let mut p = Project::new(pause);
+                story_2768_snapshot(&p.fx.main, 0);
+                let lane = p.lane();
+                let flags = match case {
+                    "tree" if door == "session" => reentry_flags(door, &lane),
+                    "chosen" => vec!["--branch", "fix-a"],
+                    _ => vec![],
+                };
+                match case {
+                    "one" => p.forge("printf '42\\twork (BUG-2451)\\thttps://example.invalid/42\\tfix-a\\tmain\\n'"),
+                    "two" | "chosen" => p.forge(TWO),
+                    "error" => p.forge("echo unavailable >&2; exit 1"),
+                    "tree" => p.tree(&lane, "bug-2451"),
+                    "empty" => {}
+                    failure => retained(&mut p, failure),
+                }
+                let (code, message) = if pause.is_some() { paused } else { running };
+                if matches!(case, "one" | "chosen") {
+                    git_ok(&p.fx.main, &["branch", "fix-a"]);
+                }
+                let before = (code != 0).then(|| p.snapshot());
+                let result = p.run(door, "BUG-2451", &flags);
+                if let Some(before) = before {
+                    let error = result.unwrap_err();
+                    let exit = crate::orchestrator_leases::exit_code_for_error(&error);
+                    assert_eq!(exit, code, "{door} {case}: {error:#}");
+                    let expected = match code {
+                        45 => format!("{} {message}", pause_message(&p, pause.unwrap())).trim_end().to_owned(),
+                        _ if door == "agent" => format!("failed to create session worktree for `BUG-2451` under {}: {message}. Inspect `aida session leases --all` and `git worktree list`; re-enter the recorded owning worktree with `aida agent new codex --spec BUG-2451 --cwd <owning-worktree> --no-resume`, or fix the reported git/path error before retrying.", p.fx.main.display()),
+                        _ => message.replace("{tree}", lane.to_str().unwrap()),
+                    };
+                    assert_eq!(format!("{error:#}"), expected, "{door} {case}");
+                    assert_eq!(p.snapshot(), before, "{door} {case}");
+                } else {
+                    result.unwrap();
+                    p.leased(message);
+                }
+                if pause.is_none() {
+                    let calls = fs::read_to_string(&p.calls).unwrap();
+                    let count = calls.lines().count();
+                    assert_eq!(count, counts[index], "{door} {case}: {calls}");
+                }
+            }
+        }
+    }
+
+    fn pause_message(p: &Project, pause: &str) -> String {
+        let file = p.file.display();
+        let reason = match pause {
+            PAUSED => "since yesterday by Sam".to_owned(),
+            _ => format!("because {file} cannot be read (expected value at line 1 column 1)"),
+        };
+        format!("BUG-2451 was not started: this project is paused on this computer {reason}. Work under way goes on. The change keeps its status and its place in the queue. Other computers are not affected.")
+    }
+
+    // trace:STORY-4658 | ai:codex
+    #[test]
+    fn story_4658_reentry() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let p = Project::new(None);
+        let tree = p.lane();
+        p.tree(&tree, "bug-2451");
+        git_ok(&p.fx.main, &["branch", "other"]);
+        let flags = reentry_flags("session", &tree);
+        let before = p.snapshot();
+        crate::session_start::BEFORE_REENTRY.set(Some(|path| {
+            git_ok(path, &["checkout", "other"]);
+        }));
+        let error = p.run("session", "BUG-2451", &flags).unwrap_err();
+        assert_eq!(crate::orchestrator_leases::exit_code_for_error(&error), 1);
+        let path = tree.display();
+        let expected = format!("{path} exists but is on branch `other`; retry expected `bug-2451`");
+        assert_eq!(error.to_string(), expected);
+        git_ok(&tree, &["checkout", "bug-2451"]);
+        assert_eq!(p.snapshot(), before);
+        p.run("session", "BUG-2451", &flags).unwrap();
+        p.leased("bug-2451");
+        assert_eq!(crate::list_leases(&p.fx.main)[0].worktree_path, tree);
+    }
+
     #[test]
     fn story_4658_ids() {
         if crate::test_env::run_path_isolated_test() {
             return;
         }
         for door in ["session", "agent"] {
+            let id = "BUG-02451";
+            for pause in [PAUSED, "broken"] {
+                let p = Project::new(Some(pause));
+                let before = p.snapshot();
+                assert_eq!(refused(p.run(door, id, &[])), pause_message(&p, pause));
+                assert_eq!(p.snapshot(), before);
+                let lane = p.lane();
+                p.tree(&lane, "bug-2451");
+                p.run(door, id, &reentry_flags(door, &lane)).unwrap();
+                p.leased("bug-2451");
+            }
             for spelling in ["BUG-2451", "bug-2451", "uuid"] {
                 let p = Project::new(Some(PAUSED));
                 let uuid = p.storage.load().unwrap().requirements[0].id.to_string();

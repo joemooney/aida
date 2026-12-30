@@ -115,7 +115,8 @@ fn local((root, spec, branch, path): Target<'_>) -> bool {
         || path
             .map(Path::to_owned)
             .or_else(|| crate::session_start::pickup_worktree_path(root, &slug).ok())
-            .and_then(|p| crate::session_start::registered_branch(root, &p)?)
+            .filter(|p| crate::session_start::registered_worktree(root, p))
+            .and_then(|p| crate::current_branch_at(&p))
             .is_some_and(|current| current == branch.unwrap_or(&slug))
 }
 
@@ -134,11 +135,15 @@ pub(crate) fn check_start(
     if state == State::Running {
         return Ok(());
     }
-    let Ok((_, req)) = crate::claim::resolve_spec_for_claim(spec) else {
+    // trace:STORY-4658 | ai:codex
+    let Some(store) = crate::load_store_for_lookup(&crate::find_project_root()?) else {
+        return Ok(());
+    };
+    let Some(req) = store.get_requirement_unambiguous(spec)? else {
         return Ok(());
     };
     let root = crate::find_main_worktree_root()?;
-    let spec = crate::claim::claim_scope_id(&req);
+    let spec = crate::claim::claim_scope_id(req);
     let target = (&*root, spec.as_str(), branch, path);
     if local(target) {
         return Ok(());

@@ -955,15 +955,19 @@ pub(crate) fn rework_pr_head_branch_override(
     forge: &dyn crate::forge::Forge,
     plan: &QueueWorkPlan,
     explicit_branch: Option<&str>,
+    on_failure: impl Fn(anyhow::Error) -> anyhow::Error,
 ) -> Result<Option<(crate::gate::ledger::ChangeKey, String)>> {
     if plan.review_target.is_some() {
         return Ok(None);
     }
     let mut existing = None;
     for entry in &plan.entries {
-        if let Some(change) =
-            crate::session_start::pickup_pr_branch(forge, &entry.spec_id, explicit_branch, |e| e)?
-        {
+        if let Some(change) = crate::session_start::pickup_pr_branch(
+            forge,
+            &entry.spec_id,
+            explicit_branch,
+            &on_failure,
+        )? {
             if plan.entries.len() != 1 {
                 anyhow::bail!("{} already has open change #{} on `{}`; pick it up individually to continue that branch", entry.spec_id, change.0, change.1);
             }
@@ -989,11 +993,16 @@ pub(crate) fn canonical_resume_branch(
         return Ok(None);
     }
     let forge = crate::forge::forge_for_open_change(root);
-    if !matches!(
-        forge.change_for_branch(&branch).map_err(failure)?,
-        crate::forge::ChangeLookup::NoChange
-    ) {
-        return Ok(None);
+    // trace:STORY-4658 | ai:codex
+    match forge.change_for_branch(&branch).map_err(failure)? {
+        crate::forge::ChangeLookup::NoChange => {}
+        crate::forge::ChangeLookup::Found(_) => return Ok(None),
+        _ if *pause == crate::project_pause::State::Running => return Ok(None),
+        other => {
+            return Err(failure(anyhow::anyhow!(
+                "cannot establish open change evidence for `{branch}`: {other:?}"
+            )));
+        }
     }
     match forge.merged_change_for_branch(&branch).map_err(failure)? {
         crate::forge::ChangeLookup::NoChange => {}
@@ -5550,8 +5559,9 @@ pub(crate) fn handle_queue_work(
         } else {
             crate::project_pause::State::Running
         };
+        let target = (&*project_root, plan.scope.as_str(), branch_override, path);
         let rework_change = if list_sessions {
-            Ok(None)
+            None
         } else if let Some((change, branch)) = &plan.done_rework_change {
             if let Some(explicit) = branch_override.filter(|explicit| *explicit != branch) {
                 anyhow::bail!(
@@ -5559,16 +5569,15 @@ pub(crate) fn handle_queue_work(
                     plan.anchor_display, change.as_key()
                 );
             }
-            Ok(Some((*change, branch.clone())))
+            Some((*change, branch.clone()))
         } else {
             rework_pr_head_branch_override(
                 &*crate::forge::forge_for_open_change(&project_root),
                 &plan,
                 branch_override,
-            )
+                |e| pause.admit(target, Err(e)).unwrap_err(),
+            )?
         };
-        let target = (&*project_root, plan.scope.as_str(), branch_override, path);
-        let rework_change = rework_change.map_err(|e| pause.admit(target, Err(e)).unwrap_err())?;
         let selected_change = rework_change.as_ref().map(|(key, _)| key.as_key());
         // trace:BUG-3105 | ai:codex
         anyhow::ensure!(
@@ -11815,14 +11824,14 @@ mod bug2656_tests {
             )
             .unwrap();
         }
-        let guidance = rework_pr_head_branch_override(&forge, &plan, None)
+        let guidance = rework_pr_head_branch_override(&forge, &plan, None, |e| e)
             .unwrap_err()
             .to_string();
         for (id, branch) in [(42, "head-42"), (43, "head-43")] {
             assert!(guidance.contains(&format!(
                 "aida queue work {spec} --role implementer --branch {branch} --force-claim"
             )));
-            let (key, head) = rework_pr_head_branch_override(&forge, &plan, Some(branch))
+            let (key, head) = rework_pr_head_branch_override(&forge, &plan, Some(branch), |e| e)
                 .unwrap()
                 .unwrap();
             assert_eq!(key.number, id);

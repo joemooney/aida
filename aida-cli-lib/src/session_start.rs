@@ -451,8 +451,8 @@ mod bug_442_distributed_detection_tests;
 
 // trace:STORY-4658 | ai:codex
 use std::path::Path;
-pub(crate) fn registered_branch(root: &Path, path: &Path) -> Option<Option<String>> {
-    (path.exists()
+pub(crate) fn registered_worktree(root: &Path, path: &Path) -> bool {
+    path.exists()
         && aida_core::git_ops::is_git_repo(path)
         && std::process::Command::new("git")
             .arg("-C")
@@ -462,8 +462,12 @@ pub(crate) fn registered_branch(root: &Path, path: &Path) -> Option<Option<Strin
             .ok()
             .filter(|o| o.status.success())
             .map(|o| crate::worktree::is_registered(&String::from_utf8_lossy(&o.stdout), path))
-            .unwrap_or(false))
-    .then(|| current_branch_at(path))
+            .unwrap_or(false)
+}
+
+#[cfg(test)]
+thread_local! {
+    pub(crate) static BEFORE_REENTRY: std::cell::Cell<Option<fn(&Path)>> = const { std::cell::Cell::new(None) };
 }
 
 fn single_spec_pickup_scope(scope: &str) -> bool {
@@ -2454,10 +2458,10 @@ pub(crate) fn session_start_with_receipt(
     // BUG-2223: an orphan adoption may re-enter its recorded --path too.
     // TASK-2823: so may a lane launch onto a worktree already on its branch.
     let reenters_path = force_claim || path_reentry != PathReentry::None;
-    let registered = explicit_path
-        .filter(|_| reenters_path)
-        .and_then(|_| registered_branch(&project_root, &worktree_path));
-    let reuse_existing_worktree_path = registered.is_some();
+    // trace:STORY-4658 | ai:codex
+    let reuse_existing_worktree_path = explicit_path.is_some()
+        && reenters_path
+        && registered_worktree(&project_root, &worktree_path);
     // BUG-2223: an explicit --path + --force-claim naming the tree of an
     // orphaned lease adopts it in place (`aida queue work --resume`). A seat
     // clone is re-entered only this way: `orphan_lease_to_adopt` refuses a
@@ -3117,7 +3121,12 @@ pub(crate) fn session_start_with_receipt(
             worktree_path.display(),
             branch_name,
         );
-    } else if let Some(current) = registered {
+    } else if reuse_existing_worktree_path {
+        #[cfg(test)]
+        if let Some(hook) = BEFORE_REENTRY.take() {
+            hook(&worktree_path);
+        }
+        let current = current_branch_at(&worktree_path);
         if current.as_deref() != Some(branch_name.as_str()) {
             anyhow::bail!(
                 "{} exists but is on branch `{}`; retry expected `{}`",
