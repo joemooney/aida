@@ -239,7 +239,7 @@ def engine_sites(source, modules, types=frozenset()):
         elif (path[0] in {'clap', 'colored'} or name in STREAMS
               or name.startswith(('std::env::', 'std::process::'))):
             pass
-        elif forbidden(path, types):
+        elif path[0] == 'crate' and forbidden(path, types):
             raise ValueError(f'line {line}: forbidden engine path {"::".join(path)}')
         elif path[0] != 'crate' or len(path) == 1:
             return

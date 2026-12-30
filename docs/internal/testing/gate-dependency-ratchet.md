@@ -20,6 +20,8 @@ the check refuses print and debug macros, standard streams, `clap`, `colored`,
 glyph paths, `cli`, `*_args`, `*_cmd` and public argument types from `cli.rs` and
 `*_args.rs`, and counts every `std::process` and `std::env` item with exceptions
 available only for `std::env` among standard library items.
+Those names count only in a path that leads to `crate::`, also through an import;
+a local variable, field or type with such a name is allowed.
 
 <!-- trace:TASK-3785 | ai:codex -->
 

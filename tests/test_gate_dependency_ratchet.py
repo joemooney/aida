@@ -435,6 +435,21 @@ class EngineFiles(unittest.TestCase):
         self.assertNotEqual(refused.returncode, 0)
         self.assertIn('forbidden engine path crate::other::nested::Options', refused.stderr)
 
+    def test_engine_local_names(self):
+        types = {'Command', 'Options'}
+        for source in ('fn a() { let list_args = 1; b(list_args); }',
+                       'fn a(cli: u8) { b(cli); }',
+                       'fn a(x: X) { b(x.next_cmd); let n = X { next_cmd: 1 }; }',
+                       'enum Command { Go } fn a() -> Command { Command::Go }'):
+            with self.subTest(source=source):
+                self.assertEqual(gate.engine_sites(source, set(), types), {})
+        for source in ('use crate::cli::Options;', 'use crate::Options as O; fn a(_: O) {}',
+                       'use super::mailbox_cmd::X;', 'use super::mailbox_cmd as m; fn a() { m::run(); }',
+                       'fn a(_: crate::other::nested::Options) {}'):
+            with self.subTest(source=source), self.assertRaisesRegex(
+                    ValueError, 'line 1: forbidden engine path crate::'):
+                gate.engine_sites(source, {'other', 'Options', 'mailbox_cmd'}, types)
+
     def test_engine_glyph_render(self):
         path = 'crate::glyph_render::glyph'
         self.path.write_text(f'use {path};')
