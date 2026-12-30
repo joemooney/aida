@@ -513,7 +513,7 @@ The main cause was something I launched. A BUG-1618 subagent ran the full `aida-
 
 **How to apply:**
 - Never brief an agent to run the whole test suite under `script`/a pty. Run only a targeted test filter under a pty, and cap memory, e.g. `systemd-run --user --scope -p MemoryMax=8G ...` or `ulimit -v`.
-- Keep total cargo concurrency low: one heavy cargo build or test run at a time per machine, with the wrapper's default `CARGO_BUILD_JOBS` (2). Never set a higher job count in a brief or a reference proof. Since 2026-12-22 the operator caps all cargo builds on the iMac to 4 cores together (CPU affinity in the cargo wrapper), because load reached 28 to 54 on 6 cores. The earlier "3 processes × 3 jobs" rule is withdrawn.
+- Keep total cargo concurrency low. Run one heavy build or test at a time per machine and respect the operator's job and CPU limits.
 - Stagger dispatches.
 - Watch `free -g` after launching heavy agents.
 - Any agent that moves a worktree's `.aida-store` symlink aside must restore it; check this after a crash.
@@ -775,21 +775,18 @@ Joe (2026-09-26 12:10): "I need the context size ceiling to be a soft limit, if 
 Seven handoffs carried "six stale cross-clone leases, no supported command can clear
 them, the host is unreachable." All three parts were misleading.
 
-1. **The host was this machine.** `hostname` is `imac` and all eight leases carry
-   `host = "imac"`. "Cross-clone" means only *a different `clone_path`* —
-   `/tmp/aida-nightshift` vs `/home/joe/ai/aida`. The local process table was fully
-   authoritative the whole time; no remote probe was ever needed.
+1. **Compare the lease's host to the local hostname.** Two clones on one computer
+   have different `clone_path` values. If the host matches, check the local process
+   table and verify the PID namespace before looking for a remote machine.
 2. **No expiry predicate exists.** `print_cross_clone_leases`
    (`aida-cli-lib/src/lib.rs:~47860`) filters on exactly
    `c.clone_path.is_empty() || c.clone_path != our_clone`. It *computes* `age` from
    `heartbeat_at`, prints it as a column, and never uses it as a filter.
    `coordination::list_claims` (`coordination.rs:598`) reads every `*.toml` and filters
-   nothing. Local leases DO get a liveness check, which is why ~211 of 219 lease files
-   are correctly hidden — the files are just never garbage-collected.
-3. **A bare PID check would not have saved it.** The nightshift clone recorded
-   namespace-local PIDs in the single digits. Today pid 2 is `kthreadd` and pid 202 is
-   `kworker/R-nvme-reset-wq`, both started at boot — *live*. `pid_start_time` is the
-   disambiguator and three of the eight leases do not carry that field at all.
+   nothing. Local leases get a liveness check even when the files remain on disk.
+3. **A bare PID check is insufficient.** Different PID namespaces can reuse
+   the same number. Compare `pid_start_time` and treat a missing timestamp as
+   incomplete evidence.
 
 Filed as BUG-1764 (high). Clearing them means deleting
 `.aida-store/coordination/leases/*.toml` by hand, commit on `aida-store`, then
@@ -1230,7 +1227,7 @@ which is a far better spec than "add a configurable worktree root".
 
 Corollary that paid off on the same spec: when a prior session hands you a confident diagnosis
 ("the doctor finding is not surfacing"), **measure it** before building on it. The doctor was
-correct; `/home/joe/ai` already carried `hasTrustDialogAccepted: true`. See
+correct; the parent directory already carried `hasTrustDialogAccepted: true`. See
 [[feedback_check_call_order_before_trusting_a_bugs_prescription]].
 
 ### feedback_half_fix_leaves_the_shape
@@ -2020,12 +2017,10 @@ Related: [[feedback_suite_log_predicates_must_anchor_on_harness_lines]] (the log
 this bug), [[feedback_never_conclude_from_truncated_command_output]],
 [[feedback_idle_seat_is_not_a_working_seat]] (diagnose by CPU time, not by liveness guesses).
 
-**`pkill -f` is the same bug with teeth.** 2026-10-01, session #16: `pkill -f "codex exec -C
-/home/joe/ai/aida-worktrees/aida-bug-1752"` and `pkill -f "sqlite3 .aida/cache.db"` each matched
-the issuing shell's own command line and **killed the shell**, surfacing as a bare `Exit code 144`
-(128+16, SIGTERM) with no output and no indication which process died. It happened twice in one
-session, and the second time the intended target had already exited, so the only thing killed was
-the waiter. Kill by **captured PID** (`cmd & P=$!` … `kill $P`) or by exact name (`pkill -x`),
+**`pkill -f` is the same bug with teeth.** A pattern like `codex exec -C <worktree>`
+or `sqlite3 .aida/cache.db` can match the issuing shell's own command line and
+kill it. A bare `Exit code 144` (128+16, SIGTERM) may mean only the waiter died.
+Kill by **captured PID** (`cmd & P=$!` … `kill $P`) or by exact name (`pkill -x`),
 never by a `-f` pattern you are also typing.
 
 **2026-10-02 (session #15), the same trap with a worse payload:** `pgrep -a -f cargo`
@@ -2297,7 +2292,7 @@ Related: [[feedback-source-scanning-guards-need-the-full-suite]],
 
 ### feedback_sccache_shared_target_serves_stale_worktree_builds
 
-Observed 2026-10-02 implementing BUG-1767 in a sibling worktree. `.aida/session-env.sh` sets `CARGO_TARGET_DIR=/home/joe/ai/aida/target` (STORY-52 warm-cache design). Main and a worktree at the same commit produce the SAME cargo unit hash (e.g. `aida_cli_lib-e20b44e11b2231d5`), and dep-info files record RELATIVE source paths, so freshness resolves against whichever checkout ran last:
+A sibling worktree can set `CARGO_TARGET_DIR=<project>/target` to share build artifacts. Main and a worktree at the same commit can produce the same Cargo unit hash, and dep-info files record relative source paths. Freshness then depends on which checkout ran last:
 
 - `cargo test` in the worktree ran main's stale test binary (new tests "0 matched") until the source was `touch`ed.
 - Worse: even after a visible "Compiling aida-cli-lib" line, the produced rlib/binary LACKED the new code — sccache served stale compilation output. Only `RUSTC_WRAPPER= cargo build` (sccache disabled) after a `touch` produced a binary containing the change.
@@ -2312,14 +2307,14 @@ Observed 2026-10-02 implementing BUG-1767 in a sibling worktree. `.aida/session-
 
 ### feedback_scope_liveness_checks_to_the_repo_not_the_process_name
 
-2026-09-19: my drain launcher guarded relaunch with `pgrep -f '(^|/)aida queue work .*--auto-complete'`. Antigravity was driving the sibling `~/ai/aida-monitor` repo with the identical argv shape, so the guard read "a drain is live" and would have held this repo's 18-spec wave idle for that whole run. `aida drain status` in `~/ai/aida` reported `status: none` at the same moment — it reads THIS project's drain lock.
+A drain launcher guarded relaunch with `pgrep -f '(^|/)aida queue work .*--auto-complete'`. A sibling project used the same command, so the guard incorrectly reported a live drain. `aida drain status` reported `status: none` at the same moment because it reads the current project's drain lock.
 
 **Why:** argv is a global namespace. Every AIDA project on the machine runs the same binary with the same subcommands, so a process-name check answers "is any project draining" when the question is "is THIS project draining". The more sibling repos, the worse it gets.
 
 **How to apply:**
 - Guard with `[ "$(aida drain status | grep -m1 '^status:' | awk '{print $2}')" = active ]`, not pgrep.
-- If you must use pgrep, resolve `/proc/<pid>/cwd` and match the repo root with an exact boundary — `/home/joe/ai/aida` is a PREFIX of `/home/joe/ai/aida-monitor`, so a naive prefix test matches the wrong repo.
-- Same trap when reading a spec: I "confirmed" a running drive was working an already-Completed STORY-6 by checking this repo's store YAML, and was seconds from killing it. Its file descriptors pointed at `~/ai/aida-monitor/.aida/`. Changing the READER while keeping the wrong REPO is not a second method — check `/proc/<pid>/cwd` or an fd before concluding anything about another agent's process.
+- If you must use pgrep, resolve `/proc/<pid>/cwd` and match the repo root with an exact boundary. A sibling directory can share the same name prefix.
+- Before checking a running drive's spec, confirm which project's store it uses from its working directory or open file descriptors. Two readers of the wrong store will agree.
 - Launch drains under `setsid` so killing a launcher can never take a live drain and its vendor child with it (that is what shelved TASK-168 today).
 
 Related: [[feedback_anchor_pgrep_patterns_monitor_shells_self_match]], [[project_single_drain_lock_per_repo]], [[feedback_verify_lore_against_code_not_docs]].

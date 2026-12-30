@@ -112,7 +112,7 @@ and the relative path resolves to nothing. Use one of:
 AIDA_BIN="$(git rev-parse --show-toplevel)/target/debug/aida"
 
 # Option B — explicit absolute path (clearer in copy-paste recipes)
-AIDA_BIN=/home/<user>/path/to/aida/target/debug/aida
+AIDA_BIN="$HOME/path/to/aida/target/debug/aida"
 
 # Option C — an activated dev shell (`aida dev activate`) already on PATH
 AIDA_BIN=aida

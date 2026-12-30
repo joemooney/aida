@@ -33,12 +33,14 @@ SELECT_STEP = {
     "name": "Select full or docs-only CI", "id": "changes",
     # trace:BUG-3095 | ai:codex
     "env": {
+        "EVENT": "${{ github.event_name }}",
+        "REF": "${{ github.ref }}",
         "RUNNER": "${{ runner.environment }}",
         "FULL_CI": "${{ steps.paths.outputs.full_ci }}",
         "INPUT_DOCS": "${{ steps.paths.outputs.input_docs }}",
     },
     "run": """full=true
-if [[ "$RUNNER" != self-hosted && "$FULL_CI" == false && "$INPUT_DOCS" == false ]]; then
+if [[ "$EVENT $REF" != "push refs/heads/main" && "$RUNNER" != self-hosted && "$FULL_CI" == false && "$INPUT_DOCS" == false ]]; then
   full=false
 fi
 echo "full_ci=$full" >> "$GITHUB_OUTPUT"
@@ -218,7 +220,8 @@ def input_docs(step):
 def full_ci(base, docs=(), skipped=None):
     try:
         result = subprocess.run(
-            ["git", "diff", "--name-only", "-z", f"{base}...HEAD"],
+            # Both names of a rename count: a document moved out of the inputs too.
+            ["git", "diff", "--no-renames", "--name-only", "-z", f"{base}...HEAD"],
             cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True,
         )
     except subprocess.CalledProcessError:
@@ -499,11 +502,11 @@ def main(argv=None, environ=None):
     base_ref = environ.get("CI_MERGE_REQUEST_TARGET_BRANCH_NAME") or environ.get("CI_DEFAULT_BRANCH", "main")
     if environ.get("CI_PIPELINE_SOURCE") == "merge_request_event":
         full = full_ci(f"origin/{base_ref}", docs, skipped)
-    else:
+    elif environ.get("CI_COMMIT_BRANCH") != environ.get("CI_DEFAULT_BRANCH", "main"):
         before = environ.get("CI_COMMIT_BEFORE_SHA", "")
         if re.fullmatch(r"[0-9a-f]{40}", before) and before != "0" * 40:
             full = full_ci(before, docs, skipped)
-    # First/new-branch pushes have no baseline: conservatively run the full suite.
+    # The default branch and pushes without a baseline run the full suite.
     environment = environ.copy()
     environment["GDMA_LANE"] = args.lane
     environment["GDMA_BASE_REF"] = base_ref
