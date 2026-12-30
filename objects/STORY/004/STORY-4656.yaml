@@ -25,15 +25,17 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-30T07:59:10.711423555Z
+modified_at: 2026-12-30T08:22:58.787627283Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:01b09856
 - deferred-comment:finding-hash:099017e5
 - deferred-comment:finding-hash:32ed0054
+- deferred-comment:finding-hash:6382db70
 - deferred-comment:finding-hash:6d8757c4
 - deferred-comment:finding-hash:70876bed
 - deferred-comment:finding-hash:9215f3f6
+- deferred-comment:finding-hash:ca94d3b6
 - deferred-comment:finding-hash:e78bee65
 - deferred-comment:finding-hash:e8aae06e
 - deferred-comment:finding-hash:fa3952a3
@@ -516,6 +518,30 @@ comments:
   created_at: 2026-12-30T07:59:10.711417810Z
   modified_at: 2026-12-30T07:59:10.711417810Z
   session_id: 01a2c5d97b60
+- id: 01a2c60b-994a-7d53-a1a7-ad80e2b6261e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ca94d3b6
+
+    from-review:PR-6763
+    Reviewed sha: 6179e7dfc1b9a61c8990b8e9d687e7f0b42f2bcf
+
+    STORY-4656 AC2, round 2 item 8 claims “The check skips modules, functions, imports, impls, constants and statics under cfg(test) or cfg(all(test, ...)).” Add #[cfg(test)] fn sample() -> [u8; 1] { println!("test"); [0] } to mailbox_errors.rs. This test-only function should contribute no sites. In scripts/check-gate-dependencies.py:57–65 program() stops at the semicolon inside the array type because it tracks only braces. The remaining body reaches engine_sites() and produces a forbidden println! site. The prior slice's parser scanned to the opening brace. Pinned main 39744f74a0d0d3eb5648cdf900e800efbe54f246 has no engine check, so this is a gap in the new check. Track square brackets when locating the item boundary and cover a fixed-size array signature in the cfg fixture.
+  created_at: 2026-12-30T08:22:58.634954290Z
+  modified_at: 2026-12-30T08:22:58.634954290Z
+  session_id: 01a2c602afad
+- id: 01a2c60b-99e3-7970-a155-21d3e5c29f65
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6382db70
+
+    from-review:PR-6763
+    Reviewed sha: 6179e7dfc1b9a61c8990b8e9d687e7f0b42f2bcf
+
+    STORY-4656 slice accounting. The story's rule 2 says “At most 400 changed lines” and the sketch counts additions, deletions and tests. The full landed diff against 39744f74a0d0d3eb5648cdf900e800efbe54f246 has 580 additions and 16 deletions across five files. The advisor separately signed round 2 limits of 80 script and 170 test additions, and the delta from 0af7a7fa162 has 79 and 131 respectively. Record the cumulative 596 lines and the separate review budgets in the trial result so the operator can assess the size of the slice.
+  created_at: 2026-12-30T08:22:58.787623699Z
+  modified_at: 2026-12-30T08:22:58.787623699Z
+  session_id: 01a2c602afad
 history:
 - id: 01a2c323-e97c-78f0-a555-7ea4b6265709
   author: joe
