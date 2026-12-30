@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-30T14:16:33.566862661Z
+modified_at: 2026-12-30T14:24:37.354484842Z
 req_type: Bug
 comments:
 - id: 01a2c38b-042e-7e30-a81e-4bde14273d7f
@@ -398,6 +398,16 @@ comments:
   content: 'Advisor 2026-12-30: round 4 (87194f89) read: exactly the ruling; that no test shows the regular-file check is named openly and accepted. Ready for the last review; after it I decide about the landing if something small is open.'
   created_at: 2026-12-30T14:16:33.566862661Z
   modified_at: 2026-12-30T14:16:33.566862661Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c756-b319-7221-b5b1-6fd32d701a6f
+  author: joe
+  content: |-
+    ADVISOR 2026-12-30 on the fourth review of PR 6752 (87194f89). Four rounds are the limit: the PR is parked as a draft. It is not landed over the objection and no fifth review is started unless the operator allows one.
+    THE POINT (true, rare): a linked worktree INSIDE the project without a `.aida/config.toml` of its own, and `git worktree list` fails: the list counts as valid for the project although it holds nothing, so the status line leaves out the handle and the idle count of the project; main falls back to the project's own .git folder.
+    PREPARE, by hand by the product seat, committed locally, NOT pushed: a list that failed covers nothing for the choice of the PROJECT root; the project is then looked at itself (its `.git` is a folder: that is the root), without a second listing. The mail stays "incomplete" as now. Test: that layout in the rendered failure cases. Must fail: the old condition. Aim at 6 program and 30 test lines.
+  created_at: 2026-12-30T14:24:37.354484842Z
+  modified_at: 2026-12-30T14:24:37.354484842Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
