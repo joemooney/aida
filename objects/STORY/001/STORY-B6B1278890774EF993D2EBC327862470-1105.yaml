@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586Z
-modified_at: 2026-12-30T11:13:49.487111113Z
+modified_at: 2026-12-30T11:20:30.983701898Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -689,6 +689,20 @@ comments:
   content: 'Advisor 2026-12-30: round 3 of PR 6771 (1dcf1f5e) read against the ruling: the three questions about now read the live store only, as on main; a recorded approval has a door of its own through the evidence reader; one shared body; the inventory reads each file once again; the dangling link is tested. No objection. Strict: independent review of this head.'
   created_at: 2026-12-30T11:13:49.487111113Z
   modified_at: 2026-12-30T11:13:49.487111113Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c6ae-2678-7141-8cea-285418a102a8
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on the second review of PR 6771 (1dcf1f5e). Round 4, the LAST: only this one point; everything else in the change is agreed and stays word for word.
+    THE POINT (true): `read_grant_checked` turns every read error into Unreadable. `inventory_principal` then asks the file system later whether the entry is absent. An entry that could not be read and disappears in between is taken for one that was never there, and the archive gives the name.
+    CHANGE: the reason is kept at the moment of the read. One inner function reads the live file and answers the pair (today's GrantRead, "absent"), where absent means: the read itself failed with NotFound AND the live store has no entry of that name (`live_absent`). `read_grant_checked` is its first half, so every other caller, every refusal and every JSON text stays as it is; no new kind of refusal. The report's memory keeps the pair; `inventory_principal` takes a reader of pairs and asks the archive only at "absent". The renewal's caller the same way. `read_grant_evidence` already asks in this order: unchanged.
+    Look once for the same pattern (an error without its kind, then a later look) in the lines THIS pull request adds; say in the text what you found.
+    TESTS: (1) a reader over the real function: at the live place stands a FOLDER of that name (the read fails, not with NotFound, for root too); after the read it is removed: the fallback principal, zero archive reads. (2) through `operator_grant_inventory` with a test seam or the same folder without removal: the same. (3) absent from the start: the archive's name, as today. The dangling link test stays.
+    MUST FAIL, alone: "absent" taken from the later look only (1 red).
+    SIZE: aim at 15 program and 40 test lines. By hand by the product seat. Before the push read the review's text once more against the code, sentence by sentence: there is no round 5; if this one is refused, the change is cut smaller instead.
+  created_at: 2026-12-30T11:20:30.983701898Z
+  modified_at: 2026-12-30T11:20:30.983701898Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
