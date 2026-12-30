@@ -8,6 +8,24 @@ Run `aida doctor --lane-host` on the target machine. Apply safe user-level permi
 - Install AIDA and vendor CLIs. Put ~/.local/bin on PATH in .profile and .bashrc; use a login shell for remote commands, for example `ssh dell1 'bash -lc "aida doctor --lane-host"'`.
 - Log in with the selected vendor CLI, for example `codex login`. Credential-source presence does not verify token validity; unsupported auth probes remain advisory.
 - Run any system-level install/userns/AppArmor commands printed by `aida doctor --fix-sandbox` yourself.
+- Check `umask` and `getent group "$(id -gn)"`. The store refuses to write
+  below a directory that other users can write to. If the umask permits group
+  writes (for example, `0002`) and another user belongs to the group, leave
+  the shared machine's login files and group membership unchanged. Make
+  `umask 022` the first command in the lane wrapper, store sync, autobuild
+  and disk-guard scripts, and each AIDA crontab command on this host.
+  Then tighten permissions on AIDA's own directories:
+
+  ```sh
+  chmod -R go-w ~/ai ~/.cargo ~/.codex ~/.local/share/aida ~/.cache/aida
+  ```
+
+  After the launcher creates a worktree, substitute its path and Git directory
+  below. The command should print nothing.
+
+  ```text
+  find <worktree> <its git folder> ~/ai/aida/.git -perm /022 -not -type l
+  ```
 - Fetch dependencies on the host before starting lanes. The doctor requires a configured executable Cargo wrapper and runs a lane-job sandbox probe that starts a private sccache server, queries its transport, and writes/reads a temporary cache file. Sandbox, transport or write failures produce a required finding with a fix hint.
 
 ## Live seat-clone tests
