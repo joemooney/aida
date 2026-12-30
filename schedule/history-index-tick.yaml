@@ -1,9 +1,9 @@
 job: history-index-tick
-last_run: 2026-12-30T10:30:10.286092263Z
+last_run: 2026-12-30T10:47:03.017405168Z
 last_by:
   seat: substrate
   vendor: tick
-result: failed:124
+result: ok
 failure_trips:
 - trip_id: history-index-tick@2026-11-16T13:06:13.991684804Z
   at: 2026-11-16T13:06:13.991684804Z
