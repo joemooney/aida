@@ -16,12 +16,12 @@ description: |-
   2. In that case the add gives the same answer as in single-hub mode: a node-local ID with the reason; under `blocks-only` a refusal with the next command. The check: the claim is not in `registry/blocks.yaml` on this clone's remote-tracking ref of the store.
   3. A store without a remote, or without such a ref yet: as today. A published block: as today, also offline.
   4. The two covered cases above are held by one test each.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:27:29.679779Z
-modified_at: 2026-12-30T18:22:14.180048360Z
+modified_at: 2026-12-30T18:26:15.325007614Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1bfde7e7
@@ -299,6 +299,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2c833-ea9d-71c0-bae3-9da85de99fab
+  author: aida-session-start
+  timestamp: 2026-12-30T18:26:15.325005544Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: f883abcd11f7aa8f56c7f5fc946353c370cc01c6
   branch: main
