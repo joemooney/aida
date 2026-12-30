@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-30T08:38:10.266589506Z
+modified_at: 2026-12-30T08:38:11.798079478Z
 req_type: Bug
 comments:
 - id: 01a2c4d4-1ee3-7711-8c85-19f72ff58c5c
@@ -95,6 +95,20 @@ comments:
   created_at: 2026-12-30T08:38:14.763223929Z
   modified_at: 2026-12-30T08:38:14.763223929Z
   session_id: 01a2c54774c2
+- id: 01a2c619-8997-7172-847b-d235288e3a60
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on PR 6767 (d4fc7952), read before the review. The way is right: git is asked, the user's lines stay, dry run and light doctor run are as ordered. Three points and the PR text, round 2.
+    1. INIT WITH A LINKED .gitignore. The shared writer now opens with O_NOFOLLOW and creates with create_new. A first `aida init`, an attach and a sibling init call the same writer, so with a linked `.gitignore` they now end with an error half way, where they went on before. Take both changes out of the shared writer (and its line in scripts/store-writers.toml back); `scaffold apply` looks for the link itself before it calls. Test: a first `aida init` in a project whose `.gitignore` is a link ends with exit 0, as on main.
+    2. "ADDED" MUST BE TRUE. With the rule there and a later line of the user such as `!.aida/paused.json`, git still answers "not ignored"; the writer then adds nothing, or something that does not help, and the command says "added" at every run. Ask git again after writing. Covered now: the line as it is. Still not: one line that a later line in .gitignore takes the rule back, nothing counted as an update. If the rule for .aida is already in the file, write nothing. The dry run, the hint of a repeated `init` and the doctor row must not promise that `scaffold apply` repairs this case either; name the cause instead. Test for each of the four, and a second run changes no byte. This covers the draft bug the lane filed for it.
+    3. THE DOCTOR'S ACTION. When the rule is there and only tracked files are the finding, `aida scaffold apply` does not help; that was a mistake in the brief. Action then: take them out of git, the files stay on disk: `git rm --cached -- <file>`, with the first named file, quoted for the shell. Rule missing AND files tracked: both commands, the rule first. Doctor itself changes nothing. Test: after the printed action has been run for the one tracked file, the row is gone.
+    4. PR TEXT: the pull request holds only the publication line. The text the lane suggested, brought up to date, goes in, with the must-fail table.
+    MUST FAIL, each alone: O_NOFOLLOW back in the shared writer (1); no second question after writing (2); the old action for tracked files (3).
+    LIMITS, lines added in this round: 60 program, 90 tests.
+  created_at: 2026-12-30T08:38:11.798079478Z
+  modified_at: 2026-12-30T08:38:11.798079478Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c4d3-c2e6-76a1-a327-8737c4e5561e
   author: joe
