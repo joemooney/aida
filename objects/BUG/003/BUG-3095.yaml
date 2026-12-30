@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T07:58:49.405916296Z
+modified_at: 2026-12-30T07:58:50.154707951Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1100f37b
@@ -593,6 +593,22 @@ comments:
   created_at: 2026-12-30T07:57:55.125965951Z
   modified_at: 2026-12-30T07:57:55.125965951Z
   session_id: 01a2c5efe959
+- id: 01a2c5f5-801e-7a92-8d72-35ce8bebb71c
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on the review of PR 6765 (aff29c3e, part B). The findings are true: there are further ways to name a document that the guard does not see. This is the fifth review that finds some, and there will always be another one, because the guard reads source text and does not run it. So the question is not "which spelling next" but "what happens when it misses one".
+    TODAY a miss stays hidden: a change of documents only skips the tests on the pull request AND on main; the red shows up in somebody else's change later. THAT is the damage this bug is about.
+    MEASURED: 10 of the last 316 landings (10 days) touched documents only.
+    DECISION
+    1. A PUSH TO MAIN ALWAYS RUNS THE FULL CI, documents only or not. Cost: about one run a day. A document the guard misses then shows red on main within half an hour, at the landing that caused it. In the step "Select full or docs-only CI", and the same rule in the GitLab adapter for a push to the default branch. Pull requests keep the short path.
+    2. THE GUARD STAYS AS IT IS and is a help before the landing, not a proof. No new spelling is added in this bug. Its limits are written at the top of the script and in the pull request, as they are: exceptions are counted per file and document, so a real read that takes the place of a mock one is not seen; a shell word put together from quoted and unquoted parts; a file name kept in a variable; the same name used in two functions; `env!` kept in a `let`, raw strings; `include!`; documents outside docs/ that are not .md.
+    3. CRITERION 2 of the spec is changed by me to what the guard does, with these limits named; a NEW CRITERION says 1. The title "(BUG-3095)" is right afterwards.
+    TESTS for 1, through the CI step's own line and the adapter: documents only on a pull request = short; the same on a push to main = full; on a push to another branch = as today. Must fail, each alone: the new condition taken out of the step; out of the adapter.
+    LIMITS, lines added: 15 in the workflow and the adapter, 60 in tests. One commit on the same branch, by hand by the product seat. Then a new review of the whole.
+  created_at: 2026-12-30T07:58:50.154707951Z
+  modified_at: 2026-12-30T07:58:50.154707951Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c4e8-6e2f-7b22-b264-541d0a407855
   author: joe
