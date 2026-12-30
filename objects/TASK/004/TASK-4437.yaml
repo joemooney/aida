@@ -36,8 +36,13 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T16:14:42.011608707Z
-modified_at: 2026-12-30T22:21:22.347483371Z
+modified_at: 2026-12-30T22:30:55.088748065Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:0f63b8cf
+- deferred-comment:finding-hash:1b4e463b
+- deferred-comment:finding-hash:28bec5e5
+- deferred-comment:finding-hash:e1df909a
 comments:
 - id: 01a2c7be-dc4f-7723-9ff1-4449727be21f
   author: joe
@@ -86,6 +91,54 @@ comments:
   created_at: 2026-12-30T22:21:22.347472913Z
   modified_at: 2026-12-30T22:21:22.347472913Z
   session_id: 01a2c810e52f
+- id: 01a2c913-e5fb-7373-8999-83508ffbad65
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e1df909a
+
+    from-review:TASK-4437
+    Reviewed sha: a2dfa7e67efc7cb9012ff2335d07ce94ffa7bc1a
+
+    TASK-4437.ac6c216f “With a thousand grants in a made-up home the short form opens none of them.” Use the 1,000-file fixture with one readable record and set AIDA_SESSION_GRANT to its UUID. Expect zero opens. The new brief route exits at mandate.rs:1713–1724, after cli_entry.rs:690 calls maybe_prompt_role_restore. MANDATE sets skip_role_restore_prompt=false at mandate.rs:1735. role.rs:465–470 checks active_role_env_present before the headless and pipe guards. role.rs:324 calls current_grant, which reaches gate/seat_authority.rs:1239–1257, 1605–1655 and 1156–1166 and executes std::fs::read on the selected grant even if its JSON is invalid. This contradicts the help and documentation. Skip role restoration for the parsed brief action before grant resolution and test a selected readable file using its own access time or an open counter. The existing env_clear and directory atime check miss direct opens.
+  created_at: 2026-12-30T22:30:54.203430006Z
+  modified_at: 2026-12-30T22:30:54.203430006Z
+  session_id: 01a2c90ea082
+- id: 01a2c913-e721-7b93-b9d6-c9aa7dc5f9a9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1b4e463b
+
+    from-review:TASK-4437
+    Reviewed sha: a2dfa7e67efc7cb9012ff2335d07ce94ffa7bc1a
+
+    TASK-4437 is done according to aida show TASK-4437. If publishing the partial slice with Refs, the advisor should set it back to in-progress before landing. BUG-2696 in aida-cli-lib/src/db_reconcile.rs can otherwise complete an already-done spec from a Refs commit.
+  created_at: 2026-12-30T22:30:54.497597055Z
+  modified_at: 2026-12-30T22:30:54.497597055Z
+  session_id: 01a2c90ea082
+- id: 01a2c913-e826-7d21-be1f-db1a5aa96006
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0f63b8cf
+
+    from-review:TASK-4437
+    Reviewed sha: a2dfa7e67efc7cb9012ff2335d07ce94ffa7bc1a
+
+    The new brief route can emit a role-restore prompt before its JSON on an interactive terminal. With [role] restore_prompt=true, a last-used role, no grant, no marker and default terminal output, cli_entry.rs:690 and role.rs:465–505 print the prompt and a response on stdout. The local --json flag leaves the global format unset. Skip this prompt for brief status and check the one-line contract with a terminal fixture.
+  created_at: 2026-12-30T22:30:54.758646658Z
+  modified_at: 2026-12-30T22:30:54.758646658Z
+  session_id: 01a2c90ea082
+- id: 01a2c913-e970-7841-85aa-69fe45ab58f8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:28bec5e5
+
+    from-review:TASK-4437
+    Reviewed sha: a2dfa7e67efc7cb9012ff2335d07ce94ffa7bc1a
+
+    The listing check at mandate.rs:824–838 and load_valid enumerate the directory separately. If the first succeeds and the second fails, gate/mandate.rs:577–584 returns an empty list or drops entry errors, so brief can print none or a partial state despite the documented error contract. Use a single fallible enumeration with the shared record validator and test a listing failure on the actual read.
+  created_at: 2026-12-30T22:30:55.088743558Z
+  modified_at: 2026-12-30T22:30:55.088743558Z
+  session_id: 01a2c90ea082
 history:
 - id: 01a2c7be-6bb3-7a40-b8d8-7926d93b6bb1
   author: joe
