@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-30T09:52:40.127121618Z
+modified_at: 2026-12-30T13:03:30.891416374Z
 req_type: Story
 tags:
 - antigravity
@@ -560,6 +560,13 @@ comments:
   content: 'Advisor sign-off 2026-12-30: brief slice 2, sha 6a069393c914 (369e48626eb5 is void). Starts only when BUG-3123 is on main.'
   created_at: 2026-12-30T09:52:40.127121618Z
   modified_at: 2026-12-30T09:52:40.127121618Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c70c-7156-7231-b370-9f009b16507d
+  author: joe
+  content: 'Advisor sign-off 2026-12-30: brief slice-2, sha 1c2aa61183be; only one line was added to the signed one (files below gate/tests are mounted by a gate module, filter story_1888_gate_paths). The older sha is void.'
+  created_at: 2026-12-30T13:03:30.891416374Z
+  modified_at: 2026-12-30T13:03:30.891416374Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
