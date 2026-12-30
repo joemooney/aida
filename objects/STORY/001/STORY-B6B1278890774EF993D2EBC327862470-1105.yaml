@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586Z
-modified_at: 2026-12-30T16:31:58.153064412Z
+modified_at: 2026-12-30T18:01:45.840797704Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -761,6 +761,13 @@ comments:
     A reference merge (commit 71fddfd60dab, `(Refs STORY-4458)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-30T16:31:58.153045146Z
   modified_at: 2026-12-30T16:31:58.153045146Z
+- id: 01a2c81d-7d9d-77d2-aa8a-7a823b3cb7cd
+  author: joe
+  content: 'Advisor ruling: PR 6759: As in brief-STORY-4458-s3a2b.md: positive evidence of the first pid namespace, preview and run name the same records, nothing silent, one try per record, 60 s for locks. Nobody runs the command on a real grants folder.'
+  created_at: 2026-12-30T18:01:45.629283222Z
+  modified_at: 2026-12-30T18:01:45.629283222Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
   author: joe

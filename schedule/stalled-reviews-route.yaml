@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '10:32: landing 10:25, 6751 in its turn, three approved or in review behind it'
+due_since: 2026-12-30T18:00:02.791078364Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-30T17:55:01.026675824Z
+  job: stalled-reviews
+  error: 'exit 1: '
