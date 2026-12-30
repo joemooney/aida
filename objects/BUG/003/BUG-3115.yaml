@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T03:56:36.489642348Z
-modified_at: 2026-12-30T17:06:16.533803341Z
+modified_at: 2026-12-30T17:11:21.394670736Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:303472d2
@@ -138,6 +138,13 @@ comments:
   created_at: 2026-12-30T17:06:16.533803341Z
   modified_at: 2026-12-30T17:06:16.533803341Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c7ef-579a-7b92-a22b-4603f7340545
+  author: joe
+  content: 'Advisor ruling: PR 6784: As in ruling-3115-r2.md: the shared function reads row by row and takes the exact ref; no change at the callers. Gates, limits for commands, the way of the must-fails and publishing as in ~/ai/briefs/brief-BUG-3115.md. PR text into a UTF-8 file outside the worktree first, then aida ship with --commit-body-file. Touch aida-ci-guards/lib.rs before the guard tests.'
+  created_at: 2026-12-30T17:11:21.242239978Z
+  modified_at: 2026-12-30T17:11:21.242239978Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c525-95bb-7db2-857b-2fa4e673db47
