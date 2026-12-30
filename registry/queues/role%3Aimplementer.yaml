@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2b454-7a06-7252-b10a-aca5518b309b
+  position: -2649000
+  added_by: role:implementer
+  note: 'PR 6748: archive rows not compared; one link and lock file at restore; texts; deadline; test guards'
+  added_at: 2026-12-30T00:16:35.055908870Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c335-38f1-72f2-b3e1-59009200428a
   position: -2648000
   added_by: role:implementer
@@ -39,13 +46,6 @@
   added_by: role:implementer
   note: 'PR 6739: the identity check must look at this checkout only; checklist order; test for the plain doctor'
   added_at: 2026-12-29T20:34:43.955066505Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2b454-7a06-7252-b10a-aca5518b309b
-  position: -2642000
-  added_by: role:implementer
-  note: 'PR 6714: review round 3: a read receipt removed while inbox has it open'
-  added_at: 2026-12-29T17:20:16.708848164Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2bec0-e9e9-7370-bedd-2b853620121d
