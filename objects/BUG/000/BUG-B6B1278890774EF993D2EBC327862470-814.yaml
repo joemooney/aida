@@ -14,12 +14,12 @@ description: |
   - [x] 50 runs in a row are green with two other copies running as load.
 
   Measured 2026-12-29 with the change of BUG-3096 on main: 51 of 51 runs green, three at a time, load 16. The limit of the real command is still tested (mailbox_wake_run_tests.rs, 750 ms).
-status: Done
+status: Completed
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T05:57:27.383548522Z
-modified_at: 2026-12-30T22:39:33.634727033Z
+modified_at: 2026-12-30T22:39:40.984010786Z
 req_type: Bug
 comments:
 - id: 01a2c4e9-0217-75c3-bde7-b308a08dd2d0
@@ -86,6 +86,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2c91b-efb7-75a3-81f3-e12f7f6da187
+  author: joe
+  timestamp: 2026-12-30T22:39:40.983997366Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
 filed_at:
   code_sha: 32a035e5814dbb2abf4b8e85189ed0b1bcff6e1e
   branch: main
@@ -95,3 +104,6 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-30T22:39:40.821072899Z
