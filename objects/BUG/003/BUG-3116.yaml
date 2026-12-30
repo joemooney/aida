@@ -19,11 +19,11 @@ description: |
 
   ## Acceptance
 
-  - [ ] The test waits with a limit and fails with a clear message when the lock does not get free.
-  - [ ] A lock that is really held stays red: with the line that lets it go taken out, the test fails by that limit.
-  - [ ] The race is shown once: a child that holds a copy of the lock for a short time makes the old form red and the new form green.
-  - [ ] The other tests that let this lock go and go on at once are looked at (`story_1843_c2_refusal_tests.rs`, `story_1843_c2_session_end_retention.rs`, `story_1662_queue_work_wiring.rs`); each is named with "needs it" or "does not, because".
-  - [ ] No program line changes; the refusal checks of the test stay as they are.
+  - [x] The test waits with a limit and fails with a clear message when the lock does not get free.
+  - [x] A lock that is really held stays red: with the line that lets it go taken out, the test fails by that limit.
+  - [x] The race is shown once: a child that holds a copy of the lock for a short time makes the old form red and the new form green.
+  - [x] The other tests that let this lock go and go on at once are looked at (`story_1843_c2_refusal_tests.rs`, `story_1843_c2_session_end_retention.rs`, `story_1662_queue_work_wiring.rs`); each is named with "needs it" or "does not, because".
+  - [x] No program line changes; the refusal checks of the test stay as they are.
 
   Starts when PR 6744 is on main. If that pull request turns red on exactly this test, the repair goes into its next round and this one is closed with a pointer. Vendor: codex. Small.
 status: Approved
@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T05:01:32.219044944Z
-modified_at: 2026-12-30T14:45:07.745775966Z
+modified_at: 2026-12-30T16:55:14.940474624Z
 req_type: Bug
 comments:
 - id: 01a2c554-3fb9-7e02-a600-3d1a16d640a3
@@ -137,6 +137,61 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2c7e0-98fc-7363-a2f1-daffe2503d31
+  author: joe
+  timestamp: 2026-12-30T16:55:14.940465319Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-29 22:02): seen once in the lane of PR 6744 (BUG-3105, round 3): 410 of 411 tests passed, this one failed, and the rerun of all 411 was green.
+
+      ## Problem
+
+      The test `bug_3105_native_declaration` (aida-cli-lib/src/tests/bug_2705_seat_clone_leftover_tests.rs) takes the lock of a lane that publishes nothing, checks that a publication is refused, lets the lock go and publishes at once. Once the second call was refused with the lane's text and "Resource temporarily unavailable", as if the lock were still held.
+
+      Likely cause, not shown: tests run side by side in one process. If another test starts a child process at that moment, the child holds a copy of the open lock file from its fork until its exec, although the handle is closed on exec. For that instant the lock is held although the test has let it go.
+
+      In the program the same instant can only do two things, read in `publication_lock` (ship_from_seat.rs): refuse a publication for a moment after such a lane has ended, or refuse the start of such a lane for a moment beside a publication. It can never allow a publication: a copy keeps a lock longer, it never frees one early. So this is a repair of the test only.
+
+      ## Change
+
+      After letting the lock go, the test waits until the lock is free, with a limit, and asserts that it got free. No fixed sleep. It asks for the lock itself, the way the program does; it does not repeat the publication until it works, because that would hide a lock that is really held.
+
+      ## Acceptance
+
+      - [ ] The test waits with a limit and fails with a clear message when the lock does not get free.
+      - [ ] A lock that is really held stays red: with the line that lets it go taken out, the test fails by that limit.
+      - [ ] The race is shown once: a child that holds a copy of the lock for a short time makes the old form red and the new form green.
+      - [ ] The other tests that let this lock go and go on at once are looked at (`story_1843_c2_refusal_tests.rs`, `story_1843_c2_session_end_retention.rs`, `story_1662_queue_work_wiring.rs`); each is named with "needs it" or "does not, because".
+      - [ ] No program line changes; the refusal checks of the test stay as they are.
+
+      Starts when PR 6744 is on main. If that pull request turns red on exactly this test, the repair goes into its next round and this one is closed with a pointer. Vendor: codex. Small.
+    new_value: |
+      ORIGIN (agent, 2026-12-29 22:02): seen once in the lane of PR 6744 (BUG-3105, round 3): 410 of 411 tests passed, this one failed, and the rerun of all 411 was green.
+
+      ## Problem
+
+      The test `bug_3105_native_declaration` (aida-cli-lib/src/tests/bug_2705_seat_clone_leftover_tests.rs) takes the lock of a lane that publishes nothing, checks that a publication is refused, lets the lock go and publishes at once. Once the second call was refused with the lane's text and "Resource temporarily unavailable", as if the lock were still held.
+
+      Likely cause, not shown: tests run side by side in one process. If another test starts a child process at that moment, the child holds a copy of the open lock file from its fork until its exec, although the handle is closed on exec. For that instant the lock is held although the test has let it go.
+
+      In the program the same instant can only do two things, read in `publication_lock` (ship_from_seat.rs): refuse a publication for a moment after such a lane has ended, or refuse the start of such a lane for a moment beside a publication. It can never allow a publication: a copy keeps a lock longer, it never frees one early. So this is a repair of the test only.
+
+      ## Change
+
+      After letting the lock go, the test waits until the lock is free, with a limit, and asserts that it got free. No fixed sleep. It asks for the lock itself, the way the program does; it does not repeat the publication until it works, because that would hide a lock that is really held.
+
+      ## Acceptance
+
+      - [x] The test waits with a limit and fails with a clear message when the lock does not get free.
+      - [x] A lock that is really held stays red: with the line that lets it go taken out, the test fails by that limit.
+      - [x] The race is shown once: a child that holds a copy of the lock for a short time makes the old form red and the new form green.
+      - [x] The other tests that let this lock go and go on at once are looked at (`story_1843_c2_refusal_tests.rs`, `story_1843_c2_session_end_retention.rs`, `story_1662_queue_work_wiring.rs`); each is named with "needs it" or "does not, because".
+      - [x] No program line changes; the refusal checks of the test stay as they are.
+
+      Starts when PR 6744 is on main. If that pull request turns red on exactly this test, the repair goes into its next round and this one is closed with a pointer. Vendor: codex. Small.
 filed_at:
   code_sha: d2d041c65e85c0d07a00a9198acce99c99951b10
   branch: main
