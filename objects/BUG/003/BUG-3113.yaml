@@ -30,12 +30,12 @@ description: |
 
   ## Not in it
   Taking tracked files out of git; the store branch.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-30T09:16:32.969401731Z
+modified_at: 2026-12-30T09:19:57.566649202Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -188,6 +188,13 @@ comments:
   created_at: 2026-12-30T09:16:32.969091443Z
   modified_at: 2026-12-30T09:16:32.969091443Z
   session_id: 01a2c6374caf
+- id: 01a2c63f-c47e-7af2-a2f7-3938bfcaf8ae
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: other: Round 2 pickup 5fab31340414 requires stopping above 130 added program lines. First formatted draft adds 139 Rust lines (gitignore_entries.rs 74, doctor/local_files.rs 44, init_cmd.rs 4, scaffold_cmd.rs 17), plus one replacement in scripts/store-writers.toml. Zero test lines added. Stopped before validation and publication on launcher merge cda6b275529. The negation case covers draft BUG-04D931195D3A4224A6F4FE9BF7F1F9C1-001.. No triage reason was given.'
+  created_at: 2026-12-30T09:19:57.566644373Z
+  modified_at: 2026-12-30T09:19:57.566644373Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c4d3-c2e6-76a1-a327-8737c4e5561e
   author: joe
@@ -268,6 +275,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2c63f-c47e-7af2-a2f7-3922d2ec4b90
+  author: joe
+  timestamp: 2026-12-30T09:19:57.566626088Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 42e04ef442f8522e349ba98d30fbdfd881d7079f
   branch: main
@@ -280,8 +296,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 1a506f864a070465ab6721ff2880f7751bb92123
-attention_reason:
-  category: other
-  detail: Round 2 pickup 5fab31340414 requires stopping above 130 added program lines. First formatted draft adds 139 Rust lines (gitignore_entries.rs 74, doctor/local_files.rs 44, init_cmd.rs 4, scaffold_cmd.rs 17), plus one replacement in scripts/store-writers.toml. Zero test lines added. Stopped before validation and publication on launcher merge cda6b275529. The negation case covers draft BUG-04D931195D3A4224A6F4FE9BF7F1F9C1-001.
-  raised_by: implementer
-  raised_at: 2026-12-30T09:13:58.215992278Z
