@@ -28,7 +28,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T00:49:24.795141178Z
-modified_at: 2026-12-30T05:15:28.128542490Z
+modified_at: 2026-12-30T06:51:45.367415129Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:72c11138
@@ -208,6 +208,75 @@ comments:
   modified_at: 2026-12-30T05:11:04.546237290Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5b8-15dc-7a83-9640-17be65b17793
+  author: dirtlab
+  content: |+
+    ## Implementer self-review
+
+    Reviewed HEAD: 268ecffb5a96417b4cd0111ba5871261d5b1b18d. Reviewed the merge-base diff, pending native changes and untracked files. The seat includes a host merge of the reviewed revision. The four affected Rust files started identical to 5f30c220.
+
+    AC1: [evidence: behavioral-test] lane_job.rs:1728 and seat_target_overlay.rs:378 retain a complete recorded generation and reject a changed one. The same-lease, build-lock and changed-cold tests check reuse, the pin and the preserved upper and work directories.
+
+    AC2: [evidence: behavioral-test] lane_job.rs:1732 holds the base lock through prepare_lane. The overlapping choosers test at bug_2383_seat_target_overlay_tests.rs:1998 checks the lock, record contents and modification time, collection and upper data. The two fault runs test the early unlock and the in-place rewrite independently.
+
+    AC3: [evidence: behavioral-test] lane_job.rs:2156 and :2336 check after admission and deliver one loss message. The inbox cases cover replacement, cold fallback, queueing, exit 125 and a missing folder at completion. A loss during the final mount can still fail the job. The mount and command share exit 125, so there is no safe retry. Real mounting remains a host check.
+
+    AC4: [evidence: behavioral-test] bug_2383_seat_target_overlay_tests.rs:1752 and :1998 exercise A, a changed primary and another chooser with collection.
+
+    AC5: [evidence: behavioral-test] bug_2383_seat_target_overlay_tests.rs:1824 checks distinct leases, release and collection.
+
+    Probes covered trimmed generation names, empty and malformed records, symlink rejection, repeated selectors, collection and missing folders. The host job uses an inbox fixture with a fake executable and a stand-in for the mount. The existing validation, sandbox and child credential paths still apply. The slot fixture and the record observer are test-only. The writer inventory retains blocked routing for the renamed snapshot and new writes. CI evidence awaits host publication.
+
+    Pending diff SHA-256 d2742f90e52526cb1b7263c2e1a807072040afc513cd9814baf5e7fe00ad58bf. The four Rust files add 90 program and 220 test lines, including test-only code in the production modules. The generated inventory adds six entries. All fault switches are gone and the saved diff matches. The 51-gate run was a preflight on pending edits. Host publication must preserve the title of PR 6756, use the submitted body, run the real mount and repeat the fast gate after commit. Check origin/main with fetch and merge-tree before pushing once.
+
+    A lease keeps its complete saved build when the primary builds again. A changed build still sends the job cold and preserves the lease's files.
+
+    The lane-base lock covers the choice, pin and record together. A matching record stays untouched. A different record replaces the old one by rename. The lock ends before the mount probe and the job.
+
+    A fresh process and a running launcher both report a missing generation with its replacement or the reason for a cold build on one line in the output and jobs.log. After compile admission the job checks the folder again and wraps the command for the current choice.
+
+    A disappearance between that check and the mount can still end the job. The mount script and the command can both return 125. The launcher has no reliable proof that the command never started, so it keeps the original status and reports the missing generation without retrying. A missing folder and a rewritten dependency have distinct end messages.
+
+    The inbox tests check the output, log, exit status and a single append by the command. They exercise a held compile slot, overlapping selectors and collection, and a command that returns 125. The lane uses a stand-in for the mount. The real mount needs a host run before review.
+
+    Repository readers include lane_job and seat_target_overlay for selection and reporting, lane_salvage for timeout lines, and the writer inventory for the snapshot and record writes. The lane_job, seat_target, bug_2383, bug_2781 and bug_3002 tests cover these paths. The CLI work autonomy guide and pickup instructions describe the seed messages. The vendor profile sketch and command toolkit testing notes record earlier stale reports. The standalone implementer instructions mention the cold timeout. No shell or Python script parses the changed messages.
+
+    The source gates, CLI build and 61 CI guard tests passed. The fast preflight passed all 51 gates, including cargo fmt --all -- --check. A separate rustfmt check covered 160 workspace targets. The clean filter passed all 12 saved-build tests. It had 139 passes, two ignored and the 14 failures listed below. All were present before the change. The baseline also lacked the CLI binary for codex_core_tool_shell_reaches_the_runner_through_its_lease, which passed after the build.
+
+    One instrumented binary ran the controls and seven failing child runs, one switch file visible per child. Each listed test failed on its assertion with exit 101. Removing the switches restored the saved diff byte for byte. The clean rerun passed all 12 tests.
+
+    | Fault | Tests that must fail |
+    | --- | --- |
+    | Omit the job refresh | missing_at_first_choice, missing_while_queued |
+    | Omit the notice from the output | missing_at_first_choice |
+    | Check before admission | missing_while_queued |
+    | Rewrite a matching record in place | overlapping_choosers |
+    | Unlock before publication | overlapping_choosers |
+    | Report a rewrite for a missing folder | gone_at_end |
+
+    The remaining baseline failures were
+
+    ```
+    task_2155_fast_gate_job_ends_on_blocked_signals
+    bug_2756_repair_runner_requires_completed_command
+    task_3804_repair_runner_compiles_the_snapshot_and_names_failing_crate
+    task_3804_repair_runner_pins_source_seat_and_namespaces
+    bug_2383_bwrap_host_cargo_is_read_only
+    bug_2383_bwrap_targeted_test_mounts_frozen_tree
+    story_2710_cargo_backed_regeneration_disables_wrapper_and_uses_seat_target
+    bug_2383_bwrap_a_planted_upper_symlink_never_redirects_a_later_job
+    bug_2383_bwrap_overlay_first_job_sees_a_prebuilt_dependency_as_fresh
+    bug_2383_bwrap_overlay_seat_write_never_changes_a_primary_inode
+    bug_2383_bwrap_real_cargo_test_job_reports_pass_and_fail_through_the_cli
+    bug_2435_bwrap_overlay_job_cannot_remount_a_ro_bind_rw
+    bug_2435_bwrap_overlay_job_takes_its_slot_in_the_host_slot_dir
+    bug_2435_bwrap_probe_fails_when_the_nested_bwrap_fails
+    ```
+
+  created_at: 2026-12-30T06:51:45.367415129Z
+  modified_at: 2026-12-30T06:51:45.367415129Z
+  session_id: 01a2c55f6663
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c46e-98fb-7a41-87da-24cb16f77d5a
   author: joe

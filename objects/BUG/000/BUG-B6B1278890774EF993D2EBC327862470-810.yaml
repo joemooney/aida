@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T01:06:01.479001379Z
-modified_at: 2026-12-30T04:52:38.579272162Z
+modified_at: 2026-12-30T06:55:22.615402470Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:35f8441b
@@ -188,6 +188,26 @@ comments:
   modified_at: 2026-12-30T04:22:56.411350411Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5bb-666c-78d1-bbd3-58b903e4f0a1
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD d2d041c65e85c0d07a00a9198acce99c99951b10, the cached origin/main, plus all five pending tracked changes and the new bug_3087_tests.rs in the native worktree. The host owns the final commit, fresh main comparison and push.
+
+    AC1: [evidence: behavioral-test] Partial. role.rs:537–561,587–629 and leases.rs:1801–1829 measure the command wait and worker steps. usage.rs:126,646–663 excludes the worker spans from the sum. bug_3087_tests.rs:69–103 checks the exact phase set and skipped step. The original CLI accounting test at bug_1993_show_phase_timings.rs:285 passed and failed when activity was removed. The four-writer measurement from PR 6754 showed a maximum 18 ms write. The cause of the long waits remains open until the ordinary-use count.
+
+    AC2: [evidence: behavioral-test] requirements_cli.rs:6783,6825 binds the note after successful lookup and defers it until rendering exits. bug_3087_tests.rs:142–215 checks the output against the no-role bytes, clears the list between formats, holds both reads, and compares the two expired session files. The main checkout also refuses the expired write. role.rs:625 and leases.rs:1824 check the deadline immediately before the respective saves. An already started save can finish after timeout.
+
+    AC3: [evidence: behavioral-test] role.rs:569–584 and requirements_cli.rs:3810,8752 keep the synchronous string action for changes. bug_3087_tests.rs:219–224 checks edit through a one-second held read. Existing session activity tests in statusline_tests.rs:2197,2225,2391,5703 pass no deadline and retain their assertions.
+
+    I checked the worker step names against the test assertions, canonical ID and format handling, empty roles, repeated entries, session routing, and late reads. The code keeps the prior atomic file replacement and separate session and role saves. Concurrent notes can still race to replace a file. No new authority path or changed gate file. The launcher froze a new source snapshot for each job, so I used a temporary Git worktree of that snapshot for the single-build fault matrix. All 13 faults failed the intended tests, including both missing-activity checks. The saved diff and the new file matched byte for byte after cleanup, and git grep found no switches.
+
+    The four initial gates, CLI build, workspace formatting, 61 guard tests, 373 filtered library tests, six CLI phase tests and 22 usage tests passed. The eight BUG-3087 tests and the CLI accounting test passed again on clean code. The native fast gate passed, including cargo fmt --all -- --check. The host needs to rerun it on the committed tree, fetch main and check the merge tree before the single push.
+  created_at: 2026-12-30T06:55:22.615402470Z
+  modified_at: 2026-12-30T06:55:22.615402470Z
+  session_id: 01a2c54a9613
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bf57-00a7-7a23-a5a0-1a9985283fa3
   author: joe
