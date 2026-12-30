@@ -1029,8 +1029,7 @@ pub(crate) struct Tally {
 }
 
 impl Tally {
-    /// Historical executed-test count, used by runner fixture assertions.
-    #[cfg(test)]
+    // trace:BUG-3105 | ai:codex
     pub(crate) fn untested(&self) -> bool {
         self.tested.load(Ordering::Relaxed) == 0
     }

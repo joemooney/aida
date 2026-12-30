@@ -100,6 +100,7 @@ fn adopt_receipt(
         crate::session_start::PathReentry::AdoptOrphan,
         None,
         /* done_rework_admitted */ false,
+        false,
     )
 }
 
@@ -871,6 +872,7 @@ fn queue_work_as(
         /* over_wip */ false,
         None,
         None,
+        false,
     )
 }
 

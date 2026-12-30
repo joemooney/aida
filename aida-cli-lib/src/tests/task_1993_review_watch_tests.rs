@@ -70,7 +70,8 @@ fn bug2757_bug2746_train_admission_during_reviewer_launch() {
         &attempt.token,
         |_| Ok(()),
         |_| {
-            let mut reviewer = Command::new("sleep").arg("30").spawn()?;
+            // trace:BUG-3110 | ai:codex
+            let mut reviewer = Command::new("cat").stdin(Stdio::piped()).spawn()?;
             // The unrelated train reserves while the review child is still running.
             let train_dir = Directory::open(&temp.path().join(".aida/auto-train"))?;
             let _tick = train_dir.admission_lock("auto-train supervising worker")?;
@@ -78,8 +79,7 @@ fn bug2757_bug2746_train_admission_during_reviewer_launch() {
             let _members = train_members(temp.path(), &[1])?;
             assert!(train_members(temp.path(), &[2]).is_err());
             assert!(reviewer.try_wait()?.is_none());
-            reviewer.kill()?;
-            reviewer.wait()?;
+            assert!(reviewer.wait()?.success());
             Ok(())
         },
     )
@@ -403,26 +403,45 @@ mod reviewer_marker_admission {
         assert!(line.contains("a claim that could not be read"), "{line}");
     }
 
+    // trace:BUG-3110 | ai:codex
+    #[test]
+    fn bug_3078_r2_last_minute_rounds_up() {
+        let mut marker = Marker::for_this_process(7, None, None, "holder");
+        marker.started_at -= marker.ttl_secs - 59;
+        let description = marker.describe();
+        assert!(description.contains("expires in 1m)"), "{description}");
+    }
+
+    // trace:BUG-3110 | ai:codex
     #[test]
     fn bug_3078_r2_process_timing_and_new_start() {
         let (temp, _) = pinned_fixture();
         let c = change(7, 1, false);
-        let mut child = Command::new("sleep").arg("30").spawn().unwrap();
+        let mut child = Command::new("cat").stdin(Stdio::piped()).spawn().unwrap();
         let mut marker = Marker::for_this_process(c.id, Some(&c.head), None, "holder");
         marker.pid = child.id();
         marker.pid_start = aida_core::liveness::process_start_identity(child.id());
-        marker.started_at -= 119 * 60;
+        marker.started_at -= 90 * 60;
         review_marker::write(temp.path(), &marker).unwrap();
+        let now = std::time::UNIX_EPOCH.elapsed().unwrap().as_secs();
+        let minutes = (marker.started_at + marker.ttl_secs - now).div_ceil(60);
+        let assert_expiry = |line: &str| {
+            assert!(
+                [minutes, minutes - 1]
+                    .iter()
+                    .any(|left| line.contains(&format!("expires in {left}m)"))),
+                "{line}"
+            );
+        };
         let gate = review_marker::merge_gate(temp.path(), c.id, || Some(c.head.clone()));
         let result = pickup(temp.path(), &c, None);
-        child.kill().unwrap();
-        child.wait().unwrap();
+        assert!(child.wait().unwrap().success());
         assert_eq!(gate, review_marker::MergeGate::UnderReview(marker.clone()));
         let merge = review_marker::refusal_message(&marker);
-        assert!(merge.contains("expires in 1m"), "{merge}");
+        assert_expiry(&merge);
         assert!(!merge.contains("new start"), "{merge}");
         let line = result.unwrap_err();
-        assert!(line.contains("expires in 1m"), "{line}");
+        assert_expiry(&line);
         assert!(
             line.contains("a new start waits until that process ends"),
             "{line}"

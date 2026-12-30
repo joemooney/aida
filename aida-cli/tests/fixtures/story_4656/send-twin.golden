@@ -1,0 +1,8 @@
+$ aida mailbox send --to writer --thread twin hello
+exit 1
+--- stdout ---
+error: "message id prefix is ambiguous: twin; lengthen the prefix to select one of: twin-a, twin-b"
+
+--- stderr ---
+
+--- end ---

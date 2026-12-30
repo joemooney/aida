@@ -23,15 +23,15 @@ pub(super) fn hook(stage: &str) {
     }
 }
 
-fn at(stage: &'static str, change: impl FnOnce() + 'static) {
+pub(super) fn at(stage: &'static str, change: impl FnOnce() + 'static) {
     HOOK.set(Some((stage, Box::new(change))));
 }
 
 /// The tests share one HOME and so one archive folder: the test that makes
 /// it shared holds this for writing; every other command holds it for reading.
-static ARCHIVE_MODE: std::sync::RwLock<()> = std::sync::RwLock::new(());
+pub(super) static ARCHIVE_MODE: std::sync::RwLock<()> = std::sync::RwLock::new(());
 
-fn command(root: &Path, argv: &[&str]) -> Result<String> {
+pub(super) fn command(root: &Path, argv: &[&str]) -> Result<String> {
     let _shared = ARCHIVE_MODE.read().unwrap_or_else(|e| e.into_inner());
     command_alone(root, argv)
 }
@@ -50,11 +50,11 @@ fn command_env(root: &Path, env: &[(&'static str, Option<&str>)], argv: &[&str])
     run(root, &root.join(".aida-store"), &args)
 }
 
-fn output(root: &Path, argv: &[&str]) -> Value {
+pub(super) fn output(root: &Path, argv: &[&str]) -> Value {
     serde_json::from_str(&command(root, argv).unwrap()).unwrap()
 }
 
-fn fixture() -> tempfile::TempDir {
+pub(super) fn fixture() -> tempfile::TempDir {
     let tmp = crate::test_git::submodule::repo();
     let store = tmp.path().join(".aida-store");
     fs::create_dir(&store).unwrap();
@@ -70,7 +70,7 @@ fn people(root: &Path, roster: &str) {
     fs::write(registry.join("team.toml"), roster).unwrap();
 }
 
-fn mail(root: &Path, id: &str, fields: Value) -> PathBuf {
+pub(super) fn mail(root: &Path, id: &str, fields: Value) -> PathBuf {
     let dir = mailbox_dir(root);
     fs::create_dir_all(&dir).unwrap();
     let mut message = json!({
@@ -88,7 +88,7 @@ fn mail(root: &Path, id: &str, fields: Value) -> PathBuf {
 /// The holder of `seat:two`: a delivery record names it, its receipt reads.
 const HOLDER: &str = "01a2ba9c-c816-79c1-adf4-255aae9bdcc0";
 
-fn holder_read(root: &Path, id: &str, read: bool) {
+pub(super) fn holder_read(root: &Path, id: &str, read: bool) {
     use aida_core::mailbox_delivery::{DeliverySidecar, RecipientUuid};
     let holder = RecipientUuid::parse(HOLDER).unwrap();
     let sidecar = DeliverySidecar::cohort(id, "seat:two", 1, &[holder.clone()]);
@@ -104,7 +104,7 @@ fn reasons(root: &Path) -> Value {
     output(root, &["--json"])["reasons"].clone()
 }
 
-fn archive(root: &Path) -> PathBuf {
+pub(super) fn archive(root: &Path) -> PathBuf {
     let text = command(root, &["--archive"]).unwrap();
     let (_, path) = text.split_once(" mails archived in ").unwrap();
     PathBuf::from(path.strip_suffix(". Nothing was deleted.").unwrap())
@@ -1116,7 +1116,7 @@ fn story_4595_no_store_folder_counts_bare_names_as_people() {
 }
 
 /// The lines of an archive.
-fn rows_of(path: &Path) -> Vec<Value> {
+pub(super) fn rows_of(path: &Path) -> Vec<Value> {
     let data = flate2::read::GzDecoder::new(fs::File::open(path).unwrap());
     let lines = BufReader::new(data).lines();
     lines
@@ -1125,7 +1125,7 @@ fn rows_of(path: &Path) -> Vec<Value> {
 }
 
 /// A private copy of the archive `from` named `name`, its lines changed.
-fn copy_as(from: &Path, name: &str, change: impl FnOnce(&mut Vec<Value>)) -> PathBuf {
+pub(super) fn copy_as(from: &Path, name: &str, change: impl FnOnce(&mut Vec<Value>)) -> PathBuf {
     let mut rows = rows_of(from);
     change(&mut rows);
     let target = from.with_file_name(name);
@@ -1155,7 +1155,7 @@ fn listed(root: &Path) -> BTreeMap<String, String> {
 }
 
 /// The archive folder of the project at `root`, whether it exists or not.
-fn archive_folder(root: &Path) -> PathBuf {
+pub(super) fn archive_folder(root: &Path) -> PathBuf {
     let main = root.canonicalize().unwrap();
     let project = crate::schedule_driver::repo_hash8(&main.to_string_lossy());
     let home = crate::home_dir().unwrap().canonicalize().unwrap();
@@ -1530,7 +1530,7 @@ fn story_4595_a_side_file_of_mail_that_goes_refuses_and_is_named() {
 /// Every file below the mailbox but `.read` and the identity of the folder,
 /// which no archive holds: bytes, mode and file time (seconds, or with
 /// `nanos` to the nanosecond).
-fn files_in(dir: &Path, nanos: bool) -> BTreeMap<String, (Vec<u8>, u32, i64, i64)> {
+pub(super) fn files_in(dir: &Path, nanos: bool) -> BTreeMap<String, (Vec<u8>, u32, i64, i64)> {
     let mut found = BTreeMap::new();
     let mut todo = vec![dir.to_path_buf()];
     while let Some(folder) = todo.pop() {
@@ -1554,7 +1554,7 @@ fn files_in(dir: &Path, nanos: bool) -> BTreeMap<String, (Vec<u8>, u32, i64, i64
     found
 }
 
-fn restore_from(root: &Path, archive: &Path, more: &[&str]) -> Result<String> {
+pub(super) fn restore_from(root: &Path, archive: &Path, more: &[&str]) -> Result<String> {
     let argv = [&["--restore", archive.to_str().unwrap()][..], more].concat();
     command(root, &argv)
 }
@@ -1860,6 +1860,8 @@ fn story_4595_restore_is_a_write_and_the_report_a_read() {
     assert_eq!(policy(&[]), SA::Read);
     assert_eq!(policy(&["--list"]), SA::Read);
     assert_eq!(policy(&["--archive"]), SA::Write);
+    // trace:STORY-4595 | ai:claude
+    assert_eq!(policy(&["--delete"]), SA::Write);
 }
 
 #[test]
@@ -2016,7 +2018,7 @@ fn story_4595_restore_of_each_record_kind_sends_only_the_notice_still_owed() {
 /// A real ID: node part in lower case.
 
 /// [`mail`] to a handle: no seat mail, whose missing delivery record is partial.
-fn quiet(root: &Path, id: &str, fields: Value) -> PathBuf {
+pub(super) fn quiet(root: &Path, id: &str, fields: Value) -> PathBuf {
     let mut all = json!({"to":{"kind":"agent","agent":"lane-bot"}});
     all.as_object_mut()
         .unwrap()
@@ -2432,7 +2434,7 @@ fn story_4595_strict_an_archive_of_an_incomplete_choice() {
 // trace:STORY-4595 | ai:claude
 /// Old mail `id` written by the message writer itself, so that a mailbox it
 /// makes is born with its `.source-id`.
-fn written(root: &Path, id: &str) {
+pub(super) fn written(root: &Path, id: &str) {
     let message = json!({"id": id, "thread_id": id, "from": "seat:one", "body": "hello",
         "to": {"kind":"agent","agent":"lane-bot"}, "timestamp": 10});
     let _guard = AmbientGuard::hermetic(root, None);
@@ -2522,7 +2524,13 @@ fn story_4595_source_two_restores_at_once_into_a_missing_mailbox() {
     let outs: Vec<String> = std::thread::scope(|s| {
         let run = || {
             both.wait();
-            restore(root, home, &identity, &first, &args).unwrap()
+            // trace:STORY-4595 | ai:claude
+            // The deletion lock may refuse the second one; it writes nothing.
+            restore(root, home, &identity, &first, &args).unwrap_or_else(|e| {
+                let busy = "another deletion or restore of this mail is running";
+                assert!(e.to_string().contains(busy), "{e:#}");
+                "0 mails restored (0 files)".into()
+            })
         };
         let runs = [s.spawn(run), s.spawn(run)];
         runs.map(|r| r.join().unwrap()).into()
