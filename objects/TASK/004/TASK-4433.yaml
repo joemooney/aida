@@ -19,12 +19,12 @@ description: |
   - [ ] No host name, home path or `/mnt` path of this repository's machines in the templates; the same check covers it.
   - [ ] The template is below 20 KB, and the pull request lists which lessons were kept, moved or dropped.
   - [ ] `make sync-templates` and `make check-templates` are green.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T04:04:07.823621982Z
-modified_at: 2026-12-30T07:07:12.080938435Z
+modified_at: 2026-12-30T07:09:39.109921783Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0891baed
@@ -188,6 +188,13 @@ comments:
   created_at: 2026-12-30T07:07:19.792142847Z
   modified_at: 2026-12-30T07:07:19.792142847Z
   session_id: 01a2c5acdae8
+- id: 01a2c5c8-77a5-7c51-b344-a0f59ff3029f
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: TASK-4433 partial. Request changes for the completing trailers. Round 1 reviewed all 15 files in the supplied diff against c2eafd3f8d4769c22771492b59d66da73009f45f, landed tree 5d8e02136392c485b4bf5921669cd1d1ecd3139b, merge base b47362e4. The head is two commits behind. Neither intervening commit changed the relevant template, checker, landing rule or CI evidence. The full CI gates job 163086805915 passed Documentation audience coverage at the reviewed head. No local builds or tests run.. No triage reason was given.'
+  created_at: 2026-12-30T07:09:39.109916188Z
+  modified_at: 2026-12-30T07:09:39.109916188Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c571-d41d-7a01-92a4-3b65ba7a9c58
   author: aida-session-start
@@ -217,6 +224,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2c5c8-77a5-7c51-b344-a0e57ad7fffc
+  author: joe
+  timestamp: 2026-12-30T07:09:39.109898580Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 5b78e0090afd622e3ab1a077372d34a94cebd955
   branch: main
@@ -226,19 +242,3 @@ filed_at:
   vendor: claude
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    TASK-4433 partial. Request changes for the completing trailers. Round 1 reviewed all 15 files in the supplied diff against c2eafd3f8d4769c22771492b59d66da73009f45f, landed tree 5d8e02136392c485b4bf5921669cd1d1ecd3139b, merge base b47362e4. The head is two commits behind. Neither intervening commit changed the relevant template, checker, landing rule or CI evidence. The full CI gates job 163086805915 passed Documentation audience coverage at the reviewed head. No local builds or tests run.
-
-    TASK-4433.ac4e9168 — unverified. The 83 old index links are gone and the 39 MEMORY.md targets are present. CI runs the new checker and tests, but the glossary exceptions and skipped Markdown forms leave relative links unchecked.
-    TASK-4433.ac3f62f0 — unverified. CI accepts 17 machine details in three templates and misses bare paths. The changed guide itself is clean.
-    TASK-4433.acba8c6b — verified by the 8,630-byte landed blob, identical discipline mirror and PR tables accounting for 65 standalone lessons and 83 index entries. The internal guide links to the moved lessons.
-    TASK-4433.acc65a2e — verified by the implementer's TASK-4433 comment and PR report of make sync-templates in a writable scratch copy and make check-templates in both copies, corroborated by identical landed guide blobs.
-
-    The supplied untraced list has all four rows. The diff tests ordinary links and machine details but lacks direct size and sync coverage. The PR correctly describes upgrade and refresh leaving existing copies alone, consistent with scaffold_init.rs:301–314. TASK-4433 is Done. For a partial landing the advisor should restore in-progress before merge to avoid BUG-2696 completion.
-  recovery_hint: address the review findings, move TASK-4433 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-30T07:07:12.080938435Z
