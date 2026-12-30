@@ -4290,6 +4290,7 @@ fn task_2902_launch_paths_preserve_signals_on_refused_spawn() {
                     contained: false,
                     child_grant: &grant,
                     host_main: Some(&fx.main),
+                    no_publish: false,
                 })
                 .err()
             }
@@ -4617,6 +4618,7 @@ fn story_2640_fast_gate_real_lane_exit_paths_settle_reservations() {
                     contained: false,
                     child_grant: &grant,
                     host_main: Some(&fx.main),
+                    no_publish: false,
                 })
                 .err()
             }
@@ -7416,6 +7418,7 @@ fn bug_2696_f7_refused_before_start_never_sets_done() {
             contained: false,
             child_grant: &grant,
             host_main: Some(&fx.main),
+            no_publish: false,
         })
         .expect_err("the launch must be refused before start");
     let receipts: Vec<_> = std::fs::read_dir(fx.main.join(".aida/lane-results"))
@@ -7565,6 +7568,7 @@ fn run_refused_launch(
             contained: false,
             child_grant: &grant,
             host_main: Some(&launch.fx.main),
+            no_publish: false,
         },
         crate::lane_admission::Startup::reserve_pickup().unwrap(),
         attempt,
@@ -7691,6 +7695,7 @@ fn run_started_lane(lane: &RefusedLaunch) -> (anyhow::Error, Vec<String>) {
             contained: false,
             child_grant: &grant,
             host_main: Some(&lane.fx.main),
+            no_publish: false,
         })
         .expect_err("an early terminal lane is not a success");
     (error, crate::lane_result::take_emitted_lines())
@@ -7940,7 +7945,7 @@ pub(super) fn self_push_body(clone: &Path, subject: &str) -> String {
 
 // BUG-1's status in the store the lane host's Done write resolves.
 // trace:BUG-2696 | ai:claude
-fn lane_bug_1_status(fx: &Fixture) -> aida_core::RequirementStatus {
+pub(super) fn lane_bug_1_status(fx: &Fixture) -> aida_core::RequirementStatus {
     crate::lane_recovery::storage_for(&fx.main)
         .unwrap()
         .load()
@@ -8034,6 +8039,7 @@ fn bug_2696_self_published_lane_completing_push_sets_done() {
                 contained: false,
                 child_grant: &grant,
                 host_main: Some(&lane.fx.main),
+                no_publish: false,
             });
         crate::standalone_implementer::TEST_PR.with(|p| *p.borrow_mut() = None);
         if case != "no new push" {
