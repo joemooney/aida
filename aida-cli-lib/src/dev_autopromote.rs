@@ -18,6 +18,7 @@ use crate::dev_build::{
     DevBuildOptions, DevLayout, RealSteps,
 };
 use anyhow::{bail, Context, Result};
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -769,25 +770,20 @@ fn record_skip(
 }
 
 // trace:BUG-3114 | ai:codex
+const MAIN_REF: &str = "refs/remotes/origin/main";
 const BUSY_FILE: &str = "autopromote-inflight.json";
 
 #[derive(Default, Serialize, Deserialize)]
 struct BusyStreak {
-    first: chrono::DateTime<chrono::Utc>,
+    first: DateTime<Utc>,
     count: u64,
     live_sha: String,
     reported: bool,
 }
 
-fn record_busy(
-    layout: &DevLayout,
-    paths: &Paths,
-    steps: &mut dyn AutopromoteSteps,
-    at: chrono::DateTime<chrono::Utc>,
-) -> Result<()> {
-    let live = &layout.live_dir;
+fn record_busy(live: &Path, log: &Path, tip: Result<String>, at: DateTime<Utc>) -> Result<()> {
     let sha = read_promotion_meta(live).map(|m| m.sha).unwrap_or_default();
-    if let Ok(tip) = steps.rev_parse(&layout.repo, "refs/remotes/origin/main") {
+    if let Ok(tip) = tip {
         if sha == tip || read_scan(live).is_some_and(|s| s.tip == tip && s.newest_green.is_none()) {
             return clear_streak(live, BUSY_FILE);
         }
@@ -816,7 +812,7 @@ fn record_busy(
             streak.count,
             (at - streak.first).num_hours()
         );
-        append_line(&paths.log, &message)?;
+        append_line(log, &message)?;
         return Err(report_failure(&message, &mut std::io::stderr()));
     }
     Ok(())
@@ -860,7 +856,8 @@ pub(crate) fn run_tick(
     }
     let build_lock = if repo.join(".git").is_dir() {
         let Some(lock) = crate::dev_build::try_checkout_build_lock(repo)? else {
-            record_busy(layout, paths, steps, at)?;
+            let tip = steps.rev_parse(repo, MAIN_REF);
+            record_busy(live, &paths.log, tip, at)?;
             return skipped(Skip::InFlight("build in progress in this checkout".into()));
         };
         Some(lock)
@@ -886,7 +883,7 @@ pub(crate) fn run_tick(
     if let Err(e) = steps.fetch(repo) {
         return skipped(Skip::FetchFailed(format!("{e:#}")));
     }
-    let target = match steps.rev_parse(repo, "refs/remotes/origin/main") {
+    let target = match steps.rev_parse(repo, MAIN_REF) {
         Ok(sha) => sha,
         Err(e) => return skipped(Skip::FetchFailed(format!("no origin/main: {e:#}"))),
     };
