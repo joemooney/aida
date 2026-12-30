@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586Z
-modified_at: 2026-12-30T12:12:57.041134625Z
+modified_at: 2026-12-30T12:58:15.154282721Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -724,6 +724,13 @@ comments:
   content: 'Advisor sign-off 2026-12-30: brief slice 2b, sha 35d9d074c196 (bd6d2676e1ba is void). Starts when PR 6771 is on main, as round 2 of 4 on PR 6759, which is reopened for it, so that the findings stay with it.'
   created_at: 2026-12-30T12:12:57.041134625Z
   modified_at: 2026-12-30T12:12:57.041134625Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c707-9ffd-77d2-9e49-d28b3f99f82a
+  author: joe
+  content: 'Advisor 2026-12-30: PR 6771 (a2b107ee) is approved, but the fast compile check is red for a true reason: tests/story_4458_evidence_tests.rs is mounted from another test file; every file in gate/tests must be mounted by a gate module itself (no_unprotected_file_mounts_a_gate_module). Move the mount into seat_authority.rs beside its neighbour, share the helpers with pub(super); no assertion and no program line changes. The new head needs one confirming review; it does not count as a round.'
+  created_at: 2026-12-30T12:58:15.154282721Z
+  modified_at: 2026-12-30T12:58:15.154282721Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
