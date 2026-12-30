@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T06:46:30.962409908Z
-modified_at: 2026-12-30T17:34:55.058922306Z
+modified_at: 2026-12-30T17:34:59.711372190Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:e4c9c807
@@ -206,6 +206,11 @@ comments:
   modified_at: 2026-12-30T17:19:21.500514607Z
   session_id: 01a2c7b46223
   harness_version: codex-cli 0.180.0
+- id: 01a2c804-fb9f-72e3-8749-dbbfdf84edef
+  author: joe
+  content: PR-6788 at 96b72717dcf0e099d61cac47a5b112317a705c54 conflicts with the protected base; resolve the conflict before review
+  created_at: 2026-12-30T17:34:59.487400098Z
+  modified_at: 2026-12-30T17:34:59.487400098Z
 history:
 - id: 01a2c5e7-31d3-7a01-b407-f979fca7e22f
   author: joe
