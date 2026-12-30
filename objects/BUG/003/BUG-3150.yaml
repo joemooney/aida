@@ -25,7 +25,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T20:15:04.017876831Z
-modified_at: 2026-12-30T20:48:10.481678112Z
+modified_at: 2026-12-30T20:48:41.405155966Z
 req_type: Bug
 comments:
 - id: 01a2c89a-4c4e-79e2-be40-0a19ba0aad3b
@@ -85,6 +85,20 @@ comments:
   created_at: 2026-12-30T20:48:10.481678112Z
   modified_at: 2026-12-30T20:48:10.481678112Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c8b6-53e1-76d1-ab85-5580b281192f
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30: sketch of BUG-3150 (sha 555c1e0a8c0e) accepted, two slices, Claude, strict. The advisor's own point "three equal commits need no look" is withdrawn: a pull that died before `finalize` can hide there.
+    Added:
+    1. Under the lock HEAD is compared as commit AND as branch name (symbolic ref), and the rebase uses the pinned target commit, never the remote-tracking ref read again.
+    2. Point 3 without the lock: an uncommitted change seen there may belong to a writer who is just writing. It is no refusal at that place: go to point 4 and decide under the lock, as today. A test: the other program holds the lock WITH an uncommitted file, commits, lets go; the pull ends well and refuses nothing.
+    3. A gate prepared before the lock is thrown away as a whole when HEAD has moved; no part of it is reused, except files read by blob id.
+    Slice 1 = points 1, 2, 4, 5. Slice 2 = point 3, with test b) as its most important one. Measure "held" before and after in the same copy, three runs each. The criterion "at most 1 s without news" belongs to slice 2; slice 1 carries "(Refs BUG-3150)".
+    Order of the Claude places: STORY-4458 2b, BUG-3150 s1, BUG-3147, BUG-3150 s2, BUG-3145.
+  created_at: 2026-12-30T20:48:41.405155966Z
+  modified_at: 2026-12-30T20:48:41.405155966Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c899-a1df-76a1-a6fa-08cff1726b80
