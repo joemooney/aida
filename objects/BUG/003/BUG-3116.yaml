@@ -26,12 +26,12 @@ description: |
   - [ ] No program line changes; the refusal checks of the test stay as they are.
 
   Starts when PR 6744 is on main. If that pull request turns red on exactly this test, the repair goes into its next round and this one is closed with a pointer. Vendor: codex. Small.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T05:01:32.219044944Z
-modified_at: 2026-12-30T08:59:26.428195932Z
+modified_at: 2026-12-30T09:45:45.485223711Z
 req_type: Bug
 comments:
 - id: 01a2c554-3fb9-7e02-a600-3d1a16d640a3
@@ -58,6 +58,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2c657-630d-75d0-926c-17c595113f5f
+  author: aida-session-start
+  timestamp: 2026-12-30T09:45:45.485222443Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: d2d041c65e85c0d07a00a9198acce99c99951b10
   branch: main
