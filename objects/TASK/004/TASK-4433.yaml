@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T04:04:07.823621982Z
-modified_at: 2026-12-30T08:41:20.616384899Z
+modified_at: 2026-12-30T08:41:22.939386413Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0891baed
@@ -333,6 +333,13 @@ comments:
     LIMITS, lines added: 20 script, 40 tests.
   created_at: 2026-12-30T08:28:13.991249797Z
   modified_at: 2026-12-30T08:28:13.991249797Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c61c-7413-71d1-a95d-f0ffd0ea7509
+  author: joe
+  content: 'Advisor 2026-12-30: round 3 read at 26621bd9; 14 of 14 tests green in a full copy; three made-up links and a home path in a toml file are found, code and escaped brackets stay out. No objection; review.'
+  created_at: 2026-12-30T08:41:22.939386413Z
+  modified_at: 2026-12-30T08:41:22.939386413Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
