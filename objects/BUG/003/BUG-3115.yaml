@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T03:56:36.489642348Z
-modified_at: 2026-12-30T17:11:21.394670736Z
+modified_at: 2026-12-30T17:11:28.477289314Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:303472d2
@@ -144,6 +144,21 @@ comments:
   content: 'Advisor ruling: PR 6784: As in ruling-3115-r2.md: the shared function reads row by row and takes the exact ref; no change at the callers. Gates, limits for commands, the way of the must-fails and publishing as in ~/ai/briefs/brief-BUG-3115.md. PR text into a UTF-8 file outside the worktree first, then aida ship with --commit-body-file. Touch aida-ci-guards/lib.rs before the guard tests.'
   created_at: 2026-12-30T17:11:21.242239978Z
   modified_at: 2026-12-30T17:11:21.242239978Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c7ef-72b4-74b3-8fc5-b7989a934bd7
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3115):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: d712fd6b79d7
+    Recorded: 2026-12-30T17:02:15.268293418+00:00
+    Findings:
+    1. BUG-3115 regression at session_start.rs:2943–2953. Extend bug_2451_real_session_seats_origin_only_head_after_stale_seat_removal with a second origin head named archive/refs/heads/original-pr, keeping original-pr remote-only. Git ls-remote matches patterns at slash boundaries (git-ls-remote(1), <patterns>), so refs/heads/original-pr returns both valid rows. On ff116c108e34981888008d2834f29614443dd579 branch_exists_anywhere uses remote_branch_exists (git_ops.rs:5981), accepts exit 0 and proceeds to the exact fetch and checkout. The new call to probe_remote_branch uses remote_branch_head_sha_checked (git_ops.rs:6007–6038), which rejects extra fields or a first row with another name. Pickup now refuses with 'origin did not answer' despite a successful reply containing the requested head. Parse valid rows individually and select the exact full ref, preserving errors for failed or malformed responses. Cover both the exact head plus suffix and a suffix alone.
+    2. Follow-up for the existing reserved-path refusal at session_start.rs:3074–3081. With seat_tree unset, a fresh explicit --path under the worktree parent named aida-seat-offline-explicit and a timed-out clone, origin_failure_fallback returns the new detail but the explicit-path branch discards it. The user sees only the generic failure and drop --path advice. This branch already discarded the note on ff116c108e34981888008d2834f29614443dd579 and is outside the changed explicit seat_tree refusal and successful fallback. Preserve the reserved-path advice and include the cleaned-up timeout diagnostic here. Combine the reserved-path case in task_2300_default_origin_failure_falls_back_and_cleans_clone_resources with the timeout fixture.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-30T17:11:28.180036813Z
+  modified_at: 2026-12-30T17:11:28.180036813Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
