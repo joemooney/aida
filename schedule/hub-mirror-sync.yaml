@@ -1,13 +1,10 @@
 job: hub-mirror-sync
-last_run: 2026-12-30T15:12:19.996292338Z
+last_run: 2026-12-30T16:25:14.856555454Z
 last_by:
   seat: substrate
   vendor: tick
-result: ok
+result: failed:1
 failure_trips:
-- trip_id: hub-mirror-sync@2026-11-25T00:33:53.436162969Z
-  at: 2026-11-25T00:33:53.436162969Z
-  status: 1
 - trip_id: hub-mirror-sync@2026-11-25T01:37:42.932679041Z
   at: 2026-11-25T01:37:42.932679041Z
   status: 1
@@ -64,4 +61,7 @@ failure_trips:
   status: 1
 - trip_id: hub-mirror-sync@2026-12-29T11:10:50.118481967Z
   at: 2026-12-29T11:10:50.118481967Z
+  status: 1
+- trip_id: hub-mirror-sync@2026-12-30T16:25:14.856555454Z
+  at: 2026-12-30T16:25:14.856555454Z
   status: 1
