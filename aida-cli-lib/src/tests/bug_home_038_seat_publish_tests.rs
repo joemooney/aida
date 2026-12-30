@@ -3959,7 +3959,7 @@ fn task_2902_native_ship_message_records_only_and_dry_run_does_not_write() {
 }
 
 // trace:BUG-3122 | ai:codex
-fn check_body_hint(body: Option<&str>, published: bool, dry_run: bool, repeat: bool, notes: usize) {
+fn check_body_hint(body: Option<&str>, refs: &[&str], dry_run: bool, repeat: bool, notes: usize) {
     if let Some(out) = crate::test_env::run_path_isolated_test_output() {
         let stderr = String::from_utf8(out.stderr).unwrap();
         let note = "note: no text for the pull request was given. Write it to a UTF-8 file outside the checkout and repeat this command with --commit-body-file <file>.";
@@ -3973,11 +3973,23 @@ fn check_body_hint(body: Option<&str>, published: bool, dry_run: bool, repeat: b
     let fx = fixture();
     let clone = seat_with_publication_pending(&fx, "hint", "c0ffee312201", "feat/hint");
     crate::native_publication::prepare(&fx.main, &clone).unwrap();
-    if published {
+    for name in refs {
         git_ok(
             &clone,
-            &["update-ref", "refs/remotes/origin/feat/hint", "HEAD"],
+            &["update-ref", &format!("refs/remotes/origin/{name}"), "HEAD"],
         );
+    }
+    if refs.len() > 1 {
+        git_ok(&clone, &["pack-refs", "--all"]);
+        assert!(!clone.join(".git/refs/remotes/origin/feat").exists());
+        let packed = clone.join(".git/packed-refs");
+        let mut text = std::fs::read_to_string(&packed).unwrap();
+        let oid = text.lines().find(|l| l.contains(refs[0])).unwrap()[..40].to_string();
+        for n in 0..1200 {
+            text.push_str(&format!("{oid} refs/remotes/origin/zz/made-up-{n:04}\n"));
+        }
+        assert!(text.len() > 64 * 1024);
+        std::fs::write(&packed, text).unwrap();
     }
     let _env = crate::test_env::EnvVarGuard::set("AIDA_CONTAINMENT_POSTURE", "native");
     std::env::set_current_dir(&clone).unwrap();
@@ -4023,32 +4035,43 @@ fn check_body_hint(body: Option<&str>, published: bool, dry_run: bool, repeat: b
 
 #[test]
 fn bug_3122_missing_body() {
-    check_body_hint(None, false, false, false, 1);
+    check_body_hint(None, &[], false, false, 1);
 }
 
 #[test]
 fn bug_3122_text_body() {
-    check_body_hint(Some("Changed the output."), false, false, false, 0);
+    check_body_hint(Some("Changed the output."), &[], false, false, 0);
 }
 
 #[test]
 fn bug_3122_blank_body() {
-    check_body_hint(Some("\n \t\n"), false, false, false, 1);
+    check_body_hint(Some("\n \t\n"), &[], false, false, 1);
 }
 
 #[test]
 fn bug_3122_published_branch() {
-    check_body_hint(None, true, false, false, 0);
+    check_body_hint(None, &["feat/hint"], false, false, 0);
+}
+
+#[test]
+fn bug_3122_published_branch_only_packed() {
+    check_body_hint(None, &["feat/hint", "feat/other"], false, false, 0);
+}
+
+#[test]
+fn bug_3122_neighbours_are_not_the_branch() {
+    let names = ["feat/hint-2", "feat/a-hint", "my/feat/hint", "hint"];
+    check_body_hint(None, &names, false, false, 1);
 }
 
 #[test]
 fn bug_3122_dry_run() {
-    check_body_hint(None, false, true, false, 1);
+    check_body_hint(None, &[], true, false, 1);
 }
 
 #[test]
 fn bug_3122_repeat_with_body() {
-    check_body_hint(Some("Changed the output."), false, false, true, 1);
+    check_body_hint(Some("Changed the output."), &[], false, true, 1);
 }
 
 // trace:BUG-2493 | ai:codex
