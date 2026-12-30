@@ -11,12 +11,12 @@ description: |
   - [ ] A change to a file that is embedded in the program or read by a test runs the tests that read it, before it lands; at least everything under `aida-core/templates/`.
   - [ ] A guard fails when a test or the program begins to read an `.md` file that the docs-only rule would skip (the list comes from the sources, not by hand).
   - [ ] A change of plain documents that nothing reads stays as short as today, shown by one run.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T03:09:59.229500001Z
+modified_at: 2026-12-30T03:23:17.971601270Z
 req_type: Bug
 comments:
 - id: 01a2c4e8-ce6a-7d02-9c54-c88263bb42b8
@@ -50,6 +50,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2c4f9-3c53-7ce1-acae-2de77d1aecc0
+  author: aida-session-start
+  timestamp: 2026-12-30T03:23:17.971599127Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 0144349e9da500f7ad7cbbfe3da6721dbee8922a
   branch: main
