@@ -25,8 +25,16 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T11:09:11.332665861Z
-modified_at: 2026-12-30T11:09:11.332665861Z
+modified_at: 2026-12-30T11:11:47.885337665Z
 req_type: Bug
+comments:
+- id: 01a2c6a6-2a28-7292-b0c1-676a8094b885
+  author: joe
+  content: 'Advisor 2026-12-30: agreed, no default. The brief lists first who relies on it (the install extension, scheduled jobs, lane hosts, the GitLab CI); what needs a change in a person''s shell profile or on a work computer is written down as a step for that person, not done by a lane.'
+  created_at: 2026-12-30T11:11:47.885337665Z
+  modified_at: 2026-12-30T11:11:47.885337665Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 filed_at:
   code_sha: dd8b389bddce70fdf53c27c9fb916076bd3b3aaa
   branch: main
