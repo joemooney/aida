@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T01:06:01.479001379Z
-modified_at: 2026-12-30T04:15:23.700495687Z
+modified_at: 2026-12-30T04:17:26.010227856Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:35f8441b
@@ -163,6 +163,23 @@ comments:
   created_at: 2026-12-30T04:15:23.700491541Z
   modified_at: 2026-12-30T04:15:23.700491541Z
   session_id: 01a2c524c1d5
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c52a-ce1c-7692-b844-05608dbeb011
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-29 on the second review of PR 6754 (faf38a7d). It replaces the ruling on slice 2 of the same evening; the advisor's try to land the first part alone is given up.
+    ONE NEW PULL REQUEST takes the place of 6754: new branch from today's origin/main, one commit, subject and title end in (Refs BUG-3087). Reason: the two commits on the old branch claim the bug complete, and published history is not rewritten. 6754 is a draft now and is closed, with a pointer to the new one, when that is open; its branch stays.
+    CONTENT
+    1. The change of 6754 as it is (output first, 250 ms, no write after the time is over).
+    2. The phase `activity` stays, as a contract: tests/bug_1993_show_phase_timings.rs in aida-cli wants it, also for a show without a role, and wants the phases to add up to the whole time. It is the span of the command's own waiting for the note. The steps of the worker run beside it and are not added a second time. The test itself is not weakened; if it must learn the step names, say which line and why.
+    3. Slice 2 as ruled: the left-out mark names the step under way, by a value set before each step; the read of the session log has its own timer; tests of the timers.
+    4. Two gaps of the old tests: a note whose time is over in a session's worktree leaves the session log untouched; the role's list is emptied between the formats, so that the first show can not pass the test for the later ones.
+    BEFORE THE PUSH also: `cargo test --profile agent -p aida-cli --test bug_1993_show_phase_timings`. All users of a phase name are searched in the WHOLE repository, tests of other crates included.
+    The bug stays open until one day of ordinary use has been counted and the cause is on the spec.
+    At most 140 program lines and 270 lines of tests, added.
+  created_at: 2026-12-30T04:17:26.010227856Z
+  modified_at: 2026-12-30T04:17:26.010227856Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bf57-00a7-7a23-a5a0-1a9985283fa3
