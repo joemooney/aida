@@ -21,12 +21,12 @@ description: |
   - [ ] A bare number can no longer turn into a PR key unseen: the conversion goes, or a ratchet test keeps new uses out.
 
   Approval and landing code: strict, sketch with the list of callers first, clean independent approval only.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:22:28.146659Z
-modified_at: 2026-12-30T01:58:13.824559386Z
+modified_at: 2026-12-30T02:28:19.867049744Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2788c530
@@ -728,6 +728,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c4c6-e91b-7d63-9018-79e739f1ac7a
+  author: joe
+  timestamp: 2026-12-30T02:28:19.867042945Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: 43078bb388c
