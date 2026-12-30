@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-30T09:55:59.638777943Z
+modified_at: 2026-12-30T11:01:16.052811579Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2c083037
@@ -430,6 +430,13 @@ comments:
     Tests a, b, c and the three must-fails as in the proposal, plus: free scope without --role. SIZE: aim at 12 program and 90 test lines, stop at one and a half times that.
   created_at: 2026-12-30T09:55:59.638777943Z
   modified_at: 2026-12-30T09:55:59.638777943Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c69c-859b-78b3-8708-1139fb16a862
+  author: joe
+  content: 'Advisor 2026-12-30: round 4 of PR 6751 (18ce8520) read against the ruling: the lane that is there is found with the start''s own function; a scope that names no spec is judged as typed and asks the forge nothing; the tests take the expected answer from the start without a pause. No objection; review.'
+  created_at: 2026-12-30T11:01:16.052811579Z
+  modified_at: 2026-12-30T11:01:16.052811579Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
