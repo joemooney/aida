@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-30T07:07:15.431148420Z
+modified_at: 2026-12-30T09:23:07.844658840Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2c083037
@@ -360,6 +360,27 @@ comments:
   modified_at: 2026-12-30T07:01:40.607370374Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c642-ac3c-7c20-8e8a-c1f2e723d158
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: ae1b4a61fa6db2fc35f21b764e212de059d8d8ce with the pending native-seat diff. The first parent is 8810f49041d8. Reviewed origin/main...HEAD, the pending changes and untracked paths.
+
+    AC1 [evidence: behavioral-test] The parser tests at bug_2451_pickup_entry_tests.rs:3082 exercise session, agent and queue. Drain and dispatch remain in slice 2.
+    AC2 [evidence: behavioral-test] The table compares main's exact messages, codes and forge counts. Re-entry at session_start.rs:3124 made 118 Git built-in calls and two forge calls on both builds. The original forge-count test passed.
+    AC3 [evidence: behavioral-test] project_pause.rs:138 resolves the ID with the session's unambiguous lookup. The padded ID test at bug_2451_pickup_entry_tests.rs:3206 proves refusal and actual re-entry.
+    AC4 [evidence: behavioral-test] The multiple-change and explicit-selection tests cover the choice and the lease. The switched-tree test at line 3180 refused without a lease. Reviewer routing retained its earlier checks. Landing changes are outside this slice.
+    AC5 [evidence: behavioral-test] The table covers malformed JSON and verifies the file path and unchanged queue, status, leases, worktrees and branches. The earlier reader test covers malformed fields, links, FIFOs and size limits.
+    AC6 [evidence: behavioral-test] queue_cmd/work.rs:996 and :5574 preserve failed observations and separate selection errors. The table covers a failed command, an unreachable forge and a missing CLI.
+    AC7 [evidence: behavioral-test] The linked checkout and verified clone tests passed. The local path check requires registration and matching branch or a live lane.
+    AC8 [evidence: behavioral-test] The init test verified that Git ignores the file. Existing-project migration is outside the four round-three changes.
+
+    The branch, claim lookup, dropped forge reason and wrapped choice faults each failed their intended test in one build. The controls passed. The clean run passed 392 tests with one existing ignored vendor child. All 61 CI guards passed. I checked aliases, case, JSON and Git path handling, zero, one and several changes, a branch switch, and failed versus answered questions. The changes preserve the existing grant checks and add no authority. No contract clauses or existing assertions were removed. The host owns publication and the post-commit gate.
+    The fast gate passed all 51 checks on the pending diff, including Cargo formatting. The offline guards used local evidence when GitHub could not be reached.
+  created_at: 2026-12-30T09:23:07.844658840Z
+  modified_at: 2026-12-30T09:23:07.844658840Z
+  session_id: 01a2c5c5b67f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c43c-6ca7-72e0-91c3-1bd987892a1a
   author: joe

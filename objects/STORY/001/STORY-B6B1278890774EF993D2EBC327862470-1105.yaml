@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586Z
-modified_at: 2026-12-30T07:15:23.465140399Z
+modified_at: 2026-12-30T09:23:43.483637274Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -614,6 +614,27 @@ comments:
   modified_at: 2026-12-30T07:11:47.076457814Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c643-36fb-7de1-94c0-4999a19d643e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a17104dd80f (slice 3A PR 2a, brief 15e3afa96ee4), PR #6771.
+
+    Acceptance evidence: read_grant_evidence: the live record; the archive (archived_record, unchanged) only when the read and symlink_metadata both say NotFound. A broken live record or one with another id inside is an error. Used in grant_authorized_at (the grant and every ancestor; valid_at unchanged), inventory_principal (the name only; it now takes no reader, and the inventory and renewal stay live), and advisor-loop rebind (old binding plus ancestor walk; Binding::succeeds reads no grant, and the new binding validates live). validate_origin reads receipts and mandates only, so it is untouched. Presenting (grant_check_at/id, with_archive) is unchanged. 6 new tests (5 in gate/tests/story_4458_evidence_tests.rs, 1 in review_watch_service.rs), each before and after a by-hand move. Slice 3A-1 test (e) now expects 2 archive reads (the principal, in status and in renewal).
+
+    Must-fail: 7 faults in one build, each alone red, baseline 20/20 green. F1 3 red, F2 2, F3 1, F4 2, F5 2, F6 11, F7 1. Switches removed; the diff is byte-identical (cmp), no switch is left, and the folder is gone.
+
+    Probes: no new path reaches Valid. The new binding is still validated live, so a put-away old binding only unblocks the sub-advisor rule, never a new right. Non-canonical uuid spellings fall to NotFound, then archived_record refuses them.
+
+    Not changed, named in the PR: check_binding (unreachable for the archive: the controller child must validate with this same parent live) and tick_with/rotated (fails closed, one failure counted).
+
+    Residual: grant_authorized_at callers passing now (dispatch_auth, dispatch_authority, advisor_live) could count an in-date archived ANCESTOR placed there by hand. Their own grant is read live, and the mover only moves long-ended records. The principal is now read apart from the inventory's memoized read.
+
+    Gates: source ratchets, fmt, aida-cli build, make check-ci-fast (51 gates) all rc 0. Focused filter: 712 passed, 2 failed. Both reds are bug_2209 tests that fail with EROFS on <checkout>/target in the lane sandbox, are untouched by the diff, and could not be re-run on origin/main from this lane. merge-tree against origin/main is clean. No real grant folder was read or touched.
+  created_at: 2026-12-30T09:23:43.483637274Z
+  modified_at: 2026-12-30T09:23:43.483637274Z
+  session_id: 01a2c5cd63c4
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
   author: joe
