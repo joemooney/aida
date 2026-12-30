@@ -35,7 +35,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T16:15:37.108051137Z
-modified_at: 2026-12-30T17:40:03.352598181Z
+modified_at: 2026-12-30T18:41:08.702279172Z
 req_type: Bug
 comments:
 - id: 01a2c7be-9983-7583-924c-360ec8f87535
@@ -52,6 +52,22 @@ comments:
   modified_at: 2026-12-30T17:12:50.753558182Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c841-8d22-76a2-b53b-56d560dfcf52
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD d2cc1d304efd790e09d00802524a8eaf3e810685 and the eight pending files on bug-3137-copy-by-cp. The merge-base diff is empty before host publication. Reviewed git diff HEAD and checked for untracked files.
+
+    AC1: [evidence: behavioral-test] test_exec.rs:30,51,68 implements and tests the waiting copy, content, mode and missing-source message. Multicall, launcher_intent, story_3962_tui and all 17 bug2645 tests passed. [evidence: configuration-validation] Both manifests add only dev-dependencies and Cargo.lock adds only the matching edges. Removing both edges gives the original files.
+    AC2: [evidence: manual-inspection] dev_build.rs:1070–1073,1202,1500–1513,1740,1923,2258–2289 shows the writer closes before smoke checks and rename. Reader threads join and no thread launches programs during staging. The PR body records this.
+    AC3: [evidence: behavioral-test] One standalone build ran 2,000 starts per method with 7,739 concurrent /bin/true starts. ETXTBSY counts were 39 for fs::copy and 0 for the helper. Skipping the wait failed the content test. Ignoring the status failed the missing-source test.
+    AC4: [evidence: manual-inspection] Compared all four sites to HEAD. Existing checks and the rename remain intact.
+
+    Reviewed path handling, option boundaries, repeated fresh destinations and failure paths. The helper passes paths as separate arguments after -- and tests use private directories. No authority or contract changes. The fs::write scripts retain their separate exposure. All 53 fast gates, 61 CI guards and 37 Python ratchet tests passed. The two scratch tests task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers and task_3838_scratch_skips_shared_tmpfs failed with tmpfs parent on the patch and all three base runs. No gate files changed.
+  created_at: 2026-12-30T18:41:08.702279172Z
+  modified_at: 2026-12-30T18:41:08.702279172Z
+  session_id: 01a2c8094138
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c7be-3865-7e11-9434-3383825491e1
   author: joe
