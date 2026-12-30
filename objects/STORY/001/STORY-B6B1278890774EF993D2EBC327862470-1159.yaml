@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-30T09:31:21.445110167Z
+modified_at: 2026-12-30T09:52:40.127121618Z
 req_type: Story
 tags:
 - antigravity
@@ -553,6 +553,13 @@ comments:
   content: 'Advisor 2026-12-30, addition to the ruling on approval seats: an approval published from another machine carries the seat name review-publication. It gets its own named arm in the list, valid only with a signed publication receipt that verifies for this head and this change; the publisher''s seat is held to the same list where the publication is made. Without a valid receipt the name gives no credit.'
   created_at: 2026-12-30T09:31:21.445110167Z
   modified_at: 2026-12-30T09:31:21.445110167Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c65d-b7c1-7702-9e30-d65b2a17d32c
+  author: joe
+  content: 'Advisor sign-off 2026-12-30: brief slice 2, sha 6a069393c914 (369e48626eb5 is void). Starts only when BUG-3123 is on main.'
+  created_at: 2026-12-30T09:52:40.127121618Z
+  modified_at: 2026-12-30T09:52:40.127121618Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
