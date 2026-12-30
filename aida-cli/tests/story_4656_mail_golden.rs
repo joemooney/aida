@@ -43,6 +43,8 @@ fn cases() -> Vec<(String, String)> {
             true,
         ),
         ("migrate", "migrate --dry-run", true),
+        // trace:STORY-4656 | ai:codex
+        ("clean", "migrate --dry-run", true),
         ("hello", "hello", false),
     ] {
         for fmt in ["human", "toon"] {
@@ -60,6 +62,13 @@ fn cases() -> Vec<(String, String)> {
         ("gc-trial", "gc --dry-run"),
         ("wake-once", "wake-run --once --codex /bin/false"),
         ("agent", "send --to writer hello"),
+        // trace:STORY-4656 | ai:codex
+        ("send-twin", "send --to writer --thread twin hello"),
+        ("send-root", "send --to writer --thread root-001 hello"),
+        ("send-absent", "send --to writer --thread absent hello"),
+        ("purge-archive", "purge --archive"),
+        ("purge-list", "purge --list"),
+        ("purge-list-json", "purge --list --json"),
         ("role", "send --to implementer --body-file note.txt"),
         ("send-person", "send --to person:Mira --stdin"),
         ("body-option", "send --to writer --body hello"),
@@ -208,19 +217,40 @@ fn subcommands() {
     }
 }
 
-fn capture(name: &str, args: &str) -> String {
+// trace:STORY-4656 | ai:codex
+fn capture(name: &str, args: &str, tz: &str) -> String {
     let tmp = tempfile::tempdir().unwrap();
-    let root = tmp.path();
+    let project = tmp.path().join("project");
+    let archive = args.starts_with("purge --archive") || args.starts_with("purge --list");
+    let root = if archive {
+        fs::create_dir(&project).unwrap();
+        &project
+    } else {
+        tmp.path()
+    };
     seed(root);
     // Corruption hides the source from logical reads. Exercise it separately.
-    if matches!(args.split_whitespace().next(), Some("list" | "migrate")) || name == "damaged" {
+    if args.starts_with("list ") || name.starts_with("migrate-") || name == "damaged" {
         fs::write(mailbox::local_mailbox_dir(root).join("damaged.json"), "{").unwrap();
     }
     if name == "warning" {
         fs::write(root.join(".aida/agents/broken.toml"), "[").unwrap();
     }
-    let mut child = command(root)
-        .arg("mailbox")
+    let mut home = root.join("home");
+    if archive {
+        home = tmp.path().join("home");
+        fs::rename(root.join("home"), &home).unwrap();
+    }
+    let mailbox = || {
+        let mut cmd = command(root);
+        cmd.env("HOME", &home).env("TZ", tz).arg("mailbox");
+        cmd
+    };
+    if args.starts_with("purge --list") {
+        let setup = mailbox().args(["purge", "--archive"]).output().unwrap();
+        assert!(setup.status.success(), "{setup:?}");
+    }
+    let mut child = mailbox()
         .args(args.split_whitespace())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -240,7 +270,14 @@ fn capture(name: &str, args: &str) -> String {
     let normalize = |bytes| {
         let text = String::from_utf8(bytes).unwrap();
         let s = mark_path(&text, root.to_str().unwrap());
-        mark_pid(&mark_age(&mark_time(&mark_id(&s))), pid)
+        let s = mark_pid(&mark_age(&mark_time(&mark_id(&s))), pid);
+        if name.starts_with("clean-") {
+            mark_migration(&s)
+        } else if archive {
+            mark_archive(&s, tmp.path())
+        } else {
+            s
+        }
     };
     format!(
         "$ aida mailbox {args}\nexit {}\n--- stdout ---\n{}\n--- stderr ---\n{}\n--- end ---\n",
@@ -259,27 +296,42 @@ fn golden() {
     }
     let mut used = BTreeSet::new();
     for (name, args) in cases() {
-        let path = dir.join(format!("{name}.golden"));
-        assert!(used.insert(path.clone()));
-        let actual = capture(&name, &args);
-        if write {
-            fs::write(&path, &actual).unwrap();
-        }
-        let expected =
-            fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-        let mut wanted = expected.split_inclusive('\n');
-        let mut got = actual.split_inclusive('\n');
-        for n in 1.. {
-            let line = wanted.next();
-            assert_eq!(line, got.next(), "{} line {n}", path.display());
-            if line.is_none() {
-                break;
+        // Only the message lines use local time. Both zones share every other golden.
+        let local = matches!(
+            name.rsplit_once('-'),
+            Some((
+                "inbox" | "archived" | "person" | "no-limit" | "read" | "thread",
+                "human" | "toon"
+            ))
+        );
+        for tz in ["UTC", "Asia/Kolkata"] {
+            let suffix = if local && tz != "UTC" { "-kolkata" } else { "" };
+            let path = dir.join(format!("{name}{suffix}.golden"));
+            let first = used.insert(path.clone());
+            assert_eq!(first, tz == "UTC" || local);
+            let actual = capture(&name, &args, tz);
+            if write && first {
+                fs::write(&path, &actual).unwrap();
             }
+            compare(&path, &actual);
         }
     }
     for entry in fs::read_dir(dir).unwrap() {
         let path = entry.unwrap().path();
         assert!(used.contains(&path), "unused golden {}", path.display());
+    }
+}
+
+fn compare(path: &Path, actual: &str) {
+    let expected = fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let mut wanted = expected.split_inclusive('\n');
+    let mut got = actual.split_inclusive('\n');
+    for n in 1.. {
+        let line = wanted.next();
+        assert_eq!(line, got.next(), "{} line {n}", path.display());
+        if line.is_none() {
+            break;
+        }
     }
 }
 // Consume a complete field only. Keep its delimiters and the rest of the line verbatim.
@@ -297,6 +349,74 @@ fn field(s: &str, key: &str, mark: &str, valid: impl Fn(&str) -> bool) -> String
 }
 fn digits(s: &str) -> bool {
     !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())
+}
+
+// trace:STORY-4656 | ai:codex
+fn hash(s: &str) -> bool {
+    s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+fn quoted(s: &str) -> Option<&str> {
+    s.strip_prefix('"')?.strip_suffix('"')
+}
+
+fn mark_migration(s: &str) -> String {
+    let s = field(s, "\"sampled_at\": ", "<SAMPLED_AT>", |v| {
+        quoted(v).is_some_and(|t| chrono::DateTime::parse_from_rfc3339(t).is_ok())
+    });
+    let s = field(
+        &s,
+        "\"source_fingerprint\": ",
+        "<SOURCE_FINGERPRINT>",
+        |v| quoted(v).is_some_and(hash),
+    );
+    field(&s, "mailbox snapshot ", "<SOURCE_FINGERPRINT>", hash)
+}
+
+#[test]
+fn migration_boundaries() {
+    let t = "2025-01-01T00:00:00+00:00";
+    let h = "a".repeat(64);
+    let input = format!("\"sampled_at\": \"{t}\", \"source_fingerprint\": \"{h}\", next");
+    assert_eq!(
+        mark_migration(&input),
+        "\"sampled_at\": <SAMPLED_AT>, \"source_fingerprint\": <SOURCE_FINGERPRINT>, next"
+    );
+    let bad = format!("\"sampled_at\": \"{t}x\", \"source_fingerprint\": \"{h}x\", next");
+    assert_eq!(mark_migration(&bad), bad);
+    assert_eq!(
+        mark_migration(&format!("mailbox snapshot {h}\n")),
+        "mailbox snapshot <SOURCE_FINGERPRINT>\n"
+    );
+}
+
+fn mark_archive(s: &str, tmp: &Path) -> String {
+    let folder = tmp.join("home/.local/share/aida/mail-archive");
+    let only = |dir: &Path| {
+        let mut entries = fs::read_dir(dir).unwrap();
+        let path = entries.next().unwrap().unwrap().path();
+        assert!(entries.next().is_none());
+        path
+    };
+    let project = only(&folder);
+    let file = only(&project);
+    assert!(file.is_file() && file.to_str().unwrap().ends_with(".jsonl.gz"));
+    let s = s.replace(
+        file.to_str().unwrap(),
+        "<HOME>/.local/share/aida/mail-archive/<PROJECT_KEY>/<RUN>.jsonl.gz",
+    );
+    let s = field(&s, "\"identity\":", "<IDENTITY>", |v| {
+        quoted(v).is_some_and(hash)
+    });
+    let s = field(&s, "\"project\":", "<PROJECT_KEY>", |v| {
+        quoted(v) == project.file_name().unwrap().to_str()
+    });
+    let s = field(&s, "\"time\":", "<TIME>", |v| {
+        quoted(v).is_some_and(|t| chrono::DateTime::parse_from_rfc3339(t).is_ok())
+    });
+    field(&s, "written ", "<DAY>", |v| {
+        chrono::NaiveDate::parse_from_str(v, "%Y-%m-%d").is_ok()
+    })
 }
 
 fn mark_age(s: &str) -> String {
