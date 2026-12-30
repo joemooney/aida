@@ -1,0 +1,32 @@
+id: 01a2c80f-00b6-76f0-80a5-9ca60cba82d0
+spec_id: BUG-3144
+agreed_id: BUG-3144
+title: One moment without the forge keeps the installed program back for two hours
+description: |
+  ORIGIN (agent, 2026-12-30): the installed program and the local main stayed at a commit from 06:52 while six later commits, all green, were on main.
+
+  ## Problem
+
+  The scheduled job `dev-autopromote` (`aida dev build --if-main-green`, every 2 hours) asks the forge for the checks of each new commit. At 09:42 the forge did not answer for a moment ("error connecting"). The tick recorded `ci-unknown`, and the next look came two hours later. A short network fault costs a whole period, and nobody is told: `aida dev status` says "newest green = none newer than live", which reads as if main were red.
+
+  ## Acceptance
+
+  - [ ] A tick that ends in `ci-unknown` because the forge could not be reached is asked again within a few minutes, a fixed small number of times, inside the time the job may take or by an earlier next run. A real red or pending answer is not repeated.
+  - [ ] `aida dev status` says "could not ask the forge at <time>" when that was the reason, and not "none newer".
+  - [ ] A test with a forge that fails once and then answers promotes without waiting for the next period; a forge that never answers ends within the limit and changes nothing.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T17:45:56.150216752Z
+modified_at: 2026-12-30T17:45:56.150216752Z
+req_type: Bug
+filed_at:
+  code_sha: d2cc1d304efd790e09d00802524a8eaf3e810685
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 48ef6170e9a
+  vendor: claude
+  session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
