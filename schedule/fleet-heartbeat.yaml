@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-30T07:59:59.845673910Z
+last_run: 2026-12-30T09:02:22.087598053Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: dell1 5 lanes load 25, dell2 2 lanes; approved 6762 in full CI; drafts 6751 6752 6756 6758 6763 6764 6765 in rework; nothing stuck
-due_since: 2026-12-30T09:00:02.358066537Z
-due_reason: every 1h
+note: '02:01: lanes on dell1/dell2 work (children seconds old), 6763 waits for one check, 6765 6766 6758 6769 approved'
