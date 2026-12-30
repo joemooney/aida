@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T09:54:44.223397190Z
-modified_at: 2026-12-30T11:44:01.977813893Z
+modified_at: 2026-12-30T15:51:05.521221386Z
 req_type: Bug
 comments:
 - id: 01a2c665-60a6-7201-9775-effc80ad383c
@@ -37,6 +37,27 @@ comments:
   modified_at: 2026-12-30T10:01:02.051690585Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c7a5-dfc1-7083-a2e8-76c858c28cff
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 2e7868f2b8b56ba136e9585590f2c462fb2711a7 plus the native working diff and all untracked additions. origin/main...HEAD is empty before host publication. The pickup file governs unknown-version wording.
+
+    AC1: [evidence: behavioral-test] aida-cli/tests/bug_3124.rs:68,197,229 cover the three commands, nested guides, relocation, and session start/status/doctor. Checked the full-init and early re-init routes in init_cmd.rs:2219,5724 and the footprint guard at scaffold_refresh.rs:468. Full init skips a duplicate pack pass.
+    AC2: [evidence: behavioral-test] bug_3124.rs:101,143 checks one-byte edits, CRLF, added lines, unknown future text, wrong names and diff exits. scaffold_cmd.rs:682 guards explicit paths. The general diff excludes the pack.
+    AC3: [evidence: behavioral-test] bug_3124.rs:151,175 and scaffold_init.rs:1007 cover links, non-files, unreadable and unwritable paths, mode and concurrent change with cleanup. An edit in the final read-to-rename interval remains possible.
+    AC4: [evidence: behavioral-test] bug_3124.rs:68 checks the immediate second run. Lines 151 and 197 check the shared three-message limit.
+    AC5: [evidence: behavioral-test] tests/test_check_discipline_sums.py and the CI gate verify append-only repair. Full main history yielded 234 distinct pairs across three directories. All five independent faults failed with passing controls, and the restored diff matched.
+    AC6: [evidence: behavioral-test] bug_3124.rs:68 compares every installed guide to the embedded text plus LF. build.rs trims trailing whitespace and fills in no fields. The checksum inventory itself is outside the embedded pack.
+    AC7: [evidence: behavioral-test] bug_3124.rs:123 checks the staged blob and tracked message. Line 68 checks the untracked message. init_cmd.rs:2595 suppresses scaffold commits after replacement.
+
+    Probed path identity, LF and CRLF, zero/one/many files, links and concurrent replacement. No new authority or changed contract blocks. Clean run passed eight CLI tests and one race test. All four source gates, the checksum tests, workspace rustfmt and check-templates passed.
+
+    The requested library selection passed 238 tests, with only BUG-3120 failing at init_cmd_bug_2513_run_init_tests_inline_tests.rs:39. Three runs from one base build reproduced the read-only tempdir failure. All 61 CI guards passed. The fast gate passed cargo fmt and stopped on the two untracked includes in scaffold_init.rs:337,1011. An independent temporary repository indexing all pending files passed check-docs-inputs.py with zero errors. Full post-commit validation belongs to the host.
+  created_at: 2026-12-30T15:51:05.521221386Z
+  modified_at: 2026-12-30T15:51:05.521221386Z
+  session_id: 01a2c6c35068
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2c663-7b76-7150-a83d-de6dc8c5bfaf
   author: joe
