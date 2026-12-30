@@ -33,8 +33,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T17:24:45.729008235Z
-modified_at: 2026-12-30T17:28:41.399246223Z
+modified_at: 2026-12-30T17:28:43.658951615Z
 req_type: Bug
+comments:
+- id: 01a2c7ff-40aa-7531-8ce0-194376737cf6
+  author: joe
+  content: 'Advisor 2026-12-30: approved, medium: an ignored review-rules.toml has no effect and nobody is told. The brief says what an existing project sees when lines are added, and that nothing is committed for the person.'
+  created_at: 2026-12-30T17:28:43.658951615Z
+  modified_at: 2026-12-30T17:28:43.658951615Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c7ff-35c9-70e3-ab0c-7d6f4093f6b9
   author: joe
