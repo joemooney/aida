@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: approved ones wait in the landing line; 6792 and 6794 have their round rulings; 6783 rework known
+due_since: 2026-12-30T22:52:09.777677913Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-30T22:46:36.562858186Z
+  job: stalled-reviews
+  error: 'exit 1: '
