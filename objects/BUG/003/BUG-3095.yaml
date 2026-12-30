@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T04:22:59.226238639Z
+modified_at: 2026-12-30T04:35:29.781181832Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1100f37b
@@ -219,6 +219,13 @@ comments:
   created_at: 2026-12-30T04:22:59.226238639Z
   modified_at: 2026-12-30T04:22:59.226238639Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c53b-54c6-7ac0-909d-fb1f96df0201
+  author: joe
+  content: 'Advisor ruling: PR 6755: What the short path leaves out decides, taken from ci.yml. Paths from parts are followed (ast for Python). An exception counts its places. The selection is tested with real diffs. As in brief-BUG-3095-r2.md.'
+  created_at: 2026-12-30T04:35:29.606008484Z
+  modified_at: 2026-12-30T04:35:29.606008484Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c4e8-6e2f-7b22-b264-541d0a407855
