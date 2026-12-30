@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T03:45:56.751756577Z
+modified_at: 2026-12-30T03:54:51.146073304Z
 req_type: Bug
 comments:
 - id: 01a2c4e8-ce6a-7d02-9c54-c88263bb42b8
@@ -70,6 +70,15 @@ comments:
     Each trial was reverted and the diff checked. Independent approval is required before landing. After landing, inspect the first ordinary documentation change to confirm the short run and the first template change to confirm the build and tests run.
   created_at: 2026-12-30T03:45:56.751756577Z
   modified_at: 2026-12-30T03:45:56.751756577Z
+  session_id: 01a2c4f85cb8
+  harness_version: codex-cli 0.180.0
+- id: 01a2c516-20b0-7c12-af51-a93c00d50875
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 2463da7bf5022ee387a33318c3dc5e262d2fd7b6 plus the pending fixture repair in tests/test_docs_inputs.py. The first local gate missed the new untracked test file. After host commit the documentation path check treated synthetic Markdown filenames as missing repository references. The tests now construct those paths in the fixture and exercise the same strings at runtime. No guard exemptions or workflow changes. The exact Documentation audience coverage workflow body passed with 15 tests, 1809 local links and zero invalid tracked references. All 10 document-input tests and both document guards passed, as did git diff --check. The first publication declaration covers the repair.
+  created_at: 2026-12-30T03:54:51.146073304Z
+  modified_at: 2026-12-30T03:54:51.146073304Z
   session_id: 01a2c4f85cb8
   harness_version: codex-cli 0.180.0
 history:
