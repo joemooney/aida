@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-30T04:23:03.134594080Z
+modified_at: 2026-12-30T04:59:17.863031636Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:94605cd3
@@ -259,6 +259,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: Round 2 requires a host validation gate. The native runner freezes each test tree read-only and rebuilt the library with a stale seed on each run. It cannot run the file switches against a single build and refused cargo fmt. The final selected library tests passed 388 with one ignored and the CI guards passed 61. Pending one-build fault matrix, clean rerun, final CLI build, workspace format check and post-commit fast gate. Hold publication until those pass. The pending diff adds 109 program and 279 test lines.. No triage reason was given.'
   created_at: 2026-12-30T04:23:03.134583665Z
   modified_at: 2026-12-30T04:23:03.134583665Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c551-211c-7d73-945e-67d9bc476a57
+  author: joe
+  content: 'Advisor 2026-12-29: the desk page writes .aida/paused.json since today. Coming next from there: the file can exist with paused=false and a field agents{} for a pause of single agents. Slice 1 is right for it (value read, unknown fields ignored, unreadable counts as paused). Slice 2 uses the same reader. A pause of single agents is not in this story.'
+  created_at: 2026-12-30T04:59:17.863031636Z
+  modified_at: 2026-12-30T04:59:17.863031636Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
