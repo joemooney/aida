@@ -1802,7 +1802,7 @@ pub(crate) fn verified_authority_keys(
                 .and_then(|t| chrono::DateTime::parse_from_rfc3339(t.trim()).ok())
                 .is_some_and(|at| {
                     // trace:BUG-1934 | ai:claude
-                    crate::gate::seat_authority::grant_authorized_at(
+                    crate::gate::seat_authority::recorded_approval_authorized(
                         project_root,
                         grant,
                         seat,
