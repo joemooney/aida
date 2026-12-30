@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T04:38:13.283056482Z
+modified_at: 2026-12-30T04:58:16.360002329Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1100f37b
@@ -254,6 +254,67 @@ comments:
   modified_at: 2026-12-30T04:35:38.116874039Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c550-3090-79e0-992a-8dff351223ee
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 91a0b35a6001afb04bf4f4a5e8318b31661287a7, including origin/main...HEAD and the pending four-file diff against HEAD. No untracked additions. The native seat arrived with a host merge of main. PR 6755 still points to cc65e37b00187ecdd80355e65e21b0729603ffba. Apply only the four-file delta directly to that PR head for the single new commit. Before the one push the host must fetch origin main, run git merge-tree --write-tree origin/main HEAD, check for a clean worktree and run make check-ci-fast with umask 022 after committing. Keep the existing PR title and updated body.
+
+    AC1: [evidence: behavioral-test] .github/workflows/ci.yml:353,397, ci/gdma/run-upstream.py:203,218 and tests/test_docs_inputs.py:209. Both selectors returned full for separate edits to .gitignore, the getting-started guide and a template. The guard found nine missing inputs including the Rust workspace alias for OVERVIEW.md. The workflow still schedules the guard on the short path at line 1648, checked by scripts/check-docs-guards-scheduled.py.
+    AC2: [evidence: behavioral-test] scripts/check-docs-inputs.py:91,131,173,197,263 and tests/test_docs_inputs.py:119,125,133,144,155,196. Missing or unsupported exclusions fail. Tested aliases, literal components, and adding and removing a fixture occurrence. All five independent mutations failed the named tests in the PR body. Restored the saved diff byte for byte each time. The scan passed with 1040 unresolved candidates listed. Dynamic paths, untracked examples and generated names remain a limitation.
+    AC3: [evidence: behavioral-test] tests/test_docs_inputs.py:209 runs the workflow shell and GitLab selection on actual committed diffs. An unread page stayed short, and adding a template selected full. The advisor checks actual runs after landing.
+
+    Cross-checked the two filter consumers, exact case, whitespace, basename and directory boundaries, Unicode, quoted YAML, comments and no final newline. Tested empty and malformed exclusions, single and mixed changes, missing output, self-hosted routing and baseline failure. Checked the guard registration, the local tier and the self-hosted test in the earlier commits. No contract changes. This round adds 106 guard lines and 108 test lines. No unrelated workflow changes.
+
+    The guard, scheduling check, portability, gate dependencies, 86 requested tests and 43 adapter tests passed. The other Python suites passed with their built-in skips. The two standalone CLI fixtures passed using the installed main binary and their documented entry points after the generic unittest invocation lacked the fixture import and binary. No Cargo per brief.
+    Python tests found by git grep and run:
+    - tests/test_analyze_code_growth.py
+    - tests/test_ci_live_test_watchdog.py
+    - tests/test_ci_structural_guards.py
+    - tests/test_ci_test_shards.py
+    - tests/test_ci_tiers.py
+    - tests/test_crate_split_tools.py
+    - tests/test_dell1_controller.py
+    - tests/test_docs_inputs.py
+    - tests/test_exec_context_ratchet.py
+    - tests/test_gdma_ci.py
+    - tests/test_porcelain_install.py
+    - tests/test_pr_ship_preflight.py
+    - tests/test_python_discovery.py
+    - tests/test_ratchet_set.py
+    - tests/test_self_hosted_runner.py
+    - tests/test_showcase_publish.py
+    - tests/test_store_writer_inventory.py
+    - tests/test_work_ci_relay.py
+    Rust test sources identified by git grep for CI coverage (no local Cargo):
+    - aida-cli-lib/src/gate/tests/story_1887_pr_ship_batch_tests.rs
+    - aida-cli-lib/src/gate/tests/story_1917_dispatch_flow_schedule_tests.rs
+    - aida-cli-lib/src/gate/tests/story_2884_unset_mode_tests.rs
+    - aida-cli-lib/src/gate/tests/story_2914_full_tier_at_merge_tests.rs
+    - aida-cli-lib/src/gate/tests/task_1790_mandate_traces_tests.rs
+    - aida-cli-lib/src/tests/bug2406_train_tests.rs
+    - aida-cli-lib/src/tests/bug_1468_stale_check_tests.rs
+    - aida-cli-lib/src/tests/bug_1656_subagent_liveness_tests.rs
+    - aida-cli-lib/src/tests/bug_2515_gitlab_ship_tests.rs
+    - aida-cli-lib/src/tests/forge_tests_inline_tests.rs
+    - aida-cli-lib/src/tests/pr_ship_tests.rs
+    - aida-cli-lib/src/tests/promotion_failures_tests.rs
+    - aida-cli-lib/src/tests/story_1690_train_tests.rs
+    - aida-cli-lib/src/tests/story_1888_gate_paths_tests.rs
+    - aida-cli-lib/src/tests/story_2401_ci_digest_tests.rs
+    - aida-cli-lib/src/tests/story_2809_full_tier_tests.rs
+    - aida-cli-lib/src/tests/task_1555_ci_gate_tiers_tests.rs
+    - aida-cli-lib/src/tests/task_1945_commit_ci_tests.rs
+    - aida-cli-lib/src/tests/task_1945_review_watch_ready_tests.rs
+    - aida-cli-lib/tests/path_isolation_guardrail.rs
+    - aida-cli/tests/bug_1953_pr_ship_step5_head_branch.rs
+    - aida-cli/tests/task_1287_label_only_merge_hold.rs
+
+    All 52 fast gates passed in the lane with umask 022 on the pending diff. The PR body was updated and verified on the existing head. Git metadata is read-only here, so the commit, post-commit gate, fetch, merge-tree and push remain host operations.
+  created_at: 2026-12-30T04:58:16.360002329Z
+  modified_at: 2026-12-30T04:58:16.360002329Z
+  session_id: 01a2c53d7d5a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c4e8-6e2f-7b22-b264-541d0a407855
   author: joe
