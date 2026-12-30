@@ -309,7 +309,7 @@ timeout. The orchestrator seat was being starved by its own fleet.
   out, is retried, and deepens the queue. After a timeout or kill, check `cargo ps` before
   retrying.
 
-**Why NOT `CARGO_BUILD_JOBS=1`** (Joe suggested it 2026-09-27): with 2 slots that is only
+**Why NOT `CARGO_BUILD_JOBS=1`**: with 2 slots that is only
 2 of 6 cores compiling, idling 4, and each build gets ~3x slower. Throughput collapses.
 Set jobs to **2** instead (2 slots x 2 jobs = 4 of 6 cores, 2 left for agent overhead and
 the orchestrator's own latency-sensitive `aida` calls), and `nice -n 10` the builds so
@@ -472,8 +472,7 @@ ran 6.5 hours at ~70% CPU each — about 5.6 of 6 cores — so `loadavg` sat at
 10–15 for three sessions and everything measured in that window was measured
 under heavy contention nobody had declared.
 
-Joe spotted it in one line: "you are building while you have the system fully
-loaded."
+Check the system load before attributing slow builds to a code change.
 
 **Why:** a load generator is designed to be invisible in the ways that matter —
 it has no output, no log, and a name that looks like ordinary shell. It does not

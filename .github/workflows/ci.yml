@@ -1336,6 +1336,9 @@ jobs:
           python3 scripts/check-doc-paths.py
           python3 scripts/check-template-links.py
           python3 -m unittest tests/test_check_template_links.py
+          # trace:BUG-3127 | ai:codex
+          python3 scripts/check-private-details.py
+          python3 -m unittest tests/test_check_private_details.py
 
       # trace:STORY-1651 | ai:codex
       - name: Documentation landing smoke

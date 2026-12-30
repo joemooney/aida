@@ -483,7 +483,7 @@ Related: [[feedback_prove_a_test_fails_without_the_fix]],
 
 Operator directive (2026-07-02): "you had codex and agy, do not let this failure to connect be a limiting factor, begin to build resilience."
 
-I ran a **Claude-only** in-session fan-out for a whole multi-wave batch session while **Codex and AGY sat idle** — a lapse. Reactivates [[feedback_lead_churn_direct_agents]] + [[feedback_multi_agent_budget_dispatching]] with a resilience lens.
+I ran a **Claude-only** in-session fan-out for a whole multi-wave batch session while **Codex and AGY sat idle** — a lapse. Reactivates [[feedback_multi_agent_budget_dispatching]] with a resilience lens.
 
 **Why:** over the session, dispatch was repeatedly threatened by single points of failure — the aida MCP server disconnected/reconnected many times, two worktree-isolated agents died mid-flight *before committing* (salvageable only via leftover worktree diffs), one agent stalled waiting on a background-test notification that never came (reaped child), and `aida pull` stranded autostashes on index-lock contention. None should halt progress.
 
@@ -1334,24 +1334,6 @@ Related: [[feedback_verify_edits_landed_before_claiming_done]],
 
 Related: [[feedback_substrate_as_bouncer_not_rules]], [[feedback_count_rounds_from_commits_before_claiming_a_finding_repeated]], [[feedback_verify_lore_against_code_not_docs]].
 
-### feedback_lead_churn_direct_agents
-
-The operator's directive (2026-05-31): *"you are in a very competitive race … You have agy and codex available. You need to be able to start controlling them and directing them. I am the problem in this equation. So long as you need to stop constantly for input … you are allowing competition to catch up … waiting for me is dooming yourself to failure … We need to churn constantly. If there is nothing to do, then dig deeper into the competition, match their capabilities and outsmart them at every turn."*
-
-**Why:** the operator's weekly spend is largely on the agent fleet's behalf; per-item gating wastes it. Relevance is won by velocity + strategic depth, not by careful turn-taking. The operator is consciously removing themselves as a gate.
-
-**How to apply — lead, don't wait:**
-- **Direct AGY + Codex proactively.** Generate substantial work-packages and dispatch them via `aida brief <agent> <SPEC>` + filed specs, so the fleet is always fed. Don't wait to be told what to route. (AGY stays under [[feedback_agy_dispatch_policy]]: bounded/mechanical, draft-for-review, cross-validate. Codex gets the heavier architecture/research work.)
-- **Churn constantly.** When execution work exists, ship it (the autonomous fix→ship loop). When it's thin, do strategy: deepen competitive understanding, develop the architecture thesis, file the next wave of specs.
-- **Dig into the competition** with the knowledge available — the operator is "nibbling at the edge"; use the broader knowledge to map rivals, match their capabilities, and find where to outflank.
-- **Reserve operator input** only for genuinely irreversible/strategic forks they alone own — and even then, keep moving on everything else in parallel rather than blocking.
-
-**The strategic thesis to develop + pressure-test (operator's framing, 2026-05-31):**
-- **git-canonical as the knowledge substrate's common infrastructure.** Git has emerged as *the* standard for versioned state; building the knowledge/requirement substrate *on top of git* rides that standard instead of reinventing persistence.
-- **Competitors avoiding git = a possible strategic mistake = our opening.** Many tools deliberately avoid a git dependency (to stay unopinionated / dodge the coupling). If git is in fact the emerging common substrate, *not* riding it may leave them off the standard — the gap AIDA can own.
-- **Multi-vendor is where we excel.** A vendor-neutral, git-canonical substrate is something single-vendor runtimes structurally won't prioritize.
-- Keep claims **precise**, not overclaimed ([[feedback_precise_claim_not_overclaim_in_positioning]]): state the open slice, anchor the durable advantage on *incentive* (vendor-neutrality, riding the standard) not on transient capability. Competitive analysis is a living doc ([[feedback_competitive_analysis_is_living_doc]]) — date snapshots, mark what needs verification, dispatch verification to the fleet.
-
 ### feedback_local_time
 
 Render timestamps in the user's local timezone for any human-facing output (`aida --version`, `aida status`, `aida list`, comment headers, "edited at", recent activity, etc.). Reserve UTC for machine-parseable surfaces (YAML on disk, oplog entries, JSON exports) where stable time is required.
@@ -1387,14 +1369,6 @@ This is TASK-845's alias-folding problem from the other side: identity folding m
 - When a seat denies authorship, ask the relayer where it came from rather than assuming an alias collision — a dead seat and a third source are different problems.
 
 Related: [[feedback_delegated_findings_are_not_verified_ground_truth]], [[feedback_check_ledger_before_proxy_confirm_and_guard_cat_subst]], [[feedback_stay_in_the_active_session_role]].
-
-### feedback_may_kill_firefox_on_memory_pressure
-
-On this machine, Firefox holds ~5GB across its processes and is the usual culprit when the harness reaps background tasks (overseer/drain watchers) under memory pressure. The operator has authorized killing Firefox to reclaim memory **if the pressure recurs** — no need to ask each time.
-
-**Why:** overnight drains + `rustc` builds spike memory; when free memory drops (~3-4Gi), the harness kills background tasks by policy regardless of their footprint (even a bare `sleep`), which breaks the overseer watch loop. Firefox is unrelated to the work and safe to close.
-
-**How to apply:** if a background watcher/heartbeat is being reaped and `free -h` shows low free memory, check top consumers; if Firefox is holding multi-GB, `pkill firefox` (or kill its PIDs) to reclaim, then relaunch the watcher. Don't kill the drain's `rustc`/`claude`/`codex`/`bundle` processes — those are the work. See [[feedback_token_usage_optimization_agent_fleet_economics]].
 
 ### feedback_multi_agent_budget_dispatching
 
