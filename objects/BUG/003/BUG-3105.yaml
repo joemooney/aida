@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:09:34.833919577Z
-modified_at: 2026-12-30T03:27:32.235351181Z
+modified_at: 2026-12-30T03:32:22.718985688Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:069df0d6
@@ -520,6 +520,13 @@ comments:
   content: 'PR 6744: review of 3b3d5400: aida pr ship without a number passes the lock of a lane that publishes nothing'
   created_at: 2026-12-30T03:28:17.742632964Z
   modified_at: 2026-12-30T03:28:17.742632964Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c501-8bac-73d2-a546-31f116591e35
+  author: joe
+  content: 'Advisor ruling: PR 6744: pr_ship_create_pr asks for the lock of every lease on the branch before the push and holds it until the request is open. One point only, as in brief-BUG-3105-r3.md.'
+  created_at: 2026-12-30T03:32:22.572728303Z
+  modified_at: 2026-12-30T03:32:22.572728303Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
