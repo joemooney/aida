@@ -16,12 +16,12 @@ description: |
   - [ ] Without waiting directives the agent form is unchanged, and the human form is unchanged in every case.
   - [ ] A test starts the real command with a directive file and checks all three forms; it is red when the new call is taken out of the agent form or of the JSON form.
   - [ ] `tests/test_aida_worker.sh` is green and leaves the list of shell tests that nobody runs.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T07:49:54.098095035Z
-modified_at: 2026-12-30T11:18:39.296106444Z
+modified_at: 2026-12-30T11:30:11.473266585Z
 req_type: Bug
 comments:
 - id: 01a2c5ee-7ba7-7fa0-b4ea-4a0aeeb8b665
@@ -57,6 +57,12 @@ comments:
   modified_at: 2026-12-30T11:18:39.296106444Z
   session_id: 01a2c623134a
   harness_version: codex-cli 0.180.0
+- id: 01a2c6b6-ff91-7f31-b65a-511d109090ce
+  author: aida-publication-done
+  content: Implementer push af512c719637 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-30T11:30:11.473265107Z
+  modified_at: 2026-12-30T11:30:11.473265107Z
+  session_id: 01a2c623134a
 history:
 - id: 01a2c5ee-743a-75a2-a8fe-d9b8138c1a7e
   author: joe
@@ -74,6 +80,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c6b6-ff91-7f31-b65a-5100a424c4a8
+  author: aida-publication-done
+  timestamp: 2026-12-30T11:30:11.473263081Z
+  session_id: 01a2c623134a
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: b47362e4f1585d787bcf994c855ff668070a1334
