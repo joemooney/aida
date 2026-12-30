@@ -31,7 +31,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:11:13.966785664Z
-modified_at: 2026-12-30T00:15:59.306446745Z
+modified_at: 2026-12-30T00:16:12.159489781Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ec567eb
@@ -410,6 +410,13 @@ comments:
   content: 'Advisor 2026-12-29: one more review past the limit of four is allowed by the operator (confirmed), only for the head-commit check in front of the owner question and its test. It lands only on an approval with all checks green. No sixth round.'
   created_at: 2026-12-29T23:29:29.499457015Z
   modified_at: 2026-12-29T23:29:29.499457015Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c44d-f317-75e3-ae9a-6effbd627135
+  author: joe
+  content: 'Advisor 2026-12-29: landed 17:14 as 42e04ef442f (PR 6742), fifth review clean. Each acceptance case has a test and a must-fail in the PR. After installation the job approved-head-full-ci can go back to its shorter interval once BUG-3106 is in too.'
+  created_at: 2026-12-30T00:16:12.159489781Z
+  modified_at: 2026-12-30T00:16:12.159489781Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
