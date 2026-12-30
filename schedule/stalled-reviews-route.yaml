@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '05:32: 6770 is in its full checks and lands about 05:40; the line behind it is one landing per turn'
+due_since: 2026-12-30T12:45:53.718776763Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-30T12:41:55.018336958Z
+  job: stalled-reviews
+  error: 'exit 1: '
