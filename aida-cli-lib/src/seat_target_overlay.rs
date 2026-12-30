@@ -364,19 +364,26 @@ fn reusable(base: &Path, id: &str) -> Option<Generation> {
 }
 
 // trace:BUG-3112 | ai:codex
-pub(crate) fn recorded(target: &Path, lease: &str) -> Result<Option<Generation>, String> {
+pub(crate) fn base_lock(target: &Path, wait: Duration) -> Result<fs::File, String> {
+    let base = target.join(LANE_BASE);
+    fs::create_dir_all(&base).map_err(|e| format!("create {}: {e}", base.display()))?;
+    let lock =
+        open_lock(&base.join(".lock")).map_err(|e| format!("open the lane-base lock: {e}"))?;
+    if !lock_within(&lock, wait) {
+        return Err("another generation snapshot is still running".into());
+    }
+    Ok(lock)
+}
+
+pub(crate) fn recorded(
+    target: &Path,
+    lease: &str,
+    lost: &mut Option<String>,
+) -> Result<Option<Generation>, String> {
     if !crate::lane_job::valid_id(lease) {
         return Err(format!("`{lease}` is not a lease id"));
     }
     let base = target.join(LANE_BASE);
-    let lock = match open_lock(&base.join(".lock")) {
-        Ok(file) => file,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(e) => return Err(format!("open the lane-base lock: {e}")),
-    };
-    if !lock_within(&lock, crate::seat_target_seed::LOCK_WAIT) {
-        return Err("another generation snapshot is still running".into());
-    }
     let record = lane_overlay_dir(target, lease).join(GENERATION_RECORD);
     let id = match fs::read_to_string(record) {
         Ok(name) if slot_name(name.trim()) => name.trim().to_owned(),
@@ -388,7 +395,10 @@ pub(crate) fn recorded(target: &Path, lease: &str) -> Result<Option<Generation>,
     match fs::symlink_metadata(&dir) {
         Ok(m) if m.is_dir() => {}
         Ok(_) => return Ok(None),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            *lost = Some(id);
+            return Ok(None);
+        }
         Err(e) => return Err(format!("inspect {id}: {e}")),
     }
     if !complete(&dir) {
@@ -414,7 +424,18 @@ pub(crate) fn recorded(target: &Path, lease: &str) -> Result<Option<Generation>,
 /// other generations are dropped. Lane jobs call this only when [`recorded`]
 /// found no existing generation for the lease.
 // trace:BUG-2383 | ai:claude
-pub(crate) fn snapshot(
+#[cfg(test)]
+fn snapshot(
+    main_target: &Path,
+    profile: &str,
+    lease_id: &str,
+    lock_wait: Duration,
+) -> Result<Generation, String> {
+    let _lock = base_lock(main_target, lock_wait)?;
+    snapshot_locked(main_target, profile, lease_id, lock_wait)
+}
+
+pub(crate) fn snapshot_locked(
     main_target: &Path,
     profile: &str,
     lease_id: &str,
@@ -429,12 +450,6 @@ pub(crate) fn snapshot(
     }
     let no_fingerprints = || format!("{} has no fingerprints", src.display());
     let base = main_target.join(LANE_BASE);
-    std::fs::create_dir_all(&base).map_err(|e| format!("create {}: {e}", base.display()))?;
-    let base_lock =
-        open_lock(&base.join(".lock")).map_err(|e| format!("open the lane-base lock: {e}"))?;
-    if !lock_within(&base_lock, lock_wait) {
-        return Err("another generation snapshot is still running".into());
-    }
     let id = generation_id(main_target, profile).ok_or_else(no_fingerprints)?;
     if let Some(generation) = reusable(&base, &id) {
         pin(&base, &generation, lease_id)?;
@@ -614,7 +629,7 @@ fn cleanup_ended(project_root: &Path, lease: &str) -> Result<(), String> {
 /// Pin `generation` for `lease_id` and drop the lease's pins on every
 /// other generation under `base`: a lane uses one lower layer at a time
 /// ([`prepare_lane`] discards an upper built on another one). Called by
-/// [`recorded`] and [`snapshot`] under the lane-base lock.
+/// [`recorded`] and [`snapshot_locked`] under the lane-base lock.
 // trace:BUG-2383 | ai:claude
 fn pin(base: &Path, generation: &Generation, lease_id: &str) -> Result<(), String> {
     let pins = generation.dir.join(PINS);
@@ -681,7 +696,7 @@ pub(crate) fn gc(
                 ensure!(!id.trim().is_empty(), "empty {}", path.display());
                 records.insert(id.trim().to_owned());
             } else {
-                // No lease check (BUG-3002): `snapshot` pins the generation for the
+                // No lease check (BUG-3002): `snapshot_locked` pins the generation for the
                 // lease under this lock before `prepare_lane` creates the folder, so
                 // a lane being prepared is kept by its pin.
                 for child in entries(&dir)? {
@@ -845,7 +860,8 @@ pub(crate) fn prepare_lane(
     let work = dir.join("work");
     let record = dir.join(GENERATION_RECORD);
     let recorded = std::fs::read_to_string(&record).ok();
-    if recorded.as_deref().map(str::trim) != Some(generation.id.as_str()) {
+    let changed = recorded.as_deref().map(str::trim) != Some(generation.id.as_str());
+    if changed {
         for d in [&upper, &work] {
             if std::fs::symlink_metadata(d).is_ok() {
                 remove_any(d).map_err(|e| format!("reset {}: {e}", d.display()))?;
@@ -858,7 +874,14 @@ pub(crate) fn prepare_lane(
         .map_err(|e| format!("create {}: {e}", seat_target.display()))?;
     let dest = seat_target.join(profile);
     real_dir(&dest)?;
-    std::fs::write(&record, &generation.id).map_err(|e| format!("record: {e}"))?;
+    // trace:BUG-3112 | ai:codex
+    #[cfg(test)]
+    tests::before_record();
+    if changed {
+        let tmp = tempfile::NamedTempFile::new_in(&dir).map_err(|e| format!("record: {e}"))?;
+        fs::write(tmp.path(), &generation.id).map_err(|e| format!("record: {e}"))?;
+        tmp.persist(&record).map_err(|e| format!("record: {e}"))?;
+    }
     Ok(LaneOverlay {
         generation: generation.id.clone(),
         lower: generation.dir.clone(),
@@ -1004,18 +1027,19 @@ pub(crate) fn probe_with(unshare: &str, bwrap: &str, ov: &LaneOverlay) -> Result
     ))
 }
 
-/// Whether a hardlinked `deps/` file of `generation` changed since its
-/// snapshot (the primary rewrote it in place), which can make the seat's
-/// build inconsistent. Only the seat is affected; the job output says
-/// `seed: overlay-stale`.
-pub(crate) fn stale(lower: &Path) -> bool {
-    let Ok(recorded) = std::fs::read(lower.join(MANIFEST)) else {
-        return !lower.is_dir();
-    };
-    let Ok(recorded) = serde_json::from_slice::<Vec<(String, u64, i64)>>(&recorded) else {
-        return false;
-    };
-    recorded != deps_manifest(&lower.join("deps"))
+// trace:BUG-3112 | ai:codex
+pub(crate) fn stale(lower: &Path) -> Option<&'static str> {
+    let changed = fs::read(lower.join(MANIFEST))
+        .ok()
+        .and_then(|data| serde_json::from_slice::<Vec<(String, u64, i64)>>(&data).ok())
+        .is_some_and(|recorded| recorded != deps_manifest(&lower.join("deps")));
+    if !lower.is_dir() {
+        Some("is gone")
+    } else if changed {
+        Some("has a file the primary rewrote in place")
+    } else {
+        None
+    }
 }
 
 #[cfg(test)]
