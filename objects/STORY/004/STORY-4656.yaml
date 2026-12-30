@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-30T07:26:21.952924153Z
+modified_at: 2026-12-30T07:26:23.346913587Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:01b09856
@@ -488,6 +488,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-30T07:26:21.671125212Z
   modified_at: 2026-12-30T07:26:21.671125212Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5d7-c941-7e50-a378-8dd3003f16f6
+  author: joe
+  content: 'PR 6763: review of 0af7a7fa: the comparison with the base has no test; spellings the engine check does not read pass it'
+  created_at: 2026-12-30T07:26:23.041930410Z
+  modified_at: 2026-12-30T07:26:23.041930410Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
