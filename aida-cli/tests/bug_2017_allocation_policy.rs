@@ -1404,3 +1404,121 @@ fn bug_3086_explicit_claim_refused_rollback_is_not_spent() {
     let id = bug_3086_agreed(&f, "Published");
     assert_eq!(id, Some(format!("FAQ-{first}")), "{text}");
 }
+
+/// Sequence A: the first claim's push fails and the claim is taken back;
+/// without a remote the next add claims the same range and spends it.
+#[cfg(target_os = "linux")]
+fn bug_3086_taken_back_then_local(typ: &str) {
+    let f = bug_3086_clone("blocks-then-fallback", typ, &[], true);
+    bug_3086_reach(&f, false);
+    let (ok, text) = bug_3085_add_outcome(&f, "Offline");
+    assert!(ok, "{text}");
+    bug_3085_node_aware(&f, 1);
+    f.git(&["remote", "remove", "origin"]);
+    let (ok, text) = bug_3085_add_outcome(&f, "Without remote");
+    assert!(ok, "{text}");
+    let id = bug_3086_agreed(&f, "Without remote");
+    assert_eq!(id.as_deref(), Some("FAQ-1"), "{text}");
+    assert_eq!(bug_3086_last_block(&f).2, 2, "{text}");
+    let records = f.git(&["for-each-ref", "refs/aida/refused-claim/"]);
+    assert_eq!(records, "", "{text}");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3086_taken_back_claim_leaves_no_record() {
+    bug_3086_taken_back_then_local("FAQ");
+}
+
+/// (e) Sequence A with the counter all types share: an add makes no first
+/// `*` claim, so nothing is taken back and nothing is recorded, as on main.
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3086_shared_counter_makes_no_first_claim() {
+    let f = bug_3086_clone("blocks-then-fallback", "*", &[], true);
+    bug_3086_reach(&f, false);
+    for title in ["Offline", "Without remote"] {
+        if title == "Without remote" {
+            f.git(&["remote", "remove", "origin"]);
+        }
+        let (ok, text) = bug_3085_add_outcome(&f, title);
+        assert!(ok, "{text}");
+        assert_eq!(bug_3086_agreed(&f, title), None, "{text}");
+        let blocks = f.store.join("registry/blocks.yaml");
+        let registry = aida_core::BlockRegistry::load(&blocks).unwrap();
+        assert!(registry.blocks.is_empty(), "{text}");
+        let records = f.git(&["for-each-ref", "refs/aida/refused-claim/"]);
+        assert_eq!(records, "", "{text}");
+    }
+}
+
+/// Sequence B: `aida db block claim` in a store without a remote records
+/// nothing; its block is spent.
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3086_explicit_claim_without_remote_is_spent() {
+    let f = bug_3086_clone("blocks-only", "FAQ", &[], false);
+    f.git(&["remote", "remove", "origin"]);
+    let out = f.aida(&["db", "block", "claim", "--type", "FAQ", "--size", "50"]);
+    // As main's program answers in a run: exit code 1, this text on stdout.
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    assert!(stdout.starts_with("error: \"Push failed: git push failed: "));
+    assert!(stdout.ends_with("\"\n") && out.stderr.is_empty(), "{out:?}");
+    let (ok, text) = bug_3085_add_outcome(&f, "Without remote");
+    assert!(ok, "{text}");
+    let id = bug_3086_agreed(&f, "Without remote");
+    assert_eq!(id.as_deref(), Some("FAQ-1"), "{text}");
+    assert_eq!(bug_3086_last_block(&f).2, 2, "{text}");
+    let records = f.git(&["for-each-ref", "refs/aida/refused-claim/"]);
+    assert_eq!(records, "", "{text}");
+}
+
+/// (c) The first claim's push fails while somebody's git holds the store's
+/// index, so the claim can not be taken back: its record stays, and its
+/// numbers are not spent, also after the remote was removed.
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3086_claim_not_taken_back_keeps_its_record() {
+    let f = bug_3086_clone("blocks-then-fallback", "FAQ", &[], true);
+    let store = f.store.to_str().unwrap();
+    let git_dir = f.git(&["-C", store, "rev-parse", "--absolute-git-dir"]);
+    let lock = format!("{git_dir}/index.lock");
+    let held = f._dir.path().join("held");
+    let wrapper = f._dir.path().join("receive-pack");
+    let script = format!(
+        "#!/bin/sh\ntest -e '{held}' || touch '{held}' '{lock}'\nexit 1\n",
+        held = held.display()
+    );
+    fs::write(&wrapper, script).unwrap();
+    test_exec::mark_executable(&wrapper);
+    f.git(&[
+        "config",
+        "remote.origin.receivepack",
+        wrapper.to_str().unwrap(),
+    ]);
+    let out = f.aida(&["add", "--type", "faq", "--title", "Index held"]);
+    assert!(held.exists(), "{out:?}");
+    fs::remove_file(&lock).unwrap();
+    let head = f.git(&["-C", store, "rev-parse", "HEAD"]);
+    let listed = || {
+        f.git(&[
+            "for-each-ref",
+            "--format=%(objectname)",
+            "refs/aida/refused-claim/",
+        ])
+    };
+    assert_eq!(listed(), head, "{out:?}");
+    let (label, first, _) = bug_3086_last_block(&f);
+    assert_eq!(label, "FAQ-1..50");
+    for title in ["Unreachable", "Without remote"] {
+        if title == "Without remote" {
+            f.git(&["remote", "remove", "origin"]);
+        }
+        let (ok, text) = bug_3085_add_outcome(&f, title);
+        assert!(ok, "{text}");
+        assert_eq!(bug_3086_agreed(&f, title), None, "{text}");
+        assert_eq!(bug_3086_last_block(&f).2, first, "{text}");
+        assert_eq!(listed(), head, "{text}");
+    }
+}

@@ -539,6 +539,15 @@ pub(crate) fn handle_block_command(cmd: &BlockCommand, store_path: &std::path::P
                     Err(e) => {
                         let sha = committed_sha.context("missing block commit identity")?;
                         let text = format!("Push failed: {e}");
+                        // Git says the store has no such remote: there is
+                        // none to wait for, so the claim is spent as before.
+                        // trace:BUG-3086 | ai:claude
+                        if matches!(
+                            aida_core::git_ops::probe_remote(store_path, &remote),
+                            Ok(false)
+                        ) {
+                            anyhow::bail!("{text}");
+                        }
                         anyhow::bail!(
                             "{}",
                             record_unpublished_claim(store_path, &label, &sha, text)
@@ -1133,7 +1142,9 @@ pub(crate) fn auto_allocate_block_inner(
     // claim the block on the local orphan branch and let the next
     // `aida push` upload it.
     let deferred = aida_core::git_ops::store_commit_deferred_to_host(store_path);
-    let local_only = !aida_core::git_ops::has_remote(store_path, &remote) || deferred;
+    // The explicit claim asks the same question. trace:BUG-3086 | ai:claude
+    let local_only =
+        !aida_core::git_ops::probe_remote(store_path, &remote).unwrap_or(false) || deferred;
 
     let max_retries = 3;
     for attempt in 0..max_retries {
@@ -1724,7 +1735,13 @@ pub(crate) fn claim_first_block(
             // Taken back already: a clean-up could take a later edit of
             // registry/blocks.yaml. trace:BUG-3085 | ai:claude
             if !taken_back {
-                rollback_unpushed_claim(store_path, pre_head.as_deref(), node_id, type_prefix);
+                let taken =
+                    rollback_unpushed_claim(store_path, pre_head.as_deref(), node_id, type_prefix);
+                // A claim that is taken back leaves no record of it.
+                // trace:BUG-3086 | ai:claude
+                if let Some((label, sha)) = taken {
+                    aida_core::allocation_authority::forget_refused_claim(store_path, &label, &sha);
+                }
             }
             *warning = Some(format!(
                 "{} Could not claim a {} id block ({}). \
@@ -1761,14 +1778,16 @@ pub(crate) fn claim_first_block(
 ///    there (index lock, signing, a hook) leaves the claim on disk with
 ///    HEAD unchanged; the restore removes it either way.
 ///
-/// Every other file in the store worktree is left untouched.
+/// Every other file in the store worktree is left untouched. Returns the
+/// label and commit of the claim when step 1 took it out of HEAD's history.
 // trace:BUG-1921 | ai:claude
 fn rollback_unpushed_claim(
     store_path: &std::path::Path,
     pre_head: Option<&str>,
     node_id: &str,
     type_prefix: &str,
-) {
+) -> Option<(String, String)> {
+    let mut taken = None;
     let blocks_path = store_path.join("registry").join("blocks.yaml");
     // trace:STORY-B6B1278890774EF993D2EBC327862470-164 | ai:claude
     let claim_remote = aida_core::allocation_authority::claim_authority(store_path)
@@ -1791,12 +1810,17 @@ fn rollback_unpushed_claim(
                 let subject = git(&["log", "-1", "--format=%s"])
                     .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
                     .unwrap_or_default();
-                let is_our_claim = [("first", "first add"), ("replacement", "exhaustion")]
+                // The claim's label, `TYPE-first..last`, when HEAD is ours.
+                // trace:BUG-3086 | ai:claude
+                let our_claim = [("first", "first add"), ("replacement", "exhaustion")]
                     .iter()
-                    .any(|(kind, when)| {
-                        subject
-                            .starts_with(&format!("chore(registry): claim {kind} {type_prefix}-"))
-                            && subject.ends_with(&format!(" for node {node_id} on {when}"))
+                    .find_map(|(kind, when)| {
+                        let rest = subject.strip_prefix(&format!("chore(registry): claim {kind} "));
+                        let label =
+                            rest?.strip_suffix(&format!(" for node {node_id} on {when}"))?;
+                        label
+                            .starts_with(&format!("{type_prefix}-"))
+                            .then_some(label)
                     });
                 let branch = aida_core::git_ops::current_branch(store_path)
                     .unwrap_or_else(|_| "aida-store".to_string());
@@ -1808,8 +1832,13 @@ fn rollback_unpushed_claim(
                 ])
                 .map(|o| o.status.success())
                 .unwrap_or(false);
-                if is_our_claim && !from_remote {
+                if let (Some(label), false, Some(sha)) = (our_claim, from_remote, head.as_deref()) {
                     let _ = git(&["reset", "--mixed", "-q", "HEAD~1"]);
+                    // Taken back only when the claim is not in HEAD's history.
+                    // trace:BUG-3086 | ai:claude
+                    let gone = git(&["merge-base", "--is-ancestor", sha.trim(), "HEAD"])
+                        .is_ok_and(|o| o.status.code() == Some(1));
+                    taken = gone.then(|| (label.to_string(), sha.trim().to_string()));
                 }
             }
             let _ = git(&["reset", "-q", "HEAD", "--", "registry/blocks.yaml"]);
@@ -1817,6 +1846,7 @@ fn rollback_unpushed_claim(
             Ok(())
         })
     });
+    taken
 }
 
 #[cfg(test)]

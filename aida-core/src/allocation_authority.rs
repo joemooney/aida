@@ -829,6 +829,16 @@ pub fn record_refused_claim(root: &Path, label: &str, sha: &str) -> Result<()> {
     Ok(())
 }
 
+/// Remove the record of the claim `label` once its commit was taken back,
+/// only while the record still names exactly `sha`. A removal that fails
+/// leaves the record, and says nothing.
+// trace:BUG-3086 | ai:claude
+pub fn forget_refused_claim(root: &Path, label: &str, sha: &str) {
+    let _ = crate::git_ops::host_git_command(root)
+        .args(["update-ref", "-d", &refused_claim_ref(label), sha])
+        .output();
+}
+
 /// [`unpushed_hub_claim`] for a block without a hub stamp: not spendable only
 /// when [`record_refused_claim`] recorded exactly this claim and no
 /// remote-tracking ref of the store branch has it: a claim whose push failed
@@ -3188,6 +3198,40 @@ mod tests {
             // Peeking needs no lock and advances nothing.
             assert_eq!(provider.peek("BUG").unwrap(), 1);
         }
+    }
+
+    /// The record of a claim goes only while it names the given commit.
+    // trace:BUG-3086 | ai:claude
+    #[test]
+    fn bug_3086_forget_refused_claim_compares_the_commit() {
+        let dir = tempfile::tempdir().unwrap();
+        let git = |args: &[&str]| {
+            let out = crate::test_git::git_command()
+                .current_dir(dir.path())
+                .args(["-c", "user.name=F", "-c", "user.email=f@example.invalid"])
+                .args(args)
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "{out:?}");
+            String::from_utf8(out.stdout).unwrap().trim().to_string()
+        };
+        git(&["init", "-q"]);
+        let mut commits = Vec::new();
+        for name in ["x", "y"] {
+            git(&["commit", "-q", "--allow-empty", "-m", name]);
+            commits.push(git(&["rev-parse", "HEAD"]));
+        }
+        let [x, y] = &commits[..] else { panic!() };
+        let label = "FAQ-1..50";
+        let record = "refs/aida/refused-claim/FAQ-1-50";
+        let listed = || git(&["for-each-ref", "--format=%(objectname)", record]);
+        forget_refused_claim(dir.path(), label, x);
+        assert_eq!(listed(), "");
+        record_refused_claim(dir.path(), label, x).unwrap();
+        forget_refused_claim(dir.path(), label, y);
+        assert_eq!(&listed(), x);
+        forget_refused_claim(dir.path(), label, x);
+        assert_eq!(listed(), "");
     }
 }
 
