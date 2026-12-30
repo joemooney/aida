@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586Z
-modified_at: 2026-12-30T07:01:27.330584161Z
+modified_at: 2026-12-30T07:06:23.455559275Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -580,6 +580,33 @@ comments:
   created_at: 2026-12-30T07:01:27.330577642Z
   modified_at: 2026-12-30T07:01:27.330577642Z
   session_id: 01a2c4d6c576
+- id: 01a2c5c5-7e43-7932-bcbe-8b8615ba7c2a
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on the first review of PR 6759 (64a00615), ten findings, all true. The seat's proposal (never move roots) is not taken: it treats the symptom and leaves the next reader of old grants open.
+    THE IDEA. Three places read an ended grant as EVIDENCE OF THE PAST, not as a right of today. Those may look into the archive. A put-away grant has ended, so a check "valid now" can never pass with it; the archive opens no door.
+    PR 2a, FIRST, small, strict, (Refs STORY-4458): one reader `read_grant_evidence(id)`: the live record; only when it is ABSENT the archived one (same checks as the archive look-up has: canonical id, right shard, no link, regular file, id inside equals the name). A live record that is broken or can not be read is an error as today, never replaced by the archived copy. Used in exactly these places:
+     a. `grant_authorized_at`: the grant and every ancestor (its own comparison with the recorded instant stays word for word); and what `relay_parent::validate_origin` reads for it.
+     b. `inventory_principal`: only the name of the principal.
+     c. the rebind of the advisor loop: the old binding and the chain of ancestors.
+     The presenting of a grant keeps its refusal for a put-away one. The worker lists EVERY other caller of `read_grant` and `read_grant_checked` in program code (about 40) with one word: "right of today, stays live only" or "evidence, uses the reader"; a further evidence place found this way is added when it is one line, else named to the advisor.
+     Tests, each before and after the record is moved by hand into a made-up archive: a recorded approval keeps its credit, also of a delegated reviewer and with a put-away parent; an archived grant gives NO right now (approve, dispatch, renew, child); two principals: the selection, the status and the extension targets stay the same; rebind after a rotation, automatic and explicit; a broken live file beside a good archived copy is an error. MUST FAIL: each of the three places back on the live reader; the archived copy preferred; the archived copy taken for a broken live one; the presenting of a grant using the new reader (it must turn a refusal test red).
+    PR 2b, #6759 round 2, on main with 2a (merge, no force push):
+     1. The host: positive evidence of the initial pid namespace, the check `terminal_operator` has; before anything is created. Test: another inode, a familiar init, a session id that is not zero.
+     2. The preview looks (read only) whether the target exists, so preview and run name the same records, parents included.
+     3. Text output names the ids too, one per line, in both modes.
+     4. A record "in both places" and one that is busy do not use up --max; a run still ends (each record is tried at most once per run), and the lock waits together at most 60 s, then "left for the next run".
+     5. Nothing is silent: gone after the scan, not readable, broken under the lock, a lock error that is not "busy": each counted and named.
+     6. .run.lock: opened without blocking, must be a regular file of this user with mode 600, judged by its handle; else refused before the first move.
+     7. The archive count: canonical ids in their right shard, by name; a listing that failed is said ("at least N"), never a silent zero.
+     8. The tests of 2a run again with the REAL command doing the move (approval, delegated reviewer, two principals, rebind).
+     Must-fail for 1 to 6, each alone.
+    LIMITS, lines added: 2a 110 program, 350 tests. 2b 110 program, 350 tests. Normal formatting. Round 2 of 4 for #6759.
+    Real grants: unchanged, nobody runs the command, not even --dry-run, before the operator has the page.
+  created_at: 2026-12-30T07:06:23.455559275Z
+  modified_at: 2026-12-30T07:06:23.455559275Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
   author: joe
