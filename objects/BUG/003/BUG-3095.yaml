@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T07:57:55.125970217Z
+modified_at: 2026-12-30T07:58:11.099700491Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1100f37b
@@ -854,6 +854,11 @@ history:
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2c5f4-e8a3-7a51-a746-4d1cf0257c0a
+  author: joe
+  timestamp: 2026-12-30T07:58:11.619910269Z
+  session_id: 01a2c5efe959
+  changes: []
 filed_at:
   code_sha: 0144349e9da500f7ad7cbbfe3da6721dbee8922a
   branch: main
@@ -863,3 +868,17 @@ filed_at:
   vendor: claude
   session: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    BUG-3095 — FAIL. Round 1 reviewed all six files against protected main 1a506f864a070465ab6721ff2880f7751bb92123. HEAD has the supplied landed tree 91d22ed2b4ab7de035ee7c031085d9a029dd7e17. Main already selects listed inputs and has no scanner. The new guard misses claimed forms, and the completing title and commit require rework. Spec status approved. CI pending at review time. Source review only, no local test runs.
+    Bug protocol — the PR touches at least one test file — met by tests/test_docs_inputs.py.
+    BUG-3095.ac6c52e0 — verified by the aida-core/templates/** filter, the new nested-suite manifest entry, Selection.test_real_diffs and Selection.test_gitlab_job_selects_the_tier including template renames. The guard gaps below can still leave newly read documents out of that list.
+    BUG-3095.acb7bca3 — unverified. DocumentInputs covers root files, direct includes, simple literals, shell variables, path chains, nested suites and fixture counts. The counterexamples below escape these checks.
+    BUG-3095.ac00386d — verified by Selection.test_real_diffs running the workflow changes step on real plain, listed, template and mixed diffs, and Selection.test_gitlab_job_selects_the_tier exercising both events and both rename outcomes. The post-landing advisor check is outside this PR.
+    All three supplied untraced criteria have test coverage in tests/test_docs_inputs.py. The source cases above need additional regressions. The guard failures are unmet-claimed-ac against the new scanner. The completing trailers are the p1 blocker.
+  recovery_hint: address the review findings, move BUG-3095 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-30T07:58:11.099700491Z
