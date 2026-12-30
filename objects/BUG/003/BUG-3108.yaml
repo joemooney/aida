@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-30T14:24:39.073910376Z
+modified_at: 2026-12-30T17:54:11.407104589Z
 req_type: Bug
 comments:
 - id: 01a2c38b-042e-7e30-a81e-4bde14273d7f
@@ -408,6 +408,13 @@ comments:
     PREPARE, by hand by the product seat, committed locally, NOT pushed: a list that failed covers nothing for the choice of the PROJECT root; the project is then looked at itself (its `.git` is a folder: that is the root), without a second listing. The mail stays "incomplete" as now. Test: that layout in the rendered failure cases. Must fail: the old condition. Aim at 6 program and 30 test lines.
   created_at: 2026-12-30T14:24:37.354484842Z
   modified_at: 2026-12-30T14:24:37.354484842Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c816-9125-75a3-8de2-e5d835d77b60
+  author: joe
+  content: 'ADVISOR 2026-12-30: the operator allows ONE more review of PR 6752, for the small repair of ruling r4b only. The repair is pushed when its test and its must-fail are green. An objection in that review parks the PR; there is no sixth.'
+  created_at: 2026-12-30T17:54:11.407104589Z
+  modified_at: 2026-12-30T17:54:11.407104589Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
