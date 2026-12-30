@@ -1,14 +1,8 @@
 job: landing-drought-route
-last_run: 2026-12-30T12:33:21.242263250Z
+last_run: 2026-12-30T12:57:20.354203312Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '05:34: 6770 in its full checks'
-due_since: 2026-12-30T12:45:53.718776763Z
-due_reason: on CronJobFailed:landing-drought
-due_failure:
-  trip_id: landing-drought@2026-12-30T12:41:55.018336958Z
-  job: landing-drought
-  error: 'exit 1: '
+note: '05:58: 6776 in its full checks, the line behind it approved; seats and lanes at work; disks fine'
