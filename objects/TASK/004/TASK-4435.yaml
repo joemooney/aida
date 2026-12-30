@@ -21,8 +21,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T06:46:30.962409908Z
-modified_at: 2026-12-30T08:50:20.762570687Z
+modified_at: 2026-12-30T08:54:59.244932848Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:e4c9c807
 comments:
 - id: 01a2c5e8-1a67-79b2-abe4-72a587ab2472
   author: joe
@@ -84,6 +86,18 @@ comments:
   modified_at: 2026-12-30T08:50:20.762570687Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c628-e7ac-7781-8e63-411c917fd55b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e4c9c807
+
+    from-review:PR-6768
+    Reviewed sha: 46fb143632581530fe51cee90678119a07be2a77
+
+    TASK-4435 AC4 “A check in CI fails when a tests/test_*.sh is run by no step and is not on a list with a reason.” Track tests/test_example.sh with no exception and use a runnable step whose run block is cat <<'EOF' followed by bash tests/test_example.sh and EOF on separate lines. The shell prints the line. scripts/check-shell-tests.py:62-65 matches it independently and credits the file, so problems() at line 70 emits no missing-test error. The same happens between if false; then and fi. Expect the checker to name the file. Restrict credit to actual commands and add negative fixtures for these contexts.
+  created_at: 2026-12-30T08:54:59.244928634Z
+  modified_at: 2026-12-30T08:54:59.244928634Z
+  session_id: 01a2c624caec
 history:
 - id: 01a2c5e7-31d3-7a01-b407-f979fca7e22f
   author: joe
