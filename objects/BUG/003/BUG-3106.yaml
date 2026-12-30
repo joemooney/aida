@@ -16,22 +16,22 @@ description: |
   `spec_approvals_by_head` is only asked about the heads of the approved OPEN changes the pass is looking at. It only needs the specs those changes ship (their spec trailer or binding), not every verdict key. Change: build the head→spec-approval map for the spec keys of the open changes in this pass. If it has to stay key-wide, then read each spec's events once per pass, shared by the review and terminal-wait overlays, not once each. The effective-verdict rules (own verdict wins; a later spec-keyed approval at exactly this head overrides a refusal; attestation rank) stay as they are, byte for byte.
 
   Acceptance:
-  - A fixture with many old specs and their ledgers, plus two open approved PRs. The pass reads only the ledgers of the specs those PRs ship, shown by a counting reader or by the set of files opened. No timing assertion.
+  - A fixture with many old specs and their ledgers, plus two open approved PRs. The pass parses only the ledgers that contain the head of an open change, and those that the reads of the specs named there need, shown by the set of files parsed. No timing assertion. (Changed by the advisor 2026-12-30, see the ruling.)
   - The existing BUG-2766, BUG-2729 and BUG-2764 tests stay green, with the same promoted and skipped lines.
 
 
   Sketch conditions (advisor):
-  - Show in the PR how the specs of a change are found: the commit/PR spec trailer AND the gate-ledger binding, both.
+  - (void since the ruling of 2026-12-30) Show in the PR how the specs of a change are found: the commit/PR spec trailer AND the gate-ledger binding, both.
   - Show that every spec approval that counts today for an open change still counts (a test with the trailer-only and the binding-only case).
-  - A change whose specs cannot be found falls back to today's full read for that pass, and prints one line saying so.
+  - (void since the ruling of 2026-12-30) A change whose specs cannot be found falls back to today's full read for that pass, and prints one line saying so.
 
   Vendor: claude.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:10:43.336454202Z
-modified_at: 2026-12-30T07:24:05.122943590Z
+modified_at: 2026-12-30T07:25:44.809095512Z
 req_type: Bug
 comments:
 - id: 01a2c451-3c89-7730-9b8e-34754ea004ae
@@ -91,6 +91,13 @@ comments:
   created_at: 2026-12-30T07:24:05.465175081Z
   modified_at: 2026-12-30T07:24:05.465175081Z
   session_id: 01a2c5d07760
+- id: 01a2c5d7-330a-72e0-b21a-bc4f47bcf4b4
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3106 partial. Reviewed the full landed diff against main c2eafd3f8d4769c22771492b59d66da73009f45f (tree 5804ef49f2f3cc2d7547d4de4ab2e9c714dc0bc1). The three intervening commits do not change the reviewed paths. CI pending at review time. FAST gates and compile were running and the full shard was skipped. Source review and existing evidence only.. No triage reason was given.'
+  created_at: 2026-12-30T07:25:44.586220948Z
+  modified_at: 2026-12-30T07:25:44.586220948Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c33a-2434-7d82-859c-5f2193cbb83c
   author: joe
@@ -116,6 +123,70 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2c5d7-330a-72e0-b21a-bc32dc6c0294
+  author: joe
+  timestamp: 2026-12-30T07:25:44.586214313Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
+- id: 01a2c5d7-33e9-7cb0-99f7-c3a139f7f9c6
+  author: joe
+  timestamp: 2026-12-30T07:25:44.809088077Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ## Problem
+
+      The schedule job `approved-head-full-ci` (`aida review --promote-approved-heads`, every 2 minutes) read 1.2 GB per run on the developer host. Measured on one run, read-only from /proc: 72 s; rchar 1,213 MB in 355,336 read calls; read_bytes 0 (all page cache, so CPU and cache churn, not disk). During 485 of its 508 samples it held the lock of the first approved PR (`.aida/full-ci-requests/PR-6736.full-ci.lock`).
+
+      Cause, from the code. `promotion_pass` (review_watch.rs) builds `spec_approvals_by_head` lazily for the first PR it looks at. That function (review_watch.rs ~4758) calls `read_recorded_verdict` for EVERY verdict key that is not a change key, every spec that ever had a verdict: today 1,125 spec files in `.aida/review-verdicts`, out of 2,790 entries. Each call goes through `current_verdict` → `choose_current` (`review_publication::current`, then `choose_local_current` → `newest_review_event`), and `terminal_wait_overlay` → `terminal_wait_annotation`. Both of those run `verdict_events(root, key)`, which reads the gate-ledger file of every change bound to the spec (`store::read_file` for each). So one pass re-reads the change ledgers of every spec ever reviewed, about twice. That is 6,711 files, 225 MB under `.aida/gate-ledger`, and it gives the 1.2 GB. The corpus grows with every PR.
+
+      This is not the cause of BUG-3102 (the usage log), which is a different file and path.
+
+      ## Change (gate/ reading; strict: the sketch below is agreed, implementation by a Claude lane after BUG-3101 slice 0)
+
+      `spec_approvals_by_head` is only asked about the heads of the approved OPEN changes the pass is looking at. It only needs the specs those changes ship (their spec trailer or binding), not every verdict key. Change: build the head→spec-approval map for the spec keys of the open changes in this pass. If it has to stay key-wide, then read each spec's events once per pass, shared by the review and terminal-wait overlays, not once each. The effective-verdict rules (own verdict wins; a later spec-keyed approval at exactly this head overrides a refusal; attestation rank) stay as they are, byte for byte.
+
+      Acceptance:
+      - A fixture with many old specs and their ledgers, plus two open approved PRs. The pass reads only the ledgers of the specs those PRs ship, shown by a counting reader or by the set of files opened. No timing assertion.
+      - The existing BUG-2766, BUG-2729 and BUG-2764 tests stay green, with the same promoted and skipped lines.
+
+
+      Sketch conditions (advisor):
+      - Show in the PR how the specs of a change are found: the commit/PR spec trailer AND the gate-ledger binding, both.
+      - Show that every spec approval that counts today for an open change still counts (a test with the trailer-only and the binding-only case).
+      - A change whose specs cannot be found falls back to today's full read for that pass, and prints one line saying so.
+
+      Vendor: claude.
+    new_value: |
+      ## Problem
+
+      The schedule job `approved-head-full-ci` (`aida review --promote-approved-heads`, every 2 minutes) read 1.2 GB per run on the developer host. Measured on one run, read-only from /proc: 72 s; rchar 1,213 MB in 355,336 read calls; read_bytes 0 (all page cache, so CPU and cache churn, not disk). During 485 of its 508 samples it held the lock of the first approved PR (`.aida/full-ci-requests/PR-6736.full-ci.lock`).
+
+      Cause, from the code. `promotion_pass` (review_watch.rs) builds `spec_approvals_by_head` lazily for the first PR it looks at. That function (review_watch.rs ~4758) calls `read_recorded_verdict` for EVERY verdict key that is not a change key, every spec that ever had a verdict: today 1,125 spec files in `.aida/review-verdicts`, out of 2,790 entries. Each call goes through `current_verdict` → `choose_current` (`review_publication::current`, then `choose_local_current` → `newest_review_event`), and `terminal_wait_overlay` → `terminal_wait_annotation`. Both of those run `verdict_events(root, key)`, which reads the gate-ledger file of every change bound to the spec (`store::read_file` for each). So one pass re-reads the change ledgers of every spec ever reviewed, about twice. That is 6,711 files, 225 MB under `.aida/gate-ledger`, and it gives the 1.2 GB. The corpus grows with every PR.
+
+      This is not the cause of BUG-3102 (the usage log), which is a different file and path.
+
+      ## Change (gate/ reading; strict: the sketch below is agreed, implementation by a Claude lane after BUG-3101 slice 0)
+
+      `spec_approvals_by_head` is only asked about the heads of the approved OPEN changes the pass is looking at. It only needs the specs those changes ship (their spec trailer or binding), not every verdict key. Change: build the head→spec-approval map for the spec keys of the open changes in this pass. If it has to stay key-wide, then read each spec's events once per pass, shared by the review and terminal-wait overlays, not once each. The effective-verdict rules (own verdict wins; a later spec-keyed approval at exactly this head overrides a refusal; attestation rank) stay as they are, byte for byte.
+
+      Acceptance:
+      - A fixture with many old specs and their ledgers, plus two open approved PRs. The pass parses only the ledgers that contain the head of an open change, and those that the reads of the specs named there need, shown by the set of files parsed. No timing assertion. (Changed by the advisor 2026-12-30, see the ruling.)
+      - The existing BUG-2766, BUG-2729 and BUG-2764 tests stay green, with the same promoted and skipped lines.
+
+
+      Sketch conditions (advisor):
+      - (void since the ruling of 2026-12-30) Show in the PR how the specs of a change are found: the commit/PR spec trailer AND the gate-ledger binding, both.
+      - Show that every spec approval that counts today for an open change still counts (a test with the trailer-only and the binding-only case).
+      - (void since the ruling of 2026-12-30) A change whose specs cannot be found falls back to today's full read for that pass, and prints one line saying so.
+
+      Vendor: claude.
 filed_at:
   code_sha: b20cd22fa6f83342cc9a660fbf96ec0a28ea5814
   branch: main
@@ -125,17 +196,3 @@ filed_at:
   vendor: claude
   session: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    BUG-3106 partial. Reviewed the full landed diff against main c2eafd3f8d4769c22771492b59d66da73009f45f (tree 5804ef49f2f3cc2d7547d4de4ab2e9c714dc0bc1). The three intervening commits do not change the reviewed paths. CI pending at review time. FAST gates and compile were running and the full shard was skipped. Source review and existing evidence only.
-
-    BUG-3106.acce20d7 verified by the new inotify fixture in aida-cli-lib/src/review_watch.rs and the implementer's head-specific results for cargo test --profile agent -p aida-cli-lib --lib -- bug3106. The two approved PRs yield a promotion via BUG-8 and a skip via STORY-9. The asserted open set is {PR-62.jsonl} among 41 change ledgers, with no timing assertion. The full-read fault opened 41. The watch covers top-level change ledgers.
-    BUG-3106.acd898c5 unverified. The reported 460-pass filter covers the existing BUG-2766 and BUG-2764 review_watch tests and their line assertions. BUG-2729 runs through review_draft::standalone_review_verdict_parent_tests::standalone_review_verdict_parent_records_after_unbound_child_refusal_and_retries, which matches none of the reported filters. Supply the result of cargo test -p aida-cli-lib --lib -- standalone_review_verdict_parent_records_after_unbound_child_refusal_and_retries. The missing execution evidence leaves the test result unknown.
-
-    BUG-3106 bug protocol, the PR touches at least one test file — met. The diff adds five inline tests to review_watch.rs. Both supplied untraced criteria were checked against the diff. The new tests exercise the nominal trailer, binding and fallback paths. The advisor's requirement to preserve approvals for shipped specs fails in the cases below. Each regression follows from the changed key set before the unchanged head, attestation and refusal checks. The PR title and sole commit both end in (BUG-3106). The spec is in-progress.
-  recovery_hint: address the review findings, move BUG-3106 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-30T07:24:05.122943590Z
