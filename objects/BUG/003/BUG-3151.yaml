@@ -25,8 +25,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T20:20:53.347987163Z
-modified_at: 2026-12-30T20:25:00.825040571Z
+modified_at: 2026-12-30T20:25:04.118951691Z
 req_type: Bug
+comments:
+- id: 01a2c8a0-b2da-7093-9872-cfb1b017a85d
+  author: joe
+  content: 'Advisor 2026-12-30: approved, sketch accepted. Added: marks that stand twice, in the wrong order or inside the lane''s own text count as no marks (point 3); the lane''s text is never searched for marks of its own, they are escaped or refused; the edit is made before the change is offered for review, not after it.'
+  created_at: 2026-12-30T20:25:04.118951691Z
+  modified_at: 2026-12-30T20:25:04.118951691Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c8a0-a499-7e40-89ed-5ef8433f7e46
   author: joe
