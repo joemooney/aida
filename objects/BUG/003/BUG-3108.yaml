@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-30T03:05:54.417195887Z
+modified_at: 2026-12-30T03:06:27.253525417Z
 req_type: Bug
 comments:
 - id: 01a2c38b-042e-7e30-a81e-4bde14273d7f
@@ -92,6 +92,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3108-statusline-once` at head `cd106cfa1114a829a3c206a34b424076eddc09f0`.'
   created_at: 2026-12-30T03:05:54.417191840Z
   modified_at: 2026-12-30T03:05:54.417191840Z
+  session_id: 01a2c48923a8
+- id: 01a2c4e9-d035-78a0-bbd8-e41d3c2fffe1
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3108-statusline-once` at head `unavailable`.'
+  created_at: 2026-12-30T03:06:27.253517609Z
+  modified_at: 2026-12-30T03:06:27.253517609Z
   session_id: 01a2c48923a8
 history:
 - id: 01a2c387-f4ab-7670-aec5-4219cdd17e31
