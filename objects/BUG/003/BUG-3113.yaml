@@ -32,12 +32,12 @@ description: |
 
   ## Not in it
   Naming files under `.aida/` that are already tracked: a spec of its own. Taking tracked files out of git; the store branch.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-30T17:43:44.224869923Z
+modified_at: 2026-12-30T17:53:35.451261959Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:453460f2
@@ -452,6 +452,12 @@ comments:
   modified_at: 2026-12-30T17:43:44.224869923Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c816-02db-7580-ad54-62972de53368
+  author: aida-publication-done
+  content: Implementer push 4322c6af231d declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-30T17:53:35.451261124Z
+  modified_at: 2026-12-30T17:53:35.451261124Z
+  session_id: 01a2c74fe74b
 history:
 - id: 01a2c4d3-c2e6-76a1-a327-8737c4e5561e
   author: joe
@@ -646,6 +652,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c816-02db-7580-ad54-62881d1516c9
+  author: aida-publication-done
+  timestamp: 2026-12-30T17:53:35.451258503Z
+  session_id: 01a2c74fe74b
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 42e04ef442f8522e349ba98d30fbdfd881d7079f
   branch: main
