@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T04:35:29.781181832Z
+modified_at: 2026-12-30T04:35:37.243412084Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1100f37b
@@ -225,6 +225,26 @@ comments:
   content: 'Advisor ruling: PR 6755: What the short path leaves out decides, taken from ci.yml. Paths from parts are followed (ast for Python). An exception counts its places. The selection is tested with real diffs. As in brief-BUG-3095-r2.md.'
   created_at: 2026-12-30T04:35:29.606008484Z
   modified_at: 2026-12-30T04:35:29.606008484Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c53b-71cd-7dc3-b010-cfcfc3803047
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3095):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: cc65e37b0018
+    Recorded: 2026-12-30T04:19:22.445910076+00:00
+    Findings:
+    1. BUG-3095.ac6c52e0 “A change to a file that is embedded in the program or read by a test runs the tests that read it, before it lands”. Change only docs/getting-started.md, for example remove a doc-test:first-run marker. tests/test_getting_started_commands.py:24-32 reads that page and would fail. Neither filter matches at ci.yml:346-399, so the contracts step at 971-982 skips it. ci/gdma/run-upstream.py:203-221 also returns false. Include this input and exercise the real reader's path in a selection fixture.
+    2. BUG-3095.ac6c52e0 “A change to a file that is embedded in the program or read by a test runs the tests that read it, before it lands”. A .gitignore-only change skips the Rust suite even though aida-cli-lib/src/tests/task_492_brief_tests.rs:873 embeds the root file with include_str!. The new guard resolves it then drops it at scripts/check-docs-inputs.py:139-141. ci.yml:351 excludes it and input_docs omits it. Cover the actual shortcut exceptions in require(), add .gitignore to the shared filter and test this case.
+    3. BUG-3095.ac6dffb9 “A guard fails when a test or the program begins to read an .md file that the docs-only rule would skip (the list comes from the sources, not by hand).” Add a test using ROOT / "docs" / "getting-started.md" or (ROOT / "README.md").read_text() with ROOT defined from Path(__file__) above. These exact forms occur in tests/test_getting_started_commands.py:23-30 and tests/test_install_download_failure.py:145. scripts/check-docs-inputs.py:110-113,173-186 sees only a bare basename and silently continues without a same-statement root hint. Expected an uncovered input with source and line. Resolve literal components and repository-root aliases, including the split path, and add negative fixtures.
+    4. BUG-3095.ac6dffb9 “A guard fails when a test or the program begins to read an .md file that the docs-only rule would skip (the list comes from the sources, not by hand).” Add std::fs::read_to_string("docs/getting-started.md") to a repository-root test in aida-cli-lib/src/review_blocking.rs alongside the mock path at line 559. The new read should fail the guard. scripts/check-docs-inputs.py:21,195-196 exempts every occurrence of that pair and unused.discard accepts the extra occurrence. Scope exceptions to the fixture occurrence or enforce occurrence counts and test an added real read alongside the mock.
+    5. BUG-3095.ac5378c6 “A change of plain documents that nothing reads stays as short as today, shown by one run.” The author reports a selector fixture, with actual runs explicitly deferred. tests/test_docs_inputs.py:115-152 injects booleans and mocks git output. Supply the advisor's requested run evidence for a plain document retaining the shortcut and a template-only edit executing the reading tests. The current FAST run exercises neither scenario.
+    6. Partial completion. The PR title and both subjects 2463da7bf50 and cc65e37b001 end in (BUG-3095) while claimed criteria remain unmet. Finish the criteria or use (Refs BUG-3095) in the title and publication subjects to keep the spec open. Recheck the resulting head.
+    7. Advisor follow-up for partial landing. aida show BUG-3095 reports Done from the current publication. Set it back to In Progress before landing a Refs slice so BUG-2696 in aida-cli-lib/src/db_reconcile.rs cannot complete it prematurely.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-30T04:35:37.037562282Z
+  modified_at: 2026-12-30T04:35:37.037562282Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
