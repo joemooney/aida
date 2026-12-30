@@ -1,0 +1,34 @@
+id: 01a2c5ed-5132-7b32-954b-e90fbdf0876b
+spec_id: BUG-3119
+agreed_id: BUG-3119
+title: drain status does not tell agents and programs about waiting worker directives
+description: |
+  ## Problem
+
+  A person who runs `aida drain status` sees a line about waiting worker directives ("Worker directives: 2 pending (next: exit)"). An agent or a program does not: the form for agents and the JSON form return before that line is printed. This holds with a running drain, with a lock only, and with no drain at all. So an agent that asks about the drain never learns that a pause or an exit is waiting.
+
+  `tests/test_aida_worker.sh`, test 8, expects the line and is red for this reason. Nobody ran that test, so nobody saw it (TASK-4435).
+
+  ## Acceptance
+
+  - [ ] The agent form of `aida drain status` names the number of waiting directives and the next one, in every state: a running drain, a lock only, a stopped or stale drain, no drain.
+  - [ ] The JSON form carries the same two facts in fields of their own, in every state.
+  - [ ] Without waiting directives the agent form is unchanged, and the human form is unchanged in every case.
+  - [ ] A test starts the real command with a directive file and checks all three forms; it is red when the new call is taken out of the agent form or of the JSON form.
+  - [ ] `tests/test_aida_worker.sh` is green and leaves the list of shell tests that nobody runs.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T07:49:54.098095035Z
+modified_at: 2026-12-30T07:49:54.098095035Z
+req_type: Bug
+filed_at:
+  code_sha: b47362e4f1585d787bcf994c855ff668070a1334
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b47362e4f15
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
