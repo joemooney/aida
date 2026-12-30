@@ -1,14 +1,8 @@
 job: landing-drought-route
-last_run: 2026-12-30T11:35:33.630379726Z
+last_run: 2026-12-30T11:57:39.881886798Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 'looked 04:36: approved PRs wait for their turn in the landing order; disk 490 GB free, growth just above the limit'
-due_since: 2026-12-30T11:56:36.257648505Z
-due_reason: on CronJobFailed:landing-drought
-due_failure:
-  trip_id: landing-drought@2026-12-30T11:48:39.424649421Z
-  job: landing-drought
-  error: 'exit 1: '
+note: '04:58: PRs wait for their turn, 6769 reruns one job (runner fault, BUG-3131); hygiene kept 01a1abbf, which waits for the operator'
