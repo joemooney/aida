@@ -26,12 +26,12 @@ description: |+
 
   Vendor: codex. When this and the bounded-read bug are both on main, `approved-head-full-ci` goes back from every 10m to every 2m.
 
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:11:13.966785664Z
-modified_at: 2026-12-29T23:51:28.627559612Z
+modified_at: 2026-12-30T00:15:59.306446745Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ec567eb
@@ -666,6 +666,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Done
+- id: 01a2c44d-bf4a-7d32-aa8e-94d32b35c28e
+  author: joe
+  timestamp: 2026-12-30T00:15:59.306438344Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
 filed_at:
   code_sha: b20cd22fa6f83342cc9a660fbf96ec0a28ea5814
   branch: main
@@ -675,3 +684,6 @@ filed_at:
   vendor: claude
   session: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-30T00:15:59.125939764Z
