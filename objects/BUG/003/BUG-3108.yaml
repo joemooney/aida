@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-30T17:54:11.407104589Z
+modified_at: 2026-12-30T23:43:28.307901602Z
 req_type: Bug
 comments:
 - id: 01a2c38b-042e-7e30-a81e-4bde14273d7f
@@ -518,6 +518,12 @@ history:
 - id: 01a2c756-b9cc-70d2-97d7-9bc6f70ed4a0
   author: joe
   timestamp: 2026-12-30T14:24:39.372486152Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2c956-57b8-75a3-a195-8cbd9dcb6432
+  author: joe
+  timestamp: 2026-12-30T23:43:28.696689903Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes: []
