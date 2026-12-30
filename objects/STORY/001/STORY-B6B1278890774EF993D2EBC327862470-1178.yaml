@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-30T00:19:22.875058631Z
+modified_at: 2026-12-30T02:40:41.358395698Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1790,6 +1790,22 @@ comments:
   modified_at: 2026-12-30T00:16:18.031440940Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c4d2-1233-7641-bbd6-e335eb4b2b9f
+  author: dirtlab
+  content: 'Round 2 (brief 26eb5bb42e28) pushed to PR 6748 as e147faabb6e on 27f443fd: the archive''s rows must equal the choice shown (path, sha256, size, each once) before the question; one link only for an archive a deletion relies on (list/restore accept more); deletion and restore flock the mailbox folder''s own handle, no delete.lock; --delete chooses first and writes nothing with nothing to delete, then lock, permit, choice again; a stopped run names how many records of the last mail stay; while_quiet never runs its step after the deadline and sleeps at most the time left; test helper threads are stopped by their guard before the join. All 9 must-fail switches red (table in the PR). The seat had merged one main commit before the work; the commit was put directly on the PR head without it.'
+  created_at: 2026-12-30T02:40:31.283752223Z
+  modified_at: 2026-12-30T02:40:31.283752223Z
+  session_id: 01a2c4502c4d
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2c4d2-398e-73c1-886e-03b9c52068a0
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e147faabb6e. Acceptance evidence: round-2 tests a-h (names in the PR) plus the round-1 suite, 28 story_4595_delete tests pass; aida-core mailbox_lifecycle/mailbox_logical 253 pass; aida-cli-lib story_4595/mailbox_store/mailbox_cmd/time_bound_flags/help_surface 174 pass; aida-ci-guards 61; check-ci-fast 51 gates. Probes: the lock is an flock on an owned, no-follow folder handle; only WOULDBLOCK refuses as busy, other errors propagate (no fail-open). Rows are compared as sorted (path, sha256, size) vectors, so duplicate, missing, extra or changed rows all refuse; read_archive already refuses duplicate paths and bad hashes. Fix made during review: helper threads in two other tests moved onto the stop-flag guard. Residual risks: (1) the second half of the while_quiet deadline test uses a 2 ms tolerance and catches only the old fixed-sleep combination; the first half (expired deadline, own row only) is the deterministic red. (2) The stray-record count also counts records skipped because a new mail took the name, if the run then stops in that mail. (3) The refusal for an expired deadline with no other row says '0 other writers ... or its lifecycle lock stayed busy'. (4) The cargo runs were made on the seat tree with the main merge; the commit was then replayed without it, the no-build checks were re-run, and CI covers the rest.
+  created_at: 2026-12-30T02:40:41.358395698Z
+  modified_at: 2026-12-30T02:40:41.358395698Z
+  session_id: 01a2c4502c4d
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
