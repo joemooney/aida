@@ -11,12 +11,12 @@ description: |
   - [ ] The phase is measured in parts, on a busy machine, and the cause is named.
   - [ ] Reading a spec prints its text without waiting for this record; a record that cannot be written quickly may be left out.
   - [ ] The commands that change a spec behave as today.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T01:06:01.479001379Z
-modified_at: 2026-12-30T07:16:05.468722814Z
+modified_at: 2026-12-30T08:24:03.239305275Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:35f8441b
@@ -368,6 +368,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c60c-95a7-7400-b5d2-4b9e0a189f0f
+  author: joe
+  timestamp: 2026-12-30T08:24:03.239296033Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 4394e148f5f5316c254bd1afb4a2827e51da5bdc
   branch: main
