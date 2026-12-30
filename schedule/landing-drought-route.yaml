@@ -1,14 +1,8 @@
 job: landing-drought-route
-last_run: 2026-12-29T22:03:22.276482218Z
+last_run: 2026-12-30T01:33:23.184264772Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 'named 6741: landed 14:43'
-due_since: 2026-12-30T01:24:25.138546395Z
-due_reason: on CronJobFailed:landing-drought
-due_failure:
-  trip_id: landing-drought@2026-12-30T01:20:45.721270772Z
-  job: landing-drought
-  error: 'exit 1: '
+note: 'line: 6733 landed 18:10, 6743 in its last CI part, 6750 next; no stall'
