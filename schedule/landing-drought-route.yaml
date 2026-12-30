@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '08:34: 6771 in its full checks, last landing 08:21, three approved behind it; disks fine (dell1 253 GB)'
+due_since: 2026-12-30T15:48:47.118188994Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-30T15:26:53.821665297Z
+  job: landing-drought
+  error: 'exit 1: '
