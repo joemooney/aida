@@ -1,0 +1,32 @@
+id: 01a2c6cd-29dd-70b3-921e-853bceb788f5
+spec_id: BUG-3131
+agreed_id: BUG-3131
+title: A sandbox read is not repeated when the vanished credentials mount answers 'Invalid argument'
+description: |-
+  A read inside the seat sandbox is repeated when a systemd credentials mount disappears while bubblewrap makes the root read-only (`retry_readonly_mount_race`, aida-cli-lib/src/seat_clone.rs ~1617). The repeat asks for the ending "No such file or directory". The same race has a second text, seen in CI on 2026-12-30 (run 52740653991, job lib-2, test `story_2710_host_regenerates_conflicted_outputs_with_read_only_git`):
+
+  `bwrap: Can't bind mount /oldroot/ on /newroot/: Unable to apply mount flags: remount "/newroot/run/credentials/systemd-tmpfiles-clean.service": Invalid argument`
+
+  That one is not repeated: the read fails, the test is red, and a landing loses its turn (about 20 minutes). On a user's computer the same moment makes a commit of a seat's work fail.
+
+  Acceptance criteria
+  - [ ] Both endings are repeated, only together with the same beginning and the same credentials path, only for reads, at most three tries in the same time limit, as today.
+  - [ ] Any other ending or path is not repeated; a run that writes a commit is never repeated.
+  - [ ] A test with each text; the test for the new text is red without the change.
+  - [ ] Every other place that starts bubblewrap for a read and does not go through this function is named in the pull request, with a reason or the same repair.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T11:54:24.093084243Z
+modified_at: 2026-12-30T11:54:24.093084243Z
+req_type: Bug
+filed_at:
+  code_sha: 0e6ed2251a3775f1d1a8ff1f47a75e7a47aa36d4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: dd8b389bddc
+  vendor: claude
+  session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
