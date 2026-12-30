@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-30T05:50:10.847229718Z
+modified_at: 2026-12-30T05:51:08.410708709Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2c083037
@@ -307,6 +307,21 @@ comments:
   created_at: 2026-12-30T05:50:10.847225898Z
   modified_at: 2026-12-30T05:50:10.847225898Z
   session_id: 01a2c57bb5d8
+- id: 01a2c580-97a6-7ba0-93fc-1dc755f54a86
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-29 on the second review of PR 6751 (8810f490), round 3 of at most 4. The four findings are true in the code; nothing else is touched.
+    1. (blocking; it concerns starts WITHOUT a pause) The branch of the tree is read again at the place of re-entry, directly before it is compared, as on main. The shared function answers only "registered, yes or no" there; the early answer is never used for the later decision. Test: the tree is switched to another branch between the two looks: refused, no lease.
+    2. The ID is resolved for the pause with the SAME function the session itself uses (padded numbers, "BUG-02451"), not with claim.rs. An ID that this function can not resolve: as today, the start fails by itself later. If two specs match: the start's own message, no session. Test: padded at session start, agent new and queue work, paused and with an unreadable file: 45.
+    3. A forge answer that is neither "found" nor "no change" (CliFailed, unknown) counts as a failed look-up on every way that asks: during a pause the refusal names the pause first and the forge's reason after it. Look at all callers of ChangeLookup in the changed code, not only at change_for_branch; list them in the pull request.
+    4. `aida queue work` of a change with several open requests, paused, no --branch: under way, so today's message with both numbers and the choice of the branch appears, not 45. Only a FAILED question goes through the pause; an answered one (several, --branch that fits none, a request without a branch) keeps its own text. The same separation at the three doors.
+    TESTS through the three commands, one table: door x (no pause / paused / unreadable) x (nothing there / one open request / several / tree / forge fails with an error / forge answers "failed"). What must come out stands in the table; the no-pause column is compared with main: same text, same code, same number of questions.
+    MUST FAIL, each alone: the second look at the branch taken out; claim.rs' look-up back; CliFailed taken for "no change"; the ambiguity sent through the pause.
+    At most 45 program lines and 170 lines of tests, added.
+  created_at: 2026-12-30T05:51:08.410708709Z
+  modified_at: 2026-12-30T05:51:08.410708709Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c43c-6ca7-72e0-91c3-1bd987892a1a
   author: joe
