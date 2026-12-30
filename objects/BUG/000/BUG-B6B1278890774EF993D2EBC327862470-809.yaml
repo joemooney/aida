@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:27:29.679779Z
-modified_at: 2026-12-30T18:26:15.325007614Z
+modified_at: 2026-12-30T20:21:50.220634189Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1bfde7e7
@@ -222,6 +222,20 @@ comments:
   modified_at: 2026-12-30T18:22:13.915826646Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c89d-bc0c-7c52-a2e3-91cf7ac45fc4
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f1a18062bd2 (PR 6779, round 2, one commit on 2d0e79a8, no force push).
+    Acceptance evidence: new CLI tests through the real aida. (a) sequence A gives FAQ-1, cursor 2, no record; it is red at round 1 (FAQ-7-002). (b) sequence B: exit code 1 and the same stdout as main's program (run of 0e6ed2251a3), then FAQ-1 under blocks-only. (c) the take-back fails (index held during the push): the record stays, node-local IDs also after the remote is removed; red on main. (d) aida-core test of forget_refused_claim. Must-fail: one build, four switches, each alone: 1 red (a); 2 red (c); 3 red (d); 4 red (b). Program diff byte for byte the saved one after the switches came out.
+    Deviations, named in the PR: (e) cannot be red under fault 1. The global scope never makes a first claim (ensure_block_capacity returns before claim_first_block), so there is no '*' take-back; (e) now pins the behaviour, the same as main. (c) makes the take-back fail with a held index lock, not with a blocks.yaml edit: such an edit does not stop rollback_unpushed_claim.
+    Probes: the label from the claim subject agrees with the record label (both go through refused_claim_ref, upper-cased). Fail-safe: a merge-base error, a failed reset or an unreadable remote list keeps the record. The ClaimRollbackRefused arm is unchanged.
+    Size: program 33 lines without comments (51 with them), tests 134 (151 with them).
+    Gates: all rc=0, incl. make check-ci-fast (52). Residual: the known limit 'failed push had arrived, verified take-back, next claim without a remote' is in the PR text, the same as main.
+  created_at: 2026-12-30T20:21:50.220634189Z
+  modified_at: 2026-12-30T20:21:50.220634189Z
+  session_id: 01a2c8333bea
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2befb-c657-7041-bfdf-7f9fb6576865
   author: joe
