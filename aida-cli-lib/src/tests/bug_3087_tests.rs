@@ -13,7 +13,8 @@ const ROLE: &str = "implementer";
 
 #[test]
 fn bug_3087_child() {
-    let Ok(mode) = std::env::var("AIDA_TEST_SHOW_MODE") else {
+    let environment = aida_core::exec_context::Environment::capture();
+    let Ok(mode) = environment.var("AIDA_TEST_SHOW_MODE") else {
         return;
     };
     if mode == "expired" {
@@ -47,7 +48,7 @@ fn bug_3087_child() {
         return;
     }
     let mut args = vec!["show", ID, "--no-git"];
-    args.extend(mode.starts_with("--").then_some(mode.as_str()));
+    args.extend(mode.starts_with("--").then_some(mode));
     let args = ShowArgs::command().get_matches_from(args);
     crate::usage::arm_phases();
     println!("BEGIN");
