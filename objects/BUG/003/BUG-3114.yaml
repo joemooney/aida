@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T03:55:30.924520782Z
-modified_at: 2026-12-30T17:34:28.253064870Z
+modified_at: 2026-12-30T17:34:54.760470774Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -83,6 +83,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3114-inflight-streak` at head `10e8ead74925dd0bae9adc88e5a33f1ab462e935`.'
   created_at: 2026-12-30T17:34:28.253060091Z
   modified_at: 2026-12-30T17:34:28.253060091Z
+  session_id: 01a2c711a243
+- id: 01a2c804-e928-7390-a295-d5658f8fa425
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3114-inflight-streak` at head `unavailable`.'
+  created_at: 2026-12-30T17:34:54.760466312Z
+  modified_at: 2026-12-30T17:34:54.760466312Z
   session_id: 01a2c711a243
 history:
 - id: 01a2c519-ede0-78b3-a94e-861f16c22f56
