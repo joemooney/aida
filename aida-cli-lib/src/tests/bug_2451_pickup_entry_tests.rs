@@ -3079,21 +3079,44 @@ mod story_4658 {
 
     // trace:STORY-4658 | ai:codex
     #[test]
-    fn story_4658_table_session() {
-        table(0);
+    fn story_4658_table_session_1() {
+        table(0, 0, 2);
     }
 
     #[test]
-    fn story_4658_table_agent() {
-        table(1);
+    fn story_4658_table_session_2() {
+        table(0, 1, 2);
     }
 
     #[test]
-    fn story_4658_table_queue() {
-        table(2);
+    fn story_4658_table_agent_1() {
+        table(1, 0, 2);
     }
 
-    fn table(index: usize) {
+    #[test]
+    fn story_4658_table_agent_2() {
+        table(1, 1, 2);
+    }
+
+    #[test]
+    fn story_4658_table_queue_1() {
+        table(2, 0, 3);
+    }
+
+    #[test]
+    fn story_4658_table_queue_2() {
+        table(2, 1, 3);
+    }
+
+    #[test]
+    fn story_4658_table_queue_3() {
+        table(2, 2, 3);
+    }
+
+    /// Every row of one door, dealt out in turn to `parts` tests: all rows
+    /// in one test come too close to the time limit of a test in CI.
+    // trace:STORY-4658 | ai:claude
+    fn table(index: usize, part: usize, parts: usize) {
         if crate::test_env::run_path_isolated_test() {
             return;
         }
@@ -3121,7 +3144,8 @@ mod story_4658 {
             ("CliMissing", [0, 0, 2], (1, held), (45, "cannot establish open change evidence for `bug-2451`: CliMissing")),
             ("chosen", [0, 0, 4], (0, "fix-a"), (0, "fix-a")),
         ];
-        for (case, counts, running, paused) in rows.into_iter().filter(|r| r.1[index] != 0) {
+        let rows = rows.into_iter().filter(|r| r.1[index] != 0);
+        for (case, counts, running, paused) in rows.skip(part).step_by(parts) {
             for pause in [None, Some(PAUSED), Some("broken")] {
                 let mut p = Project::new(pause);
                 story_2768_snapshot(&p.fx.main, 0);
@@ -3324,19 +3348,29 @@ mod story_4658 {
     }
 
     #[test]
-    fn story_4658_no_spec() {
+    fn story_4658_no_spec_agent() {
         if crate::test_env::run_path_isolated_test() {
             return;
         }
-        for door in ["session", "agent"] {
-            for scope in ["feature:auth", "BUG-9999"] {
-                only_new_lanes_are_refused(door, None, scope);
-            }
-            only_new_lanes_are_refused(door, Some("feature:auth"), "Feature:auth");
-            let reviewer = ["--role", "reviewer"];
-            let started = answer(door, None, "feature:auth", &reviewer, Some(PAUSED));
-            assert_eq!(started, (Ok(()), 1), "{door}");
+        no_spec("agent");
+    }
+
+    fn no_spec(door: &str) {
+        for scope in ["feature:auth", "BUG-9999"] {
+            only_new_lanes_are_refused(door, None, scope);
         }
+        only_new_lanes_are_refused(door, Some("feature:auth"), "Feature:auth");
+        let reviewer = ["--role", "reviewer"];
+        let started = answer(door, None, "feature:auth", &reviewer, Some(PAUSED));
+        assert_eq!(started, (Ok(()), 1), "{door}");
+    }
+
+    #[test]
+    fn story_4658_no_spec_session() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        no_spec("session");
         // Without a role a free scope is recorded as an implementer's.
         let p = Project::new(None);
         p.run("session", "feature:auth", &[]).unwrap();
