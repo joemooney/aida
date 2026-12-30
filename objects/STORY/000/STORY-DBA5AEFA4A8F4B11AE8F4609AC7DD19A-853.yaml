@@ -1,0 +1,34 @@
+id: 01a2c503-b467-71a1-b259-e8e9768229d9
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-853
+title: 'Review PR-6753: [AI:codex] test(review): the claim timing test does not depend on the host''s speed (BUG-3110)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2c4ba`) for branch `bug-3110-timing-test`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6753>
+  - Branch: `bug-3110-timing-test` → `main`
+
+  ## Covers
+
+  - BUG-3110
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6753` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T03:34:44.071849284Z
+modified_at: 2026-12-30T03:34:44.071849284Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 5b78e0090afd622e3ab1a077372d34a94cebd955
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 1c278712a1e
+  session: 01a2c4ba8e92
