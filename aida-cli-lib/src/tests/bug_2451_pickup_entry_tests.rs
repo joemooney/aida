@@ -4,6 +4,42 @@ use super::tests::{fixture, git_ok};
 use crate::session_start::{session_start_with_receipt, PathReentry};
 use std::path::Path;
 
+// trace:BUG-3115 | ai:codex
+#[test]
+fn bug_3115_queue_lookup() {
+    with_cold_pickup(|fx, storage| {
+        let _sync = crate::kernel::test_aida_exe::set("/bin/true".into());
+        let reply = "42\tfix (BUG-2451)\thttps://example.invalid/42\toriginal-pr";
+        forge_fixture(&fx.main, &fx.root, reply);
+        let argv = ["aida", "queue", "work", "BUG-2451", "--no-launch"];
+        let cli = crate::command_registry::parse_from(argv);
+        let args = cli.command.registered::<crate::queue_cmd::QueueArgs>();
+        let store = fx.main.join(".aida-store");
+        let pickup = || {
+            let error =
+                crate::queue_cmd::handle_queue_command(&args.inner, storage, &store).unwrap_err();
+            assert_eq!(crate::orchestrator_leases::exit_code_for_error(&error), 1);
+            assert!(crate::list_leases(&fx.main).is_empty());
+            assert!(crate::coordination::list_claims(&store).is_empty());
+            assert_eq!(crate::status_prs::list_worktrees(&fx.main).len(), 1);
+            error.to_string()
+        };
+        assert_eq!(pickup(), "open change head `original-pr` is unavailable locally and on origin; refusing to fork from the default branch");
+        let missing = "/nonexistent/origin.git";
+        git_ok(&fx.main, &["config", "remote.origin.url", missing]);
+        let error = pickup();
+        let failed =
+            "could not look up open change head `original-pr` because origin did not answer";
+        assert!(error.contains(failed), "{error}");
+        assert!(error.contains("Nothing was started. It is safe to try again."));
+        assert!(!error.contains("unavailable locally"));
+        super::tests::offline_git(fx);
+        let error = pickup();
+        assert!(error.contains("https://***@example.invalid"), "{error}");
+        assert!(!error.contains("secret3115"));
+    });
+}
+
 // trace:BUG-2211 | ai:codex
 #[test]
 fn bug_2211_session_reuses_local_and_remote_only_branches_without_config_writes() {
