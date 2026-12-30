@@ -236,6 +236,31 @@ comments:
   modified_at: 2026-12-30 11:48:13.085083+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c792-322d-7b00-bdaf-05dc10de4ecc
+  author: dirtlab
+  content: '## Implementer self-review
+
+
+    Reviewed HEAD: 211da12fabb2508ca185a4ad7bb9ddfdc0fa9245. I checked origin/main...HEAD, the pending native edits and untracked files. The launcher merge is intact.
+
+
+    AC1: [evidence: behavioral-test] PASS. ship_from_seat.rs:636,3275,3327 records undeclared host commits by full ID and checks the newest first-parent non-merge. bug_2705_seat_clone_leftover_tests.rs:843,928,949,966 checks drafts, the exact notice, custom trailer separators, native punt and manual release, retry, merge and a newer lane commit. The terminal line and Done still appear. A receipt failure leaves a clean unpushed commit, so I stopped the second publication attempt at standalone_implementer.rs:1604. The blocked-directory test at line 1053 checks the ID, reason, instructions, unpushed head and zero forge attempts.
+
+
+    AC2: [evidence: behavioral-test] PASS. Tests at lines 864,935,942,1000,1023,1040 cover vendor commits, declared native work, repairs, prose, existing requests and the exact copied paragraph on both paths. lane_fast_gate.rs:826 retains the first declaration. Ordinary bodies are unchanged.
+
+
+    AC3: [evidence: behavioral-test] PASS. The mock vendor and recording forge at lines 748–832 exercise actual creation arguments including GitLab draft forwarding at forge.rs:4920. One executable passed 11 controls and failed the named cases for each isolated fault (a+b, c, e, i, e, b2). The saved diff matched after removing all switches and their directory. All 132 clean library tests and 61 CI guards passed.
+
+
+    Probes covered matching full Git IDs, empty ranges, older versus newer receipts, merge tips, copied paragraphs, separators, write errors and retry. Both sides use lane_job.rs:691. The sandbox grants at session/containment.rs:1006–1057,1902–1956 and codex_native_sandbox.rs:78–118 exclude the host lane-jobs directory. No grants or contracts changed. A missing receipt means ordinary publication, so manual recovery after a failed write still requires the warning in the request. A drive may later mark a draft ready, tracked separately. No live forge or new-head CI evidence is available before host publication.
+
+
+    Portability, 37 Python tests, the regenerated store-writer inventory, CLI build and all 52 fast gates including cargo fmt passed. The fast gate ran before the host commit in this native seat. Its optional fetches were offline. I fetched main separately in a temporary bare repository because seat Git metadata is read-only. The final fetch at 7eee1d59bed2 merged cleanly with HEAD via merge-tree. Only scripts/store-writers.toml overlapped the pending work and its three-way file merge was clean.'
+  created_at: 2026-12-30 15:29:36.375191+00:00
+  modified_at: 2026-12-30 15:29:36.375191+00:00
+  session_id: 01a2c6e07fb3
+  harness_version: codex-cli 0.180.0
 - id: 01a2c7a4-8224-70f3-9a6f-b27a68e8aa0f
   author: joe
   content: 'Advisor 2026-12-30: round 2 (996ad1f3) read against the ruling: receipt of the host instead of the trailer, a failed write stops the publication, the text shows that no lane can write there. STRICT (publishing): clean independent approval. Ready for review round 2.'
