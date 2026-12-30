@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-30T09:37:43.426117831Z
+modified_at: 2026-12-30T09:37:49.600848774Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -207,6 +207,13 @@ comments:
   content: 'Advisor ruling: PR 6767: Shared writer back to main; git check-ignore -v tells the taken-back case and its line; git rm --cached as the action for tracked files. As in brief-BUG-3113-r2.md.'
   created_at: 2026-12-30T09:37:43.285059510Z
   modified_at: 2026-12-30T09:37:43.285059510Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c650-1f3a-73b3-ba9b-99e7b28d8528
+  author: joe
+  content: 'PR 6767: advisor''s reading of d4fc7952: a first init with a linked .gitignore stops half way, added is said when a later line takes the rule back, the doctor names a command that does not help with tracked files'
+  created_at: 2026-12-30T09:37:49.370795517Z
+  modified_at: 2026-12-30T09:37:49.370795517Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
