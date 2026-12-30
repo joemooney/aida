@@ -1635,7 +1635,8 @@ fn seed_lane_target(lane: &LaneJobs) -> SeedNote {
 }
 
 /// [`seed_lane_target`] with the `unshare` program to use. Order: a lane
-/// already on an overlay keeps it; else a reflink seed (or an already warm
+/// with a record reuses its complete generation, goes cold if changed, or
+/// snapshots if gone. Without a record try a reflink seed (or an already warm
 /// target); else a generation overlay (BUG-2383 part 2); else cold. A cold
 /// fallback only reports `seed: cold (<reason>)`: it never fails the lane.
 // trace:BUG-2383 | ai:claude
@@ -1692,7 +1693,7 @@ pub(crate) fn seed_lane_target_with(lane: &LaneJobs, unshare: &str) -> SeedNote 
     }
 }
 
-/// Snapshot (or reuse) the primary's current generation and pin it for this
+/// Reuse the recorded generation or snapshot the primary and pin it for this
 /// lane (one step, under the lane-base lock), collect unpinned ones, ready
 /// the lane's host-only overlay and prove it mounts.
 #[cfg(unix)]
@@ -1706,7 +1707,11 @@ fn overlay_for(
     use crate::seat_target_overlay as ov;
     use crate::seat_target_seed::{LOCK_WAIT, SEED_PROFILES};
     let profile = SEED_PROFILES[0];
-    let generation = ov::snapshot(main_target, profile, &lane.lease_id, LOCK_WAIT)?;
+    // trace:BUG-3112 | ai:codex
+    let generation = match ov::recorded(main_target, &lane.lease_id)? {
+        Some(saved) => saved,
+        None => ov::snapshot(main_target, profile, &lane.lease_id, LOCK_WAIT)?,
+    };
     if let Some(root) = lane_main_root(lane) {
         let keep = Some(generation.dir.as_path());
         ov::gc(main_target, root, keep, LOCK_WAIT, ov::GC_LIMIT, report);
@@ -1896,7 +1901,7 @@ fn run_one(
     job: std::result::Result<JobRequest, String>,
     stop: &AtomicBool,
     tally: &Tally,
-    seed: &SeedNote,
+    seed: &mut SeedNote,
 ) -> bool {
     run_one_timed(lane, id, job, stop, tally, seed, timeout_for)
 }
@@ -1908,7 +1913,7 @@ fn run_one_timed(
     job: std::result::Result<JobRequest, String>,
     stop: &AtomicBool,
     tally: &Tally,
-    seed: &SeedNote,
+    seed: &mut SeedNote,
     timeout: impl FnOnce(&JobRequest, bool) -> Duration,
 ) -> bool {
     run_one_authorized(lane, id, job, stop, tally, seed, timeout, false, None).1
@@ -1945,12 +1950,11 @@ fn run_one_authorized(
     job: std::result::Result<JobRequest, String>,
     stop: &AtomicBool,
     tally: &Tally,
-    seed: &SeedNote,
+    seed: &mut SeedNote,
     timeout: impl FnOnce(&JobRequest, bool) -> Duration,
     host_gate: bool,
     repair_snapshot: Option<&Path>,
 ) -> (Option<i32>, bool) {
-    let seed_note = seed.note.as_str();
     let out_file = out_path(&lane.results, id);
     let test = !host_gate && job.as_ref().map_or(true, runs_tests);
     if test {
@@ -2015,6 +2019,7 @@ fn run_one_authorized(
     } else {
         None
     };
+    let notice = refresh_seed(lane, seed, "unshare");
     let (program, args, how_wrapped) = match lane.sandbox {
         // trace:BUG-2434 | ai:claude
         Sandbox::Bwrap | Sandbox::BwrapDefaultOn => {
@@ -2136,7 +2141,8 @@ fn run_one_authorized(
     let ran_with = format!("{} is {}, run {how_wrapped}", job.argv[0], cargo.display());
     {
         use std::io::Write;
-        let _ = writeln!(out, "lane job: {seed_note}\nlane job: {ran_with}");
+        let seed_note = &seed.note;
+        let _ = writeln!(out, "{notice}lane job: {seed_note}\nlane job: {ran_with}");
     }
     let err = match out.try_clone() {
         Ok(f) => f,
@@ -2296,6 +2302,22 @@ pub(crate) fn cargo_built(output: impl std::io::BufRead) -> bool {
         (line.starts_with("Finished ") && line.contains("target(s) in"))
             || line.starts_with("error: could not compile `")
     })
+}
+
+// trace:BUG-3112 | ai:codex
+pub(crate) fn refresh_seed(lane: &LaneJobs, seed: &mut SeedNote, unshare: &str) -> String {
+    #[cfg(unix)]
+    if let Some(overlay) = &seed.overlay {
+        if !overlay.lower.is_dir() {
+            let name = &overlay.generation;
+            let line = format!("the lane's saved build {name} is gone; choosing again");
+            lane.log(&line);
+            *seed = seed_lane_target_with(lane, unshare);
+            lane.log(&seed.note);
+            return format!("lane job: {line}\n");
+        }
+    }
+    String::new()
 }
 
 /// The bubblewrap launch, inside the lane's overlay namespace when the seed
@@ -2730,14 +2752,14 @@ fn run_seeded_host_job(
     repair_snapshot: Option<&Path>,
     timeout: impl FnOnce(&JobRequest, bool) -> Duration,
 ) -> Option<i32> {
-    let seed = seed_lane_target(lane);
+    let mut seed = seed_lane_target(lane);
     run_one_authorized(
         lane,
         id,
         Ok(job),
         &AtomicBool::new(false),
         &Tally::default(),
-        &seed,
+        &mut seed,
         timeout,
         true,
         repair_snapshot,
@@ -3073,7 +3095,7 @@ mod fast_gate_job_tests {
             Ok(job),
             &AtomicBool::new(false),
             &Tally::default(),
-            &seed_lane_target(&lane),
+            &mut seed_lane_target(&lane),
         );
         assert_eq!(read_rc(&lane.results, "seeded"), Some(0));
         let out = std::fs::read_to_string(out_path(&lane.results, "seeded")).unwrap();
@@ -3208,7 +3230,7 @@ mod fast_gate_job_tests {
             Ok(job),
             &AtomicBool::new(false),
             &tally,
-            &SeedNote::new(None, "fixture".into(), false),
+            &mut SeedNote::new(None, "fixture".into(), false),
             |_, _| Duration::from_millis(50),
         );
         assert_eq!(read_rc(&lane.results, "host-gate"), Some(TIMEOUT_RC));

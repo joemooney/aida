@@ -1722,3 +1722,146 @@ fn bug_2828_one_line_says_whether_the_overlay_was_removed_or_kept() {
     assert!(!overlay.exists());
     assert_eq!(line(Ok(()), false), None, "nothing to report");
 }
+
+// trace:BUG-3112 | ai:codex
+use crate::lane_job::{refresh_seed, seed_lane_target_with, LaneJobs, SeedNote};
+
+fn bug_3112_first(root: &Path) -> (PathBuf, LaneJobs, SeedNote) {
+    let target = primary(root);
+    let lane = lane_under_primary(root);
+    fs::create_dir_all(&lane.results).unwrap();
+    fs::create_dir_all(root.join(".aida/sessions")).unwrap();
+    fs::write(root.join(".aida/sessions/lease-ov.toml"), "").unwrap();
+    // Force the overlay path even on reflink filesystems. Only stub the mount probe.
+    let home = lane_overlay_dir(&target, &lane.lease_id);
+    fs::create_dir_all(&home).unwrap();
+    fs::write(home.join(GENERATION_RECORD), "").unwrap();
+    let seed = seed_lane_target_with(&lane, "true");
+    let a = seed.overlay.as_ref().unwrap();
+    fs::write(a.upper.join("built"), "keep").unwrap();
+    fs::write(a.work.join("busy"), "keep").unwrap();
+    fs::write(target.join("agent/.fingerprint/dep-1/lib-dep"), "B").unwrap();
+    assert_ne!(generation_id(&target, "agent").unwrap(), a.generation);
+    (target, lane, seed)
+}
+
+#[test]
+fn bug_3112_same_lease_keeps_a() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (target, lane, seed) = bug_3112_first(tmp.path());
+    let a = seed.overlay.unwrap();
+    let pin = a.lower.join(".pins/lease-ov");
+    fs::remove_file(&pin).unwrap();
+    let second = seed_lane_target_with(&lane, "true");
+    assert_eq!(second.overlay.unwrap(), a);
+    assert_eq!(fs::read(a.upper.join("built")).unwrap(), b"keep");
+    assert!(pin.is_file());
+    gc(&target, tmp.path(), None, Duration::from_secs(1));
+    assert!(a.lower.is_dir());
+}
+
+#[test]
+fn bug_3112_skips_build_lock() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (target, lane, seed) = bug_3112_first(tmp.path());
+    let held = open_lock(&target.join("agent/.cargo-lock")).unwrap();
+    fs2::FileExt::lock_exclusive(&held).unwrap();
+    std::thread::scope(|scope| {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let job = scope.spawn(move || {
+            let result = seed_lane_target_with(&lane, "true");
+            let _ = tx.send(());
+            result
+        });
+        let ready = rx.recv_timeout(Duration::from_secs(5));
+        drop(held);
+        ready.expect("selection waited for the primary build");
+        assert_eq!(job.join().unwrap().overlay, seed.overlay);
+    });
+}
+
+#[test]
+fn bug_3112_changed_is_cold() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (target, lane, seed) = bug_3112_first(tmp.path());
+    let a = seed.overlay.unwrap();
+    fs::write(target.join("agent/deps/libdep-1.rlib"), "changed").unwrap();
+    let second = seed_lane_target_with(&lane, "true");
+    assert!(second.cold && second.overlay.is_none());
+    let reason = format!("the lane's saved build {} has changed", a.generation);
+    assert!(second.note.contains(&reason), "{}", second.note);
+    let record = lane_overlay_dir(&target, &lane.lease_id).join(GENERATION_RECORD);
+    assert_eq!(fs::read_to_string(record).unwrap(), a.generation);
+    assert!(a.lower.join(".pins/lease-ov").is_file());
+    assert_eq!(fs::read(a.upper.join("built")).unwrap(), b"keep");
+    assert_eq!(fs::read(a.work.join("busy")).unwrap(), b"keep");
+    gc(&target, tmp.path(), None, Duration::from_secs(1));
+    assert!(a.lower.is_dir());
+}
+
+#[test]
+fn bug_3112_gone_reselects_once() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (target, lane, mut seed) = bug_3112_first(tmp.path());
+    let a = seed.overlay.clone().unwrap();
+    fs::remove_dir_all(&a.lower).unwrap();
+    assert!(stale(&a.lower));
+    let line = format!(
+        "the lane's saved build {} is gone; choosing again",
+        a.generation
+    );
+    assert_eq!(
+        refresh_seed(&lane, &mut seed, "true"),
+        format!("lane job: {line}\n")
+    );
+    let b = generation_id(&target, "agent").unwrap();
+    assert_eq!(seed.overlay.as_ref().unwrap().generation, b);
+    assert!(refresh_seed(&lane, &mut seed, "true").is_empty());
+    assert_eq!(seed.overlay.unwrap().generation, b);
+    let log = fs::read_to_string(lane.results.join("jobs.log")).unwrap();
+    assert_eq!(log.matches(&line).count(), 1);
+}
+
+#[test]
+fn bug_3112_other_lease_gets_b() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let (target, _, seed) = bug_3112_first(root);
+    let a = seed.overlay.unwrap();
+    let mut other = lane_under_primary(root);
+    other.lease_id = "other".into();
+    other.build_env[0].1 = target.join("worktrees/other").display().to_string();
+    fs::write(root.join(".aida/sessions/other.toml"), "").unwrap();
+    let home = lane_overlay_dir(&target, "other");
+    fs::create_dir_all(&home).unwrap();
+    fs::write(home.join(GENERATION_RECORD), "").unwrap();
+    let b = seed_lane_target_with(&other, "true").overlay.unwrap();
+    assert_eq!(b.generation, generation_id(&target, "agent").unwrap());
+    assert_ne!(a.upper, b.upper);
+    assert!(a.lower.is_dir());
+    let removal = fs::remove_file(root.join(".aida/sessions/lease-ov.toml"));
+    after_lease_removal(root, "lease-ov", &removal, false);
+    gc(&target, root, None, Duration::from_secs(1));
+    assert!(!a.lower.exists());
+    assert!(b.lower.is_dir());
+}
+
+#[test]
+fn bug_3112_invalid_records() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (target, lane, seed) = bug_3112_first(tmp.path());
+    let a = seed.overlay.unwrap();
+    let outside = target.join("x");
+    fs::rename(&a.lower, &outside).unwrap();
+    std::os::unix::fs::symlink(&outside, &a.lower).unwrap();
+    let pin = outside.join(".pins/lease-ov");
+    fs::write(&pin, "keep").unwrap();
+    let record = lane_overlay_dir(&target, &lane.lease_id).join(GENERATION_RECORD);
+    for name in ["../x", "", &a.generation] {
+        fs::write(&record, name).unwrap();
+        assert_eq!(recorded(&target, &lane.lease_id).unwrap(), None);
+        let b = seed_lane_target_with(&lane, "true").overlay.unwrap();
+        assert_eq!(b.generation, generation_id(&target, "agent").unwrap());
+        assert_eq!(fs::read(&pin).unwrap(), b"keep");
+    }
+}

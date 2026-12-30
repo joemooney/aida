@@ -363,6 +363,42 @@ fn reusable(base: &Path, id: &str) -> Option<Generation> {
     None
 }
 
+// trace:BUG-3112 | ai:codex
+pub(crate) fn recorded(target: &Path, lease: &str) -> Result<Option<Generation>, String> {
+    if !crate::lane_job::valid_id(lease) {
+        return Err(format!("`{lease}` is not a lease id"));
+    }
+    let base = target.join(LANE_BASE);
+    let lock = match open_lock(&base.join(".lock")) {
+        Ok(file) => file,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(format!("open the lane-base lock: {e}")),
+    };
+    if !lock_within(&lock, crate::seat_target_seed::LOCK_WAIT) {
+        return Err("another generation snapshot is still running".into());
+    }
+    let record = lane_overlay_dir(target, lease).join(GENERATION_RECORD);
+    let id = match fs::read_to_string(record) {
+        Ok(name) if slot_name(name.trim()) => name.trim().to_owned(),
+        Ok(_) => return Ok(None),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(format!("read generation: {e}")),
+    };
+    let dir = base.join(&id);
+    match fs::symlink_metadata(&dir) {
+        Ok(m) if m.is_dir() => {}
+        Ok(_) => return Ok(None),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(format!("inspect {id}: {e}")),
+    }
+    if !complete(&dir) {
+        return Err(format!("the lane's saved build {id} has changed"));
+    }
+    let generation = Generation { id, dir };
+    pin(&base, &generation, lease)?;
+    Ok(Some(generation))
+}
+
 /// Create (or reuse) the generation snapshot of `<main_target>/<profile>`
 /// under the primary's build lock, and pin it for `lease_id`, all under the
 /// lane-base lock (strict review, P2): a concurrent [`gc`] waits for that
@@ -375,8 +411,8 @@ fn reusable(base: &Path, id: &str) -> Option<Generation> {
 /// a collection stopped half-way) may still be a live lane's lower layer, so
 /// the new snapshot takes the next free `<id>-r<n>` instead. Only [`gc`]
 /// removes a generation, once no live lease pins it. The lease's pins on
-/// other generations are dropped: its lane moves to this one. `Err` is the
-/// reason, worded for the job output.
+/// other generations are dropped. Lane jobs call this only when [`recorded`]
+/// found no existing generation for the lease.
 // trace:BUG-2383 | ai:claude
 pub(crate) fn snapshot(
     main_target: &Path,
@@ -578,7 +614,7 @@ fn cleanup_ended(project_root: &Path, lease: &str) -> Result<(), String> {
 /// Pin `generation` for `lease_id` and drop the lease's pins on every
 /// other generation under `base`: a lane uses one lower layer at a time
 /// ([`prepare_lane`] discards an upper built on another one). Called by
-/// [`snapshot`] under the lane-base lock.
+/// [`recorded`] and [`snapshot`] under the lane-base lock.
 // trace:BUG-2383 | ai:claude
 fn pin(base: &Path, generation: &Generation, lease_id: &str) -> Result<(), String> {
     let pins = generation.dir.join(PINS);
@@ -586,7 +622,10 @@ fn pin(base: &Path, generation: &Generation, lease_id: &str) -> Result<(), Strin
     std::fs::write(pins.join(lease_id), b"").map_err(|e| format!("pin: {e}"))?;
     for entry in std::fs::read_dir(base).into_iter().flatten().flatten() {
         let dir = entry.path();
-        if dir != generation.dir && !entry.file_name().to_string_lossy().starts_with('.') {
+        if dir != generation.dir
+            && entry.file_type().is_ok_and(|t| t.is_dir())
+            && !entry.file_name().to_string_lossy().starts_with('.')
+        {
             let _ = std::fs::remove_file(dir.join(PINS).join(lease_id));
         }
     }
@@ -971,7 +1010,7 @@ pub(crate) fn probe_with(unshare: &str, bwrap: &str, ov: &LaneOverlay) -> Result
 /// `seed: overlay-stale`.
 pub(crate) fn stale(lower: &Path) -> bool {
     let Ok(recorded) = std::fs::read(lower.join(MANIFEST)) else {
-        return false;
+        return !lower.is_dir();
     };
     let Ok(recorded) = serde_json::from_slice::<Vec<(String, u64, i64)>>(&recorded) else {
         return false;
