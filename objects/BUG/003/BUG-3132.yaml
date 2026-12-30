@@ -12,13 +12,23 @@ description: |
   - [ ] What the test asserts stays word for word.
   - [ ] A test or a must-fail run shows that a copy which is held open for writing for a moment no longer turns it red.
   - [ ] Other tests that copy a program and start it at once are named in the pull request with "needs it" or "does not, because".
-status: Draft
+status: Approved
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T12:05:18.552467773Z
-modified_at: 2026-12-30T12:05:18.552467773Z
+modified_at: 2026-12-30T12:13:00.116590736Z
 req_type: Bug
+history:
+- id: 01a2c6de-3154-7930-ba11-8eda7643c0dc
+  author: joe
+  timestamp: 2026-12-30T12:13:00.116582551Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 0e6ed2251a3775f1d1a8ff1f47a75e7a47aa36d4
   branch: main
