@@ -20,13 +20,23 @@ description: |
   - Existing BUG-3104 stuck-skip tests stay green.
 
   Vendor: codex. Small.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T03:55:30.924520782Z
-modified_at: 2026-12-30T03:55:30.924520782Z
+modified_at: 2026-12-30T03:59:00.576554310Z
 req_type: Bug
+history:
+- id: 01a2c519-ede0-78b3-a94e-861f16c22f56
+  author: joe
+  timestamp: 2026-12-30T03:59:00.576546286Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 5b78e0090afd622e3ab1a077372d34a94cebd955
   branch: main
