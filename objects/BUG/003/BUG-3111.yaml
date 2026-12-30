@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:44:15.293340012Z
-modified_at: 2026-12-30T07:09:13.227392870Z
+modified_at: 2026-12-30T07:10:03.972507749Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -75,6 +75,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3111-pipe-test` at head `f304bf07336bef1e664fa4b2b2e30f237d2eb00d`.'
   created_at: 2026-12-30T07:09:13.227373641Z
   modified_at: 2026-12-30T07:09:13.227373641Z
+  session_id: 01a2c530d8e4
+- id: 01a2c5c8-d8c4-7c92-a0ea-e65b51caad33
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3111-pipe-test` at head `unavailable`.'
+  created_at: 2026-12-30T07:10:03.972494024Z
+  modified_at: 2026-12-30T07:10:03.972494024Z
   session_id: 01a2c530d8e4
 history:
 - id: 01a2c431-2a1e-7011-bd9c-acd4436243d5
