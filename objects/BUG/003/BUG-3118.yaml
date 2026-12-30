@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T05:23:37.943747Z
-modified_at: 2026-12-30T17:43:12.979828194Z
+modified_at: 2026-12-30T17:43:41.127168279Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -156,6 +156,20 @@ comments:
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
   created_at: 2026-12-30T17:43:13.153111785Z
   modified_at: 2026-12-30T17:43:13.153111785Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c80c-f2d8-7df1-989a-9c61abb25f5f
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on review 1 of PR 6783 (4548ce87). Round 2 of 4. Claude, one commit on that head; land.rs and its tests, nothing else.
+    1. TRUE: two request-changes of the same reviewer in the older form (`reviewer`, no `recorded_by`) end in an error and the row waits for ever. The older form is read with the attribution the reader of verdicts already gives it (its alias rule), no second rule here. Test: two such records at one head, different times: the same number of rounds as on main, STUCK-REWORK as before.
+    2. TRUE: the waiting copy of a finished delivery is taken away only when the final verdict is an approval. It goes for EVERY final verdict of the same delivery. Test: a mixed review (one blocking, one deferred finding; waiting copy, then the final request-changes), then an approval by the same reviewer at the same content, refused for another reason: one past round, no standing request, not STUCK-REWORK, the row names the refusal's reason. A waiting copy without a final verdict counts as today.
+    3. DECISION, it makes my "exactly once" of ruling A2 precise: one admission stands until ONE verdict is recorded after it. A reviewer that ends without a verdict has not used it up; the start is then repeated as main does it for any first review, with the same waiting time and the same limit. Otherwise a crash would need a second admission by hand. No new counter. Correct the text of criterion ac4c71ff in the spec to these words. Tests: the reviewer ends without a verdict: the next start comes only by main's rule for repeats (name file and line of its limit in the PR text; is there none, say so to me before you write anything); a verdict after the admission: no further start.
+    4. Must fail, each alone: the older form without its attribution (1); the waiting copy removed only for approvals (2); an admission that stays valid after a recorded verdict (3).
+    5. The title stays "(BUG-3118)": with 1 to 3 the criteria are met.
+    Limits, lines added: 35 program, 120 test; stop above 55 / 180.
+  created_at: 2026-12-30T17:43:41.127168279Z
+  modified_at: 2026-12-30T17:43:41.127168279Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
