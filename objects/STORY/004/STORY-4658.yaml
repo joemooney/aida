@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-30T09:55:01.555945501Z
+modified_at: 2026-12-30T09:55:59.638777943Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2c083037
@@ -417,6 +417,19 @@ comments:
     SIZE: aim at 10 program and 50 test lines, stop at one and a half times that.
   created_at: 2026-12-30T09:54:50.325572656Z
   modified_at: 2026-12-30T09:54:50.325572656Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c660-c323-7f32-8af4-da98b0f24b4b
+  author: joe
+  content: |-
+    REPLACED THE SAME NIGHT (02:57), on the product seat's proposal: point 2 is done here after all, because it is the same place and came from a half sentence of ruling r3 ("an ID that can not be resolved: as today").
+    1. `local` gets both names, the typed and the resolved one; a lease counts when its scope equals one of them, case ignored, as in `existing_lease_for_scope`; the default path is looked at under both.
+    2. A scope that resolves to no spec is judged by the scope as typed: a lane of its own here goes on; else 45, without a question to the forge. The same for a mistyped ID and an unreadable store: during a pause the pause is named first; without a pause nothing changes.
+       Only when the new session WOULD BE an implementer: with no --role, the role that main records for such a scope counts. A session that main starts without a role, or as another one, is not asked. The test names that case.
+    Unchanged: an ambiguous ID keeps the start's own error; a review scope and other roles are not asked.
+    Tests a, b, c and the three must-fails as in the proposal, plus: free scope without --role. SIZE: aim at 12 program and 90 test lines, stop at one and a half times that.
+  created_at: 2026-12-30T09:55:59.638777943Z
+  modified_at: 2026-12-30T09:55:59.638777943Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
