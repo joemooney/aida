@@ -3,32 +3,35 @@ spec_id: BUG-3142
 agreed_id: BUG-3142
 title: Starting one review reads about 23 GB
 description: |
-  ORIGIN (agent, 2026-12-30): measured on the developer host, read-only from /proc.
+  ORIGIN (agent, 2026-12-30): measured on the developer computer; corrected the same day after two real review starts were watched.
 
   ## Problem
+  Starting ONE review takes about 140 s before the reviewer runs. Watched on two starts:
 
-  Starting ONE review reads about 23 GB from the page cache. Two programs in a row do it, each for itself:
+  1. the first 30 s: `aida queue work PR-N --role reviewer` reads about 640 MB itself;
+  2. then 70 to 80 s: its child `aida db sync --pull` reads 1.6 to 1.9 GB (this part has a spec of its own: full readings after a pull);
+  3. then it reads about 600 MB more itself; two questions to the forge for the branch name take about 10 s together.
 
-  - `aida review watch --launch-reservation PR-N`: 11.5 GB
-  - `aida queue work PR-N --role reviewer --no-human`: 11.5 GB
+  The first text of this spec was wrong in two ways. It named the gate ledger as the likely cause; the samples show the requirement files. And it added two numbers that count the same reading twice, because the parent's counter contains what its ended children read.
 
-  The gate ledger has 6,845 entries and 229 MB, so each of the two reads as much as the whole ledger about 50 times. The numbers appear later at the parent `aida advisor loops worker` (about 300 GB in under three hours, a quarter of one core), which only collects what its ended children read. The exact call that reads is not proven yet.
-
-  BUG-3106 is a different reader (the approved-heads pass) and does not cure this one. BUG-2540 and BUG-2629 narrowed parts of the same start earlier.
+  This spec is about parts 1 and 3 only.
 
   ## Acceptance
-
-  - [ ] The readers are named with file, line and how often each reads which files, measured on a copy of a large ledger.
-  - [ ] Starting a review reads every ledger file at most once per program, and only those of the change and its specs where the answer needs no others.
-  - [ ] A test with many unrelated ledgers counts the opened files through the real commands and is red when the full read comes back.
+  - [ ] The readers of parts 1 and 3 are named with file, line and how often each reads which files, measured in a throwaway copy.
+  - [ ] Starting a review loads the requirement files at most twice in its own program: once to choose, and once more after the pull.
+  - [ ] The branch name of one pull request is asked once per start.
+  - [ ] A test with many unrelated specs counts the parsed files through the real command and is red when the extra reading comes back.
   - [ ] Which review starts, which is refused, and why, is the same as before; the refusal cases have tests.
-  - [ ] An unreadable or damaged ledger still stops the start where it does today; no result is remembered beyond one command.
+  - [ ] No result is remembered beyond one command.
+
+  DECISION (agent, 13:25): the pull is taken out of this spec and gets two of its own.
+  Why: it is more than half of the time and is used by many other commands.
 status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T17:39:08.636927735Z
-modified_at: 2026-12-30T18:05:10.507391258Z
+modified_at: 2026-12-30T20:15:16.712499288Z
 req_type: Bug
 comments:
 - id: 01a2c820-9f51-79a1-a16f-7d8b40001232
@@ -57,6 +60,58 @@ history:
   - field_name: title
     old_value: Starting one review reads the whole gate ledger about fifty times, twice
     new_value: Starting one review reads about 23 GB
+- id: 01a2c897-bae8-7cd0-84db-cfc54dc85389
+  author: joe
+  timestamp: 2026-12-30T20:15:16.712290928Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-30): measured on the developer host, read-only from /proc.
+
+      ## Problem
+
+      Starting ONE review reads about 23 GB from the page cache. Two programs in a row do it, each for itself:
+
+      - `aida review watch --launch-reservation PR-N`: 11.5 GB
+      - `aida queue work PR-N --role reviewer --no-human`: 11.5 GB
+
+      The gate ledger has 6,845 entries and 229 MB, so each of the two reads as much as the whole ledger about 50 times. The numbers appear later at the parent `aida advisor loops worker` (about 300 GB in under three hours, a quarter of one core), which only collects what its ended children read. The exact call that reads is not proven yet.
+
+      BUG-3106 is a different reader (the approved-heads pass) and does not cure this one. BUG-2540 and BUG-2629 narrowed parts of the same start earlier.
+
+      ## Acceptance
+
+      - [ ] The readers are named with file, line and how often each reads which files, measured on a copy of a large ledger.
+      - [ ] Starting a review reads every ledger file at most once per program, and only those of the change and its specs where the answer needs no others.
+      - [ ] A test with many unrelated ledgers counts the opened files through the real commands and is red when the full read comes back.
+      - [ ] Which review starts, which is refused, and why, is the same as before; the refusal cases have tests.
+      - [ ] An unreadable or damaged ledger still stops the start where it does today; no result is remembered beyond one command.
+    new_value: |
+      ORIGIN (agent, 2026-12-30): measured on the developer computer; corrected the same day after two real review starts were watched.
+
+      ## Problem
+      Starting ONE review takes about 140 s before the reviewer runs. Watched on two starts:
+
+      1. the first 30 s: `aida queue work PR-N --role reviewer` reads about 640 MB itself;
+      2. then 70 to 80 s: its child `aida db sync --pull` reads 1.6 to 1.9 GB (this part has a spec of its own: full readings after a pull);
+      3. then it reads about 600 MB more itself; two questions to the forge for the branch name take about 10 s together.
+
+      The first text of this spec was wrong in two ways. It named the gate ledger as the likely cause; the samples show the requirement files. And it added two numbers that count the same reading twice, because the parent's counter contains what its ended children read.
+
+      This spec is about parts 1 and 3 only.
+
+      ## Acceptance
+      - [ ] The readers of parts 1 and 3 are named with file, line and how often each reads which files, measured in a throwaway copy.
+      - [ ] Starting a review loads the requirement files at most twice in its own program: once to choose, and once more after the pull.
+      - [ ] The branch name of one pull request is asked once per start.
+      - [ ] A test with many unrelated specs counts the parsed files through the real command and is red when the extra reading comes back.
+      - [ ] Which review starts, which is refused, and why, is the same as before; the refusal cases have tests.
+      - [ ] No result is remembered beyond one command.
+
+      DECISION (agent, 13:25): the pull is taken out of this spec and gets two of its own.
+      Why: it is more than half of the time and is used by many other commands.
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
