@@ -37,7 +37,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-30T18:11:32.380723525Z
+modified_at: 2026-12-30T18:11:33.601159120Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ca7f958
@@ -501,6 +501,19 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3113 round 2. Request changes. AC1–3 pass for regular files. The four Git answers drive apply, preview, repeat-init advice and the doctor row. The CLI fixtures cover old, partial, absent and inherited rules, exceptions and repeat runs. AC4 fails: Git opens the path before AIDA checks its type and link count. A direct FIFO blocks scaffold preview, and Git reads a hard-linked file. Byte preservation, exception handling and index preservation have coverage. AC5 passes because the shared first-init, attach and sibling writer is unchanged. The completing title and subjects need Refs while AC4 remains partial. BUG-3113 is done, so the advisor should restore in-progress before partial landing under BUG-2696. Reviewed the full landed diff against d2cc1d304efd790e09d00802524a8eaf3e810685 and attributed the changes against merge base 48ef6170e9a5c003d943489fe9a6cc4132a0c674. Six commits behind. The base change in scripts/store-writers.toml does not affect these findings. Fast CI passed at the original head. Source review only, using the reported CLI tests and Git 2.43.0 dir.c and wrapper.c for the open behavior.. No triage reason was given.'
   created_at: 2026-12-30T18:11:32.380714037Z
   modified_at: 2026-12-30T18:11:32.380714037Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c826-77b4-7762-9031-33a5ed25bce8
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on review 3 of PR 6767 (4322c6af). Round 4 of 4, the last one. One commit on that head, by hand by the product seat.
+    1. TRUE: git is asked before the file is looked at, and git waits for ever when `.gitignore` itself is a pipe without a writer. The look at the kind of the file (`symlink_metadata`, no opening) comes BEFORE the question to git, at every place that asks: scaffold apply, its dry run, doctor, the hint of a repeated init. A link or no regular file: git is not asked, the present line is printed, the rest goes on. One helper, used by all; `plan` uses the same one and does not look twice with other rules.
+    2. A SECOND HARD LINK: it is not WRITTEN, as now. That git reads it is harmless and stays. The criterion is corrected: "a link or no regular file is not opened; one with a second hard link is not written; one line says so in each case."
+    3. TESTS through the real commands with a time limit: `.gitignore` is a pipe without a writer: scaffold apply, dry run, doctor and a second init each return within the limit with the line (doctor and init as far as they ask); a folder in its place; a link to a pipe as today. A hard-linked file: bytes the same, the line printed. Must fail: the look at the kind after the question to git (a run that is ended by the limit counts as red).
+    4. Nothing else changes. Aim at 12 program and 45 test lines, stop above 20 / 70. The title stays "(BUG-3113)".
+    After this review there is no further round: an objection parks the PR.
+  created_at: 2026-12-30T18:11:33.601159120Z
+  modified_at: 2026-12-30T18:11:33.601159120Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
