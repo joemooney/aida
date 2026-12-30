@@ -16,8 +16,23 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T03:04:56.623207470Z
+modified_at: 2026-12-30T03:05:18.912401895Z
 req_type: Bug
+comments:
+- id: 01a2c4e8-ce6a-7d02-9c54-c88263bb42b8
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-29 on BUG-3095, approved. Limits of the change:
+    1. The docs-only rule gets narrower, never wider: a file that the program embeds or a test reads counts as code. `aida-core/templates/**` as a whole, and besides it the documents outside it that sources read.
+    2. One list in one place. The guard derives the documents from the sources (include_str!, and reads from the tree in tests) and fails when the list misses one, with the file and the line that reads it. A read that it cannot resolve is named, not passed over in silence.
+    3. The guard itself runs on documents-only changes too, and needs no build.
+    4. No other step of the workflow changes: no check removed, renamed or made optional, no permissions, no triggers.
+    5. Proof: must-fail for a template taken out of the list and for a new include_str of a plain document; one run of a plain document change that stays short, one of a template change that runs the tests.
+    Changes the CI rules, so it lands only on a clean independent approval.
+  created_at: 2026-12-30T03:05:18.912401895Z
+  modified_at: 2026-12-30T03:05:18.912401895Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c4e8-6e2f-7b22-b264-541d0a407855
   author: joe
