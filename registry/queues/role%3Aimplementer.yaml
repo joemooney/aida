@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2c435-c62d-7861-b766-a6935ff7f621
+  position: -2662000
+  added_by: role:implementer
+  note: 'PR 6751: review of 8810f490: four findings: branch not read again at re-entry, padded ID, lost forge reason, ambiguity taken for a failed question'
+  added_at: 2026-12-30T07:01:42.353290906Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c46c-593b-72a3-9b3a-dda3fb401275
   position: -2661000
   added_by: role:implementer
@@ -32,13 +39,6 @@
   added_by: role:implementer
   note: 'PR 6748: review of e147faab: restore below a folder that is only searchable; the count of a stopped run'
   added_at: 2026-12-30T03:08:21.654119381Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2c435-c62d-7861-b766-a6935ff7f621
-  position: -2650000
-  added_by: role:implementer
-  note: 'PR 6751: review of 3eced728: five findings, plus typed IDs and a forge error after a yes'
-  added_at: 2026-12-30T02:52:02.237952668Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2c30a-1732-7933-8107-0e814a3a58e4
