@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:27:29.679779Z
-modified_at: 2026-12-30T20:36:48.775671984Z
+modified_at: 2026-12-30T23:57:13.581602131Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1bfde7e7
@@ -279,6 +279,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 2. BUG-3086 PARTIAL. BUG-3098 PASS. Reviewed the full landed diff against protected main 9113063ab7879df11478807a2365b59c5d32d79c, tree cf013010fb824460502cc91ef0dc7eb6e0711256, and checked attribution from merge base 0e6ed2251a3. The head is 16 commits behind. The intervening changes leave the relevant allocation paths intact. CI pending at review time. Fast gates passed, compile and hold gate pending. Source review and author-reported runs only.. No triage reason was given.'
   created_at: 2026-12-30T20:36:48.775662500Z
   modified_at: 2026-12-30T20:36:48.775662500Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c962-f241-7ec2-9a21-549542304fb9
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on the red full CI of PR 6779 (7c589e9f), test `bug_3086_claim_not_taken_back_keeps_its_record`, line 1502 (`remove_file(&lock)`: not found).
+    CAUSE, read from the code, not yet reproduced: the wrapper places an index.lock that no process holds. The program's store write waits about a second and then removes a lock without a living git owner (`ensure_index_lock_clear_for_write`, git_ops.rs); as owner counts any git process whose command names the store folder, so also one of a neighbour test. Whether the lock is still there after the `add` therefore depends on what else runs. That rule of the program is right and stays.
+    REPAIR, test only, one commit, no program line:
+    1. First show it: run this test alone on a quiet host, and once while a process counts as owner; print what `add` wrote. If the cause is another one than the above: stop and tell me.
+    2. The removal of the lock accepts "not found" and no other error. All assertions after it stay as they are (record stays, numbers not spent), and must be green in BOTH cases.
+    3. The assertion that shows the take-back really failed must not depend on the lock still being there: the record equals HEAD (present), before any later command.
+    4. Look through the other tests of this pull request for a lock or file that the program may clear by itself.
+    5. PR text: two sentences. Then push once. A confirming review follows; it does not count as a round.
+  created_at: 2026-12-30T23:57:13.581602131Z
+  modified_at: 2026-12-30T23:57:13.581602131Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
