@@ -9,6 +9,6 @@ note: main's fix 6772 approved, last CI group running; 6766 re-armed behind it a
 due_since: 2026-12-30T10:41:34.716198960Z
 due_reason: on CronJobFailed:landing-drought
 due_failure:
-  trip_id: landing-drought@2026-12-30T10:30:10.286092263Z
+  trip_id: landing-drought@2026-12-30T10:47:03.017405168Z
   job: landing-drought
   error: 'exit 1: '
