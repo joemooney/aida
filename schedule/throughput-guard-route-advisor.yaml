@@ -5,4 +5,10 @@ last_by:
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 6735 landed 13:28; the others land one after another with a full CI each on today's main
+note: '[STUCK-MERGE] #6745 is approved at 0f6d5769 and has not landed for 21 min (approved at 0f6d57695806) -> land #6745 (the reconciler shows BLOCKED: wait)'
+due_since: 2026-12-30T00:23:29.960802014Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-30T00:23:29Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #6745 is approved at 0f6d5769 and has not landed for 21 min (approved at 0f6d57695806) -> land #6745 (the reconciler shows BLOCKED: wait)'
