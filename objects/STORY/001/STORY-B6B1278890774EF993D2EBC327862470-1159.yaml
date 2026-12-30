@@ -25,12 +25,12 @@ description: |
 
   ## Rules
   Grant, rotation and containment code: probe, then a sketch with real line counts, then advisor sign-off, then slices of at most 300 changed lines; clean independent approvals only. `--bg` is not needed. Caller: STORY-122 in aida-extensions.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-30T09:03:51.312692224Z
+modified_at: 2026-12-30T09:12:28.336159463Z
 req_type: Story
 tags:
 - antigravity
@@ -479,6 +479,37 @@ comments:
     A reference merge (commit 5b78e0090afd, `(Refs STORY-4551)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-30T03:34:13.950318810Z
   modified_at: 2026-12-30T03:34:13.950318810Z
+- id: 01a2c638-c6d7-77a0-a8f0-d2db1798b145
+  author: dirtlab
+  content: |-
+    ## Slice 2 stopped before any program change (implementer, Claude, 2026-12-30, on main d85fdf5b261)
+
+    Slice 1 is on main (#6749), so the slice was picked up. It stopped while I was reading the code, as the brief's point 4 says: "If something there seems to need a change: stop, write it as a comment on the spec, publish nothing." Nothing was written to the program, nothing was committed and nothing was pushed.
+
+    WHAT DOES NOT HOLD: test (c), "tries to record an approval ... refused, and the refusal comes from the grant's role", together with sketch section 3, "a product grant allows neither". On main a PRODUCT grant may record a review approval, and the ship gate counts it:
+    - `aida review record` refuses only the implementer seat: `review_commands.rs` ~3246 calls `gate::rework_hold_release::record_seat_allowed`, and `rework_hold_release.rs:26-28` is `seat != Some("implementer")`.
+    - The attestation counts any seat that is not the implementer: `gate/review_verdict.rs:355-365` (`RecorderAttestation::authorizes`).
+    - At ship the grant is checked again for its OWN seat, which is product: `gate/review_authority.rs` ~1798-1808 (`verified_authority_keys` → `grant_authorized_at(.., seat, ..)`). So `approval_authority_refusal` (`gate/ship.rs` ~863) accepts it.
+    - The vendor is not checked anywhere on this path, which is right. But the role does not refuse either.
+
+    THE MANDATE HALF HOLDS: `gate/mandate.rs` ~2062 (`MANDATE_SEAT`, `NotAdvisor`) and `gate/kernel_deps.rs` ~1041 refuse every grant seat except advisor. A product grant is refused there, whatever its row or its environment says about the vendor.
+
+    WHY I DID NOT DECIDE IT MYSELF: refusing approvals from product grants would change review authority for EVERY vendor's product seat, Claude and Codex too. The brief says "Nothing changes for Claude and Codex", and its point 4 forbids a new way of granting. Refusing only for Antigravity rows would bind by vendor, which the sign-off rules out ("a session without containment can claim another vendor"). Either way it is a decision on authority, so it is the advisor's.
+
+    OPTIONS for the advisor:
+    A. Product grants may not record APPROVALS (other verdicts stay allowed), for every vendor: `record_seat_allowed` and `authorizes` turn into an allow-list (reviewer, advisor, a human at the terminal) for approvals. This is a gate change of its own, it needs its own small strict slice before slice 2, and it may break product seats that approve today. That use has to be checked first.
+    B. Keep today's rule, and change test (c) and section 3: a product grant may record an approval, the same as a Claude product seat; only the mandate is refused by role. That is honest, but an agy seat without containment could then give an approval that counts.
+    C. Same as A, but only for grants whose chain shows an uncontained start (the launch is recorded as uncontained). That binds by the posture recorded at issue, not by the vendor a row claims, but it touches grant issue, so it needs a sketch.
+    My lean is A, as its own slice before slice 2. The rest of slice 2 is mapped and does not depend on the choice (seat passed through `.seated(..)` in the agy branch of `dispatch_agent_new`, refusals in `validate_agent_new_options`, opening text, a `mail_wait` field computed from `wait_running`).
+
+    Also found while reading, for the brief of the next round:
+    - `dispatch_agent_new` (agent_launch.rs ~1533) builds the agy flag options without `.seated(seat)`, so the seat is lost there, not in `agent_new_antigravity`.
+    - No send warning exists today for a seat without a live wake (`mailbox_cmd.rs` Send prints only the resolver and sidecar warnings), so point 7's "the warning when a mail is sent to that seat" is a new line, not a changed one.
+    - `aida watch --until-wake` runs in the seat's worktree and keeps its lock under that worktree's `.aida`. `aida agent list` runs from the main checkout, so the state has to be looked up under the row's worktree as well as under the main root.
+  created_at: 2026-12-30T09:12:19.415330602Z
+  modified_at: 2026-12-30T09:12:19.415330602Z
+  session_id: 01a2c62fa165
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
   author: joe
@@ -587,6 +618,15 @@ history:
   session_id: 01a2c62fa165
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a2c638-e9c5-7621-96af-fc425bce9f56
+  author: dirtlab
+  timestamp: 2026-12-30T09:12:28.357015446Z
+  session_id: 01a2c62fa165
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: guided
 filed_at:
   code_sha: b927a2be7cd3402c2a10e3a460fb8f9cda035194
@@ -596,3 +636,9 @@ filed_at:
   aida_build_sha: b927a2be7cd
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+attention_reason:
+  category: design-fork
+  detail: Slice 2 test (c) needs a product grant to be refused when it records an approval. On main a product grant may record one and the ship gate counts it (record_seat_allowed refuses only the implementer). Changing that changes review authority for every vendor, which the brief forbids. Evidence and options A/B/C are in the spec comment 'Slice 2 stopped before any program change'. Nothing was written, committed or published.
+  lean: 'A: product grants may not record approvals, for all vendors, as its own strict slice before slice 2'
+  raised_by: implementer
+  raised_at: 2026-12-30T09:12:28.336159463Z
