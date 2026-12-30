@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: forge not reachable for moments, home network
+due_since: 2026-12-30T22:26:34.129866309Z
+due_reason: on CronJobFailed:landing-health-guard
+due_failure:
+  trip_id: landing-health-guard@2026-12-30T22:22:16.216461981Z
+  job: landing-health-guard
+  error: 'exit 1: Error: landing health forge read failed or timed out'

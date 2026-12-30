@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: approved ones wait in the landing line; 6783 has its rework ruling; red Build = full runs I cancelled early
+due_since: 2026-12-30T22:26:34.129866309Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-30T22:22:16.216461981Z
+  job: stalled-reviews
+  error: 'exit 1: '
