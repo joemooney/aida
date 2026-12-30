@@ -2440,10 +2440,10 @@ mod standalone_review_verdict_parent_tests {
         assert!(crate::gate::merge_hold_core::read_hold(&f.root, 59).is_some());
     }
     /// BUG-3123 (g): a retried handoff replays the launch's completed record
-    /// and its copied attestation; a copy that names a product seat, or that
-    /// its grant, receipt or publication does not prove, is refused before
-    /// anything is written, and the reviewer child's own copy replays as
-    /// before.
+    /// and its copied attestation; the ship check judges the copy before
+    /// anything is written: its seat, its proof, its commit and its author.
+    /// The reviewer child's own copy replays as before, also when a merge has
+    /// closed the record meanwhile.
     // trace:BUG-3123 | ai:claude
     #[test]
     fn bug_3123_a_replayed_approval_asks_the_copied_seat() {
@@ -2464,31 +2464,73 @@ mod standalone_review_verdict_parent_tests {
         };
         let claim = crate::gate::review_marker::Marker::for_this_process(59, None, None, "r");
         crate::gate::review_marker::write(&f.root, &claim).unwrap();
-        let other = ra::write_human_receipt(&"0".repeat(40), "STORY-77", &[], false, true).unwrap();
+        let zeros = "0".repeat(40);
+        let session = ["session:bug3123-person".to_string()];
+        let other = ra::write_human_receipt(&zeros, "STORY-77", &session, false, true).unwrap();
+        let earlier = crate::test_git::git_command()
+            .arg("-C")
+            .arg(&f.root)
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.org"])
+            .args(["commit-tree", "HEAD^{tree}", "-m", "an earlier head"])
+            .output()
+            .unwrap();
+        let earlier = String::from_utf8(earlier.stdout)
+            .unwrap()
+            .trim()
+            .to_string();
+        assert_eq!(earlier.len(), 40);
+        let lease = format!(
+            "id = \"bug3123author\"\nscope = \"STORY-77\"\nslug = \"story-77\"\nowner = \"t\"\n\
+             worktree_path = \"/none\"\nbranch = \"story-77\"\nhostname = \"h\"\nstarted_at = \"{}\"\n",
+            chrono::Utc::now().to_rfc3339()
+        );
+        let lease: crate::SessionLease = toml::from_str(&lease).unwrap();
+        ra::as_launcher(|| ra::record_authoring_lease(&f.root, &lease));
+        let at = |sha: &str| serde_json::json!({"reviewed_sha": sha});
         let person = |receipt: &str| serde_json::json!({"seat": "product", "human_at_tty": true, "receipt_id": receipt});
+        let mut for_other = person(&other);
+        for_other["sha"] = zeros.clone().into();
+        let unproved = "did not re-validate";
         let copies = [
             (
                 serde_json::json!({"seat": "product"}),
+                at(&f.head),
                 "a `product` seat cannot",
             ),
             (
                 person(&uuid::Uuid::new_v4().to_string()),
-                "does not prove it",
+                at(&f.head),
+                unproved,
             ),
-            (person(&other), "does not prove it"),
+            (person(&other), at(&f.head), unproved),
             (
                 serde_json::json!({"seat": "review-publication", "grant_id": null,
                     "receipt_id": "publication:bug3123-unsigned"}),
-                "does not prove it",
+                at(&f.head),
+                unproved,
+            ),
+            // The receipt is genuine, but for another commit than the review.
+            (for_other, at(&f.head), "at the terminal for this commit"),
+            // Genuine in itself, but for another commit than the draft.
+            (
+                serde_json::json!({"sha": earlier}),
+                at(&earlier),
+                "it reviewed another commit",
+            ),
+            (
+                serde_json::json!({"identity": ["session:bug3123author"]}),
+                at(&f.head),
+                "a session that wrote the change",
             ),
         ];
-        for (edit, refusal) in copies {
+        for (edit, review, refusal) in copies {
             let mut forged = completed.clone();
             let att = forged[rv::ATTESTATION_KEY].as_object_mut().unwrap();
             for (key, value) in edit.as_object().unwrap() {
                 att.insert(key.clone(), value.clone());
             }
             att.retain(|_, v| !v.is_null());
+            forged.extend(review.as_object().unwrap().clone());
             put(&forged);
             let replayed = reviewer.check_replay(&f.root, "PR-59").unwrap();
             assert_eq!(replayed.as_ref(), Some(&forged), "{edit}");
@@ -2501,6 +2543,12 @@ mod standalone_review_verdict_parent_tests {
             assert!(err.ends_with(rv::APPROVAL_ROUTES), "{edit}: {err}");
             assert_eq!(kept(&f.root), before, "{edit}");
         }
+        let mut closed = completed.clone();
+        closed.insert("closed_by_merge".into(), "0123abc".into());
+        put(&closed);
+        f.record(&draft.verdict, &draft.findings, Some(&reviewer))
+            .unwrap();
+        crate::gate::review_marker::write(&f.root, &claim).unwrap();
         put(&completed);
         f.record(&draft.verdict, &draft.findings, Some(&reviewer))
             .unwrap();

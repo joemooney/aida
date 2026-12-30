@@ -3289,6 +3289,7 @@ fn handle_review_record_context_with_policy_at(
     });
     let approving = kind == crate::gate::review_verdict::VerdictKind::Approved;
     let mut solo_human = false;
+    let mut reviewed_work = (Vec::new(), None);
     if approving {
         // BUG-1918: an approval must name WHO recorded it — a session id or a
         // process — or the ship gate can never tell it from the author's.
@@ -3336,6 +3337,7 @@ fn handle_review_record_context_with_policy_at(
             &subjects,
             author_branch.as_deref(),
         );
+        reviewed_work = (subjects.clone(), author_branch);
         // STORY-1655: the solo mode is consulted only when the author gate
         // would refuse, so its warnings never touch an independent approval.
         // trace:STORY-1655 | ai:claude
@@ -3418,30 +3420,7 @@ fn handle_review_record_context_with_policy_at(
         .as_ref()
         .and_then(|r| r.get(crate::gate::review_verdict::ATTESTATION_KEY))
         .cloned();
-    // trace:BUG-3123 | ai:claude — a replayed approval carries the launcher's
-    // attestation; its seat is asked, and before anything is written it is
-    // proved as the ship check proves it.
-    if let Some(record) = replay_record
-        .as_ref()
-        .filter(|_| approving && copied.is_some())
-    {
-        let copy = crate::gate::review_verdict::parse_ledger_record(record).unwrap_or_default();
-        let att = copy.attestation.clone().unwrap_or_default();
-        if let Some(seat) = att.approval_refused_seat() {
-            anyhow::bail!(crate::gate::review_verdict::approval_seat_refusal(seat));
-        }
-        let keys = crate::gate::review_authority::verified_authority_keys(
-            &project_root,
-            std::slice::from_ref(&copy),
-        );
-        let key = att.authority_key(copy.recorded_at.as_deref());
-        anyhow::ensure!(
-            key.is_some_and(|k| keys.contains_key(&k)),
-            "refused: the copied approval's grant, receipt or publication does not prove it, \
-             so nothing was recorded. {}",
-            crate::gate::review_verdict::APPROVAL_ROUTES
-        );
-    }
+    let replays_approval = approving && copied.is_some();
     let attestation = copied.unwrap_or(attestation);
 
     // STORY-1416 criterion 1b: recording a verdict for a PR surfaces the
@@ -3543,6 +3522,17 @@ fn handle_review_record_context_with_policy_at(
     verdict_obj.remove("reviewer_draft");
     if let Some(stamp) = launch_context.and_then(|c| c.handoff_stamp()) {
         verdict_obj.insert("reviewer_draft".into(), stamp);
+    }
+    // trace:BUG-3123 | ai:claude — a replay writes an attestation it copied:
+    // the ship check judges the finished record before anything is written.
+    if replays_approval {
+        crate::gate::approval::ensure_replay_ships(
+            &project_root,
+            &verdict_obj,
+            resolved_sha.as_deref(),
+            &reviewed_work.0,
+            reviewed_work.1.as_deref(),
+        )?;
     }
     let outcome = crate::gate::review_verdict::record_outcome(record_before.as_ref(), &verdict_obj);
     let recorded_sha = verdict_obj

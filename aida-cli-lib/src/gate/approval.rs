@@ -573,6 +573,44 @@ pub(crate) fn ship_approval_policy(
     approval_policy_with_authors(main_worktree, author_sessions, candidates)
 }
 
+/// Refuse a replayed approval that the ship check would not accept, judged
+/// as the record that is about to be written. A closing by a merge says
+/// nothing about who approved, so it is left out.
+// trace:BUG-3123 | ai:claude
+pub(crate) fn ensure_replay_ships(
+    main_worktree: &std::path::Path,
+    record: &crate::gate::review_verdict::JsonObj,
+    reviewed_sha: Option<&str>,
+    spec_ids: &[String],
+    head_branch: Option<&str>,
+) -> Result<()> {
+    use crate::gate::{review_verdict as rv, ship::ApprovalAuthorityRefusal as Refusal};
+    let mut copy = rv::parse_ledger_record(record).unwrap_or_default();
+    copy.closed_by_merge = None;
+    copy.closed_at = None;
+    let attestation = copy.attestation.clone().unwrap_or_default();
+    if let Some(seat) = attestation.approval_refused_seat() {
+        anyhow::bail!(rv::approval_seat_refusal(seat));
+    }
+    let same_commit = matches!((copy.reviewed_sha.as_deref(), reviewed_sha),
+        (Some(a), Some(b)) if rv::same_reviewed_sha(a, b));
+    let candidates = std::slice::from_ref(&copy);
+    let policy = ship_approval_policy(main_worktree, spec_ids, head_branch, candidates);
+    let why = match crate::gate::ship::approval_authority_refusal(candidates, &policy) {
+        _ if !same_commit => "it reviewed another commit".to_string(),
+        None => return Ok(()),
+        Some(Refusal::NoApproval) => "it is no open approval".to_string(),
+        Some(Refusal::Unattested { reason, .. }) => reason,
+        Some(Refusal::AuthorSession { .. }) => {
+            "it came from a session that wrote the change".to_string()
+        }
+    };
+    anyhow::bail!(
+        "refused: the copied approval would not ship: {why}; nothing was recorded. {}",
+        rv::APPROVAL_ROUTES
+    )
+}
+
 /// The specs whose author sessions may not merge this change: the full
 /// authorship subject `merge_approval_inputs` and the mandate path use (the
 /// gate ids plus `(Refs X)` contributors) and the PR's head branch, when the
