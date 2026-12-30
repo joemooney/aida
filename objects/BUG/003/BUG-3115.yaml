@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T03:56:36.489642348Z
-modified_at: 2026-12-30T04:17:37.972380630Z
+modified_at: 2026-12-30T04:36:24.553039292Z
 req_type: Bug
 comments:
 - id: 01a2c526-012a-76b1-912a-e664b834e2a8
@@ -30,6 +30,13 @@ comments:
   content: 'Advisor sign-off 2026-12-29: brief BUG-3115, sha b1fc09d14771 (codex).'
   created_at: 2026-12-30T04:17:37.972380630Z
   modified_at: 2026-12-30T04:17:37.972380630Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c53c-2cb9-7442-a35e-388dcd6bf874
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: brief BUG-3115 (codex; replaces b1fc09d14771), sha 1b23d57cc31f.'
+  created_at: 2026-12-30T04:36:24.553039292Z
+  modified_at: 2026-12-30T04:36:24.553039292Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
