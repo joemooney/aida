@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: main's fix 6772 approved, last CI group running; 6766 re-armed behind it and gets a new full CI
+due_since: 2026-12-30T10:41:34.716198960Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-30T10:30:10.286092263Z
+  job: landing-drought
+  error: 'exit 1: '

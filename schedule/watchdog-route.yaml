@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'same finding as 07:53: leftover red of a cancelled run / advisor session compactions, restart planned after 6726'
+due_since: 2026-12-30T10:41:34.716198960Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-30T10:30:10.286092263Z
+  job: watchdog
+  error: 'exit 124: timed out: doctor check runaway-seats --fail-on-findings did not complete within 120s (killed)'

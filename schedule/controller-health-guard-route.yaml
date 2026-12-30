@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: same event as 03:33; both loops run since 03:37
+due_since: 2026-12-30T10:41:34.716198960Z
+due_reason: on CronJobFailed:controller-health-guard
+due_failure:
+  trip_id: controller-health-guard@2026-12-30T10:30:10.286092263Z
+  job: controller-health-guard
+  error: 'exit 1: '
