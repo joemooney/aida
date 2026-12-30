@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-30T09:41:31.606943916Z
+modified_at: 2026-12-30T11:59:00.281727035Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -216,6 +216,12 @@ comments:
   modified_at: 2026-12-30T09:37:49.370795517Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c6d1-60b9-7a01-bca4-45d39987d000
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3113-ignore-rule` at head `e59f74732a60203a70e8287f85698b16107b9579`.'
+  created_at: 2026-12-30T11:59:00.281721342Z
+  modified_at: 2026-12-30T11:59:00.281721342Z
+  session_id: 01a2c652d19c
 history:
 - id: 01a2c4d3-c2e6-76a1-a327-8737c4e5561e
   author: joe
