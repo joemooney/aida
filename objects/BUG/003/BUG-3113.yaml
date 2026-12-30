@@ -30,12 +30,12 @@ description: |
 
   ## Not in it
   Taking tracked files out of git; the store branch.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-30T08:50:50.846220356Z
+modified_at: 2026-12-30T08:56:01.459756935Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -194,6 +194,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c629-dd55-7880-b326-936786c94a1b
+  author: dirtlab
+  timestamp: 2026-12-30T08:56:02.133627557Z
+  session_id: 01a2c624a916
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 42e04ef442f8522e349ba98d30fbdfd881d7079f
   branch: main
@@ -206,3 +215,8 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 1a506f864a070465ab6721ff2880f7751bb92123
+attention_reason:
+  category: other
+  detail: Round 2 exceeded the 60-line program limit. The rustfmt draft added 96 Rust lines and removed 31, with one additional replacement in the store-writer inventory. Additions by file were doctor/local_files.rs 43, doctor_cmd.rs 1, gitignore_entries.rs 36 and scaffold_cmd.rs 16. The shared verbose Git probe and the tracked-file action exceeded the budget before tests. Stopped before validation and publication. The override case also covers BUG-04D931195D3A4224A6F4FE9BF7F1F9C1-001. The seat started at merge 1ad5cfa7ea7 with d4fc795233d7 as first parent.
+  raised_by: implementer
+  raised_at: 2026-12-30T08:56:01.459756935Z
