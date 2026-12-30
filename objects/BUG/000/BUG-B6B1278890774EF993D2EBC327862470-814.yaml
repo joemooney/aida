@@ -2,22 +2,24 @@ id: 01a2c060-02d7-7b32-8ec0-eedb93f5b803
 spec_id: BUG-b6b1278890774ef993d2ebc327862470-814
 agreed_id: BUG-3091
 title: the notice test of the awaiting line goes red on a loaded machine (150 ms limit)
-description: |-
+description: |
   ORIGIN (agent, 2026-12-28 23:00): seen while landing BUG-3081; measured afterwards.
 
   ## Problem
   `bug_3076_notice_cold_start_delivers_escalation_and_finding` starts the real `aida awaiting --notice` on a cold cache. That command gives up after about 150 ms by design and prints only the time line. On a loaded machine the test is then red: 18 of 20 runs green on main's version, 9 of 10 with BUG-3081.
 
   ## Acceptance Criteria
-  - [ ] The test proves the cold start without a race against the short limit, for example by a limit that the test sets.
-  - [ ] The limit of the real command does not change, and one test still shows that it gives up in time.
-  - [ ] 50 runs in a row are green with two other copies running as load.
+  - [x] The test proves the cold start without a race against the short limit, for example by a limit that the test sets.
+  - [x] The limit of the real command does not change, and one test still shows that it gives up in time.
+  - [x] 50 runs in a row are green with two other copies running as load.
+
+  Measured 2026-12-29 with the change of BUG-3096 on main: 51 of 51 runs green, three at a time, load 16. The limit of the real command is still tested (mailbox_wake_run_tests.rs, 750 ms).
 status: Approved
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T05:57:27.383548522Z
-modified_at: 2026-12-30T03:05:33.361062313Z
+modified_at: 2026-12-30T03:07:03.007490074Z
 req_type: Bug
 comments:
 - id: 01a2c4e9-0217-75c3-bde7-b308a08dd2d0
@@ -37,6 +39,35 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2c4ea-5bdf-7632-b0e4-ddcc350e60ce
+  author: joe
+  timestamp: 2026-12-30T03:07:03.007488630Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |-
+      ORIGIN (agent, 2026-12-28 23:00): seen while landing BUG-3081; measured afterwards.
+
+      ## Problem
+      `bug_3076_notice_cold_start_delivers_escalation_and_finding` starts the real `aida awaiting --notice` on a cold cache. That command gives up after about 150 ms by design and prints only the time line. On a loaded machine the test is then red: 18 of 20 runs green on main's version, 9 of 10 with BUG-3081.
+
+      ## Acceptance Criteria
+      - [ ] The test proves the cold start without a race against the short limit, for example by a limit that the test sets.
+      - [ ] The limit of the real command does not change, and one test still shows that it gives up in time.
+      - [ ] 50 runs in a row are green with two other copies running as load.
+    new_value: |
+      ORIGIN (agent, 2026-12-28 23:00): seen while landing BUG-3081; measured afterwards.
+
+      ## Problem
+      `bug_3076_notice_cold_start_delivers_escalation_and_finding` starts the real `aida awaiting --notice` on a cold cache. That command gives up after about 150 ms by design and prints only the time line. On a loaded machine the test is then red: 18 of 20 runs green on main's version, 9 of 10 with BUG-3081.
+
+      ## Acceptance Criteria
+      - [x] The test proves the cold start without a race against the short limit, for example by a limit that the test sets.
+      - [x] The limit of the real command does not change, and one test still shows that it gives up in time.
+      - [x] 50 runs in a row are green with two other copies running as load.
+
+      Measured 2026-12-29 with the change of BUG-3096 on main: 51 of 51 runs green, three at a time, load 16. The limit of the real command is still tested (mailbox_wake_run_tests.rs, 750 ms).
 filed_at:
   code_sha: 32a035e5814dbb2abf4b8e85189ed0b1bcff6e1e
   branch: main
