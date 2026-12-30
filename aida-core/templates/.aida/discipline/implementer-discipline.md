@@ -712,7 +712,7 @@ Worked example (2026-06-13, CLI-manual lore review): I audited the manual's Ch6 
 
 ### feedback_verify_the_drain_binary_not_just_the_drain
 
-2026-09-19: a fanout subagent hit a full root filesystem (16K free) and deleted `/home/joe/ai/aida/target` (121 GB) to recover. That removed `target/release/aida`. The drain then spawned its phase-1 child through PATH, fell through to `/home/joe/.local/bin/aida` — the released 0.15.0 built 2026-09-11, ~30 merges stale — and drove specs with an eight-day-old orchestrator. `aida drain status` read `active` throughout. I found it only because `aida mailbox send --body-file` stopped existing mid-session; the missing flag was the symptom.
+Removing a shared target directory to recover disk space can delete `target/release/aida`. A drain that spawns its child through PATH can then pick up an older installed release. Check the executable and version in use when a command unexpectedly lacks a flag.
 
 **Why it is worse than "old":** once the dev binary is rebuilt, the orchestrator's *subprocesses* resolve to the current binary while the orchestrator process stays stale. An old orchestrator parsing today's output — mismatched flags, event fields and output shapes read as "the command failed or returned nothing", not as skew. Symptoms seen: `no-verdict` reviewer retries, `tool-exit` shelves, a `drain stop` request accepted but never acted on.
 

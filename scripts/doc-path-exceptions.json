@@ -6,12 +6,6 @@
     "reason": "Project output, example or proposed artifact; not a checked-in repository document."
   },
   {
-    "source": ".aida/discipline/git-sync-and-review.md",
-    "target": "docs/recipes/divergent-branches.md",
-    "count": 1,
-    "reason": "Project output, example or proposed artifact; not a checked-in repository document."
-  },
-  {
     "source": ".aida/discipline/workflow-patterns.md",
     "target": "docs/competitive-analysis/YYYY-MM-DD-market-snapshot.md",
     "count": 1,
@@ -548,12 +542,6 @@
   {
     "source": "aida-core/templates/.aida/discipline/advisor-role.md",
     "target": "docs/competitive-analysis/ecosystem-watch.md",
-    "count": 1,
-    "reason": "Project output, example or proposed artifact; not a checked-in repository document."
-  },
-  {
-    "source": "aida-core/templates/.aida/discipline/git-sync-and-review.md",
-    "target": "docs/recipes/divergent-branches.md",
     "count": 1,
     "reason": "Project output, example or proposed artifact; not a checked-in repository document."
   },
