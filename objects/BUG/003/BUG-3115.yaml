@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T03:56:36.489642348Z
-modified_at: 2026-12-30T17:06:08.688719608Z
+modified_at: 2026-12-30T17:06:16.533803341Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:303472d2
@@ -119,6 +119,24 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 | BUG-3115 | REQUEST CHANGES. A valid remote-only PR head can now be refused when a second branch ends in the same ref pattern. The reserved --path diagnostic is a separate nonblocking follow-up.. No triage reason was given.'
   created_at: 2026-12-30T17:06:08.688710267Z
   modified_at: 2026-12-30T17:06:08.688710267Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c7ea-b262-72c0-afe9-9f44a110c755
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on review 1 of PR 6784 (d712fd6b). Round 2 of 4. One commit on that head, by hand or by lane.
+    Finding 1 is true: `git ls-remote` matches the END of a name at a slash. A branch `archive/refs/heads/<x>` beside `<x>` gives two rows, and `remote_branch_head_sha_checked` (aida-core/src/git_ops.rs) calls that an invalid answer. The start would then be refused, with a text that blames origin.
+    THE CHANGE, in that one function, so that its other callers gain too:
+    - read the answer row by row; every row must be `<sha of 40 or 64 hex> TAB <ref>`, two fields, the ref beginning with `refs/heads/`; any other row is the error of today;
+    - the row whose ref equals `refs/heads/<branch>` exactly gives the sha; two such rows are an error;
+    - rows, but none with this exact name: `Ok(None)`, the branch is not there; no row: as today.
+    No second parser, no change at the callers, the query stays as it is.
+    TESTS: in aida-core for the function: exact name plus longer name in both orders; only the longer name (absent); a broken row beside a good one (error); empty. Through the start: `bug_2451_real_session_seats_origin_only_head_after_stale_seat_removal` stays as it is, and a new `bug_3115_` test with the second branch on origin: the start goes on. Must fail: the exact comparison left out; the old "only one row" back.
+    RUN also the tests of the other callers: bug_2565, bug_2490, store_sync, coordination.
+    Finding 2 (an explicit path with a reserved name shows only the general text at a clone timeout) is older than this change and not part of it: one low spec.
+    SIZE: about 15 program and 45 test lines more. Title stays "(BUG-3115)". The text says in one sentence that the shared lookup now reads row by row.
+  created_at: 2026-12-30T17:06:16.533803341Z
+  modified_at: 2026-12-30T17:06:16.533803341Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
