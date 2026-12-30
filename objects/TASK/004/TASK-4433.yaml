@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T04:04:07.823621982Z
-modified_at: 2026-12-30T07:15:21.375783973Z
+modified_at: 2026-12-30T07:15:56.091762981Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0891baed
@@ -207,6 +207,28 @@ comments:
   content: 'Advisor ruling: PR 6758: round 2: brief-TASK-4433-r2.md, no exceptions left in the template check'
   created_at: 2026-12-30T07:15:20.840142392Z
   modified_at: 2026-12-30T07:15:20.840142392Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5cd-dcbe-7600-bb8f-f6584c9bb9be
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4433):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 94eecbdb2ee4
+    Recorded: 2026-12-30T07:06:03.714634985+00:00
+    Findings:
+    1. TASK-4433.ac4e9168 requires a CI check for “every relative link in the templates.” In the landed tree, product-glossary.md:19 links to ../../../../docs/advanced/air-gapped-development.md, outside the delivered root. scripts/check-template-links.py:16–27,63 exempts this and nine other targets across 32 links, so the check succeeds even if a target is absent. The links predate the PR on c2eafd3f, but the new checker explicitly waives them. Use delivered destinations or non-link references and remove the exceptions.
+    2. TASK-4433.ac4e9168 requires “every relative link in the templates.” The new links() at scripts/check-template-links.py:34–51 scans each line independently and skips all four-space indentation. A valid Markdown link with [note]( on one line and feedback_missing.md) on the next yields no destination. A link indented four spaces inside a nested list is also skipped. Both should report an undelivered link. Check rendered Markdown destinations and add negative fixtures for both forms, retaining the code-block controls.
+    3. TASK-4433.ac3f62f0 says “No host name, home path or `/mnt` path of this repository’s machines in the templates” and requires the same check to cover it. The new COUNTS policy in scripts/check-template-links.py:11–15,65–70 accepts nine details in workflow-patterns.md (including the host at 778–779), two home paths in implementer-discipline.md:715 and six in docs/agents/antigravity-mcp-setup.md (including line 50). These are present on c2eafd3f and remain in the landed tree. The checker returns success with all 17, rejects cleanup that lowers the count and accepts a replacement at the same count. Generalize the examples, require zero and test replacement and removal.
+    4. TASK-4433.ac3f62f0 requires the check to cover “No host name, home path or `/mnt` path of this repository’s machines in the templates.” A Markdown example containing only the repository home directory /home/joe or mount root /mnt in a clean file passes the new PATHS regex at scripts/check-template-links.py:28 because it requires a trailing slash. The host scan at lines 66–67 also treats a hyphenated host suffix as part of the word. Cover bare paths and add boundary cases to tests/test_check_template_links.py.
+    5. TASK-4433.acba8c6b is on the supplied untraced list. The 8,630-byte blob and PR inventory prove this head meets the limit and lists the decisions, but the new tests never inspect the actual guide or its size. Add a traced regression for the delivered file below 20 KB and the absence of the migrated index.
+    6. TASK-4433.acc65a2e is on the supplied untraced list. The implementer reports both Make targets green, but the diff adds no traced sync or parity exercise. The new CI commands only run the Markdown checker and its fixtures. Add a traced check of sync followed by parity in a writable fixture or link the existing repeatable evidence to this criterion.
+    7. The rewritten GitHub landing advice in git-sync-and-review.md:66–70 still generalizes a ci-gated rule. On c2eafd3f the old guide also overgeneralized. In review-gated mode a disjoint behind-base change outside protected paths can ship and the train stands down (aida-cli-lib/src/gate/landing_merge.rs:423–449,688). Qualify the new paragraph by landing mode and point to the two-seat protocol.
+    8. TASK-4433 is incomplete. Both the PR title and the sole commit subject at 94eecbdb2ee4 end in (TASK-4433). Finish the claimed criteria before completion or use (Refs TASK-4433) in both the title and commit subject for a partial slice.
+    9. Advisor follow-up for a partial landing. aida show TASK-4433 reports Done from publication at 94eecbdb2ee4. Set it back to in-progress before a Refs landing so BUG-2696 reconciliation cannot complete the unfinished task.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-30T07:15:32.670589347Z
+  modified_at: 2026-12-30T07:15:32.670589347Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
