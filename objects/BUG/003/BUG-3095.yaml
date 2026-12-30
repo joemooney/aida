@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T09:44:33.413815116Z
+modified_at: 2026-12-30T10:06:11.954488863Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1100f37b
@@ -621,6 +621,13 @@ comments:
   content: 'Advisor 2026-12-30: part B is on main (e0f31bf67ff, 02:43). Open until the first pull request with plain documents only and the first with a template have run after this landing; then it is completed with the two run numbers.'
   created_at: 2026-12-30T09:44:33.413815116Z
   modified_at: 2026-12-30T09:44:33.413815116Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c66a-1b7f-72b0-afc1-f81cdeef221f
+  author: joe
+  content: 'Advisor 2026-12-30: main is red since e0f31bf67ff in the gates group. Part B''s guard and a test of PR 6758, which landed while part B''s full CI ran on the older main, meet: tests/test_check_template_links.py copies docs/plans/_TEMPLATE.md, which was not in input_docs. The guard is right. Fix: one line in input_docs, a PR of its own; tried on main and with each of the five approved PRs on top: the guard is green.'
+  created_at: 2026-12-30T10:06:11.954488863Z
+  modified_at: 2026-12-30T10:06:11.954488863Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
