@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-30T05:52:48.435881177Z
+modified_at: 2026-12-30T07:01:08.275626158Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2c083037
@@ -328,6 +328,13 @@ comments:
   created_at: 2026-12-30T05:52:48.435881177Z
   modified_at: 2026-12-30T05:52:48.435881177Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5c0-ab09-7fa3-88b7-9dad0a85b0da
+  author: joe
+  content: 'Advisor ruling: PR 6751: The branch is read again directly before it is compared. The ID is resolved with the session''s own function. A forge answer that is neither found nor no change is a failed look-up. Only a failed question goes through the pause. As in brief-STORY-4658-s1-r3.md.'
+  created_at: 2026-12-30T07:01:07.977642999Z
+  modified_at: 2026-12-30T07:01:07.977642999Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c43c-6ca7-72e0-91c3-1bd987892a1a
