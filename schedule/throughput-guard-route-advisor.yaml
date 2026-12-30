@@ -5,4 +5,10 @@ last_by:
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 6763 landed 02:08; 6766 has its turn after 6765
+note: '[STUCK-MERGE] #6765 is approved at e7c6b118 and has not landed for 65 min (approved at e7c6b118a1e2) -> land #6765 (the reconciler shows BLOCKED: wait); [STUCK-MERGE] #6766 is approved at 0ccb0e51 and has not landed for 62 min (approved at 0ccb0e516491) -> land #6766 (the reconciler shows STALE-CI-BASE: update branch from base)'
+due_since: 2026-12-30T09:31:18.012430880Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-30T09:31:18Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #6765 is approved at e7c6b118 and has not landed for 65 min (approved at e7c6b118a1e2) -> land #6765 (the reconciler shows BLOCKED: wait); [STUCK-MERGE] #6766 is approved at 0ccb0e51 and has not landed for 62 min (approved at 0ccb0e516491) -> land #6766 (the reconciler shows STALE-CI-BASE: update branch from base)'
