@@ -63,11 +63,9 @@ commit. A branch can advance after the PR closes.
 
 ## Landing approved PRs: one at a time, or as a train
 
-Two PRs can pass CI independently and fail together. On GitHub,
-`aida pr ship` refuses a PR whose head is behind main and names
-`aida pr train N` for a single approved PR. The drain applies the same
-check. Use the train to test several approved changes together. On GitLab,
-update the branch through AIDA and wait for fresh checks before shipping.
+On GitHub in `ci-gated` mode, `aida pr ship` refuses a PR whose head is behind main and directs you to `aida pr train N` to test it against current main.
+In `review-gated` mode the train stands down, and a behind-base PR can ship if the base's new commits touched none of its files and it changes no protected paths.
+See [Landing modes in the two-seat protocol](two-seat-protocol.md#landing-modes).
 
 ```bash
 aida pr train 12 13 --dry-run   # gate verdicts and planned train
