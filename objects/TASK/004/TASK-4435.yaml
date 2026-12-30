@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T06:46:30.962409908Z
-modified_at: 2026-12-30T08:55:53.890488082Z
+modified_at: 2026-12-30T08:55:55.234414603Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:e4c9c807
@@ -98,6 +98,19 @@ comments:
   created_at: 2026-12-30T08:54:59.244928634Z
   modified_at: 2026-12-30T08:54:59.244928634Z
   session_id: 01a2c624caec
+- id: 01a2c629-c383-7af3-988f-bfeda9392e2e
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on the review of PR 6768 (46fb1436). Both points are true. Round 2 of at most 4, by hand by the product seat.
+    1. The Git identity stands in the body of the step, not in its env, so that the local gate run (`make check-ci`) has it as well. Shown by running the step's body with an empty home and no GIT_* variables.
+    2. The check credits a test only from a line that is a command of its own at the outermost level of the step: not in a here-document, not inside if/for/while/until/case, a function or a group. Where the reader is not sure, it gives NO credit: a test named too often as forgotten is seen at once, one wrongly credited never. Steps of today that would lose their credit by this are named in the pull request.
+    SCOPE at the top of the script: what it does not see (a line behind an earlier `exit`, `eval`, a called script). A form beyond this list goes on a list in the spec, not into another round.
+    Must fail, each alone: the identity back into env (the body run without variables is red); the here-document rule out; the if/for/case rule out.
+    LIMITS, lines added: 35 script and workflow, 45 tests.
+  created_at: 2026-12-30T08:55:55.234414603Z
+  modified_at: 2026-12-30T08:55:55.234414603Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c5e7-31d3-7a01-b407-f979fca7e22f
   author: joe
