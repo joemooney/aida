@@ -5581,6 +5581,27 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
         handle_init_minimal(*force)?;
         return Ok(());
     }
+    // trace:BUG-3146 | ai:codex
+    let root = std::path::Path::new(dir.as_deref().unwrap_or("."));
+    for path in [".gitignore", ".aida/.gitignore"] {
+        if let Ok(metadata) = root.join(path).metadata() {
+            use std::os::unix::fs::FileTypeExt;
+            let kind = metadata.file_type();
+            if kind.is_file() || kind.is_dir() {
+                continue;
+            }
+            let description = if kind.is_fifo() {
+                "a pipe"
+            } else if kind.is_socket() {
+                "a socket"
+            } else {
+                "a device"
+            };
+            anyhow::bail!(
+                "{path} is {description}, not a file. aida init and git both read it. Nothing was changed."
+            );
+        }
+    }
     // STORY-780: `aida init <DIR>` bootstraps a brand-new project. The
     // pre-steps (mkdir → native-tool scaffold → git init → first commit)
     // run from the caller's cwd, then cwd moves INTO the new dir so the

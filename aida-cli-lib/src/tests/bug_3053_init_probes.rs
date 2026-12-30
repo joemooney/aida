@@ -21,9 +21,9 @@ fn calls(root: &Path, name: &str) -> usize {
 }
 
 #[cfg(unix)]
-fn child(root: &Path, exe: &Path, args: &[&str]) -> String {
-    let output = Command::new("sh")
-        .args(["-c", "export PATH=\"$PWD:$PATH\"; exec \"$@\"", "sh"])
+fn child_command(root: &Path, exe: &Path, args: &[&str]) -> Command {
+    let mut cmd = Command::new("sh");
+    cmd.args(["-c", "export PATH=\"$PWD:$PATH\"; exec \"$@\"", "sh"])
         .arg(exe)
         .args(args)
         .current_dir(root)
@@ -33,13 +33,112 @@ fn child(root: &Path, exe: &Path, args: &[&str]) -> String {
         .env("GIT_AUTHOR_NAME", "Test")
         .env("GIT_AUTHOR_EMAIL", "test@example.org")
         .env("GIT_COMMITTER_NAME", "Test")
-        .env("GIT_COMMITTER_EMAIL", "test@example.org")
-        .output()
-        .unwrap();
+        .env("GIT_COMMITTER_EMAIL", "test@example.org");
+    cmd
+}
+
+#[cfg(unix)]
+fn child(root: &Path, exe: &Path, args: &[&str]) -> String {
+    let output = child_command(root, exe, args).output().unwrap();
     assert!(output.status.success(), "{output:?}");
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(!stdout.contains("Scaffold agent support for:"), "{stdout}");
     String::from_utf8(output.stderr).unwrap()
+}
+
+// trace:BUG-3146 | ai:codex
+fn init(root: &Path, args: &[&str]) -> std::process::Output {
+    child_command(root, Path::new("/usr/bin/timeout"), &["-s", "KILL", "20"])
+        .arg(crate::test_exec::matching_aida_cli())
+        .arg("init")
+        .args(args)
+        .env("HOME", tempfile::tempdir().unwrap().path())
+        .output()
+        .unwrap()
+}
+
+fn snapshot(root: &Path, format: &str) -> Vec<String> {
+    let mut find = child_command(root, Path::new("find"), &[".", "-printf", format]);
+    let output = find.output().unwrap();
+    assert!(output.status.success());
+    let text = String::from_utf8(output.stdout).unwrap();
+    let mut lines: Vec<_> = text.lines().map(String::from).collect();
+    lines.sort();
+    lines
+}
+
+#[test]
+fn bug_3146_pipes() {
+    let start = std::time::Instant::now();
+    for (setup, ignore, pipe) in [
+        (false, ".gitignore", ".gitignore"),
+        (true, ".gitignore", ".gitignore"),
+        (true, ".aida/.gitignore", ".aida/.gitignore"),
+        (true, ".gitignore", "target"),
+    ] {
+        let tmp = crate::test_git::submodule::repo();
+        let root = tmp.path();
+        if setup {
+            assert!(init(root, &["--footprint", "minimal"]).status.success());
+        }
+        if setup && ignore == ".gitignore" {
+            fs::remove_file(root.join(ignore)).unwrap();
+        }
+        let name = std::ffi::CString::new(root.join(pipe).as_os_str().as_encoded_bytes()).unwrap();
+        // SAFETY: name is a live C string in the private fixture.
+        assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+        if pipe != ignore {
+            std::os::unix::fs::symlink(pipe, root.join(ignore)).unwrap();
+        }
+        let before = snapshot(root, "%p %y %s %T@ %l\\n");
+        for args in [&[][..], &["--refresh"]] {
+            eprintln!(
+                "setup={setup} ignore={ignore} pipe={pipe} {args:?} elapsed={:?}",
+                start.elapsed()
+            );
+            let output = init(root, args);
+            assert_eq!(output.status.code(), Some(1), "{output:?}");
+            let text = String::from_utf8(output.stdout).unwrap();
+            assert!(text.contains(&format!("{ignore} is a pipe, not a file")));
+            assert_eq!(snapshot(root, "%p %y %s %T@ %l\\n"), before);
+        }
+    }
+    eprintln!("pipes took {:?}", start.elapsed());
+}
+
+#[test]
+fn bug_3146_ordinary() {
+    let start = std::time::Instant::now();
+    for case in ["missing", "file", "link", "broken", "folder"] {
+        let tmp = crate::test_git::submodule::repo();
+        let root = tmp.path();
+        let file = root.join(".gitignore");
+        match case {
+            "file" => fs::write(&file, "keep\n").unwrap(),
+            "link" => fs::write(root.join("target"), "keep\n").unwrap(),
+            "folder" => fs::create_dir(&file).unwrap(),
+            _ => {}
+        }
+        if matches!(case, "link" | "broken") {
+            std::os::unix::fs::symlink("target", &file).unwrap();
+        }
+        eprintln!("case={case} elapsed={:?}", start.elapsed());
+        let status = init(root, &["--footprint", "minimal"]).status;
+        assert_eq!(status.code(), Some(i32::from(case == "folder")));
+        let mut names = snapshot(root, "%p\\n");
+        names.retain(|p| !p.starts_with("./.git/") && !p.starts_with("./.aida-store/"));
+        let target = matches!(case, "link" | "broken");
+        assert_eq!(names.last().unwrap() == "./target", target);
+        names.retain(|p| p != "./target");
+        let expected = if case == "folder" {
+            ". ./.aida-store ./.git ./.gitignore"
+        } else {
+            ". ./.aida ./.aida-store ./.aida/cache-db ./.aida/cache-db/cache.db \
+             ./.aida/capabilities.local.toml ./.aida/config.toml ./.git ./.gitignore"
+        };
+        assert_eq!(names.join(" "), expected, "{case}");
+    }
+    eprintln!("ordinary took {:?}", start.elapsed());
 }
 
 #[test]
