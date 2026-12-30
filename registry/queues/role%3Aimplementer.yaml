@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2c387-5b68-70e3-aa84-b9567fae159b
+  position: -2655000
+  added_by: role:implementer
+  note: 'PR 6752: review of cd106cfa: the main checkout is guessed when the shared list fails; a folder name that is not UTF-8 loses it'
+  added_at: 2026-12-30T03:36:45.812156670Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c335-38f1-72f2-b3e1-59009200428a
   position: -2654000
   added_by: role:implementer
