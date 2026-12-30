@@ -9,6 +9,6 @@ note: line in order; main red since 02:43 by two PRs that are green alone; fix P
 due_since: 2026-12-30T10:11:20.990600698Z
 due_reason: on CronJobFailed:landing-drought
 due_failure:
-  trip_id: landing-drought@2026-12-30T10:05:12.006941118Z
+  trip_id: landing-drought@2026-12-30T10:18:40.671585323Z
   job: landing-drought
   error: 'exit 1: '
