@@ -28,7 +28,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T00:49:24.795141178Z
-modified_at: 2026-12-30T07:49:24.219990320Z
+modified_at: 2026-12-30T07:51:15.578087511Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:72c11138
@@ -327,6 +327,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3112 round 2. Reviewed the full landed diff 1a506f864a07 → 39a151d5682c and the merge-base diff from d2d041c65e85. AC1 PASS. A complete record wins without taking the primary build lock. A changed generation returns cold before pin or upper changes. AC2 PASS. The base lock covers lookup, pin and atomic publication. The matching record stays intact and GC sees the live pin and record. AC3 PASS by source inspection. Selection reports the loss and outcome, checks again after admission, then wraps once. Late loss gets its own stale message and preserves the exit code. AC4 and AC5 PASS. The fixtures check A across a primary rebuild and collection, preserved upper data, distinct leases and release. The title and both implementation subjects claim completion and BUG-3112 is Done. The blocking issue is test coverage of the new post-admission sandbox dispatch under ADR-76. The four intervening main commits do not affect it. Fast CI passed on the reviewed head. The PR reports 12 focused host passes and one baseline failure in the broader suite. I used source and existing evidence only.. No triage reason was given.'
   created_at: 2026-12-30T07:49:24.219986221Z
   modified_at: 2026-12-30T07:49:24.219986221Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5ee-917c-7032-9d08-8a3674a825a6
+  author: joe
+  content: 'Advisor sign-off 2026-12-30: brief round 3, sha 25651cc3cf2a (tests only).'
+  created_at: 2026-12-30T07:51:15.578087511Z
+  modified_at: 2026-12-30T07:51:15.578087511Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
