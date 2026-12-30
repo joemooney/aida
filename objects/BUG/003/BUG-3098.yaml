@@ -26,11 +26,12 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T16:58:38.546892033Z
-modified_at: 2026-12-30T14:26:38.932105806Z
+modified_at: 2026-12-30T20:34:29.910683651Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1bfde7e7
 - deferred-comment:finding-hash:bda367b0
+- deferred-comment:finding-hash:da4570d2
 relationships:
 - rel_type:
     custom: implemented-by
@@ -78,6 +79,18 @@ comments:
   modified_at: 2026-12-30T14:26:38.932099233Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c8a9-5396-7c60-b05d-157f59e22f23
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:da4570d2
+
+    from-review:BUG-3098
+    Reviewed sha: f1a18062bd2c3f601b5a264f66f152a75eaaa0e0
+
+    Deferred follow-up for BUG-3086 accfe8d7. Exercise an authoritative store with origin configured but no store tracking ref through the real CLI. The failed-push fixture at aida-cli/tests/bug_2017_allocation_policy.rs:1042–1070 seeds origin by pushing first. The no-remote test removes origin entirely. Assert the chosen outcome and cursor for the missing-ref case separately.
+  created_at: 2026-12-30T20:34:29.910670831Z
+  modified_at: 2026-12-30T20:34:29.910670831Z
+  session_id: 01a2c8a4a93d
 history:
 - id: 01a2c2ff-658c-70f0-b8e1-9150e2f88f81
   author: joe
