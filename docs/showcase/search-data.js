@@ -91,16 +91,16 @@ window.AIDA_DOCS = [
   },
   {
     "category": "human",
-    "sha256": "f60bb4c1753c7fc72696e38a4608ddf157a0fb84d779fcd99d2d5f86ada4a4ac",
+    "sha256": "0e2d5c27a2161074e38b95120042bf3a7357db9dfd8b796e09851356fd711aaa",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
-    "text": "Product glossary Plain-language definitions of the words AIDA uses in its guides, commands and messages. Each entry says what you see or do, and links to the page that explains it in depth where one exists. Developer-facing machinery terms (orchestrator, drain, lease, worktree and others) are defined in the machinery glossary, and lifecycle states (committed, pushed, merged, completed, released) in the lifecycle vocabulary. Terms Agreed ID The short ID a spec keeps for good: its type and a number, such as TASK-\u003cnumber>. It is unique across every clone of the project, because each number is handed out once from a shared range. See Support for air-gapped development. Autoland (aida land) Automatic landing moves ready changes toward the default branch. In CI-gated mode, aida land run boards ready changes onto the train. In review-gated mode it can ship them individually when authorized. See Landing modes. Bisect When a test or gate fails on a merge train, AIDA splits the group into smaller trains and checks them separately. This helps isolate a failing change while allowing other changes to land. See Merge train operation. Block A small range of spec numbers set aside for one clone. The clone gives new specs short agreed IDs from its own blocks, so it never has to ask anyone else first. Blocks are carved from a pool. See Support for air-gapped development. Brief A short note that assigns a piece of work to a named agent, such as \"pick up this spec next\". The agent reads it, does the work, and acknowledges it so it stops showing up. A brief goes one way; for a conversation, use the mailbox. See aida brief. Child grant A grant that a launcher gives an agent it starts, for one named seat. Your session can hand out only the seats you listed when you entered your own seat, and a child grant cannot be passed on again. See Entering seats and delegating child seats. ci:full A pull request label that requests the full set of continuous integration checks. Ordinary pull requests get the fast checks by default. See CI tiers. Commit trailer The spec ID in parentheses at the end of a commit subject, as in fix(api): handle missing ids (SPEC-ID). When that commit lands on the main branch, AIDA marks the named spec completed. See the commit trailer convention. Control plane The part of AIDA that decides whether work may move forward and reports what is in flight: the queue, seats, leases, reviews, merge holds and the status views. The spec records themselves are the data it acts on, not part of it. Delta review A reviewer inspects what changed after an earlier approval, for example how an author resolved a merge conflict. The resolution needs review before the updated change can land. See Review handoffs. Deputy A helper you start in your own terminal that runs work other sessions hand it, under your seat grant. There are two kinds. The command deputy (aida deputy) runs single commands you allowed. The script deputy (aida deputy shell) runs whole scripts from the advisor, one at a time, at your terminal and as you. Both record each job and tell the submitting session the result. See Deputies: command vs script. Deputy shell An operator holding an advisor grant can start a script runner in their terminal. An authorized advisor can submit a whole script, which runs with the operator\u2019s authority. See Running the script deputy. Grant The authority your terminal session holds to act in a seat. You get one by running aida role enter \u003cseat> at an interactive terminal; it expires after a set time (24 hours by default) and works only for processes started from that terminal. See Entering seats and delegating child seats. Handoff A note a session writes before it ends so the next session can carry on without the conversation that came before: what was done, what is open and what to do next. AIDA keeps handoff notes in the project's .aida/ folder. Hub A Git server that the requirement store syncs through, such as GitHub, GitLab or a repository on an internal host. A mirror that only copies another hub counts as the same hub. See Support for air-gapped development. Include gate paths (--include-gate-paths) An operator can use this mandate option to let ships and trains handle changes to protected files, including the merge rules themselves. The change still needs approval and must satisfy the remaining gates. See Mandate options. Local ID A longer spec ID that also names the clone that made it, used when that clone has no block to draw short numbers from. Local IDs never collide, so they need no coordination, and a spec can later be given an agreed ID. You can give the clone a friendly label with aida node alias. See Support for air-gapped development. Mailbox AIDA's message channel between agents and people, for things that are not a change of state: a heads-up, a question, a warning about a shared file. Messages are kept, so a different agent can read them the next day. See the inter-agent mailbox. Mandate Time-limited permission, started by a person at a terminal with aida mandate start, for the advisor seat to do named things while that person is away, such as shipping held pull requests. It lasts 8 hours by default and at most 24, and never covers operator-only specs. See aida mandate. Merge hold A stop placed on a pull request so it cannot merge, even when its checks and review pass. It shows as the aida:merge-hold label and a failing required check. It stays until a person clears it with aida merge-hold clear, or AIDA releases it in the narrow cases it allows, such as under a mandate. See What is AIDA. Merge train AIDA stacks approved pull requests on the default branch and tests their combined changes. If the checks pass and the base still matches, the train can land the group together. See Train checks. Operator-only A tag that keeps a spec in human hands. No mandate covers it, so its pull request waits for a person to merge, and the tag's effect remains even if the tag is later removed. See aida mandate. Pool A range of one spec type's numbers given to one hub. Clones that sync through that hub take their blocks from it, so two hubs never hand out the same number. See Support for air-gapped development. Post-train pull After a train lands, run aida pull to bring the merged commits into your checkout. AIDA reads their completion trailers to update the corresponding specs. See Pull and merge trains. Ratchet A check that sets a limit on an existing exception, such as the number of places still using an older interface. Removing an exception can tighten the limit so later changes cannot quietly add it back. See CI checks. Ref Git's name for a pointer to a commit, such as a branch. AIDA keeps its records on the aida-store branch, called the store ref; a push to it succeeds only if nobody else moved it first. See Support for air-gapped development. Review story The story AIDA files when it opens a pull request, titled Review PR-\u003cnumber>: \u2026 and routed to the reviewer seat. Whoever picks it up reviews that pull request and records a verdict. See the review process. Rework round One trip back to the implementer after a reviewer asks for changes. aida rework returns the spec to active work with the reviewer's reasons, and the implementer pushes fixes to the same pull request for another review. See aida rework. Rider A pull request traveling on a merge train. If the train lands, the member pull request closes with a pointer to its commit. See Merge train operation. Role A named job in AIDA's workflow, such as advisor, implementer, reviewer or integrator. Work can be routed to a role, and the role decides what a session wearing it is expected and allowed to do. See Roles and sessions. Root The one clone of a project that owns every spec number not yet handed out. You choose it once with aida node enroll-root; it splits the numbers into pools. See Support for air-gapped development. Roster The list of seats each person is allowed to take, kept per project. It is a ceiling: aida role enter refuses a seat that is not on your roster, and aida team allow-seat adds one. See Entering seats and delegating child seats. Seat A role as a place in the workflow that a session occupies, such as the advisor seat. A seat can receive work and hold sessions, and some seats allow only one active occupant at a time. See Roles and sessions. Supervised spec A sensitive spec, such as one touching security, containment, review or merge authority, or one marked guided or keystone. A mandate leaves its merge hold for a person unless that person started the mandate with --include-supervised. See aida mandate. How to add a term This file is the canonical source for AIDA's product vocabulary. It is the template master aida-core/templates/.aida/discipline/product-glossary.md. Two outputs are generated from it: the CLI glossary (aida docs glossary, published as the book's Glossary chapter by make book-glossary) and the website glossary page (python3 docs/showcase/build.py). The terms that earlier lived as approved type=term specs (local ID, role, seat, control plane) have been folded in here; stakeholder persona was already in the machinery glossary. Draft term specs were left out on purpose: a draft term is folded in once it is approved. Add new product vocabulary here, not as a term spec. Each entry follows the same rules. (The website renderer reads one list item per line.) - Heading. Add a ### heading under Terms, in alphabetical order. The heading becomes the anchor: ### Merge hold is glossary.html#merge-hold. Do not rename a heading once pages link to it. - Wording. Write 1 to 3 plain sentences about what the reader sees or does, not how it is built. Do not cite spec IDs. - Links. Link the page that explains the term in depth, relative to this file (../../../../docs/\u003cpage>.md), and other terms as #anchor. - Outputs. Copy the master to .aida/discipline/ (make sync-templates), rebuild the binary, run make book-glossary and python3 docs/showcase/build.py, and commit the regenerated files.",
+    "text": "Product glossary Plain-language definitions of the words AIDA uses in its guides, commands and messages. Each entry says what you see or do, and names the page that explains it in depth where one exists. Developer-facing machinery terms (orchestrator, drain, lease, worktree and others) are defined in the machinery glossary, and lifecycle states (committed, pushed, merged, completed, released) in the lifecycle vocabulary. Terms Agreed ID The short ID a spec keeps for good: its type and a number, such as TASK-\u003cnumber>. It is unique across every clone of the project, because each number is handed out once from a shared range. See Support for air-gapped development. Autoland (aida land) Automatic landing moves ready changes toward the default branch. In CI-gated mode, aida land run boards ready changes onto the train. In review-gated mode it can ship them individually when authorized. See Landing modes. Bisect When a test or gate fails on a merge train, AIDA splits the group into smaller trains and checks them separately. This helps isolate a failing change while allowing other changes to land. See Merge train operation. Block A small range of spec numbers set aside for one clone. The clone gives new specs short agreed IDs from its own blocks, so it never has to ask anyone else first. Blocks are carved from a pool. See Support for air-gapped development. Brief A short note that assigns a piece of work to a named agent, such as \"pick up this spec next\". The agent reads it, does the work, and acknowledges it so it stops showing up. A brief goes one way; for a conversation, use the mailbox. See aida brief. Child grant A grant that a launcher gives an agent it starts, for one named seat. Your session can hand out only the seats you listed when you entered your own seat, and a child grant cannot be passed on again. See Entering seats and delegating child seats. ci:full A pull request label that requests the full set of continuous integration checks. Ordinary pull requests get the fast checks by default. See CI tiers. Commit trailer The spec ID in parentheses at the end of a commit subject, as in fix(api): handle missing ids (SPEC-ID). When that commit lands on the main branch, AIDA marks the named spec completed. See the commit trailer convention. Control plane The part of AIDA that decides whether work may move forward and reports what is in flight: the queue, seats, leases, reviews, merge holds and the status views. The spec records themselves are the data it acts on, not part of it. Delta review A reviewer inspects what changed after an earlier approval, for example how an author resolved a merge conflict. The resolution needs review before the updated change can land. See Review handoffs. Deputy A helper you start in your own terminal that runs work other sessions hand it, under your seat grant. There are two kinds. The command deputy (aida deputy) runs single commands you allowed. The script deputy (aida deputy shell) runs whole scripts from the advisor, one at a time, at your terminal and as you. Both record each job and tell the submitting session the result. See Deputies: command vs script. Deputy shell An operator holding an advisor grant can start a script runner in their terminal. An authorized advisor can submit a whole script, which runs with the operator\u2019s authority. See Running the script deputy. Grant The authority your terminal session holds to act in a seat. You get one by running aida role enter \u003cseat> at an interactive terminal; it expires after a set time (24 hours by default) and works only for processes started from that terminal. See Entering seats and delegating child seats. Handoff A note a session writes before it ends so the next session can carry on without the conversation that came before: what was done, what is open and what to do next. AIDA keeps handoff notes in the project's .aida/ folder. Hub A Git server that the requirement store syncs through, such as GitHub, GitLab or a repository on an internal host. A mirror that only copies another hub counts as the same hub. See Support for air-gapped development. Include gate paths (--include-gate-paths) An operator can use this mandate option to let ships and trains handle changes to protected files, including the merge rules themselves. The change still needs approval and must satisfy the remaining gates. See Mandate options. Local ID A longer spec ID that also names the clone that made it, used when that clone has no block to draw short numbers from. Local IDs never collide, so they need no coordination, and a spec can later be given an agreed ID. You can give the clone a friendly label with aida node alias. See Support for air-gapped development. Mailbox AIDA's message channel between agents and people, for things that are not a change of state: a heads-up, a question, a warning about a shared file. Messages are kept, so a different agent can read them the next day. See the inter-agent mailbox. Mandate Time-limited permission, started by a person at a terminal with aida mandate start, for the advisor seat to do named things while that person is away, such as shipping held pull requests. It lasts 8 hours by default and at most 24, and never covers operator-only specs. See aida mandate. Merge hold A stop placed on a pull request so it cannot merge, even when its checks and review pass. It shows as the aida:merge-hold label and a failing required check. It stays until a person clears it with aida merge-hold clear, or AIDA releases it in the narrow cases it allows, such as under a mandate. See What is AIDA. Merge train AIDA stacks approved pull requests on the default branch and tests their combined changes. If the checks pass and the base still matches, the train can land the group together. See Train checks. Operator-only A tag that keeps a spec in human hands. No mandate covers it, so its pull request waits for a person to merge, and the tag's effect remains even if the tag is later removed. See aida mandate. Pool A range of one spec type's numbers given to one hub. Clones that sync through that hub take their blocks from it, so two hubs never hand out the same number. See Support for air-gapped development. Post-train pull After a train lands, run aida pull to bring the merged commits into your checkout. AIDA reads their completion trailers to update the corresponding specs. See Pull and merge trains. Ratchet A check that sets a limit on an existing exception, such as the number of places still using an older interface. Removing an exception can tighten the limit so later changes cannot quietly add it back. See CI checks. Ref Git's name for a pointer to a commit, such as a branch. AIDA keeps its records on the aida-store branch, called the store ref; a push to it succeeds only if nobody else moved it first. See Support for air-gapped development. Review story The story AIDA files when it opens a pull request, titled Review PR-\u003cnumber>: \u2026 and routed to the reviewer seat. Whoever picks it up reviews that pull request and records a verdict. See the review process. Rework round One trip back to the implementer after a reviewer asks for changes. aida rework returns the spec to active work with the reviewer's reasons, and the implementer pushes fixes to the same pull request for another review. See aida rework. Rider A pull request traveling on a merge train. If the train lands, the member pull request closes with a pointer to its commit. See Merge train operation. Role A named job in AIDA's workflow, such as advisor, implementer, reviewer or integrator. Work can be routed to a role, and the role decides what a session wearing it is expected and allowed to do. See Roles and sessions. Root The one clone of a project that owns every spec number not yet handed out. You choose it once with aida node enroll-root; it splits the numbers into pools. See Support for air-gapped development. Roster The list of seats each person is allowed to take, kept per project. It is a ceiling: aida role enter refuses a seat that is not on your roster, and aida team allow-seat adds one. See Entering seats and delegating child seats. Seat A role as a place in the workflow that a session occupies, such as the advisor seat. A seat can receive work and hold sessions, and some seats allow only one active occupant at a time. See Roles and sessions. Supervised spec A sensitive spec, such as one touching security, containment, review or merge authority, or one marked guided or keystone. A mandate leaves its merge hold for a person unless that person started the mandate with --include-supervised. See aida mandate. How to add a term This file is the canonical source for AIDA's product vocabulary. It is the template master aida-core/templates/.aida/discipline/product-glossary.md. Two outputs are generated from it: the CLI glossary (aida docs glossary, published as the book's Glossary chapter by make book-glossary) and the website glossary page (python3 docs/showcase/build.py). The terms that earlier lived as approved type=term specs (local ID, role, seat, control plane) have been folded in here; stakeholder persona was already in the machinery glossary. Draft term specs were left out on purpose: a draft term is folded in once it is approved. Add new product vocabulary here, not as a term spec. Each entry follows the same rules. (The website renderer reads one list item per line.) - Heading. Add a ### heading under Terms, in alphabetical order. The heading becomes the anchor: ### Merge hold is glossary.html#merge-hold. Do not rename a heading once pages link to it. - Wording. Write 1 to 3 plain sentences about what the reader sees or does, not how it is built. Do not cite spec IDs. - Links. Link delivered pages by relative path and other terms by #anchor. For pages outside the template pack, give the page title in plain text. - Outputs. Copy the master to .aida/discipline/ (make sync-templates), rebuild the binary, run make book-glossary and python3 docs/showcase/build.py, and commit the regenerated files.",
     "title": "Product glossary",
     "url": "glossary.html"
   },
   {
     "category": "human",
     "kind": "term",
-    "sha256": "3fcb541f8c1eebef44fbbe4dab2dd495732aeb3c4c92db305c8aed9ffa82c2f7",
+    "sha256": "025ccd9cf1dccd075f2f9e1ba9acceb08708757a34cde12f57e8c9b54226128d",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "The short ID a spec keeps for good: its type and a number, such as TASK-\u003cnumber>. It is unique across every clone of the project, because each number is handed out once from a shared range. See Support for air-gapped development.",
     "title": "Agreed ID",
@@ -109,7 +109,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "2aed9607168a7ea42ac3e103f455905ac6e96c4b617601ef49129053b5a619da",
+    "sha256": "07fab13fe45835449de299e57684ba8323c143228fb8a8b4f227e5f66b912ebf",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "Automatic landing moves ready changes toward the default branch. In CI-gated mode, aida land run boards ready changes onto the train. In review-gated mode it can ship them individually when authorized. See Landing modes.",
     "title": "Autoland (aida land)",
@@ -118,7 +118,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "f7b8c0345f23fb5702ccdffa3cd6070e6fdf2a253d597d751eb5998755d43908",
+    "sha256": "bde28d0b037802a11e76ddd22d2327ce0ab2abec227ad5ce71445c1bfb13bb45",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "When a test or gate fails on a merge train, AIDA splits the group into smaller trains and checks them separately. This helps isolate a failing change while allowing other changes to land. See Merge train operation.",
     "title": "Bisect",
@@ -127,7 +127,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "79d970179c4cfaa1c7fdae0b6cc2bf51c99717f86e99a1b7025eda2631dbaae5",
+    "sha256": "604e094873e8abd7c6ac35f75e3ffb0d98a413df4d84bfe6aa3f4e3a0b800137",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "A small range of spec numbers set aside for one clone. The clone gives new specs short agreed IDs from its own blocks, so it never has to ask anyone else first. Blocks are carved from a pool. See Support for air-gapped development.",
     "title": "Block",
@@ -136,7 +136,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "28835c0b50d23646fbfa75e4c81a41fcb68cdc5b47f8f810013b858068aad136",
+    "sha256": "532ccfc509d0ea746ff9e238cec7a07631a57b5f6533a3c383a592a9aac2e128",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "A short note that assigns a piece of work to a named agent, such as \"pick up this spec next\". The agent reads it, does the work, and acknowledges it so it stops showing up. A brief goes one way; for a conversation, use the mailbox. See aida brief.",
     "title": "Brief",
@@ -145,7 +145,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "757bd79f0a6b48fee7a5f92698127b3adc79056b2f6a174646d70171c698f9b1",
+    "sha256": "7aaa6c14786412bb765fe9201ba9f2c8f721d57344011a0b8573d42a07162565",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "A grant that a launcher gives an agent it starts, for one named seat. Your session can hand out only the seats you listed when you entered your own seat, and a child grant cannot be passed on again. See Entering seats and delegating child seats.",
     "title": "Child grant",
@@ -154,7 +154,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "2ac1ae26d79f7477ca78f22168a2f357e419c78a6dca544d0910cde5d614090c",
+    "sha256": "5d3448ee52164c1092b71983eb594b60e20d3d02220c9e18d724d2725c030672",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "A pull request label that requests the full set of continuous integration checks. Ordinary pull requests get the fast checks by default. See CI tiers.",
     "title": "ci:full",
@@ -163,7 +163,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "05a229c15c26cb6987b276ecf5b3e5b3373faa3f97fe385e830147d9fb961e93",
+    "sha256": "5db5f92383680b9ccdc10a2e131529126f4ca5226b2f45eb6edc20f879962259",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "The spec ID in parentheses at the end of a commit subject, as in fix(api): handle missing ids (SPEC-ID). When that commit lands on the main branch, AIDA marks the named spec completed. See the commit trailer convention.",
     "title": "Commit trailer",
@@ -181,7 +181,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "510cc34cd1314e4ef96f1124f0cd47283fc7c9c184d427d6f43dfe39593d6213",
+    "sha256": "4e0a15db47866910ac44707183560e99a94f62259d95dd84ccfa017b53a05fe2",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "A reviewer inspects what changed after an earlier approval, for example how an author resolved a merge conflict. The resolution needs review before the updated change can land. See Review handoffs.",
     "title": "Delta review",
@@ -190,7 +190,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "7df31c2cd58a7b696006eb1c523556a1e25d02a544c86009f44b29bcb198163f",
+    "sha256": "2bbecf1049c0344ed0fff1f255784f8697153b3c946ca3c9b81faf668f6d2ba1",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "A helper you start in your own terminal that runs work other sessions hand it, under your seat grant. There are two kinds. The command deputy (aida deputy) runs single commands you allowed. The script deputy (aida deputy shell) runs whole scripts from the advisor, one at a time, at your terminal and as you. Both record each job and tell the submitting session the result. See Deputies: command vs script.",
     "title": "Deputy",
@@ -199,7 +199,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "d08d188192e2fbbb97dd622db5d5f20fcfd56c0e06fd6148f2dc8a62cdada932",
+    "sha256": "bde52f5e66b99ea383bdd3b72b59bc1af8af2636d4efb3b5b198bf7a3b364797",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "An operator holding an advisor grant can start a script runner in their terminal. An authorized advisor can submit a whole script, which runs with the operator\u2019s authority. See Running the script deputy.",
     "title": "Deputy shell",
@@ -208,7 +208,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "c11f673cda524ef29b5d24deb45bf1c95a231ea402d12e1ade22acb5caca7b9b",
+    "sha256": "46bc232139f26af3ae548887fa7c5089202179a988a921755ff58560727b9ee8",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "The authority your terminal session holds to act in a seat. You get one by running aida role enter \u003cseat> at an interactive terminal; it expires after a set time (24 hours by default) and works only for processes started from that terminal. See Entering seats and delegating child seats.",
     "title": "Grant",
@@ -226,7 +226,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "a67839271ea9fa1ed637accb0c2e18d3aea3141c8e148bf577bf331f18b54df5",
+    "sha256": "d28f6d9e9f1fcb16f9fc9e879fcc3260e620fdc91a901735e0e23e66aa17ac14",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "A Git server that the requirement store syncs through, such as GitHub, GitLab or a repository on an internal host. A mirror that only copies another hub counts as the same hub. See Support for air-gapped development.",
     "title": "Hub",
@@ -235,7 +235,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "2c1dc2d2a7b9b3474a954496c721dbd9f7b373dba7a13b4ada4226ca6f796743",
+    "sha256": "b1c20963ccaea38ce62d8972db5152307fe7eabf264e2a2125da717ce88265b2",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "An operator can use this mandate option to let ships and trains handle changes to protected files, including the merge rules themselves. The change still needs approval and must satisfy the remaining gates. See Mandate options.",
     "title": "Include gate paths (--include-gate-paths)",
@@ -244,7 +244,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "252b034c72773219e3c235f9425443d380587ca9873b35d0afc4a5498f280eda",
+    "sha256": "05df0ed4943bdefe43f74673d8fc2a309e5e2522428ba68f9c8024f801ae334b",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "A longer spec ID that also names the clone that made it, used when that clone has no block to draw short numbers from. Local IDs never collide, so they need no coordination, and a spec can later be given an agreed ID. You can give the clone a friendly label with aida node alias. See Support for air-gapped development.",
     "title": "Local ID",
@@ -253,7 +253,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "bc93ec3f600a6f5e51c4c322ef8456d5e9148d11caa2030d1d998e6868419f25",
+    "sha256": "90d682280441025fae92bf4334392dab7d734221bfdc97a80db582d3915dab58",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "AIDA's message channel between agents and people, for things that are not a change of state: a heads-up, a question, a warning about a shared file. Messages are kept, so a different agent can read them the next day. See the inter-agent mailbox.",
     "title": "Mailbox",
@@ -262,7 +262,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "901030a3cc3c765651178b5c29e7bd80f105a7c66fd3dee7391658c225f88e89",
+    "sha256": "43ac42ce79ffc7b542c5ac59e741af8b3f66ae7ab5b9ff5ca53212f9626c8fd0",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "Time-limited permission, started by a person at a terminal with aida mandate start, for the advisor seat to do named things while that person is away, such as shipping held pull requests. It lasts 8 hours by default and at most 24, and never covers operator-only specs. See aida mandate.",
     "title": "Mandate",
@@ -271,7 +271,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "45ff813dfdc6e0b292788d80b5877a886798ebd6dd5fe24e08a75e6aadafae4b",
+    "sha256": "242154995f45854d3faaaf6cc66b175171b98a2b7df7381a85c22480f0e50c27",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "A stop placed on a pull request so it cannot merge, even when its checks and review pass. It shows as the aida:merge-hold label and a failing required check. It stays until a person clears it with aida merge-hold clear, or AIDA releases it in the narrow cases it allows, such as under a mandate. See What is AIDA.",
     "title": "Merge hold",
@@ -280,7 +280,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "f17876fd9ff30f5ff9093e40bb1d3794336f174a785ba9974552793309fa90a5",
+    "sha256": "f74fbd086e23ea756e52b5b95ed5e78df07487b542c4e9714a8e1ccde87f8762",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "AIDA stacks approved pull requests on the default branch and tests their combined changes. If the checks pass and the base still matches, the train can land the group together. See Train checks.",
     "title": "Merge train",
@@ -289,7 +289,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "378dd5a0de81ebe226051e002a558da62f1a3e263ee206ab364c1f6bfd32626f",
+    "sha256": "f6eeae314d7074bedfb674a616480dd82034b7989ab095b6a4a80e4790506974",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "A tag that keeps a spec in human hands. No mandate covers it, so its pull request waits for a person to merge, and the tag's effect remains even if the tag is later removed. See aida mandate.",
     "title": "Operator-only",
@@ -298,7 +298,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "8c9f4bf95a6141590fb202414ac2afea75a11e2c065df22929fa68df526d547c",
+    "sha256": "e7be66609e7d76668423578eb08cb58f8a300b0d2b06bdc26ee215aab78cd8b7",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "A range of one spec type's numbers given to one hub. Clones that sync through that hub take their blocks from it, so two hubs never hand out the same number. See Support for air-gapped development.",
     "title": "Pool",
@@ -307,7 +307,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "8f04a3634ea268bd2915f79f55ea2b1d8f9baa97f573e7fe9b9a1c4d57e2712a",
+    "sha256": "6a42130a380ea9521fb36ad7c5b29e96985dafc5357ae4deff6948d9ee032c93",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "After a train lands, run aida pull to bring the merged commits into your checkout. AIDA reads their completion trailers to update the corresponding specs. See Pull and merge trains.",
     "title": "Post-train pull",
@@ -316,7 +316,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "0636eb628f7324f21b1aea3eab4bdab479aabf8ce3ea9a91d0a919474489a4eb",
+    "sha256": "5af2708c85fffb5b3e4b9dd8da6551f2b99df2da43b709c5eb3be407dee0f005",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "A check that sets a limit on an existing exception, such as the number of places still using an older interface. Removing an exception can tighten the limit so later changes cannot quietly add it back. See CI checks.",
     "title": "Ratchet",
@@ -325,7 +325,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "ff18d9970cfd773229fc78ef5394f53571025a9ccb308fd4d1cf97d7b759b63e",
+    "sha256": "87222a2e72235842cef6d262c02e4fb107e94a4ac9351d581e1b24be49c3d371",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "Git's name for a pointer to a commit, such as a branch. AIDA keeps its records on the aida-store branch, called the store ref; a push to it succeeds only if nobody else moved it first. See Support for air-gapped development.",
     "title": "Ref",
@@ -334,7 +334,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "43c29ff9cd69ab3f28afa13904065d2d148e996c9db6687bb4b7f2d11b6c065b",
+    "sha256": "5e38084139135032fe97800589ff83de4f5845c43cfc3675e7c71d46a091cb91",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "The story AIDA files when it opens a pull request, titled Review PR-\u003cnumber>: \u2026 and routed to the reviewer seat. Whoever picks it up reviews that pull request and records a verdict. See the review process.",
     "title": "Review story",
@@ -343,7 +343,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "5951b86e465da109bc884040e192b309b0b8aaf210704cf900ac4e6f5cf67128",
+    "sha256": "99bc1ec0060ba696425c7a1979549e65767631431d94abc90b0c306ed58cd803",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "One trip back to the implementer after a reviewer asks for changes. aida rework returns the spec to active work with the reviewer's reasons, and the implementer pushes fixes to the same pull request for another review. See aida rework.",
     "title": "Rework round",
@@ -352,7 +352,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "d9d901a31be3c584527e3093c3ee85d31a0ce7665faeea6eb6cd367057ce8fbd",
+    "sha256": "b3bd2797897d3e3f5dd5b5c87f2d36a501b05c4abb60f411cf64a8e79e4c1784",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "A pull request traveling on a merge train. If the train lands, the member pull request closes with a pointer to its commit. See Merge train operation.",
     "title": "Rider",
@@ -361,7 +361,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "f11abe232f14f6c582a1cb3c1555376d649617ba820ddf2f883e1134c2c88718",
+    "sha256": "61617512d6102459b0fac282d2150b92506486b12c32280738c99ebcb417ab8f",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "A named job in AIDA's workflow, such as advisor, implementer, reviewer or integrator. Work can be routed to a role, and the role decides what a session wearing it is expected and allowed to do. See Roles and sessions.",
     "title": "Role",
@@ -370,7 +370,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "8570b4c022ca4012c609c9defc4d8b85c7d78a7b04c265d86bfbc2261615eb9a",
+    "sha256": "274e5a189d407e86ea9ff3b9bc2641d4386136c682ef904e6e8332e812da10ec",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "The one clone of a project that owns every spec number not yet handed out. You choose it once with aida node enroll-root; it splits the numbers into pools. See Support for air-gapped development.",
     "title": "Root",
@@ -379,7 +379,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "e78068f70305a2701d2b4e48c69a2e05ac3525077a048c18972a30f52facf59f",
+    "sha256": "53280506662f634c07a37e3af9eb73f7b558bcb0df69b5354c5364b786098d5e",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "The list of seats each person is allowed to take, kept per project. It is a ceiling: aida role enter refuses a seat that is not on your roster, and aida team allow-seat adds one. See Entering seats and delegating child seats.",
     "title": "Roster",
@@ -388,7 +388,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "84893b69cecc2232da7717c24364af0daabcd809ac5b703eeccebd0d2357442d",
+    "sha256": "7b47427b0283f3c80103ad128db70e1c371462517560435ba73f61434d9223fc",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "A role as a place in the workflow that a session occupies, such as the advisor seat. A seat can receive work and hold sessions, and some seats allow only one active occupant at a time. See Roles and sessions.",
     "title": "Seat",
@@ -397,7 +397,7 @@ window.AIDA_DOCS = [
   {
     "category": "human",
     "kind": "term",
-    "sha256": "2ae94648243732c3abb5e81a4f681ca1327ba94ebe2588ff1e10903111d0400a",
+    "sha256": "31f9eb010298c9704666912cfb0f27ff7afd39775c891f9566395d7ec2da0177",
     "source": "../../aida-core/templates/.aida/discipline/product-glossary.md",
     "text": "A sensitive spec, such as one touching security, containment, review or merge authority, or one marked guided or keystone. A mandate leaves its merge hold for a person unless that person started the mandate with --include-supervised. See aida mandate.",
     "title": "Supervised spec",

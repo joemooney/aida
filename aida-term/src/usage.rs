@@ -122,7 +122,8 @@ pub fn with_residual(mut phases: Vec<PhaseTiming>, total_ms: u64) -> Vec<PhaseTi
     }
     let measured: u64 = phases
         .iter()
-        .filter(|p| !p.name.contains('.'))
+        // trace:BUG-3087 | ai:codex — worker spans overlap the activity wait.
+        .filter(|p| !p.name.contains('.') && !p.name.starts_with("activity-"))
         .map(|p| p.ms)
         .sum();
     accumulate_phase(
@@ -652,12 +653,14 @@ mod tests {
                 phase("open", 30),
                 phase("linkage.content", 400),
                 phase("linkage", 500),
+                phase("activity", 100),
+                phase("activity-read", 80),
             ],
             1_000,
         );
         let residual = phases.iter().find(|p| p.name == RESIDUAL_PHASE).unwrap();
         // Sub-spans overlap their aggregate and are not counted twice.
-        assert_eq!(residual.ms, 470);
+        assert_eq!(residual.ms, 370);
         // Overlapping rounding never underflows.
         let phases = with_residual(vec![phase("open", 30)], 10);
         assert_eq!(phases.last().unwrap().ms, 0);
