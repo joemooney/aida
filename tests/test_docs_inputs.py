@@ -32,7 +32,6 @@ class DocumentInputs(unittest.TestCase):
         self.write("crate/Cargo.toml")
         self.write(GUIDE)
         self.write("docs/sample.txt")
-        self.write("CLAUDE.md")
         self.policy()
 
     def policy(self, docs=("other/**",), full=None):
@@ -80,16 +79,19 @@ class DocumentInputs(unittest.TestCase):
         self.assertIn("tests/read.py:1", output)
         self.assertIn("tests/read.sh:1", output)
 
-    def test_bare_name_needs_root_in_same_statement(self):
-        self.write("lib.rs", 'let dir = repo_root(); read("CLAUDE.md");')
+    def test_root_documents(self):
+        self.write("crate/lib.rs", 'let page = read("CONTRIBUTING.md");')
+        self.write("tests/read.py", 'Path("CONTRIBUTING.md").read_text()')
+        self.policy(["CONTRIBUTING.md"])
+        self.write("CONTRIBUTING.md")
         self.scan(0)
-        for root in ('repo_root()', 'workspace_root()', 'env!("CARGO_MANIFEST_DIR")'):
-            with self.subTest(root=root):
-                self.write("lib.rs", f'read({root}\n.join("CLAUDE.md"));')
-                self.assertIn("CLAUDE.md", self.scan(1))
-        self.write("lib.rs")
-        self.write("tests/read.py", 'Path(__file__).parent.parent / "CLAUDE.md"')
-        self.scan(1)
+        # Without a reader too, and for a new one.
+        self.write("crate/lib.rs")
+        self.write("tests/read.py")
+        self.write("CHANGES.md")
+        self.assertIn("repository root: uncovered CHANGES.md", self.scan(1))
+        self.policy(["CHANGES.md"])
+        self.assertIn("repository root: uncovered CONTRIBUTING.md", self.scan(1))
 
     def test_untracked_fixture_is_only_a_note(self):
         untracked = Path("docs") / "temp.md"
@@ -133,7 +135,7 @@ class DocumentInputs(unittest.TestCase):
     def test_python_parts(self):
         for base, expr, target in [
             ('ROOT = Path(__file__).resolve().parent.parent', 'ROOT / "docs" / "guide.md"', GUIDE),
-            ('ROOT = Path(__file__).resolve().parents[1]', '(ROOT / "CLAUDE.md").read_text()', "CLAUDE.md"),
+            ('ROOT = Path(__file__).resolve().parents[1]', '(ROOT / "docs" / "guide.md").read_text()', GUIDE),
             ('REPO = pathlib.Path(__file__).parents[1]', '(REPO / "docs" / "sample.txt").read_text()', "docs/sample.txt"),
             ('ROOT = Path(__file__).parents[1]', 'site = ROOT / "docs"\n(site / "guide.md").read_text()', GUIDE),
         ]:
@@ -144,6 +146,16 @@ class DocumentInputs(unittest.TestCase):
     def test_python_unknown_part(self):
         self.write("tests/read.py", "ROOT = Path(__file__).parents[1]\n\n(ROOT / name).read_text()")
         self.assertIn("note: tests/read.py:3: unresolved read 'ROOT / name'", self.scan(0))
+
+    def test_bare_names_are_noted(self):
+        for name, text in [
+            ("crate/lib.rs", 'let page = helper("guide.md");'),
+            ("tests/read.py", 'helper("guide.md")'),
+            ("tests/read.sh", 'cat "guide.md"'),
+        ]:
+            with self.subTest(name=name):
+                self.write(name, text)
+                self.assertIn(f"note: {name}:1: unresolved read 'guide.md'", self.scan(0))
 
     def test_shell_variables(self):
         for expr in (f'cat "$ROOT/{GUIDE}"', f'cat ${{ROOT}}/{GUIDE}', f'(cd "$HERE/../{GUIDE}")'):

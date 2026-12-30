@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Check literal repository inputs against the docs-only exception list."""
+"""Check that documents the program or a test reads are in ci.yml's input_docs.
+
+Fails for a document named by its path from the root, by a path built from
+literal parts, by an include, or lying in the repository's root (read or not).
+Every other form, such as a bare name of a deeper document, is listed as a note.
+"""
 # trace:BUG-3095 | ai:codex
 import ast
 import contextlib
@@ -70,7 +75,6 @@ FIXTURES = {
     ("tests/test_analyze_code_growth.py", "docs/internal/analytics/code-growth/README.md"): "synthetic history",
     ("tests/test_analyze_code_growth.py", "docs/internal/analytics/code-growth/code-growth.csv"): "synthetic history",
     ("tests/test_bug_2782_ccf_no_build.py", "docs/cli/verify-manual.py"): "expected command argument",
-    ("tests/test_check_removed_flags.sh", "CHANGELOG.md"): "file in a temporary folder",
     ("tests/test_doc_audiences.py", "docs/advanced/mailbox.md"): "audience classifier examples",
     ("tests/test_doc_audiences.py", "docs/advanced/session-communication.md"): "audience classifier examples",
     ("tests/test_doc_audiences.py", "docs/agents/antigravity-brief-pickup.md"): "audience classifier examples",
@@ -114,7 +118,6 @@ LITERAL = re.compile(
 )
 # A path behind a variable in a shell test: "$ROOT/docs/x.md", ${ROOT}/x.md.
 SHELL = re.compile(r'\$(?:\w+|\{\w+\})/(?:\.\.?/)*([\w./-]+)')
-ROOT_HINT = re.compile(r'CARGO_MANIFEST_DIR|\b(?:repo|workspace)_root\b|Path\(\s*__file__\s*\)')
 
 
 def include_path(source, text, start, files):
@@ -132,7 +135,7 @@ def include_path(source, text, start, files):
         return os.path.normpath(crate / suffix[1:])
 
 
-def python_reads(source, text):
+def python_reads(source, text, bare):
     names = {}
 
     def resolve(node):
@@ -154,7 +157,8 @@ def python_reads(source, text):
         if node in consumed:
             continue
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
-            if node.value.startswith(("docs/", "../docs/", "./docs/")) or "/" in node.value and node.value.endswith(".md"):
+            if (node.value.startswith(("docs/", "../docs/", "./docs/")) or node.value in bare or
+                    "/" in node.value and node.value.endswith(".md")):
                 yield node.lineno, node.value
         elif isinstance(node, (ast.Assign, ast.BinOp)):
             try:
@@ -207,6 +211,11 @@ def check(root, fixtures):
             return
         errors.append(f"{location}: uncovered {path}, add to input_docs: - '{path}'")
 
+    # Every document in the root counts, whether somebody reads it or not.
+    for path in sorted(p for p in files if "/" not in p):
+        require(path, "repository root")
+    bare = {os.path.basename(p) for p in files if "/" in p and p.endswith(".md")} - files
+
     for name in sorted(files):
         rust = name.endswith(".rs")
         if not rust and not re.fullmatch(r"tests/[^/]+\.(py|sh)", name):
@@ -241,18 +250,10 @@ def check(root, fixtures):
             shell = SHELL.fullmatch(value) if name.endswith(".sh") else None
             if start in arguments or shell and shell[1] in files:
                 continue
-            if "/" not in value:
-                boundary = text.rfind(";", 0, start)
-                if not rust:
-                    line = text.rfind("\n", 0, start)
-                    while line > boundary and text[line + 1:start].lstrip().startswith(("/", ".")):
-                        line = text.rfind("\n", 0, line)
-                    boundary = max(boundary, line)
-                if not ROOT_HINT.search(text, boundary + 1, start):
-                    continue
-            reads.append((text.count(chr(10), 0, start) + 1, value))
+            if "/" in value or value in bare:
+                reads.append((text.count(chr(10), 0, start) + 1, value))
         if name.endswith(".py"):
-            reads = python_reads(source, text)
+            reads = python_reads(source, text, bare)
         elif name.endswith(".sh"):
             reads += [(text.count("\n", 0, m.start()) + 1, m[1]) for m in SHELL.finditer(text) if m[1] in files]
         for line, value in reads:
