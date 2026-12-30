@@ -5,20 +5,10 @@ last_by:
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: |
-  This run did not read every open change.
-
-  Cut short: skipped PRs 6751.
-
-  land #6778 (the reconciler shows STALE-CI-BASE: update branch from base) (#6778 is approved at 72ef151e and has not landed for 39 min (approved at 72ef151ea503))
+note: '[STUCK-MERGE] #6774 is approved at d27d9c25 and has not landed for 207 min (approved at d27d9c257d6d) -> land #6774 (the reconciler shows BLOCKED: wait); [STUCK-MERGE] #6778 is approved at 72ef151e and has not landed for 63 min (approved at 72ef151ea503) -> land #6778 (the reconciler shows STALE-CI-BASE: update branch from base)'
 due_since: 2026-12-30T14:36:46.287504727Z
 due_reason: on CronJobFired:throughput-guard-route-advisor
 due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-30T14:36:46Z
+  trip_id: throughput-guard-route-advisor@2026-12-30T15:01:21Z
   job: throughput-guard
-  error: |
-    This run did not read every open change.
-
-    Cut short: skipped PRs 6751.
-
-    land #6778 (the reconciler shows STALE-CI-BASE: update branch from base) (#6778 is approved at 72ef151e and has not landed for 39 min (approved at 72ef151ea503))
+  error: '[STUCK-MERGE] #6774 is approved at d27d9c25 and has not landed for 207 min (approved at d27d9c257d6d) -> land #6774 (the reconciler shows BLOCKED: wait); [STUCK-MERGE] #6778 is approved at 72ef151e and has not landed for 63 min (approved at 72ef151ea503) -> land #6778 (the reconciler shows STALE-CI-BASE: update branch from base)'
