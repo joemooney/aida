@@ -942,7 +942,6 @@ pub(crate) fn apply_rework_conflict_route(
         crate::rework_direction::host_conflict_task(
             &crate::rework_direction::MainConflict {
                 pr: launch.pr,
-                base: "main".into(),
                 files,
             },
             host_publishes,
@@ -3082,7 +3081,7 @@ pub(crate) fn prepend_ruling(prompt: String, ruling: Option<&aida_core::Comment>
         brief: None,
         ruling,
     };
-    crate::rework_direction::lead_rework_prompt(prompt, &direction, None, None)
+    crate::rework_direction::lead_rework_prompt(prompt, &direction, None)
 }
 
 // BUG-1213: the rework round a pickup is entering: the original
@@ -6239,7 +6238,6 @@ pub(crate) fn handle_queue_work(
                 selected_change: selected_change.as_deref().and_then(ChangeKey::parse),
                 change_state: &|key| pickup_findings_state(&project_root, key),
                 spec_comments: &spec_comments,
-                conflict: None, // Host prepares the merge before launch (STORY-2475).
                 ci_failures: ci_failures.as_deref(),
                 brief_leads,
             },

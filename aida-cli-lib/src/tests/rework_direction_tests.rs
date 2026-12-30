@@ -32,9 +32,8 @@ fn assemble(
     plan: &QueueWorkPlan,
     findings: Option<&str>,
     comments: &[aida_core::Comment],
-    conflict: Option<&MainConflict>,
 ) -> String {
-    assemble_led(plan, findings, comments, conflict, false)
+    assemble_led(plan, findings, comments, false)
 }
 
 // trace:BUG-2918 | ai:claude
@@ -42,7 +41,6 @@ fn assemble_led(
     plan: &QueueWorkPlan,
     findings: Option<&str>,
     comments: &[aida_core::Comment],
-    conflict: Option<&MainConflict>,
     brief_leads: bool,
 ) -> String {
     assemble_pickup_prompt(&PickupInputs {
@@ -56,7 +54,6 @@ fn assemble_led(
         selected_change: None,
         change_state: &|_| Some(crate::forge::ChangeState::Open),
         spec_comments: comments,
-        conflict,
         ci_failures: None,
         brief_leads,
     })
@@ -73,11 +70,6 @@ fn ci_failures_sit_below_the_leads_and_above_the_findings() {
         comment(30, "Advisor ruling: keep the config-only change"),
     ];
     let plan = item_plan();
-    let conflict = MainConflict {
-        pr: 3177,
-        base: "main".into(),
-        files: vec!["f.txt".into()],
-    };
     let prompt = assemble_pickup_prompt(&PickupInputs {
         plan: &plan,
         role: "implementer",
@@ -87,7 +79,6 @@ fn ci_failures_sit_below_the_leads_and_above_the_findings() {
         selected_change: None,
         change_state: &|_| Some(crate::forge::ChangeState::Open),
         spec_comments: &comments,
-        conflict: Some(&conflict),
         ci_failures: Some("CI FAILURES AT THE PR HEAD:\n- lib-0: some_test\n"),
         brief_leads: false,
     });
@@ -96,7 +87,7 @@ fn ci_failures_sit_below_the_leads_and_above_the_findings() {
             .find(needle)
             .unwrap_or_else(|| panic!("{needle} missing: {prompt}"))
     };
-    assert!(prompt.starts_with("FIRST TASK"), "{prompt}");
+    assert!(prompt.starts_with("ADVISOR RULING ("), "{prompt}");
     assert!(at("ADVISOR RULING (") < at("CI FAILURES AT THE PR HEAD"));
     assert!(at("CI FAILURES AT THE PR HEAD") < at("run the bwrap tests"));
 }
@@ -120,7 +111,7 @@ fn story_2688_signoff_supersedes_sketch_only_brief_in_lane_prompt() {
         instruction.created_at = "2026-11-11T09:45:00Z".parse().unwrap();
         // Storage order must not replace timestamp ordering.
         let comments = vec![instruction, brief];
-        let prompt = assemble(&item_plan(), None, &comments, None);
+        let prompt = assemble(&item_plan(), None, &comments);
         assert!(prompt.starts_with("ADVISOR RULING ("), "{prompt}");
         let brief_at = prompt.find("ADVISOR BRIEF (").unwrap();
         assert!(prompt[..brief_at].contains(header), "{prompt}");
@@ -131,7 +122,7 @@ fn story_2688_signoff_supersedes_sketch_only_brief_in_lane_prompt() {
         );
         assert!(!prompt[brief_at..].contains("binding"), "{prompt}");
 
-        let control = assemble(&item_plan(), None, &comments[1..], None);
+        let control = assemble(&item_plan(), None, &comments[1..]);
         assert!(control.starts_with("ADVISOR BRIEF ("), "{control}");
     }
     assert!(!crate::queue_cmd::is_ruling_comment(
@@ -177,7 +168,7 @@ fn advisor_rework_brief_header_supersedes_the_older_verdict_end_to_end() {
         format!("**{REWORK_BRIEF}**"),
     ] {
         let comments = vec![comment(90, FINDINGS), comment(10, &header)];
-        let prompt = assemble(&plan, Some(FINDINGS), &comments, None);
+        let prompt = assemble(&plan, Some(FINDINGS), &comments);
         assert!(
             prompt.starts_with("ADVISOR BRIEF ("),
             "the rework brief leads: {prompt}"
@@ -205,7 +196,7 @@ fn newer_brief_leads_and_supersedes_the_older_verdict_end_to_end() {
         ),
     ];
     let plan = item_plan();
-    let prompt = assemble(&plan, Some(FINDINGS), &comments, None);
+    let prompt = assemble(&plan, Some(FINDINGS), &comments);
     assert!(
         prompt.starts_with("ADVISOR BRIEF ("),
         "first task is the brief: {prompt}"
@@ -232,7 +223,7 @@ fn newer_brief_leads_and_supersedes_the_older_verdict_end_to_end() {
 
     // Control: without the brief the same inputs DO produce the
     // authoritative round, so the assertion above is not vacuous.
-    let control = assemble(&plan, Some(FINDINGS), &comments[..2], None);
+    let control = assemble(&plan, Some(FINDINGS), &comments[..2]);
     assert!(control.contains("ITEMS STILL OPEN (AUTHORITATIVE TASK)"));
     assert!(!control.contains("SUPERSEDED CONTEXT"));
 }
@@ -253,7 +244,7 @@ fn ruling_after_a_post_verdict_brief_leads_without_hiding_it() {
     assert!(direction.supersedes_verdict());
     assert!(direction.ruling.is_some());
 
-    let prompt = assemble(&item_plan(), Some(FINDINGS), &comments, None);
+    let prompt = assemble(&item_plan(), Some(FINDINGS), &comments);
     assert!(prompt.starts_with("ADVISOR RULING ("), "{prompt}");
     let brief_at = prompt.find("ADVISOR BRIEF (").unwrap();
     let ruling_at = prompt.find("ADVISOR RULING (").expect("ruling shown");
@@ -288,7 +279,7 @@ fn newest_advisor_direction_is_binding_and_older_direction_is_background() {
         let mut parent = comment(120, "Earlier discussion");
         parent.replies.push(comment(5, newest));
         let comments = vec![parent, comment(60, older)];
-        let prompt = assemble(&item_plan(), None, &comments, None);
+        let prompt = assemble(&item_plan(), None, &comments);
         assert!(prompt.starts_with(newest_label), "{prompt}");
         let older_at = prompt.find(older_label).expect("older direction retained");
         assert!(prompt[..older_at].contains("binding"), "{prompt}");
@@ -315,7 +306,7 @@ fn pre_verdict_brief_keeps_older_ruling_as_background() {
         comment(60, "ADVISOR BRIEF: earlier plan"),
         comment(5, FINDINGS),
     ];
-    let prompt = assemble(&item_plan(), Some(FINDINGS), &comments, None);
+    let prompt = assemble(&item_plan(), Some(FINDINGS), &comments);
     let findings_at = prompt
         .find("ITEMS STILL OPEN (AUTHORITATIVE TASK)")
         .unwrap();
@@ -347,7 +338,7 @@ fn brief_older_than_the_verdict_defers_to_the_findings() {
         Some(BriefStanding::PredatesVerdict)
     );
 
-    let prompt = assemble(&item_plan(), Some(FINDINGS), &comments, None);
+    let prompt = assemble(&item_plan(), Some(FINDINGS), &comments);
     assert!(prompt.contains("ITEMS STILL OPEN (AUTHORITATIVE TASK)"));
     assert!(!prompt.contains("SUPERSEDED CONTEXT"));
     assert!(!prompt.contains("This is your task"));
@@ -380,7 +371,7 @@ fn brief_older_than_the_verdict_defers_to_the_findings() {
 fn untimed_findings_stay_authoritative_over_a_brief_end_to_end() {
     let _g = no_gate();
     let comments = vec![comment(1, "ADVISOR BRIEF (merge-only): just merge main")];
-    let prompt = assemble(&item_plan(), Some(FINDINGS), &comments, None);
+    let prompt = assemble(&item_plan(), Some(FINDINGS), &comments);
     let task_at = prompt
         .find("ITEMS STILL OPEN (AUTHORITATIVE TASK)")
         .unwrap_or_else(|| panic!("findings stay the task: {prompt}"));
@@ -412,7 +403,7 @@ fn brief_between_recorded_verdict_and_queue_rework_comment_leads() {
         recorded_at.to_rfc3339()
     );
     let comments = vec![comment(20, REWORK_BRIEF), comment(10, &findings)];
-    let prompt = assemble(&item_plan(), Some(findings.as_str()), &comments, None);
+    let prompt = assemble(&item_plan(), Some(findings.as_str()), &comments);
     assert!(
         prompt.starts_with("ADVISOR BRIEF ("),
         "the brief written after the recorded verdict leads: {prompt}"
@@ -425,7 +416,7 @@ fn brief_between_recorded_verdict_and_queue_rework_comment_leads() {
 
     // Older-brief behaviour holds: a brief before `Recorded:` still defers.
     let older = vec![comment(40, REWORK_BRIEF), comment(10, &findings)];
-    let prompt = assemble(&item_plan(), Some(findings.as_str()), &older, None);
+    let prompt = assemble(&item_plan(), Some(findings.as_str()), &older);
     assert!(
         prompt.contains("ITEMS STILL OPEN (AUTHORITATIVE TASK)"),
         "{prompt}"
@@ -454,7 +445,7 @@ fn remote_lane_without_ledger_uses_durable_findings_and_recorded_time() {
         let comments = vec![comment(brief_age, REWORK_BRIEF), parent];
         let direction = resolve_direction(&comments, None);
         assert_eq!(direction.brief.map(|(_, s)| s), Some(standing));
-        let prompt = assemble(&item_plan(), None, &comments, None);
+        let prompt = assemble(&item_plan(), None, &comments);
         assert_eq!(prompt.matches("fix remote pickup").count(), 1, "{prompt}");
         assert!(!prompt.contains("binding;"), "{prompt}");
         if standing == BriefStanding::PredatesVerdict {
@@ -514,28 +505,19 @@ fn verdict_time_comes_from_the_recorded_line_or_comments() {
 }
 
 #[test]
-fn conflicting_pr_adds_resolve_conflicts_first() {
+fn pickup_keeps_navigation_last_with_or_without_advisor_direction() {
     let _g = no_gate();
-    let conflict = MainConflict {
-        pr: 3169,
-        base: "main".to_string(),
-        files: vec!["aida-cli-lib/src/session_end.rs".to_string()],
-    };
     let comments = vec![comment(1, "ADVISOR BRIEF: merge main")];
-    let prompt = assemble(&item_plan(), None, &comments, Some(&conflict));
-    assert!(prompt.starts_with("FIRST TASK — resolve conflicts with main first"));
-    assert!(prompt.contains("PR #3169"));
-    assert!(prompt.contains("session_end.rs"));
-    assert!(prompt.contains("git merge origin/main"));
-    assert!(prompt.find("ADVISOR BRIEF").unwrap() > prompt.find("FIRST TASK").unwrap());
+    let prompt = assemble(&item_plan(), None, &comments);
+    assert!(prompt.contains("ADVISOR BRIEF"));
     assert!(prompt.ends_with(
         include_str!("../../../aida-core/templates/dispatch/code-navigation.md").trim()
     ));
 
-    // No conflict or direction: keep the skill invocation first.
+    // Without direction, keep the skill invocation first.
     // trace:STORY-2630 | ai:codex
     assert_eq!(
-        assemble(&item_plan(), None, &[], None),
+        assemble(&item_plan(), None, &[]),
         format!(
             "/aida-pickup BUG-051\n\n{}",
             include_str!("../../../aida-core/templates/dispatch/code-navigation.md").trim()
@@ -546,20 +528,12 @@ fn conflicting_pr_adds_resolve_conflicts_first() {
 #[test]
 fn agent_gates_get_the_prompt_unchanged() {
     let _g = crate::test_env::EnvVarsGuard::apply(&[("AIDA_AGENT_GATE_NAME", Some("security"))]);
-    let conflict = MainConflict {
-        pr: 1,
-        base: "main".to_string(),
-        files: vec![],
+    let ruling = comment(1, "Advisor ruling: keep the config-only change");
+    let direction = AdvisorDirection {
+        brief: None,
+        ruling: Some(&ruling),
     };
-    assert_eq!(
-        lead_rework_prompt(
-            "p".to_string(),
-            &AdvisorDirection::default(),
-            None,
-            Some(&conflict)
-        ),
-        "p"
-    );
+    assert_eq!(lead_rework_prompt("p".to_string(), &direction, None), "p");
 }
 
 fn git(dir: &std::path::Path, args: &[&str]) {
@@ -584,27 +558,17 @@ fn git(dir: &std::path::Path, args: &[&str]) {
     );
 }
 
-fn rev_parse(dir: &std::path::Path, rev: &str) -> String {
-    let out = crate::test_git::git_command()
-        .arg("-C")
-        .arg(dir)
-        .args(["rev-parse", "--verify", rev])
-        .output()
-        .expect("git runs");
-    String::from_utf8_lossy(&out.stdout).trim().to_string()
-}
-
 fn commit_file(dir: &std::path::Path, content: &str, msg: &str) {
     std::fs::write(dir.join("f.txt"), content).unwrap();
     git(dir, &["add", "f.txt"]);
     git(dir, &["commit", "-q", "-m", msg]);
 }
 
-/// Acceptance (2), through git: a clean PR branch forecasts `None`; after
-/// origin's main gains a conflicting commit (seen only via the fetch), the
-/// forecast names the conflicting file.
 #[test]
-fn detect_main_conflict_forecasts_through_fetch_and_merge_tree() {
+fn forecast_rebase_onto_names_the_conflicting_file() {
+    use crate::integrate::RebaseForecast;
+    use crate::worktree_gc::forecast_rebase_onto;
+
     let tmp = tempfile::tempdir().unwrap();
     let origin = tmp.path().join("origin");
     std::fs::create_dir(&origin).unwrap();
@@ -613,7 +577,12 @@ fn detect_main_conflict_forecasts_through_fetch_and_merge_tree() {
     git(&origin, &["checkout", "-q", "-b", "pr-branch"]);
     commit_file(&origin, "pr change\n", "pr");
     git(&origin, &["checkout", "-q", "main"]);
+    assert_eq!(
+        forecast_rebase_onto(&origin, "main", "pr-branch"),
+        RebaseForecast::Clean
+    );
 
+    commit_file(&origin, "main change\n", "main");
     let clone = tmp.path().join("clone");
     let out = crate::test_git::git_command()
         // trace:TASK-73022632D35647CCA3858B18AC0723E3-092 | ai:codex
@@ -629,56 +598,14 @@ fn detect_main_conflict_forecasts_through_fetch_and_merge_tree() {
         "clone: {}",
         String::from_utf8_lossy(&out.stderr)
     );
-
-    // Each step asserts on its own, so a failure names the step: a refused
-    // or failed git run otherwise surfaces only as a `None` forecast.
     assert_eq!(
         crate::worktree_gc::detect_default_branch_ref(&clone).as_deref(),
         Some("origin/main"),
         "default branch of the clone"
     );
-    assert!(
-        matches!(
-            crate::worktree_gc::forecast_rebase_onto(&clone, "origin/main", "origin/pr-branch"),
-            crate::integrate::RebaseForecast::Clean
-        ),
-        "merge-tree forecast before main moves"
-    );
     assert_eq!(
-        detect_base_conflict(&clone, 7, "pr-branch", "origin/main"),
-        None
-    );
-
-    // main moves on origin only; the clone learns of it through the fetch.
-    commit_file(&origin, "main change\n", "main");
-    let conflict = detect_base_conflict(&clone, 7, "pr-branch", "origin/main");
-    assert_eq!(
-        rev_parse(&clone, "origin/main"),
-        rev_parse(&origin, "main"),
-        "the forecast's fetch updated origin/main in the clone"
-    );
-    let conflict = conflict.expect("conflict forecast");
-    assert_eq!(conflict.pr, 7);
-    assert_eq!(conflict.base, "main");
-    assert_eq!(conflict.files, vec!["f.txt".to_string()]);
-
-    // Round 3, finding 3: the fetch fails, so the stale refs (which still
-    // conflict) are not trusted and the forecast is skipped.
-    let gone = tmp.path().join("gone");
-    git(
-        &clone,
-        &["remote", "set-url", "origin", gone.to_str().unwrap()],
-    );
-    assert!(
-        matches!(
-            crate::worktree_gc::forecast_rebase_onto(&clone, "origin/main", "origin/pr-branch"),
-            crate::integrate::RebaseForecast::Conflict(_)
-        ),
-        "the stale refs alone would still forecast a conflict"
-    );
-    assert_eq!(
-        detect_base_conflict(&clone, 7, "pr-branch", "origin/main"),
-        None
+        forecast_rebase_onto(&clone, "origin/main", "origin/pr-branch"),
+        RebaseForecast::Conflict(vec!["f.txt".to_string()])
     );
 }
 
@@ -710,7 +637,6 @@ fn newer_local_approval_does_not_replay_durable_refusal_in_pickup() {
             selected_change: None,
             change_state: &|_| Some(crate::forge::ChangeState::Open),
             spec_comments: &comments,
-            conflict: None,
             ci_failures: None,
             brief_leads: false,
         })
@@ -761,7 +687,7 @@ fn bug_2603_latest_timestamped_advisor_correction_leads_pickup() {
         1,
         "ADVISOR 2026-11-15 14:48 MST: correction; use the new approach",
     ));
-    let prompt = assemble(&item_plan(), None, &[old], None);
+    let prompt = assemble(&item_plan(), None, &[old]);
     assert!(prompt.contains("14:48 MST: correction"), "{prompt}");
     assert!(
         prompt.find("14:48 MST: correction").unwrap()
@@ -792,7 +718,6 @@ fn bug_2891_durable_findings_follow_the_named_change() {
             selected_change: selected,
             change_state: observe,
             spec_comments: comments,
-            conflict: None,
             ci_failures: None,
             brief_leads: false,
         })
@@ -860,7 +785,7 @@ fn deliver(
         })
         .into_iter()
         .collect();
-    let mut prompt = assemble_led(&item_plan(), findings, comments, None, !briefs.is_empty());
+    let mut prompt = assemble_led(&item_plan(), findings, comments, !briefs.is_empty());
     if !briefs.is_empty() {
         prompt = crate::vendors::headless::expand_invocation(vendor, prompt);
     }

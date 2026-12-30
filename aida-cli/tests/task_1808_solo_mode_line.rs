@@ -20,6 +20,8 @@ fn aida(repo: &Path, home: &Path, args: &[&str]) -> std::process::Output {
     command
         .current_dir(repo)
         .env("HOME", home)
+        .env("GIT_CONFIG_GLOBAL", home.join("gitconfig"))
+        .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("AIDA_TELEMETRY", "0")
         .env("AIDA_SESSION_ROLE", "advisor")
         .stdin(Stdio::null());
@@ -102,6 +104,18 @@ fn surfaces() -> [&'static [&'static str]; 2] {
         &["doctor", "--format", "human"],
         &["awaiting", "--no-ci", "--format", "human"],
     ]
+}
+
+// trace:BUG-3100 | ai:codex
+#[test]
+fn bug_3100_plain_doctor_omits_git_identity() {
+    let (_tmp, repo, home) = fixture(false);
+    git(&repo, &["config", "--local", "--remove-section", "user"]);
+    let out = aida(&repo, &home, &["doctor", "--json"]);
+    assert!(out.status.success(), "{out:?}");
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert!(report["findings"].is_array(), "{report}");
+    assert!(!report.to_string().contains("git-identity"), "{report}");
 }
 
 #[test]
