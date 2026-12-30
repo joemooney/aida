@@ -24,12 +24,12 @@ description: |
   4. When the clean-up keeps something, the message names the one command that finishes it later, and that command works once the other process is gone.
   5. The named test does not depend on other aida processes of the computer; it is not made green by a repeat or a longer wait.
   6. Any second look is short: a person waits at most about two seconds longer for the error.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T10:14:20.752080206Z
-modified_at: 2026-12-30T15:48:08.695857088Z
+modified_at: 2026-12-30T15:57:01.782683903Z
 req_type: Bug
 comments:
 - id: 01a2c6ad-542b-75f0-9e0b-a309e5fc1331
@@ -100,6 +100,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c7ab-4bd6-7cf2-9514-afe50c767e53
+  author: joe
+  timestamp: 2026-12-30T15:57:01.782672880Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 1a506f864a070465ab6721ff2880f7751bb92123
   branch: main
