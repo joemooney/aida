@@ -117,6 +117,7 @@ the model: use a harness `Monitor` over `aida watch --emit-wakes`, a background
 shell wait around `aida awaiting --notice`, or the event-driven `aida advisor
 watch` heartbeat. These paths consume zero model tokens while quiet and wake the
 seat only when work is actionable.
+For a harness woken when a background command ends, run `aida watch --until-wake --seat advisor` in the background and follow its final line.
 
 Never create model-side `CronCreate`, `/loop`, or `ScheduleWakeup` polling for
 mail or `aida awaiting`, and never stack recurring wake mechanisms. A quiet turn
