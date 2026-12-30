@@ -46,12 +46,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-30T09:39:19.541336949Z
+modified_at: 2026-12-30T09:54:00.247844192Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2c083037
 - deferred-comment:finding-hash:924da947
 - deferred-comment:finding-hash:94605cd3
+- deferred-comment:finding-hash:c769065c
 - deferred-comment:finding-hash:d9d90d83
 - deferred-comment:finding-hash:e8e65fcf
 - deferred-comment:finding-hash:eb7b2f65
@@ -394,6 +395,18 @@ comments:
   modified_at: 2026-12-30T09:39:19.541336949Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c65e-efb7-7db2-b22c-467a0145ebf6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c769065c
+
+    from-review:PR-6751
+    Reviewed sha: 736ee6b0dd4f50f6791208a62215248ef567d082
+
+    STORY-4658 AC3 “no new implementer lane starts” and AC5 “nothing new starts”. With paused=true or malformed JSON, a clean project and no existing lease, tree or change, run `aida session start --owns feature:auth --role implementer`. Expect exit 45 before setup. The documented free-form scope in agent_launch_args.rs:210–217 has no matching requirement. project_pause.rs:142–144 returns success and session_start.rs:515–517 skips single-spec PR discovery. The missing status is allowed at :1210–1213 and the lease is published at :3791–3886. Main dd8b389bddce70fdf53c27c9fb916076bd3b3aaa supports this scope, so this is a gap in the new pause behavior. Preserve free-form scope support while applying the pause to new sessions.
+  created_at: 2026-12-30T09:54:00.247832353Z
+  modified_at: 2026-12-30T09:54:00.247832353Z
+  session_id: 01a2c653c446
 history:
 - id: 01a2c43c-6ca7-72e0-91c3-1bd987892a1a
   author: joe
