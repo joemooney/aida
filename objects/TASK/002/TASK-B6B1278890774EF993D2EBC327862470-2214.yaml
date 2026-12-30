@@ -10,12 +10,12 @@ description: |
   - Proof: `find <worktree> <its git folder> ~/ai/aida/.git -perm /022 -not -type l` finds nothing after a launcher-made worktree.
 
   Acceptance: the item is in the checklist with both commands and the proof; `make check-ci-fast` passes (doc gates). Approved by the core advisor 2026-12-28 as a small text task of its own.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T03:05:55.133050149Z
-modified_at: 2026-12-30T08:41:18.915481934Z
+modified_at: 2026-12-30T08:58:46.601060376Z
 req_type: Task
 comments:
 - id: 01a2c505-95b3-7440-9090-0bcb463a8f57
@@ -44,6 +44,12 @@ comments:
   modified_at: 2026-12-30T08:41:18.915481934Z
   session_id: 01a2c5d7fae1
   harness_version: codex-cli 0.180.0
+- id: 01a2c62c-5fc9-7633-9ff0-3776109faed5
+  author: aida-publication-done
+  content: Implementer push 891c89bebad8 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-30T08:58:46.601058205Z
+  modified_at: 2026-12-30T08:58:46.601058205Z
+  session_id: 01a2c5d7fae1
 history:
 - id: 01a2c4e3-651c-79e1-b711-ce08e8eb2866
   author: joe
@@ -61,6 +67,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c62c-5fc9-7633-9ff0-37634d6b2304
+  author: aida-publication-done
+  timestamp: 2026-12-30T08:58:46.601054973Z
+  session_id: 01a2c5d7fae1
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 47248201a2de3eba3a61d7150e93b5737fb84bda
   branch: integration
