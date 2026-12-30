@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:22:28.146659Z
-modified_at: 2026-12-30T07:14:03.708652453Z
+modified_at: 2026-12-30T07:19:29.768888742Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2788c530
@@ -680,6 +680,13 @@ comments:
   content: 'Advisor 2026-12-30, from aida-extensions (GitLab, 0.17.0 d2d041c65e8): an approval is not carried over a clean merge of main there. Approved at one head, then only main merged in, tree equal to git merge-tree of the two parents, CI green; ''aida pr ship 135'' says ''PR-0 has no approval recorded at its head''. Either the carry-over is not reached because the number is lost (0), or it does not exist on GitLab. The work order gets a test for exactly this: approve, merge main in cleanly, ship; and the refusal must name the real number.'
   created_at: 2026-12-30T07:14:03.708652453Z
   modified_at: 2026-12-30T07:14:03.708652453Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5d1-7bea-74e1-9403-a6e31e7024ba
+  author: joe
+  content: 'Advisor sign-off 2026-12-30: brief slice 1, sha 7543cecd1c14 (with the carry-over test on GitLab); 88cad7efa984 is void.'
+  created_at: 2026-12-30T07:19:29.768888742Z
+  modified_at: 2026-12-30T07:19:29.768888742Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
