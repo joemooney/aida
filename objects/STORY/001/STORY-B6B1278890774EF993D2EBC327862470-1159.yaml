@@ -287,6 +287,25 @@ comments:
   modified_at: 2026-12-29T21:14:38.174802187Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c45c-b444-7e62-912d-d8abd9556a70
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 539a308fefc27a3fecc836342176240154648fec with the pending native-seat diff and untracked watch/wait.rs. The merge-base diff was empty. The live main tip 42e04ef442f8522e349ba98d30fbdfd881d7079f changed none of the eight paths. Git refused fetch and merge-tree writes in the seat. The host handles publication.
+
+    AC1: [evidence: behavioral-test] watch.rs:1711 and :1788 route the new flags and pass 20 seconds to the wait. watch/wait.rs:259, :293, :415, :425, :449, :500, :508 and :523 cover live mail, timeout, repeatable filters, quoted restart, flag conflicts, unknown verbs, real argv and the 32 rendered verbs. Tests inject zero collection time.
+    AC2: [evidence: behavioral-test] watch/wait.rs:66 and :140–200 keep complete rows, resume by inode and offset, and replace the mark after output. Tests at :273, :284, :300, :337, :350 and :365 cover between-wait mail, quiet third wait, SIGKILL replay, both rotation cases and the newest 50.
+    AC3: [evidence: behavioral-test] watch/wait.rs:35 and :125–157 use the checked seat, exclusive lock and replacement token. Tests at :379 and :400 cover takeover, lock lifetime and drain identity. Tests at :470 and :481 cover the nonzero CLI exit and restart after an actual failed mark write.
+    AC4: [evidence: documentation-inspection] Checked the watch help and catalog against the binary, docs/cli/06-roles-sessions.md:1750 and the two template masters. The advisor mirror matches. Full sync ran in a disposable checkout because the lane protects .agents.
+    AC5: [evidence: configuration-validation] The writer inventory covers the dispatch edge, directory creation and atomic writes. The store-writer check, portability, 37 Python tests, CLI build, formatting, 18 new tests, 578 watch/help tests, 61 CI guards, template checks and the pending-tree fast gate passed.
+
+    Probes checked case and seat normalization, shell quoting, partial JSONL rows, absent and rotated files, repeated filters, concurrent waits and error ordering. The wait reuses the feed, adds no authority path and writes local coordination files. The first test run exposed a missing initial inode in the rotation fixture, a missing temporary Git root, an unknown fixture seat and multiline CLI error handling. Corrected those cases and confirmed the restart line stays last. The golden updater hit a read-only filesystem, so I captured the binary help at 100 columns and verified it with the snapshot test. An existing FIFO handshake failed twice under parallel load and passed in both serial runs. No existing tests were changed.
+
+    Each of five independent regressions failed the intended assertions. EOF lost mail, an early write lost replay, forgetting drain identity repeated a crash, disabling takeover timed out, and suppressing restart broke timeout and mark-write error handling. Restored each change. The archive window is one generation. A lost generation produces a warning. The verb comparison depends on the source layout of the classifier and renderer. Remaining story slices are outside this publication.
+  created_at: 2026-12-30T00:32:19.369240248Z
+  modified_at: 2026-12-30T00:32:19.369240248Z
+  session_id: 01a2c3aaa7d0
+  harness_version: codex-cli 0.167.0
 - id: 01a2c45e-8df4-7161-83b3-33b7000c6ecf
   author: joe
   content: 'Advisor sign-off 2026-12-29: brief sha 369e48626eb5 replaces a57e6a4cd060 (one paragraph added: all faults in one build behind switches; nothing else changed, checked).'
