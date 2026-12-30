@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-30T11:36:12.887243702Z
+last_run: 2026-12-30T12:57:26.600980589Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '04:38: all three seats at work, dell1 six lanes, dell2 free places being filled; review-watch and auto-train ran again after 03:37'
-due_since: 2026-12-30T12:39:10.511867090Z
-due_reason: every 1h
+note: '05:58: 6776 in its full checks, the line behind it approved; seats and lanes at work; disks fine'
