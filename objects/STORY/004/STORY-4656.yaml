@@ -681,6 +681,12 @@ comments:
   modified_at: 2026-12-30T20:37:20.670849981Z
   session_id: 01a2c7d9bc50
   harness_version: codex-cli 0.180.0
+- id: 01a2c8bf-8d8f-7501-9ff7-dd5a828f25cc
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-4656-engine-send` at head `cf7e51ae8453cb48a2b1f3b51b51f06247d4a72a`.'
+  created_at: 2026-12-30T20:58:46.543655081Z
+  modified_at: 2026-12-30T20:58:46.543655081Z
+  session_id: 01a2c7d9bc50
 - id: 01a2c8c5-d07e-74a1-8378-a93ca36229f0
   author: joe
   content: |-
