@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T07:49:54.098095035Z
-modified_at: 2026-12-30T08:49:17.711694876Z
+modified_at: 2026-12-30T11:18:39.296106444Z
 req_type: Bug
 comments:
 - id: 01a2c5ee-7ba7-7fa0-b4ea-4a0aeeb8b665
@@ -38,6 +38,25 @@ comments:
   modified_at: 2026-12-30T07:55:21.353221005Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c6ac-7084-7130-b3d8-cda7ea2531c0
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d85fdf5b261bedf8653a1fa978dcba44709a6839 (same as origin/main). Native pending edits reviewed with git diff HEAD and the full untracked integration test. Host publication is pending.
+
+    AC1: [evidence: behavioral-test] drain_cmd.rs:368,404,432 reads once and appends after recent results. bug_3119_no_drain, bug_3119_live_lock and bug_3119_stale check the first status line and both final lines. Active and stopped state files share the tested state path.
+    AC2: [evidence: behavioral-test] drain_cmd.rs:186,392,418 adds count and first summary to both JSON objects. The same tests and bug_3119_missing_and_empty check the fields including explicit null.
+    AC3: [evidence: behavioral-test] bug_3119_missing_and_empty pins exact idle agent bytes. bug_3119_no_drain pins human output. Both human paths still use worker::status_line and its existing blank line, silent on empty (drain_cmd.rs:217,411,468).
+    AC4: [evidence: behavioral-test] aida-cli/tests/bug_3119_drain_directives.rs:31-135 uses isolated real commands. Clean rerun 5/5 in 0.16s, slowest call 64ms rounded up. All seven individual mutations failed as required on one build, with a passing baseline. Saved diff and new file matched after removal. Earlier fixture write inside a frozen snapshot failed, so each run selected a separate precreated switch directory.
+    AC5: [evidence: behavioral-test] All eight tests in tests/test_aida_worker.sh passed against the built binary with temporary HOME, including the unchanged piped assertion at line 326. [evidence: configuration-validation] git ls-tree found no scripts/check-shell-tests.py on origin/main. The brief's conditional CI move does not apply.
+
+    Probes: Verified case-insensitive shell matching and first-line grep, quoted TOON keys and crate::toon::scalar escaping, 0/1/2 directives, absent and empty files, quoted status text without a trailing newline and single-snapshot use. JSON .get distinguishes null from absence. Monitor fixture unchanged. No new authority paths, weakened assertions or affected contract blocks. No actionable defect found. Existing file parsing normalizes whitespace. CI for the unpublished head is unavailable. The initial integration compile timed out after slot contention, then both binaries passed on retry (4+5).
+
+    All four initial checks, the CLI build, 61 CI guard tests, 105 filtered library tests and make check-ci-fast (including cargo fmt --all -- --check) passed. Fast gate ran against pending native work with umask 022 before host commit.
+  created_at: 2026-12-30T11:18:39.296106444Z
+  modified_at: 2026-12-30T11:18:39.296106444Z
+  session_id: 01a2c623134a
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2c5ee-743a-75a2-a8fe-d9b8138c1a7e
   author: joe

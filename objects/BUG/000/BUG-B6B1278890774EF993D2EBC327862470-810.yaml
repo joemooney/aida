@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T01:06:01.479001379Z
-modified_at: 2026-12-30T09:25:07.665094006Z
+modified_at: 2026-12-30T11:17:42.474533636Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:35f8441b
@@ -299,6 +299,25 @@ comments:
     A reference merge (commit d85fdf5b261b, `(Refs BUG-3087)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-30T09:01:52.989820749Z
   modified_at: 2026-12-30T09:01:52.989820749Z
+- id: 01a2c6ab-9345-7b70-8871-564990e8f62c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 78d9509344887a128d9b74cb1e6b18144224f626 on bug-3087-note-tests. The merge-base diff to cached origin/main is empty. Inspected git diff HEAD and checked for untracked additions in this native lane. The pending slice adds 20 program lines and 105 test lines.
+
+    AC1: [evidence: behavioral-test] Partial. leases.rs:1827–1833 separates activity-session-write from activity-write at role.rs:635–641. bug_3087_tests.rs:103–111,284 checks both on a lease and only the role timer without one. Removing the session timer failed that test. The activity- filter in aida-term/src/usage.rs:126 still excludes both. Attribution of long waits is deferred until a day of ordinary use is counted.
+
+    AC2: [evidence: behavioral-test] bug_3087_tests.rs:85–91,247–329 checks complete spec and tree output before HELD, exact skipped steps, unchanged role bytes, session persistence, configured 250 ms, measured [250,4000) ms, and one entry per cleared log for two different IDs. In one build, skipping either step assignment reported its preceding read. The five-second fault measured 5000 ms. Suppressing each session save separately gave zero entries. Starting the note early put HELD first. All seven faults failed their intended tests, all five controls passed, and removing the temporary switches restored the saved diff exactly. The temporary Git worktree used for switches was removed. The clean library filter passed 16 tests including all five new tests.
+
+    AC3: [evidence: behavioral-test] bug_3087_tests.rs:240 still exercises the synchronous edit. Both new hooks and the limit alias are test-only. No mutation, deadline, or authority logic changed.
+
+    Checked literal names and ID matching, TOML round trips, empty and duplicate entries, leased and unleased routing, and missing or early notes. No existing assertion removed, no contract changes or new authority path. The held writes exercise the boundary before saving. An already running save can still finish after the deadline.
+
+    Portability, 37 Python tests, store writer inventory, CLI build, changed-file rustfmt, 22 usage tests, 61 CI guard tests and the native fast gate including workspace formatting passed. The initial CLI build timed out after 900 s with 800 s waiting for compiler capacity. The retry passed in 544 s. The launcher declines standalone cargo fmt. The fast gate's sandbox could not reach GitHub. The host owns the commit, post-commit gate, fresh fetch, merge-tree check and single push.
+  created_at: 2026-12-30T11:17:42.474533636Z
+  modified_at: 2026-12-30T11:17:42.474533636Z
+  session_id: 01a2c643f05a
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2bf57-00a7-7a23-a5a0-1a9985283fa3
   author: joe
