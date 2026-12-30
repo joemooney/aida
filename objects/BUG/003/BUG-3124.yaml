@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T09:54:44.223397190Z
-modified_at: 2026-12-30T16:37:59.835727240Z
+modified_at: 2026-12-30T16:38:01.233233793Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:24a50ce1
@@ -167,6 +167,28 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 — BUG-3124 FAIL, request changes. Reviewed the full 74,854-byte landed diff c75e0702293d0e533a87a7e329ffee99369be2ac against protected main 9908a631e8f3ef4a7abb7751602370c0b794b2a1 and attributed changes from merge base 2e7868f2b8b56ba136e9585590f2c462fb2711a7. The head is eight commits behind. The intervening changes to scripts/store-writers.toml, .github/workflows/ci.yml and the CLI help snapshot do not affect these findings. CI pending at review time (fast gates and compile). Source and Git history review only. No local builds or tests run.. No triage reason was given.'
   created_at: 2026-12-30T16:37:59.835715523Z
   modified_at: 2026-12-30T16:37:59.835715523Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c7d0-d453-72d1-8d37-72ef7b0eacd7
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on review 1 of PR 6782 (6f5cbe91). Round 2 of 4. One new commit on that head.
+    TRUE, to be changed:
+    1. THE LIST HOLDS WHAT WAS INSTALLED. Since the pack exists the program writes the master with its end trimmed plus one "\n" (build.rs `trim_end`, writer `{content}\n`). The sum of a version is the sum of exactly these bytes. Compare the file's bytes as they are; `strip_suffix` goes out. This cures the added blank line at the end and the 54 versions whose master ends otherwise. Script: `--from-history`, `--add` and the check all make this form (one function); build the list anew; two masters with the same form are one line. If history shows another form that a program once wrote, name it and add that form too.
+    2. `aida init --commit` with a replaced guide: the commit is made as on main, but WITHOUT anything under `.aida/discipline`; the closing line for the guides stays. No failed-commit task in the queue because of this. Only the clone rule (`suppress_scaffold_commit`) leaves the whole commit out, as on main.
+    3. Rights: at the second look the rights are read too. Changed since the first look = left alone, like changed bytes.
+    4. `docs/aida/discipline` or a file in it is a link: one line that it was left alone (counts for the limit of three). Today it is passed over in silence.
+    5. Tests: an added blank line at the end (bug_3124_edits); a real old version whose master ends in two "\n", installed form, is replaced; `init --commit` with an old guide in a fresh git project: the commit is there with `.aida/config.toml`, without the guides, no onboarding task; rights changed in the hook; the second run leaves bytes AND inode of every guide; HEAD and index unchanged after all three commands.
+    NOT TRUE or not wanted (say so in the PR text with these reasons):
+    6. The moment between the second look and the rename stays. A file system has no "replace only if equal"; the look stands directly before the rename, and a person runs the command. Criterion 3 means "changed up to the last look".
+    7. `--project-root` that leads through a link: the root the person names is trusted, links count BELOW it, as the brief says. Checking its ancestors would refuse ordinary homes.
+    8. The limit of three lines and the words "not a version this aida knows" stay: signed on the owning spec. A program can not tell an edited old text from a newer one, so it must not claim that a newer one is shipped. Criterion 2 is corrected.
+    9. A guide that is not UTF-8, and the marker for a missing last line end in `scaffold diff`: older than this change, not part of it. One low spec for both.
+    MUST FAIL, each alone: raw sums in the list (the two-"\n" version and the blank line); the whole commit left out when a guide was replaced; the guides inside the commit; rights not compared; and the five of round 1.
+    SIZE against main as a whole: up to 245 program and 430 test lines, list not counted.
+    The title stays "(BUG-3124)": with this all criteria, as corrected, are met.
+  created_at: 2026-12-30T16:38:01.233233793Z
+  modified_at: 2026-12-30T16:38:01.233233793Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
