@@ -516,7 +516,7 @@ pub(crate) fn post_exit_commit(
     clean_exit: bool,
     commit: &dyn Fn(&Path, &Path, &str, &str) -> Result<Option<String>>,
 ) -> PostExitCommit {
-    post_exit_commit_as(main, tree, spec, lane, clean_exit, None, commit)
+    post_exit_commit_as(main, tree, spec, lane, clean_exit, None, false, commit)
 }
 
 /// The host's default post-exit message carries the `[AI:<tool>]` tag of the
@@ -545,6 +545,7 @@ pub(crate) fn post_exit_commit_as(
     lane: &str,
     clean_exit: bool,
     tool: Option<&str>,
+    declared_once: bool,
     commit: &dyn Fn(&Path, &Path, &str, &str) -> Result<Option<String>>,
 ) -> PostExitCommit {
     let main = crate::main_worktree_root_from(main);
@@ -630,6 +631,12 @@ pub(crate) fn post_exit_commit_as(
         Ok(message) => retag_post_exit_message(message, tool),
         Err(e) => return PostExitCommit::Failed(format!("{e:#}")),
     };
+    // trace:BUG-3109 | ai:codex
+    let message = if declared_once {
+        message
+    } else {
+        crate::native_publication::join_message(&message, Some(HOST_COMMIT))
+    };
     match commit_seat_pending(&main, tree, Some(spec), &message, commit) {
         Ok(Some(tip)) => PostExitCommit::Committed(tip),
         Ok(None) => PostExitCommit::Clean,
@@ -676,7 +683,7 @@ pub(crate) fn post_exit_commit_reported(
     lane: &str,
     clean_exit: bool,
 ) -> PostExitCommit {
-    post_exit_commit_reported_as(main, tree, spec, lane, clean_exit, None)
+    post_exit_commit_reported_as(main, tree, spec, lane, clean_exit, None, false)
 }
 
 // trace:BUG-2821 | ai:codex
@@ -705,6 +712,7 @@ pub(crate) fn post_exit_commit_reported_as(
     lane: &str,
     clean_exit: bool,
     tool: Option<&str>,
+    declared_once: bool,
 ) -> PostExitCommit {
     #[cfg(test)]
     if let Some(outcome) = POST_EXIT_STEP.with(|s| {
@@ -721,6 +729,7 @@ pub(crate) fn post_exit_commit_reported_as(
         lane,
         clean_exit,
         tool,
+        declared_once,
         &crate::seat_clone::commit_pending,
     );
     match &outcome {
@@ -3251,6 +3260,29 @@ pub(crate) fn seat_pr_body(message: &str, seat_name: &str) -> String {
     body
 }
 
+// trace:BUG-3109 | ai:codex
+const HOST_COMMIT: &str = "Host-Commit: leftovers";
+const DRAFT_NOTICE: &str = "The lane ended without committing these files; the host committed them. The lane did not say that the work is finished. Check it before you mark this ready.";
+
+fn host_leftovers(main: &Path, tip: &str) -> Result<bool> {
+    let base =
+        crate::default_branch::origin_default_branch_ref_with(
+            |args| Ok(git_text(main, args).ok()),
+        )?;
+    let values = git_text(
+        main,
+        &[
+            "log",
+            "--first-parent",
+            "--no-merges",
+            "-1",
+            "--format=%(trailers:key=Host-Commit,valueonly,unfold)",
+            &format!("{base}..{tip}"),
+        ],
+    )?;
+    Ok(values.lines().any(|value| value.trim() == "leftovers"))
+}
+
 /// Open the PR for a published seat branch at `tip`: titled from the owning
 /// spec when the commit subject is generic, its body [`seat_pr_body`].
 // trace:BUG-HOME-038 | ai:claude
@@ -3281,7 +3313,13 @@ fn open_seat_pr(
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
     let specs = crate::extract_spec_ids_from_commit(&message);
-    let body = seat_pr_body(&message, &seat_name);
+    let draft = host_leftovers(main, tip)?;
+    let body = if draft {
+        let text = message.strip_suffix(HOST_COMMIT).unwrap_or(&message);
+        format!("{DRAFT_NOTICE}\n\n{}", seat_pr_body(text, &seat_name))
+    } else {
+        seat_pr_body(&message, &seat_name)
+    };
     let req = crate::forge::OpenChange {
         branch: branch.to_string(),
         // trace:BUG-2604 | ai:codex — integration lanes must never open against main.
@@ -3291,7 +3329,7 @@ fn open_seat_pr(
         },
         title,
         body,
-        draft: false,
+        draft,
     };
     crate::review_prepare::pre_pr_review(main, &req.base, tip);
     // trace:BUG-2826 | ai:claude
@@ -3309,6 +3347,9 @@ fn open_seat_pr(
         crate::glyph(crate::glyphs::Glyph::Check).green(),
         change.id
     );
+    if draft {
+        crate::lane_result::emit_line(&format!("PR-{} is a draft. {DRAFT_NOTICE}", change.id));
+    }
     Ok(change)
 }
 

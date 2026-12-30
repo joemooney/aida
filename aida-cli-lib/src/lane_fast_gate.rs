@@ -531,8 +531,23 @@ impl std::fmt::Display for NativeCommitError {
 }
 impl std::error::Error for NativeCommitError {}
 
-fn commit(main: &Path, tree: &Path, spec: &str, lease: &str, clean: bool) -> Result<bool> {
-    match crate::ship_from_seat::post_exit_commit_reported(main, tree, spec, lease, clean) {
+fn commit(
+    main: &Path,
+    tree: &Path,
+    spec: &str,
+    lease: &str,
+    clean: bool,
+    declared_once: bool,
+) -> Result<bool> {
+    match crate::ship_from_seat::post_exit_commit_reported_as(
+        main,
+        tree,
+        spec,
+        lease,
+        clean,
+        None,
+        declared_once,
+    ) {
         crate::ship_from_seat::PostExitCommit::Failed(why) => Err(NativeCommitError(why).into()),
         crate::ship_from_seat::PostExitCommit::NotASeat => {
             // Say why publication stops here. trace:BUG-2705 | ai:claude
@@ -807,7 +822,8 @@ fn native_inner(
                 publishable.set(false);
                 return Ok(None);
             }
-            if !commit(main, tree, spec, lease, clean_exit.get())? {
+            // trace:BUG-3109 | ai:codex
+            if !commit(main, tree, spec, lease, clean_exit.get(), declared.get())? {
                 publishable.set(false);
                 return Ok(None);
             }
@@ -1718,7 +1734,7 @@ mod tests {
             Box::new(|_, _, _, _, _| {
                 crate::ship_from_seat::PostExitCommit::Failed("commit refused".into())
             }),
-            || commit(tmp.path(), tmp.path(), "STORY-2640", "lease", true),
+            || commit(tmp.path(), tmp.path(), "STORY-2640", "lease", true, false),
         )
         .unwrap_err();
         assert!(error.is::<NativeCommitError>());

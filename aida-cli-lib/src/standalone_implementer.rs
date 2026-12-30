@@ -2286,6 +2286,7 @@ fn run(
                         launch.lease_id,
                         true,
                         Some(launch.vendor.as_str()),
+                        false,
                     )
                 },
                 publish: &|| {

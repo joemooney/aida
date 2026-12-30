@@ -83,6 +83,7 @@ fn bug_2705_claude_seat_clone_leftovers_are_committed_published_and_gated() {
                     "lane-2705",
                     true,
                     Some("claude"),
+                    false,
                     &test_commit,
                 )
             },
@@ -161,6 +162,7 @@ fn bug_2705_post_exit_salvage_is_tagged_with_the_lanes_vendor() {
         "lane-2705",
         false,
         Some("claude"),
+        false,
         &test_commit,
     );
     assert!(
@@ -732,4 +734,300 @@ fn bug_3105_native_declaration() {
     drop(lock);
     declare().unwrap();
     assert!(tree.join(".aida/native-publication.json").is_file());
+}
+
+// trace:BUG-3109 | ai:codex
+mod bug_3109 {
+    use super::*;
+    use crate::{lane_fast_gate as gate, native_publication as intent, ship_from_seat as ship};
+    use std::fs;
+
+    const NOTICE: &str = "The lane ended without committing these files; the host committed them. The lane did not say that the work is finished. Check it before you mark this ready.";
+    const MARKER: &str = "Host-Commit: leftovers";
+    const SUBJECT: &str = "fix: lane work (BUG-1)";
+    const VENDOR_COMMIT: &str = "git -c maintenance.auto=false -c gc.auto=0 add -A &&
+        git -c maintenance.auto=false -c gc.auto=0 -c core.hooksPath=/dev/null -c user.name=Lane -c user.email=lane@example.com commit -qm 'fix: lane work (BUG-1)'";
+
+    fn lane(extra: &str, repair: bool, provider: &str) -> RefusedLaunch {
+        let mut config = format!("\n[forge]\nprovider = \"{provider}\"\n");
+        if repair {
+            config.push_str("[validation]\nfast_check = \"test -f repaired\"\n");
+        }
+        started_lane_configured(
+            false,
+            &config,
+            |_, clone| leave_edit(clone, extra),
+            |fx, _| {
+                seed_lane_spec(fx, aida_core::RequirementStatus::InProgress);
+                crate::test_exec::write_executable(
+                    &fx.root
+                        .join(if provider == "github" { "gh" } else { "glab" }),
+                    r#"#!/bin/sh
+cd "$(dirname "$0")" || exit 1
+case "$1 $2" in
+  '--version ') echo 'gh version 2.0.0' ;;
+  'pr list') if test -f existing; then cat existing; fi ;;
+  'api -X') printf 'HTTP/1.1 200 OK\n\n[]' ;;
+  'pr create'|'mr create')
+    kind=$1
+    echo attempt >> attempts
+    if test -f fail; then rm fail; exit 1; fi
+    while test "$#" -gt 0; do
+      case "$1" in
+        --draft) touch draft ;;
+        --title) shift; printf %s "$1" > title ;;
+        --body|--description) shift; printf %s "$1" > body ;;
+      esac
+      shift
+    done
+    if test "$kind" = mr; then echo https://example.test/merge_requests/77; else echo https://example.test/pull/77; fi ;;
+  *) exit 1 ;;
+esac
+"#,
+                );
+                vec![("PATH", Some(format!("{}:/usr/bin:/bin", fx.root.display())))]
+            },
+        )
+    }
+
+    fn vendor(lane: &RefusedLaunch) {
+        let mut vendor = std::process::Command::new(lane.fx.root.join("mock-claude"));
+        let output = vendor.current_dir(&lane.clone).output().unwrap();
+        assert!(output.status.success(), "{output:?}");
+    }
+
+    fn host(lane: &RefusedLaunch) {
+        vendor(lane);
+        let result = ship::post_exit_commit(
+            &lane.fx.main,
+            &lane.clone,
+            "BUG-1",
+            REFUSED_LEASE,
+            true,
+            &test_commit,
+        );
+        assert!(matches!(result, PostExitCommit::Committed(_)), "{result:?}");
+    }
+
+    fn publish(lane: &RefusedLaunch) -> anyhow::Result<()> {
+        ship::run_at(&lane.fx.main, opts(&lane.clone, false, false))
+    }
+
+    fn check(lane: &RefusedLaunch, draft: bool, body: &str) {
+        let root = &lane.fx.root;
+        let title = fs::read_to_string(root.join("title")).unwrap();
+        assert_eq!(title, git_ok(&lane.clone, &["log", "-1", "--format=%s"]));
+        assert!(title.ends_with("(BUG-1)"), "{title}");
+        assert_eq!(root.join("draft").is_file(), draft);
+        let note = "Published from seat `aida-seat-aida-early-refusal` with `aida ship --from-seat`: bundled inside the seat sandbox, verified and pushed by the host; no seat hook ran.";
+        let prefix = if draft { NOTICE } else { body };
+        let expected = if prefix.is_empty() {
+            note.to_owned()
+        } else {
+            format!("{prefix}\n\n{note}")
+        };
+        assert_eq!(fs::read_to_string(root.join("body")).unwrap(), expected);
+    }
+
+    fn marked(lane: &RefusedLaunch) {
+        let message = git_ok(&lane.clone, &["log", "-1", "--format=%B"]);
+        assert_eq!(message.split_once("\n\n").unwrap().1, MARKER);
+        assert_eq!(crate::extract_spec_ids_from_commit(&message), ["BUG-1"]);
+    }
+
+    #[test]
+    fn bug_3109_a_seat_leftovers() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let lane = lane("", false, "github");
+        let (result, lines) = with_pr_at_origin(&lane, 77, || run_lane(&lane));
+        marked(&lane);
+        check(&lane, true, "");
+        assert!(
+            lines.contains(&format!("PR-77 is a draft. {NOTICE}")),
+            "{result:?} {lines:?}"
+        );
+        use super::super::seat_publish_tests::lane_bug_1_status;
+        assert_eq!(
+            lane_bug_1_status(&lane.fx),
+            aida_core::RequirementStatus::Done
+        );
+    }
+
+    #[test]
+    fn bug_3109_c_vendor_committed() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let lane = lane(VENDOR_COMMIT, false, "github");
+        let _ = with_pr_at_origin(&lane, 77, || run_lane(&lane));
+        assert_eq!(git_ok(&lane.clone, &["log", "-1", "--format=%B"]), SUBJECT);
+        check(&lane, false, "");
+    }
+
+    fn native(declare: bool, repair: bool) {
+        let lane = lane("", repair, "github");
+        let (main, tree) = (&lane.fx.main, &lane.clone);
+        intent::prepare(main, tree).unwrap();
+        vendor(&lane);
+        if declare {
+            intent::declare(tree, None, SUBJECT, false, false).unwrap();
+        }
+        let _reservation = gate::reserve(main, REFUSED_BRANCH).unwrap();
+        gate::native(
+            main,
+            tree,
+            "BUG-1",
+            REFUSED_LEASE,
+            REFUSED_BRANCH,
+            true,
+            &gate::LastMessage::uncaptured(&lane.fx.root.join("lane.jsonl")),
+            |_| {
+                assert!(repair);
+                intent::prepare(main, tree)?;
+                fs::write(tree.join("repaired"), "fixed")?;
+                Ok(true)
+            },
+        )
+        .unwrap();
+        if declare {
+            let log = git_ok(tree, &["log", "--format=%B", "origin/main..HEAD"]);
+            assert!(!log.contains(MARKER), "{log}");
+            if repair {
+                assert_eq!(gate::marker(main, REFUSED_BRANCH), "pass");
+                assert_eq!(git_ok(tree, &["show", "HEAD:repaired"]), "fixed");
+            }
+        } else {
+            marked(&lane);
+            assert!(crate::punt::signal_path(main, "BUG-1").exists());
+            assert!(!lane.fx.root.join("attempts").exists());
+            assert!(host_seat(&lane.fx.origin, tree, REFUSED_BRANCH)
+                .head_has_unpushed
+                .unwrap());
+            use clap::Parser;
+            let cli = crate::TEST_CLI
+                .try_parse_from("aida edit BUG-1 --status approved".split(' '))
+                .unwrap();
+            crate::git_backend_cmd::handle_git_backend_command(
+                &main.join(".aida-store"),
+                &cli.command,
+            )
+            .unwrap();
+        }
+        publish(&lane).unwrap();
+        check(&lane, !declare, "");
+    }
+
+    #[test]
+    fn bug_3109_b_native_punt_then_manual() {
+        if !crate::test_env::run_path_isolated_test() {
+            native(false, false);
+        }
+    }
+
+    #[test]
+    fn bug_3109_b2_declared_before_repair() {
+        if !crate::test_env::run_path_isolated_test() {
+            native(true, true);
+        }
+    }
+
+    #[test]
+    fn bug_3109_c_native_declared() {
+        if !crate::test_env::run_path_isolated_test() {
+            native(true, false);
+        }
+    }
+
+    #[test]
+    fn bug_3109_d_retry() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let lane = lane("", false, "github");
+        host(&lane);
+        fs::write(lane.fx.root.join("fail"), "").unwrap();
+        assert!(publish(&lane).is_err());
+        assert!(
+            host_seat(&lane.fx.origin, &lane.clone, REFUSED_BRANCH).head_has_unpushed
+                == Some(false)
+        );
+        publish(&lane).unwrap();
+        check(&lane, true, "");
+    }
+
+    #[test]
+    fn bug_3109_e_newest_non_merge() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        for merge in [false, true] {
+            let lane = lane("", false, "gitlab");
+            host(&lane);
+            let tree = &lane.clone;
+            if merge {
+                let run = |dir: &Path, args: &[&str]| {
+                    let result = crate::test_git::git_command()
+                        .current_dir(dir)
+                        .args(args)
+                        .output()
+                        .unwrap();
+                    assert!(result.status.success(), "{result:?}");
+                };
+                run(
+                    &lane.fx.main,
+                    &["commit", "--allow-empty", "-qm", "advance main"],
+                );
+                run(&lane.fx.main, &["push", "origin", "main"]);
+                run(tree, &["fetch", "origin", "main"]);
+                run(tree, &["merge", "--no-ff", "-m", SUBJECT, "origin/main"]);
+            } else {
+                fs::write(tree.join("finished"), "done").unwrap();
+                test_commit(&lane.fx.main, tree, REFUSED_BRANCH, SUBJECT).unwrap();
+            }
+            publish(&lane).unwrap();
+            check(&lane, merge, "");
+        }
+    }
+
+    #[test]
+    fn bug_3109_f_mentions() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        for body in [
+            "The words Host-Commit: leftovers appear here.",
+            "> Host-Commit: leftovers",
+        ] {
+            let lane = lane("", false, "github");
+            vendor(&lane);
+            test_commit(
+                &lane.fx.main,
+                &lane.clone,
+                REFUSED_BRANCH,
+                &format!("{SUBJECT}\n\n{body}"),
+            )
+            .unwrap();
+            publish(&lane).unwrap();
+            check(&lane, false, body);
+        }
+    }
+
+    #[test]
+    fn bug_3109_g_existing_request() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let lane = lane("", false, "github");
+        host(&lane);
+        let row = format!("77\t{SUBJECT}\thttps://example.test/pull/77\t{REFUSED_BRANCH}\tmain\n");
+        fs::write(lane.fx.root.join("existing"), row).unwrap();
+        publish(&lane).unwrap();
+        assert!(!lane.fx.root.join("attempts").exists());
+        assert_eq!(
+            host_seat(&lane.fx.origin, &lane.clone, REFUSED_BRANCH).head_has_unpushed,
+            Some(false)
+        );
+    }
 }
