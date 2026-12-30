@@ -40,8 +40,23 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T14:49:16.966282238Z
-modified_at: 2026-12-30T14:49:16.966282238Z
+modified_at: 2026-12-30T14:53:54.565285580Z
 req_type: Bug
+comments:
+- id: 01a2c771-8340-7d90-b2c7-7d2f2ffb0051
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 for BUG-3136, before the brief.
+    1. The check of the pass becomes ONE function (place free or held, reason), used by the pass and by the train; same receipt, same locks, no second rule and no new setting. The pass behaves as before: its tests stay unchanged.
+    2. The train asks only for the FIRST member of its line that needs a full run; every other one that needs a run gets one line "waits: a full CI runs for PR N" and is not eligible in this round, as today.
+    3. Place free and both want it: who asks first gets it. No order between train and pass.
+    4. A full run that somebody else started (by hand, by a label) counts as a held place, as for the pass. A member that already has a green full run at its commit needs no place and is judged as today.
+    5. Nothing at the admission changes: no PR gets in without what it needs today, and a check that can not be read means "place held", never "free".
+    STRICT, Claude, clean independent approval. Medium: after BUG-3123 and BUG-3086.
+  created_at: 2026-12-30T14:53:54.565285580Z
+  modified_at: 2026-12-30T14:53:54.565285580Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
