@@ -46,6 +46,38 @@ class ShellTests(unittest.TestCase):
 """)
         self.assertEqual(names, set())
 
+    def test_a_line_that_is_not_run(self):
+        hidden = "bash tests/test_hidden.sh"
+        for before, after in (
+            ("cat <<'EOF'", "EOF"),
+            ("cat <<-EOF | tee x", "EOF"),
+            ("if false; then", "fi"),
+            ("for x in; do", "done"),
+            ("while false; do", "done"),
+            ("case x in y)", ";; esac"),
+            ("nobody() {", "}"),
+            ("function nobody {", "}"),
+            ("(false && ", ")"),
+            ("false && \\", ""),
+            ("false &&", ""),
+            ("echo 'first", "'"),
+            ("exit 0", ""),
+        ):
+            with self.subTest(before=before):
+                body = ["bash tests/test_shown.sh", before, hidden, after]
+                lines = "".join(f"          {line}\n" for line in body)
+                names = self.schedule("      - run: |\n" + lines)
+                self.assertEqual(names, {"test_shown.sh"})
+
+    def test_simple_lines_before_a_test(self):
+        names = self.schedule("""      - run: |
+          failed=()
+          export WHO="if CI"
+          if_ready --exit
+          bash tests/test_one.sh || failed+=(test_one.sh)
+""")
+        self.assertEqual(names, {"test_one.sh"})
+
     def test_disabled_step(self):
         names = self.schedule("""      - if: ${{ false }}
         run: bash tests/test_disabled.sh

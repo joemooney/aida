@@ -1034,12 +1034,10 @@ jobs:
 
       - name: Shell tests without a step of their own
         if: matrix.shard == 'gates' && steps.changes.outputs.full_ci == 'true'
-        env:
-          GIT_AUTHOR_NAME: CI
-          GIT_AUTHOR_EMAIL: ci@example.invalid
-          GIT_COMMITTER_NAME: CI
-          GIT_COMMITTER_EMAIL: ci@example.invalid
         run: |
+          # In the body, not in env:, so that the local gate run has it too.
+          export GIT_AUTHOR_NAME=CI GIT_AUTHOR_EMAIL=ci@example.invalid
+          export GIT_COMMITTER_NAME=CI GIT_COMMITTER_EMAIL=ci@example.invalid
           failed=()
           bash tests/test_ci_store_refresh.sh || failed+=(test_ci_store_refresh.sh)
           bash tests/test_docs_gate.sh || failed+=(test_docs_gate.sh)

@@ -1,8 +1,17 @@
-"""Require a runnable workflow command or a current exception for every shell test."""
+"""Require a runnable workflow command or a current exception for every shell test.
+
+A step is read from its first line on, as long as each line is one whole simple
+command. What stands inside or after a condition, a loop, a function, a
+here-document, a text over several lines or an `exit` counts as not run, so a
+test there is named as missing: put its line higher up. NOT seen: `eval`, a
+script that is called and calls the test (named as missing too), or something
+else under the name of `bash`.
+"""
 # trace:TASK-4435 | ai:codex
 from pathlib import Path
 import re
 import runpy
+import shlex
 import subprocess
 import sys
 
@@ -32,6 +41,27 @@ COMMAND = re.compile(
 )
 
 
+# The first word of a line after which a later line may not be run.
+STOP = re.compile(
+    r"(?:if|for|while|until|case|select|function|exit|exec|return|\{|\(|\[\[|\(\()(?=[\s;(]|$)"
+    r"|[\w-]+\s*\(\)"
+)
+
+
+def simple_lines(body):
+    """The lines before the first one that is not a whole simple command."""
+    for line in map(str.strip, body.splitlines()):
+        if not line or line.startswith("#"):
+            continue
+        try:
+            shlex.split(line, comments=True)
+        except ValueError:
+            return
+        if STOP.match(line) or "<<" in line or line.endswith(("\\", "&&", "||", "|", "{", "(", "then", "do")):
+            return
+        yield line
+
+
 def routes(job):
     matrix = job.get("strategy", {}).get("matrix", {})
     if not isinstance(matrix, dict) or "exclude" in matrix:
@@ -59,8 +89,8 @@ def invocations(workflows):
             for step in job.get("steps", []):
                 if not condition_can_run(step.get("if", "true"), allowed):
                     continue
-                for line in step.get("run", "").splitlines():
-                    match = COMMAND.fullmatch(line.strip())
+                for line in simple_lines(step.get("run", "")):
+                    match = COMMAND.fullmatch(line)
                     if match:
                         names.add(match["name"])
     return names
