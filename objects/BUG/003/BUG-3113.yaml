@@ -35,8 +35,17 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-30T13:54:23.125380750Z
+modified_at: 2026-12-30T14:04:41.019701919Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:453460f2
+- deferred-comment:finding-hash:47370aa3
+- deferred-comment:finding-hash:8af2ba8a
+- deferred-comment:finding-hash:8dc13057
+- deferred-comment:finding-hash:98ec6348
+- deferred-comment:finding-hash:9e1a207e
+- deferred-comment:finding-hash:abec5b9f
+- deferred-comment:finding-hash:e4bd850e
 relationships:
 - rel_type:
     custom: implemented-by
@@ -236,6 +245,102 @@ comments:
   modified_at: 2026-12-30T13:54:23.125380750Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c744-6b71-7451-b32d-5627365c23e3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:453460f2
+
+    from-review:BUG-3113
+    Reviewed sha: 91b8ee95d8e2421af39251bd68ee4168b7308700
+
+    BUG-3113.ac1edb4f “adds the missing rules by that same function”. In a set-up project with only `.aida/cache.db` and `.aida/paused.json` in .gitignore, the latter matches the single probe. gitignore_entries.rs:294–318 and scaffold_cmd.rs:374–377 skip the writer entirely, even with --force. The missing `.aida/*` rule should protect agents.toml and cache-db, which remain exposed. Check effective runtime coverage beyond this one path and test both modes.
+  created_at: 2026-12-30T14:04:39.665083309Z
+  modified_at: 2026-12-30T14:04:39.665083309Z
+  session_id: 01a2c73fb7d7
+- id: 01a2c744-6c25-7be0-89b4-a174f5520e11
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9e1a207e
+
+    from-review:BUG-3113
+    Reviewed sha: 91b8ee95d8e2421af39251bd68ee4168b7308700
+
+    BUG-3113.ac1edb4f “adds the missing rules” and “says nothing when nothing is missing”. Take a complete generated file and prefix the `.aida/*` line with one space. Git treats that space literally. scaffold_init.rs:495 trims it, so the shared writer appends nothing. scaffold_cmd.rs:391–404 still says “changed” and counts an update every run, while paused.json remains exposed. Distinguish an effective deny line from a textual match and count real writes, including file creation.
+  created_at: 2026-12-30T14:04:39.845385629Z
+  modified_at: 2026-12-30T14:04:39.845385629Z
+  session_id: 01a2c73fb7d7
+- id: 01a2c744-6cd9-7be1-9b63-9d8dfeef507d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:47370aa3
+
+    from-review:BUG-3113
+    Reviewed sha: 91b8ee95d8e2421af39251bd68ee4168b7308700
+
+    BUG-3113.ac0d3941 “aida doctor reports it with that command when .aida/paused.json would not be ignored”. Use the same non-UTF-8 comment and a lone `!.aida/paused.json` with no deny rule. Git returns a negative pattern. gitignore_entries.rs:320–322 turns the UTF-8 error into None, so doctor/local_files.rs:29 drops the entire finding and repeated init also loses its hint. Use byte-safe detection and report the missing rule with the command.
+  created_at: 2026-12-30T14:04:40.025824403Z
+  modified_at: 2026-12-30T14:04:40.025824403Z
+  session_id: 01a2c73fb7d7
+- id: 01a2c744-6d94-76c2-af0f-687a4ba8769e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8af2ba8a
+
+    from-review:BUG-3113
+    Reviewed sha: 91b8ee95d8e2421af39251bd68ee4168b7308700
+
+    BUG-3113.ac097738 “if a file under .aida/ that the rule covers is tracked, the doctor line names it”. Commit .aida/cache.db with the spec’s old `.aida/cache.db` line and no paused.json rule. Git reports the tracked cache as ignored with --no-index. doctor/local_files.rs:39–50 discards all positive matches when the probe is uncovered, and the fallback only accepts cache-db/ and three names. The row omits the cache and its action. Keep the per-path matches regardless of probe status and account for other tracked runtime paths covered by the proposed rule, excluding shareable files.
+  created_at: 2026-12-30T14:04:40.212641998Z
+  modified_at: 2026-12-30T14:04:40.212641998Z
+  session_id: 01a2c73fb7d7
+- id: 01a2c744-6e48-7513-8f38-351914f265a5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8dc13057
+
+    from-review:BUG-3113
+    Reviewed sha: 91b8ee95d8e2421af39251bd68ee4168b7308700
+
+    BUG-3113.ac097738 “the doctor line names it”. tests/bug_3113.rs:146–157 explicitly requires the sixth tracked file .aida/cache-db/4 to be absent. doctor/local_files.rs:74–92 replaces its name with a count. Provide the remaining names in the report, for example in additional bounded rows, and update the test.
+  created_at: 2026-12-30T14:04:40.392958228Z
+  modified_at: 2026-12-30T14:04:40.392958228Z
+  session_id: 01a2c73fb7d7
+- id: 01a2c744-6f16-7882-91a5-a53d5d2eeebd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:abec5b9f
+
+    from-review:BUG-3113
+    Reviewed sha: 91b8ee95d8e2421af39251bd68ee4168b7308700
+
+    The new doctor/local_files.rs:41–50 fallback also recommends removing deliberately tracked exceptions. With `!.aida/agents.toml` and no runtime deny, the scan ignores the negative result and recommends git rm --cached for agents.toml. Check explicit exceptions before suggesting removal, and preserve them when appending the deny block.
+  created_at: 2026-12-30T14:04:40.598052219Z
+  modified_at: 2026-12-30T14:04:40.598052219Z
+  session_id: 01a2c73fb7d7
+- id: 01a2c744-6ff8-7ad1-9dee-9417fd99352d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:98ec6348
+
+    from-review:BUG-3113
+    Reviewed sha: 91b8ee95d8e2421af39251bd68ee4168b7308700
+
+    doctor_cmd.rs:1659–1663 scans the primary checkout but doctor/local_files.rs:68 prints a relative command. From a linked worktree with its own tracked .aida/agents.toml, following the action changes the invoking index instead of the diagnosed index. Name the target checkout and scope the suggested command to it, including when called from a subdirectory.
+  created_at: 2026-12-30T14:04:40.824232186Z
+  modified_at: 2026-12-30T14:04:40.824232186Z
+  session_id: 01a2c73fb7d7
+- id: 01a2c744-70bb-7cb0-8bd2-8e4613222682
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e4bd850e
+
+    from-review:BUG-3113
+    Reviewed sha: 91b8ee95d8e2421af39251bd68ee4168b7308700
+
+    BUG-3113 CLI fixture coverage at tests/bug_3113.rs:5,53–86,128–160 uses a multiline OLD fixture and exercises inherited rules only through scaffold. Add the exact old single-line committed case and check doctor directly with parent and info/exclude coverage. Assert the tracked index and file bytes survive apply.
+  created_at: 2026-12-30T14:04:41.019698112Z
+  modified_at: 2026-12-30T14:04:41.019698112Z
+  session_id: 01a2c73fb7d7
 history:
 - id: 01a2c4d3-c2e6-76a1-a327-8737c4e5561e
   author: joe
