@@ -50,6 +50,13 @@ comments:
   created_at: 2026-12-30T16:11:31.623757892Z
   modified_at: 2026-12-30T16:11:31.623757892Z
   session_id: 01a2c746414d
+- id: 01a2c7ba-dd01-7be0-9e29-6f7670ccd324
+  author: joe
+  content: 'Advisor 2026-12-30: PR 6781 (e9de4ffb) read against the brief: tests only, the shared repeat, the list of all copied programs is there. Ready; its place is after PR 6775. The five places the PR text names as ''needs it'' without changing them (porcelain, two in the TUI, the supervisor start) go into a spec of their own, low.'
+  created_at: 2026-12-30T16:14:01.434044992Z
+  modified_at: 2026-12-30T16:14:01.434044992Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c6de-3154-7930-ba11-8eda7643c0dc
   author: joe
