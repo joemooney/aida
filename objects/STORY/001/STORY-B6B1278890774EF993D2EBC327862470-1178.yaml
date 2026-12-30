@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-30T03:08:18.607480911Z
+modified_at: 2026-12-30T03:08:20.289073468Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1864,6 +1864,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-30T03:08:08.594921597Z
   modified_at: 2026-12-30T03:08:08.594921597Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c4eb-8870-7601-a783-3de109a28182
+  author: joe
+  content: 'PR 6748: review of e147faab: restore below a folder that is only searchable; the count of a stopped run'
+  created_at: 2026-12-30T03:08:19.952287176Z
+  modified_at: 2026-12-30T03:08:19.952287176Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
