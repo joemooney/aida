@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:27:29.679779Z
-modified_at: 2026-12-30T14:13:05.318987831Z
+modified_at: 2026-12-30T14:13:32.335924890Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -123,6 +123,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3086-published-claim` at head `2d0e79a84bb75efbfaf73f7dca8bb2a2387a8c05`.'
   created_at: 2026-12-30T14:11:56.413244756Z
   modified_at: 2026-12-30T14:11:56.413244756Z
+  session_id: 01a2c6a6cd3d
+- id: 01a2c74c-8c2f-7fe1-aef6-1a88daf76035
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3086-published-claim` at head `unavailable`.'
+  created_at: 2026-12-30T14:13:32.335919965Z
+  modified_at: 2026-12-30T14:13:32.335919965Z
   session_id: 01a2c6a6cd3d
 history:
 - id: 01a2befb-c657-7041-bfdf-7f9fb6576865
