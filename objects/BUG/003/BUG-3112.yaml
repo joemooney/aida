@@ -28,8 +28,16 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T00:49:24.795141178Z
-modified_at: 2026-12-30T00:51:52.469373154Z
+modified_at: 2026-12-30T00:51:54.145519797Z
 req_type: Bug
+comments:
+- id: 01a2c46e-a310-7e81-bd7a-98311ac38c28
+  author: joe
+  content: 'Advisor 2026-12-29: approved, high. Direction: a lease that has a complete recorded generation keeps it; a new one is chosen only if there is none or it is incomplete, and that choice is made under the lane-base lock. The build of a lane is never lost silently: criterion 3 is part of the same change. No change to the seat''s containment.'
+  created_at: 2026-12-30T00:51:54.145519797Z
+  modified_at: 2026-12-30T00:51:54.145519797Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c46e-98fb-7a41-87da-24cb16f77d5a
   author: joe
