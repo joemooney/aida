@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-30T09:54:00.247844192Z
+modified_at: 2026-12-30T09:54:50.325572656Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2c083037
@@ -407,6 +407,18 @@ comments:
   created_at: 2026-12-30T09:54:00.247832353Z
   modified_at: 2026-12-30T09:54:00.247832353Z
   session_id: 01a2c653c446
+- id: 01a2c65f-b464-79a3-9e44-5ab934294271
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on the third review of PR 6751 (736ee6b0). Round 4, the LAST: only the one point below; the rest of the change is not touched.
+    1. (blocking, true) A lease stores the scope as it was typed. A session that was started as `--owns BUG-02451` on a branch and path of its own, and is entered again the same way without them while the project is paused, is refused with 45, because the check compares the lease only with the resolved BUG-2451. A lease counts as "under way" when its scope equals the scope AS TYPED or the resolved one, compared as the session's own re-entry does it (leases.rs ~934), so that both always give the same answer. With an unreadable pause file as well.
+       Tests through the command: first start with the padded ID, --branch and --path while running; pause; second start with the padded ID only: the same lease, exit 0. The same with the plain ID after a padded start, and the padded one after a plain start: whatever main answers without a pause is what must come out. Both at `session start` and `agent new`. Must fail, alone: the scope as typed left out.
+    2. (deferred, NOT here) A free scope that names no spec (`--owns feature:auth --role implementer`) starts during a pause. That goes into slice 2 as its first point: a new session with the role implementer and a free scope is refused as well, one that is under way goes on. The pull request of slice 1 names it under what does not ask yet.
+    SIZE: aim at 10 program and 50 test lines, stop at one and a half times that.
+  created_at: 2026-12-30T09:54:50.325572656Z
+  modified_at: 2026-12-30T09:54:50.325572656Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c43c-6ca7-72e0-91c3-1bd987892a1a
   author: joe
