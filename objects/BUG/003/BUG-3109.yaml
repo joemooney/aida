@@ -20,12 +20,12 @@ description: |
   Split from BUG-3105.
 
   Shown by pull request 6773 (landed 2026-12-30): bug_3109_a_seat_leftovers, bug_3109_c_vendor_committed, bug_3109_c_native_declared and eleven more cases through the launcher with a made-up vendor and forge.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T21:24:25.880084Z
-modified_at: 2026-12-30T23:09:50.468937712Z
+modified_at: 2026-12-30T23:10:08.922463804Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:41862a8c
@@ -452,6 +452,15 @@ history:
       Split from BUG-3105.
 
       Shown by pull request 6773 (landed 2026-12-30): bug_3109_a_seat_leftovers, bug_3109_c_vendor_committed, bug_3109_c_native_declared and eleven more cases through the launcher with a made-up vendor and forge.
+- id: 01a2c937-d41a-7581-93a5-6da99f28ff86
+  author: joe
+  timestamp: 2026-12-30T23:10:08.922456545Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
 filed_at:
   code_sha: 539a308fefc27a3fecc836342176240154648fec
   branch: main
@@ -461,3 +470,6 @@ filed_at:
   vendor: claude
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-30T23:10:08.670908527Z
