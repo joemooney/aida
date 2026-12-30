@@ -30,10 +30,16 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-30T00:45:16.479301391Z
+modified_at: 2026-12-30T00:49:00.169636173Z
 req_type: Story
 tags:
 - antigravity
+- deferred-comment:finding-hash:34b47156
+- deferred-comment:finding-hash:407de452
+- deferred-comment:finding-hash:4be83012
+- deferred-comment:finding-hash:4c1fb553
+- deferred-comment:finding-hash:4f1fb45a
+- deferred-comment:finding-hash:f692db3a
 - rotation
 - seats
 relationships:
@@ -332,6 +338,78 @@ comments:
   created_at: 2026-12-30T00:45:16.479297585Z
   modified_at: 2026-12-30T00:45:16.479297585Z
   session_id: 01a2c3aaa7d0
+- id: 01a2c46b-f590-7d32-a04b-65d694a92722
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4c1fb553
+
+    from-review:PR-6749
+    Reviewed sha: 2aac6cc232994bb7c90633d319d26f07a79aecdb
+
+    STORY-4551 AC2, 'the wait must not lose an event between the end of one wait and the start of the next' (advisor sign-off, comment 6). Start a zero-timeout wait with no events.jsonl. Append mail, rotate that first file once, then create the live file. The next wait should report the mail from events.jsonl.1. wait.rs:144–149 saves inode zero and :158–167 skips the archive entirely, silently losing the wake. The rotation fixtures at :337–362 seed a live inode first. Persist the initial archive boundary when the live file is absent and cover both a new archive and an older pre-existing archive.
+  created_at: 2026-12-30T00:48:59.280878356Z
+  modified_at: 2026-12-30T00:48:59.280878356Z
+  session_id: 01a2c467c20b
+- id: 01a2c46b-f64b-7511-9854-6528ba458cac
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f692db3a
+
+    from-review:PR-6749
+    Reviewed sha: 2aac6cc232994bb7c90633d319d26f07a79aecdb
+
+    STORY-4551 AC2/3, 'a local mark for the seat, or all by default' (PR description). A known seat named all is valid under watch.rs:119–139 and seat_rotation.rs:215–242. A wait for that seat and one with no seat share wait-all.mark, .lock and .token at wait.rs:97,121–132. After the named seat filters out mail to seat:product, the unfiltered wait has already advanced past that mail. The two waits can also evict each other. Use a distinct namespace for the unfiltered cursor and test both waits together.
+  created_at: 2026-12-30T00:48:59.467876998Z
+  modified_at: 2026-12-30T00:48:59.467876998Z
+  session_id: 01a2c467c20b
+- id: 01a2c46b-f712-7340-9a0b-fc3703371cde
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4be83012
+
+    from-review:PR-6749
+    Reviewed sha: 2aac6cc232994bb7c90633d319d26f07a79aecdb
+
+    STORY-4551 AC3, 'The old wait explains the takeover and exits successfully without a restart command' (PR description). Start a replacement during the old wait's final scan or output. The replacement writes its token at wait.rs:132, but the old wait last checked at :155 and still prints a restart at :206. Following that line displaces the replacement. The test at :379 only replaces a sleeping wait. Serialize the final ownership decision with replacement and test the output boundary.
+  created_at: 2026-12-30T00:48:59.666778103Z
+  modified_at: 2026-12-30T00:48:59.666778103Z
+  session_id: 01a2c467c20b
+- id: 01a2c46b-f7c7-7b41-875b-704a721e40d4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:34b47156
+
+    from-review:PR-6749
+    Reviewed sha: 2aac6cc232994bb7c90633d319d26f07a79aecdb
+
+    STORY-4551 AC3. The new coordination readers can block indefinitely on a FIFO in place of the mark, token or lock. wait.rs:26–40,128–131,141–142,155 use blocking opens before the timeout or takeover check. A stale mark FIFO prevents even --for 0 from returning a restart. Reject non-regular or linked coordination files on nonblocking handles and bound the small state reads. This concerns newly introduced state paths.
+  created_at: 2026-12-30T00:48:59.847253770Z
+  modified_at: 2026-12-30T00:48:59.847253770Z
+  session_id: 01a2c467c20b
+- id: 01a2c46b-f865-7e03-9139-0c678474f010
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4f1fb45a
+
+    from-review:PR-6749
+    Reviewed sha: 2aac6cc232994bb7c90633d319d26f07a79aecdb
+
+    STORY-4551 AC1/3. The restart formatter at wait.rs:108–110,206 can emit a broken command for accepted arguments. A known seat passed as --seat=-ops becomes --seat -ops, which Clap interprets as an option. A duration containing a newline between the number and unit is accepted by drain_caps.rs:174–210 and splits the quoted restart across lines. Use equals-form for leading hyphens and normalize durations to a single line. Add an argv round trip.
+  created_at: 2026-12-30T00:49:00.005040775Z
+  modified_at: 2026-12-30T00:49:00.005040775Z
+  session_id: 01a2c467c20b
+- id: 01a2c46b-f909-75d1-bdba-e668bf578cb5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:407de452
+
+    from-review:PR-6749
+    Reviewed sha: 2aac6cc232994bb7c90633d319d26f07a79aecdb
+
+    STORY-4551 tests. The mail helper at wait.rs:223–226 unwraps emit_recorded while sibling tests change AIDA_EVENTS_DISABLE. events.rs:1365–1370 returns an error when the switch is set, including during the sibling test at :2783. This can fail the new wait fixtures under parallel scheduling. Write the serialized fixture through append_event or isolate the environment, as the fixture at events.rs:2961–2963 does.
+  created_at: 2026-12-30T00:49:00.169631972Z
+  modified_at: 2026-12-30T00:49:00.169631972Z
+  session_id: 01a2c467c20b
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
   author: joe
