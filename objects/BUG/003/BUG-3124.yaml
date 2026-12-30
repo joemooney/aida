@@ -114,6 +114,12 @@ comments:
   modified_at: 2026-12-30 16:32:03.691646+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c7cb-a355-7c20-be4d-a0789fa3b438
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3124-pack-refresh` at head `unavailable`.'
+  created_at: 2026-12-30 16:32:21.333652+00:00
+  modified_at: 2026-12-30 16:32:21.333652+00:00
+  session_id: 01a2c6c35068
 - id: 01a2c7cf-52b0-7592-ae5d-5e59b3cd42b1
   author: joe
   content: '## Deferred review finding — finding-hash:33e8f190
