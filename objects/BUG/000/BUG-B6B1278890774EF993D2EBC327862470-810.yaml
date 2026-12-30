@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T01:06:01.479001379Z
-modified_at: 2026-12-30T02:04:46.281557782Z
+modified_at: 2026-12-30T03:23:04.192745121Z
 req_type: Bug
 comments:
 - id: 01a2c480-3982-7cf1-b97b-05599a3e7833
@@ -33,6 +33,25 @@ comments:
   modified_at: 2026-12-30T01:13:22.589461011Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c4f9-0707-7281-8c05-430ff82c7a5b
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD 496dd203e28cb737a3f03aa6565910d1b4e11ccf and the pending native-seat diff plus the new bug_3087_tests.rs. The cached origin/main matches HEAD. Git metadata is read-only here, so the host needs to fetch main and check the final commit for conflicts.
+
+    AC1: [evidence: manual-inspection] role.rs:545-610. Measured 20 idle shows and 20 with four syncing writers on the same disk, 200 lease files. Lease/read/write totals in ms were 40/0/0 and 47/0/83. The write phase accounts for most of the added time. No multi-second wait reproduced.
+
+    AC2: [evidence: behavioral-test] requirements_cli.rs:6784,6826 and role.rs:513-525. bug_3087_tests.rs:95,107,125 exercised output order, stalled child, role and session routing, stdout equality and skipped writes. The actual CLI exited zero with the full original bytes and activity-skipped on a blocked role FIFO. Missing ID and origin prompt left the role untouched. Inspected return and error paths. Canonical ID selection and session-first routing match the baseline. Atomic saves protect file integrity. An in-flight save can complete after the wait. The session log and role timestamp can finish independently.
+
+    AC3: [evidence: behavioral-test] role.rs:533-545, leases.rs:1792-1819, bug_3087_tests.rs:133. String actions carry no deadline. The edit test waited through a held read. The existing callers compiled with the typed action and boolean result. Existing statusline fixtures pass None for the deadline. No authority change or weakened assertions.
+
+    All four faults failed individually in one build. Removed the switches, checked the saved diff and all five files, and reran the five tests successfully. The first test fixture cleared the isolation marker and lost its role settings. Preserving the marker corrected this. The source ratchets caught moved sites during development, and passed after keeping the original readers and writer sites. CLI build, formatting, 367 filtered library tests and 61 CI guards passed.
+
+    The native lane fast gate passed before host publication. The host still owns the post-commit gate, fresh merge check and single push.
+  created_at: 2026-12-30T03:23:04.192745121Z
+  modified_at: 2026-12-30T03:23:04.192745121Z
+  session_id: 01a2c4b0c70d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bf57-00a7-7a23-a5a0-1a9985283fa3
   author: joe
