@@ -25,7 +25,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T20:20:53.347987163Z
-modified_at: 2026-12-30T20:25:04.118951691Z
+modified_at: 2026-12-30T21:16:27.903357930Z
 req_type: Bug
 comments:
 - id: 01a2c8a0-b2da-7093-9872-cfb1b017a85d
@@ -33,6 +33,13 @@ comments:
   content: 'Advisor 2026-12-30: approved, sketch accepted. Added: marks that stand twice, in the wrong order or inside the lane''s own text count as no marks (point 3); the lane''s text is never searched for marks of its own, they are escaped or refused; the edit is made before the change is offered for review, not after it.'
   created_at: 2026-12-30T20:25:04.118951691Z
   modified_at: 2026-12-30T20:25:04.118951691Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c8cf-c111-7f13-9688-ce48502033da
+  author: joe
+  content: 'Advisor sign-off 2026-12-30: brief sha f01a388b61f9. Added: every spelling a reader of the fast gate block accepts is made harmless in a lane''s text, for new pull requests too, tested through the real reader.'
+  created_at: 2026-12-30T21:16:27.903357930Z
+  modified_at: 2026-12-30T21:16:27.903357930Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
