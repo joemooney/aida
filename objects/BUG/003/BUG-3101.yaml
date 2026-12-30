@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:22:28.146659Z
-modified_at: 2026-12-30T02:28:19.867049744Z
+modified_at: 2026-12-30T03:05:46.331669027Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2788c530
@@ -661,6 +661,13 @@ comments:
   created_at: 2026-12-30T01:58:13.824555810Z
   modified_at: 2026-12-30T01:58:13.824555810Z
   session_id: 01a2c3e8cc1a
+- id: 01a2c4e9-305b-71e2-881f-049b042f8bdc
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] 1c278712a1eb
+    A reference merge (commit 1c278712a1eb, `(Refs BUG-3101)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-30T03:05:46.331655473Z
+  modified_at: 2026-12-30T03:05:46.331655473Z
 history:
 - id: 01a2c313-f608-7cd2-ab7a-c304f97c88a5
   author: aida-session-start
