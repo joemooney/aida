@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-30T00:10:10.301484166Z
+modified_at: 2026-12-30T00:10:50.767391541Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1720,6 +1720,13 @@ comments:
     Nothing else is changed. At most about 40 program lines more, tests about 150.
   created_at: 2026-12-30T00:10:08.898529509Z
   modified_at: 2026-12-30T00:10:08.898529509Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c449-0b22-78a2-8005-89cedc9ecf6c
+  author: joe
+  content: 'Advisor 2026-12-29, replaces points 2 and 4 of the ruling on the first review of PR 6748: (2) the lock of deletion and restore is taken on the open handle of the mailbox folder, there is no delete.lock file; (4) --delete chooses first, and with nothing old it writes nothing at all; otherwise lock, permit, the choice again, and the archive from that second look. The other points stay. Brief for round 2 signed: sha 26eb5bb42e28 (Claude, strict).'
+  created_at: 2026-12-30T00:10:50.767391541Z
+  modified_at: 2026-12-30T00:10:50.767391541Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
