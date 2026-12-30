@@ -120,7 +120,8 @@ fn bug_3108_git_count() {
     if run_path_isolated_test() {
         return;
     }
-    let counts = [3, 40].map(|size| count_calls(size, false));
+    let enter = |dir: &Path| std::env::set_current_dir(dir).unwrap();
+    let counts = [3, 40].map(|size| count_calls(size, false, enter));
     assert_eq!(counts[0], counts[1]);
 }
 
@@ -129,17 +130,18 @@ fn bug_3108_failed_listing() {
     if run_path_isolated_test() {
         return;
     }
-    count_calls(3, true);
+    count_calls(3, true, |dir| std::env::set_current_dir(dir).unwrap());
 }
 
-fn count_calls(size: usize, fail: bool) -> usize {
+// The caller changes the folder, behind its own isolation.
+fn count_calls(size: usize, fail: bool, enter: fn(&Path)) -> usize {
     let real = std::process::Command::new("which")
         .arg("git")
         .output()
         .unwrap();
     let dir = tempfile::tempdir().unwrap();
     let root = fixture(dir.path(), size - 1);
-    std::env::set_current_dir(&root).unwrap();
+    enter(&root);
     let log = dir.path().join("calls");
     crate::test_exec::write_executable(
             &dir.path().join("git"),
@@ -154,7 +156,7 @@ fn count_calls(size: usize, fail: bool) -> usize {
     if fail {
         fs::write(dir.path().join("fail"), "").unwrap();
         let wt = dir.path().join("wt0");
-        std::env::set_current_dir(&wt).unwrap();
+        enter(&wt);
         assert_eq!(render(&[]), None);
     } else {
         assert_eq!(render(&[]), Some(root));
