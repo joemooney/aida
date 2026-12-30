@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T03:56:36.489642348Z
-modified_at: 2026-12-30T16:58:17.777264335Z
+modified_at: 2026-12-30T16:59:24.755850220Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -87,6 +87,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3115-lookup-failed` at head `d712fd6b79d7587babdfee071ca7e668c8854970`.'
   created_at: 2026-12-30T16:58:50.409217255Z
   modified_at: 2026-12-30T16:58:50.409217255Z
+  session_id: 01a2c73523cb
+- id: 01a2c7e4-68d3-79b3-be28-cc23d88b35cb
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3115-lookup-failed` at head `unavailable`.'
+  created_at: 2026-12-30T16:59:24.755845195Z
+  modified_at: 2026-12-30T16:59:24.755845195Z
   session_id: 01a2c73523cb
 history:
 - id: 01a2c525-95bb-7db2-857b-2fa4e673db47
