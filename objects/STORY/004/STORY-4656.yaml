@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-30T01:07:00.826884505Z
+modified_at: 2026-12-30T01:07:44.554176529Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:099017e5
@@ -248,6 +248,13 @@ comments:
   created_at: 2026-12-30T01:07:00.826880688Z
   modified_at: 2026-12-30T01:07:00.826880688Z
   session_id: 01a2c477c060
+- id: 01a2c47d-231b-75a0-b8f2-95ac891f0cb8
+  author: joe
+  content: 'Advisor 2026-12-29: PR 6750 (slice 1) approved with 3 deferred points. Cases to record on the old code before the command in question moves: migrate --dry-run without a damaged file (text, TOON, JSON); purge --archive and purge --list (before slice 10); send --thread, ambiguous and good; one run in another time zone. They go into slice 2 as its first part, or into a small slice 1b.'
+  created_at: 2026-12-30T01:07:44.554176529Z
+  modified_at: 2026-12-30T01:07:44.554176529Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c323-e97c-78f0-a555-7ea4b6265709
   author: joe
