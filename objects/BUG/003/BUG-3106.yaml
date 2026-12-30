@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:10:43.336454202Z
-modified_at: 2026-12-30T07:35:39.854884658Z
+modified_at: 2026-12-30T07:35:59.364596151Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -149,6 +149,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3106-bounded-approvals` at head `b68f5cfb4be4d04fe24d3b8c48c084f165e73bcb`.'
   created_at: 2026-12-30T07:34:53.935157867Z
   modified_at: 2026-12-30T07:34:53.935157867Z
+  session_id: 01a2c5632fa2
+- id: 01a2c5e0-9484-7762-894a-a843fa3587e0
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3106-bounded-approvals` at head `unavailable`.'
+  created_at: 2026-12-30T07:35:59.364590501Z
+  modified_at: 2026-12-30T07:35:59.364590501Z
   session_id: 01a2c5632fa2
 history:
 - id: 01a2c33a-2434-7d82-859c-5f2193cbb83c
