@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T05:23:37.943747Z
-modified_at: 2026-12-30T17:56:11.136112473Z
+modified_at: 2026-12-30T17:58:43.740309752Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -184,6 +184,13 @@ comments:
   content: 'ADDITION, same day, to point 3: main has no limit for a reviewer that ends by itself without a verdict; `settle` in land_run.rs drops it uncounted. It counts from now on into the SAME mark as a stopped one (`MAX_REVIEW_TIMEOUTS` = 2, same head), and the advisor''s row that exists today appears: "2 reviewers of this head ended without a verdict". No new counter and no new state. A verdict, a new head or a new admission starts at zero, where the mark does so today; where it does not, name it. land_run.rs belongs to this round for that. Must fail: the exit without a verdict not counted. Limits, lines added: 45 program, 145 test; stop above 70 / 220.'
   created_at: 2026-12-30T17:47:13.795210083Z
   modified_at: 2026-12-30T17:47:13.795210083Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c81a-bb36-7463-bd04-91c21456b94b
+  author: joe
+  content: 'ADVISOR SIGN-OFF 2026-12-30: brief-BUG-3118-r2.md ac048c8900b4, round 2 of 4. The mark is not set back by an admission: the admission starts its review itself.'
+  created_at: 2026-12-30T17:58:43.740309752Z
+  modified_at: 2026-12-30T17:58:43.740309752Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
