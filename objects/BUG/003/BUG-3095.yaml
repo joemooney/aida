@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T06:42:33.359530444Z
+modified_at: 2026-12-30T06:42:35.655692658Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1100f37b
@@ -461,6 +461,17 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 4, BUG-3095. Reviewed all seven files in the protected diff from c2eafd3f8d4769c22771492b59d66da73009f45f to 857785961a9c8f8d789dc79c1040ab0b406a28a1 and checked attribution against merge base d2d041c65e85c0d07a00a9198acce99c99951b10. The three intervening commits do not affect either finding. CI pending at review time, FULL lanes running. Source review only.. No triage reason was given.'
   created_at: 2026-12-30T06:42:33.359522787Z
   modified_at: 2026-12-30T06:42:33.359522787Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5af-b6eb-7363-8a85-e956248bb9c0
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-29 after the fourth review of PR 6755 (595d2fb5). No fifth round, as said before. One finding is left, and it is true: the guard reads only the files directly in tests/, not the test suites deeper down. The change is split; what four reviews accepted is not written anew.
+    PR A, first, title and subject (Refs BUG-3095): the workflow, the GitLab adapter, the list input_docs, and the tests of the selection (test_real_diffs, test_gitlab_job_selects_the_tier, test_gdma_ci). Without scripts/check-docs-inputs.py, its CI step and its tests. The text says that the guard follows, and that until then a new document has to be put on the list by hand. Criteria 1 and 3.
+    PR B, on top of A when A is on main, title (BUG-3095): the guard with its step and its tests, plus the finding: a TEST is every tracked .py or .sh file that lies in a folder named `tests` or `test` at any depth, or is named test_*. Rust stays as it is: every tracked .rs file. The templates below aida-core/templates are no tests of this repository and stay out, if they hold such files; say how many. A made-up nested suite in the tests; must-fail: the old pattern back. What the wider look finds in today's tree goes on the list, or among the exceptions with its reason; name each in the text.
+    Both are new pull requests with a review of their own; 6755 is closed with a pointer when A is open. Strict: each lands only on a clean independent approval.
+  created_at: 2026-12-30T06:42:35.655692658Z
+  modified_at: 2026-12-30T06:42:35.655692658Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
