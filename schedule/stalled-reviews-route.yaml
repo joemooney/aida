@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: all open changes-requested PRs are drafts with a signed next round
+due_since: 2026-12-30T06:01:57.466305286Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-30T05:54:44.562664074Z
+  job: stalled-reviews
+  error: 'exit 1: '
