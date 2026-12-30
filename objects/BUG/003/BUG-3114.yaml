@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T03:55:30.924520782Z
-modified_at: 2026-12-30T13:09:48.209174847Z
+modified_at: 2026-12-30T17:04:30.556270681Z
 req_type: Bug
 comments:
 - id: 01a2c52a-f400-7b10-a724-b8def6314503
@@ -49,6 +49,23 @@ comments:
   modified_at: 2026-12-30T08:59:31.879226352Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c7e9-13cd-7d21-8dfe-dee50059badf
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 5e787c038ad03b0dbe8f7fe5444e617036fd8a61 and the pending native-lane diff. HEAD equals local origin/main. Reviewed the merge-base diff, the three pending files and untracked paths. No untracked additions.
+
+    AC1: [evidence: behavioral-test] dev_autopromote.rs:782 and :863–871, story_1689_dev_autopromote_tests.rs:394–412 and :470. The injected clock stays quiet through 24h, reports 15 skips at 25h and stays quiet on the next tick. Acquiring the lock during a dirty tick clears the record before any launch. The real parsed command under flock returned nonzero and its stderr line matched the job log once.
+    AC2: [evidence: behavioral-test] dev_autopromote.rs:790–793 and story_1689_dev_autopromote_tests.rs:371–381, :415–451. The local ref alone is read without fetch. Matching live and a matching no-green scan each clear the record. An older scan allows counting. Changed live starts a fresh clock.
+    AC3: [evidence: behavioral-test] story_1689_dev_autopromote_tests.rs:196, :454–466. The mixed dirty clock, malformed record and existing skip cases passed. The new fixture initially raced when acquiring and releasing the Git directory lock. Switched to blocking flock and explicit unlock before drop to handle forked descriptors. Two existing tests, checkout_build_lock_cron_descriptor_must_match_and_hold_the_lock and the_child_records_promoted_through_the_unchanged_pipeline, failed once on a parallel run. Both passed three isolated runs each on origin/main and passed in the final parallel gate. All 229 filtered tests passed.
+
+    Probes in order. Compared SHA and ref strings with the existing tick and scan paths, and the CLI report with the log line. Checked serde timestamps and malformed JSON, the two file names and the three writer rows in scripts/store-writers.toml:549–551. Reviewed absent, single and repeated records, including a change of live SHA and stale scan. Checked missing ref and unreadable scan fallthrough, foreign checkout rejection, both own-build paths and the tick lock around all writes. Write failures still propagate. No change in authorization or contract clauses. The existing mixed-in-flight test is intact. The fixture for checkout contention now allows exactly one local rev-parse. Residual risk is an I/O error between persisting reported and appending to the log.
+
+    Portability, 37 Python checks, store writers, gate dependencies, CLI build and 61 guard tests passed. The launcher rejected cargo fmt. Direct rustfmt --check passed across 160 workspace entry points. The read-only test snapshot required a temporary Git copy for the switches. One build ran all eight cases without faults and then all seven switches separately, producing all eight expected failures. Clean diff matched byte for byte and git grep found no switches. The final clean eight-test run passed. Host publication and post-commit fast gate remain pending.
+  created_at: 2026-12-30T17:04:30.556270681Z
+  modified_at: 2026-12-30T17:04:30.556270681Z
+  session_id: 01a2c711a243
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c519-ede0-78b3-a94e-861f16c22f56
   author: joe
