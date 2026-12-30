@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3131",
+  "publishes": [
+    {
+      "at": "2026-12-30T19:25:48.312579511Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-30T17:44:57.336782850Z",
+      "spec": "BUG-3131",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6786,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "a1c7088c95c20b5b9b278fee4a881e7f32ccfe24"
+      }
+    },
+    {
+      "ts": "2026-12-30T17:44:59.571942024Z",
+      "spec": "BUG-3131",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 — BUG-3131 PARTIAL. Reviewed the complete landed diff on main d2cc1d304efd790e09d00802524a8eaf3e810685, tree 9904af38ba27bc98fa2a4feebb8fc2896c466d60. The head is seven commits behind. The diff from merge base 5e787c038ad03b0dbe8f7fe5444e617036fd8a61 changes the same single file. The inventory omissions exist at the original head and on the pinned base. CI pending at review time. Fast gates passed, fast compile running. Source review and PR evidence only.\nAC1 Both endings, same prefix and credentials path, read-only, three tries sharing a deadline — verified by seat_clone.rs:1571,1619–1649 and the two-input retry and limit assertions. Exit 1 and empty stdout remain required.\nAC2 Other paths and endings, commit exclusion — verified by run_commit_sandboxed passing Some(identity), the readonly guard and the single-call cases for Permission denied, /newroot/home/x, nonempty stdout and both commit errors.\nAC3 Tests for both texts and red without the change — verified by the PR fault table and cargo test -p aida-cli-lib mount_race source. With the pinned main predicate, Invalid argument returns on call one, failing the two-call assertion and the seat read fixture. The author reports those failures with the new ending removed.\nAC4 Other Bubblewrap read launches named with a reason or repair — unverified. The PR inventory omits direct preflights and fixtures. The completing title and subject require correction if this remains partial. BUG-3131 is in-progress.\nBUG-3131 bug protocol — the PR touches at least one test file: met by the inline mount_race_tests changes in aida-cli-lib/src/seat_clone.rs:3268–3390.",
+        "recovery_hint": "address the review findings, move BUG-3131 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-30T17:54:58.029602820Z",
+      "spec": "BUG-3131",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6786,
+        "verdict": "APPROVED",
+        "reviewed_sha": "a1c7088c95c20b5b9b278fee4a881e7f32ccfe24"
+      }
+    },
+    {
+      "ts": "2026-12-30T19:25:32.748448853Z",
+      "spec": "BUG-3131",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-30T19:25:32.770938002Z",
+      "spec": "BUG-3131",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-30T19:25:35.289430757Z",
+      "spec": "BUG-3131",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Done"
+      }
+    },
+    {
+      "ts": "2026-12-30T19:25:47.791103518Z",
+      "spec": "BUG-3131",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Done",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-30T19:25:47.797195115Z",
+      "spec": "BUG-3131",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
