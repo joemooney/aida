@@ -30,7 +30,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T09:32:15.687136Z
-modified_at: 2026-12-30T18:12:33.039392906Z
+modified_at: 2026-12-30T18:12:34.605428212Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:08c58516
@@ -254,6 +254,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-30T18:12:32.827338957Z
   modified_at: 2026-12-30T18:12:32.827338957Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c827-62d5-7140-b67f-08478a849ca3
+  author: joe
+  content: 'PR 6789: review of 6a69152d: proof of landed records, text of refusals, copied approvals, two seat names missing in the test'
+  created_at: 2026-12-30T18:12:34.133014536Z
+  modified_at: 2026-12-30T18:12:34.133014536Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
