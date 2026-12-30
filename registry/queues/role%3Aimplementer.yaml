@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2befa-fd8f-7b23-9a50-434ef3845963
+  position: -2678000
+  added_by: role:implementer
+  note: 'PR 6779: review of 2d0e79a8: two cases without a remote behave differently from main'
+  added_at: 2026-12-30T18:22:16.052830505Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c64b-07c7-74c1-b194-a60165374e0f
   position: -2677000
   added_by: role:implementer
