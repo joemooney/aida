@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-30T03:09:02.365847919Z
+modified_at: 2026-12-30T04:32:35.057396693Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:099017e5
@@ -269,6 +269,21 @@ comments:
     A reference merge (commit 496dd203e28c, `(Refs STORY-4656)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-30T02:44:02.628992329Z
   modified_at: 2026-12-30T02:44:02.628992329Z
+- id: 01a2c538-ab80-77a3-977b-d65f6b4f022c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 5b78e0090afd622e3ab1a077372d34a94cebd955 and the pending native tree. The merge-base diff is empty and the pending diff adds 141 test lines and 21 fixtures. All 80 prior fixtures match HEAD.
+
+    AC4: [evidence: behavioral-test] Slice 1b passed. aida-cli/tests/story_4656_mail_golden.rs:46 and :65 add the cases. Lines 221 and 393 check the sibling home, the single archive and its actual path. Lines 291 and 325 compare both zones and the full output. Lines 363 and 377 check migration field boundaries. The eight tests passed twice, then again after cleanup. The 61 guard tests and 51 fast gates passed, including workspace formatting. The initial portability, Python and store writer checks passed.
+
+    The four temporary switches were compiled together. With all off the suite passed. The single-switch failures were clean-human line 4, purge-list line 4, send-twin line 2 and inbox-human-kolkata line 5. The runner recompiled unchanged sources for each snapshot. The diff matched the saved copy after cleanup and git grep found no switches.
+
+    I checked the case names, field delimiters, complete output lines, fixed timestamps and exit codes. The two zones differ only by five hours and thirty minutes on 12 message views. The test covers zero, one and two thread matches and checks for exactly one archive. Malformed timestamp and digest suffixes stay visible. No authority path or contract changed. No actionable findings. The host still needs the post-commit check and publication. AC1, AC2, AC3 and AC5 are outside this slice.
+  created_at: 2026-12-30T04:32:35.057396693Z
+  modified_at: 2026-12-30T04:32:35.057396693Z
+  session_id: 01a2c4eb83ac
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c323-e97c-78f0-a555-7ea4b6265709
   author: joe

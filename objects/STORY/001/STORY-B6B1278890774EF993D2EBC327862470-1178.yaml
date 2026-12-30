@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-30T03:13:53.050405444Z
+modified_at: 2026-12-30T04:35:23.252167657Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1873,6 +1873,19 @@ comments:
   modified_at: 2026-12-30T03:08:19.952287176Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c53b-3bf4-7772-aad2-72ca26d47a46
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 932ffc22c7bae47869d7c03b1aaaa00a3131325b (round 3 of PR 6748, one commit on e147faa).
+    Acceptance evidence: (1) lock opens .aida as O_PATH|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC on Linux/Android/FreeBSD, own-folder check on that handle, mailbox opened RDONLY below it and flocked; one opendir with the access as argument (mailbox_purge_delete.rs lock/opendir). Test story_4595_delete_a_restore_below_a_parent_that_can_only_be_searched: .aida 0300, mailbox 0700, every byte back; .aida as a link refused (linked mailbox parent). (2) stopped-run count = held + this mail's differing records (c[4] delta); test records_stay_while_a_new_mail_has_the_name third case: 3 for one mail, 1 for the last of two. (3) while_quiet -> private at(end, now, f); deadline test drives a clock, no time measured.
+    Probe findings: O_PATH+O_DIRECTORY on a symlink gives ENOTDIR, and restore checks the link first; c[4] cannot change between the look and the stray assignment, so the delta is this mail's only; a mail whose last look fails leaves stray of the previous mail, which is the last removed one. No defect found.
+    Must-fail: f1 parent read -> restore test red; f2 held only -> 2 not 3; f3 run sum -> 2 not 1; f4 no deadline look -> deadline test red (first half); f5 real clock in guard -> second half red.
+    Residual risks: Emscripten/Fuchsia/Redox keep the read open; size budget used to the limit (23/25 program, 80/80 tests).
+  created_at: 2026-12-30T04:35:23.252167657Z
+  modified_at: 2026-12-30T04:35:23.252167657Z
+  session_id: 01a2c4ef9143
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
