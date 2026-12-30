@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-30T02:50:30.579234371Z
+modified_at: 2026-12-30T02:57:00.307008010Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -63,6 +63,7 @@ tags:
 - deferred-comment:finding-hash:6de47953
 - deferred-comment:finding-hash:7083ca42
 - deferred-comment:finding-hash:71bbef66
+- deferred-comment:finding-hash:72999966
 - deferred-comment:finding-hash:741f79ad
 - deferred-comment:finding-hash:76cf6ca5
 - deferred-comment:finding-hash:77680ef7
@@ -1812,6 +1813,18 @@ comments:
   created_at: 2026-12-30T02:50:30.579231323Z
   modified_at: 2026-12-30T02:50:30.579231323Z
   session_id: 01a2c4502c4d
+- id: 01a2c4e1-2993-7c41-a9a2-f4c3dbe7e976
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:72999966
+
+    from-review:PR-6748
+    Reviewed sha: e147faabb6e2eceba14e2ffdf9aa138a164c0803
+
+    STORY-4595 stopped-run reporting, advisor ruling 144 point 5 and docs/cli/06-roles-sessions.md. Deferred follow-up. In the second case of story_4595_delete_records_stay_while_a_new_mail_has_the_name, change the existing m0 receipt bytes at the chosen hook and install the existing removed hook that injects EIO. All three records remain after m0 is removed. In mailbox_purge_delete.rs:198–245, look counts the changed receipt in c[4] but excludes it from held. The stop path initializes stray to held.len() and prints only that count, so it reports two remaining records. Include the differing record in the stopped-run count or explicitly qualify the count as matching records only. Main 1c278712a1eb8a8a39cd83f514825b6b701237b1 has no deletion report.
+  created_at: 2026-12-30T02:57:00.307003372Z
+  modified_at: 2026-12-30T02:57:00.307003372Z
+  session_id: 01a2c4ddecd9
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
