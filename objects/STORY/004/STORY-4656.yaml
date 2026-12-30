@@ -25,10 +25,17 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-30T07:07:34.482083400Z
+modified_at: 2026-12-30T07:17:16.190370429Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:01b09856
 - deferred-comment:finding-hash:099017e5
+- deferred-comment:finding-hash:32ed0054
+- deferred-comment:finding-hash:6d8757c4
+- deferred-comment:finding-hash:70876bed
+- deferred-comment:finding-hash:9215f3f6
+- deferred-comment:finding-hash:e78bee65
+- deferred-comment:finding-hash:e8aae06e
 - deferred-comment:finding-hash:fa3952a3
 - deferred-comment:finding-hash:fc251c8a
 relationships:
@@ -343,6 +350,90 @@ comments:
   created_at: 2026-12-30T07:07:34.482079794Z
   modified_at: 2026-12-30T07:07:34.482079794Z
   session_id: 01a2c5afce2f
+- id: 01a2c5cf-66a3-76b3-bbcb-e91ed16aa4a9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:32ed0054
+
+    from-review:PR-6763
+    Reviewed sha: 0af7a7fa162970d395d371ac3b1c8b611e852995
+
+    STORY-4656 AC2 “uses no file that is not listed”. In mailbox_errors.rs add fn key() -> String { super::mailbox_root::mail_key("x") }. The file is a root child (lib.rs:929) and mailbox_root.rs:405 supplies the function. Only MailboxResolveFailure is allowed. The guard should refuse the new item. normalize at scripts/check-gate-dependencies.py:123–137 drops super and only restores crate for non-engine scans. engine_sites at 184–187 ignores mailbox_root::mail_key. The same loss affects use super::mailbox_root as root; root::mail_key("x"). Preserve the crate root for top-level ancestor paths and test both forms.
+  created_at: 2026-12-30T07:17:13.507983607Z
+  modified_at: 2026-12-30T07:17:13.507983607Z
+  session_id: 01a2c5c95c6b
+- id: 01a2c5cf-6884-7e40-9606-7344d39fe1b6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6d8757c4
+
+    from-review:PR-6763
+    Reviewed sha: 0af7a7fa162970d395d371ac3b1c8b611e852995
+
+    STORY-4656 AC2 “or end the program”. Adding use std::process::*; fn stop() { exit(1); } to mailbox_errors.rs should fail. scripts/check-gate-dependencies.py:80–94,177–192 records std::process::* under the binding * and ignores that path and bare exit. The same code admits use std::io::*; fn stream() { stdout(); } despite the PR claim “standard input and output streams”, and use std::env::*; fn read() { var("AIDA_USER").ok(); } despite “environment reads”. Resolve the prohibited names from these globs or refuse the globs.
+  created_at: 2026-12-30T07:17:13.988950708Z
+  modified_at: 2026-12-30T07:17:13.988950708Z
+  session_id: 01a2c5c95c6b
+- id: 01a2c5cf-69eb-79a2-8763-1e362ad2f950
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:70876bed
+
+    from-review:PR-6763
+    Reviewed sha: 0af7a7fa162970d395d371ac3b1c8b611e852995
+
+    STORY-4656 AC2 “or end the program”. In mailbox_errors.rs, extern crate std as s; fn stop() { s::process::exit(1); } should be refused. scripts/check-gate-dependencies.py:67–84 only registers extern crate self aliases. The declaration contributes std alone and the call stays rooted at s, so record at 184–187 ignores both. The same spelling hides s::io::stderr() and s::env::var("AIDA_USER"). Register std renames as the shared lexer does in scripts/check-exec-context.py:152–157.
+  created_at: 2026-12-30T07:17:14.347839908Z
+  modified_at: 2026-12-30T07:17:14.347839908Z
+  session_id: 01a2c5c95c6b
+- id: 01a2c5cf-6b06-7581-9525-8be4e04c990b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:01b09856
+
+    from-review:PR-6763
+    Reviewed sha: 0af7a7fa162970d395d371ac3b1c8b611e852995
+
+    STORY-4656 AC2 slice claim “environment reads”. Add fn read() { let _ = std::env::vars_os(); let _ = std::env::args_os(); } to mailbox_errors.rs. The first reads the environment and the second reads command-line arguments. Both should be refused under the stated environment and command-line boundary. scripts/check-gate-dependencies.py:25,184–187 omits both names and std::env::args from ENV and discards the std path. The existing inventory in scripts/check-exec-context.py already distinguishes vars and vars_os. Cover the direct and renamed forms.
+  created_at: 2026-12-30T07:17:14.630564343Z
+  modified_at: 2026-12-30T07:17:14.630564343Z
+  session_id: 01a2c5c95c6b
+- id: 01a2c5cf-6d61-7db3-9584-8eabac4aef17
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9215f3f6
+
+    from-review:PR-6763
+    Reviewed sha: 0af7a7fa162970d395d371ac3b1c8b611e852995
+
+    STORY-4656 AC2 “does not print, use argument types or end the program”. A newly listed answer.rs with fn answer(_: crate::cli::MailboxCommand) {} and a matching crate::cli::MailboxCommand exception passes. This is the actual clap argument enum re-exported by cli.rs:54 from mailbox_cmd_args.rs:21. scripts/check-gate-dependencies.py:177–192,218–222,248–259 treats the type as an ordinary outside dependency and allows it on a new file. The same applies to crate::MailboxCommand and crate::mailbox_cmd::MailboxCommand. Reject these argument types independently of the exception budget.
+  created_at: 2026-12-30T07:17:15.233732816Z
+  modified_at: 2026-12-30T07:17:15.233732816Z
+  session_id: 01a2c5c95c6b
+- id: 01a2c5cf-7022-71b1-bff3-c0add2376b78
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e78bee65
+
+    from-review:PR-6763
+    Reviewed sha: 0af7a7fa162970d395d371ac3b1c8b611e852995
+
+    STORY-4656 AC2 slice claim “glyphs”. A new engine file importing use crate::glyph_render::glyph; with that item in its exceptions passes. This is the exact glyph function exported at lib.rs:977. scripts/check-gate-dependencies.py:190,220 only reserves glyph and glyphs as the first crate component. Reject the renderer path as well as its root re-export.
+  created_at: 2026-12-30T07:17:15.938402335Z
+  modified_at: 2026-12-30T07:17:15.938402335Z
+  session_id: 01a2c5c95c6b
+- id: 01a2c5cf-711e-7172-a5b0-63edb68906e1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e8aae06e
+
+    from-review:PR-6763
+    Reviewed sha: 0af7a7fa162970d395d371ac3b1c8b611e852995
+
+    STORY-4656 AC2 slice claim “Test modules and writes to a supplied writer are allowed.” In mailbox_errors.rs add #[cfg(all(test, unix))] mod tests { #[test] fn check() { println!("ok"); } }. This module can only compile in tests. scripts/check-gate-dependencies.py:28–46 skips only the exact seven-token cfg(test) attribute, so the guard reports a production print. Cover a test-only conjunction and retain a positive control for a module that can compile in production. A standalone #[cfg(test)] use crate::mailbox_view::OwnMail; is also counted as a production dependency because the filter only removes mod and fn items.
+  created_at: 2026-12-30T07:17:16.190365570Z
+  modified_at: 2026-12-30T07:17:16.190365570Z
+  session_id: 01a2c5c95c6b
 history:
 - id: 01a2c323-e97c-78f0-a555-7ea4b6265709
   author: joe
