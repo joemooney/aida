@@ -1,8 +1,8 @@
 job: red-main-watch-route
-last_run: 2026-12-30T23:17:32.834567348Z
+last_run: 2026-12-30T23:20:47.444476454Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: the forge could not be reached (connection limit of the home line); main's CI run 52858822266 is going, nothing red
+note: 'seen: forge unreachable for a moment / disks have 470 and 189 GB free'
