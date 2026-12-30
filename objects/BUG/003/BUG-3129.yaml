@@ -1,0 +1,38 @@
+id: 01a2c6a3-c524-7581-8b8e-37a1d36b3c5d
+spec_id: BUG-3129
+agreed_id: BUG-3129
+title: The install script and examples name the maintainer's own Git server
+description: |
+  ORIGIN (agent, 2026-12-30 04:10): found while the private address was searched for (BUG-3127).
+
+  The host name of the maintainer's own Git server stands in places a stranger reads or runs.
+
+  Where a stranger MEETS it as a default:
+  - scripts/install.sh ~34: `--host gitlab` downloads from this server when AIDA_GITLAB_BASE_URL is not set; ~13 and ~112 name it. From outside the maintainer's network that can not work, and a person would download a program from a private server they do not know.
+  Where it is only an example or test value:
+  - aida-cli-lib/src/remote_create.rs (22 places), allocation_health.rs ~250 and ~255, forge_profiles.rs ~171, gitlab_project_create.rs ~31, and tests in aida-cli-lib and aida-core.
+  - docs/advanced: forge-providers.md ~147, gitlab-ci-runner.md ~132, lane-host-checklist.md ~6.
+
+  PROPOSAL for the default: none. `--host gitlab` without AIDA_GITLAB_BASE_URL ends with one line that says which variable to set; the default stays GitHub. The maintainer's own machines set the variable where they install from there: list those callers first, so that no update stops working.
+
+  Acceptance criteria
+  1. The install script has no private server as a default. Without the variable `--host gitlab` ends before any download, with the variable's name in the text. The callers that relied on the default are listed and set it themselves.
+  2. Doc comments, tests and the three guides use a made-up host (`gitlab.example.test`). Every test proves what it proved, port and group path included.
+  3. .aida/config.toml, the changelog and dated plans stay as they are.
+  4. The gate of BUG-3127 lets the server's address pass only where criterion 3 needs it.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T11:09:11.332665861Z
+modified_at: 2026-12-30T11:09:11.332665861Z
+req_type: Bug
+filed_at:
+  code_sha: dd8b389bddce70fdf53c27c9fb916076bd3b3aaa
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: dd8b389bddc
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
