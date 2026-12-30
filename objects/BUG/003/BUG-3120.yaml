@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T08:11:21.927010850Z
-modified_at: 2026-12-30T09:27:47.847335406Z
+modified_at: 2026-12-30T10:33:15.593842338Z
 req_type: Bug
 comments:
 - id: 01a2c60c-a5cd-7210-a170-e420a27c4961
@@ -40,6 +40,20 @@ comments:
   modified_at: 2026-12-30T08:59:04.789174322Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c682-e276-74a2-b09f-3fadc4a7a8b6
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 78d9509344887a128d9b74cb1e6b18144224f626 and the three pending test files. The merge-base diff is empty in this native seat. I checked the pending diff, untracked files and the merge against fetched main in a scratch repository. The final patch adds 24 lines and removes 7.
+    AC1: [evidence: behavioral-test] Partial. test_git.rs:7 creates a scoped TempDir beside the running test binary, checking canonical temporary roots. The adoption test at init_cmd_bug_2513_run_init_tests_inline_tests.rs:38 gets past the read-only source. The probe driver reproduced four read-only failures three times with the original placements.
+    AC2: [evidence: behavioral-test] Blocked. The lane's target has an aida-seat-* ancestor. seat_clone_detect.rs:255 and git_ops.rs:267 classify the entire subtree as private, including the fixture. The clean run failed at the existing adopted_init_route assertion on line 56. The local-choices mutation encountered the same refusal before the invalid-agent assertion. The temporary-root and nested-checkout controls did not run after that failure. The program edit and switches are gone. The probe diff matched the saved copy before the CI guard prompted the switch to the existing executable-path wrapper.
+    AC3: [evidence: behavioral-test] The three CI-fix cases at bug_2133_contained_drain_children_tests.rs:370 passed with the helper. All 12 BUG-2133 tests passed. The live child wrote inside the worktree, was denied outside, and the uncontained control wrote both files. The fake wrapper checked the read-only root and the writable bind. The core workspace target guard, both explicit fast-gate fixtures and all three repair-runner fixtures failed creating source directories. The four snapshots, BUG-3004 and TASK-2053 passed. The full inventory is in the handoff.
+    Probes in order. Canonical paths and component-wise prefix checks cover aliases and similarly spelled siblings. No text parser or format changed. Each invocation gets a separate directory and the loop checks every temporary root. The private-clone ancestor is a real counterexample to the build-directory assumption. Both fixture callers retain their TempDir through assertions. No authority changes or test skips were added. I compared all 56 existing assertions and found no changes. No contract clauses changed.
+    The four preliminary gates, all 61 CI guard tests and the direct CLI library rustfmt check passed. The lane wrapper refused standalone cargo fmt. The launcher warned of a stale target overlay. The targeted run passed 131 tests and failed four, including three requiring a matching CLI executable. Publication is blocked by the Git refusal. A lane with a writable build location outside both the private-clone subtree and temporary roots is needed.
+  created_at: 2026-12-30T10:33:15.593842338Z
+  modified_at: 2026-12-30T10:33:15.593842338Z
+  session_id: 01a2c6464983
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c607-8b2b-75c1-be60-2e1d468d264d
   author: joe
