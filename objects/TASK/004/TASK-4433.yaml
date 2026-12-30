@@ -24,13 +24,16 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T04:04:07.823621982Z
-modified_at: 2026-12-30T08:15:32.402145757Z
+modified_at: 2026-12-30T08:27:08.825788977Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0891baed
 - deferred-comment:finding-hash:277b870e
 - deferred-comment:finding-hash:30fcfea8
+- deferred-comment:finding-hash:4e90630b
+- deferred-comment:finding-hash:57967994
 - deferred-comment:finding-hash:7b0220d8
+- deferred-comment:finding-hash:923b80b1
 - deferred-comment:finding-hash:96031174
 - deferred-comment:finding-hash:9dee6298
 - deferred-comment:finding-hash:aca3d102
@@ -269,6 +272,42 @@ comments:
   created_at: 2026-12-30T08:15:32.402141061Z
   modified_at: 2026-12-30T08:15:32.402141061Z
   session_id: 01a2c5d0510f
+- id: 01a2c60f-6961-7e41-9258-8206d37b58da
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4e90630b
+
+    from-review:TASK-4433
+    Reviewed sha: fae9bedc4cd1c8c491c7b8ee21836dc63b463bfc
+
+    TASK-4433.ac4e9168 requires a CI check for “every relative link in the templates.” In a clean template page put “[read the” on one line and “note](feedback_missing.md)” on the next, with no blank line between. This renders as a link to a missing file and should produce an undelivered-link diagnostic. By source inspection scripts/check-template-links.py:15–17,60–67 excludes newlines inside the label, so no destination reaches check() and the page passes. The same pattern skips a nested label such as [see [note]](feedback_missing.md). The regression fixture at tests/test_check_template_links.py:44 covers a split destination only. Add negative fixtures for the labels and check their rendered destinations. The checker is new relative to both c2eafd3f and 39744f74.
+  created_at: 2026-12-30T08:27:08.513823261Z
+  modified_at: 2026-12-30T08:27:08.513823261Z
+  session_id: 01a2c608ca86
+- id: 01a2c60f-69fd-7db2-a297-04c5668ead4e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:57967994
+
+    from-review:TASK-4433
+    Reviewed sha: fae9bedc4cd1c8c491c7b8ee21836dc63b463bfc
+
+    TASK-4433.ac3f62f0 requires “No host name, home path or /mnt path of this repository's machines in the templates” and the same check must cover it. Add a comment containing /home/joe/ai/aida to aida-core/templates/agents.toml, a delivered file in the landed tree. The expected machine-detail diagnostic is absent because scripts/check-template-links.py:80–89 enumerates only *.md. The same omission applies to the delivered shell hooks. Scan delivered text for machine details independently of Markdown link parsing and add a non-Markdown fixture. This is a coverage gap in the checker added since c2eafd3f and 39744f74.
+  created_at: 2026-12-30T08:27:08.669169039Z
+  modified_at: 2026-12-30T08:27:08.669169039Z
+  session_id: 01a2c608ca86
+- id: 01a2c60f-6a99-7342-bafa-6205d9fe824c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:923b80b1
+
+    from-review:TASK-4433
+    Reviewed sha: fae9bedc4cd1c8c491c7b8ee21836dc63b463bfc
+
+    Advisor follow-up for a partial landing. aida show TASK-4433 reports Done. Restore in-progress before a Refs landing so the BUG-2696 reconciliation path in aida-cli-lib/src/db_reconcile.rs:2547 cannot complete the unfinished task.
+  created_at: 2026-12-30T08:27:08.825785120Z
+  modified_at: 2026-12-30T08:27:08.825785120Z
+  session_id: 01a2c608ca86
 history:
 - id: 01a2c571-d41d-7a01-92a4-3b65ba7a9c58
   author: aida-session-start
