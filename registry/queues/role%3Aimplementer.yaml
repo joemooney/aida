@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2c65f-9b7f-7921-b0a2-78156ff0ffd1
+  position: -2674000
+  added_by: role:implementer
+  note: 'PR 6782: review 1 of 6f5cbe91: an added blank line counts as unedited, init --commit is left out, links in the old folder are silent'
+  added_at: 2026-12-30T16:56:13.358287962Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c3b0-ae98-7971-8a21-a98d58820cbd
   position: -2673000
   added_by: role:implementer
