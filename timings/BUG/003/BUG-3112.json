@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3112",
+  "publishes": [
+    {
+      "at": "2026-12-30T13:54:14.769656131Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-30T00:51:53.349898968Z",
+      "spec": "BUG-3112",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T04:24:08.405370157Z",
+      "spec": "BUG-3112",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T04:24:08.457854110Z",
+      "spec": "BUG-3112",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T04:30:30.277422993Z",
+      "spec": "BUG-3112",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6756,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "5f30c220cb99650fd49fb8dc9212e36bdc44b25b"
+      }
+    },
+    {
+      "ts": "2026-12-30T04:30:43.622182447Z",
+      "spec": "BUG-3112",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "REQUEST CHANGES | BUG-3112 | Round 1. Full pinned diff reviewed against main d2d041c65e85c0d07a00a9198acce99c99951b10 and landed tree e24d11a1099e48193c09bf921d43756c2cddf5b5. The five intervening base commits did not change the four reviewed files. CI pending at review time. Source review only. The author reports six focused passes and one broad host failure also present on the baseline. No local tests run.\nBUG-3112 (bug protocol) — the PR touches at least one test file: met. Both BUG-2383 Rust test files changed.\nAC1 — verified by source inspection of recorded(), complete(), pin() and overlay_for() for sequential selection, and the same-lease, build-lock and changed-hardlink cases in cargo test -p aida-cli-lib bug_3112. The concurrent record publication gap is covered under AC2.\nAC2 — unverified. A same-lease reader can see a transient empty record and displace the live generation.\nAC3 — unverified. A fresh selector loses the missing ID and a queued job can still exit 125.\nAC4 — verified by the same-lease fixture in cargo test -p aida-cli-lib bug_3112. It changes the primary to B, removes A's pin, checks reuse and re-pinning of A, reads the preserved upper and checks survival through GC.\nAC5 — verified by the other-lease fixture in cargo test -p aida-cli-lib bug_3112. It selects B with a distinct upper, ends the first lease and checks that GC removes A while keeping B.\nThe completing title and commit require correction while acceptance remains partial.",
+        "recovery_hint": "address the review findings, move BUG-3112 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-30T04:31:02.339933658Z",
+      "spec": "BUG-3112",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T07:48:26.920419473Z",
+      "spec": "BUG-3112",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6756,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "8543240068d4238b014f796fcd64167a5d9ee847"
+      }
+    },
+    {
+      "ts": "2026-12-30T07:48:28.802204876Z",
+      "spec": "BUG-3112",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-3112 round 2. Reviewed the full landed diff 1a506f864a07 → 39a151d5682c and the merge-base diff from d2d041c65e85. AC1 PASS. A complete record wins without taking the primary build lock. A changed generation returns cold before pin or upper changes. AC2 PASS. The base lock covers lookup, pin and atomic publication. The matching record stays intact and GC sees the live pin and record. AC3 PASS by source inspection. Selection reports the loss and outcome, checks again after admission, then wraps once. Late loss gets its own stale message and preserves the exit code. AC4 and AC5 PASS. The fixtures check A across a primary rebuild and collection, preserved upper data, distinct leases and release. The title and both implementation subjects claim completion and BUG-3112 is Done. The blocking issue is test coverage of the new post-admission sandbox dispatch under ADR-76. The four intervening main commits do not affect it. Fast CI passed on the reviewed head. The PR reports 12 focused host passes and one baseline failure in the broader suite. I used source and existing evidence only.",
+        "recovery_hint": "address the review findings, move BUG-3112 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-30T07:49:24.944905943Z",
+      "spec": "BUG-3112",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T07:49:24.960971274Z",
+      "spec": "BUG-3112",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T10:06:00.295044526Z",
+      "spec": "BUG-3112",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6756,
+        "verdict": "APPROVED",
+        "reviewed_sha": "6550e62c10072d729eb9470b45a7fc822bcb9978"
+      }
+    },
+    {
+      "ts": "2026-12-30T13:54:06.470344987Z",
+      "spec": "BUG-3112",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-30T13:54:06.476593961Z",
+      "spec": "BUG-3112",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
