@@ -15,7 +15,7 @@ description: |
   - [ ] A receipt that vanished during the run is not counted as staying, neither when the run stops nor at a normal end.
   - [ ] Can the folder not be read at the end, the text says that the number is not known, and gives none.
   - [ ] Which files are deleted, and when the run stops, does not change.
-status: InProgress
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -61,6 +61,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c5d0-41bc-7bc1-98dd-811373dea999
+  author: dirtlab
+  timestamp: 2026-12-30T07:18:09.596149725Z
+  session_id: 01a2c5ce3964
+  harness_version: codex-cli 0.180.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 - id: 01a2c5d2-e4f3-7193-99c6-f127fecb436e
   author: joe
   timestamp: 2026-12-30T07:21:02.451041961Z
@@ -76,3 +85,8 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+attention_reason:
+  category: other
+  detail: The binding BUG-3117 brief requires stopping on a size overrun. After rustfmt, git diff --numstat shows 30 program lines added (limit 45) and 98 test lines added (limit 90), eight test lines over. Uncommitted draft only. Gates and mutation checks have not run.
+  raised_by: implementer
+  raised_at: 2026-12-30T07:18:09.174695208Z
