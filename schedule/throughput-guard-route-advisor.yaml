@@ -5,4 +5,10 @@ last_by:
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '05:58: 6776 in its full checks, the line behind it approved; seats and lanes at work; disks fine'
+note: '[STUCK-MERGE] #6751 is approved at 18ce8520 but held, and has not landed for 144 min: rework hold: CHANGES REQUESTED for PR-6751 at 736ee6b0dd4f (covered specs are missing; human clear required) -> rule on the hold on #6751, then land it; [STUCK-MERGE] #6756 is approved at 6550e62c and has not landed for 207 min (approved at 6550e62c1007) -> land #6756 (the reconciler shows BLOCKED: wait)'
+due_since: 2026-12-30T13:35:04.859565650Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-30T13:35:04Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #6751 is approved at 18ce8520 but held, and has not landed for 144 min: rework hold: CHANGES REQUESTED for PR-6751 at 736ee6b0dd4f (covered specs are missing; human clear required) -> rule on the hold on #6751, then land it; [STUCK-MERGE] #6756 is approved at 6550e62c and has not landed for 207 min (approved at 6550e62c1007) -> land #6756 (the reconciler shows BLOCKED: wait)'
