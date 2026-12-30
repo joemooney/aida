@@ -8,10 +8,8 @@
 //! ruling leads; earlier advisor direction is labelled superseded background.
 //! A brief recorded before the last verdict is shown as context that defers
 //! to the newer findings. Before this, a lane re-ran the old
-//! verdict's work and skipped the merge-only brief. A rework PR that
-//! conflicts with main gets a "resolve conflicts first" task above
-//! everything else. A brief file delivered with the launch leads instead of
-//! any comment, whatever their dates (BUG-2918).
+//! verdict's work and skipped the merge-only brief. A brief file delivered
+//! with the launch leads instead of any comment, whatever their dates (BUG-2918).
 // trace:BUG-B6B1278890774EF993D2EBC327862470-057 | ai:claude
 
 use crate::{forge::ChangeState, gate::ledger::ChangeKey};
@@ -170,84 +168,7 @@ pub(crate) fn resolve_direction<'a>(
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct MainConflict {
     pub pr: u64,
-    pub base: String,
     pub files: Vec<String>,
-}
-
-/// How long the best-effort conflict-forecast fetch may run.
-// trace:BUG-B6B1278890774EF993D2EBC327862470-057 | ai:claude
-const CONFLICT_FETCH_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(20);
-
-/// Forecast whether the rework PR's branch merges cleanly into its actual
-/// base branch. Fetches both first, then runs `git merge-tree` without touching
-/// any worktree. A clean or unknown result, or a fetch that failed or timed
-/// out, returns `None`.
-// trace:BUG-B6B1278890774EF993D2EBC327862470-057 | ai:claude
-pub(crate) fn detect_main_conflict(
-    project_root: &std::path::Path,
-    pr: u64,
-    head_branch: &str,
-) -> Option<MainConflict> {
-    // trace:BUG-2603 | ai:codex
-    let base = format!(
-        "origin/{}",
-        crate::seat_clone::rework_base_branch(project_root, pr, head_branch).ok()?
-    );
-    detect_base_conflict(project_root, pr, head_branch, &base)
-}
-
-fn detect_base_conflict(
-    project_root: &std::path::Path,
-    pr: u64,
-    head_branch: &str,
-    base: &str,
-) -> Option<MainConflict> {
-    let base_name = base.strip_prefix("origin/").unwrap_or(&base).to_string();
-    // Never prompt for credentials: with no terminal a prompt would hang the
-    // launch (or a test) instead of failing the best-effort fetch. Stored
-    // remote credentials are routed off argv like every other remote call.
-    // The forecast is best-effort, so a stalled connection must not block
-    // the launch either: the fetch is bounded. A failed or timed-out fetch
-    // skips the forecast: merge-tree on stale refs could report a conflict
-    // already fixed on the remote, or miss a new one.
-    let mut fetch = aida_core::git_ops::host_remote_git_command(project_root, "origin");
-    fetch
-        .args(["fetch", "--quiet", "origin", "--"])
-        .arg(&base_name)
-        .arg(head_branch)
-        .env("GIT_TERMINAL_PROMPT", "0")
-        .stdin(std::process::Stdio::null());
-    match crate::command_output_with_timeout_detail(fetch, CONFLICT_FETCH_TIMEOUT) {
-        crate::BoundedCommandOutput::Completed(out) if out.status.success() => {}
-        _ => return None,
-    }
-    let head = format!("origin/{head_branch}");
-    match crate::worktree_gc::forecast_rebase_onto(project_root, &base, &head) {
-        crate::integrate::RebaseForecast::Conflict(files) => Some(MainConflict {
-            pr,
-            base: base_name,
-            files,
-        }),
-        _ => None,
-    }
-}
-
-/// The "resolve conflicts with main first" task.
-// trace:BUG-B6B1278890774EF993D2EBC327862470-057 | ai:claude
-pub(crate) fn conflict_task(conflict: &MainConflict) -> String {
-    let files = if conflict.files.is_empty() {
-        String::new()
-    } else {
-        format!(" (conflicting files: {})", conflict.files.join(", "))
-    };
-    format!(
-        "FIRST TASK — resolve conflicts with {base} first: PR #{pr} conflicts with \
-         {base}{files}. Run `git fetch origin {base} && git merge origin/{base}`, resolve \
-         every conflict, commit the merge, and push before any other work. The PR cannot \
-         merge until this is done.",
-        base = conflict.base,
-        pr = conflict.pr,
-    )
 }
 
 /// The paths come from the shared host journal, after the merge was retained.
@@ -278,7 +199,6 @@ pub(crate) fn host_conflict_task(conflict: &MainConflict, host_publishes: bool) 
 fn bug_2679_host_conflict_contract_distinguishes_git_ownership() {
     let conflict = MainConflict {
         pr: 42,
-        base: "main".into(),
         files: vec!["one.rs".into(), "two.rs".into()],
     };
     let self_publish = host_conflict_task(&conflict, false);
@@ -349,7 +269,7 @@ fn superseded_block(findings: &str) -> String {
     )
 }
 
-/// Lead with a conflict with main, then the newest advisor direction.
+/// Lead with the newest advisor direction.
 /// Older advisor direction is superseded background below the pickup body.
 /// A pre-verdict brief still defers to the findings and follows the body;
 /// a post-verdict brief still supersedes the findings even if a later ruling
@@ -361,15 +281,11 @@ pub(crate) fn lead_rework_prompt(
     prompt: String,
     direction: &AdvisorDirection<'_>,
     superseded_findings: Option<&str>,
-    conflict: Option<&MainConflict>,
 ) -> String {
     if std::env::var("AIDA_AGENT_GATE_NAME").is_ok() {
         return prompt;
     }
     let mut blocks = Vec::new();
-    if let Some(c) = conflict {
-        blocks.push(conflict_task(c));
-    }
     let mut background = Vec::new();
     // Equal timestamps prefer the ruling deterministically; never emit two
     // binding advisor blocks for one pickup.
@@ -521,8 +437,6 @@ pub(crate) struct PickupInputs<'a> {
     pub change_state: &'a dyn Fn(ChangeKey) -> Option<ChangeState>,
     /// The spec's comments (replies included in the tree).
     pub spec_comments: &'a [aida_core::Comment],
-    /// The rework PR's conflict with main, if any.
-    pub conflict: Option<&'a MainConflict>,
     /// The PR head's failing CI tests (BUG-2380), when the spec is in rework.
     /// It sits on top of the base prompt, below the advisor leads.
     pub ci_failures: Option<&'a str>,
@@ -571,8 +485,7 @@ fn brief_file_background(
 
 /// Assemble the queue-work pickup prompt: the base prompt (with the
 /// findings as the authoritative round unless a newer brief supersedes
-/// them), led by the advisor direction and any conflict with main for an
-/// implementer item pickup.
+/// them), led by the advisor direction for an implementer item pickup.
 // trace:BUG-B6B1278890774EF993D2EBC327862470-057 | ai:claude
 pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
     // Remote lanes may have no host gate ledger. Keep the durable hand-off
@@ -642,12 +555,7 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
         None => prompt,
     };
     let prompt = if implementer_item {
-        lead_rework_prompt(
-            prompt,
-            &direction,
-            review_findings.filter(|_| supersedes),
-            inputs.conflict,
-        )
+        lead_rework_prompt(prompt, &direction, review_findings.filter(|_| supersedes))
     } else {
         prompt
     };

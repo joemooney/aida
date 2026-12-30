@@ -1215,7 +1215,13 @@ for development binaries built from this project, including the promoted live bi
 (`~/.local/share/aida/live/aida` by default, or the directory selected by
 `AIDA_DEV_LIVE_DIR`). Release installs compare their version with a bounded GitHub
 latest-release lookup; stale, dirty or unavailable evidence fails with an upgrade hint.
-Development binaries used with other projects retain an advisory row. Store connectivity
+Development binaries used with other projects retain an advisory row.
+<!-- trace:BUG-3100 | ai:codex -->
+The required `git-identity` check reads `user.name` and `user.email` from the main
+checkout's Git configuration. Both must be nonblank. Local and global settings
+count. The report names missing keys and keeps their values private. Set them
+manually in the main checkout before starting a lane.
+Store connectivity
 uses a bounded read-only probe against origin's `aida-store` branch, preserving
 `GIT_SSH_COMMAND` or `core.sshCommand` with batch-mode options. The cache check requires
 an executable `RUSTC_WRAPPER` or user Cargo `build.rustc-wrapper`; legacy

@@ -41,13 +41,11 @@
 //! struct with additive-tolerant serde so landing them is a field write, not a
 //! schema migration:
 //!
-//! - `evidence` — the cited substrate backing the grounding. TASK-1019 fills it
-//!   with product-role recommendations feeding gate 3 (as EVIDENCE, never as
-//!   authority).
-//! - `from_product` — the TASK-1013 `--from-product` audit filter: true when the
-//!   decision's evidence came from a product handoff. The filter and the
-//!   evidence CONVENTION that feeds it are live (see "Product-sourced evidence"
-//!   below); the producer that emits product evidence is TASK-0431's half.
+//! - `evidence` — the citations backing the decision's grounding. Existing
+//!   records can contain `product:<who>` for a product handoff.
+//! - `from_product` — the flag read by the TASK-1013 `--from-product` audit
+//!   filter. The filter also reads the marker in older records without a flag
+//!   (see "Product-sourced evidence" below). No producer of product evidence remains.
 //! - `mode` — which composition mode produced the decision (`autopilot` /
 //!   `zen+autopilot` / `solo+autopilot`). Derived at mint from the surface, the
 //!   live solo posture, the headless context and the decision's product
@@ -288,10 +286,9 @@ pub(crate) struct ReversalRecord {
 // answer side of it: the evidence-marker CONVENTION (`product:<who>`), the pure
 // predicates that read it, and the `--from-product` filter they power.
 //
-// The producer that WRITES product evidence lands separately; the convention is
-// fixed here so the writer and the reader cannot disagree on the spelling, and
-// so the filter is truthful the moment the first product-sourced record appears
-// (no migration, no reindex — the flag is derived from the evidence at mint).
+// No producer of product evidence remains. For existing records, `--from-product`
+// uses the stored flag when present and otherwise looks for `product:<who>`
+// in the evidence.
 // trace:TASK-1013 | ai:claude
 
 /// Prefix marking one `Decision::evidence` entry as a PRODUCT-ROLE handoff:
@@ -390,12 +387,10 @@ pub(crate) fn product_annotation(rec: &ExecutionRecord) -> Option<String> {
 // composition of layers keeps all of them rather than silently dropping one.
 // trace:TASK-1014 | ai:claude
 //
-// TASK-1022 adds the two layers that make the sharpest supervision question
-// answerable: a product seat grants NO NEW AUTHORITY under `--no-human` / solo
-// (gate 3 is non-relaxable there — `autopilot::effective_envelope`, and the
-// cross-product invariants in `autopilot.rs`'s test module assert it), but a
-// product-sourced decision taken while nobody was in the loop is still the thing
-// an operator most needs to SEE afterwards. `headless` records the unattended
+// TASK-1022 adds two layers for auditing unattended decisions. In `autopilot.rs`,
+// `effective_envelope_never_widens` checks headless and solo authority and
+// `effective_envelope_solo_keystone_parks` checks that solo keystone work parks.
+// For existing records, `headless` records the unattended
 // context, `product` records the non-privileged provenance, and their
 // composition — `headless+product+autopilot` — is that decision, named.
 // `aida autopilot executions --from-product --mode headless` is the query.
@@ -1788,10 +1783,9 @@ mod tests {
 
     // ---- TASK-1022: the headless + product layers ---------------------------
     //
-    // A product seat grants NO NEW AUTHORITY under `--no-human` / solo — that
-    // invariant is asserted where the gates live (`autopilot.rs`). What is
-    // asserted HERE is the other half: that a product-sourced decision taken
-    // while nobody was in the loop is VISIBLE in the trail afterwards.
+    // These fixtures exercise audit compatibility with existing product markers.
+    // The authority tests in `autopilot.rs` are `effective_envelope_never_widens`
+    // and `effective_envelope_solo_keystone_parks`.
 
     /// A decision whose evidence cites a product handoff, for the layer tests.
     fn product_sourced() -> Decision {

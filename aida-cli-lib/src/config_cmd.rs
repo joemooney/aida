@@ -18,7 +18,7 @@ use crate::{
     glyph, intake, load_agents_contained, main_worktree_root_from, output_format_is_json,
     parse_agents_toml, permissions, prompts, read_agents_bool_from_file,
     read_agents_bypass_from_file, read_project_config_value, read_store_sync_config,
-    read_ultraplan_config, resolve_aida_exe, seats, store_sync_config_project_root, team, vendors,
+    read_ultraplan_config, seats, store_sync_config_project_root, team, vendors,
     warn_if_periodic_auto_push, workflow_hints, DoctorFinding, GlyphCommand, IdFormat,
     NumberingStrategy, Storage, StoreAutoPushMode, UltraplanMode,
 };
@@ -4341,47 +4341,6 @@ fn local_aida_mcp_registered(project_root: &std::path::Path) -> bool {
 }
 
 // trace:STORY-1131 | ai:codex
-pub(crate) fn add_local_aida_mcp_registration(project_root: &std::path::Path) -> Result<()> {
-    let mut root = read_local_mcp_json(project_root)?.unwrap_or_else(|| serde_json::json!({}));
-    let root_obj = root
-        .as_object_mut()
-        .ok_or_else(|| anyhow::anyhow!(".mcp.json must be a JSON object"))?;
-    let servers = root_obj
-        .entry("mcpServers")
-        .or_insert_with(|| serde_json::json!({}));
-    let servers_obj = servers
-        .as_object_mut()
-        .ok_or_else(|| anyhow::anyhow!("mcpServers must be a JSON object"))?;
-    let aida_exe = resolve_aida_exe();
-    servers_obj.insert(
-        "aida".to_string(),
-        serde_json::json!({
-            "command": aida_exe.to_string_lossy(),
-            "args": ["mcp-serve"],
-            "description": "AIDA — spec graph + coordination surface (STORY-361)"
-        }),
-    );
-    write_local_mcp_json(project_root, &root)
-}
-
-// trace:STORY-1131 | ai:codex
-pub(crate) fn remove_local_aida_mcp_registration(project_root: &std::path::Path) -> Result<()> {
-    let Some(mut root) = read_local_mcp_json(project_root)? else {
-        return Ok(());
-    };
-    let root_obj = root
-        .as_object_mut()
-        .ok_or_else(|| anyhow::anyhow!(".mcp.json must be a JSON object"))?;
-    if let Some(servers) = root_obj
-        .get_mut("mcpServers")
-        .and_then(serde_json::Value::as_object_mut)
-    {
-        servers.remove("aida");
-    }
-    write_local_mcp_json(project_root, &root)
-}
-
-// trace:STORY-1131 | ai:codex
 fn read_local_mcp_json(project_root: &std::path::Path) -> Result<Option<serde_json::Value>> {
     let path = project_root.join(".mcp.json");
     match std::fs::read_to_string(&path) {
@@ -4391,17 +4350,6 @@ fn read_local_mcp_json(project_root: &std::path::Path) -> Result<Option<serde_js
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(e).with_context(|| format!("reading {}", path.display())),
     }
-}
-
-// trace:STORY-1131 | ai:codex
-fn write_local_mcp_json(project_root: &std::path::Path, root: &serde_json::Value) -> Result<()> {
-    // `.mcp.json` is harness settings the product branch often tracks.
-    // trace:STORY-1741 | ai:claude
-    aida_core::scaffolding::refuse_in_adopted_worktree(project_root)?;
-    let path = project_root.join(".mcp.json");
-    let body = serde_json::to_string_pretty(root)?;
-    aida_core::write_atomic(&path, format!("{body}\n"))
-        .with_context(|| format!("writing {}", path.display()))
 }
 
 #[cfg(test)]
@@ -5041,6 +4989,31 @@ mod bug_533_config_show_tests {
                  `aida config show` renders it (anti-drift, STORY-671)"
             );
         }
+    }
+
+    // trace:TASK-4417 | ai:codex
+    #[test]
+    fn aida_registered_tracks_project_mcp_json() {
+        let dir = tempfile::tempdir().unwrap();
+        let row = || {
+            policy_registry(dir.path())
+                .into_iter()
+                .find(|s| s.section == "mcp")
+                .and_then(|s| s.rows.into_iter().find(|r| r.key == "aida_registered"))
+                .expect("project MCP registration row")
+        };
+        let absent = row();
+        assert_eq!(absent.value, "no");
+        assert!(matches!(absent.source, PolicySource::Default));
+
+        std::fs::write(
+            dir.path().join(".mcp.json"),
+            r#"{"mcpServers":{"aida":{"command":"aida","args":["mcp-serve"]}}}"#,
+        )
+        .unwrap();
+        let registered = row();
+        assert_eq!(registered.value, "yes (local .mcp.json)");
+        assert!(matches!(registered.source, PolicySource::ProjectMcpJson));
     }
 
     /// The reverse guard: every section the registry emits must be declared in
@@ -5941,62 +5914,6 @@ mod bug_533_config_show_tests {
         // An undeclared section falls back to the placeholder.
         let (fallback, _) = config_knob_doc("no_such_section", "no_such_key");
         assert_eq!(fallback, "(no description available)");
-    }
-
-    // trace:STORY-1131 | ai:codex
-    #[test]
-    fn mcp_registration_row_reflects_local_file_presence() {
-        let dir = tempfile::tempdir().unwrap();
-        let section = policy_registry(dir.path())
-            .into_iter()
-            .find(|s| s.section == "mcp")
-            .expect("mcp section");
-        let row = section
-            .rows
-            .iter()
-            .find(|r| r.key == "aida_registered")
-            .expect("aida_registered row");
-        assert_eq!(row.value, "no");
-        assert!(matches!(row.source, PolicySource::Default));
-
-        add_local_aida_mcp_registration(dir.path()).unwrap();
-        let section = policy_registry(dir.path())
-            .into_iter()
-            .find(|s| s.section == "mcp")
-            .expect("mcp section");
-        let row = section
-            .rows
-            .iter()
-            .find(|r| r.key == "aida_registered")
-            .expect("aida_registered row");
-        assert!(row.value.starts_with("yes"), "{}", row.value);
-        assert!(matches!(row.source, PolicySource::ProjectMcpJson));
-    }
-
-    // trace:STORY-1131 | ai:codex
-    #[test]
-    fn mcp_registration_remove_preserves_unrelated_servers() {
-        let dir = tempfile::tempdir().unwrap();
-        std::fs::write(
-            dir.path().join(".mcp.json"),
-            r#"{
-  "mcpServers": {
-    "aida": { "command": "aida", "args": ["mcp-serve"] },
-    "other": { "command": "other" }
-  },
-  "keep": true
-}"#,
-        )
-        .unwrap();
-
-        remove_local_aida_mcp_registration(dir.path()).unwrap();
-
-        let parsed: serde_json::Value =
-            serde_json::from_str(&std::fs::read_to_string(dir.path().join(".mcp.json")).unwrap())
-                .unwrap();
-        assert!(parsed["mcpServers"].get("aida").is_none(), "{parsed}");
-        assert_eq!(parsed["mcpServers"]["other"]["command"], "other");
-        assert_eq!(parsed["keep"], true);
     }
 }
 

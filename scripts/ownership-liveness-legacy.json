@@ -138,7 +138,6 @@
   "aida-cli-lib/src/status_sections.rs:build_agent_classify_context:probe_live_claude_sessions": 1,
   "aida-cli-lib/src/status_sections.rs:collect_worktree_status_rows_until:probe_live_claude_sessions": 1,
   "aida-cli-lib/src/status_sections.rs:lease_agent_view:lease_state_for": 1,
-  "aida-cli-lib/src/status_sections.rs:live_pids:pid_is_alive": 1,
   "aida-cli-lib/src/status_sections.rs:merge_agent_views_with_lease_fallback:probe_live_claude_sessions": 1,
   "aida-cli-lib/src/status_sections.rs:terminate_pids_with_grace:process_identity_is_alive": 1,
   "aida-cli-lib/src/status_sections.rs:terminate_pids_with_grace_with:pid_is_alive": 2,
