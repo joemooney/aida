@@ -46,7 +46,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-30T00:22:49.291348986Z
+modified_at: 2026-12-30T00:34:23.713501122Z
 req_type: Story
 comments:
 - id: 01a2c43b-22d7-7991-8335-1e6c557d2c88
@@ -84,6 +84,13 @@ comments:
   content: 'Advisor sign-off 2026-12-29: brief for slice 2, sha 55551978b0c4 (codex; Claude if the filter stops it). Starts only after slice 1 is on main.'
   created_at: 2026-12-30T00:22:49.291348986Z
   modified_at: 2026-12-30T00:22:49.291348986Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c45e-9bed-7bf2-a49f-2c66ecece33f
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: brief sha 3a7de2e80369 replaces 55551978b0c4 (one paragraph added: all faults in one build behind switches; nothing else changed, checked).'
+  created_at: 2026-12-30T00:34:23.713501122Z
+  modified_at: 2026-12-30T00:34:23.713501122Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
