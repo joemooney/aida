@@ -1,0 +1,31 @@
+id: 01a2c879-48d1-70b2-80ef-335628ac3526
+spec_id: BUG-3148
+agreed_id: BUG-3148
+title: The disk guard does not see the disk with the home folder
+description: |-
+  ## What is wrong
+  `aida doctor check disk-headroom` and its scheduled guard measure two folders only: the checkout and its build folder. On a computer where those lie on disks of their own, the disk with the home folder, the user's agent transcripts, `~/.aida`, `~/.cache` and `/tmp` can fill up and nobody is told. Seen on 2026-12-30: home disk 93 % full with 63 GB free, the guard reported 278 GB and 508 GB free on the other two; a person noticed it.
+
+  ## Acceptance
+  - [ ] The check names every file system on which aida or an agent writes: checkout, build folder, home folder, `~/.aida`, the vendors' transcript folders, the temporary folder; each file system once, with the folders that lie on it.
+  - [ ] A file system below the floor is a finding that names the disk and its folders. Default floor for the added ones: 60 GB or 10 percent, whichever is smaller; `[doctor.disk_headroom]` can change or switch it off.
+  - [ ] Automatic reclaiming runs only when it can free something on the disk that is low; otherwise the finding says that the caches of the project lie elsewhere.
+  - [ ] The free space is what a user can write (reserved blocks not counted), as df shows it.
+  - [ ] The growth warning says which file system grows.
+  - [ ] No new long walk: file system numbers only.
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T19:42:01.425858611Z
+modified_at: 2026-12-30T19:42:01.425858611Z
+req_type: Bug
+filed_at:
+  code_sha: 2d53cceecc85bfbb273882c416d8426ca7b2c9cd
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2d53cceecc8
+  vendor: claude
+  session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
