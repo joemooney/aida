@@ -22,12 +22,12 @@ description: |
   5. The list holds every version that was ever on main, the ones from the pack's old folder included. A gate fails when the current text is not in the list and names one command that adds it.
   6. It is shown whether pack files are written word for word or filled in, and a test holds the answer.
   7. Nothing is committed for the person; the closing line says that the change is there to be looked at.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T09:54:44.223397190Z
-modified_at: 2026-12-30T10:01:02.051690585Z
+modified_at: 2026-12-30T11:44:01.977813893Z
 req_type: Bug
 comments:
 - id: 01a2c665-60a6-7201-9775-effc80ad383c
@@ -94,6 +94,13 @@ history:
       5. The list holds every version that was ever on main, the ones from the pack's old folder included. A gate fails when the current text is not in the list and names one command that adds it.
       6. It is shown whether pack files are written word for word or filled in, and a test holds the answer.
       7. Nothing is committed for the person; the closing line says that the change is there to be looked at.
+- id: 01a2c6c3-abb9-71f0-9402-f7803e52fd21
+  author: aida-session-start
+  timestamp: 2026-12-30T11:44:01.977812019Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 1a506f864a070465ab6721ff2880f7751bb92123
   branch: main
