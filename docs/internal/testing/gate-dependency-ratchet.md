@@ -1,5 +1,28 @@
 # Gate downward dependency ratchet
 
+<!-- trace:STORY-4656 | ai:codex -->
+
+An engine file does the work and returns an answer for the command to print.
+Add its path to the sorted `files` in `scripts/engine-files.json` and list its
+existing outside dependencies under that path in `exceptions`. Count each
+distinct item once per file. Only newly listed files can add to the ceiling,
+by their own exception count. Keep each file listed while it exists. When a
+dependency goes away, run `python3 scripts/check-gate-dependencies.py --write-ledger --base origin/main`
+to prune the exception and lower the ceiling.
+
+The guard catches honest mistakes in new code, and review covers calls deliberately
+hidden in macros, includes or custom re-exports. It skips modules, functions, imports,
+impls, constants and statics under `cfg(test)` or `cfg(all(test, ...))`, checks
+`any(test, ...)` and `not(test)`, and treats top-level `super::` as `crate::`.
+Use plain `crate::module::item` paths in place of inline-module `super`, `extern crate`,
+root renames of `std` or `crate` and globs from `std`, `clap`, `colored` or `crate`;
+the check refuses print and debug macros, standard streams, `clap`, `colored`,
+glyph paths, `cli`, `*_args`, `*_cmd` and public argument types from `cli.rs` and
+`*_args.rs`, and counts every `std::process` and `std::env` item with exceptions
+available only for `std::env` among standard library items.
+Those names count only in a path that leads to `crate::`, also through an import;
+a local variable, field or type with such a name is allowed.
+
 <!-- trace:TASK-3785 | ai:codex -->
 
 `python3 scripts/check-gate-dependencies.py` checks the exact upward item-edge

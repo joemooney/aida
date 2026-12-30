@@ -1,0 +1,53 @@
+{
+  "ceiling": 32,
+  "exceptions": {
+    "aida-cli-lib/src/mailbox_errors.rs": [
+      "crate::mailbox_root::MailboxResolveFailure"
+    ],
+    "aida-cli-lib/src/mailbox_resolver.rs": [
+      "crate::AGENT_ROLES",
+      "crate::agent_registry::AgentRegistryEntry",
+      "crate::agent_registry::agents_dir",
+      "crate::agent_registry::current_pid_namespace",
+      "crate::agent_registry::is_pool_role",
+      "crate::agent_registry::observed_liveness",
+      "crate::is_person_address",
+      "crate::known_mailbox_people",
+      "crate::list_roles",
+      "crate::mail_key",
+      "crate::relay_mail::AcceptingRun",
+      "crate::relay_mail::ControllerLiveness",
+      "crate::relay_mail::accepting_runs",
+      "crate::relay_mail::reconcile_relay_runs",
+      "crate::seat_rotation::handoff_seats",
+      "crate::seat_rotation::sanitize_seat",
+      "crate::shell_quote",
+      "crate::vendors::recognizes_agent_type",
+      "std::env::var"
+    ],
+    "aida-cli-lib/src/mailbox_store.rs": [
+      "crate::agent_handle::checked_reservation",
+      "crate::agent_handle::handle_spelling_rejection",
+      "crate::mail_key",
+      "crate::mailbox_view::explicit_limits",
+      "crate::seat_clone::MainFor",
+      "crate::seat_clone::main_for"
+    ],
+    "aida-cli-lib/src/mailbox_wake.rs": [
+      "crate::mailbox_view::Coverage",
+      "crate::mailbox_view::OwnMail",
+      "crate::mailbox_view::ReadState",
+      "crate::mailbox_view::read_own_mail",
+      "crate::mailbox_wake_run::Scan",
+      "crate::mailbox_wake_run::WatchLock"
+    ]
+  },
+  "files": [
+    "aida-cli-lib/src/mailbox_errors.rs",
+    "aida-cli-lib/src/mailbox_resolver.rs",
+    "aida-cli-lib/src/mailbox_store.rs",
+    "aida-cli-lib/src/mailbox_wake.rs"
+  ],
+  "owner": "STORY-4656",
+  "version": 1
+}
