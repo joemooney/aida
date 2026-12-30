@@ -30,7 +30,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T09:54:44.223397Z
-modified_at: 2026-12-30T17:02:59.540223478Z
+modified_at: 2026-12-30T18:50:52.627501109Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:24a50ce1
@@ -244,6 +244,29 @@ comments:
   modified_at: 2026-12-30T16:56:10.713672293Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c84a-7648-73a1-9ba6-4e1c8617d400
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: ebc0572bc71150f6610cc889e35e1cd08e469c6f, including 6f5cbe9134a9, origin/main...HEAD, the native working diff and the untracked advisor-role.md.gz. Verified the compressed fixture against the main 5db0b2b1b17 blob.
+
+    AC1: [evidence: behavioral-test] aida-cli/tests/bug_3124.rs:111,234,272 exercise all three update commands, migration and unrelated commands. init_cmd.rs:2233,5744 and scaffold_refresh.rs:468 route full projects through one pass. The corrected nested fixture already includes its LF.
+    AC2: [evidence: behavioral-test] bug_3124.rs:140,179 cover edited bytes, CRLF, extra LF, unknown content and wrong names. scaffold_cmd.rs:675,1557 handles explicit guide diffs. The corrected wording and three-name cap apply. BUG-3138 tracks the two older diff issues.
+    AC3: [evidence: behavioral-test] bug_3124.rs:188,212,234 and scaffold_init.rs:1012 cover canonical and legacy links, permission failures, mode preservation, nonregular paths and bytes or permissions changing at the hook. The second read at scaffold_init.rs:359 precedes rename. A save after the last look remains possible. The named root is trusted.
+    AC4: [evidence: behavioral-test] bug_3124.rs:67,111 compare every installed guide's bytes and inode on immediate repeat for each entry point.
+    AC5: [evidence: behavioral-test] scripts/check-discipline-sums.py:12,45, tests/test_check_discipline_sums.py:10 and scaffold_init.rs:1039 cover the normalized inventory and real two-LF historical master. Independent full main comparison matched 234 entries exactly, with 54 raw sums corrected. The CI workflow calls the gate and test.
+    AC6: [evidence: behavioral-test] bug_3124.rs:67 checks each embedded master with one LF. aida-core/build.rs:175 trims the end. docs/cli/07-project-setup.md:73 describes this.
+    AC7: [evidence: behavioral-test] bug_3124.rs:91,163 verify the requested config commit, no guides even when staged, review notice, no onboarding task and unchanged HEAD and index for all three ordinary commands. init_cmd.rs:1660,1767,2608 filters the pack and scopes the commit. Clone suppression still applies.
+
+    Checked naming and normalization across writer, gate, lookup and diff, Unicode whitespace, LF and CRLF, empty and repeated input, multiple skips and link and edit races. Reviewed the help snapshot, workflow, writer inventory and propagation of the new commit flag to both test callers. No new authority or changed contract clauses. A temporary isolated harness produced 11 expected failures and 11 passes. Faults included skipping known files, overwriting unknowns, matching wrong names, following a linked parent, ignoring bytes or permissions, raw sums, stripping LF, suppressing the commit and including guides. The separate round-one brief was unavailable, so I inferred the five earlier faults from the regression suite. Restored both source files byte for byte.
+
+    Nine CLI tests, six selected library tests and 61 CI guards passed. The first library run passed its tests but timed out during teardown. The final rerun exited zero. Nine Python tests, checksum and writer checks, targeted rustfmt and git diff checks passed.
+
+    The fast gate initially stopped at the compile-time include of an untracked fixture. The historical test now opens it relative to the crate manifest at runtime. Both BUG-3124 library tests passed again, and all 53 fast gates passed on the resulting working tree. Net against main is 223 program lines and 425 test lines including text fixtures and the help snapshot, excluding the inventory. The host needs to include the new compressed fixture in the commit.
+  created_at: 2026-12-30T18:50:52.627501109Z
+  modified_at: 2026-12-30T18:50:52.627501109Z
+  session_id: 01a2c7e6ebd6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c663-7b76-7150-a83d-de6dc8c5bfaf
   author: joe
