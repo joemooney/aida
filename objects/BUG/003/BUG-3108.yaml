@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-30T03:06:27.253525417Z
+modified_at: 2026-12-30T03:14:11.428870590Z
 req_type: Bug
 comments:
 - id: 01a2c38b-042e-7e30-a81e-4bde14273d7f
@@ -99,6 +99,21 @@ comments:
   created_at: 2026-12-30T03:06:27.253517609Z
   modified_at: 2026-12-30T03:06:27.253517609Z
   session_id: 01a2c48923a8
+- id: 01a2c4f0-e781-7a61-bc3a-536f8526fc3c
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-29 on the first review of PR 6752 (cd106cfa), round 2 of at most 4. Both findings count. The gain of the change stays: one list per render in the ordinary case.
+    1. "MAIN NOT KNOWN" IS A STATE OF ITS OWN. When the shared list fails, is cut off at 500 ms or is over its size limit, nobody takes the starting folder for the main checkout. Exception: `.git` of the starting folder is itself a folder; then it is the main checkout and no list is needed for that.
+       With main not known: the marks that need it (drain, orchestrator, session handle, drift of the main checkout, idle count) are left out, nothing is written (no idle cache in the linked worktree), mail counts as incomplete as today.
+       The usage setting: no root is handed over, so the end of the program looks for it itself, as before this change. A project that switched the recording off stays off. This second look happens only in this case; the test of the failed list is adapted to exactly that and to nothing more.
+    2. The main checkout is the first record of a list that was asked from this very folder; it needs no second proof through the back-pointer file, so a folder name that is not UTF-8 no longer loses it. The proof of the repository for MAIL stays as strict as it is; if it reads the back-pointer, it reads bytes.
+    TESTS: a list that succeeds only after 650 ms (made-up git), from a linked worktree with the recording switched off in main and a live drain there: no event is written, no wrong mark, no idle cache file in the linked worktree; the same with a list over the size limit; a linked worktree whose folder name holds a byte that is not UTF-8 (Linux only): line and marks as from main's version.
+    MUST FAIL, each alone: the starting folder taken for main; the root handed over although not known; the idle cache written; the back-pointer read as text.
+    At most 60 program lines and 140 lines of tests, added.
+  created_at: 2026-12-30T03:14:11.428870590Z
+  modified_at: 2026-12-30T03:14:11.428870590Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c387-f4ab-7670-aec5-4219cdd17e31
   author: joe
