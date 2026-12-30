@@ -25,7 +25,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T20:15:04.017876831Z
-modified_at: 2026-12-30T20:18:04.477457582Z
+modified_at: 2026-12-30T20:48:10.481678112Z
 req_type: Bug
 comments:
 - id: 01a2c89a-4c4e-79e2-be40-0a19ba0aad3b
@@ -34,6 +34,57 @@ comments:
   created_at: 2026-12-30T20:18:04.477457582Z
   modified_at: 2026-12-30T20:18:04.477457582Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c8b5-da0d-7050-bc58-ffba5afdab70
+  author: joe
+  content: |
+    # SKETCH BUG-3150: a store pull holds the write lock only while it writes
+    Product, 2026-12-30 13:58; main 9113063a. Measured in the throwaway copy (11,535 files), three runs without news.
+
+    ## Where the time goes
+    | Step under the lock | Time |
+    |---|---|
+    | status, roster check, listing | 1.5 to 2 s in one of the runs with strace, about 0.4 s without |
+    | fetch and merge (`pull_rebase_auto_merge`, aida-core/src/git_ops.rs 2648) | 5.5 to 8.2 s |
+    | the two scans at the end (already remembered per tree) | 0.2 s |
+    Inside the second row: the network fetch, then `evidence::preflight` (aida-core/src/git_ops/evidence.rs 477) reads and parses every file of the local tip, of the fetched tip and of their merge base, and `finalize` checks the result again. All of it also when the three commits are the same.
+    The 16.8 s of the first measurement were a run with cold files; the share of the steps is the same.
+
+    ## What the preflight protects, and why I do not simply skip it
+    1. Two tips with hypothesis evidence that can not be joined, and number claims that contradict each other or can not be read: refused before git runs.
+    2. `finalize` commits the locks of evidence that only the joined graph shows. A pull that dies after git's fast-forward and before this commit leaves HEAD equal to the fetched tip AND the lock missing. So your case a) is not certain without a mark: three equal commits can hide exactly this left-over.
+    3. Case b), the local tip holds the fetched one and has own commits: the check compares these own commits with what the remote has (deleted evidence, claims). It is the last look before they are pushed.
+    A mark "finished at this commit" would be stale after every local write, and the store of a working day is written every minute; so skipping would seldom apply.
+
+    ## Proposal: the same checks, before the lock
+    1. Fetch before the lock with the function that exists for it, `fetch_store_tip` (2520): it refuses to run under the lock, has a time limit, and returns ONE commit id. Each fetch writes a ref of its own (`refs/aida/store-pull/<uuid>`) and removes it, so two at once do not touch each other. From here on only the commit id is used.
+    2. Read HEAD once as `local` and prepare the gate for (local, target), without the lock: it reads commits only, never the working files. No working file can disturb it.
+    3. If the target is contained in `local`, nothing is pending (no uncommitted change, no rebase or merge under way, no mail to publish), the two scans are remembered for this tree, and the final check on `local` itself wants to write nothing: the lock is not taken at all. "store pull complete", "(no new commits)" as today.
+    4. Otherwise take the lock and look: is HEAD still `local`, no rebase under way, no tracked change? Then rebase and `finalize` with the prepared gate; its reader has all files but the new ones already.
+    5. HEAD has moved meanwhile (somebody wrote, or this pull committed pending changes first): prepare once more before the lock; the second time it has moved again, do it under the lock as today. So a busy store never makes a pull wait for ever.
+    Point 5 needs the commit of pending changes and the mail in a first short lock of its own, before the gate is prepared.
+
+    ## Who gets it
+    `aida pull` (store_push_pull.rs 2608, 3185) and `aida db sync --pull` (git_backend_cmd.rs 1795). Not changed: `schedule_ledger.rs` 396 and 583, `pull_rebase`, `merge_union_auto`, `fast_forward_store`: they keep the whole step under the lock.
+
+    ## What it does not do
+    The parsing itself stays (about 3.5 s of processor time per pull): that is BUG-3149. What changes is that nobody waits for it.
+
+    ## Tests (through `aida pull --store-only` and `aida db sync --pull`)
+    a) no news: a second program holds the write lock during the whole pull; the pull ends all the same.
+    b) no news, and a killed earlier pull left HEAD at the fetched tip with the lock commit missing: the next pull writes it.
+    c) news: while the gate is prepared (a seam) another program writes a spec: its change is in the result, and the evidence check saw it.
+    d) HEAD moves at every try: the pull ends, with the check under the lock.
+    e) two pulls at once: both end well, no ref below `refs/aida/store-pull/` is left.
+    f) refusals as today: evidence that can not be joined, contradicting claims, a rebase under way, uncommitted changes: same text, same exit code, nothing changed.
+    g) with news in a store of a thousand files: the time under the lock, from the command's own "held" line, is below the time of the preparation.
+    Must fail: the look at HEAD after taking the lock left out (c); the final check left out when the lock is not taken (b); the pending commit made without the lock (its own test).
+
+    ## Size and order
+    About 110 program and 220 test lines; that is more than one small lane. Two slices: s1 = points 1, 2, 4, 5 (lock short, always taken), s2 = point 3 (no lock without news). Strict: it decides about evidence and number claims, so a Claude lane (codex briefs stay away from number claims).
+  created_at: 2026-12-30T20:48:10.481678112Z
+  modified_at: 2026-12-30T20:48:10.481678112Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c899-a1df-76a1-a6fa-08cff1726b80
