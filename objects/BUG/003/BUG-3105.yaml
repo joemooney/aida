@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:09:34.833919577Z
-modified_at: 2026-12-30T03:36:59.399621404Z
+modified_at: 2026-12-30T04:46:46.779938185Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:069df0d6
@@ -536,6 +536,22 @@ comments:
   modified_at: 2026-12-30T03:32:28.687903748Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c545-ab25-7be0-914a-f43a2e6751e0
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD 596768cc25f5479e411058d021b1c65faabefab1 and the seven pending files against origin/main...HEAD and the requested PR head 3b3d54004f7c425d7bebc0011c9fa52da3159a32. The seat began with a host merge. All seven file bases match the PR. The host needs to use the PR head as the single new commit parent.
+
+    AC1 [evidence: behavioral-test] PASS. queue_cmd/work.rs:5549 and :5693 reject open rework and non-fresh pickup. bug_3105_rework_refused_before_setup and bug_3105_keeps_work cover admission and retention. The live fixture in story_1662_queue_work_wiring.rs:790 refused a second terminal before push or creation. After exit the same command opened the request, then ship --no-merge succeeded with the lock file present.
+    AC2 [evidence: behavioral-test] PASS. session_start.rs preserves status and standalone_implementer.rs:2090 records the kept exit. bug_3105_cli_keeps_work_and_status checks Approved and the comment for story and spike.
+    AC3 [evidence: behavioral-test] PASS. ship_from_seat.rs:104 collects every matching lease by exact branch. Zero matches yield an empty guard vector. Missing lock files preserve the normal path. The library regression filter passed 411 tests, including ordinary exit and publication.
+    AC4 [evidence: behavioral-test] PASS. The fake vendor committed and waited with a deadline. Removing the pr_cmd/shipping.rs:29 lock via a file switch failed bug_3105_cli_keeps_work_and_status after a push and PR creation. The switch was removed, the saved diff matched and all eight CLI tests passed again.
+
+    Probes covered exact branch spelling, full ref selection, zero and multiple leases, contended and absent locks, guard lifetimes and the separate shared handles. The recovery wizard can publish a live branch, so it now holds guards across its action dispatch. The code push, remote attachment and cluster paths also check the branch. No existing assertions were removed. No contract change. Residual limits include publication already in progress at startup, direct Git or forge commands and lease records unreadable by list_leases. The fixture exercises one lease. The runner rebuilt the same switched source and reported a stale overlay. The native declaration test passed on rerun after one transient lock refusal. Portability, 37 ratchets, writer inventory and direct workspace rustfmt passed. The lane runner refused cargo fmt. Host publication and the post-commit fast gate remain pending.
+  created_at: 2026-12-30T04:46:46.779938185Z
+  modified_at: 2026-12-30T04:46:46.779938185Z
+  session_id: 01a2c504f887
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c33a-14e7-7650-b82b-15da3aa317c3
   author: joe
