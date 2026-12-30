@@ -119,18 +119,17 @@ fn story_4458_a_put_away_grant_gives_no_right_now() {
         let before = matches!(fx.live_check(&id), GrantCheck::Valid(_));
         assert_eq!(before, n == 2, "{n}: live");
         put_away(&id);
-        assert!(read_grant_evidence(&id).is_ok(), "{n}");
+        // Evidence only once it has ended.
+        assert_eq!(read_grant_evidence(&id).is_ok(), n == 1, "{n}");
         // Approve: the presented grant is refused, by both verdicts.
         refusal(&fx.check(&id));
         refusal(&fx.present(&id, now));
         // Dispatch: both re-checks read the live record first, and refuse.
         assert!(read_grant(&id).is_err());
-        // `grant_authorized_at` alone judges the instant it is handed, word
-        // for word: an ended record is not valid now. (An in-date record is
-        // put away only by hand; the dispatch's live read refuses it.)
+        // `grant_authorized_at` alone: neither is valid now.
         let binding = fx.template.binding.clone();
         let valid_now = grant_authorized_at(&fx.root, &id, "advisor", now, &binding);
-        assert_eq!(valid_now, n == 2, "{n}");
+        assert!(!valid_now, "{n}");
         // Renew: neither the operator's renewal nor the relay's.
         let report = extend_grants(&fx.root, &fx.root, USER, hours(2), now).unwrap();
         assert!(report.grants.iter().all(|g| g.id != id), "{n}");
@@ -139,6 +138,37 @@ fn story_4458_a_put_away_grant_gives_no_right_now() {
         let child = issue_launch_child_with_delegation(&fx.root, "advisor", "kid", false, &[]);
         assert!(child.is_err(), "{n}");
     }
+}
+
+/// A live child of a parent that was put away by hand while in date: no
+/// right now and no credit, as for a missing parent. Once the parent has
+/// ended, an approval from within its window has its credit.
+#[test]
+fn story_4458_a_put_away_parent_is_evidence_once_it_has_ended() {
+    let fx = fixture();
+    allow(&fx, USER, &["advisor", "reviewer"]);
+    let parent = fx.put(1, |g| {
+        g.issued_at = hours(-3);
+        g.delegable_seats = vec!["reviewer".into()];
+    });
+    let child = fx.put(2, |g| {
+        g.issued_at = hours(-3);
+        g.seat = "reviewer".into();
+        g.parent_grant_id = Some(parent.clone());
+    });
+    let theirs = approval(&child, "reviewer", hours(-2));
+    let binding = &fx.template.binding;
+    let answers = || {
+        let now = grant_authorized_at(&fx.root, &child, "reviewer", Utc::now(), binding);
+        (credited(&fx, &theirs), now)
+    };
+    assert_eq!(answers(), (true, true), "live");
+    put_away(&parent);
+    assert_eq!(answers(), (false, false), "put away in date");
+    let mut record = archived_record(&parent).unwrap();
+    record.expires_at = hours(-1);
+    std::fs::write(archived_path(&parent), serde_json::to_vec(&record).unwrap()).unwrap();
+    assert_eq!(answers(), (true, false), "ended");
 }
 
 /// The principal, the status rows and what a renewal does, with the

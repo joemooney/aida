@@ -139,8 +139,9 @@ pub(crate) fn read_grant(id: &str) -> Result<SeatGrant> {
 /// was, what it descends from. The live record; only when the live file does
 /// not exist, its archived copy ([`archived_record`]). A live record that is
 /// broken, cannot be read or names another id stays an error and is never
-/// replaced by the archived copy. A put-away grant has ended, so a check
-/// "valid now" never passes with what this returns.
+/// replaced by the archived copy. An archived copy counts only when it has
+/// ended by now (one in its lifetime was moved by hand: an error, as for a
+/// missing record), so a check "valid now" never passes with it.
 // trace:STORY-4458 | ai:claude
 pub(crate) fn read_grant_evidence(id: &str) -> Result<SeatGrant> {
     let path = grant_path(id)?;
@@ -152,7 +153,12 @@ pub(crate) fn read_grant_evidence(id: &str) -> Result<SeatGrant> {
                     .symlink_metadata()
                     .is_err_and(|m| m.kind() == std::io::ErrorKind::NotFound) =>
         {
-            archived_record(id).map_err(|r| anyhow::anyhow!("session grant {id}: {r}"))
+            let grant =
+                archived_record(id).map_err(|r| anyhow::anyhow!("session grant {id}: {r}"))?;
+            if check_lifetime(&grant, Utc::now()).is_ok() {
+                bail!("session grant {id} was put away before it ended");
+            }
+            Ok(grant)
         }
         Err(e) => Err(e).context("session grant is missing or unreadable"),
     }
