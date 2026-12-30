@@ -31,13 +31,23 @@ description: |
   - [ ] A record written by another process while the command waits for the lock is seen by it.
   - [ ] An entry file that can not be read stops the command with the message of today.
   - [ ] The time before and after stands in the PR text, measured on a copy of a store of this size, three runs each.
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T16:58:42.690342397Z
-modified_at: 2026-12-30T16:58:42.690342397Z
+modified_at: 2026-12-30T17:00:10.506329402Z
 req_type: Bug
+history:
+- id: 01a2c7e5-1b8a-7952-bf1f-01c9b1274003
+  author: joe
+  timestamp: 2026-12-30T17:00:10.506316911Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
