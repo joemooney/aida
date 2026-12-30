@@ -11,12 +11,12 @@ description: |
   - [ ] A change to a file that is embedded in the program or read by a test runs the tests that read it, before it lands; at least everything under `aida-core/templates/`.
   - [ ] A guard fails when a test or the program begins to read an `.md` file that the docs-only rule would skip (the list comes from the sources, not by hand).
   - [ ] A change of plain documents that nothing reads stays as short as today: the selection is tested with real diffs of both kinds, through the CI step's own line and through the GitLab adapter. (The first real run of each kind after the landing is looked at by the advisor; that is not part of the pull request.)
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T04:58:16.360002329Z
+modified_at: 2026-12-30T05:11:45.149446583Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1100f37b
@@ -315,6 +315,12 @@ comments:
   modified_at: 2026-12-30T04:58:16.360002329Z
   session_id: 01a2c53d7d5a
   harness_version: codex-cli 0.167.0
+- id: 01a2c55c-86fd-7c72-a995-738bfcb7627e
+  author: aida-publication-done
+  content: Implementer push 9a71f19719e5 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-30T05:11:45.149446059Z
+  modified_at: 2026-12-30T05:11:45.149446059Z
+  session_id: 01a2c53d7d5a
 history:
 - id: 01a2c4e8-6e2f-7b22-b264-541d0a407855
   author: joe
@@ -394,6 +400,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c55c-86fd-7c72-a995-7374e31a773e
+  author: aida-publication-done
+  timestamp: 2026-12-30T05:11:45.149443515Z
+  session_id: 01a2c53d7d5a
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 0144349e9da500f7ad7cbbfe3da6721dbee8922a
   branch: main
