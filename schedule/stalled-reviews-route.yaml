@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 6766 waits only for its renewed fast check; the line follows one by one
+due_since: 2026-12-30T11:06:20.260858222Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-30T11:00:28.014565744Z
+  job: stalled-reviews
+  error: 'exit 1: '
