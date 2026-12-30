@@ -1027,6 +1027,37 @@ jobs:
         if: ${{ matrix.shard == 'contracts' && (steps.changes.outputs.full_ci == 'true') }}
         run: bash tests/test_mcp_doc_consistency.sh
 
+      # trace:TASK-4435 | ai:codex
+      - name: Check shell test coverage
+        if: matrix.shard == 'gates'
+        run: python3 scripts/check-shell-tests.py
+
+      - name: Shell tests without a step of their own
+        if: matrix.shard == 'gates' && steps.changes.outputs.full_ci == 'true'
+        env:
+          GIT_AUTHOR_NAME: CI
+          GIT_AUTHOR_EMAIL: ci@example.invalid
+          GIT_COMMITTER_NAME: CI
+          GIT_COMMITTER_EMAIL: ci@example.invalid
+        run: |
+          failed=()
+          bash tests/test_ci_store_refresh.sh || failed+=(test_ci_store_refresh.sh)
+          bash tests/test_docs_gate.sh || failed+=(test_docs_gate.sh)
+          bash tests/test_hook_safe_allows.sh || failed+=(test_hook_safe_allows.sh)
+          bash tests/test_multi_agent_commit_tag.sh || failed+=(test_multi_agent_commit_tag.sh)
+          bash tests/test_portability_growth.sh || failed+=(test_portability_growth.sh)
+          bash tests/test_release_dep_discovery.sh || failed+=(test_release_dep_discovery.sh)
+          bash tests/test_restore_git_mtimes.sh || failed+=(test_restore_git_mtimes.sh)
+          bash tests/test_role_wrapper_boundary.sh || failed+=(test_role_wrapper_boundary.sh)
+          if ! command -v zsh >/dev/null; then
+            echo "SKIP: zsh unavailable for test_role_wrapper_boundary.sh"
+            failed+=(test_role_wrapper_boundary.sh)
+          fi
+          if (( ${#failed[@]} )); then
+            echo "Failed shell tests: ${failed[*]}" >&2
+            exit 1
+          fi
+
       # BUG-1693: the merge-hold gate is the server-side half of the
       # integrity floor, so its fixtures must run against the shipped
       # workflow/template rather than a copy of the logic. Build-free (it

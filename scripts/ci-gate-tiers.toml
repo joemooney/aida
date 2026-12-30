@@ -96,6 +96,8 @@
 # trace:STORY-1468 | ai:codex
 "Run originating prompt CLI output regression" = "full"
 "Run MCP doc-consistency test" = "full"
+"Check shell test coverage" = "fast"  # trace:TASK-4435 | ai:codex
+"Shell tests without a step of their own" = "full"
 "Run merge-hold gate fixtures" = "fast"
 "Run advisor-code-guard hook test" = "full"
 "Run git-guardrails parse test" = "fast"

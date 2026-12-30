@@ -1,0 +1,100 @@
+"""Exercise shell test coverage against small workflows and the repository."""
+# trace:TASK-4435 | ai:codex
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "scripts/check-shell-tests.py"
+CHECK = runpy.run_path(str(SCRIPT))
+
+
+class ShellTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.workflows = self.root / ".github/workflows"
+        self.workflows.mkdir(parents=True)
+        (self.root / "tests").mkdir()
+
+    def git(self, *args):
+        subprocess.run(["git", *args], cwd=self.root, check=True, capture_output=True)
+
+    def schedule(self, steps, filename="ci.yml"):
+        path = self.workflows / filename
+        path.write_text("jobs:\n  build:\n    steps:\n" + steps)
+        return CHECK["invocations"]([path])
+
+    def test_runnable_commands(self):
+        names = self.schedule("""      - run: |
+          bash tests/test_one.sh
+          ./tests/test_two.sh
+          bash tests/test_three.sh || failed+=(test_three.sh)
+          sh "./tests/test_four.sh" # quoted path
+""")
+        self.assertEqual(names, {"test_one.sh", "test_two.sh", "test_three.sh", "test_four.sh"})
+
+    def test_comment_is_not_a_run(self):
+        names = self.schedule("""      - run: |
+          # bash tests/test_hidden.sh
+          echo "bash tests/test_message.sh"
+""")
+        self.assertEqual(names, set())
+
+    def test_disabled_step(self):
+        names = self.schedule("""      - if: ${{ false }}
+        run: bash tests/test_disabled.sh
+""")
+        self.assertEqual(names, set())
+
+    def test_disabled_job(self):
+        path = self.workflows / "other.yaml"
+        path.write_text("""jobs:
+  disabled:
+    if: false
+    steps:
+      - run: bash tests/test_disabled.sh
+""")
+        self.assertEqual(CHECK["invocations"]([path]), set())
+
+    def test_missing_exception_file(self):
+        errors = list(CHECK["problems"](set(), set(), {"test_old.sh": "old fixture"}))
+        self.assertEqual(len(errors), 1)
+        self.assertIn("test_old.sh", errors[0])
+        self.assertIn("Remove", errors[0])
+
+    def test_scheduled_exception(self):
+        names = self.schedule("      - run: bash tests/test_old.sh\n")
+        errors = list(CHECK["problems"](names, names, {"test_old.sh": "old fixture"}))
+        self.assertEqual(len(errors), 1)
+        self.assertIn("test_old.sh", errors[0])
+        self.assertIn("Remove", errors[0])
+
+    def test_new_tracked_test_without_a_step(self):
+        self.git("init", "-q")
+        for name in CHECK["KNOWN_RED"]:
+            (self.root / "tests" / name).touch()
+        (self.root / "tests/test_scheduled.sh").touch()
+        self.schedule("      - run: bash tests/test_scheduled.sh\n", "other.yaml")
+        self.git("add", ".")
+        (self.root / "tests/test_untracked.sh").touch()
+        (self.root / "tests/test_new.sh").touch()
+        self.git("add", "tests/test_new.sh")
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT)], cwd=self.root, capture_output=True, text=True
+        )
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("tests/test_new.sh", result.stderr)
+        self.assertIn("Add a runnable workflow step", result.stderr)
+        self.assertEqual(len(result.stderr.splitlines()), 1)
+
+    def test_repository(self):
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT)], cwd=ROOT, capture_output=True, text=True
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
