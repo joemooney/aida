@@ -14,12 +14,12 @@ description: |-
   - [x] Any other ending or path is not repeated; a run that writes a commit is never repeated.
   - [x] A test with each text; the test for the new text is red without the change.
   - [x] Every other place that starts bubblewrap for a read and does not go through this function is named in the pull request, with a reason or the same repair.
-status: NeedsAttention
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T11:54:24.093084243Z
-modified_at: 2026-12-30T19:24:03.991673815Z
+modified_at: 2026-12-30T19:25:30.885378247Z
 req_type: Bug
 comments:
 - id: 01a2c6d0-b344-7d13-9fec-06f3885d97f8
@@ -47,6 +47,13 @@ comments:
   created_at: 2026-12-30T17:44:58.643738437Z
   modified_at: 2026-12-30T17:44:58.643738437Z
   session_id: 01a2c80bf491
+- id: 01a2c86a-2b85-71a1-8fdb-32563c465de5
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 — BUG-3131 PARTIAL. Reviewed the complete landed diff on main d2cc1d304efd790e09d00802524a8eaf3e810685, tree 9904af38ba27bc98fa2a4feebb8fc2896c466d60. The head is seven commits behind. The diff from merge base 5e787c038ad03b0dbe8f7fe5444e617036fd8a61 changes the same single file. The inventory omissions exist at the original head and on the pinned base. CI pending at review time. Fast gates passed, fast compile running. Source review and PR evidence only.. No triage reason was given.'
+  created_at: 2026-12-30T19:25:30.885364371Z
+  modified_at: 2026-12-30T19:25:30.885364371Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c6dd-1193-7262-b2f7-e170a065cee2
   author: aida-session-start
@@ -94,6 +101,15 @@ history:
       - [x] Any other ending or path is not repeated; a run that writes a commit is never repeated.
       - [x] A test with each text; the test for the new text is red without the change.
       - [x] Every other place that starts bubblewrap for a read and does not go through this function is named in the pull request, with a reason or the same repair.
+- id: 01a2c86a-2b85-71a1-8fdb-324f126b16b8
+  author: joe
+  timestamp: 2026-12-30T19:25:30.885346089Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 filed_at:
   code_sha: 0e6ed2251a3775f1d1a8ff1f47a75e7a47aa36d4
   branch: main
@@ -103,17 +119,3 @@ filed_at:
   vendor: claude
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 — BUG-3131 PARTIAL. Reviewed the complete landed diff on main d2cc1d304efd790e09d00802524a8eaf3e810685, tree 9904af38ba27bc98fa2a4feebb8fc2896c466d60. The head is seven commits behind. The diff from merge base 5e787c038ad03b0dbe8f7fe5444e617036fd8a61 changes the same single file. The inventory omissions exist at the original head and on the pinned base. CI pending at review time. Fast gates passed, fast compile running. Source review and PR evidence only.
-    AC1 Both endings, same prefix and credentials path, read-only, three tries sharing a deadline — verified by seat_clone.rs:1571,1619–1649 and the two-input retry and limit assertions. Exit 1 and empty stdout remain required.
-    AC2 Other paths and endings, commit exclusion — verified by run_commit_sandboxed passing Some(identity), the readonly guard and the single-call cases for Permission denied, /newroot/home/x, nonempty stdout and both commit errors.
-    AC3 Tests for both texts and red without the change — verified by the PR fault table and cargo test -p aida-cli-lib mount_race source. With the pinned main predicate, Invalid argument returns on call one, failing the two-call assertion and the seat read fixture. The author reports those failures with the new ending removed.
-    AC4 Other Bubblewrap read launches named with a reason or repair — unverified. The PR inventory omits direct preflights and fixtures. The completing title and subject require correction if this remains partial. BUG-3131 is in-progress.
-    BUG-3131 bug protocol — the PR touches at least one test file: met by the inline mount_race_tests changes in aida-cli-lib/src/seat_clone.rs:3268–3390.
-  recovery_hint: address the review findings, move BUG-3131 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-30T17:44:58.325961594Z
