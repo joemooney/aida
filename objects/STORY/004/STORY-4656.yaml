@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-30T21:12:39.534245525Z
+modified_at: 2026-12-30T22:24:53.081273346Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:01b09856
@@ -39,6 +39,7 @@ tags:
 - deferred-comment:finding-hash:79ffcc57
 - deferred-comment:finding-hash:9215f3f6
 - deferred-comment:finding-hash:ca94d3b6
+- deferred-comment:finding-hash:cd0da7e2
 - deferred-comment:finding-hash:e78bee65
 - deferred-comment:finding-hash:e8aae06e
 - deferred-comment:finding-hash:fa3952a3
@@ -725,6 +726,18 @@ comments:
   modified_at: 2026-12-30T21:12:39.534245525Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c90e-6359-7761-a6ea-b5cb98059438
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cd0da7e2
+
+    from-review:PR-6792
+    Reviewed sha: 5951fe83fcd9f75b742e3d39247940d085d5b10b
+
+    Deferred follow-up for the new FIFO fixture in mailbox_cmd.rs:2998–3008. If the handler refuses before opening the body file, the writer blocks in open and thread::scope joins it during unwinding. The parent waits in status() at lines 3050–3059. Bound the child or the writer wait so a regression in pre-body validation reports a test failure promptly.
+  created_at: 2026-12-30T22:24:53.081269786Z
+  modified_at: 2026-12-30T22:24:53.081269786Z
+  session_id: 01a2c90ae22d
 history:
 - id: 01a2c323-e97c-78f0-a555-7ea4b6265709
   author: joe
