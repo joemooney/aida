@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '06:08: 6768 in its full checks; hygiene as in the last pass'
+due_since: 2026-12-30T13:21:19.289292064Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-30T13:08:21.266062732Z
+  job: landing-drought
+  error: 'exit 1: '
