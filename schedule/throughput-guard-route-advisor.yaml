@@ -5,4 +5,10 @@ last_by:
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 6745 waits for its full CI (since 17:18, ~17:42), chain runs; nothing stuck
+note: '[STUCK-MERGE] #6743 is approved at 7a79b61f and has not landed for 58 min (approved at 7a79b61f8c43) -> land #6743 (the reconciler shows BLOCKED: wait)'
+due_since: 2026-12-30T01:22:25.653342645Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-30T01:22:25Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #6743 is approved at 7a79b61f and has not landed for 58 min (approved at 7a79b61f8c43) -> land #6743 (the reconciler shows BLOCKED: wait)'
