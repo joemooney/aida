@@ -28,7 +28,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T00:49:24.795141178Z
-modified_at: 2026-12-30T04:30:42.222217545Z
+modified_at: 2026-12-30T04:30:53.077803926Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:72c11138
@@ -133,6 +133,22 @@ comments:
   created_at: 2026-12-30T04:30:26.763101674Z
   modified_at: 2026-12-30T04:30:26.763101674Z
   session_id: 01a2c5338d88
+- id: 01a2c537-1d9a-7e32-9cec-5f7b049ee4e1
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-29 on the first review of PR 6756 (5f30c220), round 2 of at most 4. Same branch, one new commit; all five findings count, the title keeps (BUG-3112) because all criteria are met afterwards.
+    1. ONE CHOICE AT A TIME. From the reading of the record to its writing, two processes of the same lease may not cross: the choice, the pin and the record are made under the one lane-base lock. A record that already names the chosen generation is not written again. A record is written to a file beside it and renamed, so nobody ever reads an empty one. No second lock, and no lock held during a job or while waiting for the primary's build if that can be avoided; if the snapshot must hold it, as today, say so.
+    2. A RECORD WHOSE FOLDER IS GONE is told also at the first choice of a process (the host's gate), not only in a running launcher: one line, in the job's output and in jobs.log, with the name that is gone AND what the lane does now (new generation <name>, or without a saved build and why). The same one line in the running launcher.
+    3. THE LOOK COMES AFTER THE WAIT: the folder is looked at after the compile place is given and directly before the start; the command is wrapped with what is true then. If the mount itself fails because the folder went in the last moment, and only if the job's own command has not started, the job is wrapped again once. A command that has started is never run twice; how the two are told apart is written in the PR text. If that can not be told apart safely: no second start, the job ends with a line that names the loss, and you say so.
+    4. A missing folder is never called "rewritten by the primary" in the end line.
+    TESTS through the job's entry point, not only the function: the folder gone before the first choice; gone while the job waits for its place; replaced by a new one; going on without. Each checks the output line, that the command really ran once, and its exit code. Two choosers of one lease at the same moment with a clean-up between them: both have A, A is there.
+    MUST FAIL, each alone: the call in the job taken out; the line dropped from the output; the look before the wait instead of after it; the matching record written again in place; the lock let go between choice and record.
+    Where a sandbox can not mount inside a lane, the test uses a stand-in for the mount as its neighbours do; the real mount is run on the host by product before the push, and named.
+    At most 110 program lines and 220 lines of tests, added.
+  created_at: 2026-12-30T04:30:53.077803926Z
+  modified_at: 2026-12-30T04:30:53.077803926Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c46e-98fb-7a41-87da-24cb16f77d5a
   author: joe
