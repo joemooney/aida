@@ -1,0 +1,35 @@
+id: 01a2c6c2-77c9-7471-85f6-fe55eb263d46
+spec_id: BUG-3130
+agreed_id: BUG-3130
+title: A drive marks a draft ready that the host opened because the work was not declared finished
+description: |
+  ORIGIN (agent, 2026-12-30 04:45): found by the review of the change for BUG-3109; older than that change.
+
+  A lane that ends with uncommitted files and without a declaration has not said that its work is finished. The host commits the files, and with BUG-3109 it opens a DRAFT whose text asks a reader to check it first.
+
+  In a drive nobody gets to do that: when the drive looks up the request it has just got, it marks every open draft ready by itself (`undraft_reused_publication` in aida-cli-lib/src/phase_driver.rs, called from phase_driver.rs ~1803 and ~3068 and from phase_driver_trait.rs ~1250 and ~1429). The only exception is the tag `review:draft-only`. That rule was made for a request of an EARLIER attempt that is used again; here it meets a draft the same attempt has just opened, for a reason.
+
+  No harm to main: the independent review still has to approve. But the reviewer gets half a work as if it were whole.
+
+  Acceptance criteria
+  1. A draft the host opened because the lane did not declare its work finished stays a draft in a drive. The drive says so in one line and names the command that marks it ready.
+  2. The drive knows it from the host's own receipt (BUG-3109), not from the text of the request or of a commit.
+  3. How the drive goes on with such a request (stop for a person, or ask the lane once more whether the work is finished) is decided on the spec before the code; a drive never waits without an end.
+  4. A draft of an earlier attempt that is used again is marked ready as today, and `review:draft-only` stays as it is.
+  5. A later commit of a lane on top of the host's commit ends the exception, as in BUG-3109.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T11:42:43.145976364Z
+modified_at: 2026-12-30T11:42:43.145976364Z
+req_type: Bug
+filed_at:
+  code_sha: 0e6ed2251a3775f1d1a8ff1f47a75e7a47aa36d4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: dd8b389bddc
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
