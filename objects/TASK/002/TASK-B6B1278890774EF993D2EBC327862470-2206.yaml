@@ -21,7 +21,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T04:46:38.204595868Z
-modified_at: 2026-12-30T00:05:15.525707183Z
+modified_at: 2026-12-30T03:16:56.527151438Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0edfcae4
@@ -287,6 +287,22 @@ comments:
     A reference merge (commit 315ccac37e8e, `(Refs TASK-4417)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-30T00:05:15.525701964Z
   modified_at: 2026-12-30T00:05:15.525701964Z
+- id: 01a2c4f3-6bfb-7082-8f29-a4dc0992440d
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-29: TASK-4417 ends with two slices. It replaces "each pull request covers one module" for slice A only.
+    SLICE A (mechanical): what only tests call gets `#[cfg(test)]`; what nobody calls is deleted; repeated until the count no longer falls.
+    1. The count is made on Linux. An item that is named in code for another system or a feature (`cfg(target_os)`, `cfg(windows)`, `cfg(not(unix))`, `cfg(feature)`, macros included) is not unused: it stays, and is listed. No build for another system is needed; the search over the whole workspace is.
+    2. `#[cfg(test)]` is for thin forms that lead tests to live code. An item with logic of its own that only its tests reach is dead with its tests: it is not hidden by the mark but listed in the pull request (name, file, lines), for a decision later.
+    3. Launch, seat, gate and lock code: marking a thin form is allowed; deleting only after its owning spec was read; if unsure it stays and is listed.
+    4. The marks are set by a script that stays out of the repository. If main has moved before the push, the script runs again on the new main instead of a merge by hand. No other line changes, no reformatting of neighbours.
+    5. Proof: the count before and after; the whole workspace compiles with all its tests; `git diff` holds only added `#[cfg(test)]` lines, deleted items and imports that became unused by that; size of the shipped program before and after.
+    SLICE B directly after A: the blanket allow no longer covers dead code in aida-cli-lib; what stays carries its own allow with a reason and its owning spec; must-fail: a new unused private function is named by the compiler and makes a check red that CI runs. aida-core and aida-tui have the same blanket allow: count them once and write the two numbers on the spec; not part of this work.
+    PLACE: filler, as the spec says. A starts in a free codex place when no fix round and no bug waits for one, and lands between two others, not in front of an approved repair.
+  created_at: 2026-12-30T03:16:56.527151438Z
+  modified_at: 2026-12-30T03:16:56.527151438Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bafb-68ed-71c2-9a10-36c8b8b51e0d
   author: joe
