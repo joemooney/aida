@@ -6896,6 +6896,32 @@ pub(crate) fn checked_out_branch(clone_root: &Path) -> Option<String> {
         .map(str::to_string)
 }
 
+// trace:BUG-3122 | ai:codex
+pub(crate) fn has_tracking_ref(tree: &Path, branch: &str) -> bool {
+    use aida_core::seat_clone_detect::read_regular_file;
+    let valid = branch
+        .split('/')
+        .all(|part| !part.is_empty() && !part.starts_with('.'));
+    if !valid || checked_out_branch(tree).as_deref() != Some(branch) {
+        return false;
+    }
+    let git = tree.join(".git");
+    let packed = read_regular_file(&git.join("packed-refs")).is_some_and(|refs| {
+        refs.lines()
+            .filter_map(|line| line.split_once(" refs/remotes/"))
+            .any(|(oid, name)| {
+                is_full_oid(oid) && name.split_once('/').is_some_and(|(_, b)| b == branch)
+            })
+    });
+    packed
+        || std::fs::read_dir(git.join("refs/remotes")).is_ok_and(|remotes| {
+            remotes.flatten().any(|remote| {
+                let path = remote.path().join(branch);
+                read_regular_file(&path).is_some_and(|oid| is_full_oid(oid.trim()))
+            })
+        })
+}
+
 /// How [`destroy`] treats a clone holding work origin does not have.
 // trace:TASK-2053 | ai:claude
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

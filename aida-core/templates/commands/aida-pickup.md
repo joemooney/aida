@@ -30,13 +30,12 @@ Follow the workflow in `.claude/skills/aida-pickup/SKILL.md`:
    child slices are outstanding), and a completing push marks the spec Done.
    This only records a lease-bound declaration; failed exits always retain Refs.
    <!-- trace:TASK-3876 | ai:codex -->
-   <!-- trace:BUG-2696 | ai:claude -->
-   Omit `--commit-body-file <UTF-8-file>` when no body trailers are needed.
+   <!-- trace:BUG-2696 | ai:claude --> <!-- trace:BUG-3122 | ai:codex -->
+   Write what changed, how it was tested and what is left open into a UTF-8 file outside the checkout and pass it with `--commit-body-file <file>`.
    <!-- trace:TASK-3735 | ai:codex -->
-   For required commit-body trailers such as `Help-Golden: unchanged`, add
-   `--commit-body-file <UTF-8-file>` to that declaration. Store the file outside
-   the checkout (for example under `/tmp`) so host staging does not commit it. The host also accepts it
-   with `--from-seat <clone> --commit-pending '<subject>'`.
+   It becomes the text of the pull request. Put required trailers such as `Help-Golden: unchanged`
+   in the same file (for example under `/tmp`). Avoid body lines ending in `(ID)` groups,
+   which can supply completion credit. The host also accepts the file with `--from-seat <clone> --commit-pending '<subject>'`.
    <!-- trace:BUG-2493 | ai:codex -->
    <!-- trace:TASK-2902 | ai:codex -->
    Do not attempt commit/push/PR creation

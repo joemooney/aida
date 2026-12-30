@@ -56,10 +56,10 @@ slice plan, never a plan written in prose). A completing push marks the
 spec Done, on every rework round too. In a native seat this only records a
 lease-bound declaration; the host publishes declared work after a clean exit.
 <!-- trace:TASK-3876 | ai:codex -->
-<!-- trace:BUG-2696 | ai:claude --> For required commit-body trailers,
-write a UTF-8 body file outside the checkout (for example under `/tmp`) and add
-`--commit-body-file <file>` to the declaration
-(for example, a file containing `Help-Golden: unchanged`). The host also accepts
+<!-- trace:BUG-2696 | ai:claude --> <!-- trace:BUG-3122 | ai:codex -->
+Write what changed, how it was tested and what is left open into a UTF-8 file outside the checkout and pass it with `--commit-body-file <file>`.
+It becomes the text of the pull request. Put required trailers such as `Help-Golden: unchanged`
+in the same file (for example under `/tmp`). The host also accepts
 `aida ship --from-seat <clone> --commit-pending '<subject>' --commit-body-file <file>`.
 The body is preserved after the subject. Avoid body lines ending in `(ID)` groups:
 those lines can also supply completion credit in squash commits.
