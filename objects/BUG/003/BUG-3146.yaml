@@ -12,18 +12,21 @@ description: |
   In a throwaway project: `aida init`, remove `.gitignore`, `mkfifo .gitignore`, `aida init` with a time limit: ended by the limit.
 
   ## Acceptance
-  1. A second `init` returns within 20 seconds, exit 0, and one line says that the question about untracked files could not be answered.
-  2. A first `init` returns within 20 seconds and names the file that it can not use.
+  1. `aida init`, the first one and a repeated one (also with `--refresh`), returns within 20 seconds in such a folder. It ends with an error that names the file and says what it is; nothing was changed.
+  2. The same for `.aida/.gitignore` and for a link that leads to a pipe.
   3. With an ordinary `.gitignore` nothing changes in text or files.
   Tests through the real command with a time limit.
 
   Rare: every plain git command in such a folder waits too.
+
+  DECISION (agent, 12:46): init refuses at its start instead of going on with one line.
+  Why: every plain git command in such a folder waits as well, so a project that is half set up would help nobody; one look before anything is written is also the smallest change.
 status: Approved
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T18:45:46.870504910Z
-modified_at: 2026-12-30T18:53:13.078889585Z
+modified_at: 2026-12-30T19:40:11.671927950Z
 req_type: Bug
 history:
 - id: 01a2c84c-99f6-7c61-b59e-2832e7a88587
@@ -35,6 +38,48 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2c877-9c17-7182-b434-4195b3695a9c
+  author: joe
+  timestamp: 2026-12-30T19:40:11.671926752Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-30 11:47): found by product with a test for BUG-3113.
+
+      ## What is wrong
+      A second `aida init` in a set-up project whose `.gitignore` is a pipe without a writer never returns. It prints "already initialized" and then asks `git -c core.fsmonitor=false ls-files -o --exclude-standard -- .aida/config.toml`; git opens the ignore file and waits. The first `init` in such a folder reads the file itself and waits as well.
+
+      ## How to see it
+      In a throwaway project: `aida init`, remove `.gitignore`, `mkfifo .gitignore`, `aida init` with a time limit: ended by the limit.
+
+      ## Acceptance
+      1. A second `init` returns within 20 seconds, exit 0, and one line says that the question about untracked files could not be answered.
+      2. A first `init` returns within 20 seconds and names the file that it can not use.
+      3. With an ordinary `.gitignore` nothing changes in text or files.
+      Tests through the real command with a time limit.
+
+      Rare: every plain git command in such a folder waits too.
+    new_value: |
+      ORIGIN (agent, 2026-12-30 11:47): found by product with a test for BUG-3113.
+
+      ## What is wrong
+      A second `aida init` in a set-up project whose `.gitignore` is a pipe without a writer never returns. It prints "already initialized" and then asks `git -c core.fsmonitor=false ls-files -o --exclude-standard -- .aida/config.toml`; git opens the ignore file and waits. The first `init` in such a folder reads the file itself and waits as well.
+
+      ## How to see it
+      In a throwaway project: `aida init`, remove `.gitignore`, `mkfifo .gitignore`, `aida init` with a time limit: ended by the limit.
+
+      ## Acceptance
+      1. `aida init`, the first one and a repeated one (also with `--refresh`), returns within 20 seconds in such a folder. It ends with an error that names the file and says what it is; nothing was changed.
+      2. The same for `.aida/.gitignore` and for a link that leads to a pipe.
+      3. With an ordinary `.gitignore` nothing changes in text or files.
+      Tests through the real command with a time limit.
+
+      Rare: every plain git command in such a folder waits too.
+
+      DECISION (agent, 12:46): init refuses at its start instead of going on with one line.
+      Why: every plain git command in such a folder waits as well, so a project that is half set up would help nobody; one look before anything is written is also the smallest change.
 filed_at:
   code_sha: d2cc1d304efd790e09d00802524a8eaf3e810685
   branch: main
