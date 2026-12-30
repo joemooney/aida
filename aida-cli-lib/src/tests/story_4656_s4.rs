@@ -26,12 +26,12 @@ fn request() -> SendMail<'static> {
         queue_for_role: false,
         lane: false,
         explicit_report_to: false,
-        sender: Sender {
+        sender: Box::new(|| Sender {
             name: "reader".into(),
             source: SenderSource::Explicit,
             role: None,
             seat: None,
-        },
+        }),
         provenance: |_| (Some(format!("session:{}", "a".repeat(64))), None),
         words: SEND_WORDS,
         received: mail_received,
@@ -49,7 +49,7 @@ fn story_4656_s4_send() {
         project_root: root,
         store_root: &store,
         archive_hint: |_, _| None,
-        audience: ResolvedAudience::from_facts(&unbound_facts("reader", None, None)),
+        audience: |_| ResolvedAudience::from_facts(&unbound_facts("reader", None, None)),
     };
     fs::create_dir_all(store.join("registry")).unwrap();
     fs::write(store.join("registry/team.toml"), "[members]\nMira = []\n").unwrap();
@@ -97,6 +97,7 @@ fn story_4656_s4_send() {
     let mut req = request();
     req.in_reply_to = Some("twin-a");
     req.intent = "wrong";
+    req.sender = Box::new(|| panic!("early sender"));
     assert_eq!(refused(req, Invalid), ["replying to Mira"]);
     let mut req = request();
     req.in_reply_to = Some("twin-b");

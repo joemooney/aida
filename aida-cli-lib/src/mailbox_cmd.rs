@@ -252,13 +252,13 @@ pub(crate) fn handle_mailbox_command<'a>(
     let place = || engine::MailPlace {
         project_root,
         store_root,
-        audience: crate::mailbox_view::own_audience(),
+        audience: |_| crate::mailbox_view::own_audience(),
         archive_hint: mailbox_purge::archive_hint,
     };
     let mutation = |message| engine::Mutation {
         message,
-        actor: crate::current_user_id(None),
-        operator: crate::mailbox_operator_id(),
+        actor: || crate::current_user_id(None),
+        operator: crate::mailbox_operator_id,
     };
 
     match cmd {
@@ -465,7 +465,7 @@ pub(crate) fn handle_mailbox_command<'a>(
                         explicit_report_to: true
                     }
                 ),
-                sender: mail_sender(from.as_deref()),
+                sender: Box::new(|| mail_sender(from.as_deref())),
                 provenance: mail_provenance,
                 words: SEND_WORDS,
                 reply_recipient: resolve_reply_recipient,
@@ -2454,7 +2454,7 @@ mod tests {
             return;
         }
         let binary = AgentBinaryIdentity::new("fixture".into(), "fixture".into());
-        touch_session_start_agent(&root, &root, Some(sid), &binary).unwrap();
+        let row = touch_session_start_agent(&root, &root, Some(sid), &binary).unwrap();
         if sid == "bug-2839-a" {
             let key = crate::agent_handle::mail_sender_session(&root)
                 .unwrap()
@@ -2476,6 +2476,45 @@ mod tests {
             assert!(!read_by(&key, &msg));
             exec(inbox(Some(key.clone()), false)).unwrap();
             assert!(read_by(&key, &msg));
+            // The private mail can be answered while the session is known, and
+            // no longer when it becomes ambiguous during the typing.
+            // The reader's session is looked up from the current folder, so the
+            // folder has to be a project.
+            // trace:STORY-4656 | ai:claude
+            std::fs::write(root.join(".aida/config.toml"), "").unwrap();
+            seed_send_recipients(&store);
+            let answer = || {
+                let mut command = send_command("known");
+                let MailboxCommand::Send { in_reply_to, .. } = &mut command else {
+                    unreachable!()
+                };
+                *in_reply_to = Some(ID.into());
+                command
+            };
+            exec(answer()).unwrap();
+            fn below(dir: &std::path::Path, found: &mut Vec<std::path::PathBuf>) {
+                for entry in std::fs::read_dir(dir).unwrap() {
+                    let path = entry.unwrap().path();
+                    if path.is_dir() {
+                        below(&path, found);
+                    }
+                    found.push(path);
+                }
+            }
+            let files = || {
+                let mut found = vec![];
+                below(&aida_core::mailbox::local_mailbox_dir(&root), &mut found);
+                found.sort();
+                found
+            };
+            let before = files();
+            let refused =
+                type_while_a_second_session_appears(&root, &store, row, answer()).unwrap_err();
+            assert!(matches!(
+                refused.downcast_ref::<crate::MailboxResolveFailure>(),
+                Some(crate::MailboxResolveFailure::NotFound { .. })
+            ));
+            assert_eq!(files(), before, "no message and no delivery");
             return;
         }
 
@@ -2963,6 +3002,55 @@ mod tests {
         );
     }
 
+    /// Send `command` with a body that is still being typed when a second live
+    /// row for this process appears. The pipe opens for writing only once the
+    /// command has begun to read it.
+    // trace:STORY-4656 | ai:claude
+    #[cfg(target_os = "linux")]
+    fn type_while_a_second_session_appears(
+        root: &std::path::Path,
+        store: &std::path::Path,
+        mut row: crate::agent_registry::AgentRegistryEntry,
+        mut command: MailboxCommand,
+    ) -> Result<()> {
+        use std::time::{Duration, Instant};
+        use std::{io::Write, os::unix::fs::OpenOptionsExt};
+        row.id.push_str("-duplicate");
+        row.name = None;
+        let pipe = root.join("typed");
+        let name = std::ffi::CString::new(pipe.to_str().unwrap()).unwrap();
+        // SAFETY: a new name in a directory this test owns.
+        assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+        let MailboxCommand::Send {
+            body, body_file, ..
+        } = &mut command
+        else {
+            unreachable!()
+        };
+        (*body, *body_file) = (None, Some(pipe.clone()));
+        let sent = std::thread::scope(|scope| {
+            scope.spawn(|| {
+                // Without a reader the open fails at once, so a refusal before
+                // the body ends here instead of waiting for ever.
+                let end = Instant::now() + Duration::from_secs(20);
+                let mut open = std::fs::File::options();
+                open.write(true).custom_flags(libc::O_NONBLOCK);
+                let mut typed = loop {
+                    match open.open(&pipe) {
+                        Ok(file) => break file,
+                        Err(e) => assert!(Instant::now() < end, "nobody read the body: {e}"),
+                    }
+                    std::thread::sleep(Duration::from_millis(5));
+                };
+                crate::agent_registry::write_entry(root, &row).unwrap();
+                typed.write_all(b"typed slowly").unwrap();
+            });
+            handle_mailbox_command(&command, store)
+        });
+        assert_eq!(crate::agent_handle::mail_sender_session(root), None);
+        sent
+    }
+
     // trace:BUG-1297 | ai:codex
     #[cfg(target_os = "linux")]
     #[test]
@@ -2977,38 +3065,12 @@ mod tests {
             use crate::agent_registry::{self, AgentBinaryIdentity};
             let root = project.path();
             let binary = AgentBinaryIdentity::new("fixture".into(), "fixture".into());
-            let mut row =
+            let row =
                 agent_registry::touch_session_start_agent(root, root, Some(SID), &binary).unwrap();
             handle_mailbox_command(&send_command("unique"), &store).unwrap();
             let sent = mailbox_store::read_local_messages(root).unwrap();
             assert!(sent[0].from_session.is_some());
-            // A second live row appears while the body is still being typed: the
-            // pipe opens for writing only once the command has begun to read it.
-            // trace:STORY-4656 | ai:claude
-            row.id.push_str("-duplicate");
-            row.name = None;
-            let pipe = root.join("typed");
-            let name = std::ffi::CString::new(pipe.to_str().unwrap()).unwrap();
-            // SAFETY: a new name in a directory this test owns.
-            assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
-            let mut late = send_command("");
-            let MailboxCommand::Send {
-                body, body_file, ..
-            } = &mut late
-            else {
-                unreachable!()
-            };
-            (*body, *body_file) = (None, Some(pipe.clone()));
-            std::thread::scope(|scope| {
-                scope.spawn(|| {
-                    use std::io::Write;
-                    let mut typed = std::fs::File::options().write(true).open(&pipe).unwrap();
-                    agent_registry::write_entry(root, &row).unwrap();
-                    typed.write_all(b"typed slowly").unwrap();
-                });
-                handle_mailbox_command(&late, &store).unwrap();
-            });
-            assert_eq!(crate::agent_handle::mail_sender_session(root), None);
+            type_while_a_second_session_appears(root, &store, row, send_command("")).unwrap();
             let sent = mailbox_store::read_local_messages(root).unwrap();
             let sent = sent.iter().find(|m| m.body == "typed slowly").unwrap();
             assert_eq!(sent.from_session, None, "asked before the body");

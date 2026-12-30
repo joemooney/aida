@@ -8,10 +8,12 @@ use aida_core::mailbox_logical::ResolvedAudience;
 use anyhow::{anyhow, Error};
 use std::{fmt, path::Path};
 
+/// Who the caller is, is asked at each look and never kept: while somebody
+/// types a body, a session can become ambiguous and lose its private mail.
 pub struct MailPlace<'a> {
     pub project_root: &'a Path,
     pub store_root: &'a Path,
-    pub audience: ResolvedAudience,
+    pub audience: fn(&Path) -> ResolvedAudience,
     pub archive_hint: fn(&Path, &str) -> Option<Note>,
 }
 
@@ -63,7 +65,8 @@ impl RefusalKind {
 
 impl MailPlace<'_> {
     fn book(&self) -> crate::mailbox_view::Addressable {
-        addressable_for(self.project_root, self.store_root, &self.audience)
+        let audience = (self.audience)(self.project_root);
+        addressable_for(self.project_root, self.store_root, &audience)
     }
 
     fn missing(&self, id: &str, error: Error, hint: bool) -> Refusal {
@@ -115,8 +118,8 @@ pub fn thread(at: &MailPlace, req: &ReadThread) -> Result<MailThread, Refusal> {
 
 pub struct Mutation<'a> {
     pub message: &'a str,
-    pub actor: String,
-    pub operator: String,
+    pub actor: fn() -> String,
+    pub operator: fn() -> String,
 }
 pub struct RetractMail<'a>(pub Mutation<'a>);
 pub struct DeleteMail<'a>(pub Mutation<'a>);
@@ -149,7 +152,7 @@ fn mark(at: &MailPlace, req: &Mutation, retracted: bool) -> Result<String, Refus
     if retracted && msg.deleted {
         return Err(Invalid.refuse(anyhow!("message {} is deleted", req.message)));
     }
-    if !mailbox_mutation_allowed(msg, &req.actor, &req.operator) {
+    if !mailbox_mutation_allowed(msg, &(req.actor)(), &(req.operator)()) {
         return Err(NotAllowed.refuse(anyhow!(
             "only the sender or operator may modify this mailbox message"
         )));
@@ -208,7 +211,7 @@ pub struct SendMail<'a> {
     pub queue_for_role: bool,
     pub lane: bool,
     pub explicit_report_to: bool,
-    pub sender: Sender,
+    pub sender: Box<dyn FnOnce() -> Sender + 'a>,
     // Asked after the body: while somebody types, a session can become ambiguous.
     pub provenance: fn(&Path) -> Provenance,
     pub words: Words,
@@ -301,6 +304,7 @@ fn send_with_notes(at: &MailPlace, req: SendMail, notes: &mut Vec<Note>) -> Resu
     }
     let intent = Intent::parse(req.intent)
         .ok_or_else(|| Invalid.refuse(anyhow!((req.words.bad_intent)(req.intent))))?;
+    let sender = (req.sender)();
     let id = uuid::Uuid::new_v4().to_string();
     let now = || chrono::Utc::now().timestamp_millis();
     // Personal lane alerts ignore relays matching the catalog name. trace:TASK-4015 | ai:claude
@@ -335,7 +339,7 @@ fn send_with_notes(at: &MailPlace, req: SendMail, notes: &mut Vec<Note>) -> Resu
             merged
         };
         if let Some(reason) =
-            mailbox::second_person_multicast_refusal(messages, &req.sender.name, &to, &body, now())
+            mailbox::second_person_multicast_refusal(messages, &sender.name, &to, &body, now())
         {
             return Err(denied(anyhow!("send refused: {reason}.\n  Name the seat whose claim it is (\"claude-reviewer-1's tally\", not \"your tally\"), \
                 or write one body per recipient.\n  {}", req.words.second_person)));
@@ -347,7 +351,6 @@ fn send_with_notes(at: &MailPlace, req: SendMail, notes: &mut Vec<Note>) -> Resu
             .as_ref()
             .map_or_else(|| id.clone(), |m| m.thread_id.clone()),
     };
-    let sender = req.sender;
     let (from_session, from_vendor) = (req.provenance)(root);
     let msg = Message {
         id: id.clone(),
