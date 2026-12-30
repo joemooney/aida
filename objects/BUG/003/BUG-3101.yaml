@@ -634,6 +634,20 @@ comments:
   modified_at: 2026-12-30T00:34:25.788433859Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c4a1-84e3-7b81-843c-ccdc00654e79
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d607f10896951cf3cbdfdb9b4cff4d3fec112c62 (PR 6746, round 2, brief 7af813880f46).
+    Acceptance evidence: P1 (the hold names the head, no verdict at the head was read: refuse) -> T4; P2 (a current file that is there but unreadable, in any root: refuse; a missing file is not unreadable) via checked_legacy_verdict -> T5; P3 (next command: aida merge-hold clear <n> (recorded), then aida pr ship <n>) and P4 (wording 'filed under another name') -> test 1. The at-head read -> T1; both roots -> T2 (rework_verdicts is now pub(crate) and takes main_worktree and project_root as two arguments); approves()/is_closed() -> T3 table.
+    Must-fail: 12 mutations, each alone (M1-M4 from round 1, M5-M12 this round); each turns its named test red. Table in the PR body.
+    Gates: portability, ratchets, gate-deps, store-writers, fmt rc=0; bug_3101 13/13; filtered suite 1454 passed, 2 failed: the two known lane failures (bug2863 passes alone; reviewer_worktree_cleanup is the process scan); aida-ci-guards 61/61; check-ci-fast rc=0.
+    Probes: case/prefix handled by verdict_path upper-casing and same_reviewed_sha; fail-open looked for: an unreadable file, a missing root, a short sha, WAITING/unknown — all refuse except a missing file, as P2 asks.
+    Residual: a rework hold without verdict_ref is still released as today (slice scope). The pushed branch also carries a pre-existing merge of main (490c71c) that was on the local branch at session start; no force push.
+  created_at: 2026-12-30T01:47:29.379641395Z
+  modified_at: 2026-12-30T01:47:29.379641395Z
+  session_id: 01a2c3e8cc1a
+  harness_version: 2.1.337 (Claude Code)
 - id: 01a2c4a6-edeb-7ec3-9ca6-51aab732a472
   author: joe
   content: 'Advisor sign-off 2026-12-29: brief slice 1, sha 88cad7efa984 (replaces a38355fa60d8): one more test and must-fail for a hold with two rework references.'
