@@ -22,7 +22,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T11:42:43.145976364Z
-modified_at: 2026-12-30T11:44:06.897649807Z
+modified_at: 2026-12-30T23:36:40.006078530Z
 req_type: Bug
 comments:
 - id: 01a2c6c3-b400-7ad2-b24a-8a1aa0dd53f8
@@ -30,6 +30,13 @@ comments:
   content: 'Advisor 2026-12-30: approved, low, after BUG-3109. Criterion 3: the drive stops for a person when the same attempt opened the draft; no second question to the lane. The product seat writes that into the brief.'
   created_at: 2026-12-30T11:44:03.546483496Z
   modified_at: 2026-12-30T11:44:03.546483496Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c950-1c57-7370-9432-338086f80f9e
+  author: joe
+  content: 'ADVISOR 2026-12-30: brief signed, sha 7fa643102dda.'
+  created_at: 2026-12-30T23:36:40.006078530Z
+  modified_at: 2026-12-30T23:36:40.006078530Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
