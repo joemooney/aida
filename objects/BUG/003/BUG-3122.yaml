@@ -24,7 +24,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T09:04:26.704649026Z
-modified_at: 2026-12-30T18:59:44.170614330Z
+modified_at: 2026-12-30T20:36:15.596410717Z
 req_type: Bug
 comments:
 - id: 01a2c80d-0463-7430-999b-c1a771ba1ea6
@@ -34,6 +34,20 @@ comments:
   modified_at: 2026-12-30T17:43:45.719729193Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c8aa-f315-7061-a68d-d0b5e61f596a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD 65795279bafdbd3178d411bfe7bc2d6eeccd8a9a and the pending native diff. The branch starts at origin/main. The host will commit the pending edits.
+    AC1 [evidence: behavioral-test] native_publication.rs:374 and bug_home_038_seat_publish_tests.rs:3961 exercise the exact stderr line, successful recording, dry run, whitespace and replacement through the parsed command.
+    AC2 [evidence: behavioral-test] seat_clone.rs:6900 and bug_3122_published_branch check an exact nested branch against local tracking evidence. The text case stays quiet. Missing or unreadable evidence gives the note. A stale ref can suppress it and a missing ref can prompt on a repair.
+    AC3 [evidence: behavioral-test] Four separate faults failed the corresponding tests. The six cases passed with switches off and after cleanup.
+    AC4 [evidence: documentation-inspection] standalone_implementer.rs:123, the pickup command and skill and docs/cli/04-git-lifecycle.md:171 describe the file and preserve the trailer warning. The two prompt checks passed. ship_from_seat.rs:3008 and :3242 distinguish existing PRs from new ones.
+    Checked whitespace, exact ref names, unrelated refs, repeated writes and the title and body paths. The note follows the existing validation and persistence path. No authority changes. The 80 filtered library tests, 61 guard tests and 37 Python tests passed. Template sync and check passed in a temporary copy because the lane mounts the portable pack directory read-only. The host owns the post-commit gate.
+  created_at: 2026-12-30T20:36:15.596410717Z
+  modified_at: 2026-12-30T20:36:15.596410717Z
+  session_id: 01a2c851e058
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c635-8032-7b51-9290-b58619d2a103
   author: joe
