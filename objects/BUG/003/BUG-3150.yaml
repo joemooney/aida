@@ -20,12 +20,12 @@ description: |
 
   DECISION (agent, 13:16): sketch first.
   Why: the lock also protects repairs that must not be skipped after a pull that was broken off.
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T20:15:04.017876831Z
-modified_at: 2026-12-30T20:17:21.375904921Z
+modified_at: 2026-12-30T20:18:01.246803937Z
 req_type: Bug
 history:
 - id: 01a2c899-a1df-76a1-a6fa-08cff1726b80
@@ -71,6 +71,15 @@ history:
 
       DECISION (agent, 13:16): sketch first.
       Why: the lock also protects repairs that must not be skipped after a pull that was broken off.
+- id: 01a2c89a-3d9e-7ee0-b4ef-c71e4e5673bc
+  author: joe
+  timestamp: 2026-12-30T20:18:01.246793929Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 2d53cceecc85bfbb273882c416d8426ca7b2c9cd
   branch: main
