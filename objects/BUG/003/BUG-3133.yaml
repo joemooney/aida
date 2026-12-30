@@ -21,8 +21,23 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T13:30:48.278803466Z
-modified_at: 2026-12-30T13:30:48.278803466Z
+modified_at: 2026-12-30T13:39:55.144669319Z
 req_type: Bug
+comments:
+- id: 01a2c72d-c64f-7b21-89e8-bd2a7ac59fed
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 for BUG-3133: the goal is right, the proposed rule is not. It would show every text below 16 signs under a name nobody knows, so a new short secret field of a vendor would be visible without anyone noticing. Hiding stays the default; only what is known to be harmless comes through.
+    1. A text is NOT taken as a secret only when BOTH hold: its field name stands in one short fixed list in the code (start: auth_method, auth_mode, token_type), compared exactly; and its value has fewer than 16 signs and only ASCII letters, "-" and "_". Everything else stays as today, under any name, at any depth.
+    2. The same value also standing under another name in the file: hidden, as today.
+    3. The rules for a file that is one bare text, for environment values and for `redact_all_forms` do not change. Check the bare-text rule with a one-line JSON file: the whole line stays a secret, its harmless word alone does not.
+    4. The list is found from code, test data and the vendors' public documents. No lane and no seat opens, prints or copies a real sign-in file for this; criterion 3 of the draft is replaced by that. A name that can not be shown to be harmless that way stays off the list.
+    5. Tests, through `aida vendor run` with made-up sign-in files: the two harmless words come through; a harmless name with a value of 16 signs, or with a digit in it, is hidden; a text of 8 signs under an unknown name is hidden; the same word also under another name is hidden; access, refresh and id token and a client secret are hidden; a finding that quotes a code line with the word keeps its place. Must fail: the list ignored; the value test left out; the second name not looked at.
+    Lane: Claude, trust boundary, low priority, behind the present line. An independent clean approval is needed.
+  created_at: 2026-12-30T13:39:55.144669319Z
+  modified_at: 2026-12-30T13:39:55.144669319Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 filed_at:
   code_sha: 2e7868f2b8b56ba136e9585590f2c462fb2711a7
   branch: main
