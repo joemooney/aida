@@ -11,17 +11,17 @@ description: |
 
   ## Acceptance
 
-  - [ ] The agent form of `aida drain status` names the number of waiting directives and the next one, in every state: a running drain, a lock only, a stopped or stale drain, no drain.
-  - [ ] The JSON form carries the same two facts in fields of their own, in every state.
-  - [ ] Without waiting directives the agent form is unchanged, and the human form is unchanged in every case.
-  - [ ] A test starts the real command with a directive file and checks all three forms; it is red when the new call is taken out of the agent form or of the JSON form.
-  - [ ] `tests/test_aida_worker.sh` is green and leaves the list of shell tests that nobody runs.
+  - [x] The agent form of `aida drain status` names the number of waiting directives and the next one, in every state: a running drain, a lock only, a stopped or stale drain, no drain.
+  - [x] The JSON form carries the same two facts in fields of their own, in every state.
+  - [x] Without waiting directives the agent form is unchanged, and the human form is unchanged in every case.
+  - [x] A test starts the real command with a directive file and checks all three forms; it is red when the new call is taken out of the agent form or of the JSON form.
+  - [x] `tests/test_aida_worker.sh` is green and leaves the list of shell tests that nobody runs.
 status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T07:49:54.098095035Z
-modified_at: 2026-12-30T15:18:41.120921315Z
+modified_at: 2026-12-30T17:28:30.150204957Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:9349af88
@@ -179,6 +179,41 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2c7ff-0ac5-73b1-93f6-7161e360c678
+  author: joe
+  timestamp: 2026-12-30T17:28:30.149519504Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ## Problem
+
+      A person who runs `aida drain status` sees a line about waiting worker directives ("Worker directives: 2 pending (next: exit)"). An agent or a program does not: the form for agents and the JSON form return before that line is printed. This holds with a running drain, with a lock only, and with no drain at all. So an agent that asks about the drain never learns that a pause or an exit is waiting.
+
+      `tests/test_aida_worker.sh`, test 8, expects the line and is red for this reason. Nobody ran that test, so nobody saw it (TASK-4435).
+
+      ## Acceptance
+
+      - [ ] The agent form of `aida drain status` names the number of waiting directives and the next one, in every state: a running drain, a lock only, a stopped or stale drain, no drain.
+      - [ ] The JSON form carries the same two facts in fields of their own, in every state.
+      - [ ] Without waiting directives the agent form is unchanged, and the human form is unchanged in every case.
+      - [ ] A test starts the real command with a directive file and checks all three forms; it is red when the new call is taken out of the agent form or of the JSON form.
+      - [ ] `tests/test_aida_worker.sh` is green and leaves the list of shell tests that nobody runs.
+    new_value: |
+      ## Problem
+
+      A person who runs `aida drain status` sees a line about waiting worker directives ("Worker directives: 2 pending (next: exit)"). An agent or a program does not: the form for agents and the JSON form return before that line is printed. This holds with a running drain, with a lock only, and with no drain at all. So an agent that asks about the drain never learns that a pause or an exit is waiting.
+
+      `tests/test_aida_worker.sh`, test 8, expects the line and is red for this reason. Nobody ran that test, so nobody saw it (TASK-4435).
+
+      ## Acceptance
+
+      - [x] The agent form of `aida drain status` names the number of waiting directives and the next one, in every state: a running drain, a lock only, a stopped or stale drain, no drain.
+      - [x] The JSON form carries the same two facts in fields of their own, in every state.
+      - [x] Without waiting directives the agent form is unchanged, and the human form is unchanged in every case.
+      - [x] A test starts the real command with a directive file and checks all three forms; it is red when the new call is taken out of the agent form or of the JSON form.
+      - [x] `tests/test_aida_worker.sh` is green and leaves the list of shell tests that nobody runs.
 execution_mode: drain
 filed_at:
   code_sha: b47362e4f1585d787bcf994c855ff668070a1334
