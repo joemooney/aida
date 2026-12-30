@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3109",
+  "publishes": [
+    {
+      "at": "2026-12-30T23:10:28.632318968Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-30T11:32:33.506363039Z",
+      "spec": "BUG-3109",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6773,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "6b22fc7f6d437ee1392262778447185ec94c5414"
+      }
+    },
+    {
+      "ts": "2026-12-30T11:33:17.996931054Z",
+      "spec": "BUG-3109",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 • BUG-3109 • FAIL. Reviewed the entire landed diff c6d55179ad5567493329de38e24c518e6e61e184 against main 2e7868f2b8b56ba136e9585590f2c462fb2711a7 and checked attribution at merge base 1a506f864a070465ab6721ff2880f7751bb92123. The head is seven commits behind. The relevant publication and drive code is identical across those base revisions.\nBUG-3109 bug protocol — the PR touches at least one test file — met.\nBUG-3109.ac31145e — unverified. The normal seat and native manual publication cases have evidence, but a host Git configuration excluding the colon separator loses the draft and the host notice.\nBUG-3109.ac43f7a6 — unverified. Ordinary vendor and native declaration cases have evidence, but a valid message ending in the marker causes a false draft and false attribution.\nBUG-3109.ac708ec7 — verified by the nine cases in bug_2705_seat_clone_leftover_tests.rs:741–1033 (cargo test -p aida-cli-lib bug_3109). The fixture runs mock-claude and records the draft flag, title and body via gh or glab. The previously untraced list is covered by a_seat_leftovers, b_native_punt_then_manual, c_vendor_committed and c_native_declared, with additional repair, retry, merge, prose and existing-request cases. The PR reports nine passes and six fault checks. I inspected the source and existing evidence without running local tests.\nThe blocking regression is the loss of ordinary publication for lane-authored messages. Both the PR title and sole commit subject end in (BUG-3109). BUG-3109 is Done. The partial-completion rule requires Refs in both places and an advisor status correction if incomplete work lands. The drive's automatic readiness behavior is a separate follow-up beyond the opening step. CI pending at review time. Both FAST jobs were running and merge-hold-gate passed.",
+        "recovery_hint": "address the review findings, move BUG-3109 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-30T11:33:50.195988419Z",
+      "spec": "BUG-3109",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T11:33:50.280457817Z",
+      "spec": "BUG-3109",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T15:58:15.439184670Z",
+      "spec": "BUG-3109",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6773,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "996ad1f36d1c5df2d55630be7533ebaef1ae0e5b"
+      }
+    },
+    {
+      "ts": "2026-12-30T15:58:18.522652589Z",
+      "spec": "BUG-3109",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2 • BUG-3109 • REQUEST CHANGES. Reviewed the full landed diff c25ac3bf9427e78b10654c0fb128ed1241f92c9e against main 71fddfd60dabd719336c56e1206ac25d164bb3bf and checked attribution at merge base 888d95168fa67b418f14b06121ec2d31d1ed5e4d. The PR is six commits behind. Only scripts/store-writers.toml overlaps base changes. Neither finding depends on those edits.\n\nAC1 FAIL and AC2 FAIL. With a local main and no default tracking ref, the branch is pushed but the new receipt lookup aborts before opening either a draft or an ordinary PR. The pinned base opens the ordinary request. BUG-3109 is Approved. The completing title and subjects require the regression to be fixed.\n\nAC3 PASS. The mock vendor and recording forge cover the ordinary and draft paths with origin/main present. The author reports 11 passing tests and six isolated faults caught. The receipt replaces trailer parsing, preserves copied author text and survives a merge or retry. A newer lane commit supersedes it. The failed-write path stops publication and reports the commit and cause. The declared repair retains launch intent. The separate drive readiness follow-up is tracked in BUG-3130.\n\nSource review only. CI pending at review time. Fast gates passed and fast compile was running.",
+        "recovery_hint": "address the review findings, move BUG-3109 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-30T15:59:54.810823770Z",
+      "spec": "BUG-3109",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T19:51:11.698678550Z",
+      "spec": "BUG-3109",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6773,
+        "verdict": "APPROVED",
+        "reviewed_sha": "80f8041b009cb6e76004b45ed667f2ee0a7aedd7"
+      }
+    },
+    {
+      "ts": "2026-12-30T23:10:27.552387859Z",
+      "spec": "BUG-3109",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Done",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-30T23:10:27.561051566Z",
+      "spec": "BUG-3109",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
