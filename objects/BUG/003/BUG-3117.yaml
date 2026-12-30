@@ -37,6 +37,12 @@ comments:
   modified_at: 2026-12-30T05:31:07.407324116Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5d1-6a8d-70d2-ae2c-19f3a312ea09
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3117-count-what-is-there` at head `c2eafd3f8d4769c22771492b59d66da73009f45f`.'
+  created_at: 2026-12-30T07:19:25.581618362Z
+  modified_at: 2026-12-30T07:19:25.581618362Z
+  session_id: 01a2c5ce3964
 - id: 01a2c5d2-e8d5-70f0-bc2f-8cd4e8810632
   author: joe
   content: 'Advisor 2026-12-30: the limit for tests is 120 lines instead of 90; the brief ede4d54f6825 is otherwise unchanged. The product seat may finish the saved draft (patch f8b28ee94067) by hand, code unchanged, with all must-fail runs and gates of the brief; strict, lands only on a clean independent review.'
