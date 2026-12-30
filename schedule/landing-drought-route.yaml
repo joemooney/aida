@@ -1,14 +1,8 @@
 job: landing-drought-route
-last_run: 2026-12-30T15:05:39.253596863Z
+last_run: 2026-12-30T15:33:51.147114239Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '08:05: 6774 in its full checks (since 07:57), 6751 red by a counted query, product looks; eight lanes run; dell1 disk 154 GB looked at'
-due_since: 2026-12-30T15:18:31.981246224Z
-due_reason: on CronJobFailed:landing-drought
-due_failure:
-  trip_id: landing-drought@2026-12-30T15:12:19.996292338Z
-  job: landing-drought
-  error: 'exit 1: '
+note: '08:34: 6771 in its full checks, last landing 08:21, three approved behind it; disks fine (dell1 253 GB)'
