@@ -388,6 +388,7 @@ jobs:
               - 'docs/internal/testing/containment-conformance-2026-11-04.json'
               - 'docs/internal/testing/task-1800-semantic-audit.json'
               - 'docs/internal/testing/task-1800-trace-exclusions.json'
+              - 'docs/plans/2026-10-04-story-1488-incremental-manifest.toml'
               - 'docs/showcase/README.md'
               - 'docs/showcase/app.js'
               - 'docs/showcase/build.py'
@@ -401,15 +402,19 @@ jobs:
 
       # dell1's prepared source has one commit and no remote to diff against,
       # so its heavy shards always run in full. trace:STORY-2695 | ai:claude
+      # A push to main always runs in full: a document that the guard misses
+      # is then red at its own landing. trace:BUG-3095 | ai:claude
       - name: Select full or docs-only CI
         id: changes
         env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
           RUNNER: ${{ runner.environment }}
           FULL_CI: ${{ steps.paths.outputs.full_ci }}
           INPUT_DOCS: ${{ steps.paths.outputs.input_docs }}
         run: |
           full=true
-          if [[ "$RUNNER" != self-hosted && "$FULL_CI" == false && "$INPUT_DOCS" == false ]]; then
+          if [[ "$EVENT $REF" != "push refs/heads/main" && "$RUNNER" != self-hosted && "$FULL_CI" == false && "$INPUT_DOCS" == false ]]; then
             full=false
           fi
           echo "full_ci=$full" >> "$GITHUB_OUTPUT"
@@ -1653,6 +1658,10 @@ jobs:
       - name: Self-hosted routing security fixtures
         if: matrix.shard == 'gates'
         run: python3 -m unittest tests/test_self_hosted_runner.py
+
+      - name: Check document inputs to CI
+        if: matrix.shard == 'gates'
+        run: python3 scripts/check-docs-inputs.py
 
       # TASK-1447: regression check for the docs-drift guards above. Parses
       # this file and asserts each known docs-drift guard step either has no
