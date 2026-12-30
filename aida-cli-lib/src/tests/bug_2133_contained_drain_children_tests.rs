@@ -353,7 +353,7 @@ fn drain_contained_reads_the_env_and_the_agents_knob() {
 // ── the real CI-fix arm, end to end ─────────────────────────────────────────
 
 struct CiFixFixture {
-    _base: tempfile::TempDir,
+    _base: aida_testkit::test_env::BwrapFixtureScratch,
     _repos: tempfile::TempDir,
     project: std::path::PathBuf,
     worktree: std::path::PathBuf,
@@ -364,17 +364,13 @@ struct CiFixFixture {
 
 /// A project, an implementer worktree, an "outside" directory, a fake agent
 /// that tries to write in both, and a fake `gh` that always fails. The agent
-/// and outside probe live beside the test binary: `bwrap` mounts a fresh tmpfs
-/// on `/tmp`, so an outside path there would not be a host path. Independent
+/// and outside probe live in the shared scratch for such fixtures: `bwrap`
+/// mounts a fresh tmpfs on `/tmp`, so an outside path there would not be a host
+/// path, and a lane may not write into the source folder. Independent
 /// repositories live outside the seat, with the worktree bound into the sandbox.
 fn ci_fix_fixture() -> CiFixFixture {
-    // A lane may write there, but not into the source folder.
     // trace:BUG-3120 | ai:claude
-    let exe = crate::aida_bin::current_executable_path().unwrap();
-    let base = tempfile::Builder::new()
-        .prefix(".bug2133-")
-        .tempdir_in(exe.parent().unwrap())
-        .unwrap();
+    let base = aida_testkit::test_env::bwrap_fixture_scratch(None).unwrap();
     // trace:TASK-3799 | ai:codex — nested repositories remain part of a
     // native seat for containment discovery. Keep independent fixture repos
     // outside that seat, while the agent and outside-write probe stay on the
@@ -597,7 +593,7 @@ fn task_1770_uncontained_children_honour_os_wrap() {
 // trace:TASK-1952 | trace:TASK-1770 | ai:claude
 #[test]
 fn task_1770_ci_fix_child_argv_is_bwrap_wrapped_without_userns() {
-    if crate::test_env::run_path_isolated_test() {
+    if aida_testkit::test_env::run_path_isolated_bwrap_fixture_test() {
         return;
     }
     let fx = ci_fix_fixture();
