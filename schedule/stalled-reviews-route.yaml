@@ -9,6 +9,6 @@ note: '11:07: main 10:25, 6780 in full CI (5 of 9 green), 6781 and 6786 approved
 due_since: 2026-12-30T18:34:54.508955124Z
 due_reason: on CronJobFailed:stalled-reviews
 due_failure:
-  trip_id: stalled-reviews@2026-12-30T18:21:59.521440002Z
+  trip_id: stalled-reviews@2026-12-30T18:48:06.508868204Z
   job: stalled-reviews
   error: 'exit 1: '
