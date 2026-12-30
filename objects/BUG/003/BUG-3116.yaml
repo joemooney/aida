@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T05:01:32.219044944Z
-modified_at: 2026-12-30T11:54:35.910878398Z
+modified_at: 2026-12-30T14:45:07.745775966Z
 req_type: Bug
 comments:
 - id: 01a2c554-3fb9-7e02-a600-3d1a16d640a3
@@ -93,6 +93,13 @@ comments:
   content: 'Advisor 2026-12-30: the lane stopped for one missing proof only (twenty runs of one build; its runner built anew each time, BUG-3112). The product seat runs the twenty repeats and both faults on a host and publishes by hand: agreed.'
   created_at: 2026-12-30T11:54:35.910878398Z
   modified_at: 2026-12-30T11:54:35.910878398Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c769-79f0-7942-8efc-dab70c4f4e20
+  author: joe
+  content: '2026-12-30: the last open proof is there: story_1843_c2_session_end_retention on 72ef151e with the program of the same commit, 2 passed (run by the product seat).'
+  created_at: 2026-12-30T14:45:07.745775966Z
+  modified_at: 2026-12-30T14:45:07.745775966Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
