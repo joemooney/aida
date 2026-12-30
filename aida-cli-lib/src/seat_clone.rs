@@ -1613,7 +1613,9 @@ fn run_sandboxed_as(
 // Bubblewrap can race a disappearing systemd credentials mount while making
 // the root bind read-only. Retry setup only, with the original time budget;
 // commit runs and arbitrary command failures must never be replayed.
+// The kernel reports either error depending on when the mount disappears.
 // trace:STORY-2493 | ai:codex
+// trace:BUG-3131 | ai:codex
 fn retry_readonly_mount_race(
     readonly: bool,
     timeout: std::time::Duration,
@@ -1636,7 +1638,8 @@ fn retry_readonly_mount_race(
                     && stderr.contains(
                         "Unable to apply mount flags: remount \"/newroot/run/credentials/",
                     )
-                    && stderr.trim_end().ends_with("No such file or directory")
+                    && (stderr.trim_end().ends_with("No such file or directory")
+                        || stderr.trim_end().ends_with("Invalid argument"))
             }
             _ => false,
         };
@@ -3268,6 +3271,8 @@ mod mount_race_tests {
     use std::time::Duration;
 
     const RACE: &str = "bwrap: Can't bind mount /oldroot/ on /newroot/: Unable to apply mount flags: remount \"/newroot/run/credentials/systemd-tmpfiles-clean.service\": No such file or directory\n";
+    // trace:BUG-3131 | ai:codex
+    const INVALID_ARGUMENT: &str = "bwrap: Can't bind mount /oldroot/ on /newroot/: Unable to apply mount flags: remount \"/newroot/run/credentials/systemd-tmpfiles-clean.service\": Invalid argument\n";
 
     fn output(code: i32, stdout: &[u8], stderr: &str) -> crate::BoundedCommandOutput {
         Completed(std::process::Output {
@@ -3279,6 +3284,12 @@ mod mount_race_tests {
 
     #[test]
     fn readonly_mount_race_retries_setup_with_shared_budget() {
+        for stderr in [RACE, INVALID_ARGUMENT] {
+            check_retry(stderr);
+        }
+    }
+
+    fn check_retry(stderr: &str) {
         let mut calls = 0;
         let mut previous = Duration::from_secs(1);
         let result = retry_readonly_mount_race(true, previous, |remaining| {
@@ -3286,7 +3297,7 @@ mod mount_race_tests {
             previous = remaining;
             calls += 1;
             if calls == 1 {
-                output(1, b"", RACE)
+                output(1, b"", stderr)
             } else {
                 output(0, b"probe facts", "")
             }
@@ -3299,13 +3310,19 @@ mod mount_race_tests {
 
     #[test]
     fn readonly_mount_race_is_bounded_and_retains_failure() {
+        for stderr in [RACE, INVALID_ARGUMENT] {
+            check_limit(stderr);
+        }
+    }
+
+    fn check_limit(stderr: &str) {
         let mut calls = 0;
         let result = retry_readonly_mount_race(true, Duration::from_secs(1), |_| {
             calls += 1;
-            output(1, b"", RACE)
+            output(1, b"", stderr)
         });
         assert_eq!(calls, 3);
-        assert!(matches!(result, Completed(out) if out.stderr == RACE.as_bytes()));
+        assert!(matches!(result, Completed(out) if out.stderr == stderr.as_bytes()));
         let result = retry_readonly_mount_race(true, Duration::ZERO, |_| {
             panic!("expired budget must not spawn")
         });
@@ -3313,10 +3330,52 @@ mod mount_race_tests {
     }
 
     #[test]
+    fn mount_race_retries_seat_read() {
+        if aida_testkit::test_env::run_path_isolated_bwrap_fixture_test() {
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let seat = dir.path();
+        let starts = seat.join("bwrap.starts");
+        crate::test_exec::write_executable(
+            &seat.join("bwrap"),
+            format!(
+                r#"#!/bin/sh
+log="$0.starts"
+if [ ! -e "$log" ]; then
+    echo start > "$log"
+    cat >&2 <<'ERROR'
+{INVALID_ARGUMENT}ERROR
+    exit 1
+fi
+echo start >> "$log"
+while [ "$1" != -- ]; do shift || exit 1; done
+shift
+exec "$@"
+"#
+            ),
+        );
+        let _path = crate::test_env::EnvVarGuard::prepend_path(seat);
+        let args = ["seat facts".as_ref()];
+        let result = run_sandboxed_until(seat, seat, "/usr/bin/printf", &args, 512, None);
+        assert_eq!(result.unwrap(), b"seat facts");
+        assert_eq!(std::fs::read_to_string(starts).unwrap(), "start\nstart\n");
+    }
+
+    #[test]
     fn mount_race_never_replays_commits_or_other_failures() {
+        let denied = INVALID_ARGUMENT.replace("Invalid argument", "Permission denied");
+        let other_path = INVALID_ARGUMENT.replace(
+            "/newroot/run/credentials/systemd-tmpfiles-clean.service",
+            "/newroot/home/x",
+        );
         for (readonly, code, stdout, stderr) in [
             (false, 1, b"".as_slice(), RACE),
             (true, 1, b"command ran".as_slice(), RACE),
+            (false, 1, b"".as_slice(), INVALID_ARGUMENT),
+            (true, 1, b"command ran".as_slice(), INVALID_ARGUMENT),
+            (true, 1, b"".as_slice(), &denied),
+            (true, 1, b"".as_slice(), &other_path),
             (true, 2, b"".as_slice(), RACE),
             (true, 1, b"".as_slice(), "bwrap: permission denied"),
             (true, 1, b"".as_slice(), "git: command failed"),
