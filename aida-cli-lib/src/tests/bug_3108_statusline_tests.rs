@@ -500,6 +500,77 @@ fn bug_3108_r3_nested() {
     }
 }
 
+// A pipe nobody writes to, where git keeps a small file, never holds the line.
+// trace:BUG-3108 | ai:claude
+#[test]
+fn bug_3108_r4_pipe() {
+    use std::os::unix::ffi::OsStrExt;
+    if let Some(out) = run_path_isolated_test_output() {
+        let stdout = String::from_utf8(out.stdout).unwrap();
+        let lines: Vec<_> = stdout.lines().filter(|s| s.starts_with("αιδα")).collect();
+        assert_eq!(lines.len(), 4, "{stdout}");
+        assert!(lines[0].contains("focus:BUG-7") && lines[0].contains("drain:1/1 BUG-7"));
+        assert_eq!(lines[0], lines[1], "nested checkout");
+        assert!(lines[2].contains("focus:BUG-7") && lines[3].contains("focus:BUG-7"));
+        return;
+    }
+    // The parent sees this exit code when a read hangs.
+    std::thread::spawn(|| {
+        std::thread::sleep(std::time::Duration::from_secs(20));
+        std::process::exit(86);
+    });
+    let pipe = |path: &Path| {
+        let _ = fs::remove_file(path);
+        let name = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
+        assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+    };
+    let _env = EnvVarsGuard::set(&[("AIDA_BG_FETCH", "0")]);
+    let dir = tempfile::tempdir().unwrap();
+    let p = fixture(dir.path(), 1);
+    let c = p.join("vendor/lib");
+    fs::create_dir_all(&c).unwrap();
+    commit_fixture(&c);
+    git(&p, &["submodule", "add", "./vendor/lib", "vendor/lib"]);
+    git(&p, &["submodule", "absorbgitdirs"]);
+    fs::write(p.join(".aida/config.toml"), "").unwrap();
+    crate::focus::write_focus_marker(&p, "BUG-7").unwrap();
+    let main = crate::main_worktree_root_from(&c);
+    fs::create_dir_all(main.join(".aida")).unwrap();
+    live_drain(&main);
+    let linked = dir.path().join("wt0");
+    fs::create_dir_all(linked.join(".aida")).unwrap();
+    crate::focus::write_focus_marker(&linked, "BUG-7").unwrap();
+    println!("BEGIN");
+    for (checkout, admin) in [
+        (&c, p.join(".git/modules/vendor/lib")),
+        (&linked, p.join(".git/worktrees/wt0")),
+    ] {
+        std::env::set_current_dir(checkout).unwrap();
+        render(&[]);
+        pipe(&admin.join("gitdir"));
+        render(&[]);
+        let limits = crate::mailbox_view::passive_limits();
+        assert!(!WorktreeList::read(checkout, &limits).covers(checkout));
+    }
+    // The third small file, and the pointer itself, in an ordinary worktree.
+    // Git waits at these two itself, so the list is read before.
+    let admin = p.join(".git/worktrees/wt0");
+    fs::remove_file(admin.join("gitdir")).unwrap();
+    let back = format!("{}\n", linked.join(".git").display());
+    fs::write(admin.join("gitdir"), back).unwrap();
+    let limits = crate::mailbox_view::passive_limits();
+    let list = WorktreeList::read(&linked, &limits);
+    assert!(list.covers(&linked));
+    for path in [admin.join("commondir"), linked.join(".git")] {
+        let text = fs::read(&path).unwrap();
+        pipe(&path);
+        assert!(!list.covers(&linked));
+        fs::remove_file(&path).unwrap();
+        fs::write(&path, text).unwrap();
+        assert!(list.covers(&linked));
+    }
+}
+
 #[test]
 fn bug_3108_r3_configured() {
     if let Some(out) = run_path_isolated_test_output() {

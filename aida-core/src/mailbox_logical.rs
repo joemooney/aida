@@ -41,7 +41,7 @@ use std::fs::File;
 use std::io::Read;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::ffi::OsStrExt;
-use std::os::unix::fs::MetadataExt;
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -1723,12 +1723,17 @@ impl Budget {
 
 // trace:BUG-3108 | ai:codex
 fn read_small(path: &Path) -> Option<std::ffi::OsString> {
-    let mut s = Vec::new();
-    File::open(path)
-        .ok()?
-        .take(SMALL_FILE)
-        .read_to_end(&mut s)
+    // Opening a pipe nobody writes to would wait for ever.
+    let file = File::options()
+        .read(true)
+        .custom_flags(libc::O_NONBLOCK)
+        .open(path)
         .ok()?;
+    if !file.metadata().ok()?.is_file() {
+        return None;
+    }
+    let mut s = Vec::new();
+    file.take(SMALL_FILE).read_to_end(&mut s).ok()?;
     Some(OsStr::from_bytes(s.trim_ascii()).to_owned())
 }
 
