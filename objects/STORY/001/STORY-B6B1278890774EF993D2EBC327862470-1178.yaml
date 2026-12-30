@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-30T04:56:35.479294153Z
+modified_at: 2026-12-30T05:03:28.053034406Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -58,6 +58,7 @@ tags:
 - deferred-comment:finding-hash:5b426b53
 - deferred-comment:finding-hash:5ce74e34
 - deferred-comment:finding-hash:61f9e5dc
+- deferred-comment:finding-hash:644d3cc4
 - deferred-comment:finding-hash:6b0ee90a
 - deferred-comment:finding-hash:6c2ec7ff
 - deferred-comment:finding-hash:6de47953
@@ -81,6 +82,7 @@ tags:
 - deferred-comment:finding-hash:cbc4d872
 - deferred-comment:finding-hash:d106ae0e
 - deferred-comment:finding-hash:da6b684e
+- deferred-comment:finding-hash:db0c2736
 - deferred-comment:finding-hash:db49301a
 - deferred-comment:finding-hash:e9913f5d
 - deferred-comment:finding-hash:ee1298d4
@@ -1899,6 +1901,30 @@ comments:
   created_at: 2026-12-30T04:56:35.479288967Z
   modified_at: 2026-12-30T04:56:35.479288967Z
   session_id: 01a2c4ef9143
+- id: 01a2c554-f074-7a92-98eb-690ce6686535
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:db0c2736
+
+    from-review:PR-6748
+    Reviewed sha: 932ffc22c7bae47869d7c03b1aaaa00a3131325b
+
+    Deferred follow-up for STORY-4595. In story_4595_delete_records_stay_while_a_new_mail_has_the_name, add a second reader's receipt for m0 at the typed hook using record_seen(root, "seat:b", &["m0"]) and inject the existing EIO at removed. Four records remain. mailbox_purge_delete.rs:184–187 and 203–217 derive the set solely from archive.rows, so the new receipt is excluded even though the second selection sees it. The stop text reports three. Qualify the count as archived records or account for late arrivals. The same archive-only inventory exists at e147faab. This is beyond the held and differing archive records in ruling 155.
+  created_at: 2026-12-30T05:03:27.860402694Z
+  modified_at: 2026-12-30T05:03:27.860402694Z
+  session_id: 01a2c5518db0
+- id: 01a2c554-f135-7ef3-a95f-748a82aee2f6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:644d3cc4
+
+    from-review:PR-6748
+    Reviewed sha: 932ffc22c7bae47869d7c03b1aaaa00a3131325b
+
+    Deferred follow-up for STORY-4595. In the one-mail fixture remove the held receipt at the read hook, then inject EIO at removed. The receipt is already gone and two records remain. mailbox_purge_delete.rs:217–241 initializes stray from held.len() and reports three before checking the records. Even on a normal pass, remove at lines 449–454 treats ENOENT like a changed file, so the success text counts the missing receipt as staying. Distinguish a missing name from a retained record or describe the count as a snapshot. The same behavior exists at e147faab. This concerns disappearance after the read, outside the changed-receipt case in ruling 155.
+  created_at: 2026-12-30T05:03:28.053029784Z
+  modified_at: 2026-12-30T05:03:28.053029784Z
+  session_id: 01a2c5518db0
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
