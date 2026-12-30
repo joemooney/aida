@@ -5,3 +5,9 @@ last_by:
   session: 01a28a94-55c7-7151-8cee-7a4c778e87c8
   vendor: claude
 result: done
+due_since: 2026-12-30T21:55:20.997748993Z
+due_reason: on CronJobFailed:red-main-watch
+due_failure:
+  trip_id: red-main-watch@2026-12-30T21:43:25.397579243Z
+  job: red-main-watch
+  error: 'exit 1: Error: git ls-remote --symref origin HEAD failed (exit status: 128): fatal: unable to access ''https://github.com/joemooney/aida.git/'': Could not resolve host: github.com'

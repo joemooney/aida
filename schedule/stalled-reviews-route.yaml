@@ -9,6 +9,6 @@ note: approved PRs wait their turn; 6779, 6791 in rework
 due_since: 2026-12-30T21:26:49.322981284Z
 due_reason: on CronJobFailed:stalled-reviews
 due_failure:
-  trip_id: stalled-reviews@2026-12-30T21:15:23.382057647Z
+  trip_id: stalled-reviews@2026-12-30T21:43:25.397579243Z
   job: stalled-reviews
   error: 'exit 1: '
