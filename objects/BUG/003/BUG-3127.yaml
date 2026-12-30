@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T10:57:39.352228Z
-modified_at: 2026-12-30T17:51:57.970727392Z
+modified_at: 2026-12-30T17:52:07.981657513Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:032e813a
@@ -263,6 +263,18 @@ comments:
   created_at: 2026-12-30T17:51:10.895948165Z
   modified_at: 2026-12-30T17:51:10.895948165Z
   session_id: 01a2c8104209
+- id: 01a2c814-af95-7023-92fa-a410ac07205d
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on review 2 of PR 6785 (2880f77b). Round 3 of 4. One commit on that head, by hand; only the script and its test.
+    1. TRUE: a listed exception must be the WHOLE address. An exception (EXAMPLES, SERVICES, the unit rule) counts only when the character directly before the match is no further part of a local part: none of `! # $ & * ? ^ ~ { } | / = '` and no letter or digit outside ASCII, too. Measure which of these characters stand before a listed address in the tree today as a delimiter (quotation mark, `=`, `/`, `|` of a table, `{`): those stay delimiters and are listed in one comment with their reason; the rest leads to a finding. The domain side is complete already; one test shows it (`a@x.org.team.sh`, `a@x.org-team.sh`).
+    2. Tests at line 2 in both places: `reader!a@x.org`, one with a letter outside ASCII directly before `a@x.org`, one for each character that is no delimiter. Must fail: the look at the character before taken out.
+    3. WHERE THIS GATE ENDS (criteria 4 and 8 get this sentence): it finds addresses in the ordinary written form, local part of letters, digits and `. _ % + -`, and exceptions hold for the whole address only. It protects against a mistake, not against somebody who hides an address: quoted local parts, encoded characters, addresses split over lines and the characters named as delimiters in the script are not promised. A finding of that kind is a proposal for a spec of its own, no reason against this change.
+    4. The title stays "(BUG-3127)": with 1 to 3 the criteria are met as they are written then.
+  created_at: 2026-12-30T17:52:07.981657513Z
+  modified_at: 2026-12-30T17:52:07.981657513Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c69c-cdef-7971-87fe-a102b6ef575b
   author: joe
