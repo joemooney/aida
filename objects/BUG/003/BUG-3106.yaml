@@ -26,12 +26,12 @@ description: |
   - (void since the ruling of 2026-12-30) A change whose specs cannot be found falls back to today's full read for that pass, and prints one line saying so.
 
   Vendor: claude.
-status: Approved
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:10:43.336454202Z
-modified_at: 2026-12-30T07:27:57.288050058Z
+modified_at: 2026-12-30T07:33:21.767082980Z
 req_type: Bug
 comments:
 - id: 01a2c451-3c89-7730-9b8e-34754ea004ae
@@ -132,6 +132,12 @@ comments:
   modified_at: 2026-12-30T07:27:57.288050058Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5de-2ce7-7091-a85e-b80f69e3b1d7
+  author: aida-publication-done
+  content: Implementer push b68f5cfb4be4 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-30T07:33:21.767081841Z
+  modified_at: 2026-12-30T07:33:21.767081841Z
+  session_id: 01a2c5632fa2
 history:
 - id: 01a2c33a-2434-7d82-859c-5f2193cbb83c
   author: joe
@@ -221,6 +227,14 @@ history:
       - (void since the ruling of 2026-12-30) A change whose specs cannot be found falls back to today's full read for that pass, and prints one line saying so.
 
       Vendor: claude.
+- id: 01a2c5de-2ce7-7091-a85e-b7f36dd24144
+  author: aida-publication-done
+  timestamp: 2026-12-30T07:33:21.767078800Z
+  session_id: 01a2c5632fa2
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Done
 filed_at:
   code_sha: b20cd22fa6f83342cc9a660fbf96ec0a28ea5814
   branch: main
