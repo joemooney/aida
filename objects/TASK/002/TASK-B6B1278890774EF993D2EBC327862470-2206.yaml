@@ -16,12 +16,12 @@ description: |
   ## Limits, chosen on purpose
   - Filler work: never ahead of a bug or a story that is running.
   - Start with pr_rebase.rs; other kinds of warnings are not part of this.
-status: Approved
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T04:46:38.204595868Z
-modified_at: 2026-12-30T19:34:55.130716735Z
+modified_at: 2026-12-30T21:04:46.231330463Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0edfcae4
@@ -462,6 +462,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2c8c5-0a97-7ec0-98e5-ebc6ff1ee35f
+  author: aida-session-start
+  timestamp: 2026-12-30T21:04:46.231325537Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 324844f93b2aa2478a7abffbf730476951103d04
   branch: main
