@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-30T00:56:26.934875157Z
+modified_at: 2026-12-30T02:00:01.979108685Z
 req_type: Story
 tags:
 - antigravity
@@ -440,6 +440,12 @@ comments:
   modified_at: 2026-12-30T00:53:23.041837368Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c4ad-00bb-76b1-8b05-59d8054f1296
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-4551-until-wake` at head `fe25cb2256f00153e1e1e6126ac628191b033df4`.'
+  created_at: 2026-12-30T02:00:01.979104176Z
+  modified_at: 2026-12-30T02:00:01.979104176Z
+  session_id: 01a2c472469e
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
   author: joe
