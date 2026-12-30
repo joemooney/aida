@@ -120,5 +120,9 @@ pub enum MandateAction {
         // trace:STORY-1700 | ai:claude
         #[clap(long, conflicts_with = "json")]
         line: bool,
+        // trace:TASK-4437 | ai:codex
+        /// With --json, print only the state, its end and its scopes; reads no grants.
+        #[clap(long, requires = "json", conflicts_with_all = ["all", "line"])]
+        brief: bool,
     },
 }

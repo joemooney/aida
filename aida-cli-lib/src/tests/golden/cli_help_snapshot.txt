@@ -7722,6 +7722,9 @@ Options:
       --line
           Print one line while a mandate is active, nothing otherwise
 
+      --brief
+          With --json, print only the state, its end and its scopes; reads no grants
+
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -41481,6 +41484,11 @@ Working on aida itself
         "name": "all",
         "takes_value": false,
         "help": "With --json, list every grant ever issued"
+      },
+      {
+        "name": "brief",
+        "takes_value": false,
+        "help": "With --json, print only the state, its end and its scopes; reads no grants"
       },
       {
         "name": "canonical-ids",
