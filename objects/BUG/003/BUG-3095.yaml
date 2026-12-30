@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T04:17:41.853158791Z
+modified_at: 2026-12-30T04:18:33.872001758Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -98,6 +98,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3095-docs-inputs` at head `cc65e37b00187ecdd80355e65e21b0729603ffba`.'
   created_at: 2026-12-30T04:17:41.853151186Z
   modified_at: 2026-12-30T04:17:41.853151186Z
+  session_id: 01a2c4f85cb8
+- id: 01a2c52b-d50f-79f3-b9b6-46255aa6b82d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3095-docs-inputs` at head `unavailable`.'
+  created_at: 2026-12-30T04:18:33.871995929Z
+  modified_at: 2026-12-30T04:18:33.871995929Z
   session_id: 01a2c4f85cb8
 history:
 - id: 01a2c4e8-6e2f-7b22-b264-541d0a407855
