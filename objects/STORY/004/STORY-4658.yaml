@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-30T11:10:11.808973156Z
+modified_at: 2026-12-30T11:10:57.620756595Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2c083037
@@ -478,6 +478,17 @@ comments:
   created_at: 2026-12-30T11:10:11.808969742Z
   modified_at: 2026-12-30T11:10:11.808969742Z
   session_id: 01a2c69f2fdb
+- id: 01a2c6a5-6553-7640-a9f8-a0457ab445a8
+  author: joe
+  content: |-
+    ADVISOR 2026-12-30: slice 1 (PR 6751, 18ce8520) is approved. Its three deferred points are true and become the first points of slice 2; the brief 1a9a7ecc16fa is void until they are in it.
+    1. A lane started as `bug-2451` is found when the start is asked for as `BUG-02451`: both spellings, the typed and the resolved, are compared without case, with the start's own function. If BUG-3126 lands first, one form is written and this falls away; then say so.
+    2. `aida queue work ... --plan-only --no-launch` sets up a tree and a lease for an implementer: during a pause that is a new lane too, 45, with a readable and an unreadable pause file; queue and status stay.
+    3. `--branch-style date` names another branch than the usual one: a tree on the usual branch does not count as its lane.
+  created_at: 2026-12-30T11:10:57.620756595Z
+  modified_at: 2026-12-30T11:10:57.620756595Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c43c-6ca7-72e0-91c3-1bd987892a1a
   author: joe
