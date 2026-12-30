@@ -15,8 +15,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T03:56:36.489642348Z
-modified_at: 2026-12-30T16:59:24.755850220Z
+modified_at: 2026-12-30T17:02:23.938639669Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:303472d2
 relationships:
 - rel_type:
     custom: implemented-by
@@ -94,6 +96,18 @@ comments:
   created_at: 2026-12-30T16:59:24.755845195Z
   modified_at: 2026-12-30T16:59:24.755845195Z
   session_id: 01a2c73523cb
+- id: 01a2c7e7-24c2-7a02-a9db-24f992078033
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:303472d2
+
+    from-review:BUG-3115
+    Reviewed sha: d712fd6b79d7587babdfee071ca7e668c8854970
+
+    Follow-up for the existing reserved-path refusal at session_start.rs:3074–3081. With seat_tree unset, a fresh explicit --path under the worktree parent named aida-seat-offline-explicit and a timed-out clone, origin_failure_fallback returns the new detail but the explicit-path branch discards it. The user sees only the generic failure and drop --path advice. This branch already discarded the note on ff116c108e34981888008d2834f29614443dd579 and is outside the changed explicit seat_tree refusal and successful fallback. Preserve the reserved-path advice and include the cleaned-up timeout diagnostic here. Combine the reserved-path case in task_2300_default_origin_failure_falls_back_and_cleans_clone_resources with the timeout fixture.
+  created_at: 2026-12-30T17:02:23.938635316Z
+  modified_at: 2026-12-30T17:02:23.938635316Z
+  session_id: 01a2c7e3915a
 history:
 - id: 01a2c525-95bb-7db2-857b-2fa4e673db47
   author: joe
