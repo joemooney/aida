@@ -25,8 +25,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-30T01:04:20.468510712Z
+modified_at: 2026-12-30T01:07:00.826884505Z
 req_type: Story
+tags:
+- deferred-comment:finding-hash:099017e5
+- deferred-comment:finding-hash:fa3952a3
+- deferred-comment:finding-hash:fc251c8a
 relationships:
 - rel_type: Child
   target_id: 01a1c91e-cfa5-7032-a3a8-2a4d85e2321c
@@ -208,6 +212,42 @@ comments:
   created_at: 2026-12-30T01:04:20.468500758Z
   modified_at: 2026-12-30T01:04:20.468500758Z
   session_id: 01a2c40e9e62
+- id: 01a2c47c-74a7-7001-a307-3b08d082f77c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fc251c8a
+
+    from-review:PR-6750
+    Reviewed sha: 2b337ccad8b3819c03fb8734488c9224f2d3aa16
+
+    STORY-4656 slice 1, migration preview. In aida-cli/tests/story_4656_mail_golden.rs:45,216 every migrate --dry-run case injects damaged.json. All three migrate fixtures exit 1 before mailbox_migration.rs:341-350 renders a report. Changing the successful JSON report or its human wording would escape the comparison. Keep a damaged case and add clean human, TOON and JSON previews. Account for sampled_at and the source_fingerprint, which includes absolute paths (mailbox_migration.rs:95).
+  created_at: 2026-12-30T01:07:00.391323500Z
+  modified_at: 2026-12-30T01:07:00.391323500Z
+  session_id: 01a2c477c060
+- id: 01a2c47c-756a-7493-a46c-e550861eaaf4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fa3952a3
+
+    from-review:PR-6750
+    Reviewed sha: 2b337ccad8b3819c03fb8734488c9224f2d3aa16
+
+    STORY-4656 slice 1, archive output. aida-cli/tests/story_4656_mail_golden.rs:36,107 covers the purge report alone. The signed sketch assigns archive and list to slice 10, and the PR names delete and restore as exclusions. Changes to the success text for purge --archive or the text and JSON of purge --list would pass the golden suite. Use sibling disposable project and home directories as in aida-cli/tests/story_4595_mailbox_purge.rs:15-20. The nested home would trigger the archive-inside-project refusal at mailbox_purge.rs:488. Capture archive and list before moving those branches.
+  created_at: 2026-12-30T01:07:00.586180483Z
+  modified_at: 2026-12-30T01:07:00.586180483Z
+  session_id: 01a2c477c060
+- id: 01a2c47c-765a-7690-a2f9-43696e60c7ac
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:099017e5
+
+    from-review:PR-6750
+    Reviewed sha: 2b337ccad8b3819c03fb8734488c9224f2d3aa16
+
+    STORY-4656 slice 1, send refusals. The signed sketch section 2(c) identifies explicit thread resolution as a CLI/MCP difference. aida-cli/tests/story_4656_mail_golden.rs:62-89 covers the thread reader and --in-reply-to, but never send --thread. With the seeded twin-a and twin-b, send --to writer --thread twin hello reaches the ambiguous-prefix refusal at mailbox_cmd.rs:615-616,1350-1373. A change in that send-specific refusal or its exit code would escape the comparison. Capture it and a successful explicit thread before the send move.
+  created_at: 2026-12-30T01:07:00.826880688Z
+  modified_at: 2026-12-30T01:07:00.826880688Z
+  session_id: 01a2c477c060
 history:
 - id: 01a2c323-e97c-78f0-a555-7ea4b6265709
   author: joe
