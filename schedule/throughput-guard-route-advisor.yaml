@@ -1,14 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-30T01:33:34.229750144Z
+last_run: 2026-12-30T02:03:26.942812507Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #6750 is approved at 2b337cca and has not landed for 40 min (approved at 2b337ccad8b3) -> land #6750 (the reconciler shows BLOCKED: wait)'
-due_since: 2026-12-30T01:47:32.466094923Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-30T01:47:32Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #6750 is approved at 2b337cca and has not landed for 40 min (approved at 2b337ccad8b3) -> land #6750 (the reconciler shows BLOCKED: wait)'
+note: 6750 landed 19:00
