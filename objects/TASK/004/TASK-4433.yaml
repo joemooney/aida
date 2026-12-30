@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T04:04:07.823621982Z
-modified_at: 2026-12-30T07:09:40.290713387Z
+modified_at: 2026-12-30T07:15:21.375783973Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0891baed
@@ -201,6 +201,13 @@ comments:
   created_at: 2026-12-30T07:09:40.290713387Z
   modified_at: 2026-12-30T07:09:40.290713387Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5cd-ae88-70e0-b7f6-07030882dd19
+  author: joe
+  content: 'Advisor ruling: PR 6758: round 2: brief-TASK-4433-r2.md, no exceptions left in the template check'
+  created_at: 2026-12-30T07:15:20.840142392Z
+  modified_at: 2026-12-30T07:15:20.840142392Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c571-d41d-7a01-92a4-3b65ba7a9c58
