@@ -24,11 +24,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T04:04:07.823621982Z
-modified_at: 2026-12-30T08:41:22.939386413Z
+modified_at: 2026-12-30T08:47:24.413869701Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0891baed
 - deferred-comment:finding-hash:277b870e
+- deferred-comment:finding-hash:303babee
 - deferred-comment:finding-hash:30fcfea8
 - deferred-comment:finding-hash:4e90630b
 - deferred-comment:finding-hash:57967994
@@ -342,6 +343,18 @@ comments:
   modified_at: 2026-12-30T08:41:22.939386413Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c621-f6fd-7061-9d8e-ed89b01a8fd1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:303babee
+
+    from-review:TASK-4433
+    Reviewed sha: 26621bd96d351e34dc57b31f249011526c533926
+
+    TASK-4433 follow-up. The advisor's blank-line control is missing from tests/test_check_template_links.py:test_link_texts. In an otherwise clean template, put [read the on line 1, leave line 2 empty and put note](missing.md) on line 3. Markdown renders two paragraphs. scripts/check-template-links.py:23–26,68–76 matches ]( on line 3 without checking for an opening bracket in that paragraph, so check() reports an undelivered link. Add the empty-line control and restrict matching to labels within one paragraph while retaining the multiline and nested cases.
+  created_at: 2026-12-30T08:47:24.413865337Z
+  modified_at: 2026-12-30T08:47:24.413865337Z
+  session_id: 01a2c61e9f45
 history:
 - id: 01a2c571-d41d-7a01-92a4-3b65ba7a9c58
   author: aida-session-start
