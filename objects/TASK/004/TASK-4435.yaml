@@ -16,12 +16,12 @@ description: |
 
   ## Limits
   No assertion of a test is changed or weakened to make it green. What a test needs around itself (the path of the program, the form of a listing, a git folder) may be brought up to date, each change named. No test touches a real mailbox, store or home folder.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T06:46:30.962409908Z
-modified_at: 2026-12-30T17:19:21.500514607Z
+modified_at: 2026-12-30T17:34:55.058922306Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:e4c9c807
@@ -277,6 +277,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c804-ec2f-7542-95fc-5da4a2216495
+  author: joe
+  timestamp: 2026-12-30T17:34:55.535342808Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: b47362e4f1585d787bcf994c855ff668070a1334
   branch: main
