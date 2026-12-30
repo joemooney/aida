@@ -25,7 +25,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T11:09:11.332665861Z
-modified_at: 2026-12-30T21:57:51.160274973Z
+modified_at: 2026-12-30T21:58:19.458155798Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -79,6 +79,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3129-no-private-server` at head `3767c36620ece92a9a83b156ab6a6bee44c3421d`.'
   created_at: 2026-12-30T21:57:51.160268792Z
   modified_at: 2026-12-30T21:57:51.160268792Z
+  session_id: 01a2c88c3ccf
+- id: 01a2c8f6-1242-76e1-8ff0-22b119f582b2
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3129-no-private-server` at head `unavailable`.'
+  created_at: 2026-12-30T21:58:19.458148372Z
+  modified_at: 2026-12-30T21:58:19.458148372Z
   session_id: 01a2c88c3ccf
 history:
 - id: 01a2c6a6-7987-7eb3-9082-0a6fe80ac781
