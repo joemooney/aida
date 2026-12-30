@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T08:02:40.734858623Z
+modified_at: 2026-12-30T09:44:33.413815116Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1100f37b
@@ -616,6 +616,13 @@ comments:
     A reference merge (commit 1a506f864a07, `(Refs BUG-3095)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-30T08:02:40.734849426Z
   modified_at: 2026-12-30T08:02:40.734849426Z
+- id: 01a2c656-4ade-72f0-bc63-7c7492151248
+  author: joe
+  content: 'Advisor 2026-12-30: part B is on main (e0f31bf67ff, 02:43). Open until the first pull request with plain documents only and the first with a template have run after this landing; then it is completed with the two run numbers.'
+  created_at: 2026-12-30T09:44:33.413815116Z
+  modified_at: 2026-12-30T09:44:33.413815116Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c4e8-6e2f-7b22-b264-541d0a407855
   author: joe
