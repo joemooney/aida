@@ -1,0 +1,8 @@
+$ aida mailbox send --to writer hello
+exit 1
+--- stdout ---
+error: "send refused: ambiguous live recipient 'writer'; contact the operator or use aida comment add <SPEC>"
+
+--- stderr ---
+
+--- end ---

@@ -7,6 +7,13 @@ use anyhow::{bail, Context, Result};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
+// trace:STORY-4656 | ai:codex
+pub(crate) fn lane_person(name: &str) -> Option<String> {
+    crate::is_person_address(name)
+        .then(|| aida_core::mailbox::person_address(name))
+        .flatten()
+}
+
 pub struct RecipientDirectory {
     project: std::path::PathBuf,
     agents: Vec<AgentRegistryEntry>,
@@ -2173,7 +2180,8 @@ mod tests {
         );
         for queue in [false, true] {
             let (target, resolved) =
-                crate::mailbox_cmd::resolve_reply_recipient(&d, &parent, queue).unwrap();
+                crate::mailbox_cmd::resolve_reply_recipient(&d, &parent, queue, &mut vec![])
+                    .unwrap();
             assert_eq!(target, "seat:integration");
             assert_eq!(resolved.address, "seat:integration");
             let cohort = resolved.cohort.expect("a seat reply records its cohort");
@@ -2186,7 +2194,7 @@ mod tests {
         seated(bare.path(), "row-impl-1", "impl-1", "implementer", None);
         let d = RecipientDirectory::load(bare.path(), &bare.path().join(".aida-store")).unwrap();
         let (target, resolved) =
-            crate::mailbox_cmd::resolve_reply_recipient(&d, &parent, false).unwrap();
+            crate::mailbox_cmd::resolve_reply_recipient(&d, &parent, false, &mut vec![]).unwrap();
         assert_eq!(target, "seat:integration");
         assert!(resolved.cohort.unwrap().queued);
         // Once a session holds the seat again, the reply reaches only it.
@@ -2199,7 +2207,7 @@ mod tests {
         );
         let d = RecipientDirectory::load(tmp.path(), &tmp.path().join(".aida-store")).unwrap();
         let (_, resolved) =
-            crate::mailbox_cmd::resolve_reply_recipient(&d, &parent, false).unwrap();
+            crate::mailbox_cmd::resolve_reply_recipient(&d, &parent, false, &mut vec![]).unwrap();
         let notice = resolved.reader_notice.unwrap();
         assert!(
             notice.contains("integ-8") && !notice.contains("impl-1"),

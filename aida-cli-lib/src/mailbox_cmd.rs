@@ -232,7 +232,7 @@ pub(crate) fn handle_mailbox_command<'a>(
     cmd: &MailboxCommand,
     store_path: impl Into<MailboxTarget<'a>>,
 ) -> Result<()> {
-    use aida_core::mailbox::{default_inbox_view, inbox_for, merge_dedup, Message, Recipient};
+    use aida_core::mailbox::{default_inbox_view, inbox_for, merge_dedup, Message};
     // store_path is the orphan-store worktree root (the canonical layer lives at
     // <store_root>/mailbox); its parent is the project root (the local layer at
     // <project_root>/.aida/mailbox).
@@ -443,259 +443,39 @@ pub(crate) fn handle_mailbox_command<'a>(
             allow_second_person,
             queue_for_role,
         } => {
-            // Resolve before any message write; historical registry rows are not readers.
-            // trace:STORY-1843 | ai:codex
-            let mut seat_fallback = None;
-            let resolution = if *broadcast {
-                None
-            } else {
-                let directory = crate::mailbox_resolver::RecipientDirectory::load_for_send(
-                    project_root,
-                    store_root,
-                );
-                if let Ok(directory) = &directory {
-                    for warning in directory.warnings() {
-                        eprintln!("{warning}");
-                    }
-                }
-                match (to.as_deref(), in_reply_to.as_deref()) {
-                    // trace:TASK-3978 | ai:codex
-                    (Some(seat), None)
-                        if matches!(
-                            caller,
-                            MailboxCaller::Lane {
-                                explicit_report_to: true
-                            }
-                        ) && seat.starts_with("seat:") =>
-                    {
-                        Some(
-                            directory
-                                .and_then(|d| d.resolve_report_seat(seat))
-                                .unwrap_or_else(|error| {
-                                    seat_fallback = Some((seat, error));
-                                    crate::mailbox_resolver::RecipientDirectory::queued_for_seat(
-                                        seat,
-                                    )
-                                }),
-                        )
-                    }
-                    (Some(target), _) => Some(directory?.resolve_send(target, *queue_for_role)?),
-                    // A reply without --to goes back to the parent's sender:
-                    // its seat, else its role, else its id. trace:STORY-2745 | ai:claude
-                    (None, Some(reply_target)) => {
-                        let directory = directory?;
-                        let merged = crate::mailbox_view::addressable(project_root, store_root)
-                            .messages()
-                            .to_vec();
-                        let parent = resolve_mailbox_message(&merged, reply_target)
-                            .with_context(|| {
-                                format!("--in-reply-to '{reply_target}' was not resolved; reply refused")
-                            })?;
-                        let (target, resolved) =
-                            resolve_reply_recipient(&directory, parent, *queue_for_role)?;
-                        eprintln!("replying to {target}");
-                        Some(resolved)
-                    }
-                    (None, None) => {
-                        directory?;
-                        anyhow::bail!(
-                            "specify --to <agent>, --to seat:<name>, --in-reply-to <id> or --broadcast"
-                        )
-                    }
-                }
-            };
-            // A lane alert keeps the person address, in its one spelling.
-            // trace:TASK-4015 | ai:claude
-            let personal = to
-                .as_deref()
-                .filter(|s| lane && crate::is_person_address(s))
-                .and_then(aida_core::mailbox::person_address);
-            let recipient = resolution
-                .as_ref()
-                .map(|r| Recipient::Agent(personal.clone().unwrap_or_else(|| r.address.clone())))
-                .unwrap_or(Recipient::Broadcast);
-            if let Some(note) = resolution.as_ref().and_then(|r| r.reader_notice.as_ref()) {
-                eprintln!("{note}");
-            }
-            // trace:TASK-782 | ai:claude
-            let parsed_intent = aida_core::mailbox::Intent::parse(intent).ok_or_else(|| {
-                anyhow::anyhow!(
-                    "invalid --intent '{intent}'; expected one of: fyi, request, handoff"
-                )
-            })?;
-            // trace:BUG-1533 | ai:claude — resolve authorship with the same
-            // precedence session identity uses (agent name / AIDA_USER /
-            // role), never the BUG-89 queue-key order, and record which
-            // tier won so the envelope never looks silently attributed.
-            let (sender, from_source) = crate::resolve_mail_sender_identity(from.as_deref());
-            // trace:BUG-1592 | ai:claude
-            let from_role = crate::resolve_mail_sender_role();
-            // trace:STORY-2745 | ai:claude
-            let from_seat = crate::resolve_mail_sender_seat();
-            let id = uuid::Uuid::new_v4().to_string();
-            // A role send records its send-time cohort beside the message.
-            // trace:STORY-1843 | ai:claude
-            // Personal lane alerts also ignore relays matching the catalog name.
-            let resolution = resolution.filter(|_| personal.is_none());
-            let (deliveries, delivery_warnings) = match &resolution {
-                Some(r) => crate::mailbox_resolver::delivery_sidecar(
-                    r,
-                    &id,
-                    chrono::Utc::now().timestamp_millis(),
-                    true,
-                )?,
-                None => (None, Vec::new()),
-            };
-            let body = read_send_body(body.as_deref(), body_file.as_deref(), *stdin)?;
-            // BUG-557: a reply must attach to the ORIGINAL message's thread, not
-            // open a new one. Precedence: an explicit `--thread` wins; else
-            // `--in-reply-to <id>` resolves to that target's thread so the
-            // exchange chains under one `aida mailbox thread <id>`; else the
-            // message starts its own thread (id == thread_id). A dangling
-            // `--in-reply-to` (target not found) is rejected: detaching a reply
-            // loses the conversation. Message-id prefixes resolve consistently
-            // across every mailbox surface. trace:BUG-557 trace:BUG-1297 | ai:codex
-            // BUG-1297 F1: the reply target is resolved WHENEVER --in-reply-to is
-            // given, independent of --thread. It used to sit in an ELSE-IF, so
-            // `--thread X --in-reply-to Y` took the thread branch, never resolved
-            // Y, and wrote the raw user string into the message — an unknown or
-            // ambiguous reply id landed unvalidated. Threading still prefers an
-            // explicit --thread; validation no longer depends on which branch
-            // wins. trace:BUG-1297 | ai:claude
-            // STORY-1843: a reply target or thread reference resolves
-            // against the same logical snapshot the inbox lists.
-            // trace:STORY-1843 | ai:claude
-            let merged = if thread.is_some() || in_reply_to.is_some() {
-                crate::mailbox_view::addressable(project_root, store_root)
-                    .messages()
-                    .to_vec()
-            } else {
-                Vec::new()
-            };
-            let mut resolved_reply_id = None;
-            let mut reply_target_thread = None;
-            if let Some(reply_target) = in_reply_to.as_deref() {
-                // Keep the typed resolution failure in the anyhow chain. Besides
-                // preserving the not-found/ambiguous distinction for callers and
-                // tests, the ambiguous variant tells the operator how to recover.
-                // trace:BUG-1465 | ai:codex
-                let target = resolve_mailbox_message(&merged, reply_target).with_context(|| {
-                    format!("--in-reply-to '{reply_target}' was not resolved; reply refused")
-                })?;
-                resolved_reply_id = Some(target.id.clone());
-                reply_target_thread = Some(target.thread_id.clone());
-            }
-            // BUG-1534: a second-person body that more than one seat reads
-            // credits each reader with the other's claim. Refuse it at the
-            // send — a prose rule failed on its own adopter within forty
-            // minutes. Checked against this sender's recent mail (local +
-            // canonical) so a body sent twice in two commands is caught.
-            // trace:BUG-1534 | ai:claude
-            // Pronoun check first: a body with no second person never loads
-            // the mailbox, and a canonical-store read error never fails a
-            // plain send (best-effort, as on the MCP path).
-            if !*allow_second_person && !aida_core::mailbox::second_person_terms(&body).is_empty() {
-                let recent = if merged.is_empty() {
-                    let local = mailbox_store::read_local_messages(project_root)?;
-                    let canonical =
-                        mailbox_store::read_canonical_messages(store_root).unwrap_or_default();
-                    merge_dedup(&local, &canonical)
+            // trace:STORY-4656 | ai:codex
+            let req = engine::SendMail {
+                target: if *broadcast {
+                    Some(engine::Target::Broadcast)
                 } else {
-                    merged.clone()
-                };
-                if let Some(reason) = aida_core::mailbox::second_person_multicast_refusal(
-                    &recent,
-                    &sender,
-                    &recipient,
-                    &body,
-                    chrono::Utc::now().timestamp_millis(),
-                ) {
-                    anyhow::bail!(
-                        "send refused: {reason}.\n  Name the seat whose claim it is (\"claude-reviewer-1's tally\", not \"your tally\"), \
-                         or write one body per recipient.\n  If the reader really is meant as \"you\", pass --allow-second-person."
-                    );
-                }
-            }
-            let relayed_from = relayed_from
-                .as_deref()
-                .map(str::trim)
-                .filter(|r| !r.is_empty())
-                .map(str::to_string);
-            let thread_id = if let Some(t) = thread.as_deref() {
-                resolve_mailbox_thread(&merged, t, true)?
-            } else if let Some(t) = reply_target_thread {
-                t
-            } else {
-                id.clone()
-            };
-            let msg = Message {
-                id: id.clone(),
-                thread_id: thread_id.clone(),
-                from: sender,
-                to: recipient,
-                timestamp: chrono::Utc::now().timestamp_millis(),
-                in_reply_to: resolved_reply_id,
-                body,
+                    to.as_deref().map(engine::Target::Named)
+                },
                 subject: subject.clone(),
+                thread: thread.as_deref(),
+                in_reply_to: in_reply_to.as_deref(),
                 urgent: *urgent,
-                intent: parsed_intent,
-                retracted: false,
-                deleted: false,
-                archived: false,
-                from_source,
-                from_role,
-                from_seat,
-                from_session: crate::agent_handle::mail_sender_session(project_root)
-                    .map(|session| session.into_address()),
-                from_vendor: crate::resolve_mail_sender_vendor_in(project_root), // trace:STORY-2767 | ai:claude
-                relayed_from,
-            };
-            mailbox_store::write_message_with_deliveries(project_root, &msg, deliveries.as_ref())?;
-            if let Some((seat, error)) = seat_fallback {
-                eprintln!("Lane no-work alert queued for {seat}; nobody may read it: {error:#}");
-            }
-            for warning in &delivery_warnings {
-                eprintln!("{warning}");
-            }
-            // STORY-1226: the event fast-path for `on = ["MailReceived"]`
-            // schedule jobs (mailbox-triage). Best-effort, never fails the send.
-            // trace:STORY-1226 | ai:claude
-            crate::events::emit(
-                project_root,
-                &crate::events::Event::new(
-                    None,
-                    "",
-                    crate::events::EventKind::MailReceived {
-                        to: match &msg.to {
-                            aida_core::mailbox::Recipient::Agent(a) => a.clone(),
-                            aida_core::mailbox::Recipient::Broadcast => "*".to_string(),
-                        },
-                    },
+                intent,
+                relayed_from: relayed_from.as_deref(),
+                allow_second_person: *allow_second_person,
+                queue_for_role: *queue_for_role,
+                lane,
+                explicit_report_to: matches!(
+                    caller,
+                    MailboxCaller::Lane {
+                        explicit_report_to: true
+                    }
                 ),
-            );
-            let mut flag = String::new();
-            if *urgent {
-                flag.push_str(&format!(" {}", "[urgent]".red().bold()));
-            }
-            // Echo a non-default intent so the sender confirms it landed; fyi is
-            // the default, so it stays quiet (mirrors the urgent flag).
-            if parsed_intent.is_actionable() {
-                flag.push_str(&format!(
-                    " {}",
-                    format!("[{}]", parsed_intent.as_str()).blue()
-                ));
-            }
-            println!(
-                "{} sent {} (thread {}){}",
-                crate::glyph(crate::glyphs::Glyph::Mailbox).green(),
-                id.cyan(),
-                thread_id.dimmed(),
-                flag
-            );
-            // trace:BUG-B6B1278890774EF993D2EBC327862470-031 | ai:claude
-            if let Some(note) = home.send_note() {
-                println!("  {}", note.dimmed());
-            }
+                sender: mail_sender(project_root, from.as_deref()),
+                words: SEND_WORDS,
+                reply_recipient: resolve_reply_recipient,
+                received: mail_received,
+                body: Box::new(|notes| {
+                    print_notes(notes.drain(..));
+                    read_send_body(body.as_deref(), body_file.as_deref(), *stdin)
+                }),
+            };
+            let sent = engine::send(&place(), req).map_err(mail_refusal)?;
+            print_sent(sent, &home);
             Ok(())
         }
         MailboxCommand::Inbox {
@@ -1352,10 +1132,81 @@ pub(super) fn resolve_mailbox_thread(
 }
 
 // trace:STORY-4656 | ai:codex
-fn mail_refusal(error: engine::Refusal) -> anyhow::Error {
-    for line in error.notes {
+pub(crate) const SEND_WORDS: engine::Words = engine::Words {
+    missing_target: "specify --to <agent>, --to seat:<name>, --in-reply-to <id> or --broadcast",
+    bad_reply: |q| format!("--in-reply-to '{q}' was not resolved; reply refused"),
+    bad_intent: |i| format!("invalid --intent '{i}'; expected one of: fyi, request, handoff"),
+    second_person: "If the reader really is meant as \"you\", pass --allow-second-person.",
+    queue_hint: true,
+};
+
+// trace:BUG-1533 trace:BUG-1592 trace:STORY-2745 trace:STORY-2767 | ai:claude
+pub fn mail_sender(root: &std::path::Path, from: Option<&str>) -> engine::Sender {
+    let (name, source) = crate::resolve_mail_sender_identity(from);
+    engine::Sender {
+        name,
+        source,
+        role: crate::resolve_mail_sender_role(),
+        seat: crate::resolve_mail_sender_seat(),
+        session: crate::agent_handle::mail_sender_session(root).map(|s| s.into_address()),
+        vendor: crate::resolve_mail_sender_vendor_in(root),
+    }
+}
+
+pub(crate) fn mail_received(root: &std::path::Path, to: &aida_core::mailbox::Recipient) {
+    // STORY-1226: the event fast-path for `on = ["MailReceived"]`
+    // schedule jobs (mailbox-triage). Best-effort, never fails the send.
+    // trace:STORY-1226 | ai:claude
+    crate::events::emit(
+        root,
+        &crate::events::Event::new(
+            None,
+            "",
+            crate::events::EventKind::MailReceived {
+                to: match to {
+                    aida_core::mailbox::Recipient::Agent(a) => a.clone(),
+                    aida_core::mailbox::Recipient::Broadcast => "*".to_string(),
+                },
+            },
+        ),
+    );
+}
+
+fn print_sent(sent: engine::Sent, home: &mailbox_store::MailboxHome) {
+    print_notes(sent.notes);
+    let mut flag = String::new();
+    if sent.urgent {
+        flag.push_str(&format!(" {}", "[urgent]".red().bold()));
+    }
+    // Echo a non-default intent so the sender confirms it landed; fyi is
+    // the default, so it stays quiet (mirrors the urgent flag).
+    if sent.intent.is_actionable() {
+        flag.push_str(&format!(
+            " {}",
+            format!("[{}]", sent.intent.as_str()).blue()
+        ));
+    }
+    println!(
+        "{} sent {} (thread {}){}",
+        crate::glyph(crate::glyphs::Glyph::Mailbox).green(),
+        sent.id.cyan(),
+        sent.thread.dimmed(),
+        flag
+    );
+    // trace:BUG-B6B1278890774EF993D2EBC327862470-031 | ai:claude
+    if let Some(note) = home.send_note() {
+        println!("  {}", note.dimmed());
+    }
+}
+
+fn print_notes(notes: impl IntoIterator<Item = engine::Note>) {
+    for line in notes {
         eprintln!("{line}");
     }
+}
+
+fn mail_refusal(error: engine::Refusal) -> anyhow::Error {
+    print_notes(error.notes);
     error.cause
 }
 
@@ -2217,13 +2068,16 @@ pub(crate) fn resolve_reply_recipient(
     directory: &crate::mailbox_resolver::RecipientDirectory,
     parent: &aida_core::mailbox::Message,
     queue_for_role: bool,
+    notes: &mut Vec<engine::Note>,
 ) -> Result<(String, crate::mailbox_resolver::ResolvedRecipient)> {
     let candidates = reply_candidates(parent);
     if let Some(seat) = candidates.first().filter(|t| t.starts_with("seat:")) {
         let resolved = match directory.resolve_send(seat, queue_for_role) {
             Ok(resolved) => resolved,
             Err(_) => {
-                eprintln!("{seat} has no live holder; the reply is queued for its next holder");
+                notes.push(format!(
+                    "{seat} has no live holder; the reply is queued for its next holder"
+                ));
                 crate::mailbox_resolver::RecipientDirectory::queued_for_seat(seat)
             }
         };

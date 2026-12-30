@@ -1,0 +1,10 @@
+$ aida mailbox send --broadcast you --allow-second-person
+exit 0
+--- stdout ---
+✉ sent <ID> (thread <ID>)
+cache:
+  stale: false
+
+--- stderr ---
+
+--- end ---

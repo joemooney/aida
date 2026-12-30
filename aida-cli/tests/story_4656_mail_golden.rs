@@ -96,6 +96,22 @@ fn cases() -> Vec<(String, String)> {
         ("missing-body", "send --to writer"),
         ("missing-file", "send --to writer --body-file missing"),
         ("two-faults", "send --to nobody --body-file missing"),
+        // trace:STORY-4656 | ai:codex
+        ("ambiguous-recipient", "send --to writer hello"),
+        ("broadcast", "send --broadcast hello"),
+        ("second-refused", "send --broadcast you"),
+        (
+            "second-allowed",
+            "send --broadcast you --allow-second-person",
+        ),
+        (
+            "urgent-request",
+            "send --to writer --urgent --intent request hello",
+        ),
+        (
+            "intent-file",
+            "send --to writer --intent invalid --body-file missing",
+        ),
     ] {
         cases.push((name.into(), args.into()));
     }
@@ -267,6 +283,11 @@ fn capture(name: &str, args: &str, tz: &str) -> String {
     // Corruption hides the source from logical reads. Exercise it separately.
     if args.starts_with("list ") || name.starts_with("migrate-") || name == "damaged" {
         fs::write(mailbox::local_mailbox_dir(root).join("damaged.json"), "{").unwrap();
+    }
+    if name == "ambiguous-recipient" {
+        let path = root.join(".aida/agents/reader.toml");
+        let row = fs::read_to_string(&path).unwrap();
+        fs::write(path, row.replace("name = 'reader'", "name = 'writer'")).unwrap();
     }
     if name == "warning" {
         fs::write(root.join(".aida/agents/broken.toml"), "[").unwrap();
