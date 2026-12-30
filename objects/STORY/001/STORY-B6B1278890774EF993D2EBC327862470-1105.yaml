@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586Z
-modified_at: 2026-12-30T11:20:34.625383157Z
+modified_at: 2026-12-30T11:22:11.703065127Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -703,6 +703,13 @@ comments:
     SIZE: aim at 15 program and 40 test lines. By hand by the product seat. Before the push read the review's text once more against the code, sentence by sentence: there is no round 5; if this one is refused, the change is cut smaller instead.
   created_at: 2026-12-30T11:20:30.983701898Z
   modified_at: 2026-12-30T11:20:30.983701898Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c6af-aea0-71b3-a895-fb6dfdb351bc
+  author: joe
+  content: 'Advisor 2026-12-30: the product seat''s repair for round 4 (a flag beside the answer, set by the read; the report remembers both; the archive only with the flag and no live entry) is what the ruling r4 asks for: agreed. with_archive stays as it is.'
+  created_at: 2026-12-30T11:22:11.703065127Z
+  modified_at: 2026-12-30T11:22:11.703065127Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
