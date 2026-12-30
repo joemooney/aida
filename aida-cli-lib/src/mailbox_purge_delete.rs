@@ -186,10 +186,9 @@ fn fresh(
         let id = owner(p).unwrap_or_default();
         records.entry(id).or_default().push((p, line));
     }
-    // Deleted, its files, stays now, differs; records that differ.
-    let mut c = [0; 5];
-    // Records of the last mail removed still there: held or differing.
-    let mut stray = 0;
+    // trace:BUG-3117 | ai:codex
+    let mut deleted = Vec::with_capacity(files.len());
+    let mut c = [0; 4]; // Deleted mails, deleted files, stays now, differs.
     let passes = (|| -> Result<()> {
         for (p, line) in archive.rows.iter().filter(|(p, _)| !p.contains('/')) {
             if going.get(&Some(p.as_str())) != Some(&Some(line.0.as_str())) {
@@ -201,9 +200,8 @@ fn fresh(
                 continue;
             };
             let (mut held, of) = (Vec::new(), owner(p).and_then(|id| records.get(id)));
-            let differed = c[4]; // trace:STORY-4595 | ai:claude
             for (r, line) in of.into_iter().flatten() {
-                held.extend(mailbox.look(r, line, &mut c[4])?);
+                held.extend(mailbox.look(r, line, &mut 0)?);
             }
             #[cfg(test)]
             tests::hook("read");
@@ -214,16 +212,17 @@ fn fresh(
                     c[3] += 1;
                     return Ok(());
                 }
-                (c[0], c[1], stray) = (c[0] + 1, c[1] + 1, held.len() + c[4] - differed);
+                deleted.push(p.as_str());
+                c[0] += 1;
+                c[1] += 1;
                 #[cfg(test)]
                 tests::hook("removed");
                 // Never while a file of its mail's name is there.
                 for record in &held {
                     if mailbox.there(p)? || !mailbox.remove(record)? {
-                        c[4] += 1;
                         continue;
                     }
-                    (c[1], stray) = (c[1] + 1, stray - 1);
+                    c[1] += 1;
                     #[cfg(test)]
                     tests::hook("record");
                 }
@@ -235,10 +234,24 @@ fn fresh(
         }
         Ok(())
     })();
-    if let Err(e) = passes.and(mailbox.flush()) {
-        let left = match stray {
-            0 => String::new(),
-            n => format!(" {n} receipts or delivery records of the last mail stay; without their mail they have no effect."),
+    // Count once, outside the lock. A stopped run reports only the last deletion.
+    let result = passes.and(mailbox.flush());
+    let scope = if result.is_err() {
+        &deleted[deleted.len().saturating_sub(1)..]
+    } else {
+        &deleted[..]
+    };
+    let ids: HashSet<_> = scope.iter().copied().filter_map(owner).collect();
+    let remaining = if ids.is_empty() {
+        Ok(0)
+    } else {
+        belonging(&mailbox_dir(root), |id| ids.contains(id)).map(|rows| rows.len())
+    };
+    if let Err(e) = result {
+        let left = match remaining {
+            Ok(0) => String::new(),
+            Ok(n) => format!(" {n} receipts or delivery records of the last mail stay; without their mail they have no effect."),
+            Err(_) => " The number of receipts or delivery records of the last mail that stay is not known.".into(),
         };
         anyhow::bail!("stopped after {} mails were deleted; the rest is in place.{left} Archive: {shown}. The same command goes on: {e:#}", c[0]);
     }
@@ -247,8 +260,10 @@ fn fresh(
     if c[2] + c[3] > 0 {
         out += &format!("\n{} archived mails stay: {} have a reason to stay now or changed after the archive was written, {} differ from the archive or a new file took their place.", c[2] + c[3], c[2], c[3]);
     }
-    if c[4] > 0 {
-        out += &format!("\n{} receipts or delivery records stay: they differ from the archive, or a new mail has their mail's name.", c[4]);
+    match remaining {
+        Ok(0) => {}
+        Ok(n) => out += &format!("\n{n} receipts or delivery records stay: they differ from the archive, or a new mail has their mail's name, or came during the deletion."),
+        Err(_) => out += "\nThe number of receipts or delivery records that stay is not known.",
     }
     Ok(out)
 }
