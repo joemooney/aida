@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T04:04:07.823621982Z
-modified_at: 2026-12-30T07:18:30.899043332Z
+modified_at: 2026-12-30T07:59:28.096150464Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0891baed
@@ -238,6 +238,25 @@ comments:
   modified_at: 2026-12-30T07:15:58.382475473Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5f6-13f8-7702-8f65-5c10d9d38336
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 8cb70125a2ed04b8cbded93a468c17bae0764da6 and the 16 pending files. The native lane includes a local merge above the reviewed PR head 94eecbdb2ee4200195c15eee7110ec98a8afea71. I checked origin/main...HEAD, the pending diff and the untracked list. The host owns the new commit and push.
+
+    AC1: [evidence: behavioral-test] scripts/check-template-links.py and tests/test_check_template_links.py:28 check relative destinations. All 93 matched a local Markdown parser. Split and nested links, code, symlink escape and encoded traversal have fixtures. I corrected the indented code control to sit outside the list and verified a nested fence closes at list-relative indentation. The CLI book and showcase regenerated cleanly.
+
+    AC2: [evidence: behavioral-test] tests/test_check_template_links.py:76 covers neutral names, bare roots and hyphenated host words. The checker refused both a restored detail and a replacement in a delivered file. It rejected a temporary detail in the real tree as a subprocess. No exceptions remain.
+
+    AC3: [evidence: behavioral-test] tests/test_check_template_links.py:111 reads the actual guide. It is 8,681 bytes with no migrated index. The oversized guide failed. The lesson tables remain in the PR. The train test passed and the guide at line 66 distinguishes the two modes.
+
+    AC4: [evidence: behavioral-test] tests/test_check_template_links.py:123 runs the build-free Make recipes in a writable copy, then compares every discipline mirror. Both local Make invocations omitted the Cargo subcommands. The separate Rust sync_then_check_is_clean test passed for the portable pack. The host must run the unmodified Make targets to verify the full integration.
+
+    The eight independent negative checks failed as intended. I checked list boundaries, escapes, encoded targets, blank lines, case, punctuation and repeated links. The built-in Markdown reader targets the delivered syntax. The 51 fast gates and nine targeted Rust tests passed on the pending edits, including five glossary tests. The PR body now lists all eight negative cases and keeps the original inventory and footer. The host repeats the gate on the publication tree.
+  created_at: 2026-12-30T07:59:28.096150464Z
+  modified_at: 2026-12-30T07:59:28.096150464Z
+  session_id: 01a2c5d0510f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c571-d41d-7a01-92a4-3b65ba7a9c58
   author: aida-session-start
