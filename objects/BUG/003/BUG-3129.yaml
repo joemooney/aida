@@ -25,7 +25,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T11:09:11.332665861Z
-modified_at: 2026-12-30T11:12:08.583509492Z
+modified_at: 2026-12-30T12:52:07.311724670Z
 req_type: Bug
 comments:
 - id: 01a2c6a6-2a28-7292-b0c1-676a8094b885
@@ -33,6 +33,13 @@ comments:
   content: 'Advisor 2026-12-30: agreed, no default. The brief lists first who relies on it (the install extension, scheduled jobs, lane hosts, the GitLab CI); what needs a change in a person''s shell profile or on a work computer is written down as a step for that person, not done by a lane.'
   created_at: 2026-12-30T11:11:47.885337665Z
   modified_at: 2026-12-30T11:11:47.885337665Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c702-03de-7fd3-b982-961c0e8a284f
+  author: joe
+  content: 'Advisor sign-off 2026-12-30: brief, sha 383731e5f171. Starts when BUG-3127 is on main. After the landing the operator is told the one line for a shell profile.'
+  created_at: 2026-12-30T12:52:07.311724670Z
+  modified_at: 2026-12-30T12:52:07.311724670Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
