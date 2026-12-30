@@ -1,8 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-30T10:35:43.767611796Z
+last_run: 2026-12-30T11:36:12.887243702Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '03:35: dell1 six lanes load 14, dell2 two; line 6772 6766 6769 6770 6768 6756'
+note: '04:38: all three seats at work, dell1 six lanes, dell2 free places being filled; review-watch and auto-train ran again after 03:37'
