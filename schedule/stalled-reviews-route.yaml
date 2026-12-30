@@ -9,6 +9,6 @@ note: approved ones wait in the landing line; 6792 and 6794 have their round rul
 due_since: 2026-12-30T22:52:09.777677913Z
 due_reason: on CronJobFailed:stalled-reviews
 due_failure:
-  trip_id: stalled-reviews@2026-12-30T22:46:36.562858186Z
+  trip_id: stalled-reviews@2026-12-30T23:11:55.052929214Z
   job: stalled-reviews
   error: 'exit 1: '
