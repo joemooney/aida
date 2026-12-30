@@ -1,8 +1,8 @@
 job: watchdog-route
-last_run: 2026-12-30T16:31:58.610572628Z
+last_run: 2026-12-30T20:37:45.142199251Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '09:32: the finding is this advisor seat, 15 compactions in 24 h (limit 14); no runaway: one landing per half hour, work is in files; hand over at the end of the mandate, less output per command until then'
+note: 'advisor seat: 15 compactions in 24 h; fresh session at a quiet point today, latest before the end of the grant'
