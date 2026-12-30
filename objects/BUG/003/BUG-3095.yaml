@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T06:09:59.436153075Z
+modified_at: 2026-12-30T06:10:00.939548443Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1100f37b
@@ -419,6 +419,22 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 3 • BUG-3095 • Request changes. Reviewed all seven files from protected main 001e8b1ca84966d04147bb590bc132749fabc6f5 to landed tree bcb3de49b10fdceb9caabda24cb85d43121db7ca and checked attribution against merge base d2d041c65e85c0d07a00a9198acce99c99951b10. The head is two commits behind. No finding depends on the intervening changes. CI pending at review time. FAST and FULL jobs were running. Source review and existing evidence only.. No triage reason was given.'
   created_at: 2026-12-30T06:09:59.436143417Z
   modified_at: 2026-12-30T06:09:59.436143417Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c591-e086-7713-bfd5-65f48e9672d2
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-29 on the third review of PR 6755 (0d3f2f87), round 4 of 4, the LAST one. The findings are true. Points 1 to 3 are code, point 4 is my own criterion.
+    1. (blocking) A test through the real entry: adapter.main with the workflow's real "paths" step, real git repository, full_ci NOT mocked, one step that runs only in the full tier and leaves a mark. Table: (merge request / push) x (a template only / README.md only / an unread page only): mark, mark, no mark. MUST FAIL, each alone: `docs` left out at the merge-request call; `docs` left out at the push call; `skipped` left out at each (only if a row can show it; if none can, say so in the PR text, no made-up row).
+    2. A name with a type counts like one without: `ROOT: Path = Path(__file__)...` (ast.AnnAssign with a value) and `let root: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"))...`. Both cases of the review go into the path tests. Must-fail each.
+    3. An unquoted bare name in a shell test (`cat 02-specs.md`) is a note like the quoted one. It goes into test_bare_names_are_noted.
+    4. NO promise that the notes are complete. A scan of text can not find every way to build a path; the criterion asked for that and was wrong. The sentence, in the script's head, the PR text and the spec:
+    "FAILS for: a document in the repository's root (read or not); one named by its path from the root as one literal; an include; a path put together with `/` in Python from Path(__file__) or with .join() in Rust from CARGO_MANIFEST_DIR, directly or through a name. Paths built in any other way are not checked. The notes are a help for the reader and not complete."
+    Dynamic names (`f"{ROOT}/docs/cli/{chapter}.md"`) get no code.
+    5. The title keeps (BUG-3095): with points 1 to 4 every criterion is shown in this pull request.
+    At most 12 lines added in the script, 65 in the tests. After the push I try it on a copy before the review. If this round is refused again, the pull request is not repaired a fifth time: the list of inputs with the workflow lands alone, and the guard becomes a change of its own.
+  created_at: 2026-12-30T06:10:00.939548443Z
+  modified_at: 2026-12-30T06:10:00.939548443Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
