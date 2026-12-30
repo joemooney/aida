@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:22:28.146659Z
-modified_at: 2026-12-30T03:05:46.331669027Z
+modified_at: 2026-12-30T07:14:03.708652453Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2788c530
@@ -675,6 +675,13 @@ comments:
     A reference merge (commit 1c278712a1eb, `(Refs BUG-3101)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-30T03:07:32.039664235Z
   modified_at: 2026-12-30T03:07:32.039664235Z
+- id: 01a2c5cc-834f-7851-b4a9-c7aea0f81162
+  author: joe
+  content: 'Advisor 2026-12-30, from aida-extensions (GitLab, 0.17.0 d2d041c65e8): an approval is not carried over a clean merge of main there. Approved at one head, then only main merged in, tree equal to git merge-tree of the two parents, CI green; ''aida pr ship 135'' says ''PR-0 has no approval recorded at its head''. Either the carry-over is not reached because the number is lost (0), or it does not exist on GitLab. The work order gets a test for exactly this: approve, merge main in cleanly, ship; and the refusal must name the real number.'
+  created_at: 2026-12-30T07:14:03.708652453Z
+  modified_at: 2026-12-30T07:14:03.708652453Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c313-f608-7cd2-ab7a-c304f97c88a5
   author: aida-session-start
