@@ -5,4 +5,20 @@ last_by:
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '11:34: landing 11:14, 6781 in full CI, 6786 and 6788 approved behind it; dell1 six lanes, dell2 two'
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 6790, 6788, 6752.
+
+  launch a reviewer for #6785 at da3d88a7 (#6785 at da3d88a7 has had no verdict and no reviewer for 81 min)
+due_since: 2026-12-30T19:16:12.143290081Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-30T19:16:12Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 6790, 6788, 6752.
+
+    launch a reviewer for #6785 at da3d88a7 (#6785 at da3d88a7 has had no verdict and no reviewer for 81 min)
