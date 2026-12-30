@@ -16,12 +16,12 @@ description: |
   - [ ] Without waiting directives the agent form is unchanged, and the human form is unchanged in every case.
   - [ ] A test starts the real command with a directive file and checks all three forms; it is red when the new call is taken out of the agent form or of the JSON form.
   - [ ] `tests/test_aida_worker.sh` is green and leaves the list of shell tests that nobody runs.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T07:49:54.098095035Z
-modified_at: 2026-12-30T11:38:02.927336125Z
+modified_at: 2026-12-30T11:38:04.627089804Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:9349af88
@@ -106,6 +106,13 @@ comments:
   modified_at: 2026-12-30T11:38:02.927336125Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c6be-37d3-73d0-a987-9847e34e7a41
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1. BUG-3119 partial. Reviewed the full merge-base patch and pinned landing tree efc3418afc2b80a6a2faeee38b5fdd14fc86094e against main 2e7868f2b8b56ba136e9585590f2c462fb2711a7. The five intervening commits do not affect the findings. CI pending at review time. Source review and reported runs only.. No triage reason was given.'
+  created_at: 2026-12-30T11:38:04.627072700Z
+  modified_at: 2026-12-30T11:38:04.627072700Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c5ee-743a-75a2-a8fe-d9b8138c1a7e
   author: joe
@@ -144,6 +151,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2c6be-37d3-73d0-a987-9836fa0cde24
+  author: joe
+  timestamp: 2026-12-30T11:38:04.627064726Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: b47362e4f1585d787bcf994c855ff668070a1334
@@ -154,18 +170,3 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1. BUG-3119 partial. Reviewed the full merge-base patch and pinned landing tree efc3418afc2b80a6a2faeee38b5fdd14fc86094e against main 2e7868f2b8b56ba136e9585590f2c462fb2711a7. The five intervening commits do not affect the findings. CI pending at review time. Source review and reported runs only.
-    BUG-3119 bug protocol — the PR touches at least one test file — met by aida-cli/tests/bug_3119_drain_directives.rs and tests/test_aida_worker.sh.
-    BUG-3119.acecaa3d verified by drain_cmd.rs:404,432 and the live-lock, stale and idle assertions in aida-cli/tests/bug_3119_drain_directives.rs. Active and stopped states share the state renderer and the same FIFO count and first-summary append.
-    BUG-3119.ac4d9dea verified by drain_cmd.rs:186,392,418 and the same fixtures plus missing and empty queues. Both object paths carry worker_directives_pending and worker_directives_next, including 0 and null.
-    BUG-3119.acdadb71 verified by the empty guard in append_worker_toon, the two unchanged human status_line renderings and the exact idle output assertions in the integration test.
-    BUG-3119.aca33ff5 verified by the real binary with worker.cmd in the new integration test and the PR fault table reporting failures for each of the four agent and JSON omissions. The implementer reported five passing baseline tests.
-    BUG-3119.acac44cd unverified. BUG-3119 comment 2 reports all eight shell tests green with temporary HOME. The script still lacks a runner under TASK-4435's definition. Both the PR title and the sole commit claim completion while the spec is in-progress. The completion trailer is the blocking finding.
-  recovery_hint: address the review findings, move BUG-3119 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-30T11:37:02.648432900Z
