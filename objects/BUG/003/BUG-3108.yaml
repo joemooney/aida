@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-30T11:57:24.383243986Z
+modified_at: 2026-12-30T14:16:33.566862661Z
 req_type: Bug
 comments:
 - id: 01a2c38b-042e-7e30-a81e-4bde14273d7f
@@ -391,6 +391,13 @@ comments:
     SIZE: aim at 8 program and 45 test lines. By hand by the product seat, on top of the head. After this round I decide about the landing myself if something small is still open.
   created_at: 2026-12-30T11:57:22.865102074Z
   modified_at: 2026-12-30T11:57:22.865102074Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c74f-5167-7d82-b9bb-bd0a18f8013c
+  author: joe
+  content: 'Advisor 2026-12-30: round 4 (87194f89) read: exactly the ruling; that no test shows the regular-file check is named openly and accepted. Ready for the last review; after it I decide about the landing if something small is open.'
+  created_at: 2026-12-30T14:16:33.566862661Z
+  modified_at: 2026-12-30T14:16:33.566862661Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
