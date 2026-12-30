@@ -18,12 +18,12 @@ description: |
   - [ ] Other tests that make a folder inside the source tree are listed (search for `tempdir_in`), and those that fail in a lane for the same reason get the same repair or are named with a reason.
 
   Known second place: `bug_2133_contained_drain_children_tests.rs` makes its folder in `CARGO_MANIFEST_DIR`.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T08:11:21.927010850Z
-modified_at: 2026-12-30T10:33:15.593842338Z
+modified_at: 2026-12-30T10:51:28.056468711Z
 req_type: Bug
 comments:
 - id: 01a2c60c-a5cd-7210-a170-e420a27c4961
@@ -71,6 +71,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c693-8e88-7203-b0b5-2034b7373629
+  author: dirtlab
+  timestamp: 2026-12-30T10:51:28.776447116Z
+  session_id: 01a2c6464983
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 1a506f864a070465ab6721ff2880f7751bb92123
@@ -81,3 +90,9 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+attention_reason:
+  category: blocked-dependency
+  detail: The 24-line tests-only patch passes all 12 BUG-2133 tests and 61 CI guards. The clean targeted run passed 134 of 135. run_init_adoption_precedes_local_choices now fails at adopted_init_route because the lane target is under an aida-seat-* ancestor. seat_clone_detect::seat_clone_root treats even the nested test repo as a private clone. Git refuses the plane lookup before the ordering assertion. The source is read-only and the alternate writable temporary roots are excluded by discovery. The local-choice probe met this refusal and the remaining controls could not establish acceptance. Publication blocked. Inventory and test evidence are in /tmp/bug3120.yY9r1SS0/handoff.md.
+  lean: Provide a lane target outside the private-clone and temporary roots, then repeat the single-build probes and clean gates with the pending patch.
+  raised_by: implementer
+  raised_at: 2026-12-30T10:51:28.056468711Z
