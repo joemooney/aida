@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T01:06:01.479001379Z
-modified_at: 2026-12-30T04:05:48.051214021Z
+modified_at: 2026-12-30T04:06:00.696422649Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:696add5c
@@ -122,6 +122,13 @@ comments:
   created_at: 2026-12-30T04:05:48.468638350Z
   modified_at: 2026-12-30T04:05:48.468638350Z
   session_id: 01a2c51cf09f
+- id: 01a2c520-5887-7910-a68a-b271b00d9f33
+  author: joe
+  content: "ADVISOR RULING 2026-12-29 on the review of PR 6754 (faf38a7d). The findings are right; the code itself has no objection. The pull request becomes a partial slice: its title now ends in (Refs BUG-3087), which is the subject of the squash commit; the two commits on the branch keep their subjects, because published history is not rewritten. The bug stays open until the cause is named.\nSLICE 2 (small, after the landing): \n1. When the note is left out, the mark in the usage record names the step that was under way: lease, session log read, session log write, role read, role write. Known through a value the worker sets before each step, not through a timer that ends only when the step ends.\n2. The read of the session log gets its own timer; today it counts as a write.\n3. Tests: the three (now four) timers are there after an ordinary show with an active role, in the main checkout and in a session's worktree; a step that is held is the one that is named. Must fail: a timer taken out; the value not set before a step.\n4. After one day of ordinary use on the developer machine the records are counted and the cause goes on the spec with numbers. Only then the bug is closed.\nAt most 45 program lines and 90 lines of tests."
+  created_at: 2026-12-30T04:06:00.696422649Z
+  modified_at: 2026-12-30T04:06:00.696422649Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bf57-00a7-7a23-a5a0-1a9985283fa3
   author: joe
