@@ -190,6 +190,22 @@ comments:
   created_at: 2026-12-30T04:19:51.935216433Z
   modified_at: 2026-12-30T04:19:51.935216433Z
   session_id: 01a2c528da56
+- id: 01a2c52d-f560-7f91-adfb-e4dff61c321c
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-29 on the first review of PR 6755 (cc65e37b), round 2 of at most 4. The four findings on the guard count.
+    1. WHAT IS SKIPPED decides, not the ending: `require()` covers exactly what the short path would leave out, so `.gitignore` and `LICENSE` too. The rule is taken from the `full_ci` excludes in ci.yml, not written down a second time. `.gitignore` is embedded by a test and joins the list.
+    2. PATHS BUILT FROM PARTS: `ROOT / "docs" / "x.md"`, `(ROOT / "README.md").read_text()`, `join("docs").join("x.md")`, with ROOT (or another name) set further up in the file from `Path(__file__)`, or in Rust from CARGO_MANIFEST_DIR. For the Python tests use Python's own parser (`ast`), not more patterns. docs/getting-started.md, README.md and whatever else this finds joins the list.
+    3. AN EXCEPTION COUNTS ITS PLACES: (source, document, number of places today). One more place in the same file is red until somebody looks at it; one fewer is red too.
+    4. What the guard still can not resolve is listed as today. The pull request says in one sentence what kinds these are.
+    5. The proof of the short run: my own wish for real runs can only be met after the landing. The criterion on the spec is changed: the selection is tested with real diffs of both kinds, in a temporary repository, through the step's own line and through the GitLab adapter; the first real run of each kind after the landing is looked at by the advisor. With points 1 to 4 done the title may keep (BUG-3095).
+    TESTS: each form of point 2 that exists in the tree today; a real read added beside a mock path in the same file: red; a change of `.gitignore` alone: full; docs/getting-started.md alone: full; a document that nobody reads: short.
+    MUST FAIL, each alone: `.gitignore` left out of require(); the alias not followed; the count of places not compared.
+    At most 110 lines in the script and 120 lines of tests, added.
+  created_at: 2026-12-30T04:20:52.709701314Z
+  modified_at: 2026-12-30T04:20:52.709701314Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c4e8-6e2f-7b22-b264-541d0a407855
   author: joe
