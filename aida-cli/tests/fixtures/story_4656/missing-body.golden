@@ -1,0 +1,9 @@
+$ aida mailbox send --to writer
+exit 1
+--- stdout ---
+error: "provide exactly one mailbox body source; valid forms: `aida mailbox send <BODY>`, `aida mailbox send --body-file <PATH>`, or `aida mailbox send --stdin`"
+help: aida mailbox send <BODY>
+
+--- stderr ---
+
+--- end ---

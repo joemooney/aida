@@ -1,0 +1,8 @@
+$ aida mailbox send --to writer --intent invalid hello
+exit 1
+--- stdout ---
+error: "invalid --intent 'invalid'; expected one of: fyi, request, handoff"
+
+--- stderr ---
+
+--- end ---

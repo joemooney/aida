@@ -1,0 +1,8 @@
+$ aida mailbox wake-snapshot --recipient advisor --json
+exit 0
+--- stdout ---
+{"version":1,"messages":[{"id":"last-001"}],"acknowledged_ids":[],"partial":false,"partial_codes":[],"pending":0}
+
+--- stderr ---
+
+--- end ---

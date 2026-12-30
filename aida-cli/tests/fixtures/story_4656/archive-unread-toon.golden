@@ -1,0 +1,8 @@
+$ aida mailbox archive root-001 --format toon
+exit 1
+--- stdout ---
+error: "message root-001 is unread or not visible to the selected inbox; read it before archiving"
+
+--- stderr ---
+
+--- end ---

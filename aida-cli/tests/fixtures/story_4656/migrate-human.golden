@@ -1,0 +1,11 @@
+$ aida mailbox migrate --dry-run --format human
+exit 1
+--- stdout ---
+
+--- stderr ---
+Error: invalid mailbox envelope <PROJECT>/.aida/mailbox/damaged.json
+
+Caused by:
+    EOF while parsing an object at line 1 column 1
+
+--- end ---

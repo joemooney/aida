@@ -1,0 +1,8 @@
+$ aida mailbox gc --older-than 30d --format human
+exit 0
+--- stdout ---
+✉ archived 1 read mailbox message(s) older than 30d
+
+--- stderr ---
+
+--- end ---
