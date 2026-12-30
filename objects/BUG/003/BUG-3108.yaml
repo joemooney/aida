@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-30T07:29:53.492039394Z
+modified_at: 2026-12-30T07:30:02.550771082Z
 req_type: Bug
 comments:
 - id: 01a2c38b-042e-7e30-a81e-4bde14273d7f
@@ -246,6 +246,20 @@ comments:
   content: 'Advisor ruling: PR 6752: Each reader keeps the root it has on main; one list for each repository; first the table of all roots. As in brief-BUG-3108-s1-r3.md.'
   created_at: 2026-12-30T07:29:53.259861951Z
   modified_at: 2026-12-30T07:29:53.259861951Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5db-2153-78f3-9935-ac3d949d4bf6
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6752):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ac5d63f97062
+    Recorded: 2026-12-30T07:13:09.489166754+00:00
+    Findings:
+    1. BUG-3108 — A nested Git checkout hides the enclosing project's urgent mail. Put .aida/config.toml in the outer checkout, add a linked sibling worktree, and place one unread urgent broadcast in that sibling's local mailbox only. Run statusline in outer/vendor/lib, a separate Git repository without AIDA config. The expected mail:1 is absent. On main c2eafd3f8d4769c22771492b59d66da73009f45f, statusline_cmd.rs:374 passes the outer project to read_urgent_unread_count and mailbox_logical.rs:1907 lists that project's worktrees. In the PR, statusline_cmd.rs:85-96 lists the nearest .git at vendor/lib, then lines 395-401 give that list to the outer project's mailbox. mailbox_logical.rs:1862-1865 rejects the different common Git directory and lines 1960-1966 return before adding siblings. The same root mix-up routes session handles and idle counts to the inner checkout at statusline_cmd.rs:191 and 536. Keep the cwd checkout for drain and exit telemetry, resolve project-scoped reads against the AIDA project, and reuse listings only across compatible roots. Cover the nested case with a sibling-only urgent message in the rendered output.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-30T07:30:02.195538020Z
+  modified_at: 2026-12-30T07:30:02.195538020Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
