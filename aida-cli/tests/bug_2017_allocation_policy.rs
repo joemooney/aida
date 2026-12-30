@@ -1034,3 +1034,373 @@ fn bug_3085_add_without_remote_spends_block() {
     assert_eq!(objects.len(), 3);
     assert!(objects.iter().all(|r| r.agreed_id.is_some()), "{out:?}");
 }
+
+// trace:BUG-3086 BUG-3098 | ai:claude
+/// A clone (node 7) of a bare hub, with no hub declared and no root record.
+/// Its `typ` blocks (`size`, `used`) are committed and on the hub.
+#[cfg(target_os = "linux")]
+fn bug_3086_clone(policy: &str, typ: &str, blocks: &[(u32, u32)], auto_claim: bool) -> Fixture {
+    let f = Fixture::new();
+    test_git::enroll_synthetic_home(&f.store);
+    let store = f.store.to_str().unwrap();
+    let hub = f._dir.path().join("hub.git");
+    let hub = hub.to_str().unwrap();
+    f.git(&["init", "--bare", "-q", "-b", "aida-store", hub]);
+    f.git(&["remote", "add", "origin", hub]);
+    let scope = if typ == "*" { "global" } else { "per-type" };
+    let config = f.root.join(".aida/config.toml");
+    let original = fs::read_to_string(&config).unwrap();
+    fs::write(&config, format!("{original}\n[id_format]\ncounter_scope='{scope}'\npolicy='{policy}'\n[block_allocation.\"{typ}\"]\nauto_claim={auto_claim}\nauto_claim_size=50\nauto_claim_threshold=20\n")).unwrap();
+    let mut registry = aida_core::BlockRegistry::default();
+    for &(size, used) in blocks {
+        let block =
+            registry.claim_block("7".into(), "owner".into(), "host".into(), typ.into(), size);
+        registry.blocks.last_mut().unwrap().next = block.range_start + used;
+    }
+    registry
+        .save(&f.store.join("registry/blocks.yaml"))
+        .unwrap();
+    f.git(&["-C", store, "add", "registry/blocks.yaml"]);
+    f.git(&["-C", store, "commit", "-qm", "seed"]);
+    f.git(&["push", "-q", "origin", "aida-store"]);
+    f
+}
+
+/// Another clone (node 8) of the same hub, made before `a` adds anything.
+#[cfg(target_os = "linux")]
+fn bug_3086_peer(a: &Fixture) -> Fixture {
+    let b = Fixture::new();
+    test_git::enroll_synthetic_home(&b.store);
+    fs::copy(
+        a.root.join(".aida/config.toml"),
+        b.root.join(".aida/config.toml"),
+    )
+    .unwrap();
+    let hub = a._dir.path().join("hub.git");
+    b.git(&["remote", "add", "origin", hub.to_str().unwrap()]);
+    b.git(&["fetch", "-q", "origin"]);
+    let store = b.store.to_str().unwrap();
+    b.git(&["-C", store, "reset", "-q", "--hard", "origin/aida-store"]);
+    fs::write(
+        b.store.join(".aida/node.toml"),
+        "node_id='8'\nuser_id=0\nhostname=''\nregistered_at='2026-01-01T00:00:00Z'\n",
+    )
+    .unwrap();
+    b
+}
+
+/// The remote of `f` can be reached, or not.
+#[cfg(target_os = "linux")]
+fn bug_3086_reach(f: &Fixture, online: bool) {
+    let name = if online {
+        "hub.git"
+    } else {
+        "hub-unreachable.git"
+    };
+    let url = f._dir.path().join(name);
+    f.git(&["remote", "set-url", "origin", url.to_str().unwrap()]);
+}
+
+/// The last block of `f` as `TYPE-first..last`, and its cursor.
+#[cfg(target_os = "linux")]
+fn bug_3086_last_block(f: &Fixture) -> (String, u32, u32) {
+    let blocks = f.store.join("registry/blocks.yaml");
+    let registry = aida_core::BlockRegistry::load(&blocks).unwrap();
+    let b = registry.blocks.last().unwrap();
+    let label = format!("{}-{}..{}", b.type_prefix, b.range_start, b.range_end);
+    (label, b.range_start, b.next)
+}
+
+#[cfg(target_os = "linux")]
+fn bug_3086_agreed(f: &Fixture, title: &str) -> Option<String> {
+    let objects = f.objects();
+    let found = objects.iter().find(|r| r.title == title).unwrap();
+    found.agreed_id.clone()
+}
+
+/// The text of an add that took no number from the unpublished block `label`.
+#[cfg(target_os = "linux")]
+fn bug_3086_says_unpublished(text: &str, label: &str) {
+    assert!(text.contains(label), "{text}");
+    assert!(text.contains("is not published yet"), "{text}");
+    assert!(text.contains("`aida push`"), "{text}");
+    assert!(!text.contains("db block claim"), "{text}");
+}
+
+/// A crosses the threshold offline: the push of the refill fails and its
+/// commit stays. Then the old block gives its last number.
+#[cfg(target_os = "linux")]
+fn bug_3086_unpublished_refill(a: &Fixture) {
+    bug_3086_reach(a, false);
+    let (ok, text) = bug_3085_add_outcome(a, "Refill offline");
+    assert!(!ok, "{text}");
+    assert!(text.contains("Push failed"), "{text}");
+    let (ok, text) = bug_3085_add_outcome(a, "Old block");
+    assert!(ok, "{text}");
+    assert!(bug_3086_agreed(a, "Old block").is_some(), "{text}");
+}
+
+/// (a) and (h): the refill's claim is not spent offline; another clone that
+/// claims the same range online gets its numbers alone.
+#[cfg(target_os = "linux")]
+fn bug_3086_refill_offline(typ: &str) {
+    let a = bug_3086_clone("blocks-then-fallback", typ, &[(1, 0)], true);
+    let b = bug_3086_peer(&a);
+    bug_3086_unpublished_refill(&a);
+    let (label, first, next) = bug_3086_last_block(&a);
+    let (ok, after) = bug_3085_add_outcome(&a, "After the old block");
+    assert!(ok, "{after}");
+    if typ == "*" {
+        let out = b.aida(&["db", "block", "claim", "--type", "*", "--size", "50"]);
+        assert!(out.status.success(), "{out:?}");
+    }
+    let (ok, text) = bug_3085_add_outcome(&b, "Peer online");
+    assert!(ok, "{text}");
+    // The peer claimed the very range A holds unpublished.
+    assert_eq!(bug_3086_last_block(&b).0, label, "{text}");
+    let ids: Vec<_> = a
+        .objects()
+        .into_iter()
+        .chain(b.objects())
+        .filter_map(|r| r.agreed_id)
+        .collect();
+    let unique: std::collections::HashSet<_> = ids.iter().collect();
+    assert_eq!(unique.len(), ids.len(), "{ids:?}");
+    bug_3086_says_unpublished(&after, &label);
+    bug_3085_node_aware(&a, 2);
+    assert_eq!(next, first);
+    assert_eq!(bug_3086_last_block(&a).2, first);
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3086_refill_offline_is_not_spent() {
+    bug_3086_refill_offline("FAQ");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3086_refill_offline_shared_counter_is_not_spent() {
+    bug_3086_refill_offline("*");
+}
+
+/// (b) The first claim of a type offline: its push fails.
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3086_first_claim_offline_is_not_spent() {
+    let a = bug_3086_clone("blocks-then-fallback", "FAQ", &[], true);
+    let b = bug_3086_peer(&a);
+    bug_3086_reach(&a, false);
+    let (ok, text) = bug_3085_add_outcome(&a, "First offline");
+    assert!(ok, "{text}");
+    assert!(text.contains("Push failed"), "{text}");
+    bug_3085_node_aware(&a, 1);
+    let (ok, text) = bug_3085_add_outcome(&a, "Second offline");
+    assert!(ok, "{text}");
+    assert!(a.objects().iter().all(|r| r.agreed_id.is_none()), "{text}");
+    let (ok, text) = bug_3085_add_outcome(&b, "Peer online");
+    assert!(ok, "{text}");
+    assert_eq!(bug_3086_agreed(&b, "Peer online").as_deref(), Some("FAQ-1"));
+}
+
+/// (c) Once the claim is published, the next add takes the block's first
+/// number.
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3086_published_refill_is_spent_without_gap() {
+    let a = bug_3086_clone("blocks-then-fallback", "FAQ", &[(1, 0)], true);
+    bug_3086_unpublished_refill(&a);
+    let (_, first, _) = bug_3086_last_block(&a);
+    let (ok, text) = bug_3085_add_outcome(&a, "Still offline");
+    assert!(ok, "{text}");
+    bug_3086_reach(&a, true);
+    let out = a.aida(&["push"]);
+    assert!(out.status.success(), "{out:?}");
+    let (ok, text) = bug_3085_add_outcome(&a, "Published");
+    assert!(ok, "{text}");
+    let id = bug_3086_agreed(&a, "Published");
+    assert_eq!(id, Some(format!("FAQ-{first}")), "{text}");
+}
+
+/// (d) `blocks-only`: a refusal that names the block and the command that
+/// publishes it; nothing is written.
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3086_blocks_only_refuses_unpublished_refill() {
+    let a = bug_3086_clone("blocks-only", "FAQ", &[(1, 0)], true);
+    bug_3086_unpublished_refill(&a);
+    let store = a.store.to_str().unwrap();
+    let head = a.git(&["-C", store, "rev-parse", "HEAD"]);
+    let blocks = fs::read(a.store.join("registry/blocks.yaml")).unwrap();
+    let (label, first, _) = bug_3086_last_block(&a);
+    let (ok, text) = bug_3085_add_outcome(&a, "Refused");
+    assert!(!ok, "{text}");
+    bug_3086_says_unpublished(&text, &label);
+    assert!(!text.contains("has no"), "{text}");
+    assert_eq!(a.objects().len(), 1, "{text}");
+    assert_eq!(a.git(&["-C", store, "rev-parse", "HEAD"]), head);
+    assert_eq!(
+        fs::read(a.store.join("registry/blocks.yaml")).unwrap(),
+        blocks
+    );
+    assert_eq!(bug_3086_last_block(&a).2, first);
+}
+
+/// (e, f, h) The last number of a published block, FAQ-5, is filed already
+/// (as by an import), and the block's cursor still offers it. The block after
+/// it is `refused` (its claim recorded as refused, not on the hub) or
+/// published.
+#[cfg(target_os = "linux")]
+fn bug_3098_skip(typ: &str, policy: &str, refused: bool) -> (Fixture, bool, String) {
+    let f = bug_3086_clone(policy, typ, &[(5, 4)], false);
+    let (ok, text) = bug_3085_add_outcome(&f, "Filed before");
+    assert!(ok, "{text}");
+    assert_eq!(
+        bug_3086_agreed(&f, "Filed before").as_deref(),
+        Some("FAQ-5")
+    );
+    let store = f.store.to_str().unwrap();
+    let path = f.store.join("registry/blocks.yaml");
+    let mut registry = aida_core::BlockRegistry::load(&path).unwrap();
+    registry.blocks[0].next = 5;
+    registry.claim_block("7".into(), "owner".into(), "host".into(), typ.into(), 50);
+    registry.save(&path).unwrap();
+    f.git(&["-C", store, "commit", "-qam", "chore: claim the next block"]);
+    if refused {
+        let record = format!(
+            "refs/aida/refused-claim/{}-6-55",
+            typ.replace('*', "_GLOBAL")
+        );
+        f.git(&["-C", store, "update-ref", &record, "HEAD"]);
+    } else {
+        f.git(&["push", "-q", "origin", "aida-store"]);
+    }
+    let (ok, text) = bug_3085_add_outcome(&f, "After the skip");
+    assert!(text.contains("FAQ-5"), "{text}");
+    (f, ok, text)
+}
+
+#[cfg(target_os = "linux")]
+fn bug_3098_skip_into_refused(typ: &str, policy: &str) {
+    let (f, ok, text) = bug_3098_skip(typ, policy, true);
+    assert_eq!(ok, policy != "blocks-only", "{text}");
+    bug_3086_says_unpublished(&text, &format!("{typ}-6..55"));
+    let objects = f.objects();
+    assert!(objects
+        .iter()
+        .all(|r| r.title != "After the skip" || r.agreed_id.is_none()));
+    assert_eq!(objects.len(), if ok { 2 } else { 1 }, "{text}");
+    assert_eq!(bug_3086_last_block(&f).2, 6, "{text}");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3098_skip_into_refused_block_gives_node_local_id() {
+    bug_3098_skip_into_refused("FAQ", "blocks-then-fallback");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3098_skip_into_refused_block_refuses_blocks_only() {
+    bug_3098_skip_into_refused("FAQ", "blocks-only");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3098_skip_into_refused_shared_counter_block() {
+    bug_3098_skip_into_refused("*", "blocks-then-fallback");
+}
+
+/// (f) The same skip into a published block: its first number.
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3098_skip_into_published_block_gives_short_id() {
+    let (f, ok, text) = bug_3098_skip("FAQ", "blocks-only", false);
+    assert!(ok, "{text}");
+    let id = bug_3086_agreed(&f, "After the skip");
+    assert_eq!(id.as_deref(), Some("FAQ-6"), "{text}");
+}
+
+/// (g) A refused block first and a block that may be spent after it (claimed
+/// offline, never refused): the number comes from the later one.
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3098_refused_block_is_passed_over() {
+    let f = bug_3086_clone("blocks-only", "FAQ", &[], false);
+    let store = f.store.to_str().unwrap();
+    let path = f.store.join("registry/blocks.yaml");
+    let mut registry = aida_core::BlockRegistry::load(&path).unwrap();
+    for _ in 0..2 {
+        registry.claim_block("7".into(), "owner".into(), "host".into(), "FAQ".into(), 50);
+    }
+    registry.save(&path).unwrap();
+    f.git(&["-C", store, "commit", "-qam", "chore: claim two blocks"]);
+    f.git(&[
+        "-C",
+        store,
+        "update-ref",
+        "refs/aida/refused-claim/FAQ-1-50",
+        "HEAD",
+    ]);
+    let out = f
+        .command(false, &["add", "--type", "faq", "--title", "Passed over"])
+        .env("AIDA_ADD_NO_REMOTE_SYNC", "1")
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+    let id = bug_3086_agreed(&f, "Passed over");
+    assert_eq!(id.as_deref(), Some("FAQ-51"), "{out:?}");
+    let registry = aida_core::BlockRegistry::load(&path).unwrap();
+    assert_eq!(registry.blocks[0].next, 1);
+}
+
+/// (i) `aida db block claim` while the remote can not be reached.
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3086_explicit_claim_offline_is_not_spent() {
+    let f = bug_3086_clone("blocks-then-fallback", "FAQ", &[], false);
+    bug_3086_reach(&f, false);
+    let out = f.aida(&["db", "block", "claim", "--type", "FAQ", "--size", "50"]);
+    let text = format!("{out:?}");
+    assert!(!out.status.success(), "{text}");
+    assert!(text.contains("Push failed"), "{text}");
+    let (label, first, _) = bug_3086_last_block(&f);
+    let (ok, text) = bug_3085_add_outcome(&f, "Offline");
+    assert!(ok, "{text}");
+    bug_3086_says_unpublished(&text, &label);
+    bug_3085_node_aware(&f, 1);
+    bug_3086_reach(&f, true);
+    let out = f.aida(&["push"]);
+    assert!(out.status.success(), "{out:?}");
+    let (ok, text) = bug_3085_add_outcome(&f, "Published");
+    assert!(ok, "{text}");
+    let id = bug_3086_agreed(&f, "Published");
+    assert_eq!(id, Some(format!("FAQ-{first}")), "{text}");
+}
+
+/// (i) `aida db block claim` whose refused push can not be taken back
+/// (somebody edits registry/blocks.yaml during the push).
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3086_explicit_claim_refused_rollback_is_not_spent() {
+    let f = bug_3085_hub(true, false, Some(false));
+    let store = f.store.to_str().unwrap();
+    let blocks = f.store.join("registry/blocks.yaml");
+    let out = f.aida(&["db", "block", "claim", "--type", "FAQ", "--size", "50"]);
+    let text = format!("{out:?}");
+    assert!(!out.status.success(), "{text}");
+    assert!(!text.contains("could not be recorded"), "{text}");
+    let saved = f.git(&["-C", store, "show", "HEAD:registry/blocks.yaml"]);
+    fs::write(&blocks, format!("{saved}\n")).unwrap();
+    let (label, first, _) = bug_3086_last_block(&f);
+    let (ok, text) = bug_3085_add_outcome(&f, "After the refusal");
+    assert!(ok, "{text}");
+    bug_3086_says_unpublished(&text, &label);
+    bug_3085_node_aware(&f, 1);
+    let out = f.aida(&["push"]);
+    assert!(out.status.success(), "{out:?}");
+    let (ok, text) = bug_3085_add_outcome(&f, "Published");
+    assert!(ok, "{text}");
+    let id = bug_3086_agreed(&f, "Published");
+    assert_eq!(id, Some(format!("FAQ-{first}")), "{text}");
+}

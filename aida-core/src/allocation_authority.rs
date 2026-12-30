@@ -766,7 +766,8 @@ fn home_claims(
 /// not on the hub's store ref (committed locally and never pushed, or only
 /// present in an imported store). `None` outside single-hub mode and for a
 /// claim that is on the hub; a block that is not hub-stamped is refused only
-/// after a claim whose take-back was refused ([`unpublished_claim`]). This
+/// when its claim's push failed or was refused and no remote has it yet
+/// ([`unpublished_claim`]). This
 /// is the check an authoritative (legacy root) clone's dispense applies;
 /// a non-root clone gets it through [`delegated_block_in`].
 // trace:STORY-B6B1278890774EF993D2EBC327862470-164 | ai:claude
@@ -814,8 +815,8 @@ fn refused_claim_ref(label: &str) -> String {
     format!("refs/aida/refused-claim/{name}")
 }
 
-/// Record that the claim `label` was refused and its commit could not be
-/// taken back. The ref is local and never pushed; it has no effect once a
+/// Record that the push of the claim `label` failed or was refused and its
+/// commit stays. The ref is local and never pushed; it has no effect once a
 /// remote-tracking ref records the claim.
 // trace:BUG-3085 | ai:claude
 pub fn record_refused_claim(root: &Path, label: &str, sha: &str) -> Result<()> {
@@ -830,10 +831,11 @@ pub fn record_refused_claim(root: &Path, label: &str, sha: &str) -> Result<()> {
 
 /// [`unpushed_hub_claim`] for a block without a hub stamp: not spendable only
 /// when [`record_refused_claim`] recorded exactly this claim and no
-/// remote-tracking ref of the store branch has it. Every other block that is
-/// not published (a backfill, a claim made offline or left to the host) is
-/// spent.
-// trace:BUG-3085 | ai:claude
+/// remote-tracking ref of the store branch has it: a claim whose push failed
+/// or was refused is not spent until a remote has it. Every other block that
+/// is not published (a backfill, a claim left to the host, a store that gets
+/// its remote later) is spent.
+// trace:BUG-3085 BUG-3086 | ai:claude
 // remote-creds-ok(TASK-2001): reads local refs only; no network
 fn unpublished_claim(
     root: &Path,

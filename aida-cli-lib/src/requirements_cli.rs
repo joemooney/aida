@@ -3431,39 +3431,37 @@ fn run_add(
                                                 &type_prefix,
                                                 &registry.blocks,
                                             )?;
-                                        let active = match delegated_idx {
-                                            Some(idx) => Some(idx),
-                                            None => registry.find_active_block_or_global(
-                                                &node_id,
-                                                &type_prefix,
-                                            ),
-                                        };
                                         // Single-hub mode: a hub-stamped claim that
                                         // never reached the hub is not spendable on an
-                                        // authoritative clone either.
+                                        // authoritative clone either. Every block passes
+                                        // that guard before a number is taken from it.
                                         // trace:STORY-B6B1278890774EF993D2EBC327862470-164 | ai:claude
-                                        let active = match active {
+                                        // trace:BUG-3098 | ai:claude
+                                        let mut refused: Option<String> = None;
+                                        let active = match delegated_idx {
                                             // trace:BUG-3085 | ai:claude
-                                            Some(_) if taken_back => None,
-                                            Some(idx) if delegated_idx.is_none() => {
-                                                match aida_core::allocation_authority::unpushed_hub_claim(
-                                                    store_path,
-                                                    &registry.blocks[idx],
-                                                )? {
-                                                    Some(reason) => {
-                                                        eprintln!(
-                                                            "{} Issuing a node-local ID: {reason}.",
-                                                            crate::glyph(crate::glyphs::Glyph::InfoAlt)
-                                                                .cyan(),
-                                                        );
-                                                        None
-                                                    }
-                                                    None => Some(idx),
-                                                }
-                                            }
-                                            other => other,
+                                            _ if taken_back => None,
+                                            Some(idx) => Some(idx),
+                                            None => crate::db_block::spendable_block(
+                                                store_path,
+                                                &registry,
+                                                &node_id,
+                                                &type_prefix,
+                                                &mut refused,
+                                            )?,
                                         };
                                         match active {
+                                            None if refused.is_some() => {
+                                                let text = refused.take().unwrap_or_default();
+                                                if id_policy.requires_block() {
+                                                    anyhow::bail!("id_format policy is `blocks-only`: {text}.");
+                                                }
+                                                eprintln!(
+                                                    "{} Issuing a node-local ID: {text}.",
+                                                    crate::glyph(crate::glyphs::Glyph::InfoAlt)
+                                                        .cyan(),
+                                                );
+                                            }
                                             None => {
                                                 // No block for this type. Under `blocks-only`
                                                 // this is fatal — the project requires every
@@ -3526,7 +3524,7 @@ fn run_add(
                                                     crate::shell_quote(&type_prefix)
                                                 );
                                             }
-                                            Some(_) => {
+                                            Some(first) => {
                                                 // BUG-31: dispense in a loop, skipping any
                                                 // candidate id that's already taken in the
                                                 // store. Existing reqs (e.g. older sessions
@@ -3544,17 +3542,29 @@ fn run_add(
                                                 let width =
                                                     aida_core::id_identity::installed_widths()
                                                         .seq_width;
-                                                while let Some((candidate, is_low)) =
-                                                    match delegated_idx {
-                                                        Some(idx) => registry.blocks[idx]
-                                                            .dispense_with_prefix(&type_prefix)
-                                                            .map(|id| {
-                                                                (id, registry.blocks[idx].is_low())
-                                                            }),
-                                                        None => registry
-                                                            .dispense(&node_id, &type_prefix),
-                                                    }
-                                                {
+                                                let mut at = Some(first);
+                                                while let Some(idx) = at {
+                                                    let Some(candidate) = registry.blocks[idx]
+                                                        .dispense_with_prefix(&type_prefix)
+                                                    else {
+                                                        // This block is used up: the next one
+                                                        // passes the same guard first.
+                                                        // trace:BUG-3098 | ai:claude
+                                                        at = match delegated_idx {
+                                                            Some(_) => None,
+                                                            None => {
+                                                                crate::db_block::spendable_block(
+                                                                    store_path,
+                                                                    &registry,
+                                                                    &node_id,
+                                                                    &type_prefix,
+                                                                    &mut refused,
+                                                                )?
+                                                            }
+                                                        };
+                                                        continue;
+                                                    };
+                                                    let is_low = registry.blocks[idx].is_low();
                                                     // `[ids] seq_width` pads a dispensed agreed
                                                     // ID like any other mint (BUG-HOME-046);
                                                     // unset keeps the block's own text.
@@ -3582,6 +3592,17 @@ fn run_add(
                                                         skipped.len(),
                                                         type_prefix,
                                                         skipped.join(", ")
+                                                    );
+                                                }
+                                                if let (None, Some(text), false) = (
+                                                    &dispensed,
+                                                    &refused,
+                                                    id_policy.requires_block(),
+                                                ) {
+                                                    eprintln!(
+                                                        "{} Issuing a node-local ID: {text}.",
+                                                        crate::glyph(crate::glyphs::Glyph::InfoAlt)
+                                                            .cyan(),
                                                     );
                                                 }
                                                 if dispensed.is_some() {
@@ -3656,6 +3677,9 @@ fn run_add(
                                                             )?;
                                                         } else {
                                                             aida_core::git_ops::notice_store_commit_deferred(store_path);
+                                                        }
+                                                        if let Some(text) = &refused {
+                                                            anyhow::bail!("id_format policy is `blocks-only`: {text}.");
                                                         }
                                                         anyhow::bail!("id_format policy is `blocks-only` but all remaining {type_prefix} IDs were taken. Run `aida db block claim --type {} --size 100` to allocate a block.", crate::shell_quote(&type_prefix));
                                                     }

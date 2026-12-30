@@ -245,6 +245,23 @@ fn block_rollback_message(
     format!("The block claim push was refused and its rollback failed. It is unknown whether the block is published because another clone may have published this commit already. Save your edit. Before claiming another block, run `git -C {store} fetch {remote} {branch}` and, if it succeeds, run `git -C {store} merge-base --is-ancestor {sha} FETCH_HEAD`. Exit code 0 means this exact commit is published there. Any other answer does not prove that the block is unpublished: ask before claiming another one.")
 }
 
+/// A claim commit `sha` whose push failed or was refused stays in the store:
+/// record it, so that `aida add` spends no number from `label` until a remote
+/// has the claim. Returns `text`, the error the caller ends with, which says
+/// so when the record could not be written.
+// trace:BUG-3086 | ai:claude
+fn record_unpublished_claim(
+    store_path: &std::path::Path,
+    label: &str,
+    sha: &str,
+    mut text: String,
+) -> String {
+    if let Err(e) = aida_core::allocation_authority::record_refused_claim(store_path, label, sha) {
+        text.push_str(&format!(" The refused claim could not be recorded ({e}), so a later `aida add` may spend {label}: do not add before this is solved."));
+    }
+    text
+}
+
 /// A block-claim retry's refresh: transport failures stay best-effort (the
 /// push retry decides), but a store-sync refusal (hypothesis evidence or
 /// allocation claims) stops the claim before it commits or publishes.
@@ -469,6 +486,7 @@ pub(crate) fn handle_block_command(cmd: &BlockCommand, store_path: &std::path::P
                     Some(sha) => aida_core::git_ops::push_exact(store_path, &remote, sha, &branch),
                     None => Ok(true),
                 };
+                let label = format!("{}-{}..{}", type_prefix, block.range_start, block.range_end);
                 match pushed {
                     Ok(true) => {
                         println!(
@@ -493,7 +511,14 @@ pub(crate) fn handle_block_command(cmd: &BlockCommand, store_path: &std::path::P
                             &committed_sha,
                         )
                         .with_context(|| {
-                            block_rollback_message(store_path, &remote, &branch, &committed_sha)
+                            let text = block_rollback_message(
+                                store_path,
+                                &remote,
+                                &branch,
+                                &committed_sha,
+                            );
+                            // trace:BUG-3086 | ai:claude
+                            record_unpublished_claim(store_path, &label, &committed_sha, text)
                         })?;
                         if attempt + 1 == max_retries {
                             anyhow::bail!(
@@ -508,7 +533,17 @@ pub(crate) fn handle_block_command(cmd: &BlockCommand, store_path: &std::path::P
                             max_retries
                         );
                     }
-                    Err(e) => anyhow::bail!("Push failed: {}", e),
+                    // A push that failed may still have landed; the record
+                    // has no effect once a remote-tracking ref has the claim.
+                    // trace:BUG-3086 | ai:claude
+                    Err(e) => {
+                        let sha = committed_sha.context("missing block commit identity")?;
+                        let text = format!("Push failed: {e}");
+                        anyhow::bail!(
+                            "{}",
+                            record_unpublished_claim(store_path, &label, &sha, text)
+                        )
+                    }
                 }
             }
             anyhow::bail!("Failed to claim block after {} attempts", max_retries);
@@ -1215,22 +1250,30 @@ pub(crate) fn auto_allocate_block_inner(
                 // trace:BUG-2194 | ai:claude
                 aida_core::git_ops::rollback_commit_if_head_matches(store_path, &committed_sha)
                     .with_context(|| {
-                        let mut text =
+                        let text =
                             block_rollback_message(store_path, &remote, &branch, &committed_sha);
                         // The next `aida add` must not spend this block.
                         // trace:BUG-3085 | ai:claude
-                        if let Err(e) = aida_core::allocation_authority::record_refused_claim(
+                        ClaimRollbackRefused(record_unpublished_claim(
                             store_path,
                             &label,
                             &committed_sha,
-                        ) {
-                            text.push_str(&format!(" The refused claim could not be recorded ({e}), so a later `aida add` may spend {label}: do not add before this is solved."));
-                        }
-                        ClaimRollbackRefused(text)
+                            text,
+                        ))
                     })?;
                 continue;
             }
-            Err(e) => anyhow::bail!("Push failed: {}", e),
+            // The commit stays; a push that failed may still have landed.
+            // trace:BUG-3086 | ai:claude
+            Err(e) => anyhow::bail!(
+                "{}",
+                record_unpublished_claim(
+                    store_path,
+                    &label,
+                    &committed_sha,
+                    format!("Push failed: {e}")
+                )
+            ),
         }
     }
     anyhow::bail!(
@@ -1251,6 +1294,63 @@ impl std::fmt::Display for ClaimRollbackRefused {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(&self.0)
     }
+}
+
+/// The first active block of `node_id` that `aida add` may spend for
+/// `type_prefix` (else the shared `*` block, as
+/// `find_active_block_or_global`). Every block passes the same guard; a
+/// refused one is passed over and the first refusal kept in `refused`.
+// trace:BUG-3098 | ai:claude
+pub(crate) fn spendable_block(
+    store_path: &std::path::Path,
+    registry: &aida_core::BlockRegistry,
+    node_id: &str,
+    type_prefix: &str,
+    refused: &mut Option<String>,
+) -> Result<Option<usize>> {
+    let active = |typ: &str| -> Vec<usize> {
+        let blocks = registry.blocks.iter().enumerate();
+        blocks
+            .filter(|(_, b)| {
+                b.node_id == node_id && b.type_prefix.eq_ignore_ascii_case(typ) && !b.is_exhausted()
+            })
+            .map(|(i, _)| i)
+            .collect()
+    };
+    let mut candidates = active(type_prefix);
+    if candidates.is_empty() {
+        candidates = active(aida_core::IdCounterScope::GLOBAL_TYPE_PREFIX);
+    }
+    for idx in candidates {
+        let block = &registry.blocks[idx];
+        match aida_core::allocation_authority::unpushed_hub_claim(store_path, block)? {
+            None => return Ok(Some(idx)),
+            Some(reason) => {
+                refused.get_or_insert_with(|| unpublished_block_text(block, &reason));
+            }
+        }
+    }
+    Ok(None)
+}
+
+/// One reason for a refused block: it names the block, says it is not
+/// published yet and gives the command that publishes it.
+// trace:BUG-3086 | ai:claude
+fn unpublished_block_text(
+    block: &aida_core::AgreedIdBlock,
+    reason: &aida_core::allocation_lineage::Unusable,
+) -> String {
+    let label = format!(
+        "{}-{}..{}",
+        block.type_prefix, block.range_start, block.range_end
+    );
+    let place = match reason {
+        aida_core::allocation_lineage::Unusable::NotOnHub { hub, .. } => {
+            format!("its claim is not on hub `{hub}`")
+        }
+        other => other.to_string(),
+    };
+    format!("the block {label} is not published yet ({place}); run `aida push` to publish it")
 }
 
 /// After a claim was taken back nothing of ours is staged, so what is staged
