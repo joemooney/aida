@@ -24,8 +24,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T10:24:00.613000203Z
-modified_at: 2026-12-30T10:27:45.396488787Z
+modified_at: 2026-12-30T12:15:59.246592536Z
 req_type: Bug
+comments:
+- id: 01a2c6e0-eee7-74a1-bfcb-958a14b180d9
+  author: joe
+  content: 'Advisor sign-off 2026-12-30: brief, sha 99b8c0fe96cd (Claude lane, strict). Starts when PR 6751 is on main.'
+  created_at: 2026-12-30T12:15:59.246592536Z
+  modified_at: 2026-12-30T12:15:59.246592536Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c67d-d674-7193-82b1-828fbdae4e8c
   author: joe
