@@ -631,13 +631,22 @@ pub(crate) fn post_exit_commit_as(
         Ok(message) => retag_post_exit_message(message, tool),
         Err(e) => return PostExitCommit::Failed(format!("{e:#}")),
     };
-    // trace:BUG-3109 | ai:codex
-    let message = if declared_once {
-        message
-    } else {
-        crate::native_publication::join_message(&message, Some(HOST_COMMIT))
-    };
     match commit_seat_pending(&main, tree, Some(spec), &message, commit) {
+        // trace:BUG-3109 | ai:codex
+        Ok(Some(tip)) if !declared_once => {
+            let dir = crate::lane_job::results_dir(&main, "host-commits");
+            match std::fs::create_dir_all(&dir)
+                .and_then(|_| aida_core::fs_atomic::write_atomic(&dir.join(&tip), b"leftovers\n"))
+            {
+                Ok(()) => PostExitCommit::Committed(tip),
+                Err(e) => PostExitCommit::Failed(format!(
+                    "Commit {tip} exists, but the host could not write its receipt in {}: {e}. \
+                     Nothing was published. A request opened by hand would look finished. \
+                     Its text must say that the lane did not declare the work finished.",
+                    dir.display()
+                )),
+            }
+        }
         Ok(Some(tip)) => PostExitCommit::Committed(tip),
         Ok(None) => PostExitCommit::Clean,
         Err(e) => PostExitCommit::Failed(format!("{e:#}")),
@@ -3261,7 +3270,6 @@ pub(crate) fn seat_pr_body(message: &str, seat_name: &str) -> String {
 }
 
 // trace:BUG-3109 | ai:codex
-const HOST_COMMIT: &str = "Host-Commit: leftovers";
 const DRAFT_NOTICE: &str = "The lane ended without committing these files; the host committed them. The lane did not say that the work is finished. Check it before you mark this ready.";
 
 fn host_leftovers(main: &Path, tip: &str) -> Result<bool> {
@@ -3269,18 +3277,21 @@ fn host_leftovers(main: &Path, tip: &str) -> Result<bool> {
         crate::default_branch::origin_default_branch_ref_with(
             |args| Ok(git_text(main, args).ok()),
         )?;
-    let values = git_text(
+    let id = git_text(
         main,
         &[
             "log",
             "--first-parent",
             "--no-merges",
             "-1",
-            "--format=%(trailers:key=Host-Commit,valueonly,unfold)",
+            "--format=%H",
             &format!("{base}..{tip}"),
         ],
     )?;
-    Ok(values.lines().any(|value| value.trim() == "leftovers"))
+    Ok(!id.is_empty()
+        && crate::lane_job::results_dir(main, "host-commits")
+            .join(id)
+            .try_exists()?)
 }
 
 /// Open the PR for a published seat branch at `tip`: titled from the owning
@@ -3314,12 +3325,10 @@ fn open_seat_pr(
         .unwrap_or_default();
     let specs = crate::extract_spec_ids_from_commit(&message);
     let draft = host_leftovers(main, tip)?;
-    let body = if draft {
-        let text = message.strip_suffix(HOST_COMMIT).unwrap_or(&message);
-        format!("{DRAFT_NOTICE}\n\n{}", seat_pr_body(text, &seat_name))
-    } else {
-        seat_pr_body(&message, &seat_name)
-    };
+    let mut body = seat_pr_body(&message, &seat_name);
+    if draft {
+        body = format!("{DRAFT_NOTICE}\n\n{body}");
+    }
     let req = crate::forge::OpenChange {
         branch: branch.to_string(),
         // trace:BUG-2604 | ai:codex — integration lanes must never open against main.

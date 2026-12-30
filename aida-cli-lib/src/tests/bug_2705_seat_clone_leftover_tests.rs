@@ -831,7 +831,11 @@ esac
 
     fn marked(lane: &RefusedLaunch) {
         let message = git_ok(&lane.clone, &["log", "-1", "--format=%B"]);
-        assert_eq!(message.split_once("\n\n").unwrap().1, MARKER);
+        assert!(!message.contains(MARKER), "{message}");
+        let id = git_ok(&lane.clone, &["rev-parse", "HEAD"]);
+        assert!(crate::lane_job::results_dir(&lane.fx.main, "host-commits")
+            .join(id)
+            .is_file());
         assert_eq!(crate::extract_spec_ids_from_commit(&message), ["BUG-1"]);
     }
 
@@ -841,6 +845,7 @@ esac
             return;
         }
         let lane = lane("", false, "github");
+        git_ok(&lane.fx.main, &["config", "trailer.separators", "#"]);
         let (result, lines) = with_pr_at_origin(&lane, 77, || run_lane(&lane));
         marked(&lane);
         check(&lane, true, "");
@@ -866,13 +871,14 @@ esac
         check(&lane, false, "");
     }
 
-    fn native(declare: bool, repair: bool) {
+    fn native(body: Option<&str>, repair: bool) {
         let lane = lane("", repair, "github");
         let (main, tree) = (&lane.fx.main, &lane.clone);
         intent::prepare(main, tree).unwrap();
         vendor(&lane);
-        if declare {
-            intent::declare(tree, None, SUBJECT, false, false).unwrap();
+        if let Some(text) = body {
+            let message = intent::join_message(SUBJECT, Some(text));
+            intent::declare(tree, None, &message, false, false).unwrap();
         }
         let _reservation = gate::reserve(main, REFUSED_BRANCH).unwrap();
         gate::native(
@@ -891,9 +897,8 @@ esac
             },
         )
         .unwrap();
-        if declare {
-            let log = git_ok(tree, &["log", "--format=%B", "origin/main..HEAD"]);
-            assert!(!log.contains(MARKER), "{log}");
+        if body.is_some() {
+            assert!(!crate::lane_job::results_dir(main, "host-commits").exists());
             if repair {
                 assert_eq!(gate::marker(main, REFUSED_BRANCH), "pass");
                 assert_eq!(git_ok(tree, &["show", "HEAD:repaired"]), "fixed");
@@ -916,27 +921,27 @@ esac
             .unwrap();
         }
         publish(&lane).unwrap();
-        check(&lane, !declare, "");
+        check(&lane, body.is_none(), body.unwrap_or_default());
     }
 
     #[test]
     fn bug_3109_b_native_punt_then_manual() {
         if !crate::test_env::run_path_isolated_test() {
-            native(false, false);
+            native(None, false);
         }
     }
 
     #[test]
     fn bug_3109_b2_declared_before_repair() {
         if !crate::test_env::run_path_isolated_test() {
-            native(true, true);
+            native(Some(""), true);
         }
     }
 
     #[test]
     fn bug_3109_c_native_declared() {
         if !crate::test_env::run_path_isolated_test() {
-            native(true, false);
+            native(Some(""), false);
         }
     }
 
@@ -1028,6 +1033,49 @@ esac
         assert_eq!(
             host_seat(&lane.fx.origin, &lane.clone, REFUSED_BRANCH).head_has_unpushed,
             Some(false)
+        );
+    }
+
+    #[test]
+    fn bug_3109_h_exact_marker() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        {
+            let lane = lane(&format!("{VENDOR_COMMIT} -m '{MARKER}'"), false, "github");
+            let _ = with_pr_at_origin(&lane, 77, || run_lane(&lane));
+            check(&lane, false, MARKER);
+        }
+        native(Some(MARKER), false);
+    }
+
+    #[test]
+    fn bug_3109_i_receipt_failure_stops_publication() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let lane = lane("", false, "github");
+        let dir = crate::lane_job::results_dir(&lane.fx.main, "host-commits");
+        fs::create_dir_all(dir.parent().unwrap()).unwrap();
+        fs::write(&dir, "blocked").unwrap();
+        let reason = fs::create_dir_all(&dir).unwrap_err().to_string();
+        let (result, lines) = with_pr_at_origin(&lane, 77, || run_lane(&lane));
+        let id = git_ok(&lane.clone, &["rev-parse", "HEAD"]);
+        assert!(result.is_err(), "{lines:?}");
+        let (_, report) = finished(&lane.fx.main);
+        for expected in [
+            &id,
+            &reason,
+            "Nothing was published",
+            "would look finished",
+            "the lane did not declare the work finished",
+        ] {
+            assert!(report.contains(expected), "{report}");
+        }
+        assert!(!lane.fx.root.join("attempts").exists());
+        assert_eq!(
+            host_seat(&lane.fx.origin, &lane.clone, REFUSED_BRANCH).head_has_unpushed,
+            Some(true)
         );
     }
 }
