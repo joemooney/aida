@@ -539,6 +539,25 @@ fn per_verb_stakeholder_policy_matches_the_legacy_table() {
     assert!(crate::role::role_restore_prompt_should_skip(&cli.command));
 }
 
+// trace:TASK-4437 | ai:claude
+#[test]
+fn task_4437_only_the_brief_answer_skips_the_role_question() {
+    for (flags, skips) in [
+        (&["--json", "--brief"][..], true),
+        (&["--json"], false),
+        (&["--line"], false),
+        (&[], false),
+    ] {
+        let argv = [&["aida", "mandate", "status"], flags].concat();
+        let cli = crate::TEST_CLI.try_parse_from(&argv).unwrap();
+        assert_eq!(
+            crate::role::role_restore_prompt_should_skip(&cli.command),
+            skips,
+            "{argv:?}"
+        );
+    }
+}
+
 // A real `mailbox retention prune` removes Git worktree registrations, so a
 // read-only seat is refused it; its dry run stays a read.
 // trace:TASK-b6b1278890774ef993d2ebc327862470-118 | ai:claude

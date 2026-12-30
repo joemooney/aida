@@ -1730,10 +1730,17 @@ pub(crate) static MANDATE: crate::cmdkit::CommandReg = crate::cmdkit::CommandReg
     name: "mandate",
     help_after: "merge-hold",
     command: <MandateArgs as clap::CommandFactory>::command,
-    policy: |_| crate::cmdkit::CmdPolicy {
+    policy: |matches| crate::cmdkit::CmdPolicy {
         stakeholder: crate::stakeholder_role::StakeholderAction::Write,
         per_write_auto_push: false,
-        skip_role_restore_prompt: false,
+        // The question reads the selected grant and prints before the answer.
+        // trace:TASK-4437 | ai:claude
+        skip_role_restore_prompt: matches!(
+            <MandateArgs as clap::FromArgMatches>::from_arg_matches(matches),
+            Ok(MandateArgs {
+                action: crate::cli::MandateAction::Status { brief: true, .. }
+            })
+        ),
         team_identity_write: false,
     },
     run: crate::cmdkit::Handler::Early(run_mandate),

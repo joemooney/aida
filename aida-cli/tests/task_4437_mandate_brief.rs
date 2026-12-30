@@ -9,6 +9,8 @@ use std::time::{Instant, SystemTime};
 use tempfile::tempdir;
 use uuid::Uuid;
 
+/// The grant every run is started with, as in a seat.
+const GRANT: &str = "5b0c0f52-6d0f-4d0a-9a55-0d3f1c1f4437";
 const BRIEF: &[&str] = &["--json", "--brief"];
 const NONE: &str = r#"{"state":"none","ends_at":null,"stopped_at":null,"scopes":[]}"#;
 const UNKNOWN: &str = "1 mandate record(s) could not be used, so the state is not known";
@@ -18,6 +20,7 @@ fn run(home: &Path, flags: &[&str]) -> Output {
         .env_clear()
         .env("HOME", home)
         .env("USER", "fixture")
+        .env("AIDA_SESSION_GRANT", GRANT)
         .current_dir(home)
         .args(["mandate", "status"])
         .args(flags)
@@ -127,17 +130,25 @@ fn task_4437_grants() {
         chmod(&path, 0);
     }
     fs::create_dir(dir.join(format!("{}.json", Uuid::new_v4()))).unwrap();
+    let selected = dir.join(format!("{GRANT}.json"));
+    fs::write(&selected, "{}").unwrap();
     let epoch = SystemTime::UNIX_EPOCH;
-    fs::File::open(&dir)
-        .unwrap()
-        .set_times(fs::FileTimes::new().set_accessed(epoch))
-        .unwrap();
+    let accessed = |path: &Path| path.metadata().unwrap().accessed().unwrap();
+    for path in [&selected, &dir] {
+        fs::File::open(path)
+            .unwrap()
+            .set_times(fs::FileTimes::new().set_accessed(epoch))
+            .unwrap();
+    }
     for mode in [0o700, 0] {
         chmod(&dir, mode);
         let start = Instant::now();
         check(home, &expected);
         assert!(start.elapsed().as_secs() < 5);
-        assert_eq!(dir.metadata().unwrap().accessed().unwrap(), epoch);
+        assert_eq!(accessed(&dir), epoch);
+        if mode != 0 {
+            assert_eq!(accessed(&selected), epoch, "the selected grant was opened");
+        }
     }
     chmod(&dir, 0o700);
 }
