@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-30T07:26:14.602897539Z
+modified_at: 2026-12-30T07:26:21.952924153Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:01b09856
@@ -467,6 +467,27 @@ comments:
   content: 'Advisor ruling: PR 6763: In an engine file the check refuses the spellings it does not read; scope sentence; as in brief-STORY-4656-s2-r2.md.'
   created_at: 2026-12-30T07:26:14.457051956Z
   modified_at: 2026-12-30T07:26:14.457051956Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5d7-c3e7-7812-ac91-e9e223738f19
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6763):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 0af7a7fa1629
+    Recorded: 2026-12-30T07:16:41.445695754+00:00
+    Findings:
+    1. STORY-4656 AC2, ADR-76. The new CI path has no test that depends on reading the base engine ledger. Dropping scripts/check-gate-dependencies.py:278–280 leaves previous_engine=None and skips every comparison at 248–259. By source inspection all 11 EngineFiles cases survive. The unit tests pass previous directly, while tests/test_gate_dependency_ratchet.py:315–353 checks a print, a clean file and a prune that all have identical outcomes with no base. The FAST fixture checks only the older gate ledger. Extend the subprocess fixture with a tracked empty exception list, then add crate::mail_key to the same source and matching current ledger. Require refusal with --base HEAD and success without a base. Also exercise removal of the still-present file. The pinned base c2eafd3f8d4769c22771492b59d66da73009f45f has no engine comparison. This gap belongs to the new guard.
+    2. STORY-4656 AC2 “uses no file that is not listed”. In mailbox_errors.rs add fn key() -> String { super::mailbox_root::mail_key("x") }. The file is a root child (lib.rs:929) and mailbox_root.rs:405 supplies the function. Only MailboxResolveFailure is allowed. The guard should refuse the new item. normalize at scripts/check-gate-dependencies.py:123–137 drops super and only restores crate for non-engine scans. engine_sites at 184–187 ignores mailbox_root::mail_key. The same loss affects use super::mailbox_root as root; root::mail_key("x"). Preserve the crate root for top-level ancestor paths and test both forms.
+    3. STORY-4656 AC2 “or end the program”. Adding use std::process::*; fn stop() { exit(1); } to mailbox_errors.rs should fail. scripts/check-gate-dependencies.py:80–94,177–192 records std::process::* under the binding * and ignores that path and bare exit. The same code admits use std::io::*; fn stream() { stdout(); } despite the PR claim “standard input and output streams”, and use std::env::*; fn read() { var("AIDA_USER").ok(); } despite “environment reads”. Resolve the prohibited names from these globs or refuse the globs.
+    4. STORY-4656 AC2 “or end the program”. In mailbox_errors.rs, extern crate std as s; fn stop() { s::process::exit(1); } should be refused. scripts/check-gate-dependencies.py:67–84 only registers extern crate self aliases. The declaration contributes std alone and the call stays rooted at s, so record at 184–187 ignores both. The same spelling hides s::io::stderr() and s::env::var("AIDA_USER"). Register std renames as the shared lexer does in scripts/check-exec-context.py:152–157.
+    5. STORY-4656 AC2 slice claim “environment reads”. Add fn read() { let _ = std::env::vars_os(); let _ = std::env::args_os(); } to mailbox_errors.rs. The first reads the environment and the second reads command-line arguments. Both should be refused under the stated environment and command-line boundary. scripts/check-gate-dependencies.py:25,184–187 omits both names and std::env::args from ENV and discards the std path. The existing inventory in scripts/check-exec-context.py already distinguishes vars and vars_os. Cover the direct and renamed forms.
+    6. STORY-4656 AC2 “does not print, use argument types or end the program”. A newly listed answer.rs with fn answer(_: crate::cli::MailboxCommand) {} and a matching crate::cli::MailboxCommand exception passes. This is the actual clap argument enum re-exported by cli.rs:54 from mailbox_cmd_args.rs:21. scripts/check-gate-dependencies.py:177–192,218–222,248–259 treats the type as an ordinary outside dependency and allows it on a new file. The same applies to crate::MailboxCommand and crate::mailbox_cmd::MailboxCommand. Reject these argument types independently of the exception budget.
+    7. STORY-4656 AC2 slice claim “glyphs”. A new engine file importing use crate::glyph_render::glyph; with that item in its exceptions passes. This is the exact glyph function exported at lib.rs:977. scripts/check-gate-dependencies.py:190,220 only reserves glyph and glyphs as the first crate component. Reject the renderer path as well as its root re-export.
+    8. STORY-4656 AC2 slice claim “Test modules and writes to a supplied writer are allowed.” In mailbox_errors.rs add #[cfg(all(test, unix))] mod tests { #[test] fn check() { println!("ok"); } }. This module can only compile in tests. scripts/check-gate-dependencies.py:28–46 skips only the exact seven-token cfg(test) attribute, so the guard reports a production print. Cover a test-only conjunction and retain a positive control for a module that can compile in production. A standalone #[cfg(test)] use crate::mailbox_view::OwnMail; is also counted as a production dependency because the filter only removes mod and fn items.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-30T07:26:21.671125212Z
+  modified_at: 2026-12-30T07:26:21.671125212Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
