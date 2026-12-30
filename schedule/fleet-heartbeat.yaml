@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: '09:38: dell1 six lanes load 22, dell2 one lane, 255/313 GB free'
+due_since: 2026-12-30T17:38:07.306954140Z
+due_reason: every 1h
