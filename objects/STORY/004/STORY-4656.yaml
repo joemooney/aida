@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-30T09:39:40.129958588Z
+modified_at: 2026-12-30T12:11:53.438237242Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:01b09856
@@ -563,6 +563,40 @@ comments:
     A reference merge (commit 78d950934488, `(Refs STORY-4656)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-30T09:39:40.129950548Z
   modified_at: 2026-12-30T09:39:40.129950548Z
+- id: 01a2c6dd-2dc0-7b32-8a3d-b0aac896f741
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 78d9509344887a128d9b74cb1e6b18144224f626 and the native seat's pending diff and untracked additions. The merge-base diff was empty. I reviewed all 30 pending files, including the two new Rust sources and 23 new fixtures. The engine patch SHA-256 is 8ab587a0de417ad342e727ce1d201ef5716a24714ef7d23b24706feca3444f9a.
+
+    AC1: [evidence: documentation-inspection] The sketch and advisor points C and E govern this slice. The CLI supplies the actor and operator at mailbox_cmd.rs:258, prints notes at :1355 and propagates the original cause. Later send, receipt and purge work stays deferred.
+
+    AC2: [evidence: configuration-validation] scripts/engine-files.json:4 lists seven exceptions for the view, policy, authority, action inspection and shared resolver. The dependency guard passed against origin/main, with 150 upward edges and zero additions.
+
+    AC3: [evidence: behavioral-test] The four arms at mailbox_cmd.rs:1142, :1159, :1169 and :1272 call the engine. mailbox_engine.rs:134 checks the setting, lookup, deleted state, actor, holder and write in order. story_4656_s3_refusals checks refusal kinds, notes, source, partial-view formatting and unchanged messages. The 340 selected library tests passed. MCP has no tools for the four commands. Its three mailbox tests passed through the CLI library.
+
+    AC4: [evidence: behavioral-test] The unchanged CLI generated the fixtures through story_4656_mail_golden.rs:255. The full test passed in 2.69 s before the additions, 4.08 s with the additions and 3.69 s after the move. Ten faults failed individually against one build, with clean controls passing. The first switch controller could not update the frozen source. I used a disposable worktree and selected the missing-note test by case name after the wrong part passed. Both saved patches matched after removing the switches.
+
+    AC5: [evidence: manual-inspection] The slice changed 418 lines outside fixtures, including 111 added test lines. The CLI build took 9m12s. The first extra library build timed out at 900 s. The required run passed with 2400 s allowed and the three vendor ratchet tests passed on retry. The final story-level comparison is deferred.
+
+    Probe 1. The message and thread IDs still use the existing exact and prefix resolvers. The send path uses the same resolver with allow_new. The archive hint still uses the existing project and quoting logic.
+
+    Probe 2. The new fixtures use the existing TOML policy and JSON projection. The declined action retains the same timestamp normalization. The partial-view test compares the complete alternate error string with the original error.
+
+    Probe 3. Missing IDs, unique prefixes, twin prefixes, deleted entries and sibling-only messages exercise the lookup paths. The golden harness checks every fixture in both time zones.
+
+    Probe 4. I checked the Unicode arrow, a quoted archive argument, the separate stdout and stderr captures and a combined-stream ordering trial. The ordering probe is temporary. Existing snapshot-to-write concurrency limits remain.
+
+    Probe 5. The actor and operator come from the existing CLI readers. Both mutation paths check the sender and local holder before writing. The disabled, foreign, sibling and premature-marker cases exercised refusal and write prevention. No existing test was removed, weakened or ignored.
+
+    Probe 6. I found no changed inline contract clauses. The gate, review and publication boundaries remain host-managed.
+
+    The clean rerun passed eight golden and six library tests. All 51 fast gates passed in 588 s, including cargo fmt --all -- --check. The standalone aida-mcp mail filter matched zero tests. The native host owns the two commits, fetch, merge-tree check and publication.
+  created_at: 2026-12-30T12:11:53.438237242Z
+  modified_at: 2026-12-30T12:11:53.438237242Z
+  session_id: 01a2c63a560e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c323-e97c-78f0-a555-7ea4b6265709
   author: joe
