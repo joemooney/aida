@@ -14,13 +14,32 @@ description: |
   4. A gate that needs no build fails when a file below aida-core/templates holds a mail address outside a short list of made-up domains, or a home path of a named user. It names the file and the line. The names of persons are not written into the gate.
   5. workflow-patterns.md is left out here: TASK-4434 rewrites it.
   What stands in the git history is not part of this; that is a decision for a person.
-status: Draft
-priority: Medium
+status: Approved
+priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T10:57:39.352228175Z
-modified_at: 2026-12-30T10:57:39.352228175Z
+modified_at: 2026-12-30T11:01:35.085955770Z
 req_type: Bug
+history:
+- id: 01a2c69c-cdef-7971-87fe-a102b6ef575b
+  author: joe
+  timestamp: 2026-12-30T11:01:34.831574016Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+- id: 01a2c69c-ceed-73c0-84f3-c52f84f83da9
+  author: joe
+  timestamp: 2026-12-30T11:01:35.085954378Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: priority
+    old_value: Medium
+    new_value: High
 filed_at:
   code_sha: dd8b389bddce70fdf53c27c9fb916076bd3b3aaa
   branch: main
