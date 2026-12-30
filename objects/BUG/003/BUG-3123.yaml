@@ -25,12 +25,12 @@ description: |
 
   ## Before it is installed elsewhere
   Other projects are asked whether a seat other than reviewer and advisor records approvals there.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T09:32:15.687136718Z
-modified_at: 2026-12-30T11:11:45.892179843Z
+modified_at: 2026-12-30T11:17:57.481638784Z
 req_type: Bug
 comments:
 - id: 01a2c650-1a7e-78c1-a603-cd3e0acd8df2
@@ -143,6 +143,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2c6ab-cc69-79f0-aa21-8a3610ac52d7
+  author: aida-session-start
+  timestamp: 2026-12-30T11:17:57.481637770Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 1a506f864a070465ab6721ff2880f7751bb92123
   branch: main
