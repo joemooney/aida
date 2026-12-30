@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'looked 04:36: approved PRs wait for their turn in the landing order; disk 490 GB free, growth just above the limit'
+due_since: 2026-12-30T12:09:23.008941684Z
+due_reason: on CronJobFailed:disk-headroom-guard
+due_failure:
+  trip_id: disk-headroom-guard@2026-12-30T12:04:02.503830373Z
+  job: disk-headroom-guard
+  error: 'exit 1: 24h disk growth is 38.5 GiB/day, above the 30 GiB/day threshold — 1 finding(s) in disk-headroom — failing because --fail-on-findings was requested'

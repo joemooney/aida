@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '04:58: PRs wait for their turn, 6769 reruns one job (runner fault, BUG-3131); hygiene kept 01a1abbf, which waits for the operator'
+due_since: 2026-12-30T12:09:23.008941684Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-30T12:04:02.503830373Z
+  job: landing-drought
+  error: 'exit 1: '
