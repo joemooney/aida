@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-29T22:33:32.893674594Z
+last_run: 2026-12-30T00:03:42.996509724Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: dell1 5 lanes load 67 by 3 compiles + hand runs, no new start; dell2 1 lane; 6747 in full CI; 6 PRs in fix rounds, all with a running or ordered lane
-due_since: 2026-12-29T23:35:27.042550540Z
-due_reason: every 1h
+note: '17:04: 7 lanes alive, 3105 r2 started on dell2; 6742 and 6745 approved, 6748 in review; full CI of 6742 running; nothing blocked'
