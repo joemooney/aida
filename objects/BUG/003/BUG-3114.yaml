@@ -20,12 +20,12 @@ description: |
   - Existing BUG-3104 stuck-skip tests stay green.
 
   Vendor: codex. Small.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T03:55:30.924520782Z
-modified_at: 2026-12-30T17:04:30.556270681Z
+modified_at: 2026-12-30T17:31:19.521827234Z
 req_type: Bug
 comments:
 - id: 01a2c52a-f400-7b10-a724-b8def6314503
@@ -66,6 +66,12 @@ comments:
   modified_at: 2026-12-30T17:04:30.556270681Z
   session_id: 01a2c711a243
   harness_version: codex-cli 0.167.0
+- id: 01a2c801-a061-7400-8baa-889dcd79a017
+  author: aida-publication-done
+  content: Implementer push 10e8ead74925 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-30T17:31:19.521824793Z
+  modified_at: 2026-12-30T17:31:19.521824793Z
+  session_id: 01a2c711a243
 history:
 - id: 01a2c519-ede0-78b3-a94e-861f16c22f56
   author: joe
@@ -83,6 +89,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c801-a061-7400-8baa-888b63378cdb
+  author: aida-publication-done
+  timestamp: 2026-12-30T17:31:19.521821585Z
+  session_id: 01a2c711a243
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 5b78e0090afd622e3ab1a077372d34a94cebd955
   branch: main
