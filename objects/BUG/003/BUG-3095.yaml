@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T05:48:27.611436485Z
+modified_at: 2026-12-30T05:48:28.812588032Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1100f37b
@@ -360,6 +360,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 2 — BUG-3095. Reviewed all seven files in the protected-base diff from b47362e4f1585d787bcf994c855ff668070a1334 to 4bcbfe8dc26ab9e407ae64abf34dc61eb68418e1 and checked attribution against merge base d2d041c65e85c0d07a00a9198acce99c99951b10. The intervening mailbox change affects none of the findings. CI pending at review time. FAST gates and compile were running. Source review and existing evidence only.. No triage reason was given.'
   created_at: 2026-12-30T05:32:55.676146805Z
   modified_at: 2026-12-30T05:32:55.676146805Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c57e-288e-7783-8c6c-60be7929c30e
+  author: joe
+  content: 'Advisor 2026-12-29 on acfa577e, before its review: two points: words without quotes in shell tests count as reads; the sentence about what the guard proves names the exact forms (criterion 2 changed to the same words).'
+  created_at: 2026-12-30T05:48:28.812588032Z
+  modified_at: 2026-12-30T05:48:28.812588032Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
