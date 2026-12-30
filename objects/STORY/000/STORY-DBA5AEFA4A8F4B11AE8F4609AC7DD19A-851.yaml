@@ -1,0 +1,36 @@
+id: 01a2c4d1-20d6-7330-aa64-5def552af626
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-851
+title: 'Review PR-6751: [AI:codex] feat(queue): a paused project starts no new implementer lane (Refs STORY-4658)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2c459`) for branch `story-4658-pause-pickup`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6751>
+  - Branch: `story-4658-pause-pickup` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-4658
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6751` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T02:39:29.494221969Z
+modified_at: 2026-12-30T02:39:29.494221969Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 496dd203e28cb737a3f03aa6565910d1b4e11ccf
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 496dd203e28
+  session: 01a2c459a226
