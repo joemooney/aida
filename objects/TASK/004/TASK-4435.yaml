@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T06:46:30.962409908Z
-modified_at: 2026-12-30T08:19:11.762486397Z
+modified_at: 2026-12-30T08:28:39.350745106Z
 req_type: Task
 comments:
 - id: 01a2c5e8-1a67-79b2-abe4-72a587ab2472
@@ -39,6 +39,25 @@ comments:
   modified_at: 2026-12-30T07:49:12.448897466Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c610-ccd8-7510-bd1d-4e7699e7b1a8
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 39744f74a0d0d3eb5648cdf900e800efbe54f246 with pending tree b462c434ca260ab40cc65853c0b8fcdd8c1ffe06. The native lane leaves the commit to the host. I checked the merge-base diff, pending edits and both new files against the fetched main revision.
+
+    AC1: [evidence: behavioral-test] Read and ran all 16 in a private home with umask 022. The handoff body records eight green and eight red. The installed CLI came from 1a506f864a0, with only a Rust test file changed since. The claim test stopped at a missing events file and the worker test failed at test 7 in this run.
+    AC2: [evidence: behavioral-test] .github/workflows/ci.yml:1035 runs all eight, including both wrapper shells. The extracted step took 1.32 seconds. Two forced failures reported both filenames after the last test ran. The wrapper alone skipped missing zsh with exit 0, so the step checks zsh explicitly.
+    AC3: [evidence: manual-inspection] PR B owns diagnosis of the eight failures. scripts/check-shell-tests.py:16 records the brief's reasons and TASK-4435 for each. The worker output needs a separate investigation.
+    AC4: [evidence: behavioral-test] scripts/check-shell-tests.py:51,69,81 and tests/test_check_shell_tests.py:33-100 cover commands, disabled routes, comments, messages, missing and scheduled exceptions, a second workflow and tracked versus untracked files. All five individual fault injections failed as expected and the original diff was restored.
+    AC5: [evidence: configuration-validation] scripts/ci-gate-tiers.toml:99-100 and .github/workflows/ci.yml:1031 match the fast and full tiers. The audit classified 98 gates. The collector ran the eight Python tests.
+
+    Probes: matched case-sensitive filenames and gate names, checked YAML conditions, quoted paths and inline comments, and exercised zero, one and multiple commands and failures. The checker recognizes standalone lines and the batch's failure handler. Complex shell syntax and new condition expressions may require explicit support. Git and YAML errors propagate. The fast gate rejects unassigned tracked tests and stale exceptions. No existing assertion, authority path or contract changed. The CI head is pending host publication.
+
+    Fetched main d85fdf5b261 during validation. The merge-tree check passed and the intervening changes were confined to six Rust files outside the patch.
+  created_at: 2026-12-30T08:28:39.350745106Z
+  modified_at: 2026-12-30T08:28:39.350745106Z
+  session_id: 01a2c607de9c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c5e7-31d3-7a01-b407-f979fca7e22f
   author: joe
