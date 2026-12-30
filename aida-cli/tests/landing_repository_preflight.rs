@@ -798,3 +798,113 @@ fn task_4367_dev_patch_and_dev_release_patch_refused_before_script() {
     assert!(!marker.exists(), "release.sh started");
     assert_eq!(snapshot(&home), before);
 }
+
+// trace:BUG-3118 | ai:codex
+#[test]
+fn bug_3118_t1_open_changes_and_stalls_show_the_refusal_on_both_forges() {
+    use serde_json::json;
+    for (forge, key, prefix) in [
+        ("github", "PR-7", "pull"),
+        ("gitlab", "MR-7", "merge-requests"),
+    ] {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        repo(root);
+        git(root, &["checkout", "-qb", "task-1-topic"]);
+        fs::write(root.join("change"), "change").unwrap();
+        git(root, &["add", "change"]);
+        git(root, &["commit", "-qm", "topic (TASK-1)"]);
+        let head = git(root, &["rev-parse", "HEAD"]);
+        let head = head.trim();
+        let url = format!("https://{forge}.com/group/project.git");
+        git(root, &["remote", "add", "origin", &url]);
+        let remote_head = format!("refs/{prefix}/7/head");
+        git(root, &["update-ref", &remote_head, head]);
+        let shim = |name: &str, body: &str| shell_shim(&root.join(name), body);
+        shim(
+            "git",
+            &format!(
+                r#"case "$1" in
+fetch|ls-remote) exec /usr/bin/git -c maintenance.auto=false -c gc.auto=0 -c "url.file://$PWD.insteadOf={url}" "$@" ;;
+*) exec /usr/bin/git -c maintenance.auto=false -c gc.auto=0 "$@" ;;
+esac"#
+            ),
+        );
+        let gh = json!({"number":7,"state":"OPEN","title":"topic","headRefOid":head,
+            "headRefName":"task-1-topic","baseRefName":"main","isDraft":false,"statusCheckRollup":[]});
+        let gl = json!({"iid":7,"state":"opened","title":"topic","sha":head,
+            "source_branch":"task-1-topic","target_branch":"main","draft":false,"author":{"username":"test"}});
+        shim(
+            "gh",
+            &format!(
+                r#"case "$1 $2" in
+"pr list") echo '[{gh}]' ;;
+"pr view") echo '{gh}' ;;
+"--version ") echo 'gh version 2' ;;
+"api --help") echo 'Usage: gh api <endpoint> [flags]' ;;
+api\ *actions/runs*) echo '{{"total_count":0,"workflow_runs":[]}}' ;;
+*) exit 1 ;;
+esac"#
+            ),
+        );
+        shim(
+            "glab",
+            &format!(
+                r#"case "$*" in
+--version) echo 'glab version 1.36'; exit ;;
+*--include*) printf 'HTTP/1.1 200 OK\r\n\r\n' ;;
+esac
+case "$*" in
+*pipelines*) echo '[]' ;;
+*merge_requests/7*) echo '{gl}' ;;
+*merge_requests*) echo '[{gl}]' ;;
+*) exit 1 ;;
+esac"#
+            ),
+        );
+        let write = |path: &str, body: String| {
+            let path = root.join(path);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, body).unwrap();
+        };
+        let at = chrono::Utc::now().to_rfc3339();
+        let id = "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
+        let identity = ["session:fixture-reviewer"];
+        write(
+            &format!(".aida/review-receipts/{id}.json"),
+            json!({
+                "id":id,"sha":head,"subject":"PR-7","recorded_at":at,"identity":identity
+            })
+            .to_string(),
+        );
+        let mut request = json!({"verdict":"request-changes","reviewed_sha":head,"recorded_at":at,"recorded_by":"reviewer"});
+        let mut approval = request.clone();
+        approval["verdict"] = "approved".into();
+        approval["recorder_attestation"] =
+            json!({"sha":head,"human_at_tty":true,"receipt_id":id,"identity":identity});
+        let event = |seq, record| json!({"v":2,"seq":seq,"at":at,"change":key,"head":head,"kind":"verdict","record":record});
+        write(
+            &format!(".aida/gate-ledger/{key}.jsonl"),
+            format!("{}\n{}\n", event(1, &request), event(2, &approval)),
+        );
+        let marker = ".aida/gate-ledger/bindings-complete.json";
+        write(marker, json!({"format":1}).to_string());
+        let fence = "gate-ledger-is-format-2.this-aida-is-too-old-to-write-it/upgrade-aida";
+        symlink(fence, root.join(".aida/gate-ledger.lock")).unwrap();
+        if key == "MR-7" {
+            write(".aida/review-verdicts/PR-7.json", approval.to_string());
+        }
+        request["recorded_at"] = "2026-01-01T00:00:00Z".into();
+        write(".aida/review-verdicts/TASK-1.json", request.to_string());
+        for page in ["stalls", "status"] {
+            let path = format!("{}:/usr/bin:/bin", root.display());
+            let out = clean(aida().env("PATH", path).args(["land", page]), root, root);
+            assert!(out.status.success(), "{out:?}");
+            let text = String::from_utf8(out.stdout).unwrap();
+            for expected in ["BLOCKED", "TASK-1", "--rereview <reason>"] {
+                assert!(text.contains(expected), "{forge}: {text}");
+            }
+            assert!(!text.contains("STUCK-REWORK"), "{forge}: {text}");
+        }
+    }
+}

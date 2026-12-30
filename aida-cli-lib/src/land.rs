@@ -257,6 +257,10 @@ pub(crate) trait Evidence {
     fn approval(&self, pr: &Pr) -> std::result::Result<Approval, String>;
     fn hold(&self, pr: &Pr) -> std::result::Result<Option<Hold>, String>;
     fn rounds(&self, pr: &Pr) -> std::result::Result<Rounds, String>;
+    // trace:BUG-3118 | ai:codex
+    fn refuses_review(&self, _pr: &Pr) -> bool {
+        false
+    }
     fn max_rework_rounds(&self) -> std::result::Result<usize, String>;
     /// A live lane working the change's branch, described.
     fn lane(&self, pr: &Pr) -> std::result::Result<Option<String>, String>;
@@ -362,6 +366,9 @@ impl Evidence for Memo<'_> {
     }
     fn rounds(&self, pr: &Pr) -> std::result::Result<Rounds, String> {
         memo(&self.rounds, pr.id, || self.inner.rounds(pr))
+    }
+    fn refuses_review(&self, pr: &Pr) -> bool {
+        self.inner.refuses_review(pr)
     }
     fn max_rework_rounds(&self) -> std::result::Result<usize, String> {
         self.inner.max_rework_rounds()
@@ -628,14 +635,14 @@ pub(crate) fn derive(pr: &Pr, evidence: &dyn Evidence) -> Row {
         Ok(rounds) => rounds,
         Err(why) => return unknown("review rounds", why),
     };
-    // Keep the existing review gate for older blocking verdicts.
+    // trace:BUG-3118 | ai:codex
     if !rounds.at_content && rounds.content_rounds >= MAX_CONTENT_ROUNDS {
         return row(
             State::Blocked,
             Action::AdvisorRuling,
             rounds.since,
             format!(
-                "{} content rounds of requested changes; needs an advisor ruling",
+                "{refusal}; {} content rounds of requested changes; needs an advisor ruling",
                 rounds.content_rounds
             ),
         );
@@ -657,6 +664,14 @@ pub(crate) fn derive(pr: &Pr, evidence: &dyn Evidence) -> Row {
             Action::AdvisorRuling,
             None,
             format!("{timeouts} reviewers of this head were stopped for running too long"),
+        );
+    }
+    if evidence.refuses_review(pr) {
+        return row(
+            State::Blocked,
+            Action::AdvisorRuling,
+            None,
+            format!("{refusal}; a second review of this head is refused; an advisor can admit one with --rereview <reason>"),
         );
     }
     let reason = match (track, evidence.review_after_merge(pr)) {
@@ -718,7 +733,14 @@ pub(crate) fn render(rows: &[Row]) -> String {
                 .as_deref()
                 .map(|s| s.get(..16).unwrap_or(s))
                 .unwrap_or("-"),
-            one_line(&row.reason, 110)
+            one_line(
+                &row.reason,
+                if row.state == State::Blocked && row.action == Action::AdvisorRuling {
+                    usize::MAX
+                } else {
+                    110
+                }
+            )
         ));
     }
     let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
@@ -1335,7 +1357,14 @@ impl Evidence for Live {
         hold_of(&self.root, pr)
     }
 
+    // trace:BUG-3118 | ai:codex
+    fn refuses_review(&self, pr: &Pr) -> bool {
+        crate::gate::review_marker::refuse_conclusive_head(&self.root, pr.id, Some(&pr.head))
+            .is_err()
+    }
+
     fn rounds(&self, pr: &Pr) -> std::result::Result<Rounds, String> {
+        use crate::gate::{ledger, review_verdict as rv};
         let (head, base) = self.pinned(pr)?;
         // The current content must be identified: every comparison below is
         // against it.
@@ -1350,22 +1379,76 @@ impl Evidence for Live {
             },
             number: pr.id,
         };
-        let mut contents: BTreeSet<String> = BTreeSet::new();
-        let mut rounds = Rounds::default();
-        // The strict reader: a corrupt, unreadable or over-budget ledger is
-        // an error here, never an empty history.
-        for record in
-            crate::gate::ledger::project::change_verdict_records_checked(&self.root, change)?
-        {
-            let key = crate::gate::review_verdict::recording_key(&record);
-            if !VerdictKind::parse(&key.2).requires_changes() {
+        // The ordinary history view omits even unfinished deliveries.
+        let root = ledger::store_root(&self.root).map_err(|e| e.to_string())?;
+        let events = ledger::checked::read_change_events(&root, change, &mut Default::default())
+            .map_err(|e| e.0)?;
+        let mut contents = BTreeSet::new();
+        let mut by_sha = BTreeMap::from([(head.to_owned(), current.clone())]);
+        let mut pending = BTreeMap::new();
+        let mut bodies = Vec::new();
+        let mut reviews = BTreeMap::<String, Vec<serde_json::Value>>::new();
+        for event in ledger::project::change_verdict_events(events, &change.as_key()) {
+            let ledger::EventBody::Verdict { record } = event.body else {
                 continue;
-            }
+            };
+            let key = rv::recording_key(&record);
             let Some(sha) = key.0 else { continue };
+            let kind = rv::disposition_verdict(&record);
             // An older head that can no longer be compared (its commits are
             // gone after a force push) counts as content of its own.
-            let content = self.content_id(base, &sha).unwrap_or_else(|_| sha.clone());
+            let content = by_sha
+                .entry(sha.clone())
+                .or_insert_with(|| self.content_id(base, &sha).unwrap_or(sha))
+                .clone();
+            let mut value = serde_json::Value::Object(record);
+            let barrier = rv::delivery_pending(&value);
+            if barrier || kind.approves() {
+                // The writer changes only the barrier and verdict on delivery.
+                let mut delivery = value.as_object().unwrap().clone();
+                delivery.remove("sweep_pending");
+                delivery.remove("verdict");
+                let identity = serde_json::Value::Object(delivery).to_string();
+                if barrier {
+                    pending.insert(identity, (content, value));
+                    continue;
+                }
+                pending.remove(&identity);
+            }
+            if kind.requires_changes() {
+                contents.insert(content.clone());
+            }
             if content == current {
+                // Project only the comparison SHA. Each reviewer has their
+                // own append chain, even across clean merges of the base.
+                value["reviewed_sha"] = head.into();
+                // Keep retained evidence separate from the ledger chain so
+                // contradictory histories reach the gate's reconciliation.
+                if value.get("rounds").is_some() {
+                    bodies.push(value.to_string());
+                    value.as_object_mut().unwrap().remove("rounds");
+                }
+                reviews.entry(key.1).or_default().push(value);
+            }
+        }
+        for (content, mut record) in pending.into_values() {
+            if content == current {
+                record["reviewed_sha"] = head.into();
+                bodies.push(record.to_string());
+            }
+            contents.insert(content);
+        }
+        for mut history in reviews.into_values() {
+            let mut latest = history.pop().unwrap();
+            if !history.is_empty() {
+                latest["rounds"] = history.into();
+            }
+            bodies.push(latest.to_string());
+        }
+        let mut rounds = Rounds::default();
+        let effective = rv::effective_recordings_for_sha(bodies.iter().map(String::as_str), head)?;
+        for record in effective {
+            if rv::disposition_verdict(&record).requires_changes() {
                 rounds.at_content = true;
                 let at = record
                     .get("recorded_at")
@@ -1375,7 +1458,6 @@ impl Evidence for Live {
                     rounds.since = at;
                 }
             }
-            contents.insert(content);
         }
         rounds.content_rounds = contents.len();
         Ok(rounds)

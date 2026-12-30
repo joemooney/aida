@@ -672,20 +672,7 @@ esac
     crate::test_exec::write_executable(&root.join("glab"), glab);
     let path = format!("{}:/usr/bin:/bin", root.display());
     let _env = crate::test_env::EnvVarsGuard::set(&[("PATH", &path)]);
-    let live = Live {
-        root: root.into(),
-        max_rework_rounds: Ok(3),
-        pins: Err("unused".into()),
-        gitlab: true,
-        repo: crate::review_watch::forge::Repository::load(root).unwrap(),
-        github_checks: Default::default(),
-        gitlab_ci: Default::default(),
-        leases: Default::default(),
-        claims: vec![],
-        book: run::Book::read(root).unwrap(),
-        merge_trees: Default::default(),
-        review_after_merge: crate::integration_cmd::review::Reader::new(root),
-    };
+    let live = live_fixture(root, true, Err("unused".into()));
     let mut pr = pr("main", "feature");
     let head = pr.head.clone();
     let pipeline = |id, sha: &str, status: &str| json!({"id":id,"sha":sha,"status":status});
@@ -1229,4 +1216,22 @@ fn bug_2900_land_lists_ignored_gitlinks() {
         [vec![path.to_owned()], vec![path.to_owned()]],
         "repository config, then .gitmodules"
     );
+}
+
+// trace:BUG-3118 | ai:codex
+pub(super) fn live_fixture(root: &Path, gitlab: bool, pins: Result<Pins, String>) -> Live {
+    Live {
+        root: root.into(),
+        max_rework_rounds: Ok(3),
+        pins,
+        gitlab,
+        repo: crate::review_watch::forge::Repository::load(root).unwrap(),
+        github_checks: Default::default(),
+        gitlab_ci: Default::default(),
+        leases: Default::default(),
+        claims: vec![],
+        book: run::Book::read(root).unwrap(),
+        merge_trees: Default::default(),
+        review_after_merge: crate::integration_cmd::review::Reader::new(root),
+    }
 }

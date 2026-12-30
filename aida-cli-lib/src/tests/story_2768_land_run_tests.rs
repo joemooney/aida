@@ -855,3 +855,249 @@ fn the_landing_mode_is_resolved_on_every_pass_without_a_restart() {
     assert!(why.contains("cannot be established"), "{why}");
     assert!(!limits.review_gated, "an unknown mode changes nothing");
 }
+
+// trace:BUG-3118 | ai:codex
+mod bug_3118 {
+    use super::*;
+    use crate::gate::{ledger, review_authority, review_marker, review_verdict};
+    use crate::land::{derive, stalls, story_2768_land_tests::live_fixture, Evidence, Live, Pins};
+    use crate::test_git::submodule::{git, repo};
+    use serde_json::json;
+
+    const REQUEST: &str = "request-changes";
+    const APPROVAL: &str = "approved";
+    const NEXT: &str = "a second review of this head is refused; an advisor can admit one with --rereview <reason>";
+
+    struct Fixture {
+        _env: crate::test_env::AmbientGuard,
+        _tmp: tempfile::TempDir,
+        pr: Pr,
+        live: Live,
+        at: &'static str,
+    }
+
+    impl Fixture {
+        fn new() -> Self {
+            let tmp = repo();
+            let root = tmp.path();
+            let env = crate::test_env::AmbientGuard::hermetic(root, None);
+            let url = "https://github.com/example/fixture";
+            git(root, &["remote", "add", "origin", url]);
+            let base = git(root, &["rev-parse", "HEAD"]);
+            git(root, &["checkout", "-b", "topic"]);
+            let mut pr = change(7, "main");
+            pr.head = commit(root, "first");
+            let pins = Pins {
+                heads: [(7, pr.head.clone())].into(),
+                bases: [("main".into(), base)].into(),
+            };
+            let live = live_fixture(root, false, Ok(pins));
+            Self {
+                _env: env,
+                _tmp: tmp,
+                pr,
+                live,
+                at: NOW,
+            }
+        }
+
+        fn move_head(&mut self, head: String) {
+            let pins = self.live.pins.as_mut().unwrap();
+            pins.heads.insert(7, head.clone());
+            self.pr.head = head;
+        }
+
+        fn record(&self, verdict: &str, reviewer: &str, pending: bool) {
+            let mut record = json!({
+                "verdict": verdict, "reviewed_sha": self.pr.head, "recorded_by": reviewer,
+                "recorded_at": self.at, "sweep_pending": pending,
+            });
+            if reviewer == "attested" {
+                record["recorded_at"] = Utc::now().to_rfc3339().into();
+            }
+            if reviewer == "attested" && verdict == APPROVAL {
+                let head = &self.pr.head;
+                let identity = vec!["session:independent-reviewer".to_string()];
+                let receipt =
+                    review_authority::write_human_receipt(head, "PR-7", &identity, false, true)
+                        .unwrap();
+                record["recorder_attestation"] = json!({
+                    "sha": head, "human_at_tty": true, "receipt_id": receipt, "identity": identity
+                });
+            }
+            let body = ledger::EventBody::Verdict {
+                record: record.as_object().unwrap().clone(),
+            };
+            let mut event = ledger::GateEvent::new(ledger::ChangeKey::pr(7), body);
+            event.head = Some(self.pr.head.clone());
+            ledger::record_event(&self.live.root, event).unwrap();
+        }
+
+        fn check(&self, count: usize, stands: bool) {
+            let rounds = self.live.rounds(&self.pr).unwrap();
+            assert_eq!(rounds.content_rounds, count);
+            assert_eq!(rounds.at_content, stands);
+            assert_eq!(rounds.since.as_deref(), stands.then_some(self.at));
+        }
+    }
+
+    fn commit(root: &Path, name: &str) -> String {
+        std::fs::write(root.join(name), name).unwrap();
+        git(root, &["add", name]);
+        crate::test_git::submodule::commit(root, name)
+    }
+
+    fn pass(pr: &Pr, evidence: &dyn Evidence, book: &mut Book, acts: &mut Fake) -> Row {
+        let row = crate::with_review_pr_subject(subject(), || derive(pr, evidence));
+        let changes = std::slice::from_ref(pr);
+        acted(changes, std::slice::from_ref(&row), book, acts);
+        book.settle(changes, &|_| false, &|_| String::new());
+        row
+    }
+
+    fn subject() -> crate::ReviewPrSubject {
+        crate::ReviewPrSubject {
+            head_ref: "topic".into(),
+            commit_subjects: vec!["change (TASK-1)".into()],
+        }
+    }
+
+    #[test]
+    fn t1_t9_refused_approval_must_not_retry_review() {
+        for requested in [true, false] {
+            let f = Fixture::new();
+            if requested {
+                f.record(REQUEST, "attested", false);
+            }
+            f.record(APPROVAL, "attested", false);
+            f.check(usize::from(requested), false);
+            let root = &f.live.root;
+            let path = review_verdict::verdict_path(root, "TASK-1");
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            let request = json!({"verdict": REQUEST, "reviewed_sha": f.pr.head, "recorded_by": "attested", "recorded_at": NOW});
+            std::fs::write(path, request.to_string()).unwrap();
+            let (mut book, mut acts) = (Book::default(), Fake::default());
+            for _ in 0..2 {
+                let row = pass(&f.pr, &f.live, &mut book, &mut acts);
+                assert_eq!(row.state, State::Blocked);
+                assert_eq!(row.action, Action::AdvisorRuling);
+                assert!(
+                    row.reason.contains("TASK-1") && row.reason.ends_with(NEXT),
+                    "{row:?}"
+                );
+            }
+            assert!(acts.calls.is_empty(), "{:?}", acts.calls);
+            let head = Some(f.pr.head.as_str());
+            let admitted = review_marker::admit_rereview(root, 7, head, "new scope", "advisor");
+            assert!(admitted.unwrap().is_some());
+            let row = pass(&f.pr, &f.live, &mut book, &mut acts);
+            assert_eq!(row.state, State::NeedsReview);
+            assert_eq!(acts.calls, ["review 7 tree7"]);
+            f.record(REQUEST, "attested", false);
+            let row = pass(&f.pr, &f.live, &mut book, &mut acts);
+            assert_eq!(row.state, State::ChangesRequested);
+            assert_eq!(acts.calls, ["review 7 tree7", "rework 7 STORY-7"]);
+        }
+    }
+
+    #[test]
+    fn t2_then_t3_and_t10() {
+        let mut f = Fixture::new();
+        f.record(APPROVAL, "one", false);
+        f.record(REQUEST, "one", false);
+        f.check(1, true);
+        let fact = crate::with_review_pr_subject(subject(), || {
+            let row = derive(&f.pr, &f.live);
+            stalls::pr_fact(&f.pr, &row, &f.live)
+        });
+        let item = stalls::classify_pr(&fact, &stalls::Policy::default(), Utc::now()).unwrap();
+        assert_eq!(item.class, stalls::Class::StuckRework);
+        drop(f);
+        let mut f = Fixture::new();
+        f.record(REQUEST, "one", false);
+        for name in ["second", "third"] {
+            f.move_head(commit(&f.live.root, name));
+            f.record(REQUEST, "one", false);
+            f.check(if name == "second" { 2 } else { 3 }, true);
+        }
+        f.record(APPROVAL, "one", false);
+        f.check(3, false);
+        let (mut book, mut acts) = (Book::default(), Fake::default());
+        let row = pass(&f.pr, &f.live, &mut book, &mut acts);
+        assert_eq!(row.state, State::Blocked);
+        assert!(row.reason.contains("no verified reviewer identity"));
+        assert!(row.reason.contains("; 3 content rounds"));
+        assert!(acts.calls.is_empty());
+    }
+
+    #[test]
+    fn t4_t5_delivery() {
+        let mut f = Fixture::new();
+        for at in [NOW, "2026-11-13T12:00:10+00:00"] {
+            f.at = at;
+            f.record(REQUEST, "one", true);
+            f.check(1, true);
+            f.record(APPROVAL, "one", false);
+            f.check(0, false);
+        }
+    }
+
+    #[test]
+    fn t6_independent_reviewers() {
+        let f = Fixture::new();
+        f.record(REQUEST, "one", false);
+        f.record(APPROVAL, "two", false);
+        f.check(1, true);
+    }
+
+    #[test]
+    fn t7_merge_of_base() {
+        let mut f = Fixture::new();
+        f.record(REQUEST, "one", false);
+        let root = &f.live.root;
+        git(root, &["checkout", "main"]);
+        let base = commit(root, "base");
+        git(root, &["checkout", "topic"]);
+        git(root, &["merge", "--no-edit", "main"]);
+        let pins = f.live.pins.as_mut().unwrap();
+        pins.bases.insert("main".into(), base);
+        f.move_head(git(root, &["rev-parse", "HEAD"]));
+        f.check(1, true);
+        f.record(APPROVAL, "one", false);
+        f.check(1, false);
+    }
+
+    #[test]
+    fn t8_t9_unreadable_then_no_verdict() {
+        let mut f = Fixture::new();
+        let file = ledger::store::ledger_file(&f.live.root, ledger::ChangeKey::pr(7));
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, "torn").unwrap();
+        assert!(f.live.rounds(&f.pr).is_err());
+        std::fs::remove_file(&file).unwrap();
+        std::fs::remove_dir(file.parent().unwrap()).unwrap();
+        let store = f.live.root.join(".aida-store");
+        std::fs::create_dir(&store).unwrap();
+        let config = "[deployment]\nstore_path = '.aida-store'\n[integration]\nreview_after_merge = 'low-risk'\n";
+        let root = &f.live.root;
+        git(root, &["checkout", "main"]);
+        std::fs::write(root.join(".aida/config.toml"), config).unwrap();
+        git(root, &["add", "-f", ".aida/config.toml"]);
+        git(root, &["commit", "-qm", "integration policy"]);
+        git(root, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+        git(&store, &["init", "-qb", "aida-store"]);
+        let (mut book, mut acts) = (Book::default(), Fake::default());
+        let row = pass(&f.pr, &f.live, &mut book, &mut acts);
+        assert_eq!(row.action, Action::Wait, "{row:?}");
+        assert!(row.reason.contains("verdict unreadable:"), "{row:?}");
+        assert!(acts.calls.is_empty());
+        crate::test_git::commit_fixture(&store);
+        f.pr.base = INTEGRATION_BRANCH.into();
+        let bases = &mut f.live.pins.as_mut().unwrap().bases;
+        bases.insert(f.pr.base.clone(), bases["main"].clone());
+        let row = pass(&f.pr, &f.live, &mut book, &mut acts);
+        assert_eq!(row.state, State::NeedsReview, "{row:?}");
+        assert!(row.reason.contains("review before merge"), "{row:?}");
+        assert_eq!(acts.calls, ["review 7 tree7"]);
+    }
+}
