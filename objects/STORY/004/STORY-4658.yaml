@@ -46,10 +46,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-30T17:50:00.382808091Z
+modified_at: 2026-12-30T19:35:27.032953058Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:18382c08
 - deferred-comment:finding-hash:2c083037
+- deferred-comment:finding-hash:43c4c8cd
+- deferred-comment:finding-hash:73cd3727
 - deferred-comment:finding-hash:924da947
 - deferred-comment:finding-hash:94605cd3
 - deferred-comment:finding-hash:c769065c
@@ -536,6 +539,42 @@ comments:
   modified_at: 2026-12-30T17:50:00.382808091Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c873-42cb-76f3-abd4-276bc16bb247
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:73cd3727
+
+    from-review:PR-6751
+    Reviewed sha: 86caed1fce6355261d422e953e216e8027197e8d
+
+    Deferred follow-up already recorded on STORY-4658 as fca65171 and assigned to slice 2. AC4, work under way goes on. A custom lane started as bug-2451 can be missed when requested as BUG-02451 because project_pause.rs local compares the resolved scope case-sensitively. Compare both names with the re-entry rule.
+  created_at: 2026-12-30T19:35:26.667599065Z
+  modified_at: 2026-12-30T19:35:26.667599065Z
+  session_id: 01a2c8706356
+- id: 01a2c873-437a-7bd3-95cd-3f5a516c7bfa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:18382c08
+
+    from-review:PR-6751
+    Reviewed sha: 86caed1fce6355261d422e953e216e8027197e8d
+
+    Deferred follow-up already recorded on STORY-4658 as e6c014ed and assigned to slice 2. AC3 and AC5, no new lane on pause or unreadable input. queue_cmd/work.rs selects Running for --plan-only even when --no-launch still creates an implementer lease and tree. Apply admission to that setup and verify status and queue preservation.
+  created_at: 2026-12-30T19:35:26.842588809Z
+  modified_at: 2026-12-30T19:35:26.842588809Z
+  session_id: 01a2c8706356
+- id: 01a2c873-4438-7240-aaff-eb681c9af467
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:43c4c8cd
+
+    from-review:PR-6751
+    Reviewed sha: 86caed1fce6355261d422e953e216e8027197e8d
+
+    Deferred follow-up already recorded on STORY-4658 as f9a76685 and assigned to slice 2. AC3, the tree must match the requested branch. With --branch-style date, agent_launch.rs passes no style to check_start, so project_pause.rs can count the usual slug tree and return the ordinary path conflict instead of 45. Match the requested style.
+  created_at: 2026-12-30T19:35:27.032948225Z
+  modified_at: 2026-12-30T19:35:27.032948225Z
+  session_id: 01a2c8706356
 history:
 - id: 01a2c43c-6ca7-72e0-91c3-1bd987892a1a
   author: joe
