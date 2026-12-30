@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-30T11:48:54.621642542Z
+modified_at: 2026-12-30T11:57:22.865102074Z
 req_type: Bug
 comments:
 - id: 01a2c38b-042e-7e30-a81e-4bde14273d7f
@@ -377,6 +377,20 @@ comments:
   content: 'Advisor 2026-12-30: PR 6752 round 3 (042dc6e5) read against the ruling: P and C each keep their own list and budget, one list when they share a repository, the nested cases are rendered and compared, the thrown-away status question is gone. No objection; review.'
   created_at: 2026-12-30T11:48:54.621642542Z
   modified_at: 2026-12-30T11:48:54.621642542Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c6cf-e568-7ec0-9921-d1386c2daa2f
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on the third review of PR 6752 (042dc6e5). Round 4, the LAST: only this one point, everything else is agreed and stays word for word.
+    THE POINT (true): `read_small` (aida-core/src/mailbox_logical.rs ~1725) opens the path without looking what it is. A named pipe without a writer in the place of `gitdir`, `commondir` or the `.git` file holds the open for ever, and since this change the status line asks it for the inner checkout too.
+    CHANGE: open with O_NONBLOCK, then ask the OPEN file whether it is a regular file; anything else answers None, as an unreadable file does today. No O_NOFOLLOW: a link to a regular file is read as today. The bytes and the limit stay. The neighbours in aida-core (mailbox_identity.rs ~594) show the pattern; a second general helper is not needed.
+    Look once at the other opens THIS pull request adds or calls for the inner checkout; name them in the text with the reason why none can wait.
+    TEST: the nested case of r3 with a named pipe at the admin folder's `gitdir`, in a child with a time limit of its own (as the neighbours do it): the line ends and has the outer marks. The same for `commondir`.
+    MUST FAIL, alone: the open without O_NONBLOCK (the child runs into its limit).
+    SIZE: aim at 8 program and 45 test lines. By hand by the product seat, on top of the head. After this round I decide about the landing myself if something small is still open.
+  created_at: 2026-12-30T11:57:22.865102074Z
+  modified_at: 2026-12-30T11:57:22.865102074Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
