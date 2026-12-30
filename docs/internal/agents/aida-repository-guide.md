@@ -184,7 +184,7 @@ when portable `.agents/skills/` skills exist.
 
 The queue's `user_id` is the **shell's** user identity — not the node identity from `~/.aida/node.toml`, not the email in `[node]`, not the role's stored `user_id`. Every queue path (`add`, `list`, `next`, `done`, `remove`, `move`, the role-show queue head, the statusline depth) routes through `current_user_id()` in `aida-cli`, which resolves in order: `--user <id>` flag → `AIDA_USER` env → `USER` env → `USERNAME` env (Windows) → `"default"`. If `aida queue list` ever returns nothing where you expect items, check `echo $USER` and `echo $AIDA_USER` first — the queue is keyed off whichever the shell sees.
 
-User matching is **case-insensitive** (TASK-951): comparisons route through `canonical_user_id` (trim + lowercase), so `Joe` matches `joe` and `Joe.Mooney@x` matches `joe.mooney@x` across machines. The fold is at **comparison only** — the stored queue key / assignee / lease owner keep their original casing (the BUG-89 invariant holds; no stored value is rewritten). Genuinely-different aliases for one person across hosts (`joe` vs `joe.mooney@gmail.com`) are *not* collapsed by case-folding — that needs an explicit person↔alias map (TASK-845, open).
+User matching is **case-insensitive** (TASK-951): comparisons route through `canonical_user_id` (trim + lowercase), so `Sam` matches `sam` and `Sam.Mooney@x` matches `sam.reed@x` across machines. The fold is at **comparison only** — the stored queue key / assignee / lease owner keep their original casing (the BUG-89 invariant holds; no stored value is rewritten). Genuinely-different aliases for one person across hosts (`sam` vs `sam.reed@example.com`) are *not* collapsed by case-folding — that needs an explicit person↔alias map (TASK-845).
 
 ### Proactive requirements workflow
 
@@ -866,9 +866,9 @@ times. Related: [[feedback_fresh_branch_can_miss_interleaved_squash]],
 
 ### reference_mail_intake_bug_reports
 
-Joe sends AIDA bug reports from his work machine to his home Gmail (joe.mooney@gmail.com) with **subject containing "aida"**. The advisor session retrieves them with the Gmail connector (`search_threads` query like `subject:aida newer_than:7d`, then `get_thread` with PLAIN_TEXT) and files specs from them — established 2026-09-09, when the mailbox already held every report he had been pasting by hand.
+The advisor uses the Gmail connector to find bug reports with `aida` in the subject. Use `search_threads` with a query such as `subject:aida newer_than:7d`, then read each thread with `get_thread` in PLAIN_TEXT and file or update the relevant specs.
 
-**How to apply:** On session start (or when Joe says "check mail"), search for messages newer than the high-water mark in `.aida/mail-intake-highwater` (main repo, gitignored), file/annotate specs for anything new, then update the high-water file with the newest message timestamp and a one-line ledger. The Gmail connector is read-mostly — label writes fail on scope, so the local high-water file is the processed-state tracker. Work-report content is employer-adjacent: scrub identifying details (domains, internal model names, project names) before anything lands in the public repo's specs. GitHub CI notification mail also lands in this inbox — check for unread nightly cross-platform failures while there.
+**How to apply:** On session start (or when the operator requests a mail check), search for messages newer than the high-water mark in `.aida/mail-intake-highwater` (main repo, gitignored), file/annotate specs for anything new, then update the high-water file with the newest message timestamp and a one-line ledger. The Gmail connector is read-mostly — label writes fail on scope, so the local high-water file is the processed-state tracker. Work-report content is employer-adjacent: scrub identifying details (domains, internal model names, project names) before anything lands in the public repo's specs. Check for unread CI failure notifications during the same pass.
 
 ### Canonical gate state (STORY-2324)
 

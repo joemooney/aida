@@ -1,15 +1,15 @@
 //! Cross-machine person-alias registry (TASK-845, tier of EPIC-47).
 //!
 //! One human routinely registers under different identity strings on different
-//! machines/clones — `joe` on an iMac, `joe.mooney` on another host,
-//! `Joe.Mooney@work.example` on a work host, `joe.mooney@gmail.com` on a personal
+//! machines/clones — `sam` on an iMac, `sam.reed` on another host,
+//! `Sam.Reed@work.example` on a work host, `sam.reed@example.com` on a personal
 //! node. Each host mints its own ids, so the queue, the team roster, and the
 //! block list all show what is really one person as several distinct owners.
 //!
 //! [`TASK-951`](crate::node::canonical_user_id) folds the **case-variant** part
-//! of this divergence (`Joe` vs `joe`) at every comparison boundary. This module
+//! of this divergence (`Sam` vs `sam`) at every comparison boundary. This module
 //! adds the second normalization layer: an explicit, operator-curated **map**
-//! that links the genuinely-different strings (`joe` ↔ `joe.mooney@gmail.com`)
+//! that links the genuinely-different strings (`sam` ↔ `sam.reed@example.com`)
 //! to one canonical person. The two layers compose — callers case-fold FIRST,
 //! then alias-resolve — so the surfaces collapse a person's aliases into one
 //! row/queue/owner.
@@ -47,9 +47,9 @@ const ALIASES_TOML_REL: &[&str] = &["registry", "aliases.toml"];
 ///
 /// ```toml
 /// [aliases]
-/// "joe.mooney" = "joe"
-/// "joe.mooney@work.example" = "joe"
-/// "joe.mooney@gmail.com" = "joe"
+/// "sam.reed" = "sam"
+/// "sam.reed@work.example" = "sam"
+/// "sam.reed@example.com" = "sam"
 /// ```
 ///
 /// The canonical person is the chosen representative of a linked set; resolving
@@ -299,58 +299,58 @@ mod tests {
     fn empty_registry_resolves_to_case_folded_self() {
         let reg = AliasRegistry::default();
         // No links → resolve is just TASK-951's case-fold.
-        assert_eq!(reg.resolve("Joe"), "joe");
-        assert_eq!(reg.resolve("joe.mooney@gmail.com"), "joe.mooney@gmail.com");
+        assert_eq!(reg.resolve("Sam"), "sam");
+        assert_eq!(reg.resolve("sam.reed@example.com"), "sam.reed@example.com");
     }
 
     #[test]
     fn link_makes_two_ids_resolve_to_one_person() {
         let mut reg = AliasRegistry::default();
-        assert!(reg.link("joe", "joe.mooney@gmail.com"));
+        assert!(reg.link("sam", "sam.reed@example.com"));
         // Both resolve to the same canonical person.
-        assert_eq!(reg.resolve("joe"), reg.resolve("joe.mooney@gmail.com"));
-        // Canonical = lexicographically smallest = "joe".
-        assert_eq!(reg.resolve("joe.mooney@gmail.com"), "joe");
+        assert_eq!(reg.resolve("sam"), reg.resolve("sam.reed@example.com"));
+        // Canonical = lexicographically smallest = "sam".
+        assert_eq!(reg.resolve("sam.reed@example.com"), "sam");
     }
 
     #[test]
     fn link_is_bidirectional_and_order_independent() {
         let mut a = AliasRegistry::default();
-        a.link("joe", "joe.mooney@gmail.com");
+        a.link("sam", "sam.reed@example.com");
         let mut b = AliasRegistry::default();
-        b.link("joe.mooney@gmail.com", "joe");
+        b.link("sam.reed@example.com", "sam");
         assert_eq!(a, b, "link is order-independent");
     }
 
     #[test]
     fn link_is_idempotent() {
         let mut reg = AliasRegistry::default();
-        assert!(reg.link("joe", "joe.mooney"));
+        assert!(reg.link("sam", "sam.reed"));
         // Re-linking the same pair changes nothing.
-        assert!(!reg.link("joe", "joe.mooney"));
-        assert!(!reg.link("joe.mooney", "joe"));
+        assert!(!reg.link("sam", "sam.reed"));
+        assert!(!reg.link("sam.reed", "sam"));
     }
 
     #[test]
     fn self_link_is_noop() {
         let mut reg = AliasRegistry::default();
-        assert!(!reg.link("joe", "joe"));
-        assert!(!reg.link("Joe", "joe")); // same after case-fold
+        assert!(!reg.link("sam", "sam"));
+        assert!(!reg.link("Sam", "sam")); // same after case-fold
         assert!(reg.aliases.is_empty());
     }
 
     #[test]
     fn chained_links_collapse_to_one_person() {
         let mut reg = AliasRegistry::default();
-        reg.link("joe", "joe.mooney");
-        reg.link("joe.mooney", "joe.mooney@work.example");
-        reg.link("joe.mooney@work.example", "joe.mooney@gmail.com");
+        reg.link("sam", "sam.reed");
+        reg.link("sam.reed", "sam.reed@work.example");
+        reg.link("sam.reed@work.example", "sam.reed@example.com");
         // All four resolve to the single canonical person.
-        let canonical = reg.resolve("joe");
-        assert_eq!(reg.resolve("joe.mooney"), canonical);
-        assert_eq!(reg.resolve("joe.mooney@work.example"), canonical);
-        assert_eq!(reg.resolve("joe.mooney@gmail.com"), canonical);
-        assert_eq!(canonical, "joe"); // smallest of the set
+        let canonical = reg.resolve("sam");
+        assert_eq!(reg.resolve("sam.reed"), canonical);
+        assert_eq!(reg.resolve("sam.reed@work.example"), canonical);
+        assert_eq!(reg.resolve("sam.reed@example.com"), canonical);
+        assert_eq!(canonical, "sam"); // smallest of the set
     }
 
     #[test]
@@ -358,24 +358,24 @@ mod tests {
         let mut reg = AliasRegistry::default();
         // Link is stored case-folded; resolve must fold a mixed-case input
         // FIRST, then alias-resolve.
-        reg.link("joe", "Joe.Mooney@work.example");
-        assert_eq!(reg.resolve("JOE.MOONEY@work.example"), "joe");
-        assert_eq!(reg.resolve("Joe"), "joe");
+        reg.link("sam", "Sam.Reed@work.example");
+        assert_eq!(reg.resolve("SAM.REED@work.example"), "sam");
+        assert_eq!(reg.resolve("Sam"), "sam");
     }
 
     #[test]
     fn members_of_gathers_the_whole_person() {
         let mut reg = AliasRegistry::default();
-        reg.link("joe", "joe.mooney");
-        reg.link("joe", "joe.mooney@gmail.com");
-        let mut members = reg.members_of("joe.mooney@gmail.com");
+        reg.link("sam", "sam.reed");
+        reg.link("sam", "sam.reed@example.com");
+        let mut members = reg.members_of("sam.reed@example.com");
         members.sort();
         assert_eq!(
             members,
             vec![
-                "joe".to_string(),
-                "joe.mooney".to_string(),
-                "joe.mooney@gmail.com".to_string(),
+                "sam".to_string(),
+                "sam.reed".to_string(),
+                "sam.reed@example.com".to_string(),
             ]
         );
         // An unlinked id is its own sole member.
@@ -385,15 +385,15 @@ mod tests {
     #[test]
     fn people_groups_aliases_by_canonical() {
         let mut reg = AliasRegistry::default();
-        reg.link("joe", "joe.mooney");
-        reg.link("joe", "joe.mooney@gmail.com");
+        reg.link("sam", "sam.reed");
+        reg.link("sam", "sam.reed@example.com");
         reg.link("anna", "anna.smith");
         let people = reg.people();
         assert_eq!(
-            people.get("joe"),
+            people.get("sam"),
             Some(&vec![
-                "joe.mooney".to_string(),
-                "joe.mooney@gmail.com".to_string()
+                "sam.reed".to_string(),
+                "sam.reed@example.com".to_string()
             ])
         );
         assert_eq!(people.get("anna"), Some(&vec!["anna.smith".to_string()]));
@@ -404,11 +404,11 @@ mod tests {
     fn load_save_roundtrips_through_store() {
         let dir = tempfile::tempdir().unwrap();
         let mut reg = AliasRegistry::default();
-        reg.link("joe", "joe.mooney@gmail.com");
+        reg.link("sam", "sam.reed@example.com");
         reg.save(dir.path()).unwrap();
         let loaded = AliasRegistry::load(dir.path());
         assert_eq!(reg, loaded);
-        assert_eq!(loaded.resolve("joe.mooney@gmail.com"), "joe");
+        assert_eq!(loaded.resolve("sam.reed@example.com"), "sam");
     }
 
     #[cfg(feature = "native")]
@@ -418,7 +418,7 @@ mod tests {
         let reg = AliasRegistry::load(dir.path());
         assert!(reg.aliases.is_empty());
         // Resolve still works (degrades to case-fold).
-        assert_eq!(reg.resolve("Joe"), "joe");
+        assert_eq!(reg.resolve("Sam"), "sam");
     }
 
     // trace:TASK-1930 | ai:agy
@@ -453,7 +453,7 @@ mod tests {
         let (done_tx, done_rx) = std::sync::mpsc::channel();
         let store_writer = store.clone();
         let writer = std::thread::spawn(move || {
-            let changed = link_cas(&store_writer, "joe", "joe.mooney@gmail.com").unwrap();
+            let changed = link_cas(&store_writer, "sam", "sam.reed@example.com").unwrap();
             done_tx.send(changed).unwrap();
         });
 
@@ -481,8 +481,8 @@ mod tests {
         assert!(done_rx.recv_timeout(Duration::from_secs(10)).unwrap());
         writer.join().unwrap();
         assert_eq!(
-            AliasRegistry::load(&store).resolve("joe.mooney@gmail.com"),
-            "joe"
+            AliasRegistry::load(&store).resolve("sam.reed@example.com"),
+            "sam"
         );
     }
 }

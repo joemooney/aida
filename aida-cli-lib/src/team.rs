@@ -583,16 +583,16 @@ mod tests {
             id: "1".to_string(),
             user_id: 1, // the OLD cryptic integer the bug keyed on
             hostname: "imac".to_string(),
-            email: Some("joe.mooney@gmail.com".to_string()),
-            clone_path: Some(PathBuf::from("/home/joe/ai/aida")),
-            name: Some("imac-joe-1".to_string()),
-            user: Some("joe".to_string()),
+            email: Some("sam.reed@example.com".to_string()),
+            clone_path: Some(PathBuf::from("/home/sam/ai/aida")),
+            name: Some("imac-sam-1".to_string()),
+            user: Some("sam".to_string()),
             registered: Utc::now(),
             retired_at: None,
         };
         let key = aida_core::team::person_key(&entry);
         assert_eq!(
-            key, "joe",
+            key, "sam",
             "person key is the owner string, not the integer"
         );
 

@@ -892,10 +892,10 @@ pub fn build_team_members(store_root: &Path) -> Vec<TeamMemberDto> {
         let registered = node.registered.to_rfc3339();
 
         // trace:TASK-951 trace:TASK-845 | ai:claude — dedup the roster on the
-        // CANONICAL person: TASK-951's case-fold collapses case-variants (`Joe`
-        // vs `joe`), then TASK-845's alias map collapses a person's
-        // genuinely-different owner strings across hosts (`joe` ↔
-        // `joe.mooney@gmail.com`) into ONE row. The DTO keeps the first-seen
+        // CANONICAL person: TASK-951's case-fold collapses case-variants (`Sam`
+        // vs `sam`), then TASK-845's alias map collapses a person's
+        // genuinely-different owner strings across hosts (`sam` ↔
+        // `sam.reed@example.com`) into ONE row. The DTO keeps the first-seen
         // original casing for display + role lookup; only the GROUPING key is
         // canonicalized.
         let dedup_key = aliases.resolve(&user_id);
@@ -913,7 +913,7 @@ pub fn build_team_members(store_root: &Path) -> Vec<TeamMemberDto> {
         });
 
         // Prefer an email as the friendly display label (e.g.
-        // `joe.mooney@gmail.com`); fall back to the person key. trace:STORY-653
+        // `sam.reed@example.com`); fall back to the person key. trace:STORY-653
         if entry.display_label == entry.user_id {
             if let Some(e) = email.as_deref().filter(|s| !s.is_empty()) {
                 entry.display_label = e.to_string();
@@ -1042,24 +1042,24 @@ registered = "2026-06-17T03:00:00Z"
 id = "1"
 user_id = 1
 hostname = "imac"
-user = "joe"
-clone_path = "/home/joe/ai/aida"
+user = "sam"
+clone_path = "/home/sam/ai/aida"
 registered = "2026-06-17T01:00:00Z"
 
 [[nodes]]
 id = "2"
 user_id = 2
 hostname = "work"
-user = "Joe.Mooney@work.example"
-clone_path = "/home/joe/ai/aida-b"
+user = "Sam.Reed@work.example"
+clone_path = "/home/sam/ai/aida-b"
 registered = "2026-06-17T02:00:00Z"
 
 [[nodes]]
 id = "3"
 user_id = 3
 hostname = "jm"
-user = "joe.mooney@gmail.com"
-clone_path = "/home/joe/ai/aida-c"
+user = "sam.reed@example.com"
+clone_path = "/home/sam/ai/aida-c"
 registered = "2026-06-17T03:00:00Z"
 "#,
         );
@@ -1070,8 +1070,8 @@ registered = "2026-06-17T03:00:00Z"
 
         // Operator links all three as one person.
         let mut aliases = crate::alias::AliasRegistry::default();
-        aliases.link("joe", "Joe.Mooney@work.example");
-        aliases.link("joe", "joe.mooney@gmail.com");
+        aliases.link("sam", "Sam.Reed@work.example");
+        aliases.link("sam", "sam.reed@example.com");
         aliases.save(dir.path()).unwrap();
 
         // After linking: one collapsed member spanning all three hosts.
@@ -1099,13 +1099,13 @@ registered = "2026-06-17T03:00:00Z"
         };
         // Owner string wins.
         let mut n = base.clone();
-        n.user = Some("joe".to_string());
-        n.email = Some("joe.mooney@gmail.com".to_string());
-        assert_eq!(person_key(&n), "joe");
+        n.user = Some("sam".to_string());
+        n.email = Some("sam.reed@example.com".to_string());
+        assert_eq!(person_key(&n), "sam");
         // No owner string → email local-part.
         let mut n = base.clone();
-        n.email = Some("joe.mooney@gmail.com".to_string());
-        assert_eq!(person_key(&n), "joe.mooney");
+        n.email = Some("sam.reed@example.com".to_string());
+        assert_eq!(person_key(&n), "sam.reed");
         // Neither → integer user_id.
         assert_eq!(person_key(&base), "7");
     }
@@ -1113,52 +1113,52 @@ registered = "2026-06-17T03:00:00Z"
     #[test]
     fn members_keyed_on_owner_string_with_email_label_and_node_names() {
         let dir = tempfile::tempdir().unwrap();
-        // Two machines for the same human "joe" but DIFFERENT integer user_ids
-        // (joe@imac vs joe@spock). The person key (owner string) collapses them
-        // into one row — and the role keyed on "joe" is read back. trace:STORY-653
+        // Two machines for the same human "sam" but DIFFERENT integer user_ids
+        // (sam@imac vs sam@spock). The person key (owner string) collapses them
+        // into one row — and the role keyed on "sam" is read back. trace:STORY-653
         write(
             &dir.path().join("registry/nodes.toml"),
             r#"
 [[nodes]]
 id = "1"
 user_id = 1
-user = "joe"
-name = "imac-joe-1"
-email = "joe.mooney@gmail.com"
+user = "sam"
+name = "imac-sam-1"
+email = "sam.reed@example.com"
 hostname = "imac"
-clone_path = "/home/joe/ai/aida"
+clone_path = "/home/sam/ai/aida"
 registered = "2026-06-17T01:00:00Z"
 
 [[nodes]]
 id = "2"
 user_id = 5
-user = "joe"
-name = "spock-joe-2"
+user = "sam"
+name = "spock-sam-2"
 hostname = "spock"
-clone_path = "/home/joe/ai/aida-b"
+clone_path = "/home/sam/ai/aida-b"
 registered = "2026-06-17T02:00:00Z"
 "#,
         );
-        // Role written under the person key "joe" (as the UI now does).
+        // Role written under the person key "sam" (as the UI now does).
         write(
             &dir.path().join("registry/team.toml"),
-            "[members]\njoe = \"advisor\"\n",
+            "[members]\nsam = \"advisor\"\n",
         );
 
         let members = build_team_members(dir.path());
         assert_eq!(members.len(), 1, "one person across two machines");
         let m = &members[0];
-        assert_eq!(m.user_id, "joe", "keyed on the person key, not the integer");
+        assert_eq!(m.user_id, "sam", "keyed on the person key, not the integer");
         assert_eq!(
             m.role.as_deref(),
             Some("advisor"),
             "role keyed on the person key resolves"
         );
         assert_eq!(
-            m.display_label, "joe.mooney@gmail.com",
+            m.display_label, "sam.reed@example.com",
             "email is the label"
         );
-        assert_eq!(m.node_names, vec!["imac-joe-1", "spock-joe-2"]);
+        assert_eq!(m.node_names, vec!["imac-sam-1", "spock-sam-2"]);
         assert_eq!(m.hosts.len(), 2);
     }
 

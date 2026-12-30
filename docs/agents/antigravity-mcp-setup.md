@@ -183,7 +183,7 @@ Found 49 finding(s):
 ```text
 Found 1 active lease(s):
 
-- 019e5089edee scope=TASK-b6b1278890774ef993d2ebc327862470-271 role=implementer owner=joe.mooney@gmail.com kind=session started_at=2026-05-22T16:34:37.216236922Z
+- a1b2c3d4e5f6 scope=TASK-123 role=implementer owner=sam.reed@example.com kind=session started_at=2026-01-01T12:00:00Z
 ```
 
 ### 5. Worker Directives Cluster

@@ -5147,10 +5147,10 @@ mod tests {
         let cache = Cache::open(dir.path().join("cache.db")).unwrap();
 
         let mut store = RequirementsStore::new();
-        let mut a = sample_req("FR-1-001", "assigned-to-joe");
-        a.assignee = Some("joe".into());
+        let mut a = sample_req("FR-1-001", "assigned-to-sam");
+        a.assignee = Some("sam".into());
         let mut b = sample_req("FR-1-002", "assigned-to-alias");
-        b.assignee = Some("joe.mooney@gmail.com".into());
+        b.assignee = Some("sam.reed@example.com".into());
         let mut c = sample_req("FR-1-003", "assigned-to-stranger");
         c.assignee = Some("uhura".into());
         store.requirements.push(a);
@@ -5161,23 +5161,23 @@ mod tests {
         // Plain assignee filter (no aliases) → only the exact handle.
         let plain = cache
             .list_summaries(&ListFilter {
-                assignee: Some("joe".into()),
+                assignee: Some("sam".into()),
                 ..Default::default()
             })
             .unwrap();
         let ids: Vec<&str> = plain.iter().filter_map(|r| r.spec_id.as_deref()).collect();
         assert_eq!(ids, vec!["FR-1-001"], "no aliases → single-handle match");
 
-        // With the person's aliases expanded → both joe and the linked alias.
-        let mut joes = cache
+        // With the person's aliases expanded → both sam and the linked alias.
+        let mut sams = cache
             .list_summaries(&ListFilter {
-                assignee: Some("joe".into()),
-                assignee_aliases: vec!["joe.mooney@gmail.com".into()],
+                assignee: Some("sam".into()),
+                assignee_aliases: vec!["sam.reed@example.com".into()],
                 ..Default::default()
             })
             .unwrap();
-        joes.sort_by(|x, y| x.spec_id.cmp(&y.spec_id));
-        let ids: Vec<&str> = joes.iter().filter_map(|r| r.spec_id.as_deref()).collect();
+        sams.sort_by(|x, y| x.spec_id.cmp(&y.spec_id));
+        let ids: Vec<&str> = sams.iter().filter_map(|r| r.spec_id.as_deref()).collect();
         assert_eq!(
             ids,
             vec!["FR-1-001", "FR-1-002"],

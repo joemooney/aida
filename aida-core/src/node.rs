@@ -357,7 +357,7 @@ pub struct NodeRegistryEntry {
 /// Safety: the queue is keyed off the raw shell `$USER` string and that stored
 /// key is left untouched — callers fold only at the equality/lookup boundary,
 /// never the value they persist or print. Case-variant aliases are all this
-/// collapses; genuinely-different strings (`joe` vs `joe.mooney@gmail.com`) still
+/// collapses; genuinely-different strings (`sam` vs `sam.reed@example.com`) still
 /// need the explicit alias mapping (a separate effort).
 //
 // BUG-89 (keyed off raw shell user; storage unchanged), alias mapping TASK-845.
