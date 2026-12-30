@@ -2369,10 +2369,9 @@ mod loop_tests {
     // trace:BUG-2645 | ai:claude
     #[cfg(target_os = "linux")]
     pub(super) fn promote_image(source: &str, dest: &Path) {
-        use std::os::unix::fs::PermissionsExt;
         let incoming = dest.with_extension("incoming");
-        std::fs::copy(source, &incoming).unwrap();
-        std::fs::set_permissions(&incoming, std::fs::Permissions::from_mode(0o755)).unwrap();
+        // trace:BUG-3137 | ai:codex
+        aida_testkit::test_exec::copy_executable(source, &incoming);
         std::fs::rename(&incoming, dest).unwrap();
     }
 
