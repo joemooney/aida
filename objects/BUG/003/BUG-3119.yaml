@@ -21,7 +21,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T07:49:54.098095035Z
-modified_at: 2026-12-30T07:51:10.002980730Z
+modified_at: 2026-12-30T07:55:21.353221005Z
 req_type: Bug
 comments:
 - id: 01a2c5ee-7ba7-7fa0-b4ea-4a0aeeb8b665
@@ -29,6 +29,13 @@ comments:
   content: 'Advisor 2026-12-30: approved; checked in the code (drain_cmd.rs: the agent form and the JSON form return before the line). JSON: the two fields are always there, 0 and null when nothing waits, so that a program need not guess; the agent form shows them only when something waits.'
   created_at: 2026-12-30T07:51:10.002980730Z
   modified_at: 2026-12-30T07:51:10.002980730Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5f2-50d7-71d2-b63a-0f9a96f7c53b
+  author: joe
+  content: 'Advisor sign-off 2026-12-30: brief, sha 7ca3282acba7.'
+  created_at: 2026-12-30T07:55:21.353221005Z
+  modified_at: 2026-12-30T07:55:21.353221005Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
