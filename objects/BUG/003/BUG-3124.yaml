@@ -30,7 +30,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T09:54:44.223397Z
-modified_at: 2026-12-30T16:56:09.530854350Z
+modified_at: 2026-12-30T16:56:11.158600384Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:24a50ce1
@@ -235,6 +235,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-30T16:55:51.714681020Z
   modified_at: 2026-12-30T16:55:51.714681020Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c7e1-72d9-7b72-960b-808fcf31b15b
+  author: joe
+  content: 'PR 6782: review 1 of 6f5cbe91: an added blank line counts as unedited, init --commit is left out, links in the old folder are silent'
+  created_at: 2026-12-30T16:56:10.713672293Z
+  modified_at: 2026-12-30T16:56:10.713672293Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
