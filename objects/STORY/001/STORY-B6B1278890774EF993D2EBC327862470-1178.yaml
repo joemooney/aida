@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-30T02:57:00.307008010Z
+modified_at: 2026-12-30T02:57:54.056425588Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1825,6 +1825,18 @@ comments:
   created_at: 2026-12-30T02:57:00.307003372Z
   modified_at: 2026-12-30T02:57:00.307003372Z
   session_id: 01a2c4ddecd9
+- id: 01a2c4e1-fc96-7d50-91b3-04185a599fbb
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-29 on the second review of PR 6748 (e147faab), round 3 of at most 4. Two points of the review, one of the seats. Nothing else is touched.
+    1. (blocking) The parent folder `.aida` is only walked through: open it as a search-only handle (O_PATH | O_DIRECTORY | O_NOFOLLOW), with the same check of kind and owner on that handle; then the mailbox folder below it as today (readable, not through a link), and the lock on the mailbox handle. One function for all who open the mailbox this way. Test: the restore fixture with `.aida` at 0300 and the mailbox at 0700, not as root: every byte comes back. Must fail: the parent opened for reading.
+    2. The text of a stopped run counts ALL records of the last removed mail that are still there: the ones held and not removed yet AND the ones that differ and were therefore left. Test: the reviewer's case (one receipt changed, an error after the mail was removed): the text says three. Must fail: only the held ones counted.
+    3. The test of the deadline allows 2 ms between check and step; on a loaded host it can be red without a fault. Make it independent of measured time (a deadline already over, or a seam for the clock).
+    At most 25 program lines and 80 lines of tests.
+  created_at: 2026-12-30T02:57:54.056425588Z
+  modified_at: 2026-12-30T02:57:54.056425588Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
