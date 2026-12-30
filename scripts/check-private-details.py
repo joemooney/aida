@@ -8,6 +8,7 @@ import os
 import re
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 
@@ -30,7 +31,24 @@ EXAMPLES = {
 MAIL = re.compile(r"[a-z0-9._%+-]+@([a-z0-9-]+(?:\.[a-z0-9-]+)+)", re.I | re.ASCII)
 UNIT = re.compile(r"user@(?:\d+|UID)\.service")
 HOME = re.compile(r"/(?:home|Users)/([\w.-]+)")
+# Further characters of a local part. Before a listed address they mean that
+# only its end is listed. The rest also stand in local parts, but they delimit
+# listed addresses in the tree today: "=" and "'" in Git arguments, "`" in
+# prose, "}" in Rust escapes and "/" in unit paths. A quoted, encoded or split
+# address is not found: the check stops mistakes, not somebody who hides one.
+PART = frozenset("!#$&*?^~{|")
 REMOTE = re.compile(r"(?:https?|ssh)://[^/\s@]*@(?=[\w.-]+(?::\d+)?/)", re.I)
+
+
+def foreign_letter(char):
+    return not char.isascii() and unicodedata.category(char)[0] in "LMN"
+
+
+def whole(match):
+    """Whether the match is the complete address, so that an exception holds."""
+    before = match.string[match.start() - 1:match.start()]
+    after = match.string[match.end():match.end() + 1]
+    return not (before in PART or foreign_letter(before) or foreign_letter(after))
 
 
 def findings(path, line):
@@ -46,12 +64,13 @@ def findings(path, line):
         domain = match[1].lower()
         if domain.endswith(".yaml"):
             domain = domain.removesuffix(".yaml")
-        # A package version or a user's service unit, not an address.
-        if domain.rsplit(".", 1)[-1].isdigit() or UNIT.fullmatch(match[0]):
+        # A package version, not an address.
+        if domain.rsplit(".", 1)[-1].isdigit():
             continue
         if any(domain == d or domain.endswith("." + d) for d in RESERVED):
             continue
-        if match[0].lower() in SERVICES | EXAMPLES:
+        listed = match[0].lower() in SERVICES | EXAMPLES or UNIT.fullmatch(match[0])
+        if listed and whole(match):
             continue
         yield f"mail domain {domain}; use an example address or check the service allowlist"
 

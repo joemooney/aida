@@ -74,6 +74,22 @@ class PrivateDetails(unittest.TestCase):
             for path in (TEMPLATE, "notes/guide.md"):
                 self.assertIn(f"{path}:2: mail domain {domain};", output)
 
+    def test_listed_address_must_be_whole(self):
+        listed = "a" + "@" + "x.org"
+        lines = [f"reader{c}{listed}" for c in "!#$&*?^~{|"]
+        lines += [f"reader\u00e9{listed}", f"reader\u0301{listed}", f"reader\u0661{listed}"]
+        lines += [f"{listed}.team.sh", f"{listed}-team.sh", f"{listed}\u00e9", f"reader!{'user'}@1000.service"]
+        for path in (TEMPLATE, "notes/guide.md"):
+            self.write(path, "\n".join(["first"] + lines).encode())
+        output = self.check(1)
+        for path in (TEMPLATE, "notes/guide.md"):
+            for number in range(2, len(lines) + 2):
+                self.assertIn(f"{path}:{number}: mail domain ", output)
+
+    def test_delimiters_before_a_listed_address(self):
+        self.write("values", "\n".join(f"{c}a@x.org" for c in " <\"'`:=/}(\u201c").encode())
+        self.check(0)
+
     def test_remote_userinfo_and_queue_filename(self):
         self.write("remotes", b"https://user:token@gitlab.com/group/project.git")
         self.check(0)
