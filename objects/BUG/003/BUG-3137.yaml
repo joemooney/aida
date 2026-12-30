@@ -19,18 +19,23 @@ description: |
 
   Can a real promotion meet the busy file at all? The promotion copies the new program beside the live one and renames it into place. The file is busy only while some process still holds a write handle of it: the promoting process itself, or a child it forked during the copy. Answer it from the code (`dev_build.rs`) and write the answer here. If it can not happen, the supervisor stays as it is and only the tests change. If it can, the supervisor gets the shared repeat.
 
+  ## Way
+
+  DECISION (agent, 2026-12-30 10:15): the copy is made by a started `cp` that has ended, through one helper in `aida-testkit`, not by `fs::copy` in the test's own process.
+  Why: only a process that holds the write handle can hand it to a child it forks at that moment. When `cp` makes the copy, the test never holds one, and no repeat is needed at the start. All three tests of the points 4 and 5 make their copy in one place (`promote_image`).
+
   ## Acceptance
 
-  - The three tests in aida-porcelain and aida-tui start the copy through one shared repeat, without a new copy of it and without a dependency that ends up in the shipped program.
-  - The answer to the first question stands in this spec, and 4 and 5 follow it.
-  - The repeat is only for "Text file busy"; every other error fails at once.
-  - Must fail: a write handle held open on purpose, with the plain start.
+  - One helper in `aida-testkit` makes the copy for all five places; no dependency of a shipped program changes (only `[dev-dependencies]`).
+  - The answer to the first question stands in the pull request, with the lines it rests on. If a real promotion can not meet the busy file, the supervisor stays as it is.
+  - Measured once: copies started beside a thread that starts short programs all the time; the number of "Text file busy" with the old way and with the new one stand in the pull request. The new one has none.
+  - What the tests check stays word for word.
 status: Approved
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T16:15:37.108051137Z
-modified_at: 2026-12-30T16:18:06.559158960Z
+modified_at: 2026-12-30T17:11:57.276833942Z
 req_type: Bug
 comments:
 - id: 01a2c7be-9983-7583-924c-360ec8f87535
@@ -50,6 +55,64 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2c7ef-e45c-7802-b1b1-e325c9bfcac5
+  author: joe
+  timestamp: 2026-12-30T17:11:57.276832956Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ## Problem
+
+      BUG-3132 gave the tests in aida-cli-lib that start a freshly copied program the shared repeat for "Text file busy" (`RetryEtxtbsy`). Five places need it too and were left out, because their crate has no access to it or because the start is program code:
+
+      1. `aida-porcelain/tests/multicall.rs`, `reader_fallback_and_failure_passthrough`
+      2. `aida-tui/tests/launcher_intent.rs`, `story_3962_dispatch_runs_sibling_with_inherited_environment`
+      3. `aida-tui/tests/story_3962_tui.rs`, `story_3962_tui_argv`
+      4. the supervisor's start of a replaced program in `aida-cli-lib/src/advisor_loop_service.rs`, reached by `bug2645_worker_first_handoff_replaces_in_reaping_tick` and `bug2645_promotion_handoff_replaces_controller_in_reaping_tick`
+      5. the same start, reached from `aida-cli-lib/src/review_watch_service.rs` by `bug2645_promotion_handoff_retains_authority_for_open_reviews`
+
+      A parallel test can fork while the copy is being written; the child holds the write handle for a moment, and the start fails.
+
+      ## First question, before any change to 4 and 5
+
+      Can a real promotion meet the busy file at all? The promotion copies the new program beside the live one and renames it into place. The file is busy only while some process still holds a write handle of it: the promoting process itself, or a child it forked during the copy. Answer it from the code (`dev_build.rs`) and write the answer here. If it can not happen, the supervisor stays as it is and only the tests change. If it can, the supervisor gets the shared repeat.
+
+      ## Acceptance
+
+      - The three tests in aida-porcelain and aida-tui start the copy through one shared repeat, without a new copy of it and without a dependency that ends up in the shipped program.
+      - The answer to the first question stands in this spec, and 4 and 5 follow it.
+      - The repeat is only for "Text file busy"; every other error fails at once.
+      - Must fail: a write handle held open on purpose, with the plain start.
+    new_value: |
+      ## Problem
+
+      BUG-3132 gave the tests in aida-cli-lib that start a freshly copied program the shared repeat for "Text file busy" (`RetryEtxtbsy`). Five places need it too and were left out, because their crate has no access to it or because the start is program code:
+
+      1. `aida-porcelain/tests/multicall.rs`, `reader_fallback_and_failure_passthrough`
+      2. `aida-tui/tests/launcher_intent.rs`, `story_3962_dispatch_runs_sibling_with_inherited_environment`
+      3. `aida-tui/tests/story_3962_tui.rs`, `story_3962_tui_argv`
+      4. the supervisor's start of a replaced program in `aida-cli-lib/src/advisor_loop_service.rs`, reached by `bug2645_worker_first_handoff_replaces_in_reaping_tick` and `bug2645_promotion_handoff_replaces_controller_in_reaping_tick`
+      5. the same start, reached from `aida-cli-lib/src/review_watch_service.rs` by `bug2645_promotion_handoff_retains_authority_for_open_reviews`
+
+      A parallel test can fork while the copy is being written; the child holds the write handle for a moment, and the start fails.
+
+      ## First question, before any change to 4 and 5
+
+      Can a real promotion meet the busy file at all? The promotion copies the new program beside the live one and renames it into place. The file is busy only while some process still holds a write handle of it: the promoting process itself, or a child it forked during the copy. Answer it from the code (`dev_build.rs`) and write the answer here. If it can not happen, the supervisor stays as it is and only the tests change. If it can, the supervisor gets the shared repeat.
+
+      ## Way
+
+      DECISION (agent, 2026-12-30 10:15): the copy is made by a started `cp` that has ended, through one helper in `aida-testkit`, not by `fs::copy` in the test's own process.
+      Why: only a process that holds the write handle can hand it to a child it forks at that moment. When `cp` makes the copy, the test never holds one, and no repeat is needed at the start. All three tests of the points 4 and 5 make their copy in one place (`promote_image`).
+
+      ## Acceptance
+
+      - One helper in `aida-testkit` makes the copy for all five places; no dependency of a shipped program changes (only `[dev-dependencies]`).
+      - The answer to the first question stands in the pull request, with the lines it rests on. If a real promotion can not meet the busy file, the supervisor stays as it is.
+      - Measured once: copies started beside a thread that starts short programs all the time; the number of "Text file busy" with the old way and with the new one stand in the pull request. The new one has none.
+      - What the tests check stays word for word.
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
