@@ -1646,6 +1646,21 @@ comments:
   modified_at: 2026-12-29T20:31:21.284994653Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c441-2a0e-7601-af2d-f4dafa945f8f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 27f443fd917 (PR #6748, branch story-4595-in-place; PR #6714 left parked and open).
+
+    Acceptance evidence: the in-place flow follows brief C. Each mail and its records are looked at outside the lock, then one while_quiet (10 s) per mail runs sealed, then remove (statat NOFOLLOW, whole-stamp compare, unlinkat), and the flush happens outside the lock. Nothing is moved. mailbox_logical.rs and its tests, review_engine.rs, mailbox_view.rs, receipts and marking are byte for byte as on main. Tests a-h plus the kept list all pass. The must-fail switches were run one at a time: stamp, others, lock, there, sealed. Each turned its target test red, and the switches were removed before the commit (git grep finds none). Gates: check-ci-fast (51 passed), fmt, build, aida-core mailbox_lifecycle+mailbox_logical (252 passed), aida-cli-lib story_4595/mailbox_store/mailbox_cmd/time_bound_flags/help_surface (169 passed), aida-ci-guards (61 passed), portability, store-writers, ratchets. merge-tree against origin/main found no conflict.
+
+    Probe findings: no actionable defects found.
+
+    Residual risks: (1) the inbox subprocess test does not force the removal interleaving; it asserts that it happened at least once. (2) The test file has 1008 program lines, above the planned ~900. Program code is 373 lines, under the 450 stop. (3) while_quiet limits each lock wait to the remaining deadline, so a 10 s run can end with a busy-lock refusal under heavy contention. (4) The inbox fixture roster copies a made-up name pattern from existing fixtures. (5) The aida-core while_quiet tests were not run under the must-fail switches. (6) The help snapshot and store-writers.toml took the parked branch's diff 3-way onto main, not checked out.
+  created_at: 2026-12-30T00:02:14.670651069Z
+  modified_at: 2026-12-30T00:02:14.670651069Z
+  session_id: 01a2c391c29d
+  harness_version: 2.1.337 (Claude Code)
 - id: 01a2c447-8485-7bf3-bc0b-05ad69d7dfc5
   author: joe
   content: |-
