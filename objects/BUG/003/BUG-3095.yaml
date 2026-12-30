@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T06:02:05.315178617Z
+modified_at: 2026-12-30T06:09:11.323434146Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1100f37b
@@ -24,7 +24,10 @@ tags:
 - deferred-comment:finding-hash:4bd8a305
 - deferred-comment:finding-hash:629aaf7d
 - deferred-comment:finding-hash:7647b779
+- deferred-comment:finding-hash:8a4f702b
 - deferred-comment:finding-hash:b2d9a65e
+- deferred-comment:finding-hash:ccf8097e
+- deferred-comment:finding-hash:de65451f
 relationships:
 - rel_type:
     custom: implemented-by
@@ -369,6 +372,42 @@ comments:
   modified_at: 2026-12-30T05:48:28.812588032Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c591-1b3a-7683-93b2-e4b781e68ebc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8a4f702b
+
+    from-review:BUG-3095
+    Reviewed sha: 0d3f2f87c50371758b01bc9b440901f57b83ddfb
+
+    BUG-3095 AC2 “by a path put together with / in Python from Path(__file__) or with .join() in Rust from CARGO_MANIFEST_DIR”. Use the tracked, unlisted docs/cli/02-specs.md. In tests/read.py use ROOT: Path = Path(__file__).resolve().parents[1] then (ROOT / "docs" / "cli" / "02-specs.md").read_text(). In a Rust crate use let root: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".."); then std::fs::read_to_string(root.join("docs").join("cli").join("02-specs.md")). Both should fail with the uncovered path. scripts/check-docs-inputs.py:166–179 ignores ast.AnnAssign and :182–201 requires = immediately after the Rust alias. Neither binds root. The basename yields only a note. Handle typed bindings and add both cases to the existing path tests.
+  created_at: 2026-12-30T06:09:10.970270577Z
+  modified_at: 2026-12-30T06:09:10.970270577Z
+  session_id: 01a2c58ccb49
+- id: 01a2c591-1be8-7af2-9668-8f6213e1f2e2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ccf8097e
+
+    from-review:BUG-3095
+    Reviewed sha: 0d3f2f87c50371758b01bc9b440901f57b83ddfb
+
+    BUG-3095 AC2 “Other forms, such as joinpath, os.path.join, format strings or a bare name of a deeper document, are listed as notes with file and line.” In tests/read.sh use cd docs/cli then cat 02-specs.md. The name belongs to a tracked deeper document. scripts/check-docs-inputs.py:252–263 only checks bare names in quoted literals and filters shell words against complete tracked paths. The unquoted basename produces no note. Extend test_bare_names_are_noted to cover the unquoted form.
+  created_at: 2026-12-30T06:09:11.144755654Z
+  modified_at: 2026-12-30T06:09:11.144755654Z
+  session_id: 01a2c58ccb49
+- id: 01a2c591-1c9b-7ad0-924f-f958b969ca48
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:de65451f
+
+    from-review:BUG-3095
+    Reviewed sha: 0d3f2f87c50371758b01bc9b440901f57b83ddfb
+
+    BUG-3095 AC2 “Other forms, such as joinpath, os.path.join, format strings or a bare name of a deeper document, are listed as notes with file and line.” In tests/read.py set ROOT = Path(__file__).resolve().parents[1] and use open(f"{ROOT}/docs/cli/{chapter}.md") with chapter = "02-specs" or open(os.path.join(ROOT, "docs", "cli", chapter + ".md")). Expect a note at each read. scripts/check-docs-inputs.py:158–179 only examines particular constants, assignments and division. The f-string fragments /docs/cli/ and .md and the separate join components match none of the predicates. Both reads disappear. Report unresolved document expressions at their source lines.
+  created_at: 2026-12-30T06:09:11.323429337Z
+  modified_at: 2026-12-30T06:09:11.323429337Z
+  session_id: 01a2c58ccb49
 history:
 - id: 01a2c4e8-6e2f-7b22-b264-541d0a407855
   author: joe
