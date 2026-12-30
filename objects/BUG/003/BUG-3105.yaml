@@ -508,6 +508,13 @@ comments:
   modified_at: 2026-12-30T03:23:12.053925833Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c4fd-b7be-7e91-9be8-821e3a699cb6
+  author: joe
+  content: 'Advisor ruling: PR 6744: pr_ship_create_pr asks for the lock of every lease on the branch before the push and holds it until the request is open. One point only, as in brief-BUG-3105-r3.md.'
+  created_at: 2026-12-30T03:28:11.710854373Z
+  modified_at: 2026-12-30T03:28:11.710854373Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c33a-14e7-7650-b82b-15da3aa317c3
   author: joe
