@@ -16,18 +16,25 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T07:33:26.556606080Z
+modified_at: 2026-12-30T07:57:55.125970217Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1100f37b
 - deferred-comment:finding-hash:1aac511d
 - deferred-comment:finding-hash:4bd8a305
 - deferred-comment:finding-hash:4e1624c1
+- deferred-comment:finding-hash:519f2bbd
+- deferred-comment:finding-hash:58feedc4
+- deferred-comment:finding-hash:5d17b4bd
 - deferred-comment:finding-hash:629aaf7d
+- deferred-comment:finding-hash:65f2c271
 - deferred-comment:finding-hash:7647b779
+- deferred-comment:finding-hash:845e19c2
 - deferred-comment:finding-hash:8a4f702b
+- deferred-comment:finding-hash:a4fc8333
 - deferred-comment:finding-hash:aa68ea04
 - deferred-comment:finding-hash:b2d9a65e
+- deferred-comment:finding-hash:b66b8ff4
 - deferred-comment:finding-hash:ccf8097e
 - deferred-comment:finding-hash:de65451f
 relationships:
@@ -501,6 +508,90 @@ comments:
   modified_at: 2026-12-30T07:33:26.556606080Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5f4-a2da-7ee0-93c3-c4b7b0a0d36e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b66b8ff4
+
+    from-review:BUG-3095
+    Reviewed sha: aff29c3e0f3ce73dfdcf858f084367d0e00879b2
+
+    BUG-3095.acb7bca3, “by its path from the root as one literal”. scripts/check-docs-inputs.py:54,279–287 exempts every occurrence in a source/document pair by count. In aida-cli-lib/src/tests/story_2220_docs_sweep_tests.rs:23 replace the in_scope assertion with assert!(!std::fs::read_to_string("docs/cli/02-specs.md").unwrap().is_empty()). The new real read still counts as the single mock. The guard should fail for the uncovered document but accepts the count. Test this replacement alongside the existing addition and deletion cases. Bind exceptions to the actual fixture context.
+  created_at: 2026-12-30T07:57:53.754818649Z
+  modified_at: 2026-12-30T07:57:53.754818649Z
+  session_id: 01a2c5efe959
+- id: 01a2c5f4-a3f6-7800-b543-ec03cd15c413
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a4fc8333
+
+    from-review:BUG-3095
+    Reviewed sha: aff29c3e0f3ce73dfdcf858f084367d0e00879b2
+
+    BUG-3095.acb7bca3, “in shell tests as one word”. In tests/read.sh use cat docs/advanced/"admin-guide.md". The shell supplies one literal argument, docs/advanced/admin-guide.md. scripts/check-docs-inputs.py:123–127,258–269 sees only a directory prefix and a bare filename. Neither identifies the tracked document, so the guard passes where it should fail. Handle adjacent quoted and unquoted parts of the same word and add a regression case.
+  created_at: 2026-12-30T07:57:54.038915459Z
+  modified_at: 2026-12-30T07:57:54.038915459Z
+  session_id: 01a2c5efe959
+- id: 01a2c5f4-a506-7750-8d2d-5873bec6075c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:845e19c2
+
+    from-review:BUG-3095
+    Reviewed sha: aff29c3e0f3ce73dfdcf858f084367d0e00879b2
+
+    BUG-3095.acb7bca3, “with `/` in Python from `Path(__file__)` … directly or through a plain name set in the same file”. In tests/read.py set page = "admin-guide.md" and read (Path(__file__).parents[1] / "docs" / "advanced" / page).read_text(). The guard should flag docs/advanced/admin-guide.md. scripts/check-docs-inputs.py:159–184 only resolves constant right operands and stores None for the string assignment. It reports unresolved fragments and passes. Follow plain string bindings in path operands and test this form.
+  created_at: 2026-12-30T07:57:54.310843038Z
+  modified_at: 2026-12-30T07:57:54.310843038Z
+  session_id: 01a2c5efe959
+- id: 01a2c5f4-a636-70d0-8ef2-9262ee5cdf1e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:58feedc4
+
+    from-review:BUG-3095
+    Reviewed sha: aff29c3e0f3ce73dfdcf858f084367d0e00879b2
+
+    BUG-3095.acb7bca3, “through a plain name set in the same file”. scripts/check-docs-inputs.py:146–177 shares one Python name table across functions. In tests/read.py set ROOT = Path(__file__).parents[1] at module level, then define def helper(): ROOT = Path("elsewhere") and in a separate def test_read(): read (ROOT / "docs" / "advanced" / "admin-guide.md").read_text(). The local assignment clears the module binding for the second function, so the guard passes instead of flagging the tracked guide. Isolate bindings by scope and test shadowing.
+  created_at: 2026-12-30T07:57:54.614371102Z
+  modified_at: 2026-12-30T07:57:54.614371102Z
+  session_id: 01a2c5efe959
+- id: 01a2c5f4-a6e3-7023-abfe-ff70f99d9a09
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5d17b4bd
+
+    from-review:BUG-3095
+    Reviewed sha: aff29c3e0f3ce73dfdcf858f084367d0e00879b2
+
+    BUG-3095.acb7bca3, “with `.join()` in Rust from `CARGO_MANIFEST_DIR`, directly or through a plain name set in the same file”. In aida-core/src/lib.rs use let root = env!("CARGO_MANIFEST_DIR"); then std::path::Path::new(root).join("..").join("docs").join("advanced").join("admin-guide.md"). scripts/check-docs-inputs.py:188–207 only recognizes an inline env! inside a constructor. The plain let binding is lost. A direct constructor followed by let file = "admin-guide.md" and .join(file) also stops at the directory, as does .join(r"admin-guide.md"). The guard should fail for this uncovered guide and instead passes. Cover each form.
+  created_at: 2026-12-30T07:57:54.787050017Z
+  modified_at: 2026-12-30T07:57:54.787050017Z
+  session_id: 01a2c5efe959
+- id: 01a2c5f4-a788-7c03-89a6-748c13892241
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:519f2bbd
+
+    from-review:BUG-3095
+    Reviewed sha: aff29c3e0f3ce73dfdcf858f084367d0e00879b2
+
+    BUG-3095.acb7bca3, “by an include”. Add a tracked docs/snippet.rs and use include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../docs/", "snippet.rs")); in aida-core/src/lib.rs. scripts/check-docs-inputs.py:114–126,237–255 only scans include_str!, include_bytes! and include_dir!. Neither fragment names the complete path. The guard passes while docs/** skips this compiled input. Recognize include! and test the concatenated path.
+  created_at: 2026-12-30T07:57:54.952260235Z
+  modified_at: 2026-12-30T07:57:54.952260235Z
+  session_id: 01a2c5efe959
+- id: 01a2c5f4-a835-7ea2-877a-983ec5dfbe1b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:65f2c271
+
+    from-review:BUG-3095
+    Reviewed sha: aff29c3e0f3ce73dfdcf858f084367d0e00879b2
+
+    BUG-3095.acb7bca3, “by its path from the root as one literal”. Put a tracked document at guides/intro.rst and read it with open("guides/intro.rst") in tests/read.py or std::fs::read_to_string("guides/intro.rst") in a Rust test. With !**/*.rst added to full_ci, the guard should flag the omitted input. scripts/check-docs-inputs.py:123–125,166–169 hardcodes docs/ and .md, so both readers escape the check. Match tracked literal paths against the active exclusions and cover a non-Markdown document outside docs/.
+  created_at: 2026-12-30T07:57:55.125965951Z
+  modified_at: 2026-12-30T07:57:55.125965951Z
+  session_id: 01a2c5efe959
 history:
 - id: 01a2c4e8-6e2f-7b22-b264-541d0a407855
   author: joe
