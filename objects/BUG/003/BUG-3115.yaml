@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T03:56:36.489642348Z
-modified_at: 2026-12-30T04:12:11.564456067Z
+modified_at: 2026-12-30T04:17:37.972380630Z
 req_type: Bug
 comments:
 - id: 01a2c526-012a-76b1-912a-e664b834e2a8
@@ -23,6 +23,13 @@ comments:
   content: 'Advisor 2026-12-29: approved, medium. Belongs to it: the clone of a seat has a fixed limit of 30 s (seat_clone.rs) and gives no reason when it runs out. The refusal names the limit, the seconds used, and the usual cause: the primary checkout fetches only one branch, so the clone loads all others from the remote; with the command that shows it. The limit itself stays. Every refusal of this kind says that nothing was started and that a second try is safe. Test: a lookup that fails, a branch that is missing, a clone that runs out of time.'
   created_at: 2026-12-30T04:12:11.564456067Z
   modified_at: 2026-12-30T04:12:11.564456067Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c52a-fbb8-78f0-99a1-36eeaaa71715
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: brief BUG-3115, sha b1fc09d14771 (codex).'
+  created_at: 2026-12-30T04:17:37.972380630Z
+  modified_at: 2026-12-30T04:17:37.972380630Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
