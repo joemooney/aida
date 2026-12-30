@@ -1,0 +1,36 @@
+id: 01a2c478-114f-7b73-826b-9d2c4d15f6eb
+spec_id: STORY-04d931195d3a4224a6f4fe9bf7f1f9c1-004
+title: 'Review PR-6750: [AI:codex] test(mailbox): what the mail commands print is written down (Refs STORY-4656)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2c40e`) for branch `story-4656-mail-golden`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6750>
+  - Branch: `story-4656-mail-golden` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-4656
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6750` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T01:02:12.815447092Z
+modified_at: 2026-12-30T01:02:12.815447092Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 42e04ef442f8522e349ba98d30fbdfd881d7079f
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 42e04ef442f
+  session: 01a2c40e9e62
