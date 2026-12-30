@@ -46,8 +46,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-30T02:42:16.363881617Z
+modified_at: 2026-12-30T02:48:22.200230913Z
 req_type: Story
+tags:
+- deferred-comment:finding-hash:94605cd3
+- deferred-comment:finding-hash:d9d90d83
+- deferred-comment:finding-hash:eb7b2f65
 comments:
 - id: 01a2c43b-22d7-7991-8335-1e6c557d2c88
   author: joe
@@ -129,6 +133,42 @@ comments:
   created_at: 2026-12-30T02:42:16.363876823Z
   modified_at: 2026-12-30T02:42:16.363876823Z
   session_id: 01a2c459a226
+- id: 01a2c4d9-4082-78e3-a6d5-69b39006e565
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:eb7b2f65
+
+    from-review:PR-6751
+    Reviewed sha: 3eced728bcf66f666691d5201e10968d3dad150a
+
+    STORY-4658 AC3 “paused true: no new implementer lane starts” and AC5 “nothing new starts”. Put an empty directory at the default BUG-2451 pickup path, with no lease, open PR or registered tree. Run aida session start --owns BUG-2451 --path <unused-sibling> during a pause or with malformed JSON. Expected 45 before setup. project_pause.rs:103–105 treats the unrelated directory as an existing lane. session_start.rs:2427 selects the unused sibling and can allocate a fresh worktree and bump the spec. Check actual lane identity, including registered worktree and scope/branch, before allowing continuation. The new test at bug_2451_pickup_entry_tests.rs:2696 creates an empty folder and passed() at :2656 accepts any later error. Replace this positive fixture with a real tree and assert refusal and unchanged state for the empty-folder case.
+  created_at: 2026-12-30T02:48:21.890515276Z
+  modified_at: 2026-12-30T02:48:21.890515276Z
+  session_id: 01a2c4d2c9c9
+- id: 01a2c4d9-411c-7620-a2aa-1287112c749b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d9d90d83
+
+    from-review:PR-6751
+    Reviewed sha: 3eced728bcf66f666691d5201e10968d3dad150a
+
+    STORY-4658 AC1 “One check, asked at every door where an implementer lane starts” and AC3 “no new implementer lane starts”. For a fresh approved BUG-2451 with no open PR or tree, aida queue work BUG-2451 --role Implementer --no-launch --no-pull should give the same 45 as lowercase. queue_cmd/work.rs:2447 preserves the explicit spelling and :5533 compares it case-sensitively, selecting Running. gate/dispatch_deps.rs:44 leaves this role spelling intact. Queue routing and standalone_implementer.rs:82–85 recognize it case-insensitively. The no-launch path can still create a worktree and lease at work.rs:7024. The same comparison in project_pause.rs:120 skips the check on direct starts. Match the existing case-insensitive implementer predicate and test both spellings.
+  created_at: 2026-12-30T02:48:22.044860204Z
+  modified_at: 2026-12-30T02:48:22.044860204Z
+  session_id: 01a2c4d2c9c9
+- id: 01a2c4d9-41b8-7c12-8785-d585bed89fee
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:94605cd3
+
+    from-review:PR-6751
+    Reviewed sha: 3eced728bcf66f666691d5201e10968d3dad150a
+
+    STORY-4658 AC6 “During a pause, if the forge cannot be read and no lane worktree exists: refused, with that reason.” For an explicit Done spec eligible for open-PR rework, with no local tree and an unavailable forge, queue work returns the lookup error from queue_cmd/work.rs:1443 via :5211 before :5529 reads the pause. It omits the pause and code 45. For an approved spec with only a retained canonical branch, let the open-spec lookup return empty and the merged-branch lookup fail. The same omission occurs at :5613 via canonical_resume_branch at :1016, before :5704. Preserve the forge diagnostic and include the pause reason on both early exits, with tests for the two routes.
+  created_at: 2026-12-30T02:48:22.200227229Z
+  modified_at: 2026-12-30T02:48:22.200227229Z
+  session_id: 01a2c4d2c9c9
 history:
 - id: 01a2c43c-6ca7-72e0-91c3-1bd987892a1a
   author: joe
