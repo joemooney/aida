@@ -141,6 +141,19 @@ class DocumentInputs(unittest.TestCase):
                 self.write("tests/read.py", f"{base}\n{expr}")
                 self.assertIn(f"tests/read.py:{2 + expr.count(chr(10))}: uncovered {target}", self.scan(1))
 
+    def test_python_unknown_part(self):
+        self.write("tests/read.py", "ROOT = Path(__file__).parents[1]\n\n(ROOT / name).read_text()")
+        self.assertIn("note: tests/read.py:3: unresolved read 'ROOT / name'", self.scan(0))
+
+    def test_shell_variables(self):
+        for expr in (f'cat "$ROOT/{GUIDE}"', f'cat ${{ROOT}}/{GUIDE}', f'(cd "$HERE/../{GUIDE}")'):
+            with self.subTest(expr=expr):
+                self.write("tests/read.sh", f"set -e\n{expr}\n")
+                self.assertIn(f"tests/read.sh:2: uncovered {GUIDE}", self.scan(1))
+        self.scan(0, {("tests/read.sh", GUIDE): "file in a temporary folder"})
+        self.policy([GUIDE])
+        self.scan(0)
+
     def test_rust_parts(self):
         root = 'Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap()'
         for expr in (f'{root}.join("docs").join("guide.md")',

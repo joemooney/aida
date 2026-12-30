@@ -2,6 +2,7 @@
 """Check literal repository inputs against the docs-only exception list."""
 # trace:BUG-3095 | ai:codex
 import ast
+import contextlib
 import os
 from pathlib import Path
 import re
@@ -69,6 +70,7 @@ FIXTURES = {
     ("tests/test_analyze_code_growth.py", "docs/internal/analytics/code-growth/README.md"): "synthetic history",
     ("tests/test_analyze_code_growth.py", "docs/internal/analytics/code-growth/code-growth.csv"): "synthetic history",
     ("tests/test_bug_2782_ccf_no_build.py", "docs/cli/verify-manual.py"): "expected command argument",
+    ("tests/test_check_removed_flags.sh", "CHANGELOG.md"): "file in a temporary folder",
     ("tests/test_doc_audiences.py", "docs/advanced/mailbox.md"): "audience classifier examples",
     ("tests/test_doc_audiences.py", "docs/advanced/session-communication.md"): "audience classifier examples",
     ("tests/test_doc_audiences.py", "docs/agents/antigravity-brief-pickup.md"): "audience classifier examples",
@@ -110,6 +112,8 @@ CONCAT = re.compile(
 LITERAL = re.compile(
     r"""(["'])((?:\.\.?/)*docs/[^"'\n]+|[^"'\n]+\.md)\1"""
 )
+# A path behind a variable in a shell test: "$ROOT/docs/x.md", ${ROOT}/x.md.
+SHELL = re.compile(r'\$(?:\w+|\{\w+\})/(?:\.\.?/)*([\w./-]+)')
 ROOT_HINT = re.compile(r'CARGO_MANIFEST_DIR|\b(?:repo|workspace)_root\b|Path\(\s*__file__\s*\)')
 
 
@@ -162,6 +166,10 @@ def python_reads(source, text):
             elif isinstance(node, ast.BinOp) and path:
                 consumed.update(ast.walk(node))
                 yield node.lineno, str(path)
+            elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+                with contextlib.suppress(AttributeError, IndexError, TypeError):
+                    if resolve(node.left):
+                        yield node.lineno, ast.unparse(node)
 
 
 CHAIN = re.compile(
@@ -230,7 +238,8 @@ def check(root, fixtures):
         for match in LITERAL.finditer(text) if not name.endswith(".py") else ():
             value = match[2]
             start = match.start()
-            if start in arguments:
+            shell = SHELL.fullmatch(value) if name.endswith(".sh") else None
+            if start in arguments or shell and shell[1] in files:
                 continue
             if "/" not in value:
                 boundary = text.rfind(";", 0, start)
@@ -244,6 +253,8 @@ def check(root, fixtures):
             reads.append((text.count(chr(10), 0, start) + 1, value))
         if name.endswith(".py"):
             reads = python_reads(source, text)
+        elif name.endswith(".sh"):
+            reads += [(text.count("\n", 0, m.start()) + 1, m[1]) for m in SHELL.finditer(text) if m[1] in files]
         for line, value in reads:
             path = re.sub(r"^(?:\.\.?/)+", "", os.path.normpath(value))
             if value.startswith("../"):
