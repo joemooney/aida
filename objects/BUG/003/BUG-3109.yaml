@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T21:24:25.880084715Z
-modified_at: 2026-12-30T11:48:04.227137816Z
+modified_at: 2026-12-30T11:48:11.628142861Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:41862a8c
@@ -169,6 +169,24 @@ comments:
   content: 'Advisor ruling: PR 6773: The trailer goes out. The host writes a receipt named by the commit id in a folder of its own; the request asks for it. A receipt that can not be written stops the publication. As in brief-BUG-3109-r2.md.'
   created_at: 2026-12-30T11:48:04.089041570Z
   modified_at: 2026-12-30T11:48:04.089041570Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c6c7-79df-7e62-9af8-dad84cf9df2b
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3109):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 6b22fc7f6d43
+    Recorded: 2026-12-30T11:32:13.200281145+00:00
+    Findings:
+    1. BUG-3109.ac43f7a6 — “A lane that committed everything itself, and a native lane with a declaration: as today.” Have the vendor commit every file with subject fix: lane work (BUG-1) and a separate final paragraph Host-Commit: leftovers, then exit 0. The same body is accepted in a native declaration by native_publication.rs:329–334,420–427. On main 2e7868f2b8b56ba136e9585590f2c462fb2711a7 open_seat_pr passes the original body and draft=false. At ship_from_seat.rs:3267–3283,3316–3322 the trailer alone selects draft=true, strips the author's text and falsely says the host committed the files without a declaration. A copied commit message suffices. Bind the decision to host evidence for the actual commit and preserve author-supplied bodies. Extend the vendor and declared cases to cover the exact trailer, since the two prose examples at lines 995–1013 never reach this branch.
+    2. BUG-3109.ac31145e — “A lane that leaves a file uncommitted and undeclared and ends with 0: the pull request is a draft and its text names the host commit.” Run the seat leftovers case with host repository config trailer.separators=#. Git's interpret-trailers documentation defines this setting as the recognized separator set. The new writer at ship_from_seat.rs:634–639 always writes a colon, while host_leftovers at 3267–3283 uses the host's configured Git parser. The lookup yields no value, so open_seat_pr sends an ordinary request with the raw marker and omits the host explanation. Main 2e7868f2b8b56ba136e9585590f2c462fb2711a7 also opened an ordinary request. Pin the parser to the writer's format and cover this configuration with the recording forge.
+    3. BUG-3109 partial completion — the PR title and the only commit subject at 6b22fc7f6d437ee1392262778447185ec94c5414 both use (BUG-3109) despite the unmet scenarios. Resolve the criteria before completing the spec or use (Refs BUG-3109) in both the title and commit subject for a partial publication.
+    4. BUG-3109 is Done from this push. If the incomplete slice proceeds with Refs, ask the advisor to restore in-progress before landing because BUG-2696 reconciliation can complete a Done spec even on a Refs merge.
+    5. Follow-up for drive readiness — ship_from_seat.rs:3338–3351 opens a draft and tells the reader to check it. In a drive, phase_driver_trait.rs:1139–1150,1244–1250 immediately sends the resolved PR to undraft_reused_publication. phase_driver.rs:1020–1052 marks an open draft ready absent review:draft-only, even on the first lookup. Main 2e7868f2b8b56ba136e9585590f2c462fb2711a7 already sent this work to the drive ready. Preserve the host draft through phase 1 until an explicit readiness decision and exercise the transition with a recording forge.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-30T11:48:11.359655323Z
+  modified_at: 2026-12-30T11:48:11.359655323Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
