@@ -30,15 +30,17 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-30T02:00:01.979108685Z
+modified_at: 2026-12-30T02:40:30.982667417Z
 req_type: Story
 tags:
 - antigravity
 - deferred-comment:finding-hash:34b47156
 - deferred-comment:finding-hash:407de452
+- deferred-comment:finding-hash:4723b672
 - deferred-comment:finding-hash:4be83012
 - deferred-comment:finding-hash:4c1fb553
 - deferred-comment:finding-hash:4f1fb45a
+- deferred-comment:finding-hash:9bfedf2b
 - deferred-comment:finding-hash:f692db3a
 - rotation
 - seats
@@ -446,6 +448,30 @@ comments:
   created_at: 2026-12-30T02:00:01.979104176Z
   modified_at: 2026-12-30T02:00:01.979104176Z
   session_id: 01a2c472469e
+- id: 01a2c4d2-104f-7902-857e-d1fcb113804e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4723b672
+
+    from-review:PR-6749
+    Reviewed sha: 580b26d584fcd38f77bc7fb2f9a92bce73e298b0
+
+    STORY-4551 slice 1. Advisor comment 32 says 'The next wait reads .1 from its start if it is ANOTHER file than the remembered one, then the live file.' Start with no feed, run watch --until-wake --for=0, append one mail event and rename events.jsonl to events.jsonl.1. Run the same wait before a new live file appears. The archived mail should wake the seat. In aida-cli-lib/src/watch/wait.rs:255–271 the entire archive scan requires a live file, so the wait prints 'no event in 0' and saves the unchanged boundary. The mail stays unseen until another write creates the live file. The fixture at :756–762 creates that file before polling. Check the archive independently and cover this sequence with a second quiet poll to verify deduplication.
+  created_at: 2026-12-30T02:40:30.799704901Z
+  modified_at: 2026-12-30T02:40:30.799704901Z
+  session_id: 01a2c4cf7a16
+- id: 01a2c4d2-1106-7411-8be0-36679b4197d8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9bfedf2b
+
+    from-review:PR-6749
+    Reviewed sha: 580b26d584fcd38f77bc7fb2f9a92bce73e298b0
+
+    STORY-4551 slice 1. With no events.jsonl and an unwritten FIFO at .aida/events.jsonl.1, a first watch --until-wake --for=0 blocks in File::open at aida-cli-lib/src/watch/wait.rs:33–34 and :237 before reaching the timeout or printing the restart line. A successor can replace the token but the blocked holder cannot observe it. The existing streaming watch on main reads only the live feed. Use a nonblocking checked open relative to the pinned directory for the new archive reader, as in events.rs:1302–1317, and cover the archive with a bounded child test alongside the coordination FIFO cases.
+  created_at: 2026-12-30T02:40:30.982663319Z
+  modified_at: 2026-12-30T02:40:30.982663319Z
+  session_id: 01a2c4cf7a16
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
   author: joe
