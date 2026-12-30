@@ -1,0 +1,30 @@
+id: 01a2c6d7-2658-7312-a25a-7a1c6333f092
+spec_id: BUG-3132
+agreed_id: BUG-3132
+title: A test starts a program it has just copied and fails with 'Text file busy' beside other tests
+description: |
+  ORIGIN (agent, 2026-12-30 05:07): seen in a run of 1114 tests on a build host; alone the test passes three times of three.
+
+  `gate::review_authority::task_4292_gate_reads_live_executable_path` (aida-cli-lib/src/gate/review_authority.rs ~947) copies `/bin/sh` into a temporary folder and starts the copy at once. When another test of the same process forks between the copy and the start, its child still holds the file open for writing for a moment, and the start fails with "Text file busy". The test then ends at `spawn().unwrap()`.
+
+  Acceptance criteria
+  - [ ] The start is repeated for that one error only, within a short limit, as the neighbours do it (BUG-1202, BUG-2886; `aida_testkit::test_exec`); every other error fails at once.
+  - [ ] What the test asserts stays word for word.
+  - [ ] A test or a must-fail run shows that a copy which is held open for writing for a moment no longer turns it red.
+  - [ ] Other tests that copy a program and start it at once are named in the pull request with "needs it" or "does not, because".
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T12:05:18.552467773Z
+modified_at: 2026-12-30T12:05:18.552467773Z
+req_type: Bug
+filed_at:
+  code_sha: 0e6ed2251a3775f1d1a8ff1f47a75e7a47aa36d4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: dd8b389bddc
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
