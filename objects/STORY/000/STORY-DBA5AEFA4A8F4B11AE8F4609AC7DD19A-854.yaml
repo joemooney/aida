@@ -1,0 +1,34 @@
+id: 01a2c51a-8d7b-7c10-8645-a876ffa1dd34
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-854
+title: 'Review PR-6754: [AI:codex] fix(show): a spec is printed before the note of what was looked at last (BUG-3087)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2c4b0`) for branch `bug-3087-show-first`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6754>
+  - Branch: `bug-3087-show-first` → `main`
+
+  ## Covers
+
+  - BUG-3087
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6754` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T03:59:41.435081652Z
+modified_at: 2026-12-30T03:59:41.435081652Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 5b78e0090afd622e3ab1a077372d34a94cebd955
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 5b78e0090af
+  session: 01a2c4b0c70d
