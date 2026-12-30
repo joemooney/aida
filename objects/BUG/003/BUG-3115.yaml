@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T03:56:36.489642348Z
-modified_at: 2026-12-30T17:15:55.729156266Z
+modified_at: 2026-12-30T18:29:20.847348793Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:303472d2
@@ -168,6 +168,23 @@ comments:
   modified_at: 2026-12-30T17:11:29.506266885Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c836-bfc4-7ac0-8791-17736316cf3f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 1d9204d3612bce39f864553d02eb7a1b5ca17651, including origin/main...HEAD and the two pending files for PR 6784. No untracked additions.
+
+    AC1: [evidence: behavioral-test] PASS. session_start.rs:2944 distinguishes a failed lookup from absence. bug_2451_pickup_entry_tests.rs:9 checks retry advice, URL redaction, exit 1 and no new worktree, claim or lease. bug_2169_seat_clone_tests.rs:20 and :38 check ordinary failure, timeout cleanup and fallback. The reserved-path diagnostic is tracked separately in BUG-3140.
+
+    AC2: [evidence: behavioral-test] PASS. bug_2451_pickup_entry_tests.rs:9 verifies the original absence refusal. git_ops.rs:6028 and :9994 cover empty and suffix-only replies, both row orders, malformed rows and duplicate exact heads. The new session test at bug_2451_pickup_entry_tests.rs:45 and the original at :255 both seated original-pr. The held-head refusal at :214 passed. The core regression failed with the old parser and again without exact comparison. Both faults were removed. I fixed the new fixture by pushing both heads from the checkout to populate the remote-tracking ref.
+
+    Probes covered case-sensitive full refs, tab separators, 40/64 hex digits, zero and multiple results, a bad row after the exact head and extra fields. The ownership check precedes lookup, errors still stop startup, and no permission or contract clause changed. The existing Git output wrapper trims outer whitespace before parsing.
+
+    The lane ran bug_3115, bug_2565, bug_2490, store_sync, coordination, the two BUG-2451 tests, task_2300 and test_remote_branch_head_sha. 16 core, 235 CLI library, six CLI integration and 61 guard tests passed. The sole CLI library failure was bug_2381_unpinned_store_discovery_never_starts_in_the_workspace_checkout at bug_2381_hermetic_test_store_tests.rs:63. BUG-2887 records the same failure on pristine main at 29535c0506. The frozen lane source lacks the usual checkout marker used by the test seam. Formatting and diff checks passed.
+  created_at: 2026-12-30T18:29:20.847348793Z
+  modified_at: 2026-12-30T18:29:20.847348793Z
+  session_id: 01a2c7f31447
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c525-95bb-7db2-857b-2fa4e673db47
   author: joe

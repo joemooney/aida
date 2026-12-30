@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T21:24:25.880084Z
-modified_at: 2026-12-30T16:37:23.903746137Z
+modified_at: 2026-12-30T18:26:30.905161646Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:41862a8c
@@ -296,6 +296,28 @@ comments:
   modified_at: 2026-12-30T16:29:25.414748741Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c834-2844-7731-b17e-7e20137b922e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 7b95edb7e65724f298f1fb44d46488a645db7d9e and the pending native diff. The host merged 9908a631e8f3 after 996ad1f3. I reviewed origin/main...HEAD, the pending edits and untracked paths.
+
+    AC1: [evidence: behavioral-test] PASS. ship_from_seat.rs:635,3275,3325 and bug_2705_seat_clone_leftover_tests.rs:846,931,952,969,1133 cover the host receipt, draft notice, Done, native punt followed by manual publication, retry, merge and local main without tracking refs. The newer lane commit in e covers j. The write failure at line 1056 leaves the commit unpushed, with the standalone stop at standalone_implementer.rs:1604. The blocked read at line 1140 instead opens a draft and checks the exact reason and terminal line.
+
+    AC2: [evidence: behavioral-test] PASS. The vendor and native cases at lines 867,938,945,1003,1043,1126 check unchanged ordinary bodies, even with copied marker text and no tracking refs. lane_fast_gate.rs:826 carries the initial declaration across repair. The existing request at line 1026 stays as it was.
+
+    AC3: [evidence: behavioral-test] PASS. The local vendor and recording forge at lines 751–833 check the actual creation flags and bodies. GitLab needs forge.rs:4920 for the draft flag.
+
+    Probes checked full IDs, separator settings, copied text, zero or multiple receipts, merge tips, retries and file errors. A merge-only branch can reach a main commit and draft on its receipt. The writer and reader share lane_job.rs:691. The host receipt folder sits outside the seat grants. No new authority or contract changes. A failed read defaults to a draft and keeps raw Git diagnostics out of the description. A drive can later mark a draft ready under the existing separate policy. The branch-literal guard still requires the auto_complete.rs cleanup. The host will assign the final commit ID and CI will run on that head.
+
+    The CLI build, portability check, 37 Python tests, store-writer inventory, branch-literal check, 135 targeted library tests including all 14 publication cases, 61 CI guards and 53 fast gates including formatting passed. The native seat ran these before the host commit. The first test job timed out after seven controls. The retry used a 2400-second limit. The final fixture restricts fetches to the feature branch so incidental fetches cannot restore origin/main.
+
+    All 14 controls passed in the fault build. The driver looked for the missing-default-branch error on stdout and reported a failure. The captured stderr confirmed that exact error after the push in both k cases. The other eight faults failed the intended tests. The clean diff matched the saved copy byte for byte after removing the switches. All 14 cases passed again in the final library run.
+  created_at: 2026-12-30T18:26:30.905161646Z
+  modified_at: 2026-12-30T18:26:30.905161646Z
+  session_id: 01a2c7cef851
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c5ea-1d5c-7223-9790-675f3335d849
   author: aida-session-start
