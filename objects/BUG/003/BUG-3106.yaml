@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:10:43.336454202Z
-modified_at: 2026-12-30T07:33:21.767082980Z
+modified_at: 2026-12-30T07:34:53.935161688Z
 req_type: Bug
 comments:
 - id: 01a2c451-3c89-7730-9b8e-34754ea004ae
@@ -137,6 +137,12 @@ comments:
   content: Implementer push b68f5cfb4be4 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-30T07:33:21.767081841Z
   modified_at: 2026-12-30T07:33:21.767081841Z
+  session_id: 01a2c5632fa2
+- id: 01a2c5df-94ef-7c02-8920-8db1c0ed8ddb
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3106-bounded-approvals` at head `b68f5cfb4be4d04fe24d3b8c48c084f165e73bcb`.'
+  created_at: 2026-12-30T07:34:53.935157867Z
+  modified_at: 2026-12-30T07:34:53.935157867Z
   session_id: 01a2c5632fa2
 history:
 - id: 01a2c33a-2434-7d82-859c-5f2193cbb83c
