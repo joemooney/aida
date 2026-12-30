@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T21:24:25.880084715Z
-modified_at: 2026-12-30T11:32:56.364646212Z
+modified_at: 2026-12-30T11:33:45.224056311Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:41862a8c
@@ -130,6 +130,26 @@ comments:
   created_at: 2026-12-30T11:33:15.697475924Z
   modified_at: 2026-12-30T11:33:15.697475924Z
   session_id: 01a2c6b43d94
+- id: 01a2c6ba-44c2-7aa2-aaec-1c150775f45c
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on the review of PR 6773 (6b22fc7f). Round 2 of 4.
+    Finding 1 is true and lies in the brief, not in the lane's work: a line in the commit text can be written by the lane too, so it is no evidence of what the HOST did. Finding 2 (separators) goes away with the same change, finding 3 (Refs) once the criteria are met.
+    THE CHANGE
+    1. The trailer goes out completely: no line in the commit, no reading of trailers, no cutting of the message. The commit text is the one of main in every case.
+    2. In its place a receipt of the host, as `host-pending-commit` does it beside it: after `post_exit_commit_as` has committed WITHOUT a declaration of this launch, one small file per commit, named by the full commit id, in a folder of the host for all launches (the pattern: `results_dir(main, "published-notices")`), written with `write_atomic`. A folder per lease does not do: publication by hand comes hours later. Show in the PR text that a lane can not write there (which folders its sandbox gives it); if it can, take another place under the host's project folder and say which.
+    3. Can the receipt not be written: `PostExitCommit::Failed` with the reason and the commit's id. The commit stays, nothing is published. Never an ordinary request in silence.
+    4. `open_seat_pr` asks for the receipt of the newest commit of the branch that is no merge (first parent, as now). Receipt there: draft, and the text begins with the three sentences. No receipt: byte for byte as main.
+    5. `declared_once` in the native way, `--draft` for GitLab, the line on the terminal: they stay as they are.
+    TESTS: a to g stay, with the receipt in place of the trailer. New: h) the lane commits everything itself and its text ends with `Host-Commit: leftovers`, seat clone and declared native way: ordinary request, the text unchanged; i) the receipt can not be written (a file stands where the folder belongs): nothing published, the commit is there, the reason is named; j) a lane commits on top of the host's commit: ordinary (if e covers it already, name it).
+    MUST FAIL, each alone: no receipt written; the receipt written for declared work too; the receipt of ANY commit of the branch counts; a failed receipt is only a warning; merges not skipped; the declaration of the first round forgotten.
+    SIZE of the change against main as a whole: aim at 70 program and 330 test lines, stop above 105 / 500.
+    The title stays "(BUG-3109)": with this all three criteria are met.
+    NOT in it: a drive marks an open draft ready by itself (`undraft_reused_publication`). True and older than this change: a spec of its own, low. Name it in the PR text.
+  created_at: 2026-12-30T11:33:45.224056311Z
+  modified_at: 2026-12-30T11:33:45.224056311Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c5ea-1d5c-7223-9790-675f3335d849
   author: aida-session-start
