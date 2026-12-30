@@ -16,12 +16,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T01:06:01.479001379Z
-modified_at: 2026-12-30T04:06:05.821548626Z
+modified_at: 2026-12-30T04:15:23.700495687Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:35f8441b
 - deferred-comment:finding-hash:696add5c
 - deferred-comment:finding-hash:98b24cc4
 - deferred-comment:finding-hash:d59eed63
+- deferred-comment:finding-hash:e99063d0
 relationships:
 - rel_type:
     custom: implemented-by
@@ -135,6 +137,32 @@ comments:
   created_at: 2026-12-30T04:06:05.821544877Z
   modified_at: 2026-12-30T04:06:05.821544877Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c528-ed86-7731-9584-20187bf2603f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e99063d0
+
+    from-review:PR-6754
+    Reviewed sha: faf38a7d9f73c24424005ab67116f48b34271a3f
+
+    Deferred follow-up for BUG-b6b1278890774ef993d2ebc327862470-810.ac849165, already assigned to slice 2 in advisor comment 10. The untraced criterion has no test for the split timers. bug_3087_tests.rs:53–59 checks only activity-skipped, so removing activity-lease, activity-read and activity-write would leave the new tests green. Assert split phases on active-role and leased shows, distinguish session log reads from writes and verify which step was pending at timeout. The four-writer experiment's 18 ms maximum does not identify the reported multi-second cause.
+  created_at: 2026-12-30T04:15:23.526691913Z
+  modified_at: 2026-12-30T04:15:23.526691913Z
+  session_id: 01a2c524c1d5
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c528-ee34-7b63-a146-453022e6cbe9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:35f8441b
+
+    from-review:PR-6754
+    Reviewed sha: faf38a7d9f73c24424005ab67116f48b34271a3f
+
+    Deferred follow-up for BUG-b6b1278890774ef993d2ebc327862470-810.acfe70be. The expired case in bug_3087_tests.rs:125–130 tests only the role file. Removing the deadline check in leases.rs:1816–1818 would still pass the new tests, since the only leased case is a normal tree show. Exercise an expired leased show and check that the session log stays untouched. Also reset activity between formats in lines 110–115 so the first successful show cannot satisfy the later JSON and full assertions.
+  created_at: 2026-12-30T04:15:23.700491541Z
+  modified_at: 2026-12-30T04:15:23.700491541Z
+  session_id: 01a2c524c1d5
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bf57-00a7-7a23-a5a0-1a9985283fa3
