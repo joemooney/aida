@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '11:07: main 10:25, 6780 in full CI (5 of 9 green), 6781 and 6786 approved behind it; iMac 478 GB, dell1 320, dell2 314 GB free'
+due_since: 2026-12-30T18:12:07.252115092Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-30T18:09:17.532039018Z
+  job: landing-drought
+  error: 'exit 1: '
