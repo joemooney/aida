@@ -43,9 +43,10 @@ pub(crate) fn independent_approval_authorized_as(
     };
     let policy = crate::gate::ship::ShipApprovalPolicy {
         author_sessions,
-        verified_authority: crate::gate::review_authority::verified_authority_keys(
+        verified_authority: crate::gate::review_authority::verified_authority_keys_as(
             project_root,
             candidates,
+            landed.as_ref(),
         ),
         reviewed_committed_at: verdict
             .reviewed_sha

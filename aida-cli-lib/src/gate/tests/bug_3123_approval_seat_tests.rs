@@ -23,6 +23,12 @@ const DECIDED: &[(&str, bool)] = &[
     ("requester", false),
     ("human", false),
     ("auditor", false),
+    ("dispatch", false),
+    ("orchestrator", false),
+    ("operator", false),
+    ("integration", false),
+    ("dialog", false),
+    ("review-publication", false),
     ("", false),
     (" reviewer", false),
     ("Reviewer", false),
@@ -43,9 +49,23 @@ fn bug_3123_every_seat_the_program_knows_is_decided() {
         .map(|(name, _, _)| *name)
         .chain(crate::role::AGENT_ROLES.iter().copied())
         .chain(sa::BASELINE_SEATS.iter().copied())
-        .chain([crate::gate::dispatch_deps::HUMAN_ROUTE]);
+        .chain(sa::FOLD_SEATS.iter().copied())
+        .chain(crate::seat_occupancy::config::MAPPED_SEATS.iter().copied())
+        .chain(crate::lane_liveness::ROUTES.iter().map(|r| r.seat))
+        .chain(crate::agent_registry::POOL_ROLES.iter().copied())
+        .chain(aida_core::team::core_role_names())
+        .chain([
+            crate::gate::dispatch_deps::HUMAN_ROUTE,
+            crate::seat_occupancy::ORCHESTRATOR,
+            crate::gate::mandate::MANDATE_SEAT,
+            crate::mail_backlog::OPERATOR_SEAT,
+            crate::advisor_handshake::ADVISOR_ROLE,
+            crate::codex_native_sandbox::GATE_LEDGER_ROLE,
+        ]);
     for seat in known {
-        decided(seat);
+        for name in std::iter::once(seat.to_string()).chain(sa::builtin_default_delegations(seat)) {
+            decided(&name);
+        }
     }
 }
 
@@ -108,6 +128,13 @@ fn ship_refusal(root: &Path, v: &RecordedVerdict) -> Option<ApprovalAuthorityRef
     approval_authority_refusal(candidates, &policy)
 }
 
+fn promotion(root: &Path, v: &RecordedVerdict) -> Result<(), String> {
+    let candidates = std::slice::from_ref(v);
+    let policy =
+        crate::gate::approval::ship_approval_policy(root, &[SPEC.into()], Some(BRANCH), candidates);
+    crate::gate::approval::approval_authority_of(PR, candidates, &policy, true)
+}
+
 fn recorded(root: &Path) -> Option<RecordedVerdict> {
     rv::read_recorded_verdict(root, SPEC)
 }
@@ -115,14 +142,21 @@ fn recorded(root: &Path) -> Option<RecordedVerdict> {
 /// An approval as an older binary wrote it: the ledger row made by hand,
 /// with a valid grant for `grant`'s seat.
 fn written_before(root: &Path, head: &str, grant: &sa::SeatGrant, closed: bool) -> RecordedVerdict {
-    let att = RecorderAttestation {
+    written(root, head, &attested(head, grant), closed)
+}
+
+fn attested(head: &str, grant: &sa::SeatGrant) -> RecorderAttestation {
+    RecorderAttestation {
         sha: head.into(),
         seat: Some(grant.seat.clone()),
         grant_id: Some(grant.id.clone()),
         identity: vec!["session:bug3123-older-recorder".into()],
         grant_binding: grant.binding.clone(),
         ..Default::default()
-    };
+    }
+}
+
+fn written(root: &Path, head: &str, att: &RecorderAttestation, closed: bool) -> RecordedVerdict {
     let now = chrono::Utc::now().to_rfc3339();
     let mut obj = serde_json::json!({"verdict": "approved", "reviewed_sha": head,
         "reviewed_branch": BRANCH, "recorded_by": "an older binary", "recorded_at": now,
@@ -154,26 +188,28 @@ fn bug_3123_recording_takes_an_approval_only_from_the_list() {
             assert_eq!(ship_refusal(root.path(), &v), None, "{seat:?}");
         } else {
             let err = format!("{:#}", result.expect_err(seat));
-            let expected = if seat.trim() != *seat || seat.is_empty() {
-                // No roster allows such a name: the grant check refuses first.
+            let expected = if seat.trim() != *seat || seat.is_empty() || *seat == "dialog" {
+                // No roster allows such a name (`dialog` is read as the
+                // advisor): the grant check refuses first.
                 "was rejected".to_string()
             } else if *seat == "implementer" {
                 "implementer seat cannot record".to_string()
             } else {
-                format!(
-                    "refused: a `{seat}` seat cannot record an approval; {}",
-                    rv::APPROVAL_SEATS_TEXT
-                )
+                format!("refused: a `{seat}` seat cannot record an approval; request changes")
             };
             assert!(err.contains(&expected), "{seat:?}: {err}");
+            // Round 2: who may approve and how stands behind every diagnosis.
+            assert!(err.ends_with(rv::APPROVAL_ROUTES), "{seat:?}: {err}");
             assert!(recorded(root.path()).is_none(), "{seat:?}");
         }
         // The fixture spec is not in the store, so parking it fails after
         // the refusal is recorded; the record is what this asks.
         let changes = record(root.path(), &head, "request-changes");
         let kind = recorded(root.path()).map(|v| v.kind);
-        if matches!(*seat, "implementer" | "" | " reviewer") {
+        if matches!(*seat, "implementer" | "" | " reviewer" | "dialog") {
             assert!(kind.is_none(), "{seat:?}: {changes:?}");
+            let err = format!("{:#}", changes.expect_err(seat));
+            assert!(!err.contains(rv::APPROVAL_ROUTES), "{seat:?}: {err}");
         } else {
             assert_eq!(
                 kind,
@@ -342,16 +378,7 @@ fn bug_3123_a_landed_change_is_not_judged_again() {
                 .unwrap();
         display["actionability"].clone()
     };
-    let promotion = |v: &RecordedVerdict| {
-        let candidates = std::slice::from_ref(v);
-        let policy = crate::gate::approval::ship_approval_policy(
-            root.path(),
-            &[SPEC.into()],
-            Some(BRANCH),
-            candidates,
-        );
-        crate::gate::approval::approval_authority_of(PR, candidates, &policy, true)
-    };
+    let promotion = |v: &RecordedVerdict| promotion(root.path(), v);
     for grant in [&reviewer, &product] {
         let closed = written_before(root.path(), &head, grant, true);
         assert_eq!(
@@ -406,4 +433,74 @@ fn bug_3123_a_landed_change_is_not_judged_again() {
         view(&refusal, rv::TipRelation::Unknown),
         rv::ReviewActionability::Resolved
     );
+}
+
+/// Round 2 (2): a valid grant off the list with no agent attribution meets
+/// the terminal check; the refusal of its approval keeps that diagnosis and
+/// says who may approve, the refusal of its request-changes does not.
+#[test]
+fn bug_3123_a_grant_without_attribution_is_told_who_may_approve() {
+    let root = tempfile::tempdir().unwrap();
+    let head = crate::test_git::commit_fixture(root.path());
+    let unnamed = [("AIDA_AGENT_NAME", None), ("AIDA_AGENT_TYPE", None)];
+    let (_guard, _) = seated(root.path(), "product", &unnamed);
+    let no_terminal = crate::gate::solo_review::TEST_NO_TERMINAL;
+    for (verdict, told) in [("approved", true), ("request-changes", false)] {
+        let err = crate::gate::solo_review::with_test_human_terminal(no_terminal, || {
+            record(root.path(), &head, verdict)
+        })
+        .expect_err(verdict);
+        let err = format!("{err:#}");
+        assert!(
+            err.contains("a valid product seat grant was found"),
+            "{err}"
+        );
+        assert_eq!(err.ends_with(rv::APPROVAL_ROUTES), told, "{err}");
+        assert!(recorded(root.path()).is_none(), "{verdict}");
+    }
+}
+
+/// Round 2 (1): a person's approval beside a product grant, once landed,
+/// keeps the proof main chose: the grant. Main answered resolved for a valid
+/// grant whose receipt is gone, and needs-review for a grant that is not
+/// valid beside a receipt that is there. Open, the same records follow the
+/// new rule; closed, the ship and the promotion check refuse them.
+#[test]
+fn bug_3123_a_landed_record_keeps_the_proof_main_chose() {
+    use rv::ReviewActionability::{NeedsReview, Resolved};
+    let root = tempfile::tempdir().unwrap();
+    let head = crate::test_git::commit_fixture(root.path());
+    let (_guard, product) = seated(root.path(), "product", &[]);
+    let identity = vec!["session:bug3123-older-recorder".to_string()];
+    let receipt =
+        crate::gate::review_authority::write_human_receipt(&head, SPEC, &identity, false, true)
+            .unwrap();
+    let gone = uuid::Uuid::new_v4().to_string();
+    let not_valid = uuid::Uuid::new_v4().to_string();
+    let view = |v: &RecordedVerdict, relation| {
+        rv::review_actionability(root.path(), SPEC, Some(v), relation)
+    };
+    for (grant, receipt, on_main, open_answer) in [
+        (&product.id, &gone, Resolved, NeedsReview),
+        (&not_valid, &receipt, NeedsReview, Resolved),
+    ] {
+        let att = RecorderAttestation {
+            grant_id: Some(grant.clone()),
+            human_at_tty: true,
+            receipt_id: Some(receipt.clone()),
+            ..attested(&head, &product)
+        };
+        let closed = written(root.path(), &head, &att, true);
+        assert_eq!(view(&closed, rv::TipRelation::Unknown), on_main, "{att:?}");
+        assert_eq!(
+            ship_refusal(root.path(), &closed),
+            Some(ApprovalAuthorityRefusal::NoApproval)
+        );
+        assert!(promotion(root.path(), &closed).is_err(), "{att:?}");
+        let open = written(root.path(), &head, &att, false);
+        let answer = view(&open, rv::TipRelation::AtReviewedSha);
+        assert_eq!(answer, open_answer, "{att:?}");
+        let ships = ship_refusal(root.path(), &open).is_none();
+        assert_eq!(ships, open_answer == Resolved, "{att:?}");
+    }
 }

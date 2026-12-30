@@ -3201,7 +3201,10 @@ fn handle_review_record_context_with_policy_at(
     if let Some(rejection) =
         crate::gate::seat_authority::grant_check(&project_root).rejection_sentence()
     {
-        anyhow::bail!("refused: review record. {rejection}.");
+        return Err(crate::gate::review_verdict::with_approval_routes(
+            kind,
+            anyhow::anyhow!("refused: review record. {rejection}."),
+        ));
     }
 
     // A launch envelope describes the launch, not the change's current head.
@@ -3243,14 +3246,20 @@ fn handle_review_record_context_with_policy_at(
     // (BUG-1693); the outcome is stamped into the attestation below so the
     // ship gate can tell a floor-passed human from an unattested label.
     // trace:BUG-1918 | ai:claude
-    let human_at_tty =
-        recorded_by == REVIEW_OPERATOR_RECORDED_BY && review_operator_tty_floor(&project_root)?;
+    let human_at_tty = recorded_by == REVIEW_OPERATOR_RECORDED_BY
+        && review_operator_tty_floor(&project_root)
+            .map_err(|e| crate::gate::review_verdict::with_approval_routes(kind, e))?;
     if !crate::gate::rework_hold_release::record_seat_allowed(
         launch_context
             .map(|c| c.grant().seat.as_str())
             .or(crate::gate::seat_authority::current_seat(&project_root).as_deref()),
     ) {
-        anyhow::bail!("refused: implementer seat cannot record a review verdict (self-review)");
+        return Err(crate::gate::review_verdict::with_approval_routes(
+            kind,
+            anyhow::anyhow!(
+                "refused: implementer seat cannot record a review verdict (self-review)"
+            ),
+        ));
     }
     // BUG-1918: an approval is refused when THIS session is bound to
     // authoring the work under review — by a lease it holds or once held, its
@@ -3269,7 +3278,7 @@ fn handle_review_record_context_with_policy_at(
             kind,
         )
     {
-        anyhow::bail!(approval_seat_refusal(
+        anyhow::bail!(crate::gate::review_verdict::approval_seat_refusal(
             recorder_grant.as_ref().map(|g| g.seat.as_str())
         ));
     }
@@ -3410,18 +3419,28 @@ fn handle_review_record_context_with_policy_at(
         .and_then(|r| r.get(crate::gate::review_verdict::ATTESTATION_KEY))
         .cloned();
     // trace:BUG-3123 | ai:claude — a replayed approval carries the launcher's
-    // attestation; its seat is asked too.
-    if let Some(copied) = copied.as_ref().filter(|_| approving) {
-        let att = serde_json::from_value::<crate::gate::review_verdict::RecorderAttestation>(
-            copied.clone(),
-        )
-        .ok();
-        let refused = att
-            .as_ref()
-            .map_or(Some(None), |a| a.approval_refused_seat());
-        if let Some(seat) = refused {
-            anyhow::bail!(approval_seat_refusal(seat));
+    // attestation; its seat is asked, and before anything is written it is
+    // proved as the ship check proves it.
+    if let Some(record) = replay_record
+        .as_ref()
+        .filter(|_| approving && copied.is_some())
+    {
+        let copy = crate::gate::review_verdict::parse_ledger_record(record).unwrap_or_default();
+        let att = copy.attestation.clone().unwrap_or_default();
+        if let Some(seat) = att.approval_refused_seat() {
+            anyhow::bail!(crate::gate::review_verdict::approval_seat_refusal(seat));
         }
+        let keys = crate::gate::review_authority::verified_authority_keys(
+            &project_root,
+            std::slice::from_ref(&copy),
+        );
+        let key = att.authority_key(copy.recorded_at.as_deref());
+        anyhow::ensure!(
+            key.is_some_and(|k| keys.contains_key(&k)),
+            "refused: the copied approval's grant, receipt or publication does not prove it, \
+             so nothing was recorded. {}",
+            crate::gate::review_verdict::APPROVAL_ROUTES
+        );
     }
     let attestation = copied.unwrap_or(attestation);
 
@@ -3920,17 +3939,6 @@ pub(crate) fn review_recorded_by_from(
     }
 }
 
-/// BUG-3123: the refusal of an approval from a seat that may not approve.
-// trace:BUG-3123 | ai:claude
-fn approval_seat_refusal(seat: Option<&str>) -> String {
-    format!(
-        "refused: {} cannot record an approval; {}. Request changes or a comment can still be \
-         recorded.",
-        crate::gate::review_verdict::approval_seat_label(seat),
-        crate::gate::review_verdict::APPROVAL_SEATS_TEXT
-    )
-}
-
 /// The `recorded_by` label of a verdict with no agent identity behind it.
 pub(crate) const REVIEW_OPERATOR_RECORDED_BY: &str = "aida review record (operator)";
 
@@ -3941,7 +3949,13 @@ pub(crate) const REVIEW_OPERATOR_RECORDED_BY: &str = "aida review record (operat
 /// with `solo_review::with_test_human_terminal`.
 // trace:BUG-1918 | ai:claude
 fn review_operator_tty_floor(project_root: &std::path::Path) -> Result<bool> {
-    #[cfg(not(test))]
+    // TASK-1808: a test can seat a human at the terminal; BUG-3123: or meet
+    // the refusal below as a session without one.
+    // trace:TASK-1955 | ai:claude (TASK-1808)
+    #[cfg(test)]
+    if !crate::gate::solo_review::test_terminal_refused() {
+        return Ok(crate::gate::solo_review::test_human_at_terminal());
+    }
     {
         // BUG-1978: the refusal decision is unchanged; only its wording now
         // distinguishes a granted agent seat that never identified itself.
@@ -3957,13 +3971,6 @@ fn review_operator_tty_floor(project_root: &std::path::Path) -> Result<bool> {
             );
         }
         Ok(true)
-    }
-    #[cfg(test)]
-    {
-        // TASK-1808: a test can seat a human at the terminal.
-        // trace:TASK-1955 | ai:claude (TASK-1808)
-        let _ = project_root;
-        Ok(crate::gate::solo_review::test_human_at_terminal())
     }
 }
 

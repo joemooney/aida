@@ -208,6 +208,16 @@ pub(crate) fn with_test_human_terminal<R>(answer: &str, f: impl FnOnce() -> R) -
     f()
 }
 
+/// The [`with_test_human_terminal`] answer of a session without a terminal,
+/// which the record path's human-at-TTY floor refuses (tests only).
+// trace:BUG-3123 | ai:claude
+#[cfg(test)]
+pub(crate) const TEST_NO_TERMINAL: &str = "\0no terminal";
+#[cfg(test)]
+pub(crate) fn test_terminal_refused() -> bool {
+    TEST_TERMINAL_ANSWER.with(|a| a.borrow().as_deref() == Some(TEST_NO_TERMINAL))
+}
+
 /// Is a [`with_test_human_terminal`] human at the terminal? (tests only)
 #[cfg(test)]
 pub(crate) fn test_human_at_terminal() -> bool {

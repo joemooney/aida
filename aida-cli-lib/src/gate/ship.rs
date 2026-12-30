@@ -903,7 +903,7 @@ pub(crate) fn approval_authority_refusal_as(
         return Some(ApprovalAuthorityRefusal::AuthorSession { recorded_by });
     }
     let Some(identity) = attestation
-        .authority_key(newest.recorded_at.as_deref())
+        .authority_key_as(newest.recorded_at.as_deref(), landed)
         .and_then(|k| policy.verified_authority.get(&k))
     else {
         return unattested("its seat grant or human-review receipt did not re-validate");

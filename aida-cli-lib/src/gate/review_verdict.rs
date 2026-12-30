@@ -366,8 +366,36 @@ pub(crate) fn approval_seat_label(seat: Option<&str>) -> String {
     }
 }
 
-/// The seat question for an approval of a change that has already landed:
-/// asked by the rule from before the list, and only by
+/// The refusal of an approval from a seat that may not approve.
+// trace:BUG-3123 | ai:claude
+pub(crate) fn approval_seat_refusal(seat: Option<&str>) -> String {
+    format!(
+        "refused: {} cannot record an approval; request changes or a comment can still be \
+         recorded. {APPROVAL_ROUTES}",
+        approval_seat_label(seat)
+    )
+}
+
+/// A refused approval says who may approve and how, behind its own
+/// diagnosis; a refusal of any other kind stays as it is.
+// trace:BUG-3123 | ai:claude
+pub(crate) fn with_approval_routes(kind: VerdictKind, refusal: anyhow::Error) -> anyhow::Error {
+    if !kind.approves() {
+        return refusal;
+    }
+    let diagnosis = format!("{refusal:#}");
+    anyhow::anyhow!("{}. {APPROVAL_ROUTES}", diagnosis.trim_end_matches('.'))
+}
+
+/// Who may record an approval and how, behind every refusal of one.
+// trace:BUG-3123 | ai:claude
+pub(crate) const APPROVAL_ROUTES: &str = "Only a reviewer grant, an advisor grant or a person \
+     at a terminal can record an approval: record it from a session that entered the reviewer \
+     or advisor role at a terminal (`aida role enter reviewer`), or run `aida review record` \
+     yourself at a terminal.";
+
+/// The seat question and the choice of proof for an approval of a change
+/// that has already landed: asked by the rule from before the list, and only by
 /// [`review_actionability`] for a record a merge closed. Nothing outside this
 /// module can make one.
 // trace:BUG-3123 | ai:claude
@@ -446,6 +474,17 @@ impl RecorderAttestation {
     /// attestation names neither, which never verifies.
     // trace:BUG-1918 | ai:claude
     pub(crate) fn authority_key(&self, recorded_at: Option<&str>) -> Option<String> {
+        self.authority_key_as(recorded_at, None)
+    }
+
+    /// [`Self::authority_key`]; under `landed` the proof is chosen as before
+    /// the approval list: the grant whenever one is named.
+    // trace:BUG-3123 | ai:claude
+    pub(crate) fn authority_key_as(
+        &self,
+        recorded_at: Option<&str>,
+        landed: Option<&LandedSeatRule>,
+    ) -> Option<String> {
         // trace:STORY-2696 | ai:codex — a valid sibling cannot lend authority
         // to the same receipt with a tampered policy. Keep legacy true keys.
         let policy = if self.carry_eligible { "" } else { ":no-carry" };
@@ -471,7 +510,7 @@ impl RecorderAttestation {
         }
         // trace:BUG-3123 | ai:claude — for a seat off the list only the
         // person's receipt proves the approval, also when a grant is named.
-        if !self.seat.as_deref().is_some_and(approval_seat_allowed) {
+        if landed.is_none() && !self.seat.as_deref().is_some_and(approval_seat_allowed) {
             if let Some(receipt) = self.person_receipt() {
                 return Some(format!("receipt:{receipt}:{}{policy}", self.sha.trim()));
             }
@@ -4251,7 +4290,8 @@ pub fn review_actionability(
         approval.closed_by_merge = None;
         approval.closed_at = None;
         // trace:BUG-3123 | ai:claude — a landed change is not judged again:
-        // for a record a merge closed, the seat is asked by the old rule.
+        // for a record a merge closed, the seat and the proof follow the old
+        // rule.
         let landed = v.is_closed().then_some(LandedSeatRule(()));
         if !crate::gate::review_approval::independent_approval_authorized_as(
             project_root,

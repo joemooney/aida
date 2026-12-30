@@ -234,6 +234,10 @@ fn update_grant_until(
     bail!("session grant {id} kept changing under concurrent writers; the update was not applied")
 }
 
+/// The seats whose grant may fold specs.
+// trace:BUG-3123 | ai:claude
+pub(crate) const FOLD_SEATS: &[&str] = &["advisor", "dispatch"];
+
 /// TASK-3870: run `act` while holding grant `id`'s record lock (the lock
 /// revocation takes in [`update_grant`]), only if the re-read grant is
 /// unrevoked, unexpired and an advisor or dispatch grant for `expected_seat`.
@@ -268,7 +272,7 @@ pub(crate) fn with_live_grant_locked<T>(
     if grant.expires_at <= Utc::now() {
         bail!("session grant has expired");
     }
-    if seat != expected || !matches!(seat.as_str(), "advisor" | "dispatch") {
+    if seat != expected || !FOLD_SEATS.contains(&seat.as_str()) {
         bail!("session grant is a {seat} grant, not an advisor or dispatch grant for {expected}");
     }
     let out = act();

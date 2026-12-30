@@ -2440,8 +2440,10 @@ mod standalone_review_verdict_parent_tests {
         assert!(crate::gate::merge_hold_core::read_hold(&f.root, 59).is_some());
     }
     /// BUG-3123 (g): a retried handoff replays the launch's completed record
-    /// and its copied attestation; a copy that names a product seat is
-    /// refused, and the reviewer child's own copy replays as before.
+    /// and its copied attestation; a copy that names a product seat, or that
+    /// its grant, receipt or publication does not prove, is refused before
+    /// anything is written, and the reviewer child's own copy replays as
+    /// before.
     // trace:BUG-3123 | ai:claude
     #[test]
     fn bug_3123_a_replayed_approval_asks_the_copied_seat() {
@@ -2460,22 +2462,45 @@ mod standalone_review_verdict_parent_tests {
             rv::write_verdict_object(&path, obj).unwrap();
             rv::write_verdict_atomic(&path, &serde_json::to_string(obj).unwrap()).unwrap();
         };
-        let mut forged = completed.clone();
-        forged[rv::ATTESTATION_KEY]["seat"] = serde_json::json!("product");
-        put(&forged);
-        let replayed = reviewer.check_replay(&f.root, "PR-59").unwrap();
-        assert_eq!(
-            replayed.as_ref(),
-            Some(&forged),
-            "the forged record replays"
-        );
-        let err = f
-            .record(&draft.verdict, &draft.findings, Some(&reviewer))
-            .unwrap_err();
-        assert!(
-            format!("{err:#}").contains("a `product` seat cannot record an approval"),
-            "{err:#}"
-        );
+        let claim = crate::gate::review_marker::Marker::for_this_process(59, None, None, "r");
+        crate::gate::review_marker::write(&f.root, &claim).unwrap();
+        let other = ra::write_human_receipt(&"0".repeat(40), "STORY-77", &[], false, true).unwrap();
+        let person = |receipt: &str| serde_json::json!({"seat": "product", "human_at_tty": true, "receipt_id": receipt});
+        let copies = [
+            (
+                serde_json::json!({"seat": "product"}),
+                "a `product` seat cannot",
+            ),
+            (
+                person(&uuid::Uuid::new_v4().to_string()),
+                "does not prove it",
+            ),
+            (person(&other), "does not prove it"),
+            (
+                serde_json::json!({"seat": "review-publication", "grant_id": null,
+                    "receipt_id": "publication:bug3123-unsigned"}),
+                "does not prove it",
+            ),
+        ];
+        for (edit, refusal) in copies {
+            let mut forged = completed.clone();
+            let att = forged[rv::ATTESTATION_KEY].as_object_mut().unwrap();
+            for (key, value) in edit.as_object().unwrap() {
+                att.insert(key.clone(), value.clone());
+            }
+            att.retain(|_, v| !v.is_null());
+            put(&forged);
+            let replayed = reviewer.check_replay(&f.root, "PR-59").unwrap();
+            assert_eq!(replayed.as_ref(), Some(&forged), "{edit}");
+            let before = kept(&f.root);
+            let err = f
+                .record(&draft.verdict, &draft.findings, Some(&reviewer))
+                .unwrap_err();
+            let err = format!("{err:#}");
+            assert!(err.contains(refusal), "{edit}: {err}");
+            assert!(err.ends_with(rv::APPROVAL_ROUTES), "{edit}: {err}");
+            assert_eq!(kept(&f.root), before, "{edit}");
+        }
         put(&completed);
         f.record(&draft.verdict, &draft.findings, Some(&reviewer))
             .unwrap();
@@ -2483,5 +2508,24 @@ mod standalone_review_verdict_parent_tests {
         assert_eq!(recorded.kind, rv::VerdictKind::Approved);
         let seat = recorded.attestation.and_then(|a| a.seat);
         assert_eq!(seat.as_deref(), Some("reviewer"));
+        assert!(crate::gate::review_marker::read(&f.root, 59).is_none());
+    }
+
+    /// The verdict file, the ledger and the claim, byte for byte.
+    fn kept(root: &Path) -> Vec<(PathBuf, Vec<u8>)> {
+        let mut todo = vec![
+            rv::verdict_path(root, "PR-59"),
+            crate::gate::ledger::ledger_dir(root),
+            crate::gate::review_marker::marker_path(root, 59),
+        ];
+        let mut out = Vec::new();
+        while let Some(p) = todo.pop() {
+            match std::fs::read_dir(&p) {
+                Ok(dir) => todo.extend(dir.map(|e| e.unwrap().path())),
+                Err(_) => out.push((p.clone(), std::fs::read(&p).unwrap())),
+            }
+        }
+        out.sort();
+        out
     }
 }

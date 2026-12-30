@@ -1774,6 +1774,17 @@ pub(crate) fn verified_authority_keys(
     project_root: &Path,
     candidates: &[crate::gate::review_verdict::RecordedVerdict],
 ) -> std::collections::BTreeMap<String, Vec<String>> {
+    verified_authority_keys_as(project_root, candidates, None)
+}
+
+/// [`verified_authority_keys`], with each key chosen under `landed` (see
+/// [`crate::gate::review_verdict::LandedSeatRule`]).
+// trace:BUG-3123 | ai:claude
+pub(crate) fn verified_authority_keys_as(
+    project_root: &Path,
+    candidates: &[crate::gate::review_verdict::RecordedVerdict],
+    landed: Option<&crate::gate::review_verdict::LandedSeatRule>,
+) -> std::collections::BTreeMap<String, Vec<String>> {
     let mut out = std::collections::BTreeMap::new();
     for v in candidates {
         let Some(att) = v.attestation.as_ref() else {
@@ -1793,7 +1804,7 @@ pub(crate) fn verified_authority_keys(
             }
             continue;
         }
-        let Some(key) = att.authority_key(v.recorded_at.as_deref()) else {
+        let Some(key) = att.authority_key_as(v.recorded_at.as_deref(), landed) else {
             continue;
         };
         // trace:BUG-3123 | ai:claude — the key's kind chooses the proof: a
