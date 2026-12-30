@@ -1,0 +1,38 @@
+id: 01a2c89c-dde3-7ef1-9b81-c7d5699fed83
+spec_id: BUG-3151
+agreed_id: BUG-3151
+title: In a repair round the lane's text does not reach the pull request
+description: |
+  ORIGIN (agent, 2026-12-30): seen on pull requests 6782 and 6784. After a repair round their text still described the round before, while the lane had written a new one.
+
+  ## Problem
+  A lane hands over its text with `aida ship -m ... --commit-body-file ...`. When the host publishes the work it uses this text only for a NEW pull request (`open_seat_pr`, aida-cli-lib/src/ship_from_seat.rs). For a pull request that is open already the code is pushed, the title is checked, and the text is dropped without a word. The reviewer then reads statements about code that is no longer there, and a person has to copy the text by hand.
+
+  ## Sketch
+  1. The text of a lane stands between two hidden marks, with a checksum of what the lane wrote. A new pull request gets them from the start.
+  2. A repair round with a text: the part between the marks is as the lane left it, so the new text REPLACES it. Everything outside the marks stays byte for byte.
+  3. The part was changed by a person or a seat, or there are no marks (an older pull request): nothing is replaced; the new text is added at the end under "Round N", with marks of its own, before the block of the fast gate.
+  4. No text was declared (only a subject, or only trailers): the text stays, and the result of the publication says "PR text not updated: the lane gave none".
+  5. The edit goes through `update_publication_body` (forge.rs), which checks branch and head first. An edit that fails is one warning with the reason; the publication itself counts as done.
+
+  ## Acceptance
+  - [ ] Each of the five points has a test through the publication step with a made-up forge, for GitHub and GitLab.
+  - [ ] A text outside the marks is never lost or moved, also when a person deleted one of the two marks.
+  - [ ] The same publication run twice adds nothing twice.
+  - [ ] The block of the fast gate and the note about the seat stay as they are today.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T20:20:53.347987163Z
+modified_at: 2026-12-30T20:20:53.347987163Z
+req_type: Bug
+filed_at:
+  code_sha: 2d53cceecc85bfbb273882c416d8426ca7b2c9cd
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2d53cceecc8
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
