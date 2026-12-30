@@ -9,6 +9,6 @@ note: guard healthy; 6761 landed 00:56, 6762 has its turn (full CI starting)
 due_since: 2026-12-30T09:07:04.844237530Z
 due_reason: on CronJobFailed:landing-drought
 due_failure:
-  trip_id: landing-drought@2026-12-30T09:16:51.204297331Z
+  trip_id: landing-drought@2026-12-30T09:28:29.691483120Z
   job: landing-drought
   error: 'exit 1: '
