@@ -1629,6 +1629,12 @@ fn lane_main_root(lane: &LaneJobs) -> Option<&Path> {
     lane.results.ancestors().nth(3)
 }
 
+// trace:BUG-3112 | ai:codex
+#[cfg(test)]
+thread_local! {
+    pub(crate) static TEST_UNSHARE: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
 /// Seed the seat's cargo target from the primary's before the first job, and
 /// say which path ran.
 fn seed_lane_target(lane: &LaneJobs) -> SeedNote {
@@ -2156,7 +2162,9 @@ fn run_one_authorized(
     let notice = refresh_seed(lane, seed, "unshare");
     let (program, args, how_wrapped) = match lane.sandbox {
         #[cfg(test)]
-        Sandbox::TestUnwrapped => (program, args, "unwrapped (test fixture)"),
+        Sandbox::TestUnwrapped if TEST_UNSHARE.with(|path| path.borrow().is_none()) => {
+            (program, args, "unwrapped (test fixture)")
+        }
         _ => match overlay_wrapped(seed, program, args) {
             Ok(wrapped) => wrapped,
             Err(why) => return refuse(&why),

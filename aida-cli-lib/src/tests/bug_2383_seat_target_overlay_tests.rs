@@ -1976,6 +1976,118 @@ fn bug_3112_missing_while_queued() {
     bug_3112_replace(&target, lane, &a);
 }
 
+// trace:BUG-3112 | ai:codex
+#[derive(Clone, Copy)]
+enum QueuedBuild {
+    Replace,
+    Cold,
+    Keep,
+}
+
+fn bug_3112_wrapped_job(choice: QueuedBuild) {
+    use crate::lane_admission::{TestHost, TEST_HOST};
+    use crate::lane_job::TEST_UNSHARE;
+
+    let tmp = tempfile::tempdir().unwrap();
+    let (target, lane, seed) = bug_3112_first(tmp.path());
+    let log = lane.results.join("jobs.log");
+    let a = seed.overlay.unwrap();
+    let lower = a.lower.clone();
+    let primary = target.join("agent");
+    let prefix = TestHost::prefix();
+    let mut slot = Some(TestHost::hold(&prefix, 0));
+    TEST_HOST.with(|host| {
+        *host.borrow_mut() = Some(TestHost {
+            prefix,
+            max_concurrent_cold_starts: 1,
+            min_memory_headroom_gib: 0,
+            memory_gib: Default::default(),
+            on_wait: Box::new(move || {
+                if let Some(held) = slot.take() {
+                    if !matches!(choice, QueuedBuild::Keep) {
+                        fs::remove_dir_all(&lower).unwrap();
+                    }
+                    if matches!(choice, QueuedBuild::Cold) {
+                        fs::remove_dir_all(&primary).unwrap();
+                    }
+                    drop(held);
+                }
+            }),
+        });
+    });
+
+    // After the mount arguments, the probe runs bwrap and the job runs
+    // our fake cargo. Skip the mount and the eight host ID options.
+    let fake = tmp.path().join("unshare");
+    crate::test_exec::write_executable(
+        &fake,
+        r#"#!/bin/sh
+set -eu
+if [ "$9" = bwrap ]; then
+    printf '%s\n' "$@" > "$0.probe"
+    exit 0
+fi
+printf '%s\n' "$@" >> "$0.job"
+program=$9
+shift 16
+exec "$program" "$@"
+"#,
+    );
+    TEST_UNSHARE.with(|path| path.replace(Some(fake.display().to_string())));
+    let expected = match choice {
+        QueuedBuild::Replace => {
+            let b = generation_id(&target, "agent").unwrap();
+            bug_3112_replace(&target, lane, &a);
+            Some(target.join(LANE_BASE).join(b))
+        }
+        QueuedBuild::Cold => {
+            let line = format!(
+                "the lane's saved build {} is gone; seat target {}: seed: cold (the lane runs on an \
+                 overlay; overlay: {} does not exist)",
+                a.generation,
+                a.dest.parent().unwrap().display(),
+                target.join("agent").display()
+            );
+            bug_3112_job(lane, "", 0, &line);
+            None
+        }
+        QueuedBuild::Keep => {
+            bug_3112_job(lane, "", 0, &seed.note);
+            Some(a.lower.clone())
+        }
+    };
+    TEST_UNSHARE.with(|path| path.take());
+    assert!(fs::read_to_string(log).unwrap().contains(" queued: "));
+    assert!(fake.with_extension("probe").is_file());
+    let job = fake.with_extension("job");
+    let Some(expected) = expected else {
+        assert!(!job.exists(), "cold job used the overlay");
+        return;
+    };
+    let args = fs::read_to_string(job).unwrap();
+    let lower = format!("lowerdir={},", expected.display());
+    assert_eq!(args.matches("lowerdir=").count(), 1, "{args}");
+    assert!(args.lines().any(|arg| arg.starts_with(&lower)), "{args}");
+    if matches!(choice, QueuedBuild::Replace) {
+        assert!(!args.contains(&a.generation), "{args}");
+    }
+}
+
+#[test]
+fn bug_3112_queued_wraps_b() {
+    bug_3112_wrapped_job(QueuedBuild::Replace);
+}
+
+#[test]
+fn bug_3112_queued_runs_cold() {
+    bug_3112_wrapped_job(QueuedBuild::Cold);
+}
+
+#[test]
+fn bug_3112_queued_keeps_a() {
+    bug_3112_wrapped_job(QueuedBuild::Keep);
+}
+
 #[test]
 fn bug_3112_command_exits_125() {
     let tmp = tempfile::tempdir().unwrap();

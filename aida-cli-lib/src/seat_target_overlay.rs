@@ -987,6 +987,11 @@ pub(crate) fn wrap_lane_job(
     let (uid, gid) = unsafe { (libc::getuid(), libc::getgid()) };
     let mut args = host_ids_bwrap_args(uid, gid);
     args.extend(bwrap_args);
+    // trace:BUG-3112 | ai:codex
+    #[cfg(test)]
+    let fake = crate::lane_job::TEST_UNSHARE.with(|path| path.borrow().clone());
+    #[cfg(test)]
+    let unshare = fake.as_deref().unwrap_or(unshare);
     wrap(unshare, ov, bwrap, args)
 }
 
