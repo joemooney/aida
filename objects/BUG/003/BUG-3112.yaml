@@ -28,7 +28,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T00:49:24.795141178Z
-modified_at: 2026-12-30T07:48:27.681081506Z
+modified_at: 2026-12-30T07:49:22.799537515Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:72c11138
@@ -308,6 +308,20 @@ comments:
   created_at: 2026-12-30T07:48:27.946012024Z
   modified_at: 2026-12-30T07:48:27.946012024Z
   session_id: 01a2c5e9281e
+- id: 01a2c5ec-d859-7ad2-b3d0-3855e191eab5
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on the second review of PR 6756 (85432400). One finding, true: the program's order is right, but no test goes through the real wrapping of the command, because the queued-loss test takes the unwrapped sandbox. Round 3 of at most 4. TESTS ONLY, the program stays as it is, except for a door for the test of at most 15 lines (`cfg(test)`), when there is no other way.
+    1. The queued-loss test goes through `overlay_wrapped`, in a wrapped sandbox, with a stand-in for `unshare`/the mount script that WRITES DOWN the arguments it is given and then runs the rest. Checked: the lower folder in these arguments is B after A went away while the job waited; the command ran once; code, output and log as today.
+    2. The same with no new copy to be had (cold): the arguments name no overlay at all, and the command ran once.
+    3. A control: A is still there after the wait; the arguments name A.
+    MUST FAIL, each alone: the wrapping of the command moved before the wait while the look and its line stay behind it (1 and 2 red, the text checks alone stay green: show that); the lower folder taken from the old record.
+    The stand-in needs no real namespace, so the tests also run inside a lane; does the seat's sandbox stop even that, the seat runs them on a host as last time.
+    LIMIT: 15 program (test door only), 120 test lines.
+  created_at: 2026-12-30T07:49:22.799537515Z
+  modified_at: 2026-12-30T07:49:22.799537515Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c46e-98fb-7a41-87da-24cb16f77d5a
   author: joe
