@@ -75,6 +75,18 @@ class ShellTests(unittest.TestCase):
                 names = self.schedule("      - run: |\n" + lines)
                 self.assertEqual(names, {"test_shown.sh"})
 
+    def test_a_test_behind_an_operator(self):
+        for line in (
+            "echo x; bash tests/test_hidden.sh",
+            "false && bash tests/test_hidden.sh",
+            "true || bash tests/test_hidden.sh",
+            "echo x | bash tests/test_hidden.sh",
+            "if false; then bash tests/test_hidden.sh; fi",
+        ):
+            with self.subTest(line=line):
+                names = self.schedule(f"      - run: |\n          {line}\n")
+                self.assertEqual(names, set())
+
     def test_simple_lines_before_a_test(self):
         names = self.schedule("""      - run: |
           failed=()
