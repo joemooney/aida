@@ -96,6 +96,8 @@
 # trace:STORY-1468 | ai:codex
 "Run originating prompt CLI output regression" = "full"
 "Run MCP doc-consistency test" = "full"
+"Check shell test coverage" = "fast"  # trace:TASK-4435 | ai:codex
+"Shell tests without a step of their own" = "full"
 "Run merge-hold gate fixtures" = "fast"
 "Run advisor-code-guard hook test" = "full"
 "Run git-guardrails parse test" = "fast"
@@ -145,6 +147,8 @@
 "Run clippy" = "full"
 "Glyph-literal lint (block new raw glyphs)" = "fast"
 "Trace/doc-header stranding gate" = "fast"
+# trace:BUG-3095 | ai:codex
+"Check document inputs to CI" = "fast"
 "Docs-drift guards schedule on docs-only PRs" = "fast"
 
 # Local-only gates DERIVED from one CI step: `"<local name>" = "<CI step>"`.
