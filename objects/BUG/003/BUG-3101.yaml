@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:22:28.146659Z
-modified_at: 2026-12-29T22:26:15.117018004Z
+modified_at: 2026-12-30T00:34:25.788433859Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2788c530
@@ -626,6 +626,13 @@ comments:
   created_at: 2026-12-29T22:22:48.600311534Z
   modified_at: 2026-12-29T22:22:48.600311534Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c45e-a2eb-72b0-b173-7bfefa20bbed
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: brief sha a38355fa60d8 replaces a3a7b726fd0f (one paragraph added: all faults in one build behind switches; nothing else changed, checked).'
+  created_at: 2026-12-30T00:34:25.788433859Z
+  modified_at: 2026-12-30T00:34:25.788433859Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c313-f608-7cd2-ab7a-c304f97c88a5
