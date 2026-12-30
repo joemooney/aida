@@ -16,13 +16,23 @@ description: |
   - A missing last line end is marked as `diff` does it ("No newline at end of file").
   - A really missing file is shown as it is today.
   - Each has a test through the real command.
-status: Draft
+status: Approved
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T16:39:22.654557527Z
-modified_at: 2026-12-30T16:39:22.654557527Z
+modified_at: 2026-12-30T16:41:51.023313592Z
 req_type: Bug
+history:
+- id: 01a2c7d4-54af-7b92-9fd9-1aee6f51d508
+  author: joe
+  timestamp: 2026-12-30T16:41:51.023302516Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
