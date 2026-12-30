@@ -226,6 +226,7 @@ impl Case {
                         ledger: &ledger,
                         hold: &HoldFacts::of(hold.as_ref(), None),
                         carry_over: None,
+                        rework_verdicts: &[],
                         changed_paths: Some(&[]),
                         protected: crate::gate::mandate_gates::ProtectedPaths::floor_ref(),
                         ship_gate: None,
