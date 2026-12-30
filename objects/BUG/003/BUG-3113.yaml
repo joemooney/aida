@@ -40,7 +40,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-30T18:27:17.756427324Z
+modified_at: 2026-12-30T18:34:03.024904954Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ca7f958
@@ -524,6 +524,13 @@ comments:
   content: 'ADDITION, same day. a) A LINK stays as reviewed: git is asked, because git does not follow it; not asked only when `.gitignore` is there and is neither a regular file nor a link. b) INSTEAD of a look at each further file git may read (`.aida/.gitignore`, a parent folder''s, info/exclude, the user''s own): the question to git has a time limit, with the project''s present helper for bounded commands if it can hand over input; no answer in time = the process is ended, no write, one line "git did not answer; the rule for .aida was not checked". Test: `.aida/.gitignore` is a pipe: apply, dry run and doctor return within the limit. Is there no such helper that fits in about 10 lines: your proposal (the look at `.aida/.gitignore`), and the other files are accepted as they are, because every git command of that person waits there too. The first init on a pipe: old code, left, one sentence in the PR text.'
   created_at: 2026-12-30T18:14:12.510607709Z
   modified_at: 2026-12-30T18:14:12.510607709Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c83b-0ec2-7ce1-bd02-6817f8350456
+  author: joe
+  content: 'ADVISOR 2026-12-30, accepted beforehand for the last review of PR 6767: a project whose .gitignore is a pipe or a folder gets the line also when another ignore file covers .aida, because git is not asked there. Such a project is broken for every git command and the line names the cause.'
+  created_at: 2026-12-30T18:34:03.024904954Z
+  modified_at: 2026-12-30T18:34:03.024904954Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
