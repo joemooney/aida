@@ -21,8 +21,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T07:49:54.098095035Z
-modified_at: 2026-12-30T11:28:28.996991476Z
+modified_at: 2026-12-30T11:36:38.650510061Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:9349af88
 relationships:
 - rel_type:
     custom: implemented-by
@@ -76,6 +78,18 @@ comments:
   created_at: 2026-12-30T11:30:11.473265107Z
   modified_at: 2026-12-30T11:30:11.473265107Z
   session_id: 01a2c623134a
+- id: 01a2c6bc-e7fa-7732-bf44-210b4079dafa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9349af88
+
+    from-review:BUG-3119
+    Reviewed sha: af512c7196379e38a8259c0c60309e46bda60249
+
+    BUG-3119.acac44cd requires that tests/test_aida_worker.sh “is green and leaves the list of shell tests that nobody runs.” The change at tests/test_aida_worker.sh:33–46 accepts AIDA_BIN, but a normal CI run of the landed tree still skips the entire script. TASK-4435 defines the list by absence of a workflow, script or other test invoking it. Neither main 2e7868f2 nor the landing tree has such a caller. The reported manual run verifies green only. Wire the script into a regular test run with isolated HOME and the built binary.
+  created_at: 2026-12-30T11:36:38.650505420Z
+  modified_at: 2026-12-30T11:36:38.650505420Z
+  session_id: 01a2c6baa3e5
 history:
 - id: 01a2c5ee-743a-75a2-a8fe-d9b8138c1a7e
   author: joe
