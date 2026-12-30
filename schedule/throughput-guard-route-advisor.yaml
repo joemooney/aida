@@ -1,14 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-30T02:33:23.331338047Z
+last_run: 2026-12-30T03:03:45.307182316Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '[STUCK-REVIEW] #6749 at 580b26d5 has had no verdict and no reviewer for 34 min -> launch a reviewer for #6749 at 580b26d5'
-due_since: 2026-12-30T02:37:13.740545260Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-30T02:37:13Z
-  job: throughput-guard
-  error: '[STUCK-REVIEW] #6749 at 580b26d5 has had no verdict and no reviewer for 34 min -> launch a reviewer for #6749 at 580b26d5'
+note: 6749 landed 19:59
