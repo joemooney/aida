@@ -30,7 +30,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T09:32:15.687136Z
-modified_at: 2026-12-30T18:12:26.328757450Z
+modified_at: 2026-12-30T18:12:33.039392906Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:08c58516
@@ -236,6 +236,24 @@ comments:
   content: 'Advisor ruling: PR 6789: As in brief-BUG-3123-r3.md: the landed rule also chooses the proof, one sentence behind every refused approval, a copy is proved before it is written, every seat name is decided in the test.'
   created_at: 2026-12-30T18:12:26.179499292Z
   modified_at: 2026-12-30T18:12:26.179499292Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c827-5dbb-7cc3-a79c-8e5c5c00287f
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3123):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 6a69152df780
+    Recorded: 2026-12-30T18:01:49.451337596+00:00
+    Findings:
+    1. BUG-3123.acbd7ecb “A change that has landed is not judged again”. A closed, independent product approval recorded at a terminal carries a valid grant and a receipt ID. If the local receipt file is unavailable, main d2cc1d304efd790e09d00802524a8eaf3e810685 uses the grant key and returns Resolved. The new authority_key at review_verdict.rs:474 chooses the receipt instead and review_authority.rs:1801–1823 drops the grant proof. review_actionability:4255 restores the old seat predicate only, so the row returns NeedsReview. The converse also changes history when the grant no longer validates but the receipt does. Preserve the original proof selection for the closed display path and test both combinations with ship and promotion still refusing closed records.
+    2. BUG-3123.ac0be893 “Every other seat name, an unknown or empty one included, is refused at recording with a text that says who may record an approval and how.” The new recording test at bug_3123_approval_seat_tests.rs:157–162 expects only “was rejected” for an empty seat and “implementer seat cannot record” for an implementer. The recorder exits at review_commands.rs:3201 or 3253 before the new guidance at 3265. A valid off-list grant without agent attribution on a non-TTY also receives only attribution advice at 3246. Preserve the grant and implementer diagnostics and add the eligible approval routes for these approval refusals. Assert the guidance in each case. Main d2cc1d304efd790e09d00802524a8eaf3e810685 also lacks this guidance.
+    3. BUG-3123.ac0be893 “An approval is recorded, and counts at ship, only from a reviewer grant, an advisor grant, or a person who passed the terminal check”. Extend the new review_draft.rs:2447 replay fixture's product copy with human_at_tty=true and a nonexistent receipt UUID. The new guard at review_commands.rs:3414 accepts the copy because review_verdict.rs:426–439 checks only a nonempty ID. The recording path then writes the copied approval and clears the claim. The ship gate separately rejects the missing receipt. Refuse the invalid copy before writing. The same issue applies to a publication-shaped copy with no signed receipt. Main d2cc1d304efd790e09d00802524a8eaf3e810685 copied these records unconditionally. The changed replay check claims to enforce the restriction on the original recorder.
+    4. BUG-3123.ac48b008 “A test goes over every seat name the program knows, taken from the code, at recording and at ship”. The new inventory at lines 16–49 and both loops omit dispatch, explicitly accepted as a grant in queue_cmd/fold.rs:62 and exercised in task_3870_fold_list_tests.rs:274, and ORCHESTRATOR in seat_occupancy/mod.rs:43 and config.rs:27. Both are present on main d2cc1d304efd790e09d00802524a8eaf3e810685. The new test passes without deciding either. Include these program sources in the inventory and exercise the decisions at both boundaries. Make additions to the program's seat sets fail until decided.
+    5. Partial completion under TASK-4337. PR #6789 and the sole commit 6a69152df780d94fcb5e9b464336cc65a0547af5 both end in (BUG-3123). Use (Refs BUG-3123) in the PR title and commit subject if any claimed criterion stays open. The spec is in-progress.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-30T18:12:32.827338957Z
+  modified_at: 2026-12-30T18:12:32.827338957Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
