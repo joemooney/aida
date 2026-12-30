@@ -14,12 +14,12 @@ description: |-
   - [x] Any other ending or path is not repeated; a run that writes a commit is never repeated.
   - [x] A test with each text; the test for the new text is red without the change.
   - [x] Every other place that starts bubblewrap for a read and does not go through this function is named in the pull request, with a reason or the same repair.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T11:54:24.093084243Z
-modified_at: 2026-12-30T19:25:34.165879887Z
+modified_at: 2026-12-30T19:25:40.117729624Z
 req_type: Bug
 comments:
 - id: 01a2c6d0-b344-7d13-9fec-06f3885d97f8
@@ -119,6 +119,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2c86a-4f95-7cf3-a72d-e00a68fe220b
+  author: joe
+  timestamp: 2026-12-30T19:25:40.117717331Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
 filed_at:
   code_sha: 0e6ed2251a3775f1d1a8ff1f47a75e7a47aa36d4
   branch: main
@@ -128,3 +137,6 @@ filed_at:
   vendor: claude
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-30T19:25:39.839255667Z
