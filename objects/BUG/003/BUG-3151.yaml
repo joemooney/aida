@@ -20,13 +20,23 @@ description: |
   - [ ] A text outside the marks is never lost or moved, also when a person deleted one of the two marks.
   - [ ] The same publication run twice adds nothing twice.
   - [ ] The block of the fast gate and the note about the seat stay as they are today.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T20:20:53.347987163Z
-modified_at: 2026-12-30T20:20:53.347987163Z
+modified_at: 2026-12-30T20:25:00.825040571Z
 req_type: Bug
+history:
+- id: 01a2c8a0-a499-7e40-89ed-5ef8433f7e46
+  author: joe
+  timestamp: 2026-12-30T20:25:00.825030431Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 2d53cceecc85bfbb273882c416d8426ca7b2c9cd
   branch: main
