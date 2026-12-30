@@ -18,12 +18,12 @@ description: |
   - [ ] A test for each, with a made-up vendor program and a made-up forge that records the request.
 
   Split from BUG-3105.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T21:24:25.880084715Z
-modified_at: 2026-12-30T03:15:20.337661787Z
+modified_at: 2026-12-30T07:46:24.220702192Z
 req_type: Bug
 comments:
 - id: 01a2c4f1-f579-7b20-9718-9b9109e3a72c
@@ -33,6 +33,14 @@ comments:
   modified_at: 2026-12-30T03:15:20.337661787Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+history:
+- id: 01a2c5ea-1d5c-7223-9790-675f3335d849
+  author: aida-session-start
+  timestamp: 2026-12-30T07:46:24.220700881Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 539a308fefc27a3fecc836342176240154648fec
   branch: main
