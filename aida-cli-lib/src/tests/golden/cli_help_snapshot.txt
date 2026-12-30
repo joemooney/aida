@@ -8527,7 +8527,7 @@ Usage: aida identity show [OPTIONS] <ID>
 
 Arguments:
   <ID>
-          The identity string to resolve (e.g. `Sam.Mooney@work.example`)
+          The identity string to resolve (e.g. `Sam.Reed@work.example`)
 
 Options:
       --json

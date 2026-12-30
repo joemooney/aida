@@ -40,7 +40,7 @@ pub enum IdentityCommand {
     /// aliases that share it (after case-fold + alias-resolve).
     // trace:TASK-845 | ai:claude
     Show {
-        /// The identity string to resolve (e.g. `Sam.Mooney@work.example`).
+        /// The identity string to resolve (e.g. `Sam.Reed@work.example`).
         id: String,
         /// Machine-readable JSON output.
         #[clap(long)]

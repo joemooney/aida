@@ -84,7 +84,7 @@ class PrivateDetails(unittest.TestCase):
 
     def test_home_paths_only_in_templates(self):
         paths = b"/home/reader/project\n/Users/reader"
-        self.write("docs/agents/antigravity-mcp-setup.md", paths)
+        self.write("notes/guide.md", paths)
         self.check(0)
         self.write(TEMPLATE, paths)
         output = self.check(1)
