@@ -36,7 +36,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T16:14:42.011608707Z
-modified_at: 2026-12-30T22:15:32.592349868Z
+modified_at: 2026-12-30T22:20:26.430921077Z
 req_type: Task
 comments:
 - id: 01a2c7be-dc4f-7723-9ff1-4449727be21f
@@ -73,6 +73,12 @@ comments:
   content: Implementer push a2dfa7e67efc declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-30T22:15:32.592347462Z
   modified_at: 2026-12-30T22:15:32.592347462Z
+  session_id: 01a2c810e52f
+- id: 01a2c90a-51be-7560-b82d-e8eb25fa0b57
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4437-mandate-brief` at head `a2dfa7e67efc7cb9012ff2335d07ce94ffa7bc1a`.'
+  created_at: 2026-12-30T22:20:26.430908554Z
+  modified_at: 2026-12-30T22:20:26.430908554Z
   session_id: 01a2c810e52f
 history:
 - id: 01a2c7be-6bb3-7a40-b8d8-7926d93b6bb1
