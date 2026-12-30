@@ -364,13 +364,16 @@ struct CiFixFixture {
 
 /// A project, an implementer worktree, an "outside" directory, a fake agent
 /// that tries to write in both, and a fake `gh` that always fails. The agent
-/// and outside probe live in the crate directory: `bwrap` mounts a fresh tmpfs
+/// and outside probe live beside the test binary: `bwrap` mounts a fresh tmpfs
 /// on `/tmp`, so an outside path there would not be a host path. Independent
 /// repositories live outside the seat, with the worktree bound into the sandbox.
 fn ci_fix_fixture() -> CiFixFixture {
+    // A lane may write there, but not into the source folder.
+    // trace:BUG-3120 | ai:claude
+    let exe = crate::aida_bin::current_executable_path().unwrap();
     let base = tempfile::Builder::new()
         .prefix(".bug2133-")
-        .tempdir_in(env!("CARGO_MANIFEST_DIR"))
+        .tempdir_in(exe.parent().unwrap())
         .unwrap();
     // trace:TASK-3799 | ai:codex — nested repositories remain part of a
     // native seat for containment discovery. Keep independent fixture repos
