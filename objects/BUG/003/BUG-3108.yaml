@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-30T06:48:43.155188919Z
+modified_at: 2026-12-30T06:59:32.229512283Z
 req_type: Bug
 comments:
 - id: 01a2c38b-042e-7e30-a81e-4bde14273d7f
@@ -211,6 +211,12 @@ comments:
   modified_at: 2026-12-30T06:48:43.155188919Z
   session_id: 01a2c52ab8f2
   harness_version: codex-cli 0.167.0
+- id: 01a2c5bf-3505-7c33-a382-8acf7d960f67
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3108-statusline-once` at head `ac5d63f970628d6d84bc9606730c2ba7d9bcf656`.'
+  created_at: 2026-12-30T06:59:32.229508970Z
+  modified_at: 2026-12-30T06:59:32.229508970Z
+  session_id: 01a2c52ab8f2
 history:
 - id: 01a2c387-f4ab-7670-aec5-4219cdd17e31
   author: joe
