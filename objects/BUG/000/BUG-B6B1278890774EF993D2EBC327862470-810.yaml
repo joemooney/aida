@@ -16,8 +16,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T01:06:01.479001379Z
-modified_at: 2026-12-30T04:03:08.897805368Z
+modified_at: 2026-12-30T04:05:21.334728210Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:696add5c
+- deferred-comment:finding-hash:98b24cc4
+- deferred-comment:finding-hash:d59eed63
 relationships:
 - rel_type:
     custom: implemented-by
@@ -76,6 +80,42 @@ comments:
   created_at: 2026-12-30T04:03:08.897801606Z
   modified_at: 2026-12-30T04:03:08.897801606Z
   session_id: 01a2c4b0c70d
+- id: 01a2c51f-bba6-7df0-93a3-dc6c81322cb1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d59eed63
+
+    from-review:BUG-3087
+    Reviewed sha: faf38a7d9f73c24424005ab67116f48b34271a3f
+
+    BUG-3087 ac849165 requires “The phase is measured in parts, on a busy machine, and the cause is named.” The four-writer, 200-lease experiment measured at most 18 ms in writes. It explains the small induced slowdown but leaves the reported 3.7–8.3 s activity waits unattributed. For a role read stalled beyond 250 ms, role.rs:513–525,575–580 records activity-skipped and the read timer cannot finish before CLI usage collection. A stalled save can give the same result. The new activity-write span at role.rs:572 also includes the session log read in leases.rs:1799. Capture part-level evidence for the actual slow path, distinguishing reads from saves, and name the cause. Otherwise keep the investigation open.
+  created_at: 2026-12-30T04:05:20.934423670Z
+  modified_at: 2026-12-30T04:05:20.934423670Z
+  session_id: 01a2c51cf09f
+- id: 01a2c51f-bc63-7763-866d-30945b5f64a9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:696add5c
+
+    from-review:BUG-3087
+    Reviewed sha: faf38a7d9f73c24424005ab67116f48b34271a3f
+
+    BUG-3087 ac849165 has no test for the new split timers. The child in aida-cli-lib/src/tests/bug_3087_tests.rs:53–59 only checks activity-skipped. Removing all three phase timers would leave these assertions green. Assert the lease, read and write entries on a successful active-role show and check the session path separately.
+  created_at: 2026-12-30T04:05:21.123964129Z
+  modified_at: 2026-12-30T04:05:21.123964129Z
+  session_id: 01a2c51cf09f
+- id: 01a2c51f-bd36-71c1-90cf-18eb55e7e893
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:98b24cc4
+
+    from-review:BUG-3087
+    Reviewed sha: faf38a7d9f73c24424005ab67116f48b34271a3f
+
+    Advisor follow-up under BUG-2696. aida show BUG-3087 reports Done from publication faf38a7d9f73. Set it back to in-progress before a partial landing so a Refs commit cannot complete it through db_reconcile.rs:2547.
+  created_at: 2026-12-30T04:05:21.334702610Z
+  modified_at: 2026-12-30T04:05:21.334702610Z
+  session_id: 01a2c51cf09f
 history:
 - id: 01a2bf57-00a7-7a23-a5a0-1a9985283fa3
   author: joe
