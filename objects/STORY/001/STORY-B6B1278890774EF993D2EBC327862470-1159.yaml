@@ -25,12 +25,12 @@ description: |
 
   ## Rules
   Grant, rotation and containment code: probe, then a sketch with real line counts, then advisor sign-off, then slices of at most 300 changed lines; clean independent approvals only. `--bg` is not needed. Caller: STORY-122 in aida-extensions.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-30T09:19:53.454943011Z
+modified_at: 2026-12-30T09:19:55.760552996Z
 req_type: Story
 tags:
 - antigravity
@@ -541,6 +541,13 @@ comments:
   modified_at: 2026-12-30T09:19:53.454943011Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c63f-bd70-7991-8093-1ce4714dbcb7
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: Slice 2 test (c) needs a product grant to be refused when it records an approval. On main a product grant may record one and the ship gate counts it (record_seat_allowed refuses only the implementer). Changing that changes review authority for every vendor, which the brief forbids. Evidence and options A/B/C are in the spec comment ''Slice 2 stopped before any program change''. Nothing was written, committed or published.. No triage reason was given.'
+  created_at: 2026-12-30T09:19:55.760545038Z
+  modified_at: 2026-12-30T09:19:55.760545038Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
   author: joe
@@ -658,6 +665,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2c63f-bd70-7991-8093-1cd9110c9acc
+  author: joe
+  timestamp: 2026-12-30T09:19:55.760526948Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: guided
 filed_at:
   code_sha: b927a2be7cd3402c2a10e3a460fb8f9cda035194
@@ -667,9 +683,3 @@ filed_at:
   aida_build_sha: b927a2be7cd
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
-attention_reason:
-  category: design-fork
-  detail: Slice 2 test (c) needs a product grant to be refused when it records an approval. On main a product grant may record one and the ship gate counts it (record_seat_allowed refuses only the implementer). Changing that changes review authority for every vendor, which the brief forbids. Evidence and options A/B/C are in the spec comment 'Slice 2 stopped before any program change'. Nothing was written, committed or published.
-  lean: 'A: product grants may not record approvals, for all vendors, as its own strict slice before slice 2'
-  raised_by: implementer
-  raised_at: 2026-12-30T09:12:28.336159463Z
