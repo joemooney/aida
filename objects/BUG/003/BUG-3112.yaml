@@ -1,0 +1,41 @@
+id: 01a2c46c-593b-72a3-9b3a-dda3fb401275
+spec_id: BUG-3112
+agreed_id: BUG-3112
+title: 'After the host''s fast gate a lane''s builds fail: its saved build is swapped and then deleted'
+description: |
+  ORIGIN (agent, 2026-12-29 17:50): seen on a lane host; a codex lane could build nothing in its repair round.
+
+  WHAT HAPPENS. A lane's builds run on an overlay over a saved copy of the primary's build (a "generation"). The lane's launcher chooses the generation once, at its start, and keeps it for the whole lane. After the lane's work the host runs the fast gate for the SAME lease in a process of its own. If the primary has been built in the meantime, that process chooses a newer generation:
+  - `pin` moves the lease's pin from the old generation to the new one;
+  - `prepare_lane` sees another recorded generation and empties the lane's `upper` and `work` folders;
+  - if the gate is red, the lane goes on to repair, and its launcher still mounts the OLD generation, now over an `upper` that belongs to the new one;
+  - the next `gc` (another lane's start) sees no pin and no record for the old generation and deletes it.
+
+  SEEN, in this order: gate on the new generation, red after 315 s; the lane's test run then ends after 416 s with "can't find crate for `aida_core`" / "`aida_cli_lib`"; another lane starts; from then on every build of the first lane ends after 0 s with code 125, "mount: ... special device overlay does not exist". The lane had to give its two-line repair back untested. Its job line still said "target overlay fresh".
+
+  WHY IT COUNTS. Every lane whose host gate is red after a promotion of the primary is hit, that is, exactly the lanes that must repair something. Where the primary is built every half hour that is the normal case for a lane of more than half an hour.
+
+  ACCEPTANCE
+  1. As long as a lane's launcher runs, a second process for the same lease (the host's fast gate) uses the generation the launcher uses, if it is still complete. It chooses a new one only if there is none, or it is incomplete.
+  2. A generation that a running lane mounts is not deleted, whatever other processes of the same lease have chosen.
+  3. If the generation is gone all the same, the job says so in one line (which generation, that the lane goes on without the overlay or with a new one) and the build still runs. No job ends with code 125 for this reason, and none reports "overlay fresh" when the folder is missing.
+  4. A test with a first process on generation A, a primary built again to B, and a second process for the same lease: both see A, A survives a `gc`, and `upper` keeps what the first process had built.
+  5. Two different leases still get different overlays, and a lease that has ended still gives its generation free.
+
+  NOT in it: the seat's containment, the number of compile places, the build of the primary.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T00:49:24.795141178Z
+modified_at: 2026-12-30T00:49:24.795141178Z
+req_type: Bug
+filed_at:
+  code_sha: 8f229cc2473f9291bf82f041bb8d3e54594ea2f1
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 8f229cc2473
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
