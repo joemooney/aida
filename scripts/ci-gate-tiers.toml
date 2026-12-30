@@ -145,6 +145,8 @@
 "Run clippy" = "full"
 "Glyph-literal lint (block new raw glyphs)" = "fast"
 "Trace/doc-header stranding gate" = "fast"
+# trace:BUG-3095 | ai:codex
+"Check document inputs to CI" = "fast"
 "Docs-drift guards schedule on docs-only PRs" = "fast"
 
 # Local-only gates DERIVED from one CI step: `"<local name>" = "<CI step>"`.

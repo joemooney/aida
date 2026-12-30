@@ -388,6 +388,7 @@ jobs:
               - 'docs/internal/testing/containment-conformance-2026-11-04.json'
               - 'docs/internal/testing/task-1800-semantic-audit.json'
               - 'docs/internal/testing/task-1800-trace-exclusions.json'
+              - 'docs/plans/2026-10-04-story-1488-incremental-manifest.toml'
               - 'docs/showcase/README.md'
               - 'docs/showcase/app.js'
               - 'docs/showcase/build.py'
@@ -1651,6 +1652,10 @@ jobs:
       - name: Self-hosted routing security fixtures
         if: matrix.shard == 'gates'
         run: python3 -m unittest tests/test_self_hosted_runner.py
+
+      - name: Check document inputs to CI
+        if: matrix.shard == 'gates'
+        run: python3 scripts/check-docs-inputs.py
 
       # TASK-1447: regression check for the docs-drift guards above. Parses
       # this file and asserts each known docs-drift guard step either has no

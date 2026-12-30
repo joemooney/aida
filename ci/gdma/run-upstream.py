@@ -218,7 +218,8 @@ def input_docs(step):
 def full_ci(base, docs=(), skipped=None):
     try:
         result = subprocess.run(
-            ["git", "diff", "--name-only", "-z", f"{base}...HEAD"],
+            # Both names of a rename count: a document moved out of the inputs too.
+            ["git", "diff", "--no-renames", "--name-only", "-z", f"{base}...HEAD"],
             cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True,
         )
     except subprocess.CalledProcessError:
