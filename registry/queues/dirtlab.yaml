@@ -185,6 +185,14 @@
   for_role: reviewer
   added_by_machine: disrad-9TS01S2uw
 - user_id: dirtlab
+  requirement_id: 01a2c61f-b225-7230-9844-e676497a4102
+  position: 4179000
+  added_by: dirtlab
+  note: auto-queued by `aida pr` (01a2c607); covers 0 specs
+  added_at: 2026-12-30T08:45:31.616927100Z
+  for_role: reviewer
+  added_by_machine: disrad-dvp98b3puw
+- user_id: dirtlab
   requirement_id: 01a2c5ed-5132-7b32-954b-e90fbdf0876b
   position: 4179000
   added_by: dirtlab
