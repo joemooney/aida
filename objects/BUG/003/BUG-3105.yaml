@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:09:34.833919577Z
-modified_at: 2026-12-30T00:07:15.639927814Z
+modified_at: 2026-12-30T02:45:19.005292078Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:069df0d6
@@ -386,6 +386,27 @@ comments:
   modified_at: 2026-12-30T00:01:32.934651616Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c4d6-76c7-7ba3-ac98-4594e71646b8
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD f8e94c768977d03b92f5025fcf26cfe95a331b7b, including the existing merge over 841639ab5e4d, against origin/main and reviewed the pending native diff. No untracked additions.
+
+    AC1 [evidence: behavioral-test] queue_cmd/work.rs:5550 refuses open rework before setup. The options, rework, CLI and parked-vendor tests cover admission and local instructions. standalone_implementer.rs:2090 returns before both publication routes. The veto and unknown-count test checks 32, 33 and 19. The native, linked ship and from-seat tests check the live lock and publication after release. Session teardown removes the sidecar on two successive leases.
+
+    AC2 [evidence: behavioral-test] The CLI test preserves Approved and checks the seat-name-only comment. The existing kept-work test preserves an independent NeedsAttention edit. The host adds its comment under update_atomically in standalone_implementer.rs:1844. Neither an unknown count nor a missing runner supplies false evidence.
+
+    AC3 [evidence: behavioral-test] The ordinary contract byte snapshot matches the base. The linked hold pushes after release. Ordinary leftover publication and resume regressions passed.
+
+    AC4 [evidence: behavioral-test] Stub vendors, local remotes, temporary homes and all eleven fault checks are covered. Each fault turned its intended assertion red, with only one active per test. All temporary changes were restored. The CLI fixture now shares private network namespace setup to avoid competing with host cold starts. Teardown uses the existing isolated mail writer scan.
+
+    Reviewed branch and lease selection, SPIKE routing, punt precedence, unknown counts, public comment contents, absent and contended locks, teardown and the ordinary prompt paths. A manual publication already in progress at startup and draft handling for host leftovers remain outside the agreed scope. These checks govern AIDA publication paths, not arbitrary external Git commands.
+
+    Validation passed on the pending checkout. 155 targeted library tests and three CLI tests passed. Portability, 37 Python ratchet tests, store-writer inventory, workspace rustfmt, git diff --check and 51 fast gates passed. The lane runner refuses cargo fmt, so rustfmt checked workspace roots directly. The fast gate ran before the host commit and used local base evidence because its sandbox is offline. The native host owns the final commit and pre-push checks.
+  created_at: 2026-12-30T02:45:19.005292078Z
+  modified_at: 2026-12-30T02:45:19.005292078Z
+  session_id: 01a2c444e143
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2c33a-14e7-7650-b82b-15da3aa317c3
   author: joe
