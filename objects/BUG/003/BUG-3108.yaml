@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-30T03:36:43.441331628Z
+modified_at: 2026-12-30T04:00:29.899021521Z
 req_type: Bug
 comments:
 - id: 01a2c38b-042e-7e30-a81e-4bde14273d7f
@@ -148,6 +148,13 @@ comments:
   content: 'PR 6752: review of cd106cfa: the main checkout is guessed when the shared list fails; a folder name that is not UTF-8 loses it'
   created_at: 2026-12-30T03:36:43.192305554Z
   modified_at: 2026-12-30T03:36:43.192305554Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c51b-4a17-7ef2-abf6-85900c6adf6a
+  author: joe
+  content: 'Advisor ruling: PR 6752: Main not known is a state of its own: the marks that need it are left out, nothing is written, no usage root is handed over. The first record of a list asked from this folder needs no second proof. As in brief-BUG-3108-s1-r2.md.'
+  created_at: 2026-12-30T04:00:29.719901263Z
+  modified_at: 2026-12-30T04:00:29.719901263Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
