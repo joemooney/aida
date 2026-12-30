@@ -445,11 +445,17 @@ pub(crate) fn collect_mail_identity_facts() -> MailIdentityFacts {
 pub(crate) fn collect_mail_identity_facts_in(
     project_root: Option<&std::path::Path>,
 ) -> MailIdentityFacts {
+    let main = project_root.map(crate::main_worktree_root_from);
+    mail_identity_at(main.as_deref())
+}
+
+// trace:BUG-3108 | ai:codex
+pub(crate) fn mail_identity_at(project_root: Option<&std::path::Path>) -> MailIdentityFacts {
     use aida_core::mailbox_identity::{IdentityEnv, PeopleCatalogView, SessionBinding};
     let env = IdentityEnv::observed();
     let binding = session_binding_from_row(
         project_root
-            .and_then(crate::agent_handle::current_session_row_in)
+            .and_then(crate::agent_handle::session_row_at)
             .as_deref(),
         &env,
     );
@@ -460,12 +466,10 @@ pub(crate) fn collect_mail_identity_facts_in(
     };
     let catalog = project_root
         .filter(|_| needs_catalog)
-        .map(|root| {
-            PeopleCatalogView::load(&crate::main_worktree_root_from(root).join(".aida-store"))
-        })
+        .map(|root| PeopleCatalogView::load(&root.join(".aida-store")))
         .unwrap_or_default();
     MailIdentityFacts::observed(binding, &catalog, env)
-        .with_verified_session(project_root.and_then(crate::agent_handle::mail_sender_session))
+        .with_verified_session(project_root.and_then(crate::agent_handle::sender_session_at))
 }
 
 /// The set of identities a mailbox recipient can legitimately resolve to: the

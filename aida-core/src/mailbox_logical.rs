@@ -136,6 +136,7 @@ pub struct MailboxContext {
     /// `None` for a local-only context (see [`Self::resolve_or_local`]).
     repository: Option<VerifiedCommonGit>,
     canonical: CanonicalCoverage,
+    worktrees: Option<WorktreeList>,
 }
 
 impl MailboxContext {
@@ -163,6 +164,7 @@ impl MailboxContext {
             requested_checkout: CheckoutRoot(checkout),
             repository: Some(VerifiedCommonGit(repository)),
             canonical,
+            worktrees: None,
         })
     }
 
@@ -195,6 +197,7 @@ impl MailboxContext {
                 Ok(Self {
                     requested_checkout: CheckoutRoot(checkout),
                     repository: None,
+                    worktrees: None,
                     canonical: match store {
                         None => CanonicalCoverage::NotConfigured,
                         Some(_) => CanonicalCoverage::Refused(SourceErrorCode::NotAGitCheckout),
@@ -203,6 +206,12 @@ impl MailboxContext {
             }
             other => other,
         }
+    }
+
+    // trace:BUG-3108 | ai:codex
+    pub fn with_worktrees(mut self, list: Option<WorktreeList>) -> Self {
+        self.worktrees = list;
+        self
     }
 
     pub fn requested_checkout(&self) -> &CheckoutRoot {
@@ -1829,6 +1838,42 @@ pub fn worktree_paths(checkout: &Path) -> Result<Vec<PathBuf>, SourceErrorCode> 
         .collect())
 }
 
+// trace:BUG-3108 | ai:codex
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorktreeList {
+    common: Option<PathBuf>,
+    bytes: Result<Vec<u8>, SourceErrorCode>,
+}
+
+impl WorktreeList {
+    pub fn read(checkout: &Path, limits: &ReadLimits) -> Self {
+        let common = common_git_of(checkout).ok();
+        let bytes = list_worktrees(checkout, &mut Budget::new(limits));
+        Self { common, bytes }
+    }
+
+    fn for_mail(&self, repo: &Path, budget: &mut Budget) -> Result<Vec<u8>, SourceErrorCode> {
+        if self.common.as_deref() != Some(repo) {
+            return Err(SourceErrorCode::CommonGitMismatch);
+        }
+        let bytes = self.bytes.clone()?;
+        if budget.expired() || budget.take(bytes.len()).is_err() {
+            return Err(SourceErrorCode::InventoryOverBudget);
+        }
+        Ok(bytes)
+    }
+
+    pub fn main(&self, checkout: &Path) -> Option<PathBuf> {
+        if self.common.as_ref()? != &common_git_of(checkout).ok()? {
+            return None;
+        }
+        let first = self.bytes.as_ref().ok()?.split(|b| *b == 0).next()?;
+        Some(PathBuf::from(OsStr::from_bytes(
+            first.strip_prefix(b"worktree ")?,
+        )))
+    }
+}
+
 /// Bounded `git worktree list --porcelain -z` from `checkout`, never from a
 /// repository an inherited selector names.
 fn list_worktrees(checkout: &Path, budget: &mut Budget) -> Result<Vec<u8>, SourceErrorCode> {
@@ -1904,11 +1949,15 @@ fn inventory(
     let Some(repository) = &ctx.repository else {
         return (roots, Some(SourceErrorCode::NotAGitCheckout));
     };
-    let records =
-        match list_worktrees(&requested, budget).and_then(|b| parse_worktree_porcelain_z(&b)) {
-            Ok(records) => records,
-            Err(code) => return (roots, Some(code)),
-        };
+    // trace:BUG-3108 | ai:codex
+    let bytes = match &ctx.worktrees {
+        None => list_worktrees(&requested, budget),
+        Some(list) => list.for_mail(repository.path(), budget),
+    };
+    let records = match bytes.and_then(|b| parse_worktree_porcelain_z(&b)) {
+        Ok(records) => records,
+        Err(code) => return (roots, Some(code)),
+    };
     let mut inventory_error = None;
     for rec in records {
         if rec.bare || rec.branch.as_deref() == Some(STORE_BRANCH) {
@@ -3201,6 +3250,7 @@ pub(crate) fn retirement_message_state(common: &Path, mailbox: &Path) -> Result<
             requested_checkout: CheckoutRoot(mailbox.to_path_buf()),
             repository: Some(VerifiedCommonGit(common.to_path_buf())),
             canonical: CanonicalCoverage::NotConfigured,
+            worktrees: None,
         };
         // Any unacked local delivery keeps the source alive, including private
         // relay handles that cannot recover ownership from retained sidecars.

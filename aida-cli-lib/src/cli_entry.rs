@@ -225,7 +225,9 @@ pub fn main_entry() {
     // trace:TASK-1526 | ai:codex
     let cache_scope = aida_core::db::cache_refresh::CacheReadScope::new();
     let mut refusal_to_stderr = false;
-    let exit_code: i32 = match run(&mut refusal_to_stderr) {
+    // trace:BUG-3108 | ai:codex
+    let mut usage_root = None;
+    let exit_code: i32 = match run(&mut refusal_to_stderr, &mut usage_root) {
         Ok(()) => 0,
         Err(err) if err.is::<crate::mailbox_cmd::InboxReadIncomplete>() => {
             crate::orchestrator_leases::named_exit_code(
@@ -312,7 +314,7 @@ pub fn main_entry() {
     // first; checking the project's `.aida/config.toml` requires a
     // project root, which not every invocation has, so fall back to
     // "no project context" gracefully.
-    let project_root = find_main_worktree_root().ok();
+    let project_root = usage_root.or_else(|| find_main_worktree_root().ok());
     if usage::is_enabled(project_root.as_deref()) {
         drop(exit_phase);
         let duration_ms = started.elapsed().as_millis() as u64;
@@ -349,7 +351,10 @@ pub fn main_entry() {
     }
 }
 
-pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
+pub(crate) fn run(
+    refusal_to_stderr: &mut bool,
+    usage_root: &mut Option<std::path::PathBuf>,
+) -> Result<()> {
     use crate::store_sync::SYNC_EVENT_ROOT;
     // Each top-level CLI invocation owns its sync event destination.
     SYNC_EVENT_ROOT.replace(None);
@@ -693,6 +698,9 @@ pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
     // `_bg-fetch` / `away` / `home` arms they replaced ran.
     // trace:STORY-1728 | ai:claude
     let Command::Registered(invocation) = &cli.command;
+    if let crate::cmdkit::Handler::EarlyWithRoot(handler) = invocation.reg.run {
+        return handler(&invocation.matches, usage_root);
+    }
     if invocation.run_early(&cli.globals)? == crate::cmdkit::Flow::Return {
         return Ok(());
     }
