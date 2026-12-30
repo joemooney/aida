@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-30T02:57:55.771363360Z
+modified_at: 2026-12-30T02:59:28.659200106Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1835,6 +1835,13 @@ comments:
     At most 25 program lines and 80 lines of tests.
   created_at: 2026-12-30T02:57:54.056425588Z
   modified_at: 2026-12-30T02:57:54.056425588Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c4e3-6e49-7db1-9034-0ffc759f9c3e
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: brief deletion in place, round 3, sha 45ae3b363f3b (Claude).'
+  created_at: 2026-12-30T02:59:28.659200106Z
+  modified_at: 2026-12-30T02:59:28.659200106Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
