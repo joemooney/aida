@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: last landing 12:53; 6751 full CI since 12:57; reds are cancelled early runs
+due_since: 2026-12-30T20:09:01.692108092Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-30T20:06:29.383819172Z
+  job: landing-drought
+  error: 'exit 1: '

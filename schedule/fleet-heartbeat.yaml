@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 7 lanes on two hosts, 5 PRs in the landing line, 2 reviews running, nothing blocked
+due_since: 2026-12-30T20:09:01.692108092Z
+due_reason: every 1h
