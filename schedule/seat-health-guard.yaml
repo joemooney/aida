@@ -1,10 +1,10 @@
 job: seat-health-guard
-last_run: 2026-12-30T02:47:37.548671567Z
+last_run: 2026-12-30 02:47:37.548671+00:00
 last_by:
   seat: substrate
   vendor: tick
 result: ok
 failure_trips:
 - trip_id: seat-health-guard@2026-12-22T07:32:30.605415748Z
-  at: 2026-12-22T07:32:30.605415748Z
+  at: 2026-12-22 07:32:30.605415+00:00
   status: 1
