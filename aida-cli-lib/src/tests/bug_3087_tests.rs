@@ -35,6 +35,10 @@ fn bug_3087_child() {
         };
         if mode == "hold-session" {
             leases::BEFORE_SESSION_READ.set(hold).unwrap();
+        } else if mode == "hold-session-write" {
+            leases::BEFORE_SESSION_WRITE.set(hold).unwrap();
+        } else if mode == "hold-role-write" {
+            role::BEFORE_ACTIVITY_WRITE.set(hold).unwrap();
         } else {
             role::BEFORE_ACTIVITY_READ.set(hold).unwrap();
         }
@@ -59,6 +63,11 @@ fn bug_3087_child() {
         return;
     }
     let mut args = vec!["show", ID, "--no-git"];
+    match mode {
+        "second-tree" => args = vec!["show", "TASK-88", "--no-git", "--tree"],
+        "hold-tree" => args.push("--tree"),
+        _ => {}
+    }
     args.extend(mode.starts_with("--").then_some(mode));
     let args = ShowArgs::command().get_matches_from(args);
     crate::usage::arm_phases();
@@ -73,6 +82,13 @@ fn bug_3087_child() {
         .filter(|n| n.starts_with("activity-skipped"))
         .collect();
     match mode {
+        "hold-session-write" => {
+            assert_eq!(skipped, [&"activity-skipped-session-write"]);
+            let wait = phases.iter().find(|p| p.name == "activity").unwrap().ms;
+            assert!((250..4000).contains(&wait), "waited {wait} ms");
+        }
+        "hold-role-write" => assert_eq!(skipped, [&"activity-skipped-role-write"]),
+        "hold-tree" => assert_eq!(skipped, [&"activity-skipped-role-read"]),
         "hold" => assert_eq!(skipped, [&"activity-skipped-role-read"]),
         "hold-session" => assert_eq!(skipped, [&"activity-skipped-session-read"]),
         _ => assert!(skipped.is_empty(), "{names:?}"),
@@ -88,6 +104,11 @@ fn bug_3087_child() {
             assert!(names.contains(&step), "{names:?}");
         }
         let leased = root.join("worktree").is_dir();
+        assert_eq!(
+            names.contains(&"activity-session-write"),
+            leased,
+            "{names:?}"
+        );
         assert_eq!(
             names.contains(&"activity-session-read"),
             leased,
@@ -221,4 +242,88 @@ fn bug_3087_edit_waits() {
     run(tmp.path(), "edit", true);
     let (state, _) = role::load_role(tmp.path(), ROLE).unwrap();
     assert_eq!(state.activity[0].action, "edit");
+}
+
+// trace:BUG-3087 | ai:codex
+fn held_write(root: &Path, mode: &str) {
+    let file = role::project_role_file(root, ROLE);
+    let before = fs::read(&file).unwrap();
+    let expected = run(root, "", false);
+    assert!(expected.contains("Sample"));
+    assert_eq!(run(root, mode, true), expected + "HELD\n");
+    assert_eq!(fs::read(file).unwrap(), before);
+}
+
+#[test]
+fn bug_3087_session_write_and_limit() {
+    let tmp = fixture();
+    let root = tmp.path();
+    lease(root);
+    held_write(root, "hold-session-write");
+    assert_eq!(role::TEST_SHOW_ACTIVITY_LIMIT, Duration::from_millis(250));
+}
+
+fn check_session(root: &Path, expected: &str) {
+    let log = leases::load_session_activity(root, "abc");
+    assert_eq!(log.entries.len(), 1);
+    assert_eq!(log.entries[0].spec_id, expected);
+    assert_eq!(log.entries[0].action, "show");
+}
+
+#[test]
+fn bug_3087_role_write_stalled() {
+    let tmp = fixture();
+    let root = tmp.path();
+    held_write(root, "hold-role-write");
+    lease(root);
+    held_write(root, "hold-role-write");
+    check_session(root, "TASK-77");
+}
+
+#[test]
+fn bug_3087_write_timers() {
+    let tmp = fixture();
+    let root = tmp.path();
+    run(root, "", true);
+    lease(root);
+    run(root, "", true);
+}
+
+#[test]
+fn bug_3087_independent_entries() {
+    let tmp = fixture();
+    let root = tmp.path();
+    let backend =
+        aida_core::CachedGitBackend::open(&root.join("store"), &root.join("cache.db")).unwrap();
+    let mut second = Requirement::new("Second".into(), "details".into());
+    second.spec_id = Some("TASK-88".into());
+    backend.add_requirement(second).unwrap();
+    drop(backend);
+
+    let cases = [("", "TASK-77"), ("second-tree", "TASK-88")];
+    for (mode, expected) in cases {
+        let (mut state, file) = role::load_role(root, ROLE).unwrap();
+        state.activity.clear();
+        role::save_role_at(&state, &file).unwrap();
+        run(root, mode, true);
+        let entries = role::load_role(root, ROLE).unwrap().0.activity;
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].spec_id, expected);
+        assert_eq!(entries[0].action, "show");
+    }
+    lease(root);
+    for (mode, expected) in cases {
+        leases::save_session_activity(root, "abc", &Default::default()).unwrap();
+        run(root, mode, true);
+        check_session(root, expected);
+    }
+}
+
+#[test]
+fn bug_3087_tree_before_note() {
+    let tmp = fixture();
+    let root = tmp.path();
+    let tree = run(root, "--tree", false);
+    assert!(tree.contains("Sample"));
+    assert_eq!(run(root, "hold-tree", true), tree + "HELD\n");
 }

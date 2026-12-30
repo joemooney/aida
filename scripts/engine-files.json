@@ -1,6 +1,15 @@
 {
-  "ceiling": 32,
+  "ceiling": 39,
   "exceptions": {
+    "aida-cli-lib/src/mailbox_engine.rs": [
+      "crate::mailbox_action::inspect",
+      "crate::mailbox_root::MailboxResolveFailure",
+      "crate::mailbox_root::mailbox_mutation_allowed",
+      "crate::mailbox_root::mailbox_policy",
+      "crate::mailbox_view::Addressable",
+      "crate::mailbox_view::addressable_for",
+      "crate::resolve_mailbox_thread"
+    ],
     "aida-cli-lib/src/mailbox_errors.rs": [
       "crate::mailbox_root::MailboxResolveFailure"
     ],
@@ -43,6 +52,7 @@
     ]
   },
   "files": [
+    "aida-cli-lib/src/mailbox_engine.rs",
     "aida-cli-lib/src/mailbox_errors.rs",
     "aida-cli-lib/src/mailbox_resolver.rs",
     "aida-cli-lib/src/mailbox_store.rs",
