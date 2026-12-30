@@ -1,0 +1,268 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3107",
+  "publishes": [
+    {
+      "at": "2026-12-30T00:16:04.345206974Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-29T19:15:04.701947007Z",
+      "spec": "BUG-3107",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-29T20:49:00.748437093Z",
+      "spec": "BUG-3107",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6742,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "0b917a6e37e1856a466a6ce15ad38cb8f635ea65"
+      }
+    },
+    {
+      "ts": "2026-12-29T20:49:14.084005740Z",
+      "spec": "BUG-3107",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 • BUG-3107 FAIL. Reviewed the full landed diff on main 1086a310ff06f4db2f2c144559459cfcf71d0688, tree ccc2fce9b2461a6c83eb12968a2ee58ed82da162. The three intervening commits leave both changed files intact. No finding depends on those commits. CI pending at review time. Source review and existing evidence only.\n\nBUG-3107.ac854028 — verified by review_watch.rs:5445 and 5551-5557 for a successful single pass. The test checks exactly one edit and the already-running reason. Ambiguous writes and overlapping passes still violate the limit.\nBUG-3107.ac594fc9 — verified by review_watch.rs:5460 and 5551-5557 for an old main parent, both short SHAs and zero edits. Non-main targets regress.\nBUG-3107.ac1747c4 — unverified. review_watch.rs:5478 and 5558-5570 cover completion, draft, merge and closure, but an empty owner list after merge or closure blocks the next promotion.\nAdvisor failed-read acceptance — verified by review_watch.rs:5499 and 5551-5557 for failed or malformed run and parent reads affecting the first candidate. The pass-wide guarantee fails when only a later parent is unreadable.\n\nBUG-3107 bug protocol, PR touches at least one test file — met. review_watch.rs contains the changed inline test suite and shared gh fixture. All three supplied untraced IDs have behavioral tests in the diff under the BUG-3107 trace. Focused test selection: cargo test -p aida-cli-lib bug3107. The implementer reported passing local tests. The merged/closed fixture needs the observed empty-owner response.\n\nThe new owner check and fixed main comparison block previously eligible promotions. Both title and commit claim completion. BUG-3107 is done, so a partial Refs landing also needs the advisor to restore in-progress under BUG-2696.",
+        "recovery_hint": "address the review findings, move BUG-3107 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-29T20:49:46.996443301Z",
+      "spec": "BUG-3107",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-29T20:49:47.011219712Z",
+      "spec": "BUG-3107",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-29T22:13:09.755860781Z",
+      "spec": "BUG-3107",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Done"
+      }
+    },
+    {
+      "ts": "2026-12-29T22:19:14.908160040Z",
+      "spec": "BUG-3107",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6742,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "c6e438803533d605880f18bf71684e8d9e71e8d1"
+      }
+    },
+    {
+      "ts": "2026-12-29T22:19:50.531123039Z",
+      "spec": "BUG-3107",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2. BUG-3107 FAIL. Reviewed the complete landed diff on main 4b56095fc2fd1ac8f96814a25173a68ab66e151f, tree 4466fd03ea568c0187beb89b04f9bb9cf4345f23. The two intervening commits change the schedule interval and a runner fixture. Neither affects these findings. CI pending at review time. Source review and existing CI evidence only.\n\nPASS ac854028. The pass lock, ordered candidates and blocked flag limit edits to one. The overlap, timeout and delayed-listing fixtures cover the signed cases. PASS ac594fc9. Parent and reviewed head are checked against the PR’s own base. The old-base and conflict fixtures cover distinct tips and 404/422. GitHub returned the pinned main and reviewed head as PR-6742’s merge parents. The later-read fixture covers an unreadable second parent before any edit.\n\nFAIL ac1747c4. A listed cancelled FULL with a recent receipt and a closed PR’s run on a reused branch each keep the slot occupied. Both suppress an eligible promotion that pinned main would make. The title and both implementation subjects claim completion. BUG-3107 is done, so the advisor must restore in-progress before any partial Refs landing under BUG-2696.",
+        "recovery_hint": "address the review findings, move BUG-3107 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-29T22:20:01.674944690Z",
+      "spec": "BUG-3107",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-29T22:20:01.693522623Z",
+      "spec": "BUG-3107",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-29T22:44:01.889226123Z",
+      "spec": "BUG-3107",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Done"
+      }
+    },
+    {
+      "ts": "2026-12-29T22:50:51.035212394Z",
+      "spec": "BUG-3107",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6742,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "96ef5183868616db03c953e0f19d49275586bb25"
+      }
+    },
+    {
+      "ts": "2026-12-29T22:51:21.046542616Z",
+      "spec": "BUG-3107",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 3. BUG-3107 is partial. Reviewed the entire landed diff on main 8f229cc2473f9291bf82f041bb8d3e54594ea2f1, tree 250c5b56b1158cefb12662917ca3ed9dea679c9d, and the PR delta from 698ae939cfa24e1b95402cfdc09dbfb299135ce2. The three intervening commits change the schedule to ten minutes and touch runner code, fixtures and docs. Neither finding depends on them. CI pending at review time. Source and existing CI evidence only.\n\nPASS ac854028 for the single pass. The pass lock and blocked flag serialize edits, including an ambiguous outcome. PASS ac594fc9. The first parent is compared with the actual target branch tip and an absent merge skips only that candidate. PASS ac1747c4 for the supplied completion, closure, merge and draft cases, including a listed cancelled FULL with a marker and the reused branch with a different SHA. PARTIAL the signed delayed-listing and unreadable-run requirements. An earlier cancellation can release an unlisted retry and a malformed SHA can hide a live run. Main also permits promotion in these scenarios. The completing title and three implementing subjects block a partial landing. BUG-3107 is done. The advisor should restore in-progress before a partial Refs landing under BUG-2696.\n\nPrevious reviewed head c6e438803533d605880f18bf71684e8d9e71e8d1. Completing trailer failure YES. The PR title and implementing subjects already ended in (BUG-3107) with an unmet release criterion. Its review_watch.rs:5052-5056 held a young receipt after cancellation even when the requested run had ended. The new early release scenario was absent there because the cancelled run fell back to settled FAST. The malformed SHA case also held the slot there through branch and repository matching.",
+        "recovery_hint": "address the review findings, move BUG-3107 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-29T22:51:50.266991806Z",
+      "spec": "BUG-3107",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-29T22:51:50.283405144Z",
+      "spec": "BUG-3107",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-29T23:20:49.021816169Z",
+      "spec": "BUG-3107",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Done"
+      }
+    },
+    {
+      "ts": "2026-12-29T23:25:02.555823271Z",
+      "spec": "BUG-3107",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6742,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "1b215c360893826fb7f07aeb0d76bd0e3e4a1958"
+      }
+    },
+    {
+      "ts": "2026-12-29T23:25:04.669694317Z",
+      "spec": "BUG-3107",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 4. BUG-3107 is partial. Reviewed the complete landed diff against main 315ccac37e8e299eca2dbbb2898d2c69989f7982, tree f1ea74fd4da5f3f4b2743bc6b8031c4f1d5470f0, and the PR delta from 698ae939cfa24e1b95402cfdc09dbfb299135ce2. The four intervening commits leave both changed files and the CI workflow intact. No finding depends on them. CI pending at review time. Source review and existing evidence only.\n\nPASS ac854028. The pass lock and first successful edit reserve the place and name its holder. An ambiguous edit stops further edits. PASS ac594fc9. The pass checks both parents and the encoded target branch tip. An old first parent skips the candidate with both short SHAs. A later unreadable parent stops all edits. PASS ac351abf and acdd4788. Open non-draft discovery excludes closed and merged owners. Matching receipts hold until 300 seconds regardless of terminal listings. The fixtures cover 120, 240, 301 and 360 seconds. The previous empty-owner bad-SHA and older-cancellation cases are addressed.\n\nFAIL the complete commit ID requirement for named owners. A queued FAST run with an invalid SHA can still allow a promotion. Main also allows it. Previous head 96ef5183868616db03c953e0f19d49275586bb25 had the same failure and the same completing PR title and commit trailers. The blocking issue is completion metadata on partial work. BUG-3107 is done. The advisor should restore in-progress before any partial Refs landing under BUG-2696.",
+        "recovery_hint": "address the review findings, move BUG-3107 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-29T23:25:45.524054338Z",
+      "spec": "BUG-3107",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-29T23:25:45.538747144Z",
+      "spec": "BUG-3107",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-29T23:51:29.180228466Z",
+      "spec": "BUG-3107",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Done"
+      }
+    },
+    {
+      "ts": "2026-12-29T23:56:55.328119960Z",
+      "spec": "BUG-3107",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6742,
+        "verdict": "APPROVED",
+        "reviewed_sha": "fd66a1742b85f30b6b4406e47ec3004f3c64fe9a"
+      }
+    },
+    {
+      "ts": "2026-12-30T00:16:03.060319420Z",
+      "spec": "BUG-3107",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Done",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-30T00:16:03.062523130Z",
+      "spec": "BUG-3107",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
