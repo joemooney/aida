@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T07:33:24.917305500Z
+modified_at: 2026-12-30T07:33:26.556606080Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1100f37b
@@ -494,6 +494,13 @@ comments:
   created_at: 2026-12-30T07:08:36.289700379Z
   modified_at: 2026-12-30T07:08:36.289700379Z
   session_id: 01a2c5c2aa84
+- id: 01a2c5de-412a-7702-b3e2-71c272968499
+  author: joe
+  content: 'Advisor 2026-12-30: part A is on main (1a506f864a0, 00:32): a change to a document that the program or a test reads runs the full CI. Part B (the guard that finds unlisted readers, nested test suites included, and a renamed template on GitLab) follows; the bug stays open until then.'
+  created_at: 2026-12-30T07:33:26.556606080Z
+  modified_at: 2026-12-30T07:33:26.556606080Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c4e8-6e2f-7b22-b264-541d0a407855
   author: joe
