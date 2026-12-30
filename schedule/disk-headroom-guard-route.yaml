@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: projects disk fine; home disk being measured (BUG-3148)
+due_since: 2026-12-30T20:43:23.383230015Z
+due_reason: on CronJobFailed:disk-headroom-guard
+due_failure:
+  trip_id: disk-headroom-guard@2026-12-30T20:33:02.010431207Z
+  job: disk-headroom-guard
+  error: 'exit 1: 24h disk growth is 50.3 GiB/day, above the 30 GiB/day threshold — 1 finding(s) in disk-headroom — failing because --fail-on-findings was requested'

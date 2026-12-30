@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'advisor seat: 15 compactions in 24 h; fresh session at a quiet point today, latest before the end of the grant'
+due_since: 2026-12-30T20:43:23.383230015Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-30T20:33:02.010431207Z
+  job: watchdog
+  error: 'exit 1: '
