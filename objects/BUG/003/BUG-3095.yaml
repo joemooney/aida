@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T05:32:52.134745190Z
+modified_at: 2026-12-30T05:32:53.440953801Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1100f37b
@@ -340,6 +340,21 @@ comments:
   created_at: 2026-12-30T05:31:43.697182908Z
   modified_at: 2026-12-30T05:31:43.697182908Z
   session_id: 01a2c56b3868
+- id: 01a2c56f-e3e9-77e3-99f5-f98b60fb446a
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-29 on the second review of PR 6755 (7fd3fc3e), round 3 of at most 4. The finding is true; a search for one more form of reading would only bring the next one. The rule becomes simpler:
+    1. EVERY tracked file directly in the repository's root that the short path would leave out is an input: all *.md there, LICENSE, .gitignore. They stand in the list by name; the guard compares the list with `git ls-files` and is red when one is missing (a new CHANGES.md in the root, for example), whether somebody reads it or not. So a bare name like read("CONTRIBUTING.md") can not slip through, whatever the helper is called.
+    2. A bare name that is no root file but the name of a tracked document deeper down (helper("guide.md")) gives a NOTE with file and line, in Rust, Python and shell, as the other unresolved reads.
+    3. What the guard proves is written the same way in the script's head, in the pull request and in the criterion on the spec, which I change now: it FAILS for a document named by its path from the root, by a path built from literal parts, by an include, or lying in the root; every other form is LISTED.
+    4. ROOT_HINT and what else becomes superfluous by point 1 goes out.
+    TESTS: the reviewer's two cases (a Rust helper read("CONTRIBUTING.md"), Path("CONTRIBUTING.md").read_text() in Python): covered because the file is in the list; the file taken out of the list: red without any reader; a new root *.md: red; a bare name of a deeper document: a note in all three languages.
+    MUST FAIL, each alone: the comparison with git ls-files taken out; the note taken out.
+    At most 40 lines added in the script and 40 in the tests; I expect the script to get shorter. By product's hand is allowed, the review is independent. The title keeps (BUG-3095): with point 3 every criterion can be shown in the pull request.
+  created_at: 2026-12-30T05:32:53.440953801Z
+  modified_at: 2026-12-30T05:32:53.440953801Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c4e8-6e2f-7b22-b264-541d0a407855
   author: joe
