@@ -1903,3 +1903,44 @@ fn all_deferred_direct_and_collected_approvals_release_rework_hold() {
         );
     }
 }
+
+/// BUG-3123 (c): a request-changes hold is released by a reviewer or advisor
+/// grant's approval; another seat's approval leaves it, and says why.
+// trace:BUG-3123 | ai:claude
+#[test]
+fn bug_3123_only_a_listed_seat_releases_a_rework_hold() {
+    for (seat, releases) in [
+        ("reviewer", true),
+        ("advisor", true),
+        ("product", false),
+        ("integrator", false),
+        ("auditor", false),
+    ] {
+        let mut f = Fixture::new();
+        f.grant.seat = seat.into();
+        let root = tempfile::tempdir().unwrap();
+        mh::place_hold(root.path(), &f.hold).unwrap();
+        match f.check() {
+            Ok(verdict) => {
+                assert!(releases, "{seat}");
+                release_with(
+                    root.path(),
+                    &f.hold,
+                    &verdict,
+                    &[],
+                    || Ok(HEAD.into()),
+                    |_| Ok(()),
+                    || Ok(()),
+                )
+                .unwrap();
+                assert!(!mh::hold_is_open(root.path(), 37), "{seat}");
+            }
+            Err(why) => {
+                assert!(!releases, "{seat}: {why}");
+                let why = why.to_string();
+                assert!(why.contains(&format!("a `{seat}` seat")), "{why}");
+                assert!(mh::hold_is_open(root.path(), 37), "{seat}");
+            }
+        }
+    }
+}

@@ -345,14 +345,57 @@ impl Default for RecorderAttestation {
     }
 }
 
+/// May a grant for `seat` record an approval? The one list, compared exactly
+/// as the grant carries the name; every other name does not approve.
+// trace:BUG-3123 | ai:claude
+pub(crate) fn approval_seat_allowed(seat: &str) -> bool {
+    ["reviewer", "advisor"].contains(&seat)
+}
+
+/// Who may record an approval, for refusal texts.
+// trace:BUG-3123 | ai:claude
+pub(crate) const APPROVAL_SEATS_TEXT: &str =
+    "only a reviewer grant, an advisor grant or a person at the terminal can";
+
+/// The seat an approval names, as a refusal text says it.
+// trace:BUG-3123 | ai:claude
+pub(crate) fn approval_seat_label(seat: Option<&str>) -> String {
+    match seat {
+        Some(seat) if !seat.trim().is_empty() => format!("a `{seat}` seat"),
+        _ => "a session without a seat grant".to_string(),
+    }
+}
+
+/// The seat question for an approval of a change that has already landed:
+/// asked by the rule from before the list, and only by
+/// [`review_actionability`] for a record a merge closed. Nothing outside this
+/// module can make one.
+// trace:BUG-3123 | ai:claude
+pub(crate) struct LandedSeatRule(());
+
+impl LandedSeatRule {
+    pub(crate) fn authorizes(&self, att: &RecorderAttestation, reviewed_sha: Option<&str>) -> bool {
+        att.authorizes_any_seat(reviewed_sha)
+    }
+}
+
 impl RecorderAttestation {
-    /// Does this attestation carry authority to approve on its own terms: a
-    /// non-implementer seat grant or a human who passed the TTY floor, made
-    /// for exactly `reviewed_sha`. Fails closed on every missing piece. (The
-    /// author check is not stored here: the ship gate re-runs it against the
+    /// Does this attestation carry authority for a verdict of `kind` on its
+    /// own terms, made for exactly `reviewed_sha`? An approval needs a seat
+    /// on the approval list, a verified publication, or a person's receipt;
+    /// every other kind needs a seat other than the implementer or a person
+    /// at the terminal. Fails closed on every missing piece. (The author
+    /// check is not stored here: the ship gate re-runs it against the
     /// recorder identity.)
     // trace:BUG-1918 | ai:claude
-    pub(crate) fn authorizes(&self, reviewed_sha: Option<&str>) -> bool {
+    pub(crate) fn authorizes(&self, reviewed_sha: Option<&str>, kind: VerdictKind) -> bool {
+        // trace:BUG-3123 | ai:claude
+        (!kind.approves() || self.approval_refused_seat().is_none())
+            && self.authorizes_any_seat(reviewed_sha)
+    }
+
+    // trace:BUG-1918 | ai:claude
+    fn authorizes_any_seat(&self, reviewed_sha: Option<&str>) -> bool {
         let Some(reviewed) = reviewed_sha.map(str::trim).filter(|s| !s.is_empty()) else {
             return false;
         };
@@ -364,9 +407,42 @@ impl RecorderAttestation {
         (seat_ok || self.human_at_tty) && same_reviewed_sha(&self.sha, reviewed)
     }
 
+    /// A publication from another machine: proved only by its signed receipt.
+    // trace:BUG-3123 | ai:claude
+    fn is_publication(&self) -> bool {
+        self.seat.as_deref() == Some("review-publication")
+            && self.grant_id.is_none()
+            && !self.human_at_tty
+            && self
+                .receipt_id
+                .as_deref()
+                .is_some_and(|id| id.starts_with("publication:"))
+    }
+
+    /// A person at the terminal whose approval names a receipt; when the seat
+    /// is not on the list, only that receipt can give credit.
+    // trace:BUG-3123 | ai:claude
+    fn person_receipt(&self) -> Option<&str> {
+        self.receipt_id
+            .as_deref()
+            .map(str::trim)
+            .filter(|id| self.human_at_tty && !id.is_empty())
+    }
+
+    /// `Some(seat)` when an approval under this attestation comes from a seat
+    /// that may not approve: not on the list, not a publication, and not a
+    /// person's receipt. `None` when it may.
+    // trace:BUG-3123 | ai:claude
+    pub(crate) fn approval_refused_seat(&self) -> Option<Option<&str>> {
+        let on_list = self.seat.as_deref().is_some_and(approval_seat_allowed);
+        (!on_list && !self.is_publication() && self.person_receipt().is_none())
+            .then_some(self.seat.as_deref())
+    }
+
     /// The key under which the ship gate re-validates this attestation's
-    /// authority against durable stores: the seat grant (as of the verdict's
-    /// `recorded_at`), or else the human-review receipt. `None` when the
+    /// authority against durable stores: a person's human-review receipt when
+    /// the seat is not on the approval list, else the seat grant (as of the
+    /// verdict's `recorded_at`), or else the receipt. `None` when the
     /// attestation names neither, which never verifies.
     // trace:BUG-1918 | ai:claude
     pub(crate) fn authority_key(&self, recorded_at: Option<&str>) -> Option<String> {
@@ -391,6 +467,13 @@ impl RecorderAttestation {
                     self.sha,
                     nonempty(recorded_at)?
                 ));
+            }
+        }
+        // trace:BUG-3123 | ai:claude — for a seat off the list only the
+        // person's receipt proves the approval, also when a grant is named.
+        if !self.seat.as_deref().is_some_and(approval_seat_allowed) {
+            if let Some(receipt) = self.person_receipt() {
+                return Some(format!("receipt:{receipt}:{}{policy}", self.sha.trim()));
             }
         }
         if let (Some(grant), Some(seat)) = (
@@ -4167,11 +4250,15 @@ pub fn review_actionability(
         let mut approval = v.clone();
         approval.closed_by_merge = None;
         approval.closed_at = None;
-        if !crate::gate::review_approval::independent_approval_authorized(
+        // trace:BUG-3123 | ai:claude — a landed change is not judged again:
+        // for a record a merge closed, the seat is asked by the old rule.
+        let landed = v.is_closed().then_some(LandedSeatRule(()));
+        if !crate::gate::review_approval::independent_approval_authorized_as(
             project_root,
             &[key.to_string()],
             v.reviewed_branch.as_deref(),
             &approval,
+            landed,
         ) {
             return ReviewActionability::NeedsReview;
         }

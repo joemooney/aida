@@ -712,7 +712,7 @@ pub(crate) fn publish(
         "local review authority did not validate"
     );
     ensure!(
-        att.authorizes(verdict.reviewed_sha.as_deref()),
+        att.authorizes(verdict.reviewed_sha.as_deref(), verdict.kind),
         "recorder is not authorized to review this head"
     );
     let snapshot = Snapshot::at_head(root)

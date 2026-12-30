@@ -3260,6 +3260,19 @@ fn handle_review_record_context_with_policy_at(
     let recorder_grant = launch_context
         .map(|c| c.grant().clone())
         .or_else(|| crate::gate::seat_authority::current_grant(&project_root));
+    // trace:BUG-3123 | ai:claude — an approval is asked of the validated
+    // grant's seat; a person at the terminal approves by a receipt.
+    if kind.approves()
+        && !human_at_tty
+        && !crate::gate::rework_hold_release::record_kind_allowed(
+            recorder_grant.as_ref().map(|g| g.seat.as_str()),
+            kind,
+        )
+    {
+        anyhow::bail!(approval_seat_refusal(
+            recorder_grant.as_ref().map(|g| g.seat.as_str())
+        ));
+    }
     let recorder = launch_context.map(|c| c.identity()).unwrap_or_else(|| {
         crate::gate::review_authority::RecorderIdentity::current(
             &crate::gate::review_authority::visible_leases(&project_root),
@@ -3392,11 +3405,25 @@ fn handle_review_record_context_with_policy_at(
             .unwrap_or_default(),
     })
     .context("could not serialize the review recorder attestation")?;
-    let attestation = replay_record
+    let copied = replay_record
         .as_ref()
         .and_then(|r| r.get(crate::gate::review_verdict::ATTESTATION_KEY))
-        .cloned()
-        .unwrap_or(attestation);
+        .cloned();
+    // trace:BUG-3123 | ai:claude — a replayed approval carries the launcher's
+    // attestation; its seat is asked too.
+    if let Some(copied) = copied.as_ref().filter(|_| approving) {
+        let att = serde_json::from_value::<crate::gate::review_verdict::RecorderAttestation>(
+            copied.clone(),
+        )
+        .ok();
+        let refused = att
+            .as_ref()
+            .map_or(Some(None), |a| a.approval_refused_seat());
+        if let Some(seat) = refused {
+            anyhow::bail!(approval_seat_refusal(seat));
+        }
+    }
+    let attestation = copied.unwrap_or(attestation);
 
     // STORY-1416 criterion 1b: recording a verdict for a PR surfaces the
     // standing marker (its text and who placed it) and any prior verdict
@@ -3891,6 +3918,17 @@ pub(crate) fn review_recorded_by_from(
         (None, Some(kind)) => format!("{kind} {role_disp} seat"),
         (None, None) => REVIEW_OPERATOR_RECORDED_BY.to_string(),
     }
+}
+
+/// BUG-3123: the refusal of an approval from a seat that may not approve.
+// trace:BUG-3123 | ai:claude
+fn approval_seat_refusal(seat: Option<&str>) -> String {
+    format!(
+        "refused: {} cannot record an approval; {}. Request changes or a comment can still be \
+         recorded.",
+        crate::gate::review_verdict::approval_seat_label(seat),
+        crate::gate::review_verdict::APPROVAL_SEATS_TEXT
+    )
 }
 
 /// The `recorded_by` label of a verdict with no agent identity behind it.

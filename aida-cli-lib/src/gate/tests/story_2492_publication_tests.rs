@@ -1553,3 +1553,95 @@ fn bug_2846_two_heads_with_timed_out_branch_probes_are_unreadable_not_unfetched(
         "{why}"
     );
 }
+
+/// BUG-3123 (f): a valid publication counts; the publication name without its
+/// receipt, or with a receipt for another head or another change, counts
+/// nothing. A product seat's approval is not published; its request-changes
+/// is.
+// trace:BUG-3123 | ai:claude
+#[test]
+fn bug_3123_a_publication_counts_only_by_its_receipt() {
+    if !available() {
+        return;
+    }
+    let f = Fixture::new();
+    {
+        let _env = env(&f.temp.path().join("home-b"));
+        f.collect(&f.record("approved", "reviewer-session"))
+            .unwrap();
+    }
+    {
+        let _env = env(&f.temp.path().join("home-a"));
+        f.sync(&f.a);
+        let valid = f.selected();
+        let counts = |edit: &dyn Fn(&mut rv::RecordedVerdict)| {
+            let mut v = valid.clone();
+            edit(&mut v);
+            let att = v.attestation.as_ref().unwrap();
+            att.authorizes(v.reviewed_sha.as_deref(), rv::VerdictKind::Approved)
+                && !authority::verified_authority_keys(&f.a, std::slice::from_ref(&v)).is_empty()
+        };
+        let receipt = valid
+            .attestation
+            .as_ref()
+            .unwrap()
+            .receipt_id
+            .clone()
+            .unwrap();
+        assert!(receipt.starts_with("publication:PR-7:"), "{receipt}");
+        assert!(counts(&|_| {}));
+        assert!(!counts(
+            &|v| v.attestation.as_mut().unwrap().receipt_id = None
+        ));
+        let other_change = receipt.replace("publication:PR-7:", "publication:PR-8:");
+        assert!(!counts(
+            &|v| v.attestation.as_mut().unwrap().receipt_id = Some(other_change.clone())
+        ));
+        let other_head = "c".repeat(40);
+        assert!(!counts(&|v| {
+            v.reviewed_sha = Some(other_head.clone());
+            v.attestation.as_mut().unwrap().sha = other_head.clone();
+        }));
+    }
+    let _env = env(&f.temp.path().join("home-b"));
+    let id = crate::gate::seat_authority::test_support::mint_grant_for(
+        &f.b,
+        &crate::current_user_id(None),
+        "product",
+        &[],
+    );
+    let grant = crate::gate::seat_authority::read_grant(&id).unwrap();
+    let as_product = |decision: &str| {
+        let mut record = f.record(decision, "product-session");
+        let mut att: rv::RecorderAttestation =
+            serde_json::from_value(record["recorder_attestation"].clone()).unwrap();
+        att.human_at_tty = false;
+        att.receipt_id = None;
+        att.seat = Some("product".into());
+        att.grant_id = Some(id.clone());
+        att.grant_binding = grant.binding.clone();
+        record.insert(
+            "recorder_attestation".into(),
+            serde_json::to_value(att).unwrap(),
+        );
+        record
+    };
+    let published = f.receipts(&f.b, "PR-7").len();
+    let err = publish(
+        &f.b,
+        ChangeKey::pr(7),
+        &as_product("approved"),
+        &["STORY-1".into()],
+    )
+    .unwrap_err();
+    assert!(err.to_string().contains("not authorized"), "{err:#}");
+    assert_eq!(f.receipts(&f.b, "PR-7").len(), published);
+    publish(
+        &f.b,
+        ChangeKey::pr(7),
+        &as_product("request-changes"),
+        &["STORY-1".into()],
+    )
+    .unwrap();
+    assert_eq!(f.receipts(&f.b, "PR-7").len(), published + 1);
+}

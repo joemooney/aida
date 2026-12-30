@@ -864,6 +864,18 @@ pub(crate) fn approval_authority_refusal(
     candidates: &[crate::gate::review_verdict::RecordedVerdict],
     policy: &ShipApprovalPolicy,
 ) -> Option<ApprovalAuthorityRefusal> {
+    approval_authority_refusal_as(candidates, policy, None)
+}
+
+/// [`approval_authority_refusal`], with the seat asked by `landed` when it is
+/// given: only `review_actionability` can make one, for a record a merge
+/// closed. Every other check is the same.
+// trace:BUG-3123 | ai:claude
+pub(crate) fn approval_authority_refusal_as(
+    candidates: &[crate::gate::review_verdict::RecordedVerdict],
+    policy: &ShipApprovalPolicy,
+    landed: Option<&crate::gate::review_verdict::LandedSeatRule>,
+) -> Option<ApprovalAuthorityRefusal> {
     let approvals = open_approvals(candidates);
     let Some(newest) = newest_approval(&approvals) else {
         return Some(ApprovalAuthorityRefusal::NoApproval);
@@ -904,8 +916,25 @@ pub(crate) fn approval_authority_refusal(
     if !solo && policy.author_sessions.iter().any(|s| s.matches(identity)) {
         return Some(ApprovalAuthorityRefusal::AuthorSession { recorded_by });
     }
-    if !attestation.authorizes(newest.reviewed_sha.as_deref()) {
-        return unattested("it was not made by a non-implementer seat or a human for this commit");
+    // trace:BUG-3123 | ai:claude
+    let authorized = match landed {
+        Some(rule) => rule.authorizes(attestation, newest.reviewed_sha.as_deref()),
+        None => attestation.authorizes(newest.reviewed_sha.as_deref(), newest.kind),
+    };
+    if !authorized {
+        let refused = landed
+            .is_none()
+            .then(|| attestation.approval_refused_seat());
+        return unattested(&match refused.flatten() {
+            Some(seat) => format!(
+                "the approval was recorded by {}; {} record an approval",
+                crate::gate::review_verdict::approval_seat_label(seat),
+                crate::gate::review_verdict::APPROVAL_SEATS_TEXT
+            ),
+            None => "it was not made by a reviewer grant, an advisor grant or a person at the \
+                     terminal for this commit"
+                .to_string(),
+        });
     }
     let Some(recorded_at) = newest
         .recorded_at

@@ -913,7 +913,7 @@ See [the architecture overview](../../../OVERVIEW.md#canonical-gate-ledger).
 `aida merge-hold clear <pr>` still requires a human at an interactive terminal.
 There is one recorded exception: `aida merge-hold auto-release [<pr>]` releases
 nonlegacy Rework-only holds when the current head has a supported APPROVED
-record, a valid non-implementer reviewer grant, and retained refusal rounds
+record, a valid reviewer or advisor grant, and retained refusal rounds
 strictly older than the approval. The review-record handler tries the same
 release after its verified APPROVED write. Any seat may invoke a retry; there
 is no override flag. Today's record-time seat check is shared; the pending

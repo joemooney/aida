@@ -859,7 +859,7 @@ fn collect_with(
                 let attested = v
                     .attestation
                     .as_ref()
-                    .is_some_and(|a| a.authorizes(v.reviewed_sha.as_deref()))
+                    .is_some_and(|a| a.authorizes(v.reviewed_sha.as_deref(), v.kind))
                     && v.attestation
                         .as_ref()
                         .and_then(|a| a.authority_key(v.recorded_at.as_deref()))

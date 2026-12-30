@@ -2439,4 +2439,49 @@ mod standalone_review_verdict_parent_tests {
         assert!(v.findings.is_empty());
         assert!(crate::gate::merge_hold_core::read_hold(&f.root, 59).is_some());
     }
+    /// BUG-3123 (g): a retried handoff replays the launch's completed record
+    /// and its copied attestation; a copy that names a product seat is
+    /// refused, and the reviewer child's own copy replays as before.
+    // trace:BUG-3123 | ai:claude
+    #[test]
+    fn bug_3123_a_replayed_approval_asks_the_copied_seat() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let f = Fixture::new();
+        let launch = LaunchDraft::prepare_local(&f.root, 59, f.head.clone()).unwrap();
+        let draft = approved_with_deferred(&f, &launch);
+        let reviewer = f.reviewer().unwrap().with_draft(&launch, &draft).unwrap();
+        f.record(&draft.verdict, &draft.findings, Some(&reviewer))
+            .unwrap();
+        let path = rv::verdict_path(&f.root, "PR-59");
+        let completed = rv::read_current_verdict_object(&path).unwrap();
+        let put = |obj: &rv::JsonObj| {
+            rv::write_verdict_object(&path, obj).unwrap();
+            rv::write_verdict_atomic(&path, &serde_json::to_string(obj).unwrap()).unwrap();
+        };
+        let mut forged = completed.clone();
+        forged[rv::ATTESTATION_KEY]["seat"] = serde_json::json!("product");
+        put(&forged);
+        let replayed = reviewer.check_replay(&f.root, "PR-59").unwrap();
+        assert_eq!(
+            replayed.as_ref(),
+            Some(&forged),
+            "the forged record replays"
+        );
+        let err = f
+            .record(&draft.verdict, &draft.findings, Some(&reviewer))
+            .unwrap_err();
+        assert!(
+            format!("{err:#}").contains("a `product` seat cannot record an approval"),
+            "{err:#}"
+        );
+        put(&completed);
+        f.record(&draft.verdict, &draft.findings, Some(&reviewer))
+            .unwrap();
+        let recorded = rv::read_recorded_verdict(&f.root, "PR-59").unwrap();
+        assert_eq!(recorded.kind, rv::VerdictKind::Approved);
+        let seat = recorded.attestation.and_then(|a| a.seat);
+        assert_eq!(seat.as_deref(), Some("reviewer"));
+    }
 }
