@@ -122,6 +122,12 @@ comments:
   modified_at: 2026-12-30T08:41:21.696509569Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c61c-b4e2-7dc1-bb17-c9268aa37761
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3113-ignore-rule` at head `d4fc795233d75310280c9b48948649d03bc106a4`.'
+  created_at: 2026-12-30T08:41:39.810409741Z
+  modified_at: 2026-12-30T08:41:39.810409741Z
+  session_id: 01a2c54774c2
 history:
 - id: 01a2c4d3-c2e6-76a1-a327-8737c4e5561e
   author: joe
