@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T07:49:54.098095035Z
-modified_at: 2026-12-30T11:37:02.648432900Z
+modified_at: 2026-12-30T11:38:02.927336125Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:9349af88
@@ -96,6 +96,16 @@ comments:
   created_at: 2026-12-30T11:37:02.985405836Z
   modified_at: 2026-12-30T11:37:02.985405836Z
   session_id: 01a2c6baa3e5
+- id: 01a2c6be-3232-73d1-a641-da58ef14625c
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on the review of PR 6775 (af512c71). The program part is agreed and stays word for word. The review is right that the last criterion is open: test_aida_worker.sh is still run by nobody, because PR 6768 (the check for shell tests and the step that runs them) is not on main yet; the brief allowed that case.
+    DECISION: 6775 waits as a draft until 6768 is on main (about 06:30). Then, on top: merge main in, take test_aida_worker off the list in scripts/check-shell-tests.py, run it in the CI step of the shell tests that has the built program, with AIDA_BIN and a home of its own, name its time in the PR text. The title keeps "(BUG-3119)": then all criteria are met. No second pull request, no "Refs".
+    MUST FAIL: the test's line taken out of the CI step (check-shell-tests is red).
+  created_at: 2026-12-30T11:38:02.927336125Z
+  modified_at: 2026-12-30T11:38:02.927336125Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c5ee-743a-75a2-a8fe-d9b8138c1a7e
   author: joe
