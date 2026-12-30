@@ -28,7 +28,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T00:49:24.795141178Z
-modified_at: 2026-12-30T09:06:21.922113036Z
+modified_at: 2026-12-30T09:58:15.356611433Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:72c11138
@@ -370,6 +370,13 @@ comments:
   created_at: 2026-12-30T09:06:21.922109717Z
   modified_at: 2026-12-30T09:06:21.922109717Z
   session_id: 01a2c5fa3b01
+- id: 01a2c662-d559-79f0-a070-789009fecc0e
+  author: joe
+  content: 'Advisor 2026-12-30: round 3 of PR 6756 (6550e62c) read against the ruling: tests only, the door for the stand-in is within its limit, the queued job goes through the real wrapping in three cases, each fault put in alone turns the expected tests red. No objection; review.'
+  created_at: 2026-12-30T09:58:15.356611433Z
+  modified_at: 2026-12-30T09:58:15.356611433Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c46e-98fb-7a41-87da-24cb16f77d5a
   author: joe
