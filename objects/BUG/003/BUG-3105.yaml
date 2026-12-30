@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:09:34.833919577Z
-modified_at: 2026-12-30T03:20:42.497762961Z
+modified_at: 2026-12-30T03:22:25.013690341Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:069df0d6
@@ -469,6 +469,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3105 round 2. Reviewed the full landed diff from main 5b78e0090afd622e3ab1a077372d34a94cebd955 to tree 32395a21fa808367c637fe2800f1ea4ce591d647. The head is seven commits behind. The finding is independent of the base edits to the help snapshot and writer inventory. CI pending at review time. Source review only.. No triage reason was given.'
   created_at: 2026-12-30T03:20:42.497757173Z
   modified_at: 2026-12-30T03:20:42.497757173Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c4f8-6e75-7a22-a99f-dd2a63446ca3
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: brief round 3 (PR 6744), sha a2530e3b1f56 (codex).'
+  created_at: 2026-12-30T03:22:25.013690341Z
+  modified_at: 2026-12-30T03:22:25.013690341Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
