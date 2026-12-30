@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:27:29.679779Z
-modified_at: 2026-12-30T14:25:41.083609966Z
+modified_at: 2026-12-30T14:26:34.131172768Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1bfde7e7
@@ -165,6 +165,21 @@ comments:
   created_at: 2026-12-30T14:25:41.418937859Z
   modified_at: 2026-12-30T14:25:41.418937859Z
   session_id: 01a2c7522e68
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c758-7b33-7123-9a64-74af984961cb
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on PR 6779 (2d0e79a8), round 2 of 4. The proposal of the product seat is taken. STRICT stays.
+    1. After a rollback that was VERIFIED (the claim commit is not in the history of HEAD any more) the record is removed, only if it still names exactly this commit (`update-ref -d <ref> <sha>`). Rollback failed or not verified: it stays. Removal fails: it stays and nothing is said. The record is still written BEFORE the rollback, so that a process that dies between the two leaves the protection.
+    2. `aida db block claim` without a remote: the list of remotes was read and does not hold this one: nothing is recorded, text and exit code as on main. The list can not be read: recorded. The same function the automatic claim asks; no second one.
+    3. The remote is there but the push fails: as in round 1, nothing of that changes, all its tests stay unchanged.
+    4. Named in the PR text as a known limit, not solved: the failed push of a first claim had arrived all the same, the rollback is verified, and the next claim is made while no remote is read (left to the host, or the remote was removed). Main has the same today.
+    TESTS through the real command, with short ID and cursor: the two sequences of the review; a rollback that fails keeps the record and the numbers are not spent; the record names another commit: it stays.
+    MUST FAIL, each alone: the record not removed; removed although the rollback failed; removed without comparing the commit; the question about the remote left out.
+    TITLE stays "(BUG-3086, BUG-3098)"; both specs are Approved again. LIMITS: aim at 25 program and 100 test lines, stop above 40 / 150. One commit on 2d0e79a8, no force push. Claude.
+  created_at: 2026-12-30T14:26:34.131172768Z
+  modified_at: 2026-12-30T14:26:34.131172768Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2befb-c657-7041-bfdf-7f9fb6576865
