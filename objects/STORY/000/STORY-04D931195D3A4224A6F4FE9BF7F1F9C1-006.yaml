@@ -1,0 +1,33 @@
+id: 01a2c55c-c6d7-7dd2-8452-622bd5b2cda5
+spec_id: STORY-04d931195d3a4224a6f4fe9bf7f1f9c1-006
+title: 'Review PR-6756: [AI:codex] fix(lanes): a lane keeps its saved build after the host''s fast gate (BUG-3112)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a2c48f`) for branch `bug-3112-lane-keeps-build`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6756>
+  - Branch: `bug-3112-lane-keeps-build` → `main`
+
+  ## Covers
+
+  - BUG-3112
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6756` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T05:12:01.495010065Z
+modified_at: 2026-12-30T05:12:01.495010065Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 5b78e0090afd622e3ab1a077372d34a94cebd955
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 5b78e0090af
