@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-30T01:21:21.691354882Z
+modified_at: 2026-12-30T02:33:44.095397867Z
 req_type: Bug
 comments:
 - id: 01a2c38b-042e-7e30-a81e-4bde14273d7f
@@ -67,6 +67,26 @@ comments:
   modified_at: 2026-12-30T01:13:18.832922654Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c4cb-dc19-7033-86d0-40325ad7be27
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: bd414ee5f94ccf7a233fb60bbe8e52b2d2489e95 and the pending native diff, including the new untracked test. The branch and local origin/main share this base. Slice 1 only.
+
+    AC1: [evidence: manual-inspection] Compared strace execve and file access boundaries in an 80-worktree fixture with 100 session files and 300 specs. The PR text includes the per-part table. Git launches fell from 13 to 7 and worktree listings from 7 to 1. Untraced warm median CPU including children fell from 53.1 to 29.8 ms. The sample covers a main checkout without an active lease or remote store ref. No background fetch.
+
+    Slice checks: [evidence: behavioral-test] aida-cli-lib/src/tests/bug_3108_statusline_tests.rs:37 compares the seven original lines, including title and Claude input. Lines 119 and 128 cover identical counts at 3 and 40 worktrees and a failed listing. Line 171 checks telemetry routing, and line 194 compares helper results. Four individual faults turned the named tests red. The switch-free build passed all five. A shell with a temporary-directory ancestor marked .git exposed a fixture issue. Using the filesystem root for the outside-project case passed in both environments. The 620 selected CLI tests, 47 core mailbox tests and 61 CI guards passed.
+
+    Probe findings: Compared the roots at statusline_cmd.rs:172 and :383 with worktree_gc.rs:1081, cli_entry.rs:317 and cmdkit.rs:110. Early dispatch passes the main path for the usage opt-out, with the previous discovery fallback for other handlers. A verified seat clone still uses the primary checkout. Opposite telemetry settings produced identical writes before and after on the main checkout, linked checkout, title, verified clone and outside Git. Unverified clones do not supply a usage root. The home usage log location is unchanged.
+
+    The NUL-delimited listing at mailbox_logical.rs:1855 checks common Git identity and charges the mail budget. Foreign bytes are refused. Empty and failed listings fall back to the starting directory. I changed the draft's two-second listing deadline to the passive 500 ms limit. Mail identity still uses the existing session and catalog checks in mailbox_root.rs:453 and agent_handle.rs:1325 and :1378. The sibling in mailbox_view.rs:559 passes the inventory to the same snapshot and statusline_counts.rs:92 uses the same unread filter. The idle wrapper at idle_eligible.rs:322 resolves the main checkout and the injected test caller supplies its fixture root. The new test registration is in lib.rs. No existing test was removed or relaxed. No change to authority grants or contract blocks.
+
+    AC2 and AC3: N/A for this slice. Repeat-call caching, the 40-call target and immediate grant and role invalidation belong to slice 2. AC4: N/A for this slice. The advisor worker belongs to slice 3. The single-run timing is sensitive to filesystem and trace overhead. The four source gates, CLI build and 51 fast gates passed on the pending tree, including workspace formatting. The launcher reported a stale seed overlay after the builds. The host owns the final commit, fetch, merge-tree check and push.
+  created_at: 2026-12-30T02:33:44.095397867Z
+  modified_at: 2026-12-30T02:33:44.095397867Z
+  session_id: 01a2c48923a8
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c387-f4ab-7670-aec5-4219cdd17e31
   author: joe
