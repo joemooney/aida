@@ -117,10 +117,18 @@ fn run_git_result_with_deadline(
     let output = locked_remote::output_with_deadline(cmd, limit, &what)?;
     Ok(GitResult {
         success: output.status.success(),
-        stdout: String::from_utf8_lossy(&output.stdout).trim().to_string(),
+        stdout: trimmed(&output.stdout),
         stderr: String::from_utf8_lossy(&output.stderr).trim().to_string(),
         code: output.status.code(),
     })
+}
+
+// A branch name may end in a space outside ASCII, so only ASCII space goes.
+// trace:BUG-3115 | ai:claude
+fn trimmed(stdout: &[u8]) -> String {
+    let text = String::from_utf8_lossy(stdout);
+    text.trim_matches(|c: char| c.is_ascii_whitespace())
+        .to_string()
 }
 
 fn run_git_result(mut cmd: Command, args: &[&str], envs: &[(&str, &str)]) -> Result<GitResult> {
@@ -133,7 +141,7 @@ fn run_git_result(mut cmd: Command, args: &[&str], envs: &[(&str, &str)]) -> Res
 
     Ok(GitResult {
         success: output.status.success(),
-        stdout: String::from_utf8_lossy(&output.stdout).trim().to_string(),
+        stdout: trimmed(&output.stdout),
         stderr: String::from_utf8_lossy(&output.stderr).trim().to_string(),
         code: output.status.code(),
     })
@@ -10027,6 +10035,24 @@ mod tests {
         for bad in ["broken", &exact, &format!("{exact}\textra")] {
             assert!(lookup(&format!("{exact}\n{bad}")).is_err(), "{bad}");
         }
+        // A no-break space ends another branch's name, also while the store
+        // write lock is held and git's answer comes through the other wrapper.
+        // trace:BUG-3115 | ai:claude
+        let spaced = format!("{}\trefs/heads/x\u{a0}", "c".repeat(40));
+        let names = || {
+            for (rows, short) in [
+                (format!("{spaced}\n"), None),
+                (format!("{exact}\n{spaced}\n"), Some(sha.clone())),
+            ] {
+                assert_eq!(lookup(&rows).unwrap(), short);
+                let long = remote_branch_head_sha_checked(&repo, "origin", "x\u{a0}");
+                assert_eq!(long.unwrap(), Some("c".repeat(40)));
+            }
+        };
+        names();
+        let _held = crate::db::acquire_store_write_lock(&repo).unwrap();
+        assert!(crate::db::any_store_write_lock_held());
+        names();
     }
 
     // TASK-857: `remote_branch_head_sha` is the lighter `aida add` network

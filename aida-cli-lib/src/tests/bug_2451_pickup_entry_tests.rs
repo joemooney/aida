@@ -65,6 +65,33 @@ fn bug_3115_session_seats_exact_origin_head_beside_suffix_match() {
     });
 }
 
+// A name that ends in a no-break space is another branch. trace:BUG-3115 | ai:claude
+#[test]
+fn bug_3115_session_seats_origin_head_ending_in_no_break_space() {
+    with_cold_pickup(|fx, _| {
+        let branch = "original-pr\u{a0}";
+        let push = format!("HEAD:refs/heads/{branch}");
+        git_ok(
+            &fx.main,
+            &[
+                "-c",
+                "maintenance.auto=false",
+                "-c",
+                "gc.auto=0",
+                "push",
+                "origin",
+                &push,
+            ],
+        );
+        let seat = fx.root.join("new-seat");
+        let resolved = Some(Some((42, branch.into())));
+        start("BUG-2451", &seat, false, resolved).unwrap().disarm();
+        let git_dir = git_ok(&seat, &["rev-parse", "--absolute-git-dir"]);
+        let head = std::fs::read_to_string(Path::new(&git_dir).join("HEAD")).unwrap();
+        assert_eq!(head, format!("ref: refs/heads/{branch}\n"));
+    });
+}
+
 // trace:BUG-2211 | ai:codex
 #[test]
 fn bug_2211_session_reuses_local_and_remote_only_branches_without_config_writes() {
