@@ -32,7 +32,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T17:45:16.139167678Z
-modified_at: 2026-12-30T21:21:31.127086093Z
+modified_at: 2026-12-30T21:22:00.109091054Z
 req_type: Bug
 comments:
 - id: 01a2c8d3-041a-73b0-872b-6f516d497698
@@ -71,6 +71,20 @@ comments:
   created_at: 2026-12-30T21:20:01.414540481Z
   modified_at: 2026-12-30T21:20:01.414540481Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c8d4-d498-7b31-9b61-3ce51ec426ef
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30: sketch of BUG-3143 (sha 2f6fa7680bca). The analysis is right; the solution gets SMALLER.
+    1. Nothing that was left behind is ever recorded as a verdict, neither an approval nor request-changes. Reason: the case is rare, a new review costs about 20 minutes, and a second way to record a verdict is new trust code (about 250 lines) that has to be guarded for ever. Points 4 and 5 and slice 2 of the sketch fall away, and with them the block of a second review (point 3).
+    2. What stays, one slice: a small record of the launch on the host (launch name, change, head, start time, process with its start identity, checkout path; IDs only; no grants needed, because nothing is decided from it). The review watch looks through these files at each tick. Starter gone, reviewer gone: a draft is there = ONE line to the advisor's and the product's seat: "A review of PR N at COMMIT ended without being recorded (its program had stopped). Its unproven findings: PATH. A new review starts." No draft = the file is removed without a line. The change then counts as not reviewed, and the watch starts a new review as for any other head; check that nothing (a leftover lease, a claim, a retry limit) keeps it from that: this is the more important half.
+    3. Starter alive, or it can not be told: nothing. Head moved: the file goes, no line.
+    4. The draft stays where it is as long as the clean-up keeps it today; no new rule for keeping it.
+    Size: about 70 program and 130 test lines. Codex may do it if the brief stays clear of grants; not strict, but it touches the start of a review: an independent approval as always.
+    The acceptance on the spec is changed to match.
+  created_at: 2026-12-30T21:22:00.109091054Z
+  modified_at: 2026-12-30T21:22:00.109091054Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c810-3e08-7720-8ff1-edfc15e65703
