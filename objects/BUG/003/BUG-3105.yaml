@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:09:34.833919577Z
-modified_at: 2026-12-30T03:23:11.196089548Z
+modified_at: 2026-12-30T03:23:12.295637379Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:069df0d6
@@ -499,6 +499,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-30T03:23:10.997038976Z
   modified_at: 2026-12-30T03:23:10.997038976Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c4f9-2535-7fa2-a296-064a3bc359a8
+  author: joe
+  content: 'PR 6744: review of 3b3d5400: aida pr ship without a number passes the lock of a lane that publishes nothing'
+  created_at: 2026-12-30T03:23:12.053925833Z
+  modified_at: 2026-12-30T03:23:12.053925833Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
