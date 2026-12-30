@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586Z
-modified_at: 2026-12-30T12:05:24.335397163Z
+modified_at: 2026-12-30T12:12:57.041134625Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -717,6 +717,13 @@ comments:
   content: 'Advisor 2026-12-30: PR 6771 round 4 (a2b107ee) read against the ruling: the absence is decided at the read, the report and the renewal use the pair, every other caller is unchanged, the test takes the entry away after a failed read. No objection; independent review.'
   created_at: 2026-12-30T12:05:24.335397163Z
   modified_at: 2026-12-30T12:05:24.335397163Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c6de-2655-7550-a90d-60e2c3fc85c3
+  author: joe
+  content: 'Advisor sign-off 2026-12-30: brief slice 2b, sha 35d9d074c196 (bd6d2676e1ba is void). Starts when PR 6771 is on main, as round 2 of 4 on PR 6759, which is reopened for it, so that the findings stay with it.'
+  created_at: 2026-12-30T12:12:57.041134625Z
+  modified_at: 2026-12-30T12:12:57.041134625Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
