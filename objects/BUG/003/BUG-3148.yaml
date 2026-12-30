@@ -18,8 +18,16 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T19:42:01.425858611Z
-modified_at: 2026-12-30T19:51:45.458387497Z
+modified_at: 2026-12-30T19:51:46.314368602Z
 req_type: Bug
+comments:
+- id: 01a2c882-36f5-7631-a64d-b5b1fb26cc08
+  author: joe
+  content: 'Advisor sign-off 2026-12-30: brief slice 1, sha 7f710d4e01f4. Floor of the added disks raised to 100 GiB or 15 percent, whichever is smaller: with the first number the case that started this spec would not have been reported.'
+  created_at: 2026-12-30T19:51:46.314368602Z
+  modified_at: 2026-12-30T19:51:46.314368602Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c882-3232-73e3-875c-3d8f95c24086
   author: joe
