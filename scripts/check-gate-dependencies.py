@@ -2,8 +2,10 @@
 """Ratchet gate -> command-layer item edges; see gate-dependency-ratchet.md."""
 # trace:TASK-3785 | ai:codex
 import argparse
+from bisect import bisect_right
 import importlib.util
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -16,7 +18,35 @@ lexer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(lexer)
 
 
-def edges(source):
+# trace:STORY-4656 | ai:codex
+ENGINE = 'scripts/engine-files.json'
+MACROS = {'println', 'eprintln', 'print', 'eprint', 'dbg'}
+STREAMS = {'std::io::stdout', 'std::io::stderr', 'std::io::stdin', 'std::process::exit'}
+ENV = {'std::env::var', 'std::env::var_os', 'std::env::vars'}
+
+
+def program(ts, offsets):
+    start = 0
+    for i, token in enumerate(ts):
+        if i < start or token != '#' or ts[i:i + 7] != ['#', '[', 'cfg', '(', 'test', ')', ']']:
+            continue
+        end = i + 7
+        while ts[end] not in {'{', ';', '}', '=', ','}:
+            end += 1
+        if not {'mod', 'fn'}.intersection(ts[i + 7:end]):
+            continue
+        depth = int(ts[end] == '{')
+        while depth:
+            end += 1
+            depth += (ts[end] == '{') - (ts[end] == '}')
+        offsets[i:end + 1] = [None] * (end + 1 - i)
+        ts[i:end + 1] = [''] * (end + 1 - i)
+        start = end + 1
+    offsets[:] = [offset for offset in offsets if offset is not None]
+    return [token for token in ts if token]
+
+
+def edges(source, engine=None):
     """Unique (target module, first item) paths, including import bindings.
 
     Whole-file alias unions deliberately overcount shadowed names rather than
@@ -24,7 +54,11 @@ def edges(source):
     item edges; uses through those imports are. Tests are included.
     """
     # trace:TASK-4400 | ai:codex
-    ts = lexer.tokens(source)
+    offsets = []
+    ts = lexer.tokens(source, offsets=offsets if engine else None)
+    if engine:
+        ts = program(ts, offsets)
+        breaks = [m.start() for m in re.finditer('\n', source)]
     imports, excluded = [], set()
     for i, token in enumerate(ts):
         # trace:BUG-2567 | ai:codex
@@ -33,20 +67,23 @@ def edges(source):
         if (ts[i:i + 4] == ['extern', 'crate', 'self', 'as']
                 and i + 5 < len(ts) and lexer.is_ident(ts[i + 4])
                 and ts[i + 5] == ';'):
-            imports.append((lexer.identifier_name(ts[i + 4]), ('crate',)))
+            imports.append((lexer.identifier_name(ts[i + 4]), ('crate',), i))
             excluded.update(range(i, i + 6))
         if token == 'use':
             end = ts.index(';', i)
-            imports.extend((lexer.identifier_name(alias), normalize(path, import_binding=True))
+            imports.extend((lexer.identifier_name(alias),
+                            normalize(path, import_binding=True, engine=engine), i)
                            for alias, path in lexer.use_paths(ts[i + 1:end]))
             excluded.update(range(i, end + 1))
-    aliases = {name: {(name,)} for name in TARGETS | {'crate'}}
+    roots = {'crate', 'std', 'clap', 'colored'} | MACROS if engine else TARGETS | {'crate'}
+    aliases = {name: {(name,)} for name in roots}
     for _ in range(len(imports) + 1):
         changed = False
-        for alias, path in imports:
+        for alias, path, _ in imports:
             for resolved in resolve(path, aliases):
-                if resolved[:1] == ('crate',):
-                    if resolved == ('crate', '*') or (len(resolved) > 1 and resolved[1] in TARGETS and '*' in resolved):
+                if resolved[:1] == ('crate',) or (engine and resolved[0] in roots):
+                    if not engine and (resolved == ('crate', '*') or
+                                       (len(resolved) > 1 and resolved[1] in TARGETS and '*' in resolved)):
                         raise ValueError('gate command-layer glob import is forbidden')
                     values = aliases.setdefault(alias, set())
                     if resolved not in values:
@@ -56,15 +93,18 @@ def edges(source):
             break
     found = set()
 
-    def record(path):
+    def record(path, i, macro=False):
         for canonical in resolve(path, aliases):
+            if engine:
+                engine(canonical, bisect_right(breaks, offsets[i]) + 1, macro)
+                continue
             if canonical[:1] == ('crate',):
                 canonical = canonical[1:]
             if len(canonical) >= 2 and canonical[0] in TARGETS:
                 found.add('crate::' + '::'.join(canonical[:2]))
 
-    for _, path in imports:
-        record(path)
+    for _, path, i in imports:
+        record(path, i)
     for i, token in enumerate(ts):
         if i in excluded or not lexer.is_ident(token):
             continue
@@ -74,11 +114,11 @@ def edges(source):
         while end + 1 < len(ts) and ts[end] == '::' and lexer.is_ident(ts[end + 1]):
             path.append(ts[end + 1])
             end += 2
-        record(normalize(tuple(path)))
+        record(normalize(tuple(path), engine=engine), i, ts[end:end + 1] == ['!'])
     return found
 
 
-def normalize(path, *, import_binding=False):
+def normalize(path, *, import_binding=False, engine=None):
     # trace:TASK-4400 | ai:codex
     path = tuple(map(lexer.identifier_name, path))
     # Relative ancestor paths into a watched root module are also upward edges.
@@ -92,7 +132,7 @@ def normalize(path, *, import_binding=False):
     if import_binding and not path and 'super' in original:
         raise ValueError('unresolved ancestor-module path ' + '::'.join(original)
                          + '; use an explicit crate:: path')
-    if path and path[0] in TARGETS:
+    if not engine and path and path[0] in TARGETS:
         path = ('crate',) + path
     return path
 
@@ -134,6 +174,92 @@ def check_growth(ledger, previous):
         raise ValueError(f'new gate dependency items relative to base: {sorted(current - old)}')
 
 
+def engine_sites(source, modules):
+    sites = {}
+
+    def record(path, line, macro):
+        name = '::'.join(path[:3])
+        if macro and path[-1] in MACROS:
+            name = path[-1] + '!'
+        elif path[0] in {'clap', 'colored'} or name in STREAMS | ENV:
+            pass
+        elif path[0] != 'crate' or len(path) == 1:
+            return
+        elif '*' in path:
+            name = '::'.join(path)
+        elif path[1] in modules and path[1] not in {'glyph', 'glyphs'}:
+            return
+        sites.setdefault(name, line)
+
+    edges(source, record)
+    # A module binding used for item access is counted through those items.
+    parents = {name.rsplit('::', 1)[0] for name in sites if name.startswith('crate::')}
+    return {name: line for name, line in sites.items() if name not in parents}
+
+
+def validate_engine(data):
+    files, exceptions = data['files'], data['exceptions']
+    if (set(data) != {'version', 'owner', 'files', 'exceptions', 'ceiling'}
+            or type(data['version']) is not int or data['version'] != 1
+            or data['owner'] != 'STORY-4656' or not isinstance(files, list)
+            or files != sorted(set(files)) or not isinstance(exceptions, dict)
+            or not set(exceptions) <= set(files)):
+        raise ValueError('invalid engine ledger')
+    for file in files:
+        path = Path(file)
+        if (str(path) != file or path.parent != Path('aida-cli-lib/src')
+                or path.suffix != '.rs' or path.stem.endswith(('_test', '_tests', 'tests'))
+                or not path.stem.isidentifier()):
+            raise ValueError(f'invalid engine file: {file}')
+    for items in exceptions.values():
+        if not isinstance(items, list) or items != sorted(set(items)):
+            raise ValueError('engine exceptions must be sorted and unique')
+        for item in items:
+            parts = item.split('::')
+            if item != 'std::env::var' and (parts[0] != 'crate' or len(parts) not in (2, 3)
+                                    or parts[1] in {'glyph', 'glyphs'}
+                                    or not all(p.isidentifier() for p in parts)):
+                raise ValueError(f'invalid engine exception: {item}')
+    if type(data['ceiling']) is not int or data['ceiling'] != sum(map(len, exceptions.values())):
+        raise ValueError('invalid engine ceiling')
+
+
+def check_engine(data, previous, write):
+    validate_engine(data)
+    files = data['files']
+    allowed = data['exceptions']
+    modules = {Path(file).stem for file in files}
+    actual = {}
+    for file in files:
+        sites = engine_sites((ROOT / file).read_text(encoding='utf-8'), modules)
+        for name, line in sites.items():
+            if name not in allowed.get(file, []):
+                raise ValueError(f'{file}:{line}: engine uses {name}; return it in the answer '
+                                 'and let the command print it')
+        actual[file] = sorted(sites)
+    if write:
+        data = dict(data, exceptions=actual, ceiling=sum(map(len, actual.values())))
+    else:
+        for file in files:
+            unused = set(allowed.get(file, [])) - set(actual[file])
+            if unused:
+                raise ValueError(f'{file}: unused engine exception {sorted(unused)}; '
+                                 'prune with --write-ledger --base REF')
+    if previous is not None:
+        validate_engine(previous)
+        old = set(previous['files'])
+        for file in old - set(files):
+            if (ROOT / file).exists():
+                raise ValueError(f'{file}: existing engine file removed from list')
+        added = sum(len(actual[file]) for file in set(files) - old)
+        if data['ceiling'] > previous['ceiling'] + added:
+            raise ValueError('engine ceiling may rise only by exceptions of newly listed files')
+        for file in old.intersection(files):
+            if set(actual[file]) - set(previous['exceptions'].get(file, [])):
+                raise ValueError(f'{file}: new engine exception on existing file')
+    return data
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--base', help='refuse ceiling growth relative to this Git revision')
@@ -145,13 +271,20 @@ def main():
     validate(ledger)
     if ledger['edges'] != actual:
         raise ValueError('gate dependency ledger mismatch; inspect changes and prune with --write-ledger --base REF')
+    previous_engine = None
     if args.base:
         base = subprocess.check_output(['git', 'rev-parse', '--verify', args.base + '^{commit}'], cwd=ROOT, text=True).strip()
-        files = subprocess.check_output(['git', 'ls-tree', '--name-only', base, LEDGER], cwd=ROOT, text=True).splitlines()
+        files = subprocess.check_output(['git', 'ls-tree', '--name-only', base, LEDGER, ENGINE], cwd=ROOT, text=True).splitlines()
+        if ENGINE in files:
+            previous_engine = json.loads(subprocess.check_output(
+                ['git', 'show', f'{base}:{ENGINE}'], cwd=ROOT, text=True))
         if LEDGER in files:
             previous = json.loads(subprocess.check_output(['git', 'show', f'{base}:{LEDGER}'], cwd=ROOT, text=True))
             check_growth(ledger, previous)
+    engine = json.loads((ROOT / ENGINE).read_text())
+    engine = check_engine(engine, previous_engine, args.write_ledger)
     if args.write_ledger:
+        (ROOT / ENGINE).write_text(json.dumps(engine, indent=2, sort_keys=True) + '\n')
         (ROOT / LEDGER).write_text(json.dumps(ledger, indent=2, sort_keys=True) + '\n')
     print(f"Gate dependency ratchet: {ledger['ceiling']} upward item edges; zero additions")
 
@@ -159,5 +292,5 @@ def main():
 if __name__ == '__main__':
     try:
         main()
-    except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
+    except (ValueError, KeyError, TypeError, IndexError, OSError, subprocess.CalledProcessError) as error:
         sys.exit(str(error))

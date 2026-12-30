@@ -1,5 +1,17 @@
 # Gate downward dependency ratchet
 
+<!-- trace:STORY-4656 | ai:codex -->
+
+An engine file does the work and returns an answer for the command to print.
+Add its path to the sorted `files` in `scripts/engine-files.json` and list its
+existing outside dependencies under that path in `exceptions`. Count each
+distinct item once per file. Only newly listed files can add to the ceiling,
+by their own exception count. Keep each file listed while it exists. When a
+dependency goes away, run `python3 scripts/check-gate-dependencies.py --write-ledger --base origin/main`
+to prune the exception and lower the ceiling. The check skips test modules
+and rejects printing, terminal streams, process exit, environment reads,
+command-line parsing, glyphs, colored output and crate globs in engine code.
+
 <!-- trace:TASK-3785 | ai:codex -->
 
 `python3 scripts/check-gate-dependencies.py` checks the exact upward item-edge
