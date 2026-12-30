@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-30T14:05:36.766147605Z
+modified_at: 2026-12-30T14:06:29.749159214Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:453460f2
@@ -355,6 +355,21 @@ comments:
     LIMITS, lines added in this round: aim at 40 program and 110 tests, stop above 60 / 165. One commit on 91b8ee95, no force push.
   created_at: 2026-12-30T14:05:34.067496219Z
   modified_at: 2026-12-30T14:05:34.067496219Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c746-1aac-7172-a914-cb6503080327
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on PR 6767, round 3 of 4. It REPLACES the ruling of 07:05 completely. The proposal of the product seat is taken; it makes the change smaller.
+    1. MISSING is asked of git for a fixed short list: .aida/paused.json, .aida/agents.toml, .aida/cache-db/x, .aida/cache.db. One of them without an answer = the rule is missing. An answer that is a "!" line is the user's own wish for that path: not missing, no line, no action. The code that looks for the line that took a rule back goes, with its messages.
+    2. WRITING by `scaffold apply` only, in a small function of its own: bytes, never text; O_NOFOLLOW, a regular file, exactly one hard link, else skipped with one line; the block is appended when git says "missing"; git is asked again, "added" only if the answer changed. The look at the file comes before anything opens it, also in the dry run. First init, attach and sibling init keep the writer of main untouched.
+       Added by me: one path answers with "!" and another is missing: the appended block would take the user's exception back, because the last line wins. Then nothing is written; one line names the lines to add by hand above the exception. Test for it, and must fail: that check left out.
+       After a write that did not change git's answer the file is not written again at the next run without end: the test runs the command twice and compares the bytes.
+    3. DOCTOR: one row, the rule is missing, with the command. The part about tracked files leaves this PR; one spec of its own, low.
+    4. The exact old single line; doctor with coverage by a parent folder and by info/exclude; bytes and index survive an apply: tests as in the review. Title "(BUG-3113)" once criterion 5 is out of the spec text.
+    Vendor Claude. LIMITS: the program lines of the whole PR get FEWER than at 91b8ee95; new tests at most 110 lines, tests of what is taken out go with it, named in the PR text.
+  created_at: 2026-12-30T14:06:29.749159214Z
+  modified_at: 2026-12-30T14:06:29.749159214Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
