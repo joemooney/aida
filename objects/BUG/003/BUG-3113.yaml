@@ -30,7 +30,7 @@ description: |
 
   ## Not in it
   Taking tracked files out of git; the store branch.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -318,6 +318,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c6d3-c3cd-7360-a944-e43354e21357
+  author: joe
+  timestamp: 2026-12-30T12:01:36.717875467Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 42e04ef442f8522e349ba98d30fbdfd881d7079f
   branch: main
