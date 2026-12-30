@@ -31,12 +31,12 @@ description: |
   - Each of the four states has a test through the real command, with the times.
   - With a thousand grants in a made-up home the short form opens none of them.
   - `--json` and `--line` give what they give today, byte for byte.
-status: Done
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T16:14:42.011608707Z
-modified_at: 2026-12-30T22:30:55.088748065Z
+modified_at: 2026-12-30T22:31:13.592039867Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0f63b8cf
@@ -139,6 +139,12 @@ comments:
   created_at: 2026-12-30T22:30:55.088743558Z
   modified_at: 2026-12-30T22:30:55.088743558Z
   session_id: 01a2c90ea082
+- id: 01a2c914-3331-75a3-9903-3262aea866c3
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-30T22:31:13.969066676Z
+  modified_at: 2026-12-30T22:31:13.969066676Z
+  session_id: 01a2c90ea082
 history:
 - id: 01a2c7be-6bb3-7a40-b8d8-7926d93b6bb1
   author: joe
@@ -164,6 +170,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2c914-3331-75a3-9903-325f83218bdf
+  author: aida-orchestrator
+  timestamp: 2026-12-30T22:31:13.969062809Z
+  session_id: 01a2c90ea082
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
@@ -173,3 +187,16 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 — TASK-4437 partial. Reviewed the complete five-file landing diff on 317585decfb8e109ded44236519923cec3704ff2, tree 2af9b41ea4ede9934e5a48484c248a4b063a40cc, for head a2dfa7e67efc7cb9012ff2335d07ce94ffa7bc1a. The seven intervening commits changed identity examples in the help snapshot. The landed diff adds only the brief flag in help and the catalog. No finding depends on that drift. The merge-base diff from d2cc1d304efd790e09d00802524a8eaf3e810685 confirms the brief route is new and the role check predates it. CI pending at review time. Fast gates passed and fast compile was pending at the last successful check. The refresh failed to connect. Review used source and existing evidence.
+    TASK-4437.ac5e1bef — Each of the four states has a test through the real command, with the times. verified by aida-cli/tests/task_4437_mandate_brief.rs:76–88. The binary fixture checks exact JSON bytes for absent and empty directories, active, ended and stopped records, UTC end and stop times, nulls and scope order. The PR reports all six command tests passed.
+    TASK-4437.ac6c216f — With a thousand grants in a made-up home the short form opens none of them. unverified. The test at lines 118–143 clears the session selector and checks directory access time. With a selected grant, the pre-dispatch role check reads that file directly. See finding 1.
+    TASK-4437.ac525274 — `--json` and `--line` give what they give today, byte for byte. verified by source comparison with 317585decfb8e109ded44236519923cec3704ff2. The full report and its serializer retain the same inputs. The line formatter preserves the drive label, ordered effective scope strings, separator and empty fallback. Existing drive and scope tests cover the line and the cap test checks report fields. See finding 4 for the missing byte-level regression test.
+    The brief action still opens the selected grant before dispatch. The completing title and commit require correction if the slice remains partial. TASK-4437 is done. For partial publication the advisor should restore in-progress before landing under BUG-2696. Deferred follow-ups cover byte-level legacy tests, terminal prompts and the second directory read.
+  recovery_hint: address the review findings, move TASK-4437 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-30T22:31:13.592039867Z
