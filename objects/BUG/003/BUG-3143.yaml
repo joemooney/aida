@@ -1,0 +1,41 @@
+id: 01a2c80e-646b-73d1-ba97-79bea0afa7dd
+spec_id: BUG-3143
+agreed_id: BUG-3143
+title: A finished review is lost from sight when the program that started it ends before recording it
+description: |
+  ORIGIN (agent, 2026-12-30 10:50): a finished review waited 18 minutes for a person to look; reported by the advisor, the code read by product on main d2cc1d304ef.
+
+  ## Problem
+
+  A reviewer writes its finished verdict as `draft.json` into its launch folder. The program that started the reviewer records it after the reviewer ends (aida-cli-lib/src/queue_cmd/work.rs ~8820-8880). When that program ends first, nobody records the draft. It stays in the review checkout as the only copy of the findings, and the change waits without an alarm.
+
+  The checkout is kept: `unconsumed_drafts` and `unconsumed_draft_retention` (review_draft.rs ~281-330) find such a draft. But only the clean-up of a checkout asks them (work.rs ~4302, ~4540), and the refusal text of the same program (~8864). Nothing looks for a draft whose program is gone.
+
+  BUG-2829 and BUG-2993 repaired two causes of a refused draft. BUG-2684 made the clean-up keep it. This is the case where no program is left to record it.
+
+  ## Acceptance
+
+  - [ ] A finished draft whose starting program is gone is noticed within ten minutes, without a person looking: one line names the change, the commit, the age and the next step.
+  - [ ] While the starting program still runs, nothing is reported.
+  - [ ] The draft can be recorded later by one command, with the same checks as in the normal way: the reviewer's identity and grant, the commit, the policy. The record says who recorded it and that it came late.
+  - [ ] A draft for a commit that is no longer the head, a damaged one and a second one for the same launch are never recorded by themselves; the line says why.
+  - [ ] No second review of the same commit starts while a finished draft waits.
+  - [ ] Each case has a test through the real command.
+
+  A sketch comes first: this touches how verdicts are recorded, and who may record one for somebody else.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T17:45:16.139167678Z
+modified_at: 2026-12-30T17:45:16.139167678Z
+req_type: Bug
+filed_at:
+  code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 48ef6170e9a
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
