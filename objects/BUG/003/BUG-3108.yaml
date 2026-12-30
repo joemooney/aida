@@ -19,12 +19,12 @@ description: |-
   - 40 calls in 40 s for one project cost under 3 s of processor together.
   - What the line says is at most 5 s old; a change of the seat's grant or role is seen at once.
   - The loops worker: processor time over 10 quiet minutes before and after; a new event is still acted on within the time of today.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-30T11:14:41.113653573Z
+modified_at: 2026-12-30T11:14:46.804620707Z
 req_type: Bug
 comments:
 - id: 01a2c38b-042e-7e30-a81e-4bde14273d7f
@@ -365,6 +365,13 @@ comments:
   modified_at: 2026-12-30T11:14:41.113653573Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c6a8-e394-7c83-a834-ba296f269b5e
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: ambiguous-spec: Round 3 rule 4 requires zero git status calls when the linked checkout listing fails. It also requires the unchanged earlier tests and a green CLI gate. bug_3108_failed_listing at aida-cli-lib/src/tests/bug_3108_statusline_tests.rs:164 requires one call and failed with zero. Restoring that call fails bug_3108_r3_configured at line 538. The nested mailbox finding is reproduced and addressed. Publication needs a ruling on this conflicting assertion.. No triage reason was given.'
+  created_at: 2026-12-30T11:14:46.804612845Z
+  modified_at: 2026-12-30T11:14:46.804612845Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c387-f4ab-7670-aec5-4219cdd17e31
   author: joe
@@ -448,15 +455,18 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2c6a8-e394-7c83-a834-ba10744a62d3
+  author: joe
+  timestamp: 2026-12-30T11:14:46.804596271Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: b20cd22fa6f
   vendor: claude
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
-attention_reason:
-  category: ambiguous-spec
-  detail: Round 3 rule 4 requires zero git status calls when the linked checkout listing fails. It also requires the unchanged earlier tests and a green CLI gate. bug_3108_failed_listing at aida-cli-lib/src/tests/bug_3108_statusline_tests.rs:164 requires one call and failed with zero. Restoring that call fails bug_3108_r3_configured at line 538. The nested mailbox finding is reproduced and addressed. Publication needs a ruling on this conflicting assertion.
-  lean: Permit changing only the old count to usize::from(!fail), keeping one status call when the main checkout is known.
-  raised_by: implementer
-  raised_at: 2026-12-30T11:10:15.147153272Z
