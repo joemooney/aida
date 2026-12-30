@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586Z
-modified_at: 2026-12-30T10:20:28.523885361Z
+modified_at: 2026-12-30T11:13:49.487111113Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -682,6 +682,13 @@ comments:
     SIZE: aim at 30 program and 110 test lines, stop at one and a half times that. By hand by the product seat or a Claude lane, as you see fit. STRICT as before: independent review of the new head; no landing on a ruling.
   created_at: 2026-12-30T10:20:20.663829805Z
   modified_at: 2026-12-30T10:20:20.663829805Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c6a8-04c7-7893-9210-1cc36d500024
+  author: joe
+  content: 'Advisor 2026-12-30: round 3 of PR 6771 (1dcf1f5e) read against the ruling: the three questions about now read the live store only, as on main; a recorded approval has a door of its own through the evidence reader; one shared body; the inventory reads each file once again; the dangling link is tested. No objection. Strict: independent review of this head.'
+  created_at: 2026-12-30T11:13:49.487111113Z
+  modified_at: 2026-12-30T11:13:49.487111113Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
