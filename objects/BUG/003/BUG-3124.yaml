@@ -6,7 +6,7 @@ description: |
   ORIGIN (agent, 2026-12-30 02:50): found while the sketch for TASK-4434 was written; read in the code on main e0f31bf67ff.
 
   ## Problem
-  The files of the discipline pack (`.aida/discipline/`) are written once, when a project is set up. `write_discipline_pack_entries` (aida-cli-lib/src/scaffold_init.rs) skips every file that exists. So `aida scaffold apply`, also with its flags, never brings a newer text: a project keeps the version of its first day, although nobody has edited it. Every improvement of these texts since then has reached new projects only.
+  The files of the discipline pack (`.aida/discipline/`) are written once, when a project is set up. `write_discipline_pack_entries` (aida-cli-lib/src/scaffold_init.rs) skips every file that exists. So `aida scaffold refresh`, the command that delivers newer templates without touching edits, and `aida init --refresh` never bring a newer text: a project keeps the version of its first day, although nobody has edited it. Every improvement of these texts since then has reached new projects only.
 
   ## Change
   DECISION (agent, 2026-12-30 02:54): a pack file that nobody has edited follows the template; an edited one is never touched.
@@ -15,10 +15,10 @@ description: |
   A file is unedited when its bytes equal a version that was ever on this project's main branch. The known versions are a checked-in list of checksums per file name.
 
   ## Acceptance
-  1. `aida scaffold apply`, and `aida init` where it writes the pack today, replace an unedited older pack file with the current one and name it. No session start, status or repair does so.
-  2. An edited file is not touched; one line says that a newer version is shipped and names a command that shows it. No second file is written.
+  1. `aida scaffold refresh`, `aida init --refresh`, and `aida init` where it writes the pack today, replace an unedited older pack file with the current one and name it. No session start, status or repair does so.
+  2. An edited file is not touched; one line says that a newer version is shipped and names `aida scaffold diff <path>`, which shows the difference for a pack file. No second file is written.
   3. A link anywhere in the path, a file that is not a regular one, one that can not be read, and one that changed between reading and replacing are left alone and named. The rights of a replaced file stay.
-  4. A dry run says the same and writes nothing. A second run directly after the first changes nothing and names no replaced file.
+  4. A second run directly after the first changes nothing and names no replaced file.
   5. The list holds every version that was ever on main, the ones from the pack's old folder included. A gate fails when the current text is not in the list and names one command that adds it.
   6. It is shown whether pack files are written word for word or filled in, and a test holds the answer.
   7. Nothing is committed for the person; the closing line says that the change is there to be looked at.
@@ -27,7 +27,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T09:54:44.223397190Z
-modified_at: 2026-12-30T09:58:58.166843883Z
+modified_at: 2026-12-30T09:59:47.295104029Z
 req_type: Bug
 history:
 - id: 01a2c663-7b76-7150-a83d-de6dc8c5bfaf
@@ -39,6 +39,53 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2c664-3b5f-7fe3-a8b2-c66bc9b1037a
+  author: joe
+  timestamp: 2026-12-30T09:59:47.295103004Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-30 02:50): found while the sketch for TASK-4434 was written; read in the code on main e0f31bf67ff.
+
+      ## Problem
+      The files of the discipline pack (`.aida/discipline/`) are written once, when a project is set up. `write_discipline_pack_entries` (aida-cli-lib/src/scaffold_init.rs) skips every file that exists. So `aida scaffold apply`, also with its flags, never brings a newer text: a project keeps the version of its first day, although nobody has edited it. Every improvement of these texts since then has reached new projects only.
+
+      ## Change
+      DECISION (agent, 2026-12-30 02:54): a pack file that nobody has edited follows the template; an edited one is never touched.
+      Why: nobody loses a line of their own, and nobody has to merge by hand who has not written anything.
+
+      A file is unedited when its bytes equal a version that was ever on this project's main branch. The known versions are a checked-in list of checksums per file name.
+
+      ## Acceptance
+      1. `aida scaffold apply`, and `aida init` where it writes the pack today, replace an unedited older pack file with the current one and name it. No session start, status or repair does so.
+      2. An edited file is not touched; one line says that a newer version is shipped and names a command that shows it. No second file is written.
+      3. A link anywhere in the path, a file that is not a regular one, one that can not be read, and one that changed between reading and replacing are left alone and named. The rights of a replaced file stay.
+      4. A dry run says the same and writes nothing. A second run directly after the first changes nothing and names no replaced file.
+      5. The list holds every version that was ever on main, the ones from the pack's old folder included. A gate fails when the current text is not in the list and names one command that adds it.
+      6. It is shown whether pack files are written word for word or filled in, and a test holds the answer.
+      7. Nothing is committed for the person; the closing line says that the change is there to be looked at.
+    new_value: |
+      ORIGIN (agent, 2026-12-30 02:50): found while the sketch for TASK-4434 was written; read in the code on main e0f31bf67ff.
+
+      ## Problem
+      The files of the discipline pack (`.aida/discipline/`) are written once, when a project is set up. `write_discipline_pack_entries` (aida-cli-lib/src/scaffold_init.rs) skips every file that exists. So `aida scaffold refresh`, the command that delivers newer templates without touching edits, and `aida init --refresh` never bring a newer text: a project keeps the version of its first day, although nobody has edited it. Every improvement of these texts since then has reached new projects only.
+
+      ## Change
+      DECISION (agent, 2026-12-30 02:54): a pack file that nobody has edited follows the template; an edited one is never touched.
+      Why: nobody loses a line of their own, and nobody has to merge by hand who has not written anything.
+
+      A file is unedited when its bytes equal a version that was ever on this project's main branch. The known versions are a checked-in list of checksums per file name.
+
+      ## Acceptance
+      1. `aida scaffold refresh`, `aida init --refresh`, and `aida init` where it writes the pack today, replace an unedited older pack file with the current one and name it. No session start, status or repair does so.
+      2. An edited file is not touched; one line says that a newer version is shipped and names `aida scaffold diff <path>`, which shows the difference for a pack file. No second file is written.
+      3. A link anywhere in the path, a file that is not a regular one, one that can not be read, and one that changed between reading and replacing are left alone and named. The rights of a replaced file stay.
+      4. A second run directly after the first changes nothing and names no replaced file.
+      5. The list holds every version that was ever on main, the ones from the pack's old folder included. A gate fails when the current text is not in the list and names one command that adds it.
+      6. It is shown whether pack files are written word for word or filled in, and a test holds the answer.
+      7. Nothing is committed for the person; the closing line says that the change is there to be looked at.
 filed_at:
   code_sha: 1a506f864a070465ab6721ff2880f7751bb92123
   branch: main
