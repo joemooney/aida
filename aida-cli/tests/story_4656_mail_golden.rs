@@ -66,6 +66,17 @@ fn cases() -> Vec<(String, String)> {
         ("send-twin", "send --to writer --thread twin hello"),
         ("send-root", "send --to writer --thread root-001 hello"),
         ("send-absent", "send --to writer --thread absent hello"),
+        // trace:STORY-4656 | ai:codex
+        ("retract-deleted", "retract reply-001"),
+        ("delete-retracted", "delete reply-001"),
+        ("read-deleted", "read reply-001"),
+        ("thread-deleted", "thread reply-001"),
+        ("read-retracted", "read reply-001"),
+        ("thread-retracted", "thread reply-001"),
+        ("read-disposed", "read root-001"),
+        ("read-disposed-json", "read root-001 --json"),
+        ("read-archive-miss", "read absent"),
+        ("thread-archive-miss", "thread absent"),
         ("purge-archive", "purge --archive"),
         ("purge-list", "purge --list"),
         ("purge-list-json", "purge --list --json"),
@@ -88,7 +99,13 @@ fn cases() -> Vec<(String, String)> {
     ] {
         cases.push((name.into(), args.into()));
     }
-    for verb in ["read", "thread", "retract", "reply"] {
+    for verb in ["retract", "delete"] {
+        for case in ["disabled", "sibling"] {
+            cases.push((format!("{verb}-{case}"), format!("{verb} reply-001")));
+        }
+        cases.push((format!("{verb}-foreign"), format!("{verb} root-001")));
+    }
+    for verb in ["read", "thread", "retract", "delete", "reply"] {
         for id in ["absent", "twin"] {
             let args = if verb == "reply" {
                 format!("send --in-reply-to {id} thanks")
@@ -118,13 +135,17 @@ fn command(root: &Path) -> Command {
     cmd
 }
 
-fn seed(root: &Path) {
+fn seed(root: &Path, name: &str) {
     fs::create_dir(root.join("home")).unwrap();
     for args in [
         "init -q -b main",
         "-c user.name=test -c user.email=test@example.test commit --allow-empty -qm seed",
         "worktree add -q -b aida-store .aida-store",
+        "worktree add -q -b sibling sibling",
     ] {
+        if args.contains("sibling") && !name.ends_with("-sibling") {
+            continue;
+        }
         let out = Command::new("git")
             .current_dir(root)
             .env_clear()
@@ -136,7 +157,12 @@ fn seed(root: &Path) {
         assert!(out.status.success(), "{out:?}");
     }
     fs::create_dir(root.join(".aida")).unwrap();
-    fs::write(root.join(".aida/config.toml"), "").unwrap();
+    let config = if name.ends_with("-disabled") {
+        "[mailbox]\nallow_retract = false\nallow_delete = false\n"
+    } else {
+        ""
+    };
+    fs::write(root.join(".aida/config.toml"), config).unwrap();
     fs::create_dir(root.join(".aida-store/objects")).unwrap();
     fs::write(root.join("note.txt"), "Hello\nfrom a file.\n").unwrap();
     let registry = root.join(".aida-store/registry");
@@ -169,14 +195,22 @@ fn seed(root: &Path) {
     .into_iter()
     .enumerate()
     {
+        let reply = id == "reply-001";
         let msg = serde_json::from_value(serde_json::json!({
             "id":id,"thread_id":if parent.is_some() {"root-001"} else {id},
             "from":from,"to":{"kind":"agent","agent":to},"in_reply_to":parent,
             "timestamp":1735689600000_i64+n as i64*60000,"body":body,
             "intent":if body.ends_with('?') {"request"} else {"fyi"},
-            "retracted":id=="twin-a","archived":id=="twin-b"
+            "deleted":reply && name.ends_with("-deleted"),
+            "retracted":id=="twin-a" || (reply && name.ends_with("-retracted")),"archived":id=="twin-b"
         }))
         .unwrap();
+        let sibling = root.join("sibling");
+        let root = if reply && sibling.exists() {
+            &sibling
+        } else {
+            root
+        };
         mailbox::write_local_message_quiet(root, &msg).unwrap();
     }
     let dir = mailbox::local_mailbox_dir(root);
@@ -221,14 +255,15 @@ fn subcommands() {
 fn capture(name: &str, args: &str, tz: &str) -> String {
     let tmp = tempfile::tempdir().unwrap();
     let project = tmp.path().join("project");
-    let archive = args.starts_with("purge --archive") || args.starts_with("purge --list");
+    let hint = name.contains("-archive-");
+    let archive = hint || args.starts_with("purge --archive") || args.starts_with("purge --list");
     let root = if archive {
         fs::create_dir(&project).unwrap();
         &project
     } else {
         tmp.path()
     };
-    seed(root);
+    seed(root, name);
     // Corruption hides the source from logical reads. Exercise it separately.
     if args.starts_with("list ") || name.starts_with("migrate-") || name == "damaged" {
         fs::write(mailbox::local_mailbox_dir(root).join("damaged.json"), "{").unwrap();
@@ -244,10 +279,20 @@ fn capture(name: &str, args: &str, tz: &str) -> String {
     let mailbox = || {
         let mut cmd = command(root);
         cmd.env("HOME", &home).env("TZ", tz).arg("mailbox");
+        if name.ends_with("-foreign") {
+            cmd.env("USER", "operator");
+        }
         cmd
     };
-    if args.starts_with("purge --list") {
-        let setup = mailbox().args(["purge", "--archive"]).output().unwrap();
+    let setup = if name.starts_with("read-disposed") {
+        Some("disposition root-001 declined --reason busy")
+    } else if hint || args.starts_with("purge --list") {
+        Some("purge --archive")
+    } else {
+        None
+    };
+    if let Some(args) = setup {
+        let setup = mailbox().args(args.split_whitespace()).output().unwrap();
         assert!(setup.status.success(), "{setup:?}");
     }
     let mut child = mailbox()
@@ -273,7 +318,7 @@ fn capture(name: &str, args: &str, tz: &str) -> String {
         let s = mark_pid(&mark_age(&mark_time(&mark_id(&s))), pid);
         if name.starts_with("clean-") {
             mark_migration(&s)
-        } else if archive {
+        } else if archive && !hint {
             mark_archive(&s, tmp.path())
         } else {
             s
@@ -294,7 +339,7 @@ fn is_local(name: &str) -> bool {
         Some((
             "inbox" | "archived" | "person" | "no-limit" | "read" | "thread",
             "human" | "toon"
-        ))
+        )) | Some(("read" | "thread", "deleted" | "retracted" | "disposed"))
     )
 }
 

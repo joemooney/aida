@@ -1,0 +1,8 @@
+$ aida mailbox delete root-001
+exit 1
+--- stdout ---
+error: "only the sender or operator may modify this mailbox message"
+
+--- stderr ---
+
+--- end ---
