@@ -23,8 +23,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T21:24:25.880084715Z
-modified_at: 2026-12-29T21:24:25.880084715Z
+modified_at: 2026-12-30T03:15:20.337661787Z
 req_type: Bug
+comments:
+- id: 01a2c4f1-f579-7b20-9718-9b9109e3a72c
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: brief BUG-3109, sha 98ee19367ccd (codex), starts when PR 6744 is on main. 6ca55f735f49 is void.'
+  created_at: 2026-12-30T03:15:20.337661787Z
+  modified_at: 2026-12-30T03:15:20.337661787Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 filed_at:
   code_sha: 539a308fefc27a3fecc836342176240154648fec
   branch: main
