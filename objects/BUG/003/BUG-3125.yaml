@@ -1,0 +1,42 @@
+id: 01a2c671-8f50-78c3-9258-98704b5d72ad
+spec_id: BUG-3125
+agreed_id: BUG-3125
+title: A failed start keeps its tree and lease because another aida process could not be identified; a test on main is unsteady for the same reason
+description: |
+  ORIGIN (agent, 2026-12-30 03:15): seen in the full CI of main; the cause was read in the log by the advisor seat.
+
+  A start that fails is meant to undo what it set up: the tree, the branch, the lease and the claim. Before the tree is removed, its mail is retired, and that asks whether every running aida process of the computer is known. When one process cannot be identified in that moment, the clean-up keeps the tree and the lease and says so in one line.
+
+  Two effects:
+  - A PERSON whose start fails keeps a tree and a lease that nobody uses, only because some other aida runs in another project or has just ended. The next start of the same spec then meets the left-over lease.
+  - A TEST is unsteady: `queue_work_dry_run::task_1337_post_setup_launch_error_rolls_back_the_owned_setup` failed once on main in the job cli-0 ("pickup rollback retained lease"): "launch cleanup kept ...: mail retention refused ...: the fresh writer-admission scan could not verify every mail writer (pid ... target/debug/aida, its executable could not be identified)". The process belonged to another test. The same commit's code was green in other runs.
+
+  What is known from the code on main (e0f31bf67ff):
+  - the refusal comes from `classify` in aida-core/src/mailbox_lifecycle/activation.rs; the clean-up is `release_tree` in aida-cli-lib/src/session_start.rs, through `mail_retention::retire_tree`;
+  - `admission_gap` counts a process on a present but unreadable binary as a live unknown writer, so it is never "transient"; `retry_transient_admission` is used by two other callers, not by this one, and its waits (100 s and 150 s) are too long for a person who waits for an error.
+
+  NOT YET KNOWN, to be found out first: why the process could not be identified. A process that is just ending or just starting has no readable executable for a moment; that is a guess, not a finding.
+
+  Acceptance criteria
+  1. The cause of "could not be identified" in this case is shown by a test that brings it about on purpose.
+  2. A process that has ended by the time of a second look does not count as an unknown writer. A process that is still there and still unknown refuses as today: the protection of the mail is not weakened, and no list of exceptions by name or path is added.
+  3. A failed start whose tree holds no mail of its own at all is undone completely, or, if the scan is needed there too, the reason is written down in the spec before the code is changed.
+  4. When the clean-up keeps something, the message names the one command that finishes it later, and that command works once the other process is gone.
+  5. The named test does not depend on other aida processes of the computer; it is not made green by a repeat or a longer wait.
+  6. Any second look is short: a person waits at most about two seconds longer for the error.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T10:14:20.752080206Z
+modified_at: 2026-12-30T10:14:20.752080206Z
+req_type: Bug
+filed_at:
+  code_sha: 1a506f864a070465ab6721ff2880f7751bb92123
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 1a506f864a0
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
