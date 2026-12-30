@@ -26,12 +26,12 @@ description: |
   - [ ] No program line changes; the refusal checks of the test stay as they are.
 
   Starts when PR 6744 is on main. If that pull request turns red on exactly this test, the repair goes into its next round and this one is closed with a pointer. Vendor: codex. Small.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T05:01:32.219044944Z
-modified_at: 2026-12-30T09:45:45.485223711Z
+modified_at: 2026-12-30T11:50:39.872574759Z
 req_type: Bug
 comments:
 - id: 01a2c554-3fb9-7e02-a600-3d1a16d640a3
@@ -48,6 +48,27 @@ comments:
   modified_at: 2026-12-30T08:59:26.428195932Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c6c9-8c3f-73b3-aa1a-59dc530bd4bc
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e0f31bf67ffba220e11dd102e3760896a25990f6 and pending test edits including the untracked helper. The branch starts at origin/main. The tracked diff plus the helper adds 50 test lines.
+
+    AC1: [evidence: behavioral-test] PASS. publication_lock.rs:2-12 checks the same path exclusively, retries contention only, and drops the probe on return. bug_2705_seat_clone_leftover_tests.rs:734-736 calls declaration once after the wait.
+    AC2: [evidence: behavioral-test] PASS. With drop bypassed, bug_3105_native_declaration failed at publication_lock.rs:9 with lock stayed held after 10.03 seconds.
+    AC3: [evidence: behavioral-test] PASS for the behavior. bug_2705_seat_clone_leftover_tests.rs:742-766 holds the file on child stdout, verifies the refusal, then asks the reaper to close stdin on the first busy probe. Bypassing the wait made bug_3116_a_copy_of_the_lock_is_waited_for fail on the second publication lock. Both passed with both switches absent and on restored code.
+    AC4: [evidence: manual-inspection] PASS. story_1843_c2_refusal_tests.rs:1209 needs it for exclusive removal. story_1843_c2_session_end_retention.rs:324 needs it before hold pushes. story_1662_queue_work_wiring.rs:819-833 does not, because it joins the lane process before retrying and later creates an unlocked file.
+    AC5: [evidence: manual-inspection] PASS. The original refusal and ref assertions at lines 730-733 remain intact. No program or gate file changed.
+
+    Probes covered matching lease paths, the exact refusal text, missing files, immediate success, repeated contention, retained copies and panic cleanup. The scoped thread waits on channel closure and reaps the child even during unwinding. No authority changes, test weakening or contract edits found. The restored diff and helper matched the saved copies. Switch directory removed and git grep found no switches.
+
+    Portability, the 37 ratchet tests, store writers, formatting, 61 CI guard tests, 18 clean library tests and the linked ship/hold integration test passed. Fast preflight stopped on docs/plans/_TEMPLATE.md missing from input_docs at tests/test_check_template_links.py:161. Three origin/main scratch runs and the staged scratch patch showed the same single failure.
+
+    Open validation: all switches were in the same source, but the launcher reported overlay-stale and recompiled aida-cli-lib for every invocation. The first clean repeat passed all 10 tests on a rebuild. One-binary fault verification and 20 clean runs from one binary require a stable host runner. Post-commit gate, fetch and merge-tree remain host work.
+  created_at: 2026-12-30T11:50:27.006812277Z
+  modified_at: 2026-12-30T11:50:27.006812277Z
+  session_id: 01a2c656b645
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c554-396b-7283-8247-9eb874142986
   author: joe
@@ -65,6 +86,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c6c9-be95-7072-aaf8-47b7da18f9fe
+  author: dirtlab
+  timestamp: 2026-12-30T11:50:40.021973069Z
+  session_id: 01a2c656b645
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: d2d041c65e85c0d07a00a9198acce99c99951b10
   branch: main
@@ -74,3 +104,8 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+attention_reason:
+  category: blocked-dependency
+  detail: Manual gate required for the one-binary proof. The lane runner reported overlay-stale and rebuilt aida-cli-lib each time, including the first clean repeat (10 passed). Both independent faults failed as required, the restored 18-test library gate and linked integration test passed, and the 50-line test patch is ready. A host with a stable build must run the switched cases against one binary and the clean bug_3105 bug_3116 filter 20 times against one binary before publication. Fast preflight hit the pre-existing missing docs/plans/_TEMPLATE.md input, reproduced three times on origin/main. The draft PR text is in /tmp/bug-3116-lock-copy/pr-body.txt.
+  raised_by: implementer
+  raised_at: 2026-12-30T11:50:39.872574759Z
