@@ -24,8 +24,56 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T04:15:36.195448396Z
-modified_at: 2026-12-30T09:30:34.182254958Z
+modified_at: 2026-12-30T09:52:36.914014295Z
 req_type: Task
+comments:
+- id: 01a2c65b-2745-77d1-a058-d0ee21e74a26
+  author: joe
+  content: |
+    SKETCH (agent, product, 2026-12-30), for the advisor's look before any brief. Facts from main e0f31bf67ff.
+
+    WHAT IS THERE. workflow-patterns.md: 239 KB, 2812 lines. Lines 1 to 138 are six general patterns (about 6.5 KB). From line 139 on: 102 migrated lessons, each with a heading `feedback_…`. Only the pack's README and autonomous-burndown.md point to the file, both as a whole; no test names a lesson.
+
+    THE QUESTION ABOUT EXISTING PROJECTS HAS A SURPRISING ANSWER. `write_discipline_pack_entries` (scaffold_init.rs ~301) writes only files that are MISSING; an existing one is never touched, whatever `--force` says. So a project keeps the version of the day it was set up, for every file of the pack. The short file would reach new projects only; the same is true today for the git-sync text that landed with TASK-4433. This is a fault of its own and comes first.
+
+    SLICE 1 (code, a bug of its own, small, codex). An unedited pack file follows the template.
+    - A file counts as unedited when its bytes equal a version this project has shipped. The known versions are a checked-in list of SHA-256 sums per file name, made from the history of the masters (also from the old place docs/aida/discipline) by a script; a gate checks that the current master is in it, so nobody can forget it.
+    - Unedited and old: replaced by the current one, and the refresh names it. Edited (no known sum): NEVER touched; one line says that the shipped version is newer and how to see it. Missing: written, as today. A link, a folder or an unreadable file: left alone and named.
+    - `--dry-run` says the same and writes nothing. The write is a new file beside it and a rename.
+    - So nobody loses a line of their own, and nobody has to merge by hand who has not written anything.
+    - Tests: old version with and without a changed byte; CRLF line ends count as edited; a version from the old place; dry run; twice in a row (the second run is silent). Must fail: the comparison left out (an edited file is replaced).
+
+    SLICE 2 (text). Product first writes the table: all 102 lessons, each KEPT (true in every project: one or two sentences, and the section they go into), MOVED, or DROPPED (contained in another lesson, or overtaken by the program), with one reason. The table goes to the advisor as a file; that is the judgement, and it is not left to a lane.
+    Then one lane carries out the first half, by whole lessons, up to and with `feedback_idle_seat_is_not_a_working_seat`.
+    - KEPT ones go into sections by theme, not one heading per lesson: goals and prompts; evidence and measuring; tests that can fail; reviews; shell and processes; agents and seats; talking with the person. Names of vendors stay only where a rule is about that vendor.
+    - MOVED ones go word for word into docs/internal/agents/workflow-lessons.md, the headings unchanged, so that a search finds them. That file is not a template and is not read by default.
+    SLICE 3 (text). The second half in the same way; the exceptions for this file go away (the check of TASK-4433, and its line in scripts/doc-path-exceptions.json when the path is gone). At the end the template is below 25 KB.
+
+    ORDER. Slice 1 before 2, so that the short text reaches everybody. Until then nothing is lost: new projects get the long file, as today.
+    SIZE. Slice 1 about 120 program and 200 test lines plus the list. Slices 2 and 3 only remove, move and write about 60 kept sentences.
+    OPEN FOR THE ADVISOR: whether the edited files get only the line, or also a copy of the shipped version beside them. My proposal is the line only: a second file in the pack is read by agents as well.
+  created_at: 2026-12-30T09:49:52.144217192Z
+  modified_at: 2026-12-30T09:49:52.144217192Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c65d-ab54-7f01-826f-5bb13942f5c7
+  author: joe
+  content: |-
+    ADVISOR SIGN-OFF 2026-12-30 on the sketch for TASK-4434 (sha b4ad60432b16): AGREED, in this order: slice 1 as a bug of its own, then the table, then the text in two halves. Your question: the LINE ONLY, no second file; agents would read both.
+    ADDED for slice 1
+    A. Only commands a person or a seat calls to refresh the project (`aida scaffold apply`, and `init` where it writes the pack today) replace anything. No start of a session, no status, no quiet repair does it.
+    B. Find out first whether a pack file is written word for word or filled in (project name, folder). If anything is filled in, the sum is taken before the filling and the comparison knows it; if nothing is, say so in the pull request and let a test hold it.
+    C. The list holds every version that was ever on main, not only released ones: projects on this kind of machine run builds from between two releases. The gate says how to add a line, in one command.
+    D. The line for an edited file names a command that exists today and shows the shipped text; if none exists, a small flag on the command that prints the line, no new command.
+    E. A link anywhere in the path (`.aida`, `discipline`, the file) and a file that changed between reading and renaming: left alone and named. The rights of the file stay.
+    F. In the project's own git the change is simply an edited file: nothing is committed for the person. The closing line says so.
+    ADDED for slices 2 and 3
+    G. The table names for every KEPT lesson the sentence itself, not only the section, so that the judgement is on the words that land.
+    H. MOVED word for word goes for the lessons, not for names of machines, home paths or private facts about persons: those are taken out on the way, because the repository is public.
+  created_at: 2026-12-30T09:52:36.914014295Z
+  modified_at: 2026-12-30T09:52:36.914014295Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c649-7b46-7101-9085-fce96ee575ce
   author: joe
