@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-30T08:59:37.494237211Z
+modified_at: 2026-12-30T08:59:38.810716869Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -159,6 +159,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: other: Round 2 exceeded the 60-line program limit. The rustfmt draft added 96 Rust lines and removed 31, with one additional replacement in the store-writer inventory. Additions by file were doctor/local_files.rs 43, doctor_cmd.rs 1, gitignore_entries.rs 36 and scaffold_cmd.rs 16. The shared verbose Git probe and the tracked-file action exceeded the budget before tests. Stopped before validation and publication. The override case also covers BUG-04D931195D3A4224A6F4FE9BF7F1F9C1-001. The seat started at merge 1ad5cfa7ea7 with d4fc795233d7 as first parent.. No triage reason was given.'
   created_at: 2026-12-30T08:59:37.494230211Z
   modified_at: 2026-12-30T08:59:37.494230211Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c62d-2cf5-7ca2-88a2-5c298167e873
+  author: joe
+  content: 'Advisor 2026-12-30: brief round 2 signed again, sha 5fab31340414. It replaces the limits of my ruling (60 and 90 lines were too few): at most 130 program and 140 test lines in this round. The points of the ruling stay as they are.'
+  created_at: 2026-12-30T08:59:38.810716869Z
+  modified_at: 2026-12-30T08:59:38.810716869Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
