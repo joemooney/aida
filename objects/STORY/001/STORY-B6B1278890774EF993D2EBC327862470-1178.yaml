@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-29T20:51:16.087338649Z
+modified_at: 2026-12-30T00:09:11.721338081Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -59,13 +59,16 @@ tags:
 - deferred-comment:finding-hash:5ce74e34
 - deferred-comment:finding-hash:61f9e5dc
 - deferred-comment:finding-hash:6b0ee90a
+- deferred-comment:finding-hash:6c2ec7ff
 - deferred-comment:finding-hash:6de47953
 - deferred-comment:finding-hash:7083ca42
 - deferred-comment:finding-hash:71bbef66
 - deferred-comment:finding-hash:741f79ad
 - deferred-comment:finding-hash:76cf6ca5
 - deferred-comment:finding-hash:77680ef7
+- deferred-comment:finding-hash:808e29d3
 - deferred-comment:finding-hash:8b3b3f2f
+- deferred-comment:finding-hash:9bf1bd82
 - deferred-comment:finding-hash:9d9a0b4b
 - deferred-comment:finding-hash:a4784b85
 - deferred-comment:finding-hash:aa3dbd71
@@ -73,7 +76,9 @@ tags:
 - deferred-comment:finding-hash:af1c5132
 - deferred-comment:finding-hash:b446255f
 - deferred-comment:finding-hash:c0f8683b
+- deferred-comment:finding-hash:c9db0054
 - deferred-comment:finding-hash:cbc4d872
+- deferred-comment:finding-hash:d106ae0e
 - deferred-comment:finding-hash:da6b684e
 - deferred-comment:finding-hash:db49301a
 - deferred-comment:finding-hash:e9913f5d
@@ -1641,6 +1646,66 @@ comments:
   modified_at: 2026-12-29T20:31:21.284994653Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c447-8485-7bf3-bc0b-05ad69d7dfc5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6c2ec7ff
+
+    from-review:PR-6748
+    Reviewed sha: 27f443fd917f17e053d70086139aa82efaecf9e0
+
+    STORY-4595 AC2 “The archive is written first, outside the repository and readable by its owner only; it is read back and every file is compared. If one differs or is missing, nothing is deleted.” Use a single eligible m0 with no records. At the archived hook, introduce an equally old eligible m1 with the same timestamp and byte length, and replace the verified archive with a private valid gzip holding the original header and only m1's correct row. Type 1. The original m0 row is missing, so deletion should refuse. In mailbox_purge_delete.rs:125–165 and 271–292, checked establishes its hash from the replacement, fresh compares only the header, and the second choice now includes m1. The loop deletes m1 even though it was outside the reported choice. Bind the reopened archive to the verified file or compare its complete row inventory against files before asking. The base has no delete path.
+  created_at: 2026-12-30T00:09:11.045071246Z
+  modified_at: 2026-12-30T00:09:11.045071246Z
+  session_id: 01a2c4423147
+- id: 01a2c447-8522-7f41-8b12-cdbe16e94e5b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d106ae0e
+
+    from-review:PR-6748
+    Reviewed sha: 27f443fd917f17e053d70086139aa82efaecf9e0
+
+    STORY-4595 zero-mail claim. In the n=0 fixture at story_4595_mailbox_purge_delete.rs:211, a fresh project with only current mail should write nothing. delete at mailbox_purge_delete.rs:102–115 creates the archive directories and delete.lock and takes a permit that writes lifecycle state before fresh checks files.is_empty at 122. The test filters for .gz files and misses those writes. Check the empty choice before creating state, then repeat selection under the lock for nonempty runs, or narrow the claim to no archive and no mail changes.
+  created_at: 2026-12-30T00:09:11.202642195Z
+  modified_at: 2026-12-30T00:09:11.202642195Z
+  session_id: 01a2c4423147
+- id: 01a2c447-85c3-7031-808b-f61870333a26
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c9db0054
+
+    from-review:PR-6748
+    Reviewed sha: 27f443fd917f17e053d70086139aa82efaecf9e0
+
+    STORY-4595 sign-off comment 133 requires the end text to say that leftover receipts stay after a stopped run. Use the existing FAILS injection after removing m0 in story_4595_mailbox_purge_delete.rs:624. All three records remain. The error at mailbox_purge_delete.rs:209–211 gives the count, archive and restart advice but omits the retained records. The next run selects only existing mail and leaves these records in place. Report that outcome on partial stops and assert the message.
+  created_at: 2026-12-30T00:09:11.363271103Z
+  modified_at: 2026-12-30T00:09:11.363271103Z
+  session_id: 01a2c4423147
+- id: 01a2c447-8678-7551-92f8-a801877e8fbd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:808e29d3
+
+    from-review:PR-6748
+    Reviewed sha: 27f443fd917f17e053d70086139aa82efaecf9e0
+
+    STORY-4595 ten-second wait. In aida-core/src/mailbox_lifecycle/mod.rs:1613–1651 a busy writer can still have a row at the deadline and finish during the final 20 ms sleep. The next iteration takes the lock with a zero timeout and runs f before checking the deadline. An already expired deadline with only the caller's row also runs f. Check the deadline before admitting the callback and bound the retry sleep. Add an expired-deadline case to the while_quiet tests.
+  created_at: 2026-12-30T00:09:11.544909271Z
+  modified_at: 2026-12-30T00:09:11.544909271Z
+  session_id: 01a2c4423147
+- id: 01a2c447-8729-7db0-ac25-641b14bbdb57
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9bf1bd82
+
+    from-review:PR-6748
+    Reviewed sha: 27f443fd917f17e053d70086139aa82efaecf9e0
+
+    STORY-4595 test cleanup. In story_4595_mailbox_purge_delete.rs:203–207, 905–931 and 1092–1112, a panic in person_runs after the reader starts skips stop.store. Joined::drop waits for a loop that can never see its stop flag. A panic at the read hook in the listing test or the mail hook in the inbox test reproduces the hang. Signal stop in a cleanup guard before joining, including during unwinding.
+  created_at: 2026-12-30T00:09:11.721334216Z
+  modified_at: 2026-12-30T00:09:11.721334216Z
+  session_id: 01a2c4423147
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
