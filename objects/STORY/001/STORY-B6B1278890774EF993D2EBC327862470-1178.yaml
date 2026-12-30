@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-30T03:07:46.193021809Z
+modified_at: 2026-12-30T03:08:18.607480911Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1849,6 +1849,21 @@ comments:
   content: 'Advisor ruling: PR 6748: Three points only: the parent folder is opened as a search-only handle; a stopped run counts all records of the last removed mail that are still there; the test of the deadline measures no time. As in brief-STORY-4595-in-place-r3.md.'
   created_at: 2026-12-30T03:07:45.776540994Z
   modified_at: 2026-12-30T03:07:45.776540994Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c4eb-5c12-7be2-a5d8-80bdb489583b
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6748):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: e147faabb6e2
+    Recorded: 2026-12-30T02:56:43.220658857+00:00
+    Findings:
+    1. STORY-4595 AC5, “Listing and restoring from the archive work without other tools.” In the existing restore fixture, as a non-root owner, archive one old mail, remove its JSON, keep the existing .aida/mailbox at 0700 and set only its parent .aida to 0300. The parent allows traversal and the mailbox is readable and writable. At main 1c278712a1eb8a8a39cd83f514825b6b701237b1, mailbox_purge.rs:790–824 checks the parent for a symlink, checks the mailbox itself, and writes and flushes inside the existing mailbox. create_mailbox_dir returns immediately for that directory. The PR adds delete::lock at mailbox_purge.rs:898. mailbox_purge_delete.rs:78–80,385–392 opens the parent O_RDONLY|O_DIRECTORY before opening the mailbox, so Linux returns EACCES and recovery fails. Keep the no-follow and ownership checks using a search-only parent handle, then flock the readable mailbox handle. Exercise this with the non-root restore fixture.
+    2. STORY-4595 stopped-run reporting, advisor ruling 144 point 5 and docs/cli/06-roles-sessions.md. Deferred follow-up. In the second case of story_4595_delete_records_stay_while_a_new_mail_has_the_name, change the existing m0 receipt bytes at the chosen hook and install the existing removed hook that injects EIO. All three records remain after m0 is removed. In mailbox_purge_delete.rs:198–245, look counts the changed receipt in c[4] but excludes it from held. The stop path initializes stray to held.len() and prints only that count, so it reports two remaining records. Include the differing record in the stopped-run count or explicitly qualify the count as matching records only. Main 1c278712a1eb8a8a39cd83f514825b6b701237b1 has no deletion report.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-30T03:08:08.594921597Z
+  modified_at: 2026-12-30T03:08:08.594921597Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
