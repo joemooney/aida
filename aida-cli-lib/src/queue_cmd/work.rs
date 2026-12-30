@@ -5544,6 +5544,11 @@ pub(crate) fn handle_queue_work(
             )?
         };
         let selected_change = rework_change.as_ref().map(|(key, _)| key.as_key());
+        // trace:BUG-3105 | ai:codex
+        anyhow::ensure!(
+            !no_publish || rework_change.is_none(),
+            "--no-publish cannot rework an open PR"
+        );
         let rework_pr = rework_change.map(|(key, branch)| (key.number, branch));
         // Record the inferred rework branch before the waiting gate can refuse,
         // so a refusal still names a dirty clone kept on that branch.
@@ -6233,22 +6238,29 @@ pub(crate) fn handle_queue_work(
                 explicit_brief.as_ref(),
             )?
             .is_empty();
-        let mut prompt = crate::rework_direction::assemble_pickup_prompt(
-            &crate::rework_direction::PickupInputs {
-                plan: &plan,
-                role: &role,
-                plan_only,
-                guided,
-                review_findings: review_findings.as_deref(),
-                selected_change: selected_change.as_deref().and_then(ChangeKey::parse),
-                change_state: &|key| pickup_findings_state(&project_root, key),
-                spec_comments: &spec_comments,
-                ci_failures: ci_failures.as_deref(),
-                brief_leads,
-            },
-        );
+        // trace:BUG-3105 | ai:codex
+        let mut prompt = if no_publish {
+            format!("Read `aida show {} --full` and the accompanying lane brief. Do the work in this worktree. \
+                Leave files uncommitted unless the brief asks for local commits. Do not push, open a PR, \
+                declare publication or change the spec's status. If blocked, use `aida punt`. End your turn when done.", plan.anchor_display)
+        } else {
+            crate::rework_direction::assemble_pickup_prompt(
+                &crate::rework_direction::PickupInputs {
+                    plan: &plan,
+                    role: &role,
+                    plan_only,
+                    guided,
+                    review_findings: review_findings.as_deref(),
+                    selected_change: selected_change.as_deref().and_then(ChangeKey::parse),
+                    change_state: &|key| pickup_findings_state(&project_root, key),
+                    spec_comments: &spec_comments,
+                    ci_failures: ci_failures.as_deref(),
+                    brief_leads,
+                },
+            )
+        };
         // trace:TASK-3815 | ai:codex
-        if role.eq_ignore_ascii_case("implementer") && !plan_only {
+        if !no_publish && role.eq_ignore_ascii_case("implementer") && !plan_only {
             if let Some(root) = project_root_for_config.as_deref() {
                 prompt.push_str(&crate::implementer_self_review::prompt(root));
             }

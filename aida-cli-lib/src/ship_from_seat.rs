@@ -92,7 +92,8 @@ pub(crate) fn publication_lock(
     };
     if let Err(e) = FileExt::try_lock_shared(&file) {
         if aida_core::file_lock::is_lock_contended(&e) {
-            anyhow::bail!("This lane is running with --no-publish, so publication is refused.");
+            return Err(e)
+                .context("This lane is running with --no-publish, so publication is refused.");
         }
         return Err(e.into());
     }

@@ -638,3 +638,98 @@ fn bug_3105_keeps_work() {
         }
     }
 }
+
+// trace:BUG-3105 | ai:codex
+#[test]
+fn bug_3105_veto_and_unknown_counts() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    for (body, code, kind) in [
+        (
+            r#"echo '{"spec":"BUG-1","category":"design-fork","detail":"choose"}' > "$AIDA_PUNT_SIGNAL_FILE""#,
+            32,
+            "punted",
+        ),
+        (
+            r#"echo '{"spec":"BUG-1","branch":"proof"}' > "$AIDA_HOLD_SIGNAL_FILE""#,
+            33,
+            "held",
+        ),
+        (
+            r#"printf '[submodule "lib"]\npath = lib\n' > .gitmodules
+exit 19"#,
+            19,
+            "failed-after-start",
+        ),
+    ] {
+        let lane = started_lane_configured(
+            false,
+            "\n[forge]\nprovider = \"pure-git\"\n",
+            |_, clone| leave_edit(clone, body),
+            |fx, _| {
+                seed_lane_spec(fx, aida_core::RequirementStatus::Approved);
+                Vec::new()
+            },
+        );
+        let state = || {
+            (
+                git_ok(&lane.clone, &["rev-parse", "HEAD"]),
+                git_ok(&lane.fx.origin, &["show-ref"]),
+            )
+        };
+        let before = state();
+        let (result, lines) = run_lane_as(
+            &lane,
+            crate::session::HeadlessVendor::Claude,
+            false,
+            Some(&|| {}),
+        );
+        let err = result.unwrap_err();
+        assert_eq!(crate::exit_code_for_error(&err), code, "{err:#}");
+        assert_eq!(finished(&lane.fx.main).0, kind);
+        assert_eq!(lane_receipts(&lane.fx.main)[0]["untested"], true);
+        assert_eq!(lines.len(), 1);
+        if code == 19 {
+            assert_eq!(lines[0], format!("implementer: kept reason=no-publish uncommitted=unknown commits=unknown seat={}", lane.clone.display()));
+        } else {
+            assert!(
+                lines[0].starts_with(&format!("implementer: {kind} ")),
+                "{lines:?}"
+            );
+        }
+        assert_eq!(state(), before);
+    }
+}
+
+// trace:BUG-3105 | ai:codex
+#[test]
+fn bug_3105_native_declaration() {
+    let fx = fixture();
+    let lease = "c0ffee310501";
+    let tree = seat_with_publication_pending(&fx, "proof", lease, "pending");
+    crate::native_publication::prepare(&fx.main, &tree).unwrap();
+    let lock = crate::ship_from_seat::publication_lock(&fx.main, lease, true).unwrap();
+    let declare = || {
+        crate::native_publication::declare(
+            &tree,
+            Some("BUG-1"),
+            "[AI:codex] test(queue): proof (BUG-1)",
+            false,
+            false,
+        )
+    };
+    let refs = || {
+        (
+            git_ok(&tree, &["rev-parse", "HEAD"]),
+            git_ok(&fx.origin, &["show-ref"]),
+        )
+    };
+    let before = refs();
+    assert!(declare().unwrap_err().to_string().contains("--no-publish"));
+    assert!(!tree.join(".aida/native-publication.json").exists());
+    assert_eq!(refs(), before);
+    drop(lock);
+    declare().unwrap();
+    assert!(tree.join(".aida/native-publication.json").is_file());
+}

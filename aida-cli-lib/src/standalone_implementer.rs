@@ -129,7 +129,10 @@ to the declaration. Avoid body lines ending in `(ID)` groups, which can supply c
 // trace:BUG-2383 | ai:claude
 // trace:BUG-2383 | ai:codex
 // trace:BUG-2781 | ai:claude — AC2: push before the final gate.
-pub(crate) const LANE_JOB_CONTRACT: &str = "\n\nLocal tests in this lane: a tool call is capped \
+// trace:BUG-3105 | ai:codex
+macro_rules! local_tests {
+    ($gate:literal) => {
+        concat!("\n\nLocal tests in this lane: a tool call is capped \
 at 60 seconds and anything you detach (`setsid nohup ...`, `&`) dies with the call, so do not run \
 cargo yourself and do not background it. Hand the run to the launcher instead: \
 `aida lane job run -- cargo test --profile agent -p <crate> --lib -- <filter>`. It accepts \
@@ -139,12 +142,17 @@ timeout: 900 seconds on a warm target, 3600 when the output says `seed: cold` (a
 can take half an hour); set `AIDA_CARGO_TIMEOUT=<secs>` only to override it. When \
 it finishes it prints the output tail and exits with cargo's exit code; while it still runs it \
 prints the job id and exits 75, and you continue with `aida lane job wait <id>` until it \
-finishes. Commit and push your work BEFORE the final gate (a seat whose Git metadata is \
+finishes. ", $gate, "Only a `cargo test` with an executed-test result counts as tested; compile errors, \
+zero-match filters, `--no-run` and `--list` do not. If it reports that this session has no lane \
+job runner, or refuses the run, say `untested=true` in your final result.")
+    };
+}
+pub(crate) const LANE_JOB_CONTRACT: &str = local_tests!(
+    "Commit and push your work BEFORE the final gate (a seat whose Git metadata is \
 read-only skips this; its host publishes), so a lane killed mid-gate keeps its work on its \
 branch; then run `aida lane job run -- make check-ci-fast` and wait the same way, and commit \
-and push again after any fix. The gate runs its own Cargo metadata queries and ratchets. Only a `cargo test` with an executed-test result counts as tested; compile errors, \
-zero-match filters, `--no-run` and `--list` do not. If it reports that this session has no lane \
-job runner, or refuses the run, say `untested=true` in your final result.";
+and push again after any fix. The gate runs its own Cargo metadata queries and ratchets. "
+);
 
 /// What a lane in a project without the agent cargo profile or a
 /// `check-ci-fast` target is told instead of `LANE_JOB_CONTRACT`.
@@ -1734,6 +1742,8 @@ pub(crate) fn run_recorded(
     };
     // Persist the known launch identity before any runner preflight can refuse.
     // The later bind adds observed PR/head evidence. trace:STORY-2690 | ai:codex
+    // trace:BUG-3105 | ai:codex
+    attempt.no_publish.set(launch.no_publish);
     attempt.resolve_scope(launch.spec, Some(launch.branch), None)?;
     let tree = lease_worktree(launch.project_root, launch.lease_id);
     if owns_attempt {
@@ -1800,6 +1810,49 @@ pub(crate) fn run_recorded(
     result
 }
 
+// trace:BUG-3105 | ai:codex
+pub(crate) fn finish_kept(
+    attempt: &crate::lane_result::Attempt,
+    outcome: &Outcome,
+    success: bool,
+    runner: Option<crate::lane_job::Runner>,
+) -> Result<()> {
+    let untested = runner
+        .map(crate::lane_job::Runner::stop)
+        .is_none_or(|t| t.untested());
+    attempt.finish_outcome(outcome, success, true, untested)?;
+    Ok(())
+}
+
+// trace:BUG-3105 | ai:codex
+fn retained_counts(main: &Path, tree: &Path) -> Option<(usize, u64)> {
+    if crate::seat_clone::host_recorded_clone(main, tree).is_some() {
+        return match crate::seat_clone::probe(main, tree) {
+            crate::seat_clone::Probe::Known(facts) => Some((facts.dirty.len(), facts.unpushed)),
+            _ => None,
+        };
+    }
+    let args = ["rev-list", "--count", "HEAD", "--not", "--remotes"];
+    let count = crate::ship_from_seat::git_text(tree, &args).ok()?;
+    Some((
+        crate::headless_background::uncommitted_paths(tree)?,
+        count.parse().ok()?,
+    ))
+}
+
+// trace:BUG-3105 | ai:codex
+fn record_kept_lane(main: &Path, spec: &str, note: String) -> Result<()> {
+    let mut recorded = false;
+    crate::lane_recovery::storage_for(main)?.update_atomically(|store| {
+        if let Ok(Some(req)) = store.get_requirement_unambiguous_mut(spec) {
+            req.add_comment(aida_core::Comment::new("aida".into(), note));
+            recorded = true;
+        }
+    })?;
+    anyhow::ensure!(recorded, "missing or ambiguous lane spec {spec}");
+    Ok(())
+}
+
 // trace:STORY-2690 | ai:codex
 fn run(
     launch: Launch<'_>,
@@ -1861,8 +1914,12 @@ fn run(
         } else {
             STOP_CONTRACT
         },
-        if lane_jobs.is_some() && !launch.no_publish {
-            lane_job_contract(&main_root) // trace:BUG-2835 | ai:claude
+        // trace:BUG-3105 | ai:codex
+        if lane_jobs.is_some() || launch.no_publish {
+            match lane_job_contract(&main_root) {
+                LANE_JOB_CONTRACT if launch.no_publish => local_tests!(""),
+                contract => contract,
+            }
         } else {
             ""
         }
@@ -1958,6 +2015,8 @@ fn run(
         head: launch_head.as_deref(),
     };
     let lane = bg::ResumeLoop {
+        // trace:BUG-3105 | ai:codex
+        kept_prompt: launch.no_publish.then(|| prompt.clone()),
         can_resume,
         ceiling,
         lease_id: launch.lease_id,
@@ -2029,31 +2088,30 @@ fn run(
     reconcile_signals(&main_root, &worktree, launch.spec)?;
     // trace:BUG-3105 | ai:codex
     if launch.no_publish {
-        let _ = runner.map(crate::lane_job::Runner::stop);
         let status = finished.status;
-        let clone = crate::seat_clone::host_recorded_clone(&main_root, &worktree);
-        let (uncommitted, commits): (_, u64) = if clone.is_some() {
-            match crate::seat_clone::probe(&main_root, &worktree) {
-                crate::seat_clone::Probe::Known(facts) => (facts.dirty.len(), facts.unpushed),
-                _ => anyhow::bail!("cannot count retained seat work"),
-            }
-        } else {
-            let args = ["rev-list", "--count", "HEAD", "--not", "--remotes"];
-            let count = crate::ship_from_seat::git_text(&worktree, &args)?;
-            let dirty = bg::uncommitted_paths(&worktree).context("cannot count pending files")?;
-            (dirty, count.parse()?)
+        let outcome = match finished.verdict {
+            veto @ (Outcome::Punted { .. } | Outcome::Held { .. }) => veto,
+            _ => Outcome::Kept,
         };
-        let (line, code) = report(&Outcome::Kept, status.code(), None);
-        attempt.finish_outcome(&Outcome::Kept, status.success(), true, false)?;
-        crate::lane_result::emit_line(&format!(
-            "{line} uncommitted={uncommitted} commits={commits} seat={}",
-            worktree.display()
-        ));
+        finish_kept(attempt, &outcome, status.success(), runner)?;
+        let counts = retained_counts(&main_root, &worktree)
+            .map(|(dirty, commits)| format!("uncommitted={dirty} commits={commits}"))
+            .unwrap_or_else(|| "uncommitted=unknown commits=unknown".into());
+        let seat = worktree.file_name().unwrap_or_default().to_string_lossy();
+        let note = format!("Lane ended without publishing. Seat `{seat}`, {counts}.");
+        if let Err(error) = record_kept_lane(&main_root, launch.spec, note) {
+            eprintln!("warning: could not record retained work: {error:#}");
+        }
+        let (mut line, code) = report(&outcome, status.code(), None);
+        if matches!(outcome, Outcome::Kept) {
+            line.push_str(&format!(" {counts} seat={}", worktree.display()));
+        }
+        crate::lane_result::emit_line(&line);
         if code != 0 {
             return Err(anyhow::Error::new(StandaloneImplementerExit {
                 code,
-                vendor_exit: true,
-                message: format!("vendor exited with {status}"),
+                vendor_exit: matches!(outcome, Outcome::Kept),
+                message: line,
             }));
         }
         return Ok(());

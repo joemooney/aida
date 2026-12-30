@@ -1889,6 +1889,15 @@ fn headless_pickup(storage: &crate::Storage) -> anyhow::Result<()> {
 }
 
 fn headless_pickup_on_branch(storage: &crate::Storage, branch: Option<&str>) -> anyhow::Result<()> {
+    pickup_mode(storage, branch, false)
+}
+
+// trace:BUG-3105 | ai:codex
+fn pickup_mode(
+    storage: &crate::Storage,
+    branch: Option<&str>,
+    no_publish: bool,
+) -> anyhow::Result<()> {
     crate::queue_cmd::handle_queue_work(
         storage,
         None,
@@ -1930,8 +1939,46 @@ fn headless_pickup_on_branch(storage: &crate::Storage, branch: Option<&str>) -> 
         false,
         None,
         None,
-        false,
+        no_publish,
     )
+}
+
+// trace:BUG-3105 | ai:codex
+#[test]
+#[cfg(target_os = "linux")]
+fn bug_3105_rework_refused_before_setup() {
+    with_cold_pickup(|fx, storage| {
+        let branch = "bug-2451-rework";
+        let git = |args: &[&str]| git_ok(&fx.main, args);
+        git(&["checkout", "-qb", branch]);
+        std::fs::write(fx.main.join("proof"), "proof").unwrap();
+        git(&["add", "proof"]);
+        let commit = |message| {
+            let status = crate::test_git::git_command()
+                .current_dir(&fx.main)
+                .args(["commit", "-q", "--allow-empty", "-m", message])
+                .status()
+                .unwrap();
+            assert!(status.success());
+        };
+        commit("proof");
+        git(&["checkout", "-q", "main"]);
+        commit("advance");
+        forge_fixture(
+            &fx.main,
+            &fx.root,
+            "42\tfix BUG-2451\thttps://example.invalid/42\tbug-2451-rework",
+        );
+        let state = || (git(&["for-each-ref"]), git(&["worktree", "list"]));
+        let before = state();
+        let error = pickup_mode(storage, None, true).unwrap_err();
+        assert!(
+            format!("{error:#}").contains("--no-publish cannot rework"),
+            "{error:#}"
+        );
+        assert_eq!(state(), before);
+        assert!(crate::list_leases(&fx.main).is_empty());
+    });
 }
 
 // trace:BUG-2740 TASK-3154 | ai:codex

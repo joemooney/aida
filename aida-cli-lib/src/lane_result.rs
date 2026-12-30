@@ -56,6 +56,8 @@ struct Receipt {
 }
 
 pub(crate) struct Attempt {
+    // trace:BUG-3105 | ai:codex
+    pub(crate) no_publish: std::cell::Cell<bool>,
     path: PathBuf,
     receipt: RefCell<Receipt>,
     start_error: RefCell<Option<String>>,
@@ -97,6 +99,7 @@ impl Attempt {
             })
             .transpose()?;
         let attempt = Self {
+            no_publish: Default::default(),
             report_destination,
             path: main.join(".aida/lane-results").join(format!("{id}.json")),
             receipt: RefCell::new(Receipt {
@@ -518,7 +521,7 @@ impl Attempt {
         {
             let r = self.receipt.borrow();
             // trace:BUG-3105 | ai:codex
-            if r.started && r.reason_code.as_deref() != Some("no-publish") {
+            if r.started && !self.no_publish.get() {
                 if let Some(branch) = &r.branch {
                     let main = self
                         .path
