@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:44:15.293340012Z
-modified_at: 2026-12-30T07:07:04.929613087Z
+modified_at: 2026-12-30T07:09:13.227392870Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -69,6 +69,12 @@ comments:
   content: Implementer push f304bf07336b declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-30T07:05:26.194242416Z
   modified_at: 2026-12-30T07:05:26.194242416Z
+  session_id: 01a2c530d8e4
+- id: 01a2c5c8-128b-7403-90c3-c68a19ae1d1c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3111-pipe-test` at head `f304bf07336bef1e664fa4b2b2e30f237d2eb00d`.'
+  created_at: 2026-12-30T07:09:13.227373641Z
+  modified_at: 2026-12-30T07:09:13.227373641Z
   session_id: 01a2c530d8e4
 history:
 - id: 01a2c431-2a1e-7011-bd9c-acd4436243d5
