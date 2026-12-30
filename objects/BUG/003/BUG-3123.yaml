@@ -30,7 +30,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T09:32:15.687136Z
-modified_at: 2026-12-30T18:20:14.647637217Z
+modified_at: 2026-12-30T23:06:39.151067481Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:08c58516
@@ -263,6 +263,33 @@ comments:
   modified_at: 2026-12-30T18:12:34.133014536Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c934-a0af-7222-9f0f-645b8c30ec9b
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b2ebd81b9b55079ed5120df41e23a943fb72b67f (round 2 on PR 6789; one new commit on 6a69152).
+
+    Evidence:
+    - Main's answer for a closed approval by a product seat with grant + receipt id was measured with a test on main's code: a valid grant with the receipt file gone gave Resolved; a grant that is not valid with the receipt there gave NeedsReview. bug_3123_a_landed_record_keeps_the_proof_main_chose asserts both answers, plus refusal at ship and at promotion. The open half of the test asserts the new rule.
+    - Recording refusals of an approval end with APPROVAL_ROUTES: implementer, empty, unknown and off-list seats, and a grant without agent attribution (through a test-only no-terminal seam). A refused request-changes keeps its text.
+    - A replayed copy is proved by verified_authority_keys before any write. Four forged copies are refused, and the verdict file, the gate ledger and the claim stay byte-identical.
+    - The seat inventory goes over every program set: starter and agent roles, baseline, FOLD_SEATS, MAPPED_SEATS, lane routes, pool roles, core roles, built-in delegations, and the named constants.
+    - Must-fail: all five faults, behind file switches in one build, each turned their named test red. The no-fault run was green. Afterwards the switches were removed and the diff was clean.
+
+    Probe findings, all fixed:
+    - The floor ratchet flagged the round-1 helper approval_seat_refusal outside gate/. It and the new with_approval_routes moved into gate/review_verdict.rs.
+    - CI's rustfmt run on the included review_commands.rs wanted one reflow.
+
+    Fail-open check: a copy that does not parse becomes a default record with no attestation, which is refused. The landed rule can only be built in review_actionability.
+
+    Residual risks:
+    - 86 newly written program lines against the aim of 60, under the limit of 90.
+    - Four tests unrelated to this change failed only under the big parallel run (getcwd and timing). They passed alone here and 3/3 on a base build.
+    - The help line in agent output may pick up the backticked aida role enter reviewer route.
+  created_at: 2026-12-30T23:06:39.151067481Z
+  modified_at: 2026-12-30T23:06:39.151067481Z
+  session_id: 01a2c82e0bf4
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2c650-15f2-7230-bc9d-f6d71c5bebb3
   author: joe
