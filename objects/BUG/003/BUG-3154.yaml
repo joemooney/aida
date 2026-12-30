@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T22:32:30.156253896Z
-modified_at: 2026-12-30T23:27:19.698522868Z
+modified_at: 2026-12-30T23:30:43.369535936Z
 req_type: Bug
 comments:
 - id: 01a2c923-c190-71b1-89ee-c79cf761d070
@@ -27,6 +27,13 @@ comments:
   content: 'ADVISOR 2026-12-30: brief signed, sha 8ac01fb09564. It need not wait for BUG-3143; the second of the two looks at the merge.'
   created_at: 2026-12-30T22:48:12.388955421Z
   modified_at: 2026-12-30T22:48:12.388955421Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c94a-abe2-7c12-bab2-b43142489b43
+  author: joe
+  content: 'ADVISOR 2026-12-30: a second place with the same fault, seen on pull request 6796: the START of a review ends when the pull of the store cannot reach the server for a moment; the watch then holds the change until a person releases it (''setup exited''), instead of trying again. Not part of the signed brief of this bug; if it is a small step at the same place, name it as a follow-up spec with its own brief.'
+  created_at: 2026-12-30T23:30:43.369535936Z
+  modified_at: 2026-12-30T23:30:43.369535936Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
