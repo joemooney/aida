@@ -62,11 +62,24 @@ fn built_aida_binary() -> std::path::PathBuf {
     binary
 }
 
+// trace:BUG-3102 | ai:codex
+pub(super) fn performance_repo() -> tempfile::TempDir {
+    let repo = tempfile::tempdir().unwrap();
+    crate::test_git::commit_fixture(repo.path());
+    let dir = repo.path().join(".aida");
+    std::fs::create_dir(&dir).unwrap();
+    std::fs::write(dir.join("config.toml"), "[performance.budgets]\nshow=100").unwrap();
+    repo
+}
+
 // trace:BUG-1745 | ai:codex
 #[test]
 fn performance_command_stdout_round_trips_into_failure_trip() {
     let argv = crate::maintenance_schedule::bug_1745_performance_argv();
+    let repo = performance_repo();
     let output = std::process::Command::new(built_aida_binary())
+        .current_dir(repo.path())
+        .env("AIDA_HOME", repo.path())
         .args(argv)
         .output()
         .expect("run built aida binary with captured stdout");
