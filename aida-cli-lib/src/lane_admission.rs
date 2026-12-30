@@ -745,6 +745,16 @@ pub(crate) fn admit_lane_job(
 ) -> Result<Option<JobAdmission>> {
     #[cfg(test)]
     {
+        // trace:BUG-3112 | ai:codex
+        if let Some(mut host) = TEST_HOST.with(|h| h.borrow_mut().take()) {
+            let mut settings = Settings::default();
+            settings.max_compile_concurrency = Some(1);
+            let memory = || Ok(u64::MAX);
+            return admit_job(&settings, &host.prefix, memory, stop, |why| {
+                on_wait(why);
+                (host.on_wait)();
+            });
+        }
         let _ = (&mut on_wait, compiles);
         admit_job(&Settings::default(), "", || Ok(u64::MAX), stop, |_| {})
     }

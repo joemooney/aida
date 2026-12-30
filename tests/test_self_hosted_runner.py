@@ -296,6 +296,8 @@ class Routing(unittest.TestCase):
         selected = next(s for s in steps if s.get('id') == 'changes')
         # trace:BUG-3095 | ai:codex
         self.assertEqual(selected['env'], {
+            'EVENT': '${{ github.event_name }}',
+            'REF': '${{ github.ref }}',
             'RUNNER': '${{ runner.environment }}',
             'FULL_CI': '${{ steps.paths.outputs.full_ci }}',
             'INPUT_DOCS': '${{ steps.paths.outputs.input_docs }}',
