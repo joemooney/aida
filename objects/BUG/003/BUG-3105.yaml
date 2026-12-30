@@ -18,12 +18,12 @@ description: |-
 
   ## Not in it
   The draft for commits the host made of leftovers (a spec of its own). A publication by hand that is already running in the seconds in which the lane is being started. Which files a lane may leave; the salvage of a lane that crashed.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:09:34.833919577Z
-modified_at: 2026-12-30T03:23:12.295637379Z
+modified_at: 2026-12-30T03:26:49.996321340Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:069df0d6
@@ -635,6 +635,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2c4fc-788c-72d3-b177-255c6e357650
+  author: aida-session-start
+  timestamp: 2026-12-30T03:26:49.996318986Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: b20cd22fa6f83342cc9a660fbf96ec0a28ea5814
   branch: main
