@@ -268,3 +268,50 @@ fn bug_3113_doctor_inherited() {
     fs::write(root.join(".aida/.gitignore"), "*\n!config.toml\n").unwrap();
     assert_eq!(findings(&root), serde_json::json!([]));
 }
+
+// Neither a file nor a link: no command waits for it, each says one line.
+#[test]
+fn bug_3113_no_regular_file() {
+    let (_home, root) = project();
+    let limited = |args: &'static str| {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let root = root.clone();
+        std::thread::spawn(move || tx.send(cli(&root, args)));
+        let limit = std::time::Duration::from_secs(25);
+        rx.recv_timeout(limit)
+            .unwrap_or_else(|_| panic!("{args} waits"))
+    };
+    let path = root.join(".gitignore");
+    let line = "`.gitignore` is no regular file and is not written";
+    fs::remove_file(&path).unwrap();
+    for kind in ["mkfifo", "mkdir"] {
+        assert!(Command::new(kind).arg(&path).status().unwrap().success());
+        for args in ["scaffold apply --dry-run", "scaffold apply"] {
+            assert_eq!(limited(args).0.matches(line).count(), 1, "{kind} {args}");
+        }
+        assert!(limited("doctor check local-files --json").0.contains(line));
+        // A second init asks git other questions too; those wait for a pipe.
+        assert!(kind == "mkfifo" || limited("init").1.contains(line));
+        fs::remove_file(&path)
+            .or_else(|_| fs::remove_dir(&path))
+            .unwrap();
+    }
+    fs::write(&path, OLD).unwrap();
+    let inner = root.join(".aida/.gitignore");
+    let _ = fs::remove_file(&inner);
+    assert!(Command::new("mkfifo")
+        .arg(&inner)
+        .status()
+        .unwrap()
+        .success());
+    // Git itself waits for this one; the question has a time limit.
+    let silent = "git did not answer; the rule for .aida was not checked";
+    for args in [
+        "scaffold apply --dry-run",
+        "scaffold apply",
+        "doctor check local-files",
+    ] {
+        assert_eq!(limited(args).1.matches(silent).count(), 1, "{args}");
+    }
+    assert_eq!(fs::read_to_string(&path).unwrap(), OLD);
+}

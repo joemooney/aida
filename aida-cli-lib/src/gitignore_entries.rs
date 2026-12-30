@@ -274,18 +274,34 @@ pub(crate) struct Rule {
 }
 
 pub(crate) fn rule(root: &std::path::Path) -> Option<Rule> {
-    use std::{io::Write, process::Stdio};
+    use crate::bounded_process::{command_output_with_timeout_detail, BoundedCommandOutput};
+    use std::io::{Seek, Write};
     const PATHS: &[u8] =
         b".aida/paused.json\0.aida/agents.toml\0.aida/cache-db/x\0.aida/cache.db\0";
-    let mut child = project_git(root)?
-        .args("check-ignore -v --no-index --non-matching -z --stdin".split(' '))
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .ok()?;
-    child.stdin.take()?.write_all(PATHS).ok()?;
-    let out = child.wait_with_output().ok()?;
+    let mut git = project_git(root)?;
+    // Git would open a pipe here and wait for ever; a link it does not follow.
+    if std::fs::symlink_metadata(root.join(".gitignore"))
+        .is_ok_and(|m| !m.is_file() && !m.is_symlink())
+    {
+        return Some(Rule {
+            missing: 4,
+            exception: false,
+        });
+    }
+    let mut paths = tempfile::tempfile().ok()?;
+    paths.write_all(PATHS).ok()?;
+    paths.rewind().ok()?;
+    git.args("check-ignore -v --no-index --non-matching -z --stdin".split(' '))
+        .stdin(paths);
+    let limit = std::time::Duration::from_secs(10);
+    let out = match command_output_with_timeout_detail(git, limit) {
+        BoundedCommandOutput::Completed(out) => out,
+        BoundedCommandOutput::SpawnFailed => return None,
+        BoundedCommandOutput::TimedOut => {
+            eprintln!("git did not answer; the rule for .aida was not checked");
+            return None;
+        }
+    };
     let fields: Vec<_> = out.stdout.split(|&b| b == 0).collect();
     // Four records of source, line, pattern and path, then the final NUL.
     if !matches!(out.status.code(), Some(0 | 1)) || fields.len() != 17 {
