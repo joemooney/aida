@@ -2591,7 +2591,8 @@ fn complete_init_scaffolding(
     // leave the working tree uncommitted, and tell the operator. The commit is
     // theirs to make deliberately (or opt in with `aida init --commit-scaffold`).
     // trace:BUG-570 | ai:claude
-    let scaffolding_committed = if suppress_scaffold_commit {
+    // trace:BUG-3124 | ai:codex
+    let scaffolding_committed = if suppress_scaffold_commit || discipline_report.replaced > 0 {
         let paths = init_scaffold_commit_paths(root, footprint, created_readme);
         if !paths.is_empty() {
             println!(
@@ -5661,6 +5662,13 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
     // Ordinary re-init can commit an explicitly accepted policy. Clone bootstrap
     // still follows its scaffold commit decision. trace:BUG-2752 | ai:codex
     let mut initialized = false;
+    // Centralized and sibling re-init also return before full setup. trace:BUG-3124 | ai:codex
+    let existing = !*force
+        && if *centralized {
+            init_root.join("requirements.db").exists()
+        } else {
+            (*sibling || store_path.is_some()) && sibling_init_marker_exists(&init_root)
+        };
     let resolved_agent = init_selection.map(|selection| selection.names().join(","));
     let agent = resolved_agent.as_deref().or(agent.as_deref());
     // Default: distributed (git-canonical) mode per EPIC-1-001.
@@ -5711,6 +5719,15 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
             node_name.as_deref(),
             Some(init_footprint),
         )?;
+    }
+    // Ordinary re-init bypasses complete_init_scaffolding. trace:BUG-3124 | ai:codex
+    let reinit = initialized || existing;
+    if reinit
+        && !*refresh
+        && init_footprint == cli::InitFootprint::Full
+        && !scaffold_refresh::is_memory_lane(&init_root)
+    {
+        let _ = ensure_discipline_pack_scaffold(&init_root, false);
     }
     // Settle an explicit native opt-in while the scaffold commit is still
     // clean, before unrelated setup prompts can edit the same config.
@@ -5844,7 +5861,8 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
     // machine-global Codex custom prompts) onto this binary's templates,
     // so a template fix reaches a non-Claude agent without --force.
     if *refresh && init_footprint == cli::InitFootprint::Full {
-        let packs = scaffold_refresh::refresh_agent_packs(&statusline_project_root(), None)?;
+        let packs =
+            scaffold_refresh::refresh_agent_packs(&statusline_project_root(), None, reinit)?;
         scaffold_refresh::print_refresh_summary(&packs);
         // BUG-014: the contained egress allowlist and reviewer allow entries
         // reach an existing project on refresh, not only on scaffold upgrade.
