@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-30T07:19:27.523330471Z
+modified_at: 2026-12-30T07:29:53.492039394Z
 req_type: Bug
 comments:
 - id: 01a2c38b-042e-7e30-a81e-4bde14273d7f
@@ -240,6 +240,13 @@ comments:
   created_at: 2026-12-30T07:19:27.523330471Z
   modified_at: 2026-12-30T07:19:27.523330471Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5da-fe6b-7371-be7d-a340ff97e8ab
+  author: joe
+  content: 'Advisor ruling: PR 6752: Each reader keeps the root it has on main; one list for each repository; first the table of all roots. As in brief-BUG-3108-s1-r3.md.'
+  created_at: 2026-12-30T07:29:53.259861951Z
+  modified_at: 2026-12-30T07:29:53.259861951Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c387-f4ab-7670-aec5-4219cdd17e31
