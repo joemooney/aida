@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T05:23:37.943747Z
-modified_at: 2026-12-30T17:43:42.936476406Z
+modified_at: 2026-12-30T17:47:13.795210083Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -177,6 +177,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Recording the reviewer''s unrecorded draft of 10:23 (its session ended before it recorded). BUG-3118 FAIL. Round 1 reviewed 4548ce879d8b05199e2aebfe3414bedee5d6e3bb as landed on ff116c108e34981888008d2834f29614443dd579 (tree 7ee70df15eda6ca2b750fb43f4c54467299f144c). Six commits behind. None of the findings depends on intervening base changes. The supplied eight untraced criteria all have corresponding tests in the diff. Three have failing cases outside those fixtures. Source review only. Fast gates passed and fast compile was pending at review time.. No triage reason was given.'
   created_at: 2026-12-30T17:43:42.936464531Z
   modified_at: 2026-12-30T17:43:42.936464531Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c810-3377-7d40-9a0c-f2e4753b6b5c
+  author: joe
+  content: 'ADDITION, same day, to point 3: main has no limit for a reviewer that ends by itself without a verdict; `settle` in land_run.rs drops it uncounted. It counts from now on into the SAME mark as a stopped one (`MAX_REVIEW_TIMEOUTS` = 2, same head), and the advisor''s row that exists today appears: "2 reviewers of this head ended without a verdict". No new counter and no new state. A verdict, a new head or a new admission starts at zero, where the mark does so today; where it does not, name it. land_run.rs belongs to this round for that. Must fail: the exit without a verdict not counted. Limits, lines added: 45 program, 145 test; stop above 70 / 220.'
+  created_at: 2026-12-30T17:47:13.795210083Z
+  modified_at: 2026-12-30T17:47:13.795210083Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
