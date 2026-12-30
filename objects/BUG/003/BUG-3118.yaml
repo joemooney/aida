@@ -27,12 +27,12 @@ description: |
   - [ ] No review is started at a head where the queue would refuse it, in any number of passes; the row says why and what the next step is. After an admitted re-review one review starts.
   - [ ] A verdict record that can not be read starts no review again and again; the row says that it can not be read and goes on by itself when it can.
   - [ ] The same on GitHub and GitLab, through the command itself.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T05:23:37.943747176Z
-modified_at: 2026-12-30T16:11:34.919785918Z
+modified_at: 2026-12-30T16:45:34.555147491Z
 req_type: Bug
 comments:
 - id: 01a2c56a-9777-74b0-8c6a-fbb18012e86a
@@ -120,6 +120,12 @@ comments:
   modified_at: 2026-12-30T16:11:34.919785918Z
   session_id: 01a2c72df486
   harness_version: codex-cli 0.167.0
+- id: 01a2c7d7-bddb-74b0-a643-d07470c8838d
+  author: aida-publication-done
+  content: Implementer push a2c6e84719ed declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-30T16:45:34.555146600Z
+  modified_at: 2026-12-30T16:45:34.555146600Z
+  session_id: 01a2c72df486
 history:
 - id: 01a2c6f1-b555-73b3-9c59-25f2264ad0ec
   author: aida-session-start
@@ -203,6 +209,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c7d7-bddb-74b0-a643-d06565e28118
+  author: aida-publication-done
+  timestamp: 2026-12-30T16:45:34.555142696Z
+  session_id: 01a2c72df486
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: d2d041c65e85c0d07a00a9198acce99c99951b10
   branch: main
