@@ -5,8 +5,10 @@
 //! test looks at the answer before and after the record is moved by hand
 //! into the made-up archive of the temp home.
 // trace:STORY-4458 | ai:claude
+use super::story_4458_archive_lookup_tests::*;
 use super::*;
 use crate::gate::review_verdict::{RecordedVerdict, RecorderAttestation, VerdictKind};
+use crate::gate::test_support::HERMETIC_TEST_USER as USER;
 
 const SHA: &str = "4458aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const OTHER: &str = "other-operator";

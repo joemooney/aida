@@ -8,14 +8,14 @@
 use super::*;
 use crate::gate::test_support::{AmbientGuard, HERMETIC_TEST_USER as USER};
 
-struct Fx {
-    root: PathBuf,
-    template: SeatGrant,
-    env: AmbientGuard,
+pub(super) struct Fx {
+    pub(super) root: PathBuf,
+    pub(super) template: SeatGrant,
+    pub(super) env: AmbientGuard,
     _tmp: tempfile::TempDir,
 }
 
-fn fixture() -> Fx {
+pub(super) fn fixture() -> Fx {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().to_path_buf();
     let env = AmbientGuard::hermetic_and(
@@ -41,13 +41,13 @@ fn fixture() -> Fx {
     }
 }
 
-fn id(n: u64) -> String {
+pub(super) fn id(n: u64) -> String {
     format!("00000000-0000-4000-8000-{n:012x}")
 }
 
 impl Fx {
     /// A live record made from the template.
-    fn put(&self, n: u64, edit: impl FnOnce(&mut SeatGrant)) -> String {
+    pub(super) fn put(&self, n: u64, edit: impl FnOnce(&mut SeatGrant)) -> String {
         let mut g = self.template.clone();
         g.id = id(n);
         edit(&mut g);
@@ -56,23 +56,23 @@ impl Fx {
     }
 
     /// The verdict on the live record alone, as on main.
-    fn live_check(&self, id: &str) -> GrantCheck {
+    pub(super) fn live_check(&self, id: &str) -> GrantCheck {
         grant_check_for_at(&self.root, id, USER, Utc::now())
     }
 
     /// The verdict on a presented grant id (the deputy's runner's way).
-    fn check(&self, id: &str) -> GrantCheck {
+    pub(super) fn check(&self, id: &str) -> GrantCheck {
         grant_check_id(&self.root, id)
     }
 
     /// The verdict on the grant this process exports, at `now`.
-    fn present(&mut self, id: &str, now: DateTime<Utc>) -> GrantCheck {
+    pub(super) fn present(&mut self, id: &str, now: DateTime<Utc>) -> GrantCheck {
         self.env.set_key(GRANT_ENV, id);
         grant_check_at(&self.root, now)
     }
 }
 
-fn archived_path(id: &str) -> PathBuf {
+pub(super) fn archived_path(id: &str) -> PathBuf {
     let path = grant_archive_dir()
         .unwrap()
         .join(&id[..2])
@@ -82,22 +82,22 @@ fn archived_path(id: &str) -> PathBuf {
 }
 
 /// Moves the live record into the archive, as the mover of PR 2 will.
-fn put_away(id: &str) {
+pub(super) fn put_away(id: &str) {
     std::fs::rename(grant_path(id).unwrap(), archived_path(id)).unwrap();
 }
 
-fn expired(g: &mut SeatGrant) {
+pub(super) fn expired(g: &mut SeatGrant) {
     g.expires_at = DateTime::parse_from_rfc3339("2026-01-01T00:00:00Z")
         .unwrap()
         .with_timezone(&Utc);
 }
 
-fn revoked(g: &mut SeatGrant) {
+pub(super) fn revoked(g: &mut SeatGrant) {
     g.revoked_at = Some(Utc::now() - Duration::minutes(5));
 }
 
 /// The refusal, asserting it names no seat.
-fn refusal(check: &GrantCheck) -> GrantRejection {
+pub(super) fn refusal(check: &GrantCheck) -> GrantRejection {
     match check {
         GrantCheck::Rejected { seat, reason, .. } => {
             assert_eq!(*seat, None, "an archived refusal names no seat: {check:?}");
@@ -468,7 +468,3 @@ fn story_4458_archived_reason_uses_the_verdicts_time() {
         assert_eq!(archived_after.to_string(), live_after.to_string());
     }
 }
-
-// trace:STORY-4458 | ai:claude
-#[path = "story_4458_evidence_tests.rs"]
-mod evidence;
