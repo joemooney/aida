@@ -59,6 +59,13 @@ comments:
   created_at: 2026-12-30T11:23:38.647802655Z
   modified_at: 2026-12-30T11:23:38.647802655Z
   session_id: 01a2c5e993f3
+- id: 01a2c6b1-cfcf-7552-b41e-0b66fd3dd7f4
+  author: joe
+  content: 'Advisor 2026-12-30: PR 6773 (6b22fc7f) read against the brief: the mark is a trailer in the host''s commit, read with git''s trailer rules from the newest commit that is no merge; a declaration counts for the whole launch; declared and hand-written messages stay as they are. No objection; review.'
+  created_at: 2026-12-30T11:24:31.009344217Z
+  modified_at: 2026-12-30T11:24:31.009344217Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c5ea-1d5c-7223-9790-675f3335d849
   author: aida-session-start
