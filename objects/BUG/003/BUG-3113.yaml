@@ -420,6 +420,31 @@ comments:
   modified_at: 2026-12-30T14:14:58.489860111Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c80b-a0dc-74c2-b58a-2ec418e6e32a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 4322c6af231d8e8b651814da0bdb0bb111834421 (round 3, one commit on 91b8ee95 plus the set-up merge of main). Paths below are in aida-cli-lib/src.
+
+    Acceptance evidence (behavioral tests in tests/bug_3113.rs, through the real aida):
+    AC1 scaffold apply / --force / --dry-run: bug_3113_upgrade, bug_3113_partial, bug_3113_dry_run, bug_3113_git_rules. Added is said only when git's answer changed (scaffold_cmd.rs, second rule() call).
+    AC2 repeated init hint: bug_3113_reinit, bug_3113_bytes, bug_3113_exception.
+    AC3 doctor one row with the command: bug_3113_doctor, bug_3113_bytes, bug_3113_doctor_inherited (info/exclude and the .aida/ ignore file: no row).
+    AC4 bytes, links, exceptions, second run: bug_3113_old_line (index unchanged), bug_3113_bytes (0xE9), bug_3113_links (hard link, symlink, FIFO behind symlink, dry run under 10 s), bug_3113_exception, helper twice.
+    AC5 first init / attach / sibling init unchanged: add_aida_gitignore_entries untouched vs origin/main; bug_3113_first_init_link.
+
+    Probes: (1) the four paths agree between rule() and the tests; (2) gitignore format: a leading space is literal to git and handled by asking git, not text; (3) multiplicity: exactly four records required (17 NUL fields) or nothing is said; 0 missing = silence; (4) adversarial: non-UTF-8, no final newline, symlink, FIFO, hard link, race between look and open (O_NOFOLLOW|O_NONBLOCK plus re-check on the opened fd). No authority or contract surfaces touched.
+
+    Must fail (each alone, one build): 1 -> bug_3113_partial; 2 -> bug_3113_exception; 3 -> bug_3113_links; 4 -> bug_3113_links; 6 -> bug_3113_bytes; 5 cannot turn red (after an allowed write every missing path's last match is the appended .aida/*); no fault -> 12/12. Switches removed, diff equal to the saved one, git grep empty.
+
+    Gates rc=0: portability, three Python ratchets (37), store-writers, cargo fmt --check, build aida-cli, aida-cli-lib targeted tests (541 incl. bug_1723 config-trust), aida-ci-guards (61), make check-ci-fast after the commit. merge-tree vs origin/main d2cc1d304ef: no conflict.
+
+    Fixes during review: reworded the exception message (it now says the block would override the user's line).
+    Residual risks: the appended text is the whole first-init file, so a line the user already has can appear twice (harmless to git). A user's ! line for a path under .aida/ other than the four is not seen and the appended .aida/* overrides it. Doctor scans the primary checkout, so a nested project's parent-folder rule is shown through scaffold (bug_3113_git_rules), not through doctor. aida ship is refused in a standalone launch: pushed with git, PR text replaced with gh.
+  created_at: 2026-12-30T17:42:15.004435088Z
+  modified_at: 2026-12-30T17:42:15.004435088Z
+  session_id: 01a2c74fe74b
+  harness_version: 2.1.337 (Claude Code)
 - id: 01a2c80c-ff42-7e83-af06-bffa934ff875
   author: joe
   content: 'ADVISOR DECISION 2026-12-30 for PR 6767, addition to ruling r3b. `aida scaffold apply` keeps its hands off when a "!" line of the user decides one of the four asked paths. A "!" line for ANOTHER path below .aida in a project without the rule is not looked for: accepted, not a defect of this change. Reasons: files git already tracks stay tracked; it happens only on a command the person types; the change of .gitignore is shown and not committed; without the rule such a line has an effect only next to another pattern of the user''s own. The PR text says it in one sentence, as it does now. Whoever meets it in practice files it with the case.'
