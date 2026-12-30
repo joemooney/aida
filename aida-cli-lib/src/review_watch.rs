@@ -4799,10 +4799,11 @@ fn reviewed_fast_settled(
 /// kept so the pass reports them instead of omitting the PR.
 // trace:BUG-2764 | ai:claude
 // trace:BUG-2766 | ai:claude
-fn spec_approvals_by_head(root: &Path) -> BTreeMap<String, String> {
-    use crate::gate::review_verdict::{read_recorded_verdict, verdict_keys};
+// trace:BUG-3106 | ai:claude
+fn spec_approvals_by_head(root: &Path, keys: Vec<String>) -> BTreeMap<String, String> {
+    use crate::gate::review_verdict::read_recorded_verdict;
     let mut by_head = BTreeMap::new();
-    for key in verdict_keys(root) {
+    for key in keys {
         if crate::gate::ledger::ChangeKey::parse(&key).is_some() {
             continue;
         }
@@ -4829,6 +4830,35 @@ fn spec_approvals_by_head(root: &Path) -> BTreeMap<String, String> {
         .collect()
 }
 
+/// The spec keys the considered open changes ship, unioned: the IDs that end
+/// each title, `(SPEC)` or `(Refs SPEC[, ...])`, and every binding naming the
+/// change. `Err((change, why))` names a change whose specs cannot be found.
+// trace:BUG-3106 | ai:claude
+fn shipped_spec_keys(
+    root: &Path,
+    changes: &[(String, &str)],
+) -> std::result::Result<Vec<String>, (String, String)> {
+    use crate::gate::ledger::project::spec_key;
+    let first = || changes.first().map_or_else(String::new, |c| c.0.clone());
+    let bound = crate::gate::ledger::bindings::specs_by_change(root)
+        .map_err(|e| (first(), format!("bindings unreadable: {e}")))?;
+    let mut keys = Vec::new();
+    for (change, title) in changes {
+        let trailer = crate::pr_ship::extract_authorship_spec_ids_from_subject(title);
+        let found: Vec<String> = (trailer.iter().filter_map(|id| spec_key(id)))
+            .chain(bound.get(change).into_iter().flatten().cloned())
+            .collect();
+        if found.is_empty() {
+            let why = "no spec trailer in the title and no binding";
+            return Err((change.clone(), why.into()));
+        }
+        keys.extend(found);
+    }
+    keys.sort();
+    keys.dedup();
+    Ok(keys)
+}
+
 // trace:BUG-2766 | ai:claude
 fn recorded_time(
     v: &crate::gate::review_verdict::RecordedVerdict,
@@ -4839,17 +4869,23 @@ fn recorded_time(
 /// The promotion pass. Writes one line per approved PR it considered to
 /// `out` (promoted, or skipped with its reason) and every failure, per-PR or
 /// pass-level, to `err` before returning an error: schedule.log keeps only
-/// stderr, and agent output mode prints the final error on stdout.
+/// stderr, and agent output mode prints the final error on stdout. A note
+/// (the full spec read) follows the failures on `err`.
 // trace:BUG-2764 | ai:claude
+// trace:BUG-3106 | ai:claude
 pub(crate) fn promote_approved_heads(
     root: &Path,
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> Result<()> {
-    let (lines, failures) = match promotion_pass(root) {
+    let mut notes = Vec::new();
+    let (lines, failures) = match promotion_pass(root, &mut notes) {
         Ok(pass) => pass,
         Err(error) => {
             let _ = writeln!(err, "promotion pass failed: {error:#}");
+            for note in &notes {
+                let _ = writeln!(err, "{note}");
+            }
             return Err(error);
         }
     };
@@ -4857,7 +4893,7 @@ pub(crate) fn promote_approved_heads(
     for line in &lines {
         let _ = writeln!(out, "{line}");
     }
-    for failure in &failures {
+    for failure in failures.iter().chain(&notes) {
         let _ = writeln!(err, "{failure}");
     }
     anyhow::ensure!(
@@ -4874,7 +4910,8 @@ pub(crate) fn promote_approved_heads(
 // trace:BUG-2729 | ai:codex
 // trace:BUG-2764 | ai:claude
 // trace:BUG-3107 | ai:codex
-fn promotion_pass(root: &Path) -> Result<(Vec<String>, Vec<String>)> {
+// trace:BUG-3106 | ai:claude
+fn promotion_pass(root: &Path, notes: &mut Vec<String>) -> Result<(Vec<String>, Vec<String>)> {
     use crate::full_tier::{active_full_ci, bounded, promotion_api, request_full_ci_with};
     use crate::gate::review_verdict::read_recorded_verdict;
     let runtime = Directory::shared(&root.join(".aida")).context("open .aida")?;
@@ -4894,7 +4931,7 @@ fn promotion_pass(root: &Path) -> Result<(Vec<String>, Vec<String>)> {
     };
     let repo = forge::Repository::load(root).context("load the forge repository")?;
     // trace:BUG-2766 | ai:codex
-    let (changes, cut) = repo
+    let (found, cut) = repo
         .discover_with(root, |change, row| {
             let train = change
                 .head_branch
@@ -4903,10 +4940,17 @@ fn promotion_pass(root: &Path) -> Result<(Vec<String>, Vec<String>)> {
                 || row["title"]
                     .as_str()
                     .is_some_and(|t| t.starts_with("[train]"));
-            Ok((change, train))
+            let title = row["title"].as_str().unwrap_or_default().to_owned();
+            Ok(((change, train), title))
         })
         .context("discover open pull requests")?;
     anyhow::ensure!(!cut, "forge discovery ran out of time");
+    let (changes, titles): (Vec<_>, Vec<String>) = found.into_iter().unzip();
+    // trace:BUG-3106 | ai:claude
+    let considered: Vec<(String, &str)> = (changes.iter().zip(&titles))
+        .filter(|((change, train), _)| !change.gitlab && !train)
+        .map(|((change, _), title)| (change.key(), title.as_str()))
+        .collect();
     let spec_approvals = std::cell::OnceCell::new();
     let active = std::cell::OnceCell::new();
     let mut ready = Vec::new();
@@ -4931,7 +4975,15 @@ fn promotion_pass(root: &Path) -> Result<(Vec<String>, Vec<String>)> {
         };
         let own = read_recorded_verdict(root, &key);
         let spec = spec_approvals
-            .get_or_init(|| spec_approvals_by_head(root))
+            .get_or_init(|| {
+                // Only the specs these changes ship; any change without one
+                // reads every verdict key, as before. trace:BUG-3106 | ai:claude
+                let keys = shipped_spec_keys(root, &considered).unwrap_or_else(|(key, why)| {
+                    notes.push(format!("full spec read: specs of {key} not found ({why})"));
+                    crate::gate::review_verdict::verdict_keys(root)
+                });
+                spec_approvals_by_head(root, keys)
+            })
             .get(&change.head)
             .and_then(|spec: &String| Some((read_recorded_verdict(root, spec)?, spec.clone())));
         // A PR's own approval for its current head wins. A refusal there
@@ -5831,6 +5883,241 @@ fn bug3107_overlapping_passes() {
             "{lines:?}"
         );
     });
+}
+
+/// BUG-3106: watch `<root>/.aida/gate-ledger` for opened change ledgers.
+// trace:BUG-3106 | ai:claude
+#[cfg(test)]
+#[cfg(target_os = "linux")]
+fn bug3106_watch(root: &Path) -> std::os::fd::OwnedFd {
+    use rustix::fs::inotify::{add_watch, init, CreateFlags, WatchFlags};
+    let watch = init(CreateFlags::NONBLOCK | CreateFlags::CLOEXEC).unwrap();
+    add_watch(&watch, root.join(".aida/gate-ledger"), WatchFlags::OPEN).unwrap();
+    watch
+}
+
+/// The change ledgers (`*.jsonl`) opened since [`bug3106_watch`].
+#[cfg(test)]
+#[cfg(target_os = "linux")]
+fn bug3106_opened(watch: std::os::fd::OwnedFd) -> BTreeSet<String> {
+    use rustix::fs::inotify::Reader;
+    let mut buffer = [std::mem::MaybeUninit::uninit(); 4096];
+    let mut events = Reader::new(watch, &mut buffer);
+    let mut opened = BTreeSet::new();
+    loop {
+        match events.next() {
+            Ok(event) => {
+                let name = event.file_name().and_then(|n| n.to_str().ok());
+                if let Some(name) = name.filter(|n| n.ends_with(".jsonl")) {
+                    opened.insert(name.to_string());
+                }
+            }
+            Err(rustix::io::Errno::AGAIN) => break,
+            Err(e) => panic!("watch failed: {e}"),
+        }
+    }
+    opened
+}
+
+/// Record `body` on the gate ledger under `key`, as `aida review record`
+/// does; a change key with `spec` binds the spec to the change.
+#[cfg(test)]
+fn bug3106_record(root: &Path, key: &str, spec: Option<&str>, body: serde_json::Value) {
+    let spec = spec.map(|s| crate::gate::canon::GateSpec::with_key(s, None));
+    crate::gate::ledger::record_verdict_at(
+        &crate::gate::review_verdict::verdict_path(root, key),
+        body.as_object().unwrap(),
+        spec.as_ref(),
+    )
+    .unwrap();
+}
+
+/// 40 old specs, each reviewed on its own (closed) change ledger, and two
+/// open PRs whose own verdicts are not at their heads. PR-61 (`titled`:
+/// "fix (Refs STORY-7, BUG-8)") is approved through BUG-8, which only its
+/// title names; PR-62 ("topic", no trailer) through STORY-9, which only its
+/// binding names. Untitled, PR-61 has no specs at all.
+// trace:BUG-3106 | ai:claude
+#[cfg(test)]
+#[cfg(unix)]
+fn bug3106_fixture(tmp: &Path, titled: bool) -> (PathBuf, crate::test_env::EnvVarsGuard) {
+    use serde_json::json;
+    let (root, env) = bug3107_fixture(tmp, "idle");
+    let head = std::fs::read_to_string(root.join("current")).unwrap();
+    let (second, older) = ("c".repeat(40), "d".repeat(40));
+    for pr in ["PR-61", "PR-62"] {
+        std::fs::remove_file(root.join(format!(".aida/review-verdicts/{pr}.json"))).unwrap();
+    }
+    for n in 0..40 {
+        let (spec, old) = (format!("STORY-{}", 100 + n), "e".repeat(40));
+        let body = json!({"verdict":"approved","reviewed_sha":old,
+            "recorded_at":"2026-01-01T00:00:00Z","recorder_attestation":{"sha":old}});
+        bug3106_record(
+            &root,
+            &format!("PR-{}", 1000 + n),
+            Some(&spec),
+            body.clone(),
+        );
+        write_verdict(&root, &spec, body);
+    }
+    let refusal = json!({"verdict":"request-changes","reviewed_sha":older,
+        "recorded_at":"2026-01-01T00:00:00Z","recorder_attestation":{"sha":older}});
+    bug3106_record(&root, "PR-62", Some("STORY-9"), refusal);
+    for (spec, sha) in [("BUG-8", &head), ("STORY-9", &second)] {
+        let body = json!({"verdict":"approved","reviewed_sha":sha,
+            "recorded_at":"2026-02-01T00:00:00Z","recorder_attestation":{"sha":sha}});
+        write_verdict(&root, spec, body);
+    }
+    let second_pr = root.join("second");
+    let mut pr: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&second_pr).unwrap()).unwrap();
+    pr["title"] = "topic".into();
+    std::fs::write(second_pr, pr.to_string()).unwrap();
+    if titled {
+        let real = root.join("gh.real");
+        std::fs::rename(root.join("gh"), &real).unwrap();
+        let title = r#"s|"number":61,|"number":61,"title":"fix (Refs STORY-7, BUG-8)",|"#;
+        let script = format!(
+            "#!/bin/sh\ncase \"$*\" in\n  *\"pr list\"*) '{real}' \"$@\" | sed '{title}'; exit;;\nesac\nexec '{real}' \"$@\"\n",
+            real = real.display()
+        );
+        crate::test_exec::write_executable(&root.join("gh"), script);
+    }
+    (root, env)
+}
+
+/// The lines every BUG-3106 pass prints: PR-61 promoted through BUG-8 and
+/// PR-62 held behind it, with STORY-9 as its source.
+#[cfg(test)]
+fn bug3106_assert_lines(lines: &[String], err: &str) {
+    assert_eq!(lines.len(), 2, "{lines:?} {err}");
+    assert!(
+        lines[0].starts_with("PR-61: promoted (ci:full requested) [BUG-8 @"),
+        "{lines:?}"
+    );
+    assert!(
+        lines[1].starts_with("PR-62: skipped (full CI already running for PR-61) [STORY-9 @"),
+        "{lines:?}"
+    );
+}
+
+/// THE DOOR: `aida review --promote-approved-heads`, parsed by the review
+/// command's own parser, runs one pass through `promote_approved_heads`
+/// (what the command calls); only the shipped specs' ledger is opened.
+// trace:BUG-3106 | ai:claude
+#[cfg(test)]
+#[cfg(target_os = "linux")]
+#[test]
+fn bug3106_door_one_pass_from_the_command_line() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let (root, _env) = bug3106_fixture(tmp.path(), true);
+    let matches = <crate::review_cmd::ReviewArgs as clap::CommandFactory>::command()
+        .try_get_matches_from(["review", "--promote-approved-heads"])
+        .unwrap();
+    assert!(matches.get_flag("promote_approved_heads"));
+    let watch = bug3106_watch(&root);
+    let (result, lines, err) = promote_captured(&root);
+    result.unwrap();
+    bug3106_assert_lines(&lines, &err);
+    assert_eq!(
+        bug3106_opened(watch),
+        BTreeSet::from(["PR-62.jsonl".to_string()])
+    );
+}
+
+/// Of 41 change ledgers, the pass opens only the one bound to a spec the two
+/// open PRs ship; no spec is read in full.
+// trace:BUG-3106 | ai:claude
+#[cfg(test)]
+#[cfg(target_os = "linux")]
+#[test]
+fn bug3106_only_shipped_spec_ledgers_opened() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let (root, _env) = bug3106_fixture(tmp.path(), true);
+    let watch = bug3106_watch(&root);
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    promote_approved_heads(&root, &mut out, &mut err).unwrap();
+    let err = String::from_utf8(err).unwrap();
+    assert!(!err.contains("full spec read"), "{err}");
+    assert_eq!(
+        bug3106_opened(watch),
+        BTreeSet::from(["PR-62.jsonl".to_string()])
+    );
+}
+
+/// A spec approval named only by the title trailer (BUG-8, second ID of
+/// "(Refs STORY-7, BUG-8)") and one named only by a binding (STORY-9) both
+/// count without a full read.
+// trace:BUG-3106 | ai:claude
+#[cfg(test)]
+#[cfg(unix)]
+#[test]
+fn bug3106_trailer_only_and_binding_only_approvals_count() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let (root, _env) = bug3106_fixture(tmp.path(), true);
+    let (result, lines, err) = promote_captured(&root);
+    result.unwrap();
+    bug3106_assert_lines(&lines, &err);
+    assert!(!err.contains("full spec read"), "{err}");
+}
+
+/// Both trailer forms, several IDs, any case, and the bindings are found;
+/// a change with neither names itself and why.
+// trace:BUG-3106 | ai:claude
+#[cfg(test)]
+#[test]
+fn bug3106_specs_of_a_change_from_both_sources() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let body = serde_json::json!({"verdict":"approved","reviewed_sha":"a".repeat(40)});
+    bug3106_record(root, "PR-5", Some("story-5"), body);
+    let changes = [
+        ("PR-5".to_string(), "no trailer"),
+        ("PR-6".to_string(), "fix (bug-6)"),
+        ("PR-7".to_string(), "x (Refs A-1, B-2)"),
+    ];
+    let keys = shipped_spec_keys(root, &changes).unwrap();
+    assert_eq!(keys, ["A-1", "B-2", "BUG-6", "STORY-5"]);
+    let plain = [("PR-5".to_string(), "x"), ("PR-8".to_string(), "plain")];
+    let (key, why) = shipped_spec_keys(root, &plain).unwrap_err();
+    assert_eq!(key, "PR-8");
+    assert_eq!(why, "no spec trailer in the title and no binding");
+}
+
+/// A change whose specs cannot be found falls back to the full read for the
+/// pass, says so in one line, and promotes exactly as before.
+// trace:BUG-3106 | ai:claude
+#[cfg(test)]
+#[cfg(target_os = "linux")]
+#[test]
+fn bug3106_unfound_specs_fall_back_to_the_full_read() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let (root, _env) = bug3106_fixture(tmp.path(), false);
+    let watch = bug3106_watch(&root);
+    let (result, lines, err) = promote_captured(&root);
+    result.unwrap();
+    let line = "full spec read: specs of PR-61 not found \
+        (no spec trailer in the title and no binding)";
+    assert_eq!(err.trim_end(), line, "{err}");
+    assert!(
+        lines[0].starts_with("PR-61: promoted (ci:full requested) [BUG-8 @"),
+        "{lines:?}"
+    );
+    assert_eq!(lines.len(), 2, "{lines:?}");
+    assert!(lines[1].starts_with("PR-62: skipped (full CI already running for PR-61) [STORY-9 @"));
+    assert_eq!(bug3106_opened(watch).len(), 41);
 }
 
 #[cfg(test)]

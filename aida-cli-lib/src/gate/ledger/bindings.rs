@@ -332,6 +332,36 @@ pub(crate) fn bound_changes_lossy(root: &Path, spec: &str) -> Option<Vec<ChangeK
     Some(out)
 }
 
+/// The bound spec keys of every change key, from the binding file NAMES
+/// alone: no ledger is opened. A label key that is not a spec key (`~...`)
+/// is left out. No bindings directory is an empty map; any listing error is
+/// returned.
+// trace:BUG-3106 | ai:claude
+pub(crate) fn specs_by_change(
+    root: &Path,
+) -> std::io::Result<std::collections::BTreeMap<String, Vec<String>>> {
+    let mut out = std::collections::BTreeMap::<String, Vec<String>>::new();
+    let specs = match std::fs::read_dir(bindings_dir(root)) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(out),
+        listed => listed?,
+    };
+    for spec in specs {
+        let spec = spec?;
+        let Some(key) = spec.file_name().to_str().and_then(spec_key) else {
+            continue;
+        };
+        if !spec.file_type()?.is_dir() {
+            continue;
+        }
+        for change in std::fs::read_dir(spec.path())? {
+            if let Some(change) = change?.file_name().to_str().and_then(ChangeKey::parse) {
+                out.entry(change.as_key()).or_default().push(key.clone());
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// What [`bootstrap`] did.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub(crate) struct Bootstrapped {
