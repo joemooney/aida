@@ -26,7 +26,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T18:45:46.870504910Z
-modified_at: 2026-12-30T22:51:49.622869763Z
+modified_at: 2026-12-30T22:52:51.235145596Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:84159eb2
@@ -81,6 +81,19 @@ comments:
   created_at: 2026-12-30T22:51:26.178101347Z
   modified_at: 2026-12-30T22:51:26.178101347Z
   session_id: 01a2c92146bd
+- id: 01a2c928-0016-7440-9bc7-43a5ee80e50c
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on review 1 of PR 6795 (ceb50267, BUG-3146). Round 2 of 4, one commit, by hand by the product seat.
+    1. TRUE: `/dev/null` in the place of an ignore file works on main (it reads as empty at once), directly or behind a link, and agent sandboxes put exactly that there for a missing file. It must go on working. The look refuses a pipe, a socket and every other device; the null device is let through, recognised by its device number (the same as that of /dev/null), not by the link's name. The comment beside it says why.
+    2. TESTS more: `/dev/null` through a link in both places, repeated init with the minimal footprint: as on main. The pipe in `.aida/.gitignore` and the link to a pipe also in a NEW project (the folder `.aida` made before). With an ordinary file: the user's line is still there, and the text and the file after a first and a repeated run are those of main.
+    3. The temporary folder handed to the child must live until the child has ended: bind it to a name.
+    Must fail: the null device refused; the user's line lost is not to be built, the comparison is enough.
+    Size: about 5 program and 50 test lines more. The title stays "(BUG-3146)".
+  created_at: 2026-12-30T22:52:51.235145596Z
+  modified_at: 2026-12-30T22:52:51.235145596Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c84c-99f6-7c61-b59e-2832e7a88587
   author: joe
