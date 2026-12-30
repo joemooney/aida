@@ -28,7 +28,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T00:49:24.795141178Z
-modified_at: 2026-12-30T07:42:28.431438261Z
+modified_at: 2026-12-30T07:42:29.354265520Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:72c11138
@@ -295,6 +295,13 @@ comments:
   created_at: 2026-12-30T07:03:54.813532207Z
   modified_at: 2026-12-30T07:03:54.813532207Z
   session_id: 01a2c55f6663
+- id: 01a2c5e6-88f5-70a3-8178-28d2b3072a82
+  author: joe
+  content: 'Advisor 2026-12-30: criterion 3 now says what the ruling for round 2 decided: a loss between the last look and the mount may end the job, with a line that names it; no second start. PR 6756 at 8543240068d read, no objection; host run done; ready for its review.'
+  created_at: 2026-12-30T07:42:29.354265520Z
+  modified_at: 2026-12-30T07:42:29.354265520Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c46e-98fb-7a41-87da-24cb16f77d5a
   author: joe
