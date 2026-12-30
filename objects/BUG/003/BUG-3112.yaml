@@ -18,7 +18,7 @@ description: |
   ACCEPTANCE
   1. A second process for the same lease (the host's fast gate) uses the generation the lease is recorded on, if it is complete. If it is there but has changed, the second process goes on without the overlay and leaves record, pin, `upper` and `work` alone. It chooses a new one only if there is no record or the folder is gone.
   2. A generation that a running lane mounts is not deleted, whatever other processes of the same lease have chosen.
-  3. If the generation is gone all the same, the job says so in one line (which generation, that the lane goes on without the overlay or with a new one) and the build still runs. No job ends with code 125 for this reason, and none reports "overlay fresh" when the folder is missing.
+  3. If the generation is gone all the same, the job says so in one line (which generation, that the lane goes on without the overlay or with a new one) and the build still runs. The folder is looked at once more after the wait for a compile place. If it goes in the moment between that look and the mount, the job may fail with its own exit code and a line that names the loss; it is never run twice (ruled by the advisor 2026-12-29, because the mount and the command can not be told apart). No job reports "overlay fresh" when the folder is missing.
   4. A test with a first process on generation A, a primary built again to B, and a second process for the same lease: both see A, A survives a `gc`, and `upper` keeps what the first process had built.
   5. Two different leases still get different overlays, and a lease that has ended still gives its generation free.
 
@@ -28,7 +28,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T00:49:24.795141178Z
-modified_at: 2026-12-30T07:03:54.813535383Z
+modified_at: 2026-12-30T07:42:28.431438261Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:72c11138
@@ -418,6 +418,55 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2c5e6-844f-78b2-9a8c-68e8b10da566
+  author: joe
+  timestamp: 2026-12-30T07:42:28.431393385Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-29 17:50): seen on a lane host; a codex lane could build nothing in its repair round.
+
+      WHAT HAPPENS. A lane's builds run on an overlay over a saved copy of the primary's build (a "generation"). The lane's launcher chooses the generation once, at its start, and keeps it for the whole lane. After the lane's work the host runs the fast gate for the SAME lease in a process of its own. If the primary has been built in the meantime, that process chooses a newer generation:
+      - `pin` moves the lease's pin from the old generation to the new one;
+      - `prepare_lane` sees another recorded generation and empties the lane's `upper` and `work` folders;
+      - if the gate is red, the lane goes on to repair, and its launcher still mounts the OLD generation, now over an `upper` that belongs to the new one;
+      - the next `gc` (another lane's start) sees no pin and no record for the old generation and deletes it.
+
+      SEEN, in this order: gate on the new generation, red after 315 s; the lane's test run then ends after 416 s with "can't find crate for `aida_core`" / "`aida_cli_lib`"; another lane starts; from then on every build of the first lane ends after 0 s with code 125, "mount: ... special device overlay does not exist". The lane had to give its two-line repair back untested. Its job line still said "target overlay fresh".
+
+      WHY IT COUNTS. Every lane whose host gate is red after a promotion of the primary is hit, that is, exactly the lanes that must repair something. Where the primary is built every half hour that is the normal case for a lane of more than half an hour.
+
+      ACCEPTANCE
+      1. A second process for the same lease (the host's fast gate) uses the generation the lease is recorded on, if it is complete. If it is there but has changed, the second process goes on without the overlay and leaves record, pin, `upper` and `work` alone. It chooses a new one only if there is no record or the folder is gone.
+      2. A generation that a running lane mounts is not deleted, whatever other processes of the same lease have chosen.
+      3. If the generation is gone all the same, the job says so in one line (which generation, that the lane goes on without the overlay or with a new one) and the build still runs. No job ends with code 125 for this reason, and none reports "overlay fresh" when the folder is missing.
+      4. A test with a first process on generation A, a primary built again to B, and a second process for the same lease: both see A, A survives a `gc`, and `upper` keeps what the first process had built.
+      5. Two different leases still get different overlays, and a lease that has ended still gives its generation free.
+
+      NOT in it: the seat's containment, the number of compile places, the build of the primary.
+    new_value: |
+      ORIGIN (agent, 2026-12-29 17:50): seen on a lane host; a codex lane could build nothing in its repair round.
+
+      WHAT HAPPENS. A lane's builds run on an overlay over a saved copy of the primary's build (a "generation"). The lane's launcher chooses the generation once, at its start, and keeps it for the whole lane. After the lane's work the host runs the fast gate for the SAME lease in a process of its own. If the primary has been built in the meantime, that process chooses a newer generation:
+      - `pin` moves the lease's pin from the old generation to the new one;
+      - `prepare_lane` sees another recorded generation and empties the lane's `upper` and `work` folders;
+      - if the gate is red, the lane goes on to repair, and its launcher still mounts the OLD generation, now over an `upper` that belongs to the new one;
+      - the next `gc` (another lane's start) sees no pin and no record for the old generation and deletes it.
+
+      SEEN, in this order: gate on the new generation, red after 315 s; the lane's test run then ends after 416 s with "can't find crate for `aida_core`" / "`aida_cli_lib`"; another lane starts; from then on every build of the first lane ends after 0 s with code 125, "mount: ... special device overlay does not exist". The lane had to give its two-line repair back untested. Its job line still said "target overlay fresh".
+
+      WHY IT COUNTS. Every lane whose host gate is red after a promotion of the primary is hit, that is, exactly the lanes that must repair something. Where the primary is built every half hour that is the normal case for a lane of more than half an hour.
+
+      ACCEPTANCE
+      1. A second process for the same lease (the host's fast gate) uses the generation the lease is recorded on, if it is complete. If it is there but has changed, the second process goes on without the overlay and leaves record, pin, `upper` and `work` alone. It chooses a new one only if there is no record or the folder is gone.
+      2. A generation that a running lane mounts is not deleted, whatever other processes of the same lease have chosen.
+      3. If the generation is gone all the same, the job says so in one line (which generation, that the lane goes on without the overlay or with a new one) and the build still runs. The folder is looked at once more after the wait for a compile place. If it goes in the moment between that look and the mount, the job may fail with its own exit code and a line that names the loss; it is never run twice (ruled by the advisor 2026-12-29, because the mount and the command can not be told apart). No job reports "overlay fresh" when the folder is missing.
+      4. A test with a first process on generation A, a primary built again to B, and a second process for the same lease: both see A, A survives a `gc`, and `upper` keeps what the first process had built.
+      5. Two different leases still get different overlays, and a lease that has ended still gives its generation free.
+
+      NOT in it: the seat's containment, the number of compile places, the build of the primary.
 filed_at:
   code_sha: 8f229cc2473f9291bf82f041bb8d3e54594ea2f1
   branch: main
