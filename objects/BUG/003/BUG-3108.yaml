@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-30T11:12:08.659246689Z
+modified_at: 2026-12-30T11:14:41.113653573Z
 req_type: Bug
 comments:
 - id: 01a2c38b-042e-7e30-a81e-4bde14273d7f
@@ -358,6 +358,13 @@ comments:
   created_at: 2026-12-30T11:12:08.659242887Z
   modified_at: 2026-12-30T11:12:08.659242887Z
   session_id: 01a2c5e07f00
+- id: 01a2c6a8-cf0f-76b3-a52f-b538cf61691f
+  author: joe
+  content: 'Advisor 2026-12-30: agreed. One assertion of bug_3108_failed_listing follows the newer ruling: one status question when the listing can be read, none when it fails; everything else in the tests of rounds 1 and 2 stays. Finished by hand, with the round''s must-fails.'
+  created_at: 2026-12-30T11:14:41.113653573Z
+  modified_at: 2026-12-30T11:14:41.113653573Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c387-f4ab-7670-aec5-4219cdd17e31
   author: joe
