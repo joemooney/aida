@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:10:43.336454202Z
-modified_at: 2026-12-30T05:19:30.899483520Z
+modified_at: 2026-12-30T07:16:21.837766184Z
 req_type: Bug
 comments:
 - id: 01a2c451-3c89-7730-9b8e-34754ea004ae
@@ -62,6 +62,29 @@ comments:
   modified_at: 2026-12-30T04:36:26.541271828Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5ce-9ccd-76c3-bbf5-26ac9771aaba
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b68f5cfb4be (PR #6764)
+
+    Acceptance evidence:
+    - AC1 [evidence: behavioral-test]: bug3106_only_shipped_spec_ledgers_opened + bug3106_door_one_pass_from_the_command_line record the opened change ledgers with inotify on a fixture of 40 old specs + 2 open approved PRs. The pass opens {PR-62.jsonl}; the old map (verdict_keys) opens 41 (shown by the must-fail run).
+    - AC2 [evidence: behavioral-test]: BUG-2766/2729/2764/3107 tests green with their promoted/skipped lines unchanged (460 passed, filter review_watch bug3106 bug3107 bug_2766 bug_2729 bug_2764).
+    - Sketch conditions: trailer AND binding both used (shipped_spec_keys + bindings::specs_by_change); trailer-only (title '(Refs STORY-7, BUG-8)', approval on BUG-8) and binding-only (STORY-9) approvals count (bug3106_trailer_only_and_binding_only_approvals_count); fallback line + today's result (bug3106_unfound_specs_fall_back_to_the_full_read).
+    - Must-fail: 5 faults behind file switches, one build, each run alone red on its named test; switches removed, diff byte-equal to the saved one.
+
+    Probe findings:
+    - Authority (probe 5): the key set is a subset of what the old full read considered, so the selection grants nothing new. Verdict rules in preflight are byte-identical. A listing error falls back to the old full read, never to an empty map (not fail-open).
+    - Multiplicity: 0 considered changes means the map is never built; N changes with one unfound means the whole pass falls back and prints one line (OnceCell).
+    - Case: spec_key uppercases and verdict_path uppercases too, so the lookups agree.
+    - Fix made during review: the fallback line first went to stderr ahead of the per-PR failures and broke bug2764_promotion_failures_reach_stderr (stderr must start with the failure). It is now printed after the failures, on both exit paths. Fault 5 was re-run on the final code and is still red.
+
+    Residual risks: an approval recorded for a spec that neither the title nor a binding names is no longer seen (accepted per brief; the change is only not promoted). THE DOOR runs the parser and then promote_approved_heads, not run_review itself, because run_review writes to process stdout.
+  created_at: 2026-12-30T07:16:21.837766184Z
+  modified_at: 2026-12-30T07:16:21.837766184Z
+  session_id: 01a2c5632fa2
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2c33a-2434-7d82-859c-5f2193cbb83c
   author: joe
