@@ -449,6 +449,10 @@ fn bug_3114_older_green() {
     fake.expect = OLDER.into();
     assert!(matches!(tick(&f, &mut fake), TickOutcome::Launched { .. }));
     let live = &f.layout.live_dir;
+    // The build ends; a running one answers before the checkout is asked.
+    let mut state = read_state(live).unwrap();
+    state.phase = Phase::Promoted;
+    write_state(live, &state).unwrap();
     busy(&f, 0).unwrap();
     assert!(live.join(BUSY_FILE).exists(), "not live yet: it counts");
     set_live(&f, OLDER, Some(canonical(&f.layout.repo)));
