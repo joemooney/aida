@@ -9,14 +9,15 @@ description: |
 
   ## Acceptance
   - [ ] A change to a file that is embedded in the program or read by a test runs the tests that read it, before it lands; at least everything under `aida-core/templates/`.
-  - [ ] A guard fails when the short path would leave out a document that lies in the repository's root (read or not), or that the program or a test names by its path from the root as one literal (in shell tests as one word), by an include, or by a path put together with `/` in Python from `Path(__file__)` or with `.join()` in Rust from `CARGO_MANIFEST_DIR`, directly or through a plain name set in the same file (`=` in Python, `let` in Rust; not an attribute, a constant or a function). Paths built in any other way are not checked; the notes are a help for the reader and not complete.
+  - [ ] A guard fails when the short path would leave out a document in the repository's root, or one that the program or a test names in one of the forms listed at the top of scripts/check-docs-inputs.py. It is a help before the landing, not a proof: the forms it does not see are listed there too, and the notes are not complete. (Changed by the advisor 2026-12-30, see the ruling.)
+  - [ ] A push to main always runs the full CI, also when it touches documents only, on GitHub and through the GitLab adapter; so a document the guard misses shows red on main at the landing that caused it. A pull request with plain documents only keeps the short path.
   - [ ] A change of plain documents that nothing reads stays as short as today: the selection is tested with real diffs of both kinds, through the CI step's own line and through the GitLab adapter. (The first real run of each kind after the landing is looked at by the advisor; that is not part of the pull request.)
 status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T07:58:11.099700491Z
+modified_at: 2026-12-30T07:58:49.405916296Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1100f37b
@@ -859,6 +860,32 @@ history:
   timestamp: 2026-12-30T07:58:11.619910269Z
   session_id: 01a2c5efe959
   changes: []
+- id: 01a2c5f5-7c3d-79a2-a82d-3e4a6c2aab49
+  author: joe
+  timestamp: 2026-12-30T07:58:49.405905713Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      FOUND by the advisor on 2026-12-29 while landing PR 6718 (texts only, five of its files are templates).
+
+      The CI job counts every change that touches only `docs/**` and `**/*.md` as "docs-only" (ci.yml, step "Detect full-CI changes") and skips build and tests, on the pull request and again on main. But some of these files are program input: `aida-core/templates/**/*.md` is embedded in the program, and tests read templates and guides by include_str or from the tree (for example drain_state.rs `autonomous_drain_guide_matches_pipeline_depth_default`, task_2238_review_sweep_tests.rs, gate/tests/review_verdict_tests.rs, scaffolding tests). Such a change can land with every check green while a test on main is broken; the next pull request with code then shows a red that is not its own.
+
+      ## Acceptance
+      - [ ] A change to a file that is embedded in the program or read by a test runs the tests that read it, before it lands; at least everything under `aida-core/templates/`.
+      - [ ] A guard fails when the short path would leave out a document that lies in the repository's root (read or not), or that the program or a test names by its path from the root as one literal (in shell tests as one word), by an include, or by a path put together with `/` in Python from `Path(__file__)` or with `.join()` in Rust from `CARGO_MANIFEST_DIR`, directly or through a plain name set in the same file (`=` in Python, `let` in Rust; not an attribute, a constant or a function). Paths built in any other way are not checked; the notes are a help for the reader and not complete.
+      - [ ] A change of plain documents that nothing reads stays as short as today: the selection is tested with real diffs of both kinds, through the CI step's own line and through the GitLab adapter. (The first real run of each kind after the landing is looked at by the advisor; that is not part of the pull request.)
+    new_value: |
+      FOUND by the advisor on 2026-12-29 while landing PR 6718 (texts only, five of its files are templates).
+
+      The CI job counts every change that touches only `docs/**` and `**/*.md` as "docs-only" (ci.yml, step "Detect full-CI changes") and skips build and tests, on the pull request and again on main. But some of these files are program input: `aida-core/templates/**/*.md` is embedded in the program, and tests read templates and guides by include_str or from the tree (for example drain_state.rs `autonomous_drain_guide_matches_pipeline_depth_default`, task_2238_review_sweep_tests.rs, gate/tests/review_verdict_tests.rs, scaffolding tests). Such a change can land with every check green while a test on main is broken; the next pull request with code then shows a red that is not its own.
+
+      ## Acceptance
+      - [ ] A change to a file that is embedded in the program or read by a test runs the tests that read it, before it lands; at least everything under `aida-core/templates/`.
+      - [ ] A guard fails when the short path would leave out a document in the repository's root, or one that the program or a test names in one of the forms listed at the top of scripts/check-docs-inputs.py. It is a help before the landing, not a proof: the forms it does not see are listed there too, and the notes are not complete. (Changed by the advisor 2026-12-30, see the ruling.)
+      - [ ] A push to main always runs the full CI, also when it touches documents only, on GitHub and through the GitLab adapter; so a document the guard misses shows red on main at the landing that caused it. A pull request with plain documents only keeps the short path.
+      - [ ] A change of plain documents that nothing reads stays as short as today: the selection is tested with real diffs of both kinds, through the CI step's own line and through the GitLab adapter. (The first real run of each kind after the landing is looked at by the advisor; that is not part of the pull request.)
 filed_at:
   code_sha: 0144349e9da500f7ad7cbbfe3da6721dbee8922a
   branch: main
