@@ -1,0 +1,12 @@
+$ aida mailbox gc --dry-run
+exit 2
+--- stdout ---
+
+--- stderr ---
+error: unexpected argument '--dry-run' found
+
+Usage: aida mailbox gc [OPTIONS]
+
+For more information, try '--help'.
+
+--- end ---

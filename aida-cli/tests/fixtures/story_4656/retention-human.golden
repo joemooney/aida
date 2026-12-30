@@ -1,0 +1,8 @@
+$ aida mailbox retention prune --dry-run --format human
+exit 0
+--- stdout ---
+No deleted worktree is still registered; nothing to prune.
+
+--- stderr ---
+
+--- end ---

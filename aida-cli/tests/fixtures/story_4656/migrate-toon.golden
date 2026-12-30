@@ -1,0 +1,8 @@
+$ aida mailbox migrate --dry-run --format toon
+exit 1
+--- stdout ---
+error: "invalid mailbox envelope <PROJECT>/.aida/mailbox/damaged.json: EOF while parsing an object at line 1 column 1"
+
+--- stderr ---
+
+--- end ---

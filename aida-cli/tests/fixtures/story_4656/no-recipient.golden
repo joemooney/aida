@@ -1,0 +1,8 @@
+$ aida mailbox send hello
+exit 1
+--- stdout ---
+error: "specify --to <agent>, --to seat:<name>, --in-reply-to <id> or --broadcast"
+
+--- stderr ---
+
+--- end ---

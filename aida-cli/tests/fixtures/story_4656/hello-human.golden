@@ -1,0 +1,8 @@
+$ aida mailbox hello --format human
+exit 0
+--- stdout ---
+Advisor handshake: no hellos waiting for an ack.
+
+--- stderr ---
+
+--- end ---

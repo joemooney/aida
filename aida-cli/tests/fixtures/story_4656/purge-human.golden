@@ -1,0 +1,13 @@
+$ aida mailbox purge --format human
+exit 0
+--- stdout ---
+6 old mails would be archived (6 files, 1907 bytes), dated 2025-01-01 to 2025-01-01; nobody has read 5 of them.
+Unanswered requests: 1 between seats, 0 from a person to a seat, 0 to everybody.
+By sender: writer 5, reader 1.
+1 mails stay:
+  1: unanswered question to a person
+Nothing was changed.
+
+--- stderr ---
+
+--- end ---

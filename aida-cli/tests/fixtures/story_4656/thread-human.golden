@@ -1,0 +1,11 @@
+$ aida mailbox thread root-001 --format human
+exit 0
+--- stdout ---
+Thread root-001 (3)
+  [request] root writer [unattributed] → reader  2025-01-01 00:01  Review this?
+  reply reader [unattributed] → writer  2025-01-01 00:02  Reading
+  [request] last writer [unattributed] → advisor  2025-01-01 00:03  Any news?
+
+--- stderr ---
+
+--- end ---

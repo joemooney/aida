@@ -1,0 +1,8 @@
+$ aida mailbox send --in-reply-to twin thanks
+exit 1
+--- stdout ---
+error: "--in-reply-to 'twin' was not resolved; reply refused: message id prefix is ambiguous: twin; lengthen the prefix to select one of: twin-a, twin-b"
+
+--- stderr ---
+
+--- end ---

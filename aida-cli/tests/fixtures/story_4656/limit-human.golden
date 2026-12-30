@@ -1,0 +1,14 @@
+$ aida mailbox inbox --limit 1 --format human
+exit 2
+--- stdout ---
+
+--- stderr ---
+error: unexpected argument '--limit' found
+
+  tip: a similar argument exists: '--no-limit'
+
+Usage: aida mailbox inbox --no-limit [AGENT]
+
+For more information, try '--help'.
+
+--- end ---
