@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T05:23:37.943747176Z
-modified_at: 2026-12-30T13:40:25.611832622Z
+modified_at: 2026-12-30T16:11:34.919785918Z
 req_type: Bug
 comments:
 - id: 01a2c56a-9777-74b0-8c6a-fbb18012e86a
@@ -96,6 +96,30 @@ comments:
   modified_at: 2026-12-30T13:11:01.042707721Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c7b8-a136-7a80-9119-d5de3d887606
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 5e787c038ad03b0dbe8f7fe5444e617036fd8a61 and the pending native-seat diff. The branch matches origin/main at the reviewed base. The pending diff covers five files with no untracked additions.
+
+    AC1: [evidence: behavioral-test] PASS. land.rs:1366 and land_stalls.rs:363 use the effective request at this content. The two-forge test in landing_repository_preflight.rs:804 checks the actual approval refusal and next step on both pages. story_2768_land_run_tests.rs:966 checks the two-pass action.
+    AC2: [evidence: behavioral-test] PASS. story_2768_land_run_tests.rs:1004 checks the reversed order and STUCK-REWORK.
+    AC3: [evidence: behavioral-test] PASS. The same test checks two and three distinct contents and the blocked limit with the reason first and no start.
+    AC4: [evidence: behavioral-test] PASS. story_2768_land_run_tests.rs:1034 checks two finished deliveries at one content, with no round.
+    AC5: [evidence: behavioral-test] PASS. The same test checks each pending delivery before its approval. Each stands as a request.
+    AC6: [evidence: behavioral-test] PASS. land.rs:669 and land.rs:1361 use the queue's check. story_2768_land_run_tests.rs:966 checks no calls over two passes with and without an older request, one call after admission and no second review after a fresh verdict.
+    AC7: [evidence: behavioral-test] PASS. story_2768_land_run_tests.rs:1071 checks a torn ledger, an unreadable publication, recovery, one launch and the integration note.
+
+    AC8: [evidence: behavioral-test] PASS. landing_repository_preflight.rs:804 ran both commands against GitHub and GitLab fixtures with a separate spec refusal.
+
+    The review covered all five files. I checked change-key scope and head aliases, JSON and append ordering, empty and repeated histories, conflicting reviewers, delivery identity and the same patch across a merge. The reader uses the checked ledger and the gate's disposition and ordering logic. The only new authority check is the existing read-only duplicate refusal. The runner still enforces the queue check at pickup. No gate or contract clauses changed.
+
+    The first fault run exposed a missing assertion before the approval in the clean-merge case. I added it at story_2768_land_run_tests.rs:1054. All 13 fault cases then failed their intended tests and the seven baseline tests passed. I corrected the fixture's origin/main ref, separated the spec verdict from the earlier request, and used the shared Git helper and maintenance flags. The 37 ratchet tests, 61 CI guards, 652 selected library tests and 16 command-file tests passed. The lane reported a stale shared build overlay during the runs. The remaining race is a new verdict between the pass and the queue child. The child checks again and the next pass re-reads the ledger.
+  created_at: 2026-12-30T16:11:34.919785918Z
+  modified_at: 2026-12-30T16:11:34.919785918Z
+  session_id: 01a2c72df486
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c6f1-b555-73b3-9c59-25f2264ad0ec
   author: aida-session-start
