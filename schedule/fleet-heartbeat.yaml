@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 8 lanes alive (dell1 6, dell2 2), all compiling or testing; 6757 merging, 6755 in review, 3 drafts in repair
+due_since: 2026-12-30T07:35:23.713688539Z
+due_reason: every 1h
