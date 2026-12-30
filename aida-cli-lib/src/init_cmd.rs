@@ -5585,9 +5585,12 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
     let root = std::path::Path::new(dir.as_deref().unwrap_or("."));
     for path in [".gitignore", ".aida/.gitignore"] {
         if let Ok(metadata) = root.join(path).metadata() {
-            use std::os::unix::fs::FileTypeExt;
+            use std::os::unix::fs::{FileTypeExt, MetadataExt};
             let kind = metadata.file_type();
-            if kind.is_file() || kind.is_dir() {
+            // Agent sandboxes put the null device where an ignore file is
+            // missing; it reads as empty at once, for aida and for git.
+            let null = || std::fs::metadata("/dev/null").is_ok_and(|n| n.rdev() == metadata.rdev());
+            if kind.is_file() || kind.is_dir() || (kind.is_char_device() && null()) {
                 continue;
             }
             let description = if kind.is_fifo() {

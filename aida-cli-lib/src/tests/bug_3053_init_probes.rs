@@ -48,11 +48,12 @@ fn child(root: &Path, exe: &Path, args: &[&str]) -> String {
 
 // trace:BUG-3146 | ai:codex
 fn init(root: &Path, args: &[&str]) -> std::process::Output {
+    let home = tempfile::tempdir().unwrap();
     child_command(root, Path::new("/usr/bin/timeout"), &["-s", "KILL", "20"])
         .arg(crate::test_exec::matching_aida_cli())
         .arg("init")
         .args(args)
-        .env("HOME", tempfile::tempdir().unwrap().path())
+        .env("HOME", home.path())
         .output()
         .unwrap()
 }
@@ -72,6 +73,8 @@ fn bug_3146_pipes() {
     let start = std::time::Instant::now();
     for (setup, ignore, pipe) in [
         (false, ".gitignore", ".gitignore"),
+        (false, ".aida/.gitignore", ".aida/.gitignore"),
+        (false, ".gitignore", "target"),
         (true, ".gitignore", ".gitignore"),
         (true, ".aida/.gitignore", ".aida/.gitignore"),
         (true, ".gitignore", "target"),
@@ -80,6 +83,8 @@ fn bug_3146_pipes() {
         let root = tmp.path();
         if setup {
             assert!(init(root, &["--footprint", "minimal"]).status.success());
+        } else if ignore != ".gitignore" {
+            fs::create_dir(root.join(".aida")).unwrap();
         }
         if setup && ignore == ".gitignore" {
             fs::remove_file(root.join(ignore)).unwrap();
@@ -123,8 +128,20 @@ fn bug_3146_ordinary() {
             std::os::unix::fs::symlink("target", &file).unwrap();
         }
         eprintln!("case={case} elapsed={:?}", start.elapsed());
-        let status = init(root, &["--footprint", "minimal"]).status;
-        assert_eq!(status.code(), Some(i32::from(case == "folder")));
+        let output = init(root, &["--footprint", "minimal"]);
+        assert_eq!(output.status.code(), Some(i32::from(case == "folder")));
+        if case == "file" {
+            let text = String::from_utf8(output.stdout).unwrap();
+            assert!(text.contains("\nAIDA initialized ✓\n"), "{text}");
+            let written = fs::read_to_string(&file).unwrap();
+            assert!(written.starts_with("keep\n\n# AIDA distributed store"));
+            assert!(written.contains("\n.aida/*\n"), "{written}");
+            let again = init(root, &["--footprint", "minimal"]);
+            assert_eq!(again.status.code(), Some(0));
+            let text = String::from_utf8(again.stderr).unwrap();
+            assert!(text.contains("AIDA distributed mode is already initialized"));
+            assert_eq!(fs::read_to_string(&file).unwrap(), written);
+        }
         let mut names = snapshot(root, "%p\\n");
         names.retain(|p| !p.starts_with("./.git/") && !p.starts_with("./.aida-store/"));
         let target = matches!(case, "link" | "broken");
@@ -139,6 +156,34 @@ fn bug_3146_ordinary() {
         assert_eq!(names.join(" "), expected, "{case}");
     }
     eprintln!("ordinary took {:?}", start.elapsed());
+}
+
+// trace:BUG-3146 | ai:claude
+#[test]
+fn bug_3146_null_device() {
+    for (setup, ignore, device) in [
+        (false, ".gitignore", "/dev/null"),
+        (false, ".aida/.gitignore", "/dev/null"),
+        (true, ".gitignore", "/dev/null"),
+        (true, ".aida/.gitignore", "/dev/null"),
+        (false, ".gitignore", "/dev/zero"),
+    ] {
+        let tmp = crate::test_git::submodule::repo();
+        let root = tmp.path();
+        let file = root.join(ignore);
+        if setup {
+            assert!(init(root, &["--footprint", "minimal"]).status.success());
+            let _ = fs::remove_file(&file);
+        }
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::os::unix::fs::symlink(device, &file).unwrap();
+        let output = init(root, &["--footprint", "minimal"]);
+        let text = String::from_utf8_lossy(&output.stdout);
+        let null = device == "/dev/null";
+        assert_eq!(output.status.code(), Some(i32::from(!null)), "{output:?}");
+        assert_eq!(text.contains(" is a device, not a file"), !null, "{text}");
+        assert_eq!(fs::read_link(&file).unwrap(), Path::new(device));
+    }
 }
 
 #[test]
