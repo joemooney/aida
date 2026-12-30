@@ -23,8 +23,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T21:24:25.880084715Z
-modified_at: 2026-12-30T11:28:30.126561465Z
+modified_at: 2026-12-30T11:32:27.946926258Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:41862a8c
+- deferred-comment:finding-hash:ab967fff
+- deferred-comment:finding-hash:c80aa989
 relationships:
 - rel_type:
     custom: implemented-by
@@ -84,6 +88,42 @@ comments:
   created_at: 2026-12-30T11:28:30.126555195Z
   modified_at: 2026-12-30T11:28:30.126555195Z
   session_id: 01a2c5e993f3
+- id: 01a2c6b9-1332-74b2-a1e8-d02e6e461bab
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:41862a8c
+
+    from-review:BUG-3109
+    Reviewed sha: 6b22fc7f6d437ee1392262778447185ec94c5414
+
+    BUG-3109.ac31145e — “A lane that leaves a file uncommitted and undeclared and ends with 0: the pull request is a draft and its text names the host commit.” Run the seat leftovers case with host repository config trailer.separators=#. Git's interpret-trailers documentation defines this setting as the recognized separator set. The new writer at ship_from_seat.rs:634–639 always writes a colon, while host_leftovers at 3267–3283 uses the host's configured Git parser. The lookup yields no value, so open_seat_pr sends an ordinary request with the raw marker and omits the host explanation. Main 2e7868f2b8b56ba136e9585590f2c462fb2711a7 also opened an ordinary request. Pin the parser to the writer's format and cover this configuration with the recording forge.
+  created_at: 2026-12-30T11:32:27.570613378Z
+  modified_at: 2026-12-30T11:32:27.570613378Z
+  session_id: 01a2c6b43d94
+- id: 01a2c6b9-13ee-71d2-a47c-11ebfaeb327e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ab967fff
+
+    from-review:BUG-3109
+    Reviewed sha: 6b22fc7f6d437ee1392262778447185ec94c5414
+
+    BUG-3109 is Done from this push. If the incomplete slice proceeds with Refs, ask the advisor to restore in-progress before landing because BUG-2696 reconciliation can complete a Done spec even on a Refs merge.
+  created_at: 2026-12-30T11:32:27.758855626Z
+  modified_at: 2026-12-30T11:32:27.758855626Z
+  session_id: 01a2c6b43d94
+- id: 01a2c6b9-14aa-7203-b289-7ecfbe63e693
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c80aa989
+
+    from-review:BUG-3109
+    Reviewed sha: 6b22fc7f6d437ee1392262778447185ec94c5414
+
+    Follow-up for drive readiness — ship_from_seat.rs:3338–3351 opens a draft and tells the reader to check it. In a drive, phase_driver_trait.rs:1139–1150,1244–1250 immediately sends the resolved PR to undraft_reused_publication. phase_driver.rs:1020–1052 marks an open draft ready absent review:draft-only, even on the first lookup. Main 2e7868f2b8b56ba136e9585590f2c462fb2711a7 already sent this work to the drive ready. Preserve the host draft through phase 1 until an explicit readiness decision and exercise the transition with a recording forge.
+  created_at: 2026-12-30T11:32:27.946906320Z
+  modified_at: 2026-12-30T11:32:27.946906320Z
+  session_id: 01a2c6b43d94
 history:
 - id: 01a2c5ea-1d5c-7223-9790-675f3335d849
   author: aida-session-start
