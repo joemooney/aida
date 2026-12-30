@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3105",
+  "publishes": [
+    {
+      "at": "2026-12-30T05:52:02.388935573Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-29T19:14:53.821177968Z",
+      "spec": "BUG-3105",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-29T21:21:55.206084352Z",
+      "spec": "BUG-3105",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6744,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "841639ab5e4d3a73bb7758cbd82ed591b3a65de0"
+      }
+    },
+    {
+      "ts": "2026-12-29T21:22:07.445829570Z",
+      "spec": "BUG-3105",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "FAIL BUG-3105, round 1. The host retains ordinary clean exits, but the documented command requires an extra flag, the exit comment is missing, and host leftovers still open a regular PR. Explicit punt and hold outcomes are lost. Request changes.\n\nWorksheet, using the four supplied untraced criteria in order\nBUG-3105.ac71a214 unverified — cargo test -p aida-cli-lib bug_3105_keeps_work covers clean retained clone exits, counts, unchanged origin and live from-seat refusal. cargo test -p aida-cli-lib bug_3105_options explicitly rejects the specified invocation. Resume, hold and rework paths remain open.\nBUG-3105.ac88c9c9 unverified — the fake vendor fixture checks Approved and a concurrent NeedsAttention change. session_start.rs:3941 skips the bump, but no exit comment is recorded and the ordinary pickup instructions still request status changes.\nBUG-3105.ac411a61 unverified — the successful host-leftover path still uses draft=false and the ordinary subject. The older pure-git regression checks the push only.\nBUG-3105.ace493be unverified — the vendor tests omit the comment and draft/provenance assertions and bypass actual queue admission.\nBUG-3105 bug protocol — PR touches at least one test file, met by tests/bug_2705_seat_clone_leftover_tests.rs and queue_cmd/work.rs. Both have BUG-3105 traces.\n\nReviewed all 59,356 bytes across 25 files at landed tree afbc304d7f4a195a49749f25e9b39c011eac695d against protected main 539a308fefc27a3fecc836342176240154648fec, with attribution checked from merge base a3bc318aae3743bc52fe789705d20ebe4c4f4a82. Five commits behind. Only scripts/store-writers.toml overlaps base changes. No finding depends on those changes. Source review and existing CI only. Fast gates passed, fast compile pending at review time. The advisor's prompt and signal concerns are included. The spec is Done, so even a Refs landing can complete it under BUG-2696. Advisor should restore In Progress before a partial landing. The review claim command reported replacing a live pickup claim with a 30-minute manual claim at this same head.",
+        "recovery_hint": "address the review findings, move BUG-3105 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-29T21:24:20.900351360Z",
+      "spec": "BUG-3105",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-29T21:24:20.915274016Z",
+      "spec": "BUG-3105",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T03:19:55.099096417Z",
+      "spec": "BUG-3105",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6744,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "3b3d54004f7c425d7bebc0011c9fa52da3159a32"
+      }
+    },
+    {
+      "ts": "2026-12-30T03:20:07.113100801Z",
+      "spec": "BUG-3105",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-3105 round 2. Reviewed the full landed diff from main 5b78e0090afd622e3ab1a077372d34a94cebd955 to tree 32395a21fa808367c637fe2800f1ea4ce591d647. The head is seven commits behind. The finding is independent of the base edits to the help snapshot and writer inventory. CI pending at review time. Source review only.\n\n⚠️ PARTIAL AC1. Admission rejects the incompatible flags and selected open rework. The kept exit skips both publishers and salvage. Local pickup and resume instructions, the hold and punt results and unknown counts are covered. The documented live publication refusal misses a separate operator's aida pr ship on the same linked seat after startup.\n\n✅ PASS AC2. session_start.rs:3941 skips the status bump, standalone_implementer.rs:1844 adds the seat-name comment atomically and lane_result.rs:524 skips exit reconciliation. The CLI fixture checks Approved and the comment. The runner fixture preserves an independent NeedsAttention edit.\n\n✅ PASS AC3. The ordinary prompt snapshot and the linked hold and ship controls cover the unflagged paths. No ordinary-mode regression found.\n\n⚠️ PARTIAL AC4. The vendor fixtures cover story, spike, local commits, signals, resume and the stopped runner tally. The linked publication fixture exercises aida ship and aida pr hold. Extend it to cover aida pr ship while the vendor is live.\n\nThe completing title and both fix commits block a partial landing. BUG-3105 is Done from this publication. If landing a partial slice, the advisor should restore In Progress before landing under BUG-2696.",
+        "recovery_hint": "address the review findings, move BUG-3105 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-30T03:20:43.303922575Z",
+      "spec": "BUG-3105",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T03:20:43.332349704Z",
+      "spec": "BUG-3105",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T05:07:19.746705741Z",
+      "spec": "BUG-3105",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6744,
+        "verdict": "APPROVED",
+        "reviewed_sha": "b4638de13b004e404499af3cc66897ead6d31f1f"
+      }
+    },
+    {
+      "ts": "2026-12-30T05:52:02.117745430Z",
+      "spec": "BUG-3105",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Done",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-30T05:52:02.119616755Z",
+      "spec": "BUG-3105",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
