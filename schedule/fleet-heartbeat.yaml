@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: '02:01: lanes on dell1/dell2 work (children seconds old), 6763 waits for one check, 6765 6766 6758 6769 approved'
+due_since: 2026-12-30T10:02:43.577657719Z
+due_reason: every 1h
