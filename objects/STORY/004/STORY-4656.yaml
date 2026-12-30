@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-30T06:43:06.358014394Z
+modified_at: 2026-12-30T06:50:37.419229826Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:099017e5
@@ -308,6 +308,22 @@ comments:
   modified_at: 2026-12-30T06:38:53.126992861Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5b7-0c5a-71d1-bf00-664db4ae6f4d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c2eafd3f8d4769c22771492b59d66da73009f45f plus the pending native-seat tree. The merge-base diff is empty. Reviewed git diff HEAD and the sole untracked addition scripts/engine-files.json.
+
+    AC2: [evidence: behavioral-test] PASS for slice 2. scripts/check-gate-dependencies.py:28,177,200,227,285 filters test code, shares the import resolver, validates the ledger, checks base growth and runs from main. tests/test_gate_dependency_ratchet.py:206,221,230,242,261,268,279,289,300,310,315 cover refusals, aliases, grouped imports, test filtering, the four real files, base rules and the CI process. tests/test_ci_tiers.py:300 supplies the empty engine ledger in the FAST fixture. The 37 and 34 test runs, portability and both script invocations passed. The full script with base took 2.16 seconds before and 1.75 after. FAST is running on the pending tree.
+    AC2: [evidence: configuration-validation] scripts/engine-files.json:1 counts 32 unique file/item pairs, 1, 19, 6 and 6. The list includes all four requested files. The environment exception is at mailbox_resolver.rs:292.
+    AC2: [evidence: documentation-inspection] docs/internal/testing/gate-dependency-ratchet.md:3 matches the addition and pruning rules. AC1 belongs to the signed sketch. AC3 through AC5 are outside this slice.
+
+    Deep pass. Checked exact identifier spelling, group and alias normalization, literal and comment boundaries, JSON types and duplicate entries, empty and multiple files, repeated paths and simultaneous addition and replacement. The existing gate and the engine check both run before ledger writes. A missing ledger or unreadable source stops the command. No existing test was weakened and no authority or program changes were introduced. The source scanner shares the existing limitations around macro expansion and indirect references. No changed contract clauses.
+    All four switched faults failed their intended tests alone. The first harness used a relative switch path that the subprocess missed. Corrected it to an absolute path and repeated the entire run. The restored diff matched, git grep found no switches, the folder was removed and all 11 clean engine tests passed.
+  created_at: 2026-12-30T06:50:37.419229826Z
+  modified_at: 2026-12-30T06:50:37.419229826Z
+  session_id: 01a2c5afce2f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c323-e97c-78f0-a555-7ea4b6265709
   author: joe

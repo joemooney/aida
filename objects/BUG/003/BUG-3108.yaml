@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-30T04:17:39.925332744Z
+modified_at: 2026-12-30T06:48:43.155188919Z
 req_type: Bug
 comments:
 - id: 01a2c38b-042e-7e30-a81e-4bde14273d7f
@@ -192,6 +192,25 @@ comments:
   modified_at: 2026-12-30T04:14:13.382952931Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5b5-4e02-7fa1-aef5-f13bb9a2aff8
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 2e4b280b92b700b867cd6b847faa89d1dd35f96b and the pending native-seat diff against it. Reviewed the merge-base diff from origin/main and checked untracked paths. The reviewed PR head cd106cfa1114 is an ancestor. Slice 1, round 2 only.
+
+    AC1: [evidence: behavioral-test] The original PR call table covers the 80-worktree fixture. The golden render and constant call count passed in aida-cli-lib/src/tests/bug_3108_statusline_tests.rs:37 and :119. The render performs one listing in ordinary cases. The failed-listing fixture at :128 keeps one list and one read-only status call.
+
+    Round 2: [evidence: behavioral-test] The timeout and size-limit fixtures at :270 exercise the exit decision in aida-cli-lib/src/cli_entry.rs:354, verify no usage file and preserve the linked checkout's legacy cache. The primary and byte-path tests at :313 and :335 compare rendered lines, verify the usage root and check mail refusal on a foreign back-pointer. The exact-folder check in aida-core/src/mailbox_logical.rs:1873 rejects a list from another checkout of the same repository. All six fault runs exited 101 individually. The control passed nine tests and the restored code passed the four new tests. The switch directory is gone and the saved diff matched.
+
+    Probes: I checked the registered early handler and usage handoff, the landing and seat ordering, the non-following .git check, raw bytes and NUL fields, the first record and missing inventory, and the mail identity and session helpers. The shared list supplies a path only to the requesting folder. Mail still verifies the common directory and back-pointer independently. The status probe still runs when the root is unknown, but only a known primary can supply its marker. There is no change to grant or merge authority. I corrected the isolated-output comparison and the temporary fault selector after failed runs. The existing parity and golden tests are intact.
+
+    AC2 and AC3: N/A for this slice. Repeat-call CPU, freshness and immediate grant or role changes belong to slice 2. AC4: N/A for this slice. Advisor loop cost and reaction time belong to slice 3. The exit fallback can still wait for Git. CI at the new head is pending host publication.
+
+    Validation on the final pending diff: portability, 37 ratchet tests, store writers, gate dependencies, CLI build and workspace formatting passed. The requested CLI filters passed 624 tests, core mailbox passed 47 and CI guards passed 61. The fast gate passed with umask 022 before host publication. The latest merge-tree check in a disposable clone against c2eafd3f8d4 had no conflicts. The host owns the post-commit check and push.
+  created_at: 2026-12-30T06:48:43.155188919Z
+  modified_at: 2026-12-30T06:48:43.155188919Z
+  session_id: 01a2c52ab8f2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c387-f4ab-7670-aec5-4219cdd17e31
   author: joe
