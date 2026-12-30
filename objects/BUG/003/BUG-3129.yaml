@@ -25,7 +25,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T11:09:11.332665861Z
-modified_at: 2026-12-30T20:03:23.560578611Z
+modified_at: 2026-12-30T21:41:37.627716091Z
 req_type: Bug
 comments:
 - id: 01a2c6a6-2a28-7292-b0c1-676a8094b885
@@ -42,6 +42,26 @@ comments:
   modified_at: 2026-12-30T12:52:07.311724670Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c8e6-c966-7a92-b472-6c99cbec9e3f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 7e3ffbfd66019c317e5d46ee9af2a03f717947c2 and the pending native patch. The merge-base diff was empty. I reviewed git diff HEAD and found no untracked additions. The restored diff matched the saved patch byte for byte.
+
+    AC1: [evidence: behavioral-test] scripts/install.sh:34,113,123 and tests/test_install_download_failure.py:62,83,102,158 cover both selectors, absent and empty addresses, latest and pinned releases, exact URLs, offline installation and the GitHub default. All 23 installer tests passed. The five isolated changes each failed their intended tests. I checked --help and the retired host spelling manually. Searches of tracked callers, schedules and available extension source copies found no caller using the old default. A current extension checkout was unavailable.
+    AC2: [evidence: behavioral-test] remote_create.rs:3442,3628,3673,3783–3807, store_hubs_tests.rs:17 and task_844_init_push_order_tests.rs:110 preserve the port, group, case and host distinctions. I changed the unconfigured host in the token test to a separate example to avoid a collision. The 14 core tests passed. The CLI filters passed 590 tests with one ignored live check and one repeated base failure. The matching executable build resolved three initial fixture errors.
+    AC2: [evidence: documentation-inspection] getting-started.md:32, multi-hub-sync.md:179, forge-providers.md:147, gitlab-ci-runner.md:132 and lane-host-checklist.md:6 match the installer and examples. The showcase generator's check passed.
+    AC3: [evidence: manual-inspection] I compared the tracked diff to the protected paths and searched the tree for the private server. The remaining mentions were in configuration, internal guidance, history and dated plans only.
+    AC4: [evidence: configuration-validation] scripts/check-private-details.py:16–21 no longer grants the unused full-address exception. The checker and 11 private-detail tests passed.
+
+    I checked the shared spellings and URL suffixes, shell quoting, TOML and JSON fixtures, zero and multiple curl calls, mixed-case host lookup and invalid host inputs. The installer validates before network or writes. No assertion was removed or weakened. No contract clauses changed. The launcher refused cargo fmt. Direct rustfmt checks passed on all ten modified Rust files.
+
+    All 53 fast gates passed on the restored patch with umask 022. The host owns the commit, fetch, merge-tree check and publication.
+    Residual failure: forge::commit_ci::tests::aida_sized_relay_native_statuses_reach_required_pr_and_train_gates failed on the patch and on three exact base runs. tests/test_work_ci_relay.py:218 invokes git ls-files where the sandbox cannot discover the repository. The seven preliminary gates passed. External CI is pending host publication.
+  created_at: 2026-12-30T21:41:37.627716091Z
+  modified_at: 2026-12-30T21:41:37.627716091Z
+  session_id: 01a2c88c3ccf
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c6a6-7987-7eb3-9082-0a6fe80ac781
   author: joe
