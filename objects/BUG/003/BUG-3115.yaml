@@ -10,12 +10,12 @@ description: |
   ACCEPTANCE
   - [ ] A lookup that failed is told apart from a branch that is not there: the refusal names the failed connection and says that a second try may work.
   - [ ] A branch that really is not there is refused as today.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T03:56:36.489642348Z
-modified_at: 2026-12-30T18:56:38.392859829Z
+modified_at: 2026-12-30T19:11:04.522422628Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:303472d2
@@ -192,6 +192,12 @@ comments:
   modified_at: 2026-12-30T18:56:38.392859829Z
   session_id: 01a2c7f31447
   harness_version: codex-cli 0.167.0
+- id: 01a2c85c-f34a-7e91-ba6d-4940deff8a1a
+  author: aida-publication-done
+  content: Implementer push 4a640f2334c6 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-30T19:11:04.522421658Z
+  modified_at: 2026-12-30T19:11:04.522421658Z
+  session_id: 01a2c7f31447
 history:
 - id: 01a2c525-95bb-7db2-857b-2fa4e673db47
   author: joe
@@ -246,6 +252,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c85c-f34a-7e91-ba6d-4930e9e7e940
+  author: aida-publication-done
+  timestamp: 2026-12-30T19:11:04.522417679Z
+  session_id: 01a2c7f31447
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 5b78e0090afd622e3ab1a077372d34a94cebd955
   branch: main
