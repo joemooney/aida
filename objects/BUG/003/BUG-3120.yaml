@@ -9,13 +9,13 @@ description: |
 
   Every lane whose tests include `init_cmd` meets this red, does not know it, and proves by hand that main has it too. On 2026-12-30 that cost one lane about 45 minutes.
 
-  The test does not use the ordinary temporary folder on purpose: the search for a project leaves out everything below `/tmp`.
+  The test's comment says the ordinary temporary folder can not be used because the search for a project leaves it out. That is wrong: only the temporary folder ITSELF is left out, a project below it is found (`is_system_temp_dir`, `discover_with_roots`).
 
   ## Acceptance
 
-  - [ ] The test makes its project in a folder a lane may write and that the search for a project does not leave out, for example the build folder. Nothing is written into the source folder.
+  - [ ] The test makes its project in a folder a lane may write and that the search for a project does not leave out, for example an ordinary temporary folder. Nothing is written into the source folder.
   - [ ] It passes in a lane's test job, on a host and in CI, and still fails when the adoption is looked at after the local choices.
-  - [ ] Other tests that make a folder inside the source tree are listed (search for `tempdir_in`), and those that fail in a lane for the same reason get the same repair or are named with a reason.
+  - [ ] Other tests that make a folder inside the source tree are listed (search for `tempdir_in`), and those that fail in a lane for the same reason get the same repair or are named with a reason (six are in BUG-3128).
 
   Known second place: `bug_2133_contained_drain_children_tests.rs` makes its folder in `CARGO_MANIFEST_DIR`.
 status: Approved
@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T08:11:21.927010850Z
-modified_at: 2026-12-30T10:56:03.084279271Z
+modified_at: 2026-12-30T10:57:52.741633744Z
 req_type: Bug
 comments:
 - id: 01a2c60c-a5cd-7210-a170-e420a27c4961
@@ -115,6 +115,45 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2c699-6a65-72d2-9aea-5cce51f5d275
+  author: joe
+  timestamp: 2026-12-30T10:57:52.741628101Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ## Problem
+
+      `run_init_adoption_precedes_local_choices` makes its project inside the source folder of the crate (`tempdir_in(current_dir)`). In a lane that folder is read-only for test jobs, so the test always fails there: "Read-only file system". On a host and in CI it is green.
+
+      Every lane whose tests include `init_cmd` meets this red, does not know it, and proves by hand that main has it too. On 2026-12-30 that cost one lane about 45 minutes.
+
+      The test does not use the ordinary temporary folder on purpose: the search for a project leaves out everything below `/tmp`.
+
+      ## Acceptance
+
+      - [ ] The test makes its project in a folder a lane may write and that the search for a project does not leave out, for example the build folder. Nothing is written into the source folder.
+      - [ ] It passes in a lane's test job, on a host and in CI, and still fails when the adoption is looked at after the local choices.
+      - [ ] Other tests that make a folder inside the source tree are listed (search for `tempdir_in`), and those that fail in a lane for the same reason get the same repair or are named with a reason.
+
+      Known second place: `bug_2133_contained_drain_children_tests.rs` makes its folder in `CARGO_MANIFEST_DIR`.
+    new_value: |
+      ## Problem
+
+      `run_init_adoption_precedes_local_choices` makes its project inside the source folder of the crate (`tempdir_in(current_dir)`). In a lane that folder is read-only for test jobs, so the test always fails there: "Read-only file system". On a host and in CI it is green.
+
+      Every lane whose tests include `init_cmd` meets this red, does not know it, and proves by hand that main has it too. On 2026-12-30 that cost one lane about 45 minutes.
+
+      The test's comment says the ordinary temporary folder can not be used because the search for a project leaves it out. That is wrong: only the temporary folder ITSELF is left out, a project below it is found (`is_system_temp_dir`, `discover_with_roots`).
+
+      ## Acceptance
+
+      - [ ] The test makes its project in a folder a lane may write and that the search for a project does not leave out, for example an ordinary temporary folder. Nothing is written into the source folder.
+      - [ ] It passes in a lane's test job, on a host and in CI, and still fails when the adoption is looked at after the local choices.
+      - [ ] Other tests that make a folder inside the source tree are listed (search for `tempdir_in`), and those that fail in a lane for the same reason get the same repair or are named with a reason (six are in BUG-3128).
+
+      Known second place: `bug_2133_contained_drain_children_tests.rs` makes its folder in `CARGO_MANIFEST_DIR`.
 execution_mode: drain
 filed_at:
   code_sha: 1a506f864a070465ab6721ff2880f7751bb92123

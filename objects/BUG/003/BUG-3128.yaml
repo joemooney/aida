@@ -1,0 +1,33 @@
+id: 01a2c699-4c6d-7052-881b-e0c3230ebb04
+spec_id: BUG-3128
+agreed_id: BUG-3128
+title: Six tests are always red in a lane's test job because it has no writable source folder
+description: |
+  ORIGIN (agent, 2026-12-30 04:00): inventory of the lane of BUG-3120.
+
+  These tests are always red in a lane's test job and green on a host and in CI. They need something a lane does not have: a writable source folder, or a repository that is not inside the lane's private clone.
+  - aida-core `team::tests::task_2223_the_workspace_target_passes_the_guard`: checks the workspace target folder itself, which is read-only there.
+  - aida-cli-lib, lane_job tests: `fast_gate_real_main_target_passes_in_sandbox`, `fast_gate_lane_snapshot_passes_in_sandbox` (need a real source checkout), `bug_2756_repair_runner_requires_completed_command`, `task_3804_repair_runner_compiles_the_snapshot_and_names_failing_crate`, `task_3804_repair_runner_pins_source_seat_and_namespaces` (need a seat repository, which counts as part of the lane's own clone).
+
+  Until this is repaired a brief names them as known reds in a lane.
+
+  Acceptance criteria
+  1. Each of the six either passes in a lane's test job, or says in one line there that it can not be judged in a lane and why, without counting as passed.
+  2. On a host and in CI each runs as today; none is switched off there.
+  3. What each test proves stays the same.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T10:57:45.069928321Z
+modified_at: 2026-12-30T10:57:45.069928321Z
+req_type: Bug
+filed_at:
+  code_sha: dd8b389bddce70fdf53c27c9fb916076bd3b3aaa
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: dd8b389bddc
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
