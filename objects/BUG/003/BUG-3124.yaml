@@ -30,7 +30,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T09:54:44.223397Z
-modified_at: 2026-12-30T19:22:29.507371604Z
+modified_at: 2026-12-30T19:23:06.405153145Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:24a50ce1
@@ -285,6 +285,21 @@ comments:
   created_at: 2026-12-30T19:22:29.933619099Z
   modified_at: 2026-12-30T19:22:29.933619099Z
   session_id: 01a2c863d3f9
+- id: 01a2c867-f8b8-7793-a35a-aae692964aa4
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on review 2 of PR 6782 (bef70553). Round 3 of 4. By hand, one push, AFTER PR 6785 is on main.
+    TRUE: `written` also counts replaced guides, and `refresh` takes `written > 0` as "the pack was installed" and calls the writer of `.gitignore`. A replacement alone must change nothing outside the guides.
+    THE CHANGE
+    1. scaffold_refresh.rs: the `.gitignore` writer runs only when a guide was newly installed or moved: `report.relocated > 0 || report.written > report.replaced`. The report of the refreshed files stays as it is. Look at every other use of `written` and `written_paths` of this report (init_cmd.rs ~2410, the texts "installed N guides") : does a replacement alone cause any other write or a wrong sentence there? Name the answer in the PR text; a wrong write is repaired, a wrong sentence too when it is one line.
+    2. Merge main (with 6785), `python3 scripts/check-discipline-sums.py --add`, in the same push.
+    TESTS through `aida scaffold refresh` and `aida init --refresh`: full pack, one guide at a known old version, `.gitignore` a link to a writable file outside the project: the guide is replaced, the outside file keeps its bytes. The same with an ordinary `.gitignore` that says `.aida/*`: its bytes stay. One guide MISSING: the lines are added as on main. MUST FAIL: the old condition back (the first two red); the writer never called (the third red).
+    NOT PART OF THIS: that the writer follows a link when a guide is really installed is older than this change (same family as BUG-3113 with its own reading of `.gitignore`); one low spec, or a line on an open one.
+    SIZE: about 5 program and 50 test lines. The title stays "(BUG-3124)".
+  created_at: 2026-12-30T19:23:06.405153145Z
+  modified_at: 2026-12-30T19:23:06.405153145Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c663-7b76-7150-a83d-de6dc8c5bfaf
   author: joe
