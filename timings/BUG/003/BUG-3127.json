@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3127",
+  "publishes": [
+    {
+      "at": "2026-12-30T19:55:11.217466602Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-30T11:01:35.719570341Z",
+      "spec": "BUG-3127",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T17:14:52.567494738Z",
+      "spec": "BUG-3127",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6785,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "fefac5edb4bbf4f111bc7547c54a0f9a68c56aa3"
+      }
+    },
+    {
+      "ts": "2026-12-30T17:15:07.589606252Z",
+      "spec": "BUG-3127",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-3127 | FAIL | Round 1, completing PR #6785. Reviewed fefac5edb4bbf4f111bc7547c54a0f9a68c56aa3 on main ff116c108e34981888008d2834f29614443dd579 using the complete 1,112,062-byte landed diff for f13f1ec9ded162642061e67ed4fe96b0128a9832 and merge base 2e7868f2b8b56ba136e9585590f2c462fb2711a7. Nine commits behind. The base changes to ci.yml and the help snapshot preserve the new gate invocation and all six identity edits. No finding depends on those changes.\nBUG-3127 bug protocol — the PR touches at least one test file — met by tests/test_check_private_details.py and Rust test updates. BUG-3127 traces present in the CI step, checker and Python tests.\nAC1 — unverified. The original address is gone and the lease at template antigravity-mcp-setup.md:157 uses invented identifiers. Existing attributed quotations and source names remain outside workflow-patterns.md. See the follow-up inventory.\nAC2 — verified by the serial-work rule and slot contention explanation in autonomous-burndown.md:214–225, the build-job and load rationales in implementer-discipline.md:312–318,475–489 and the local-time rule in memories/feedback_local_time.md:3–10.\nAC3 — verified by landed-tree search and inspection of aida-repository-guide.md:187,869 and features.html:969. The full embedded catalog differs only in the identity family.\nAC4 — unverified. The no-build gate reports file and line for ordinary address matches and named /home and /Users paths, with no person-name blacklist. An explicit mail link ending in .sh passes silently.\nAC5 — verified by both workflow-patterns.md diffs. Only the two advisor-authorized lesson removals and their obsolete reference changed. TASK-4434 owns the remainder.\nAC6 — verified by the identity_gate.rs and identity_gate_args.rs help text, six matching golden lines and landed search for the original address. PR evidence reports both help comparisons passed.\nAC7 — verified by comparison of all 13 base paths containing the original address against the landed tree, which has zero matches. Alias ordering, case folding, queue storage, cache filtering and roster assertions retain their relationships. The approved Git server exception is a whole address. The dated team plan contains a host-style identity, with zero matches for the original address.\nAC8 — unverified. The fast Documentation audience coverage step invokes the checker and its tests. Git lists tracked regular files across formats, but the .sh exception affects every path and the fixture rule allows entire live domains.\nCI pending at review time. Fast gates and fast compile were running, with merge-hold-gate green. Source inspection and published evidence only. The spec status is needs-attention. The PR title and all three commit subjects use completing trailers. The unmet gate criterion requires a fix or Refs publication. The existing template quotations are a separate follow-up under calibration.",
+        "recovery_hint": "address the review findings, move BUG-3127 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-30T17:16:15.492042248Z",
+      "spec": "BUG-3127",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T17:16:15.506912279Z",
+      "spec": "BUG-3127",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T17:51:16.273230328Z",
+      "spec": "BUG-3127",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6785,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "2880f77bfa549446c06a847dfc3842563c92a1f0"
+      }
+    },
+    {
+      "ts": "2026-12-30T17:51:36.535074344Z",
+      "spec": "BUG-3127",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-3127 | ❌ FAIL | Round 2. Reviewed 2880f77bfa549446c06a847dfc3842563c92a1f0 against protected main d2cc1d304efd790e09d00802524a8eaf3e810685. The complete 1,114,332-byte evidence matched the binary diff for landed tree c55abd383ce3137595f2ee81e673304341d68f37. Merge base 2e7868f2b8b56ba136e9585590f2c462fb2711a7. The head is ten commits behind. The base edits to ci.yml and the help snapshot preserve the gate invocation and six identity edits. Neither finding depends on those edits. CI pending at review time. Source review only.\n\n⚠️ AC1 partial. Both Antigravity guides use fictional owners in the three changed examples. The prior advisor ruling assigns older passages to separate work. The broad wording still covers existing material such as the attribution at templates/.aida/discipline/implementer-discipline.md:366, present on pinned main. The prior deferred finding eae38232 lists those sites for the advisor.\n✅ AC2 and AC5. The mirrored discipline guides retain the reasons for serial work, build slots and load checks. The local-time memory retains its UTC rationale. Both workflow-patterns copies drop the two specified lessons and the obsolete link. TASK-4434 covers the remaining material.\n✅ AC3, AC6 and AC7. The former personal address is absent from the landed tree. The internal guide keeps the mail intake and high-water procedure. The showcase catalog differs only in the two identity descriptions. The help snapshot and Rust fixtures use the new identities consistently, including case folding, canonical queue lookup and roster grouping.\n❌ AC4 and AC8. The fast documentation step invokes the gate and its tests. The home-path checks and the six round-one mail-link cases are covered. The new whole-address exceptions still admit a suffix of a different address. This makes the completing title premature.",
+        "recovery_hint": "address the review findings, move BUG-3127 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-30T17:52:07.270695324Z",
+      "spec": "BUG-3127",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T19:21:59.786927903Z",
+      "spec": "BUG-3127",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6785,
+        "verdict": "APPROVED",
+        "reviewed_sha": "da3d88a7e316d0449b5ebd7548126df69d04da8f"
+      }
+    },
+    {
+      "ts": "2026-12-30T19:55:10.861239484Z",
+      "spec": "BUG-3127",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-30T19:55:10.863800758Z",
+      "spec": "BUG-3127",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
