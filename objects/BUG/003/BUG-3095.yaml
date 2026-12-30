@@ -10,7 +10,7 @@ description: |
   ## Acceptance
   - [ ] A change to a file that is embedded in the program or read by a test runs the tests that read it, before it lands; at least everything under `aida-core/templates/`.
   - [ ] A guard fails when a test or the program begins to read an `.md` file that the docs-only rule would skip (the list comes from the sources, not by hand).
-  - [ ] A change of plain documents that nothing reads stays as short as today, shown by one run.
+  - [ ] A change of plain documents that nothing reads stays as short as today: the selection is tested with real diffs of both kinds, through the CI step's own line and through the GitLab adapter. (The first real run of each kind after the landing is looked at by the advisor; that is not part of the pull request.)
 status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
@@ -228,6 +228,31 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2c52d-ecde-7a03-821c-054bb854e8a5
+  author: joe
+  timestamp: 2026-12-30T04:20:51.038274601Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      FOUND by the advisor on 2026-12-29 while landing PR 6718 (texts only, five of its files are templates).
+
+      The CI job counts every change that touches only `docs/**` and `**/*.md` as "docs-only" (ci.yml, step "Detect full-CI changes") and skips build and tests, on the pull request and again on main. But some of these files are program input: `aida-core/templates/**/*.md` is embedded in the program, and tests read templates and guides by include_str or from the tree (for example drain_state.rs `autonomous_drain_guide_matches_pipeline_depth_default`, task_2238_review_sweep_tests.rs, gate/tests/review_verdict_tests.rs, scaffolding tests). Such a change can land with every check green while a test on main is broken; the next pull request with code then shows a red that is not its own.
+
+      ## Acceptance
+      - [ ] A change to a file that is embedded in the program or read by a test runs the tests that read it, before it lands; at least everything under `aida-core/templates/`.
+      - [ ] A guard fails when a test or the program begins to read an `.md` file that the docs-only rule would skip (the list comes from the sources, not by hand).
+      - [ ] A change of plain documents that nothing reads stays as short as today, shown by one run.
+    new_value: |
+      FOUND by the advisor on 2026-12-29 while landing PR 6718 (texts only, five of its files are templates).
+
+      The CI job counts every change that touches only `docs/**` and `**/*.md` as "docs-only" (ci.yml, step "Detect full-CI changes") and skips build and tests, on the pull request and again on main. But some of these files are program input: `aida-core/templates/**/*.md` is embedded in the program, and tests read templates and guides by include_str or from the tree (for example drain_state.rs `autonomous_drain_guide_matches_pipeline_depth_default`, task_2238_review_sweep_tests.rs, gate/tests/review_verdict_tests.rs, scaffolding tests). Such a change can land with every check green while a test on main is broken; the next pull request with code then shows a red that is not its own.
+
+      ## Acceptance
+      - [ ] A change to a file that is embedded in the program or read by a test runs the tests that read it, before it lands; at least everything under `aida-core/templates/`.
+      - [ ] A guard fails when a test or the program begins to read an `.md` file that the docs-only rule would skip (the list comes from the sources, not by hand).
+      - [ ] A change of plain documents that nothing reads stays as short as today: the selection is tested with real diffs of both kinds, through the CI step's own line and through the GitLab adapter. (The first real run of each kind after the landing is looked at by the advisor; that is not part of the pull request.)
 filed_at:
   code_sha: 0144349e9da500f7ad7cbbfe3da6721dbee8922a
   branch: main
