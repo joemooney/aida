@@ -26,14 +26,44 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T16:58:38.546892033Z
-modified_at: 2026-12-30T14:17:21.978838813Z
+modified_at: 2026-12-30T14:25:52.099268583Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:1bfde7e7
+- deferred-comment:finding-hash:bda367b0
 relationships:
 - rel_type:
     custom: implemented-by
   target_id: 01a2c74b-8d17-7441-b32f-417f9e55235c
   created_at: 2026-12-30T14:13:20.856243076Z
   created_by: dirtlab
+comments:
+- id: 01a2c757-d542-7102-8610-eb294a2d18ef
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1bfde7e7
+
+    from-review:BUG-3098
+    Reviewed sha: 2d0e79a84bb75efbfaf73f7dca8bb2a2387a8c05
+
+    BUG-3086.ac0ca53b and accfe8d7 — extend the real CLI tests to cover the two no-remote sequences above. The new first-claim test leaves origin configured and the explicit claim test uses an unreachable URL. The existing no-remote fixture only exercises a clean automatic claim. Assert the short ID and cursor after a successful rollback followed by a new local claim, and after an explicit local claim.
+  created_at: 2026-12-30T14:25:51.938153938Z
+  modified_at: 2026-12-30T14:25:51.938153938Z
+  session_id: 01a2c7522e68
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c757-d5e3-7ba3-8fef-513edd5861b1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bda367b0
+
+    from-review:BUG-3098
+    Reviewed sha: 2d0e79a84bb75efbfaf73f7dca8bb2a2387a8c05
+
+    BUG-3086 is already done according to aida show. If the PR lands as a partial fix, the advisor should return it to in-progress before landing because BUG-2696 can complete a done spec even with a Refs trailer.
+  created_at: 2026-12-30T14:25:52.099264880Z
+  modified_at: 2026-12-30T14:25:52.099264880Z
+  session_id: 01a2c7522e68
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c2ff-658c-70f0-b8e1-9150e2f88f81
   author: joe
