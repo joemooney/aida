@@ -84,6 +84,12 @@ comments:
   created_at: 2026-12-30T11:33:16.641168040Z
   modified_at: 2026-12-30T11:33:16.641168040Z
   session_id: 01a2c623134a
+- id: 01a2c6ba-3bf5-7610-a8b4-bff8b0a048e8
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3119-drain-directives` at head `unavailable`.'
+  created_at: 2026-12-30T11:33:43.541097046Z
+  modified_at: 2026-12-30T11:33:43.541097046Z
+  session_id: 01a2c623134a
 - id: 01a2c6bc-e7fa-7732-bf44-210b4079dafa
   author: joe
   content: |-
