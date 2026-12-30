@@ -28,8 +28,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T00:49:24.795141178Z
-modified_at: 2026-12-30T04:24:07.354549207Z
+modified_at: 2026-12-30T04:30:26.763105497Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:72c11138
+- deferred-comment:finding-hash:b75bb8cb
+- deferred-comment:finding-hash:e8401199
 comments:
 - id: 01a2c46e-a310-7e81-bd7a-98311ac38c28
   author: joe
@@ -93,6 +97,42 @@ comments:
   modified_at: 2026-12-30T04:24:07.354538772Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c536-b49f-7db1-889d-9da28ee16fab
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e8401199
+
+    from-review:BUG-3112
+    Reviewed sha: 5f30c220cb99650fd49fb8dc9212e36bdc44b25b
+
+    BUG-3112 AC2, “A generation that a running lane mounts is not deleted, whatever other processes of the same lease have chosen.” A live runner has complete A and the primary has B. A host process reuses A via recorded(), then prepare_lane rewrites the matching record with fs::write (seat_target_overlay.rs:846–866), truncating it outside the base lock. A concurrent same-lease selector that reads during the truncate/write gap sees an empty name at :381–384. It falls through to snapshot(B) at lane_job.rs:1711–1713, which drops the A pin, and prepare_lane can reset upper/work and publish B. The next GC can delete A while the runner still holds it. Main d2d041c65e85 already switched unconditionally. The new lookup does not protect this interleaving. Serialize the choice through record publication, avoid rewriting a matching record, and test overlapping selectors and collection.
+  created_at: 2026-12-30T04:30:26.463529461Z
+  modified_at: 2026-12-30T04:30:26.463529461Z
+  session_id: 01a2c5338d88
+- id: 01a2c536-b535-7103-80dd-7791b02a31c6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b75bb8cb
+
+    from-review:BUG-3112
+    Reviewed sha: 5f30c220cb99650fd49fb8dc9212e36bdc44b25b
+
+    BUG-3112 AC3, “If the generation is gone all the same, the job says so in one line (which generation, that the lane goes on without the overlay or with a new one) and the build still runs.” Leave the record naming A, remove A, then start a fresh host gate with primary B. recorded() at seat_target_overlay.rs:387–393 returns None, losing A's identity. lane_job.rs:1713 snapshots B before run_seeded_host_job passes the seed to refresh_seed. The job reports only B, or a cold reason if selection fails. Main d2d041c65e85 also silently replaced A. Carry the missing ID and actual outcome through initial selection to job output and jobs.log. The cached path at :2313 also says only “choosing again” and puts the outcome on a separate line.
+  created_at: 2026-12-30T04:30:26.613425691Z
+  modified_at: 2026-12-30T04:30:26.613425691Z
+  session_id: 01a2c5338d88
+- id: 01a2c536-b5cb-73b0-9f6d-6b28ccf68555
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:72c11138
+
+    from-review:BUG-3112
+    Reviewed sha: 5f30c220cb99650fd49fb8dc9212e36bdc44b25b
+
+    BUG-3112 AC3, “No job ends with code 125 for this reason”. Queue a compiling job with A present at lane_job.rs:2022, remove A while it waits for a compile slot at :2123, then release the slot. The already-wrapped argv still names A. The mount at seat_target_overlay.rs:908–909 exits 125 before Cargo starts. The new stale() result then causes lane_job.rs:2236 to blame a primary rewrite even though the directory disappeared. Main d2d041c65e85 also fails the mount and reports fresh. Revalidate after admission and handle disappearance at mount without rerunning a command that already started. Report the actual loss.
+  created_at: 2026-12-30T04:30:26.763101674Z
+  modified_at: 2026-12-30T04:30:26.763101674Z
+  session_id: 01a2c5338d88
 history:
 - id: 01a2c46e-98fb-7a41-87da-24cb16f77d5a
   author: joe
