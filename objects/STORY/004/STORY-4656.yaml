@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-29T23:08:06.309668235Z
+modified_at: 2026-12-30T00:34:27.619668121Z
 req_type: Story
 relationships:
 - rel_type: Child
@@ -169,6 +169,13 @@ comments:
   content: 'Advisor 2026-12-29: slices 1 and 2 (tests and a check only) may start now, before the smaller deletion has landed; confirmed by the operator. Briefs 8fa72f0e4d74 and db4001786557 are signed. Slices 6 to 10 only after the operator has seen the note after slice 5.'
   created_at: 2026-12-29T22:59:33.584450455Z
   modified_at: 2026-12-29T22:59:33.584450455Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c45e-aad4-75d3-8393-b41448a662e5
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: brief sha e00b66c29a1e replaces db4001786557 (one paragraph added: all faults in one build behind switches; nothing else changed, checked).'
+  created_at: 2026-12-30T00:34:27.619668121Z
+  modified_at: 2026-12-30T00:34:27.619668121Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
