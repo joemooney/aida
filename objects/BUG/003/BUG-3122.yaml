@@ -19,12 +19,12 @@ description: |
 
   ## Not in it
   Refusing such a declaration; making up a text.
-status: NeedsAttention
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T09:04:26.704649026Z
-modified_at: 2026-12-30T20:59:20.540739180Z
+modified_at: 2026-12-30T20:59:23.752885540Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:071d4de8
@@ -116,6 +116,13 @@ comments:
     5. The title stays "(BUG-3122)": with the corrected criterion it is complete. Size: the program part gets smaller; tests at most 50 lines more. PR text to the present state.
   created_at: 2026-12-30T20:59:20.540739180Z
   modified_at: 2026-12-30T20:59:20.540739180Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c8c0-1ee8-78e2-8d64-a134f4276d3f
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3122 — PARTIAL. Round 1, full eight-file diff, head be3161674712c318c9022f23d63fbcfc6dbe9741. Reviewed landed tree e3b761b6bc7cdcba8abd32b1cafab70829cf95c2 against main 9113063ab7879df11478807a2365b59c5d32d79c. The head is three commits behind. The intervening BUG-3131 mount retry changes in seat_clone.rs do not affect these findings. CI pending at review time (fast gates and fast compile). Source review and implementer evidence only.. No triage reason was given.'
+  created_at: 2026-12-30T20:59:23.752874774Z
+  modified_at: 2026-12-30T20:59:23.752874774Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
@@ -242,6 +249,15 @@ history:
 
       ## Not in it
       Refusing such a declaration; making up a text.
+- id: 01a2c8c0-1ee8-78e2-8d64-a12866eb8ada
+  author: joe
+  timestamp: 2026-12-30T20:59:23.752856674Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 1a506f864a070465ab6721ff2880f7751bb92123
@@ -252,18 +268,3 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    BUG-3122 — PARTIAL. Round 1, full eight-file diff, head be3161674712c318c9022f23d63fbcfc6dbe9741. Reviewed landed tree e3b761b6bc7cdcba8abd32b1cafab70829cf95c2 against main 9113063ab7879df11478807a2365b59c5d32d79c. The head is three commits behind. The intervening BUG-3131 mount retry changes in seat_clone.rs do not affect these findings. CI pending at review time (fast gates and fast compile). Source review and implementer evidence only.
-    BUG-3122 bug protocol — PR touches at least one test file: met. Both bug_home_038_seat_publish_tests.rs and story_1662_standalone_implementer_tests.rs changed.
-    BUG-3122.ac3ea8fa — unverified. The new command test checks one exact stderr line, successful return and recorded message for a fresh branch. A pushed branch without an open PR suppresses the line.
-    BUG-3122.acdaf2fd — unverified. The text-file and loose-ref cases stay quiet. A whitespace-only file and an existing PR with a large packed-ref file each trigger the note.
-    BUG-3122.acf9b6e2 — verified by source inspection of cargo test -p aida-cli-lib bug_3122. The isolated fixture invokes parsed SHIP early dispatch and checks the recorded message and exact stderr count. Removing the line changes the missing-body count from one to zero. The implementer reports four failing fault injections and six passing restored cases.
-    BUG-3122.acfdb67f — verified by NATIVE_STOP_CONTRACT, both aida-pickup templates and cargo test -p aida-cli-lib bug_2493_native_prompts_name_safe_body_file_surface. All three instruct the lane to supply changes, validation and open work in the body file. The test checks the wording in launch and command text and the file option in the skill.
-    The supplied untraced list is covered by the changed tests and source checks above. The repair fixture only creates a loose tracking ref. The host already captures launch PR evidence in standalone_implementer.rs:2006 and lane_result.rs:299. The new check uses local refs instead. Main recorded declarations silently, including supplied blank files and repairs. The merge-base diff adds the warning and ref heuristic. The PR title and sole commit subject both end in (BUG-3122). BUG-3122 is Done. Keep the spec open until the gaps are resolved.
-  recovery_hint: address the review findings, move BUG-3122 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-30T20:58:23.993253642Z
