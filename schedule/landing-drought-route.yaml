@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: last landing 16:06; 6752 in full CI since 16:13; six approved behind it
+due_since: 2026-12-30T23:36:25.582329564Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-30T23:26:56.019351878Z
+  job: landing-drought
+  error: 'exit 1: '
