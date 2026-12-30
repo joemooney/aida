@@ -1074,9 +1074,24 @@ pub(crate) fn warn_if_cwd_removed() -> bool {
 /// Uses `git worktree list --porcelain`; the first record is always the
 /// main worktree. Falls back to `start` when git can't be invoked.
 pub(crate) fn main_worktree_root_from(start: &std::path::Path) -> std::path::PathBuf {
+    main_worktree_root_with(start, || git_main_worktree_root(start))
+}
+
+// trace:BUG-3108 | ai:codex
+pub(crate) fn main_worktree_root_with(
+    start: &std::path::Path,
+    first: impl FnOnce() -> Option<std::path::PathBuf>,
+) -> std::path::PathBuf {
+    observed_main(start, first).unwrap_or_else(|| start.to_path_buf())
+}
+
+pub(crate) fn observed_main(
+    start: &std::path::Path,
+    first: impl FnOnce() -> Option<std::path::PathBuf>,
+) -> Option<std::path::PathBuf> {
     if let Some(main) = crate::landing_preflight::verified_main(start) {
         aida_core::seat_clone_detect::note_host_main(&main);
-        return main;
+        return Some(main);
     }
     // BUG-2169: a contained seat's private clone is its own first `worktree
     // list` record, and git must never run inside it from here (its config
@@ -1085,13 +1100,17 @@ pub(crate) fn main_worktree_root_from(start: &std::path::Path) -> std::path::Pat
     // a path where every read, write and `git -C` fails, never at the clone.
     // trace:BUG-2169 | ai:claude
     match crate::seat_clone::main_for(start) {
-        crate::seat_clone::MainFor::Verified(main) => return main,
+        crate::seat_clone::MainFor::Verified(main) => return Some(main),
         crate::seat_clone::MainFor::Unverified(clone_root) => {
             eprintln!("{:#}", crate::seat_clone::unverified_refusal(&clone_root));
-            return std::path::PathBuf::from(crate::seat_clone::UNVERIFIED_MAIN_SENTINEL);
+            return Some(crate::seat_clone::UNVERIFIED_MAIN_SENTINEL.into());
         }
         crate::seat_clone::MainFor::NotAClone => {}
     }
+    first().inspect(|main| aida_core::seat_clone_detect::note_host_main(main))
+}
+
+fn git_main_worktree_root(start: &std::path::Path) -> Option<std::path::PathBuf> {
     // A scoped read deadline (`train --check --timeout`) bounds the listing;
     // a listing it cuts off falls back to `start` like any failed one.
     // trace:TASK-3792 | ai:claude
@@ -1109,13 +1128,12 @@ pub(crate) fn main_worktree_root_from(start: &std::path::Path) -> std::path::Pat
                     // BUG-2169: its clone leases now mark seat clones for
                     // every host git builder in this process.
                     // trace:BUG-2169 | ai:claude
-                    aida_core::seat_clone_detect::note_host_main(&main);
-                    return main;
+                    return Some(main);
                 }
             }
         }
     }
-    start.to_path_buf()
+    None
 }
 
 pub(crate) fn scrub_inherited_git_env(cmd: &mut std::process::Command) {
