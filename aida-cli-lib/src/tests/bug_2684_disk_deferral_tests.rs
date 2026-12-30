@@ -49,6 +49,83 @@ fn lease_tree(main: &Path, scope: &str) -> Option<(String, PathBuf)> {
         .map(|l| (l.id, l.worktree_path))
 }
 
+// trace:BUG-3125 | ai:codex
+#[test]
+fn bug_3125_launch_cleanup_and_session_end() {
+    use aida_core::mailbox_lifecycle::activation::test_writer_scan;
+    use aida_core::RequirementStatus::{Approved, InProgress};
+
+    for admitting in [true, false] {
+        let fx = fixture();
+        let main = &fx.main;
+        let _ambient = crate::test_env::AmbientGuard::hermetic_with_seat_and(
+            main,
+            "implementer",
+            &[],
+            &[("AIDA_TRUST_PID_NAMESPACE", Some("1"))],
+        );
+        let scope = "TASK-93125";
+        super::tests::git_ok(main, &["init", "-q", ".aida-store"]);
+        crate::test_env::write_project_config_fixture(main, "store_path = \".aida-store\"\n");
+        let (storage, _) = super::orphan_reentry_tests::queued_scope(main, scope);
+        let status = || {
+            storage
+                .load()
+                .unwrap()
+                .get_requirement_by_spec_id(scope)
+                .unwrap()
+                .status
+                .clone()
+        };
+        let receipt = launching_setup(scope);
+        let lease = crate::list_leases(main).into_iter().next().unwrap();
+        let branch = format!("refs/heads/{}", lease.branch);
+        assert_eq!(status(), InProgress);
+        assert!(super::tests::ref_exists(main, &branch));
+        let scan = test_writer_scan(admitting);
+        let (result, rolled_back) =
+            run_pickup_launch(main, receipt, |_| anyhow::bail!("exec failed"));
+        assert!(result.is_err());
+        assert_eq!(rolled_back, admitting);
+        drop(scan);
+        if admitting {
+            assert_eq!(status(), Approved);
+            assert!(!super::tests::ref_exists(main, &branch));
+        } else {
+            assert!(lease.worktree_path.exists());
+            assert!(lease_tree(main, scope).is_some());
+            let _scan = test_writer_scan(true);
+            let next = crate::session_start::kept_tree_next(
+                "the fresh writer-admission scan could not verify every mail writer",
+                Some(&lease.id),
+            );
+            let line = next.split('`').nth(1).unwrap();
+            assert_eq!(
+                line,
+                format!("aida session end {} --yes --remove", lease.id)
+            );
+            let id = lease.id.as_str();
+            crate::session_end::session_end(
+                Some(id),
+                None,
+                None,
+                true,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                true,
+                false,
+            )
+            .unwrap();
+        }
+        assert!(!lease.worktree_path.exists());
+        assert!(lease_tree(main, scope).is_none());
+    }
+}
+
 /// Set the lane disk floor the real preflight reads.
 fn set_floor(main: &Path, gib: u64) {
     std::fs::create_dir_all(main.join(".aida")).unwrap();

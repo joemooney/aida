@@ -1343,6 +1343,15 @@ jobs:
         run: |
           AIDA_TEST_BIN="$PWD/target/debug/aida" python3 -m unittest tests/test_docs_landing_smoke.py
 
+      # Needs the built program, so it stands behind the build and not in
+      # "Shell tests without a step of their own". trace:BUG-3119 | ai:claude
+      - name: Worker directives shell test
+        if: matrix.shard == 'gates'
+        run: |
+          export AIDA_BIN="$PWD/target/debug/aida"
+          export HOME="$(mktemp -d)"
+          bash tests/test_aida_worker.sh
+
       # trace:STORY-1352 | ai:codex
       #
       # TASK-1447: NOT gated on full_ci — same "Minimal aida-cli build" step

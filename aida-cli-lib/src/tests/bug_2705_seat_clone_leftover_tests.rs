@@ -11,12 +11,13 @@ use super::seat_publish_tests::{
 };
 use super::tests::fixture;
 use crate::headless_background::{OriginHead, SeatState};
-use crate::ship_from_seat::PostExitCommit;
+use crate::ship_from_seat::{publication_lock, PostExitCommit};
 use crate::standalone_implementer::{
     commit_leftovers, self_published_seat_exit, LaunchSeat, LeftoverCommit, Outcome, SeatExit,
 };
 use std::cell::{Cell, RefCell};
 use std::path::Path;
+include!("publication_lock.rs");
 
 /// The seat as host git sees it. The production reader probes a recorded
 /// clone through bwrap, which a unit test cannot rely on.
@@ -732,6 +733,8 @@ fn bug_3105_native_declaration() {
     assert!(!tree.join(".aida/native-publication.json").exists());
     assert_eq!(refs(), before);
     drop(lock);
+    let path = crate::lease_path(&fx.main, lease).with_extension("no-publish.lock");
+    wait_for_free_lock(&path, None);
     declare().unwrap();
     assert!(tree.join(".aida/native-publication.json").is_file());
 }
@@ -1160,4 +1163,34 @@ esac
             "{lines:?}"
         );
     }
+}
+
+// trace:BUG-3116 | ai:codex
+#[test]
+fn bug_3116_a_copy_of_the_lock_is_waited_for() {
+    use std::process::{Command, Stdio};
+
+    let root = tempfile::tempdir().unwrap();
+    let lease = "c0ffee311601";
+    let path = crate::lease_path(root.path(), lease).with_extension("no-publish.lock");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let lock = publication_lock(root.path(), lease, true).unwrap().unwrap();
+    std::thread::scope(|scope| {
+        let (release, held) = std::sync::mpsc::channel();
+        let mut child = Command::new("/bin/bash")
+            .args(["-c", "read -t 60"])
+            .stdin(Stdio::piped())
+            .stdout(lock.try_clone().unwrap())
+            .spawn()
+            .unwrap();
+        scope.spawn(move || {
+            let _ = held.recv();
+            child.wait().unwrap();
+        });
+        drop(lock);
+        let publish = || publication_lock(root.path(), lease, false);
+        assert!(publish().unwrap_err().to_string().contains("--no-publish"));
+        wait_for_free_lock(&path, Some(release));
+        assert!(publish().unwrap().is_some());
+    });
 }
