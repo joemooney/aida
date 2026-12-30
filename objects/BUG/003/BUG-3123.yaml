@@ -1,0 +1,43 @@
+id: 01a2c64b-07c7-74c1-b194-a60165374e0f
+spec_id: BUG-3123
+agreed_id: BUG-3123
+title: An approval counts from every seat except the implementer
+description: |
+  ORIGIN (agent, 2026-12-30 02:15): found by the lane of STORY-4551 slice 2 while it read the code; checked by product and the advisor on main 78d95093448.
+
+  ## Problem
+  An approval counts from every seat but one. `aida review record` and the ship gate refuse only the `implementer` seat (`record_seat_allowed`, `RecorderAttestation::authorizes`). So an approval by a product grant, an integrator grant, or a seat with any other name is recorded and lands a change. A new seat name is trusted before anybody has decided that it should be.
+
+  In this project's gate ledgers every approval carries a reviewer, the advisor or the operator, so nobody depends on it.
+
+  DECISION (agent, 2026-12-30 02:24): an allow-list, the same for every vendor.
+  Why: a deny-list trusts every name nobody thought of; a rule by vendor can be avoided by claiming another vendor.
+
+  ## Acceptance
+  1. An approval is recorded, and counts at ship, only from a `reviewer` grant, an `advisor` grant, or a person who passed the terminal check (the solo form included). Every other seat name, an unknown or empty one included, is refused at recording with a text that says who may record an approval and how.
+  2. One function holds the list. Recording, counting at ship and the release of a rework hold by a verdict all ask it.
+  3. Request-changes and comments stay as they are for every seat. The implementer stays refused for all of them. The author rule stays beside the list: whoever wrote the change does not approve it, with any grant.
+  4. The seat comes from the verified grant. For a seat that is not on the list only a person's receipt that verifies gives credit, never the flag in the verdict file.
+  5. An approval published from another machine counts only with a signed publication receipt that verifies, for the same head and the same change; the publisher's seat is held to the same list where the publication is made.
+  6. An approval that another seat recorded earlier no longer lands an open change. A change that has landed is not judged again: audits and the landing reconciler answer as before.
+  7. A test goes over every seat name the program knows, taken from the code, at recording and at ship; a new name makes it fail until somebody decides.
+  8. The release note names the change.
+
+  ## Before it is installed elsewhere
+  Other projects are asked whether a seat other than reviewer and advisor records approvals there.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T09:32:15.687136718Z
+modified_at: 2026-12-30T09:32:15.687136718Z
+req_type: Bug
+filed_at:
+  code_sha: 1a506f864a070465ab6721ff2880f7751bb92123
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 1a506f864a0
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
