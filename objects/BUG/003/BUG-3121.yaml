@@ -15,13 +15,33 @@ description: |
 
   ## Not in it
   Refusing such a scope; other commands.
-status: Draft
-priority: Medium
+status: Approved
+priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T08:52:00.679022641Z
-modified_at: 2026-12-30T08:52:00.679022641Z
+modified_at: 2026-12-30T08:53:56.864582346Z
 req_type: Bug
+history:
+- id: 01a2c627-f2ee-7dc2-93bf-02155e3beb38
+  author: joe
+  timestamp: 2026-12-30T08:53:56.590084613Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+- id: 01a2c627-f400-73c2-a38b-8d1e47629a8a
+  author: joe
+  timestamp: 2026-12-30T08:53:56.864581150Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: priority
+    old_value: Medium
+    new_value: Low
+execution_mode: drain
 filed_at:
   code_sha: 1a506f864a070465ab6721ff2880f7751bb92123
   branch: main
