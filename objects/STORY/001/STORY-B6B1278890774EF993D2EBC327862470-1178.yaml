@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-30T00:16:16.966909269Z
+modified_at: 2026-12-30T00:16:34.097399843Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1781,6 +1781,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-30T00:16:14.889046599Z
   modified_at: 2026-12-30T00:16:14.889046599Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c44e-086f-7ef3-a397-a8c4a327d67f
+  author: joe
+  content: 'PR 6748: archive rows not compared; one link and lock file at restore; texts; deadline; test guards'
+  created_at: 2026-12-30T00:16:18.031440940Z
+  modified_at: 2026-12-30T00:16:18.031440940Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
