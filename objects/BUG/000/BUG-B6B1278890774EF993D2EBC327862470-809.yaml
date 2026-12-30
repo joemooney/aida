@@ -2,102 +2,130 @@ id: 01a2befa-fd8f-7b23-9a50-434ef3845963
 spec_id: BUG-b6b1278890774ef993d2ebc327862470-809
 agreed_id: BUG-3086
 title: Offline, a clone without hub and root record can hand out numbers from a block that was never published
-description: |-
-  ORIGIN (agent, 2026-12-28 16:35): found while reading for BUG-3085; split off by the advisor, because it is another rule (number allocation) and wrong on main without any rollback. Read in the code on main 0872b637, not reproduced.
+description: 'ORIGIN (agent, 2026-12-28 16:35): found while reading for BUG-3085; split off by the advisor, because it is another rule (number allocation) and wrong on main without any rollback. Read in the code on main 0872b637, not reproduced.
+
 
   A clone can hold a block claim that was never published: the push of the claim failed or was refused, and the commit stayed in the local store. May `aida add` hand out numbers from it?
 
+
   - Online: no. `pull_store_before_id_allocation` commits what is pending and pulls, and the allocation claims check refuses ranges in conflict.
+
   - Offline in single-hub mode: no. `unpushed_hub_claim` (allocation_authority.rs 772) finds that the claim is not on the hub, and the add gives a node-local ID and says why.
+
   - Offline on an authoritative clone with a remote, but without hub and without a root record: nothing checks. `unpushed_hub_claim` returns "nothing to say" for a block without a hub pool. Another clone can claim the same range and give out the same numbers; it is found only at the next sync.
 
+
   Acceptance:
+
   1. Proof first, with two clones and a bare hub: one clone holds an unpublished claim and is offline, the other claims the same range and adds. The same number twice is shown on main.
-  2. In that case the add gives the same answer as in single-hub mode: a node-local ID with the reason; under `blocks-only` a refusal with the next command. The check: the claim is not in `registry/blocks.yaml` on this clone's remote-tracking ref of the store.
+
+  2. In that case the add gives the same answer as in single-hub mode: a node-local ID with the reason; under `blocks-only` a refusal with the next command. The check: the claim is not in `registry/blocks.yaml` on this clone''s remote-tracking ref of the store.
+
   3. A store without a remote, or without such a ref yet: as today. A published block: as today, also offline.
-  4. The two covered cases above are held by one test each.
+
+  4. The two covered cases above are held by one test each.'
 status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-28T23:27:29.679779966Z
-modified_at: 2026-12-30T13:57:55.814190913Z
+created_at: 2026-12-28 23:27:29.679779+00:00
+modified_at: 2026-12-30 13:57:55.814190+00:00
 req_type: Bug
 comments:
 - id: 01a2bf2f-c108-7212-b4ce-43ea16bca593
   author: joe
-  content: |-
-    Read further (agent, 2026-12-28 17:27, main 12dc9be5; not reproduced). How an unpublished claim can stay in the store:
+  content: 'Read further (agent, 2026-12-28 17:27, main 12dc9be5; not reproduced). How an unpublished claim can stay in the store:
+
     - NOT by the automatic claim at the first add or when a block is used up: when its push fails, rollback_unpushed_claim (db_block.rs 1561) takes the commit back, or at least restores blocks.yaml.
-    - By hand: 'aida db block claim' with the network down ends with 'Push failed' and leaves its commit (db_block.rs, the Err arm of handle_block_command). The next add while still offline finds the block active and takes a number from it. This is the way to prove it: no race and no rollback is needed.
+
+    - By hand: ''aida db block claim'' with the network down ends with ''Push failed'' and leaves its commit (db_block.rs, the Err arm of handle_block_command). The next add while still offline finds the block active and takes a number from it. This is the way to prove it: no race and no rollback is needed.
+
     - To check: the refill at a threshold (BlockClaimReason::OnThresholdCross) uses the same inner function; who takes its commit back?
+
     Which clones: an authoritative clone in a store without a declared hub and without registry/root.yaml. With a root record only the root claims, so two clones cannot claim one range.
-    Two possible repairs, to be decided before a brief: the claim by hand takes itself back like the automatic one (smaller; nothing is claimed offline), or the add asks whether the claim is published. The first alone does not cover a claim that a refused rollback leaves (BUG-3085).
-  created_at: 2026-12-29T00:25:07.324220112Z
-  modified_at: 2026-12-29T00:25:07.324220112Z
+
+    Two possible repairs, to be decided before a brief: the claim by hand takes itself back like the automatic one (smaller; nothing is claimed offline), or the add asks whether the claim is published. The first alone does not cover a claim that a refused rollback leaves (BUG-3085).'
+  created_at: 2026-12-29 00:25:07.324220+00:00
+  modified_at: 2026-12-29 00:25:07.324220+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2bf5c-66c4-7963-94b8-1f402b6b30bf
   author: joe
-  content: |-
-    Read on main 12dc9be5, the open question about the refill: YES, it leaves its claim. ensure_block_capacity (db_block.rs ~1335) calls auto_allocate_block_inner with OnThresholdCross; when the push fails that ends with 'Push failed' and the commit stays; only claim_first_block (~1445) calls rollback_unpushed_claim, and that function knows only the subjects 'claim first' and 'claim replacement'. So nobody has to run a command by hand: a clone that crosses the threshold while offline claims, keeps the claim, uses up the old block and then gives out numbers from the unpublished one.
-    Three ways leave such a claim: the refill, 'aida db block claim' by hand, and a refused rollback (BUG-3085).
-    Proposal for the repair: the add asks whether the claim is published (the place is the caller of unpushed_hub_claim, requirements_cli.rs ~3429, which already gives the answer for single-hub mode), because one check covers all three ways. Taking claims back alone does not.
-  created_at: 2026-12-29T01:13:53.357699196Z
-  modified_at: 2026-12-29T01:13:53.357699196Z
+  content: 'Read on main 12dc9be5, the open question about the refill: YES, it leaves its claim. ensure_block_capacity (db_block.rs ~1335) calls auto_allocate_block_inner with OnThresholdCross; when the push fails that ends with ''Push failed'' and the commit stays; only claim_first_block (~1445) calls rollback_unpushed_claim, and that function knows only the subjects ''claim first'' and ''claim replacement''. So nobody has to run a command by hand: a clone that crosses the threshold while offline claims, keeps the claim, uses up the old block and then gives out numbers from the unpublished one.
+
+    Three ways leave such a claim: the refill, ''aida db block claim'' by hand, and a refused rollback (BUG-3085).
+
+    Proposal for the repair: the add asks whether the claim is published (the place is the caller of unpushed_hub_claim, requirements_cli.rs ~3429, which already gives the answer for single-hub mode), because one check covers all three ways. Taking claims back alone does not.'
+  created_at: 2026-12-29 01:13:53.357699+00:00
+  modified_at: 2026-12-29 01:13:53.357699+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2bf5f-3bbe-7923-a2f5-de270daf0f47
   author: joe
   content: 'ADVISOR DECISION (2026-12-28 18:18): the add asks whether the claim is published, one check for all three ways that leave such a claim. The refill does not take its claim back in this slice. Conditions: comparison by same_claim against the ref of the remote that claims are pushed to; an unreadable ref counts as not published; a store with a root record is unchanged; the refusal names the command that publishes the claim, not a new claim; a claim published later is used at once; time of an add before and after in the PR text.'
-  created_at: 2026-12-29T01:16:58.589814697Z
-  modified_at: 2026-12-29T01:16:58.589814697Z
+  created_at: 2026-12-29 01:16:58.589814+00:00
+  modified_at: 2026-12-29 01:16:58.589814+00:00
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c10d-bd35-7c42-9fa8-7910a593303a
   author: joe
   content: 'SIGNED by the core advisor (2026-12-29): the brief is now sha256 a412ab6d636b (replaces 718b9dfa2ec8). One line more: four quick checks first, before any long run. Nothing else differs.'
-  created_at: 2026-12-29T09:07:12.545338511Z
-  modified_at: 2026-12-29T09:07:12.545338511Z
+  created_at: 2026-12-29 09:07:12.545338+00:00
+  modified_at: 2026-12-29 09:07:12.545338+00:00
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c17c-2cd1-74d1-910e-4ba64ad2812e
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3086-published-claim` at head `0144349e9da500f7ad7cbbfe3da6721dbee8922a`.'
-  created_at: 2026-12-29T11:07:50.353569516Z
-  modified_at: 2026-12-29T11:07:50.353569516Z
+  created_at: 2026-12-29 11:07:50.353569+00:00
+  modified_at: 2026-12-29 11:07:50.353569+00:00
   session_id: 01a2c179f4a9
 - id: 01a2c17c-89c2-7120-9e7f-84cecd2bf69b
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `bug-3086-published-claim` at head `0144349e9da500f7ad7cbbfe3da6721dbee8922a`.'
-  created_at: 2026-12-29T11:08:14.146384006Z
-  modified_at: 2026-12-29T11:08:14.146384006Z
+  created_at: 2026-12-29 11:08:14.146384+00:00
+  modified_at: 2026-12-29 11:08:14.146384+00:00
   session_id: 01a2c179f4a9
 - id: 01a2c2ff-742d-7d53-b573-5f89d0f05985
   author: joe
   content: 'Advisor ruling 2026-12-29, replaces the brief of 12-28 and changes acceptance 2: the check is NOT ''the claim is missing on the tracking ref'' (that would refuse three cases PR 6728 keeps on purpose: a backfill, a claim left to the host, a store that gets its remote later). The rule: a claim whose push failed or was refused is not spent until a remote has it. The failed push writes the same local record as the refused rollback, also in the explicit block claim command. One PR together with BUG-3098. Known limits: a process that dies between commit and push leaves no record; with several push hubs a push counts when the first took it. Starts when PR 6728 is on main; strict.'
-  created_at: 2026-12-29T18:10:50.696413759Z
-  modified_at: 2026-12-29T18:10:50.696413759Z
+  created_at: 2026-12-29 18:10:50.696413+00:00
+  modified_at: 2026-12-29 18:10:50.696413+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c303-ac0c-7140-905d-d0fa7604b6b6
   author: joe
   content: 'Advisor sign-off 2026-12-29: brief-BUG-3086-r2.md, sha 75325e07a7c3 (Claude, strict, with BUG-3098, after PR 6728).'
-  created_at: 2026-12-29T18:15:26.779051046Z
-  modified_at: 2026-12-29T18:15:26.779051046Z
+  created_at: 2026-12-29 18:15:26.779051+00:00
+  modified_at: 2026-12-29 18:15:26.779051+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c73d-be2f-7953-b80f-101bcff1d7c3
+  author: dirtlab
+  content: '## Implementer self-review
+
+    Reviewed HEAD: 2d0e79a84bb (PR 6779, with BUG-3098).
+
+    Acceptance evidence: the proof on main 0e6ed2251a3, new tests with the program unchanged: in bug_3086_refill_offline_is_not_spent and its shared-counter twin, FAQ-2 exists twice ([FAQ-2, FAQ-1, FAQ-2]). The first claim of a type loses nothing on main: claim_first_block takes the claim back, so bug_3086_first_claim_offline_is_not_spent is green on main too. With the change, 12 new bug_3086/bug_3098 tests and all 21 earlier tests in bug_2017_allocation_policy pass, and every bug_3085 test is unchanged and green. Must-fail: one build, five switches, each alone, each with its red tests named in the PR. The diff after the switches were taken out is byte for byte the saved diff.
+
+    Probes: label casing agrees between the record and the guard (both upper-case; * becomes _GLOBAL). Multiplicity: 0 candidates keeps the old path, N refused blocks keep the first reason, a later spendable block is used. Fail-open: an error writing the record is reported in the error, the add or claim still stops, and a guard error propagates.
+
+    Residual risks: a first or replacement claim that is taken back leaves its record. It refuses only the same claim, if that is made again and left to the host or kept without a remote. That fails toward safety. The two known limits named in the brief are in the PR. Program size is 139 added non-comment lines and 54 removed, above the 130 the brief allows, mostly from rustfmt; the PR says so.'
+  created_at: 2026-12-30 13:57:22.095832+00:00
+  modified_at: 2026-12-30 13:57:22.095832+00:00
+  session_id: 01a2c6a6cd3d
+  harness_version: 2.1.337 (Claude Code)
 - id: 01a2c73e-4324-7e81-96c2-9e39e51b5376
   author: joe
   content: 'Advisor 2026-12-30: PR 6779 (2d0e79a8) read against the signed brief: four arms record through one function, every block passes the guard before a number is taken, used-up blocks can not be chosen again, no network call in the guard. 139 program lines are accepted. STRICT: lands only on a clean independent approval.'
-  created_at: 2026-12-30T13:57:55.814190913Z
-  modified_at: 2026-12-30T13:57:55.814190913Z
+  created_at: 2026-12-30 13:57:55.814190+00:00
+  modified_at: 2026-12-30 13:57:55.814190+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2befb-c657-7041-bfdf-7f9fb6576865
   author: joe
-  timestamp: 2026-12-28T23:28:21.079977996Z
+  timestamp: 2026-12-28 23:28:21.079977+00:00
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -106,21 +134,21 @@ history:
     new_value: Approved
 - id: 01a2c17a-401e-7153-8e76-4d42b9209c70
   author: aida-session-start
-  timestamp: 2026-12-29T11:05:44.222703431Z
+  timestamp: 2026-12-29 11:05:44.222703+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2c17f-15e7-7e42-b771-7794d1e0f587
   author: lane-recovery
-  timestamp: 2026-12-29T11:11:01.095826455Z
+  timestamp: 2026-12-29 11:11:01.095826+00:00
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
 - id: 01a2c17f-d028-7b91-9434-ac2c5677905b
   author: joe
-  timestamp: 2026-12-29T11:11:48.776417084Z
+  timestamp: 2026-12-29 11:11:48.776417+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -129,14 +157,14 @@ history:
     new_value: Approved
 - id: 01a2c6a8-0d95-7661-863b-b3dda6c8b3ba
   author: aida-session-start
-  timestamp: 2026-12-30T11:13:52.021217987Z
+  timestamp: 2026-12-30 11:13:52.021217+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2c6a8-de72-7001-9329-7c62e8acd6b8
   author: dirtlab
-  timestamp: 2026-12-30T11:14:45.491009997Z
+  timestamp: 2026-12-30 11:14:45.491009+00:00
   session_id: 01a2c6a6cd3d
   harness_version: 2.1.337 (Claude Code)
   changes: []
