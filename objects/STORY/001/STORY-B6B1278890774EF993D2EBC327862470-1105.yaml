@@ -29,10 +29,16 @@ modified_at: 2026-12-30T07:01:27.330584161Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
+- deferred-comment:finding-hash:1eec24ec
 - deferred-comment:finding-hash:2ad8ac54
 - deferred-comment:finding-hash:4869164b
+- deferred-comment:finding-hash:5482ba0f
+- deferred-comment:finding-hash:70a20b55
+- deferred-comment:finding-hash:7bfa8aa6
 - deferred-comment:finding-hash:7f1cab8e
 - deferred-comment:finding-hash:8fe8a911
+- deferred-comment:finding-hash:986bc9d6
+- deferred-comment:finding-hash:cb631175
 - deferred-comment:finding-hash:e61843c7
 comments:
 - id: 01a299ca-f356-7f80-a6b0-9d27e46ce616
@@ -490,6 +496,78 @@ comments:
   modified_at: 2026-12-30T06:52:07.522807627Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5bf-cebc-7d71-a568-f6266201700e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:70a20b55
+
+    from-review:PR-6759
+    Reviewed sha: 64a0061535bc7e187579a9a04b8277ffa7db31bb
+
+    STORY-4458. “Show what would be put away” and “records that already have a copy in the archive (reported as ‘in both places’)”. With an eligible child already present in both locations and an eligible parent, grant_retire.rs:351–355 predicts both moves on --dry-run. The real run skips the child at 388 and keeps the parent. Check destination existence read-only before counting the simulated move. Cover both output formats and the parent in the duplicate fixture. c2eafd3f8d4769c22771492b59d66da73009f45f has no preview.
+  created_at: 2026-12-30T07:00:11.580361239Z
+  modified_at: 2026-12-30T07:00:11.580361239Z
+  session_id: 01a2c5b9574b
+- id: 01a2c5bf-cf5f-7a01-b0d7-e587380d23d4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7bfa8aa6
+
+    from-review:PR-6759
+    Reviewed sha: 64a0061535bc7e187579a9a04b8277ffa7db31bb
+
+    STORY-4458. “The output lists ... what was moved” and “With --dry-run it says ‘would put away’.” With two eligible IDs, grant_retire.rs:63–80 prints only a count in text mode, so the suggested first plain preview cannot identify either grant. JSON has the IDs. Include the IDs in text for both modes and assert them in test i. c2eafd3f8d4769c22771492b59d66da73009f45f has no mover.
+  created_at: 2026-12-30T07:00:11.743541188Z
+  modified_at: 2026-12-30T07:00:11.743541188Z
+  session_id: 01a2c5b9574b
+- id: 01a2c5bf-cfff-73f1-9ac4-64ea3b62f5da
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:986bc9d6
+
+    from-review:PR-6759
+    Reviewed sha: 64a0061535bc7e187579a9a04b8277ffa7db31bb
+
+    STORY-4458. Persistent collisions can block all later work. With --max 1, two independent eligible records in ID order and an archived copy of the first, grant_retire.rs:346–350, 388 consumes the only attempt on the same collision forever and always reports 1 left. This also happens with 500 such entries at the default limit. The PR explicitly counts attempts. Keep the attempt bound and provide a way to advance beyond persistent skips. c2eafd3f8d4769c22771492b59d66da73009f45f has no batching.
+  created_at: 2026-12-30T07:00:11.903444018Z
+  modified_at: 2026-12-30T07:00:11.903444018Z
+  session_id: 01a2c5b9574b
+- id: 01a2c5bf-d0ba-7763-97c8-fbe117ae2825
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1eec24ec
+
+    from-review:PR-6759
+    Reviewed sha: 64a0061535bc7e187579a9a04b8277ffa7db31bb
+
+    STORY-4458. The locked recheck at grant_retire.rs:357–373 silently discards a missing, unreadable or newly malformed record and all lock errors are reported as busy. For example, remove a candidate after the scan but before the locked read. The report shows a file read, zero gone, zero moved, zero skips and zero left. Account for disappearance, report actual read/lock errors and identify the record that failed. c2eafd3f8d4769c22771492b59d66da73009f45f has no mover.
+  created_at: 2026-12-30T07:00:12.090259471Z
+  modified_at: 2026-12-30T07:00:12.090259471Z
+  session_id: 01a2c5b9574b
+- id: 01a2c5bf-d1ca-7820-b08f-a0eb6a999c30
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5482ba0f
+
+    from-review:PR-6759
+    Reviewed sha: 64a0061535bc7e187579a9a04b8277ffa7db31bb
+
+    STORY-4458. The new .run.lock open in gate/grant_retire.rs:228–238 can block indefinitely before try_lock_exclusive if the pre-existing entry is a FIFO with no reader. It also accepts a pre-existing mode 0644 file despite the stated 0600 lock. Validate a nonblocking, regular private lock by handle and cover malformed lock entries. c2eafd3f8d4769c22771492b59d66da73009f45f has no run lock.
+  created_at: 2026-12-30T07:00:12.362082967Z
+  modified_at: 2026-12-30T07:00:12.362082967Z
+  session_id: 01a2c5b9574b
+- id: 01a2c5bf-d349-7bc2-b473-10a5a7fa13e8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cb631175
+
+    from-review:PR-6759
+    Reviewed sha: 64a0061535bc7e187579a9a04b8277ffa7db31bb
+
+    STORY-4458. The new archived_count in grant_retire.rs:413–425 counts arbitrary .json names in unrelated subdirectories, including directories named backup.json, and silently reports zero or partial counts on enumeration errors. For example, archive/notes/backup.json alone reports one put-away grant when there are none. Count canonical IDs in matching shards by name and surface incomplete enumeration. c2eafd3f8d4769c22771492b59d66da73009f45f has no archive count.
+  created_at: 2026-12-30T07:00:12.745041559Z
+  modified_at: 2026-12-30T07:00:12.745041559Z
+  session_id: 01a2c5b9574b
 - id: 01a2c5c0-2f0b-7152-93b1-9f54d489e189
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `story-4458-mover` at head `64a0061535bc7e187579a9a04b8277ffa7db31bb`.'
