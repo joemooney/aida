@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T06:46:30.962409908Z
-modified_at: 2026-12-30T09:09:23.390097959Z
+modified_at: 2026-12-30T09:13:30.952731005Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:e4c9c807
@@ -138,6 +138,13 @@ comments:
   created_at: 2026-12-30T09:09:23.390092726Z
   modified_at: 2026-12-30T09:09:23.390092726Z
   session_id: 01a2c633d1b6
+- id: 01a2c639-df38-76e0-8fe5-682d3adb792b
+  author: joe
+  content: 'Advisor 2026-12-30: 6768 approved at c01c448c. On the list of forms the shell-test check does not see (no round of its own): a condition opened behind a semicolon in the middle of a line. Part B may add ''no credit after a line with an unquoted semicolon'' if it touches the script anyway.'
+  created_at: 2026-12-30T09:13:30.952731005Z
+  modified_at: 2026-12-30T09:13:30.952731005Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c5e7-31d3-7a01-b407-f979fca7e22f
   author: joe
