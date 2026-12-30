@@ -946,6 +946,7 @@ fn task_4292_checks_plain_terminal_chains() {
 #[test]
 fn task_4292_gate_reads_live_executable_path() {
     use super::kernel_deps::observe_parent;
+    use crate::process_retry::RetryEtxtbsy;
     use std::io::{BufRead, BufReader, Write};
     use std::os::unix::process::CommandExt;
     use std::process::{Command, Stdio};
@@ -959,11 +960,12 @@ fn task_4292_gate_reads_live_executable_path() {
         std::fs::create_dir_all(&directory).unwrap();
         let exe = directory.join("2.1.310");
         std::fs::copy("/bin/sh", &exe).unwrap();
+        // trace:BUG-3132 | ai:codex
         let mut child = Command::new(&exe)
             .arg0("sh")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .spawn()
+            .spawn_retrying_etxtbsy()
             .unwrap();
         let mut stdin = child.stdin.take().unwrap();
         let stdout = child.stdout.take().unwrap();
