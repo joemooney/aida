@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T21:24:25.880084715Z
-modified_at: 2026-12-30T07:46:24.220702192Z
+modified_at: 2026-12-30T11:12:10.566811650Z
 req_type: Bug
 comments:
 - id: 01a2c4f1-f579-7b20-9718-9b9109e3a72c
@@ -33,6 +33,26 @@ comments:
   modified_at: 2026-12-30T03:15:20.337661787Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c6a6-81c4-7631-8143-8bf10cb84de6
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 1a506f864a070465ab6721ff2880f7751bb92123. The native seat starts at origin/main. I reviewed the pending diff against HEAD and checked for untracked additions after removing the fault files.
+
+    AC1: [evidence: behavioral-test] PASS. ship_from_seat.rs:634, 3267 and 3316 record the trailer and open a draft with the requested notice. The seat and native tests at bug_2705_seat_clone_leftover_tests.rs:839 and 923 check the commit, title, exact body, punt and manual publication. The retry, merge, mention and existing-request checks at lines 944–1018 passed. The seat test also checks Done and the emitted line.
+
+    AC2: [evidence: behavioral-test] PASS. The vendor and declared native cases at lines 859 and 937 check the ordinary request body byte for byte. The repair at line 930 passed a real red-to-green fast gate after the declaration file was cleared. lane_fast_gate.rs:826 passes the launch's declaration to the commit step.
+
+    AC3: [evidence: behavioral-test] PASS. The fixture at line 751 runs a local vendor and records the forge arguments. GitLab's adapter forwards the draft option at forge.rs:4920. The nine tests passed after cleanup. All six independent faults failed their named tests in one binary. The no-fault run passed. The saved diff matched the restored diff and git grep found no switches.
+
+    Probes: Git parses only the selected trailer key, with values checked individually. The host writes a separate body paragraph, so the subject still carries the spec ID. Quoted and inline mentions stay in the body. A first-parent merge preserves the host decision, while a newer lane commit supersedes it. The draft query is confined to new requests after the push. Existing vetoes, ownership checks and the status path retain their original behavior. No existing tests were weakened. I corrected the expected seat directory and used the existing post-push forge lookup fixture. The fast gate caught a hard-coded branch fallback. I switched to the shared resolver and removed the stale auto_complete.rs entry in scripts/origin-main-baseline.json as directed by the guard. Residual risk is limited to live forge behavior and custom Git trailer configuration, which the local fixtures do not exercise.
+
+    Final checks passed. The source gates, CLI build, formatting, nine publication tests, 130 library tests, 61 CI-guard tests and all 51 fast gates passed. The fast gate ran in the native seat before host commit.
+  created_at: 2026-12-30T11:12:10.566811650Z
+  modified_at: 2026-12-30T11:12:10.566811650Z
+  session_id: 01a2c5e993f3
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c5ea-1d5c-7223-9790-675f3335d849
   author: aida-session-start
