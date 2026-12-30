@@ -33,8 +33,21 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T18:51:23.623908825Z
-modified_at: 2026-12-30T18:52:52.287656534Z
+modified_at: 2026-12-30T18:52:54.283314673Z
 req_type: Bug
+comments:
+- id: 01a2c84c-5219-7bb1-8e1b-aa9ac027e100
+  author: joe
+  content: |-
+    ADVISOR SIGN-OFF 2026-12-30: BUG-3147 approved, high; its sketch is approved. Claude, strict, one slice, 60 / 180 lines.
+    a) One read for all holds of a tick; `verdicts_for_sha` is the case of one commit, one rule. No memory of any kind: yes.
+    b) The heads of the holds are collected first. A hold placed or a head moved after that is not judged in this tick with the answers of the old head: the commit that was asked for is compared with the one that is acted on; different: this hold waits for the next tick. Test.
+    c) Today a damaged file can make ONE hold undecided; with one read it must not make another hold more releasable than before, and it may not end the whole tick where today it did not. Test: one damaged ledger file among several holds, old and new answer per hold.
+    d) The bytes read are the measure in the PR text, in a made-up project: 30 holds, before and after.
+  created_at: 2026-12-30T18:52:54.283314673Z
+  modified_at: 2026-12-30T18:52:54.283314673Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c84c-48bf-7ac0-9ff0-9a4964644e4f
   author: joe
