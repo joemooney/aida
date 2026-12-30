@@ -1,14 +1,8 @@
 job: disk-headroom-guard-route
-last_run: 2026-12-30T22:13:46.586990010Z
+last_run: 2026-12-30T23:18:17.940723030Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 'growth alarm of the projects disk: 472 GB free, 46 percent; main disk now 186 GB free after the clean-up'
-due_since: 2026-12-30T22:52:09.777677913Z
-due_reason: on CronJobFailed:disk-headroom-guard
-due_failure:
-  trip_id: disk-headroom-guard@2026-12-30T22:46:36.562858186Z
-  job: disk-headroom-guard
-  error: 'exit 1: 24h disk growth is 54.8 GiB/day, above the 30 GiB/day threshold — 1 finding(s) in disk-headroom — failing because --fail-on-findings was requested'
+note: growth alarm of the projects disk; about 470 GB free there, home disk 189 GB free
