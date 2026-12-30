@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-30T17:00:49.811536149Z
+modified_at: 2026-12-30T20:37:20.670849981Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:01b09856
@@ -663,6 +663,23 @@ comments:
     A reference merge (commit 9908a631e8f3, `(Refs STORY-4656)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-30T17:00:49.811524871Z
   modified_at: 2026-12-30T17:00:49.811524871Z
+- id: 01a2c8ab-f0d9-74d2-beb0-9aa8606fbd03
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 9908a631e8f3ef4a7abb7751602370c0b794b2a1 plus the pending native tree. The merge-base diff is empty in this read-only Git seat. I reviewed git diff HEAD and the seven untracked additions.
+
+    AC2: [evidence: configuration-validation] The dependency gate passed against origin/main without exceptions added or gate edits. The source check in tests/story_4656_s4.rs:8 passed.
+    AC3: [evidence: behavioral-test] Slice 4 covers mailbox_engine.rs:232 and mailbox_cmd.rs:430–480. The 386 targeted tests passed including story_4656_s4_send, story_4656_s4_operator, story_2690_identical_refusals_send_the_dispatcher_one_notice and the verified session path. The brief's size split applies at 767 changed lines excluding fixtures. Direct host calls remain for 4b. MCP sharing and the remaining commands are deferred. AC1 and AC5 are outside this slice.
+    AC4: [evidence: behavioral-test] story_4656_mail_golden.rs:99 adds six cases captured on the unchanged program. The original, expanded and post-move suites took 7.07, 12.31 and 14.41 seconds. All twelve individually switched faults went red and controls passed. The clean rerun passed 8 golden and 10 library tests.
+
+    Probes covered mixed-case person and seat normalization, whitespace, relay trimming, message prefixes versus explicit thread IDs, zero/one/multiple readers, two faults, second-person broadcasts, note draining, failed writes and best-effort event timing. The lane-only fallback still requires an explicit report destination, a seat prefix and no parent. No new authority or contract changes. The resolver continues to supply the CLI reply refusal text by callback. Sender resolution is now earlier because it only returns values. No actionable issue found in the covered slice. No PR-head CI yet.
+    The fast gate passed with umask 022, including workspace formatting. The offline runner used local refs when fetch was unavailable.
+  created_at: 2026-12-30T20:37:20.670849981Z
+  modified_at: 2026-12-30T20:37:20.670849981Z
+  session_id: 01a2c7d9bc50
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2c323-e97c-78f0-a555-7ea4b6265709
   author: joe
