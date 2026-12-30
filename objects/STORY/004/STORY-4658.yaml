@@ -46,7 +46,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-30T00:21:47.666459513Z
+modified_at: 2026-12-30T00:22:49.291348986Z
 req_type: Story
 comments:
 - id: 01a2c43b-22d7-7991-8335-1e6c557d2c88
@@ -77,6 +77,13 @@ comments:
   content: 'Advisor sign-off 2026-12-29: brief for slice 1 now sha 8ec2bb9f75c1 (replaces 5724f45cd42e): In Progress alone is not under way; the PR text says that drain and dispatch do not ask yet.'
   created_at: 2026-12-30T00:05:53.141689452Z
   modified_at: 2026-12-30T00:05:53.141689452Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c454-024d-7203-9a77-baae2af61e06
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: brief for slice 2, sha 55551978b0c4 (codex; Claude if the filter stops it). Starts only after slice 1 is on main.'
+  created_at: 2026-12-30T00:22:49.291348986Z
+  modified_at: 2026-12-30T00:22:49.291348986Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
