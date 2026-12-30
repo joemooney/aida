@@ -46,7 +46,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-30T00:00:29.766337876Z
+modified_at: 2026-12-30T00:05:53.141689452Z
 req_type: Story
 comments:
 - id: 01a2c43b-22d7-7991-8335-1e6c557d2c88
@@ -70,6 +70,13 @@ comments:
   content: 'Advisor sign-off 2026-12-29: brief for slice 1, sha 5724f45cd42e (codex). A seat clone whose main checkout cannot be proved starts as today; accepted, it is named in the PR text. The page may already write the file; until slice 2 is installed it says itself that aida can still start approved work.'
   created_at: 2026-12-30T00:00:29.766337876Z
   modified_at: 2026-12-30T00:00:29.766337876Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c444-820b-7bc1-a798-96d8c766894c
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: brief for slice 1 now sha 8ec2bb9f75c1 (replaces 5724f45cd42e): In Progress alone is not under way; the PR text says that drain and dispatch do not ask yet.'
+  created_at: 2026-12-30T00:05:53.141689452Z
+  modified_at: 2026-12-30T00:05:53.141689452Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
