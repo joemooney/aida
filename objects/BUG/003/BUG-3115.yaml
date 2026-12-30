@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T03:56:36.489642348Z
-modified_at: 2026-12-30T18:29:20.847348793Z
+modified_at: 2026-12-30T18:56:38.392859829Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:303472d2
@@ -183,6 +183,13 @@ comments:
     The lane ran bug_3115, bug_2565, bug_2490, store_sync, coordination, the two BUG-2451 tests, task_2300 and test_remote_branch_head_sha. 16 core, 235 CLI library, six CLI integration and 61 guard tests passed. The sole CLI library failure was bug_2381_unpinned_store_discovery_never_starts_in_the_workspace_checkout at bug_2381_hermetic_test_store_tests.rs:63. BUG-2887 records the same failure on pristine main at 29535c0506. The frozen lane source lacks the usual checkout marker used by the test seam. Formatting and diff checks passed.
   created_at: 2026-12-30T18:29:20.847348793Z
   modified_at: 2026-12-30T18:29:20.847348793Z
+  session_id: 01a2c7f31447
+  harness_version: codex-cli 0.167.0
+- id: 01a2c84f-bccc-7400-8e67-3a9e7a3b7a66
+  author: dirtlab
+  content: Implementer self-review follow-up on 1d9204d3612. The fast gate flagged the push in bug_2451_pickup_entry_tests.rs:45. I made both maintenance settings explicit at that call. The held-head and original origin-only tests are now at lines 218 and 259. All six BUG-3115 and BUG-2451 session and clone tests passed again. All 53 fast gates passed. The final patch adds 16 net production lines and 60 test lines, including the isolated fixture for malformed Git output.
+  created_at: 2026-12-30T18:56:38.392859829Z
+  modified_at: 2026-12-30T18:56:38.392859829Z
   session_id: 01a2c7f31447
   harness_version: codex-cli 0.167.0
 history:
