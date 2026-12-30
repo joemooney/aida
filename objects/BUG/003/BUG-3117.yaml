@@ -20,8 +20,16 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T05:13:39.102075114Z
-modified_at: 2026-12-30T05:16:17.437039131Z
+modified_at: 2026-12-30T05:16:18.259731060Z
 req_type: Bug
+comments:
+- id: 01a2c560-b34c-7b82-ad67-9f5079ba75a5
+  author: joe
+  content: 'Advisor 2026-12-29: approved, low. Starts after PR 6748 is on main. It changes only how records are counted and named in the text, not what is deleted; the count is taken once at the end from the folder itself.'
+  created_at: 2026-12-30T05:16:18.259731060Z
+  modified_at: 2026-12-30T05:16:18.259731060Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c560-ae9d-7803-9492-5a079a0398d8
   author: joe
