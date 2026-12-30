@@ -2,36 +2,26 @@ id: 01a2c5b3-4932-76b2-891c-3a8d96a39a2a
 spec_id: TASK-4435
 agreed_id: TASK-4435
 title: 16 shell tests in tests/ are run by nobody; a check names every new one that no CI step runs
-description: '16 of the 44 shell tests in tests/ are run by nobody: no workflow, no script and no other test names them. Python tests have a collector (scripts/discover-python-tests.py runs every tests/test_*.py without a step of its own); shell tests have none, so a new one is forgotten without a sign.
-
+description: |
+  16 of the 44 shell tests in tests/ are run by nobody: no workflow, no script and no other test names them. Python tests have a collector (scripts/discover-python-tests.py runs every tests/test_*.py without a step of its own); shell tests have none, so a new one is forgotten without a sign.
 
   Found 2026-12-29 on main c2eafd3f: test_aida_worker, test_bug238_edit_followups, test_bug_1786_interactive_claim_phase, test_bug_1802_unauthorized_review, test_bug_1809_is_ancestor_timeout, test_bug_1810_store_trailer, test_ci_store_refresh, test_docs_gate, test_hook_safe_allows, test_multi_agent_commit_tag, test_portability_growth, test_release_dep_discovery, test_restore_git_mtimes, test_role_wrapper_boundary, test_sweep_blob_tags, test_task_1514_read_tolerant (.sh each).
 
-
   ## Acceptance
-
-  - [ ] Each of the 16 was read and run once in a scratch copy with a made-up home; the pull request lists the result: green, red because the test is old, or red because the program is wrong.
-
-  - [ ] A test that still says something useful runs in CI. One whose subject is gone or is covered by another test is removed, and the text names that other test.
-
-  - [ ] A test that finds a real fault gets a bug of its own; it is listed as known red with that ID, not silently left out.
-
-  - [ ] A check in CI fails when a tests/test_*.sh is run by no step and is not on a list with a reason. Must-fail: a new shell test that nobody names.
-
-  - [ ] The time this adds to CI is in the text; more than two minutes: split it over the shards.
-
+  - [x] Each of the 16 was read and run once in a scratch copy with a made-up home; the pull request lists the result: green, red because the test is old, or red because the program is wrong.
+  - [x] A test that still says something useful runs in CI. One whose subject is gone or is covered by another test is removed, and the text names that other test.
+  - [x] A test that finds a real fault gets a bug of its own; it is listed as known red with that ID, not silently left out.
+  - [x] A check in CI fails when a tests/test_*.sh is run by no step and is not on a list with a reason. Must-fail: a new shell test that nobody names.
+  - [x] The time this adds to CI is in the text; more than two minutes: split it over the shards.
 
   ## Limits
-
   No assertion of a test is changed or weakened to make it green. What a test needs around itself (the path of the program, the form of a listing, a git folder) may be brought up to date, each change named. No test touches a real mailbox, store or home folder.
-
-  '
 status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-30 06:46:30.962409+00:00
-modified_at: 2026-12-30 17:34:59.711372+00:00
+created_at: 2026-12-30T06:46:30.962409Z
+modified_at: 2026-12-30T20:55:18.251744918Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:e4c9c807
@@ -40,288 +30,245 @@ comments:
 - id: 01a2c5e8-1a67-79b2-abe4-72a587ab2472
   author: joe
   content: 'Advisor sign-off 2026-12-30: brief part A, sha 5b525c82908d. One addition: a test that skips itself because a program is missing in CI (zsh for role_wrapper_boundary) does not count as run; the step makes the skip visible and the pull request says which program CI has. The corrected sentence on assertions is agreed.'
-  created_at: 2026-12-30 07:44:12.038822+00:00
-  modified_at: 2026-12-30 07:44:12.038822+00:00
+  created_at: 2026-12-30T07:44:12.038822Z
+  modified_at: 2026-12-30T07:44:12.038822Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c5ec-afb5-7100-84ae-5edf7002cd00
   author: joe
-  content: 'Addition from the advisor''s sign-off of part A: a test that skips itself because CI lacks a program it needs (zsh, for example) does not count as run. The skip must be visible in the step''s output.
-
-    '
-  created_at: 2026-12-30 07:49:12.448897+00:00
-  modified_at: 2026-12-30 07:49:12.448897+00:00
+  content: |
+    Addition from the advisor's sign-off of part A: a test that skips itself because CI lacks a program it needs (zsh, for example) does not count as run. The skip must be visible in the step's output.
+  created_at: 2026-12-30T07:49:12.448897Z
+  modified_at: 2026-12-30T07:49:12.448897Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c610-ccd8-7510-bd1d-4e7699e7b1a8
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 39744f74a0d0d3eb5648cdf900e800efbe54f246 with pending tree b462c434ca260ab40cc65853c0b8fcdd8c1ffe06. The native lane leaves the commit to the host. I checked the merge-base diff, pending edits and both new files against the fetched main revision.
 
-
     AC1: [evidence: behavioral-test] Read and ran all 16 in a private home with umask 022. The handoff body records eight green and eight red. The installed CLI came from 1a506f864a0, with only a Rust test file changed since. The claim test stopped at a missing events file and the worker test failed at test 7 in this run.
-
     AC2: [evidence: behavioral-test] .github/workflows/ci.yml:1035 runs all eight, including both wrapper shells. The extracted step took 1.32 seconds. Two forced failures reported both filenames after the last test ran. The wrapper alone skipped missing zsh with exit 0, so the step checks zsh explicitly.
-
-    AC3: [evidence: manual-inspection] PR B owns diagnosis of the eight failures. scripts/check-shell-tests.py:16 records the brief''s reasons and TASK-4435 for each. The worker output needs a separate investigation.
-
+    AC3: [evidence: manual-inspection] PR B owns diagnosis of the eight failures. scripts/check-shell-tests.py:16 records the brief's reasons and TASK-4435 for each. The worker output needs a separate investigation.
     AC4: [evidence: behavioral-test] scripts/check-shell-tests.py:51,69,81 and tests/test_check_shell_tests.py:33-100 cover commands, disabled routes, comments, messages, missing and scheduled exceptions, a second workflow and tracked versus untracked files. All five individual fault injections failed as expected and the original diff was restored.
-
     AC5: [evidence: configuration-validation] scripts/ci-gate-tiers.toml:99-100 and .github/workflows/ci.yml:1031 match the fast and full tiers. The audit classified 98 gates. The collector ran the eight Python tests.
 
+    Probes: matched case-sensitive filenames and gate names, checked YAML conditions, quoted paths and inline comments, and exercised zero, one and multiple commands and failures. The checker recognizes standalone lines and the batch's failure handler. Complex shell syntax and new condition expressions may require explicit support. Git and YAML errors propagate. The fast gate rejects unassigned tracked tests and stale exceptions. No existing assertion, authority path or contract changed. The CI head is pending host publication.
 
-    Probes: matched case-sensitive filenames and gate names, checked YAML conditions, quoted paths and inline comments, and exercised zero, one and multiple commands and failures. The checker recognizes standalone lines and the batch''s failure handler. Complex shell syntax and new condition expressions may require explicit support. Git and YAML errors propagate. The fast gate rejects unassigned tracked tests and stale exceptions. No existing assertion, authority path or contract changed. The CI head is pending host publication.
-
-
-    Fetched main d85fdf5b261 during validation. The merge-tree check passed and the intervening changes were confined to six Rust files outside the patch.'
-  created_at: 2026-12-30 08:28:39.350745+00:00
-  modified_at: 2026-12-30 08:28:39.350745+00:00
+    Fetched main d85fdf5b261 during validation. The merge-tree check passed and the intervening changes were confined to six Rust files outside the patch.
+  created_at: 2026-12-30T08:28:39.350745Z
+  modified_at: 2026-12-30T08:28:39.350745Z
   session_id: 01a2c607de9c
   harness_version: codex-cli 0.167.0
 - id: 01a2c620-da4b-7ab0-9f38-dff5063d71cb
   author: joe
   content: 'Advisor 2026-12-30: part A (PR 6768, 46fb1436) read. The check tried on the merge with the open CI change: green, its tests too. No objection; review. The spec stays open for part B (the eight red tests).'
-  created_at: 2026-12-30 08:46:11.246943+00:00
-  modified_at: 2026-12-30 08:46:11.246943+00:00
+  created_at: 2026-12-30T08:46:11.246943Z
+  modified_at: 2026-12-30T08:46:11.246943Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c621-7cd3-7fc3-a4ea-674e5cdf96a6
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4435-shell-tests` at head `46fb143632581530fe51cee90678119a07be2a77`.'
-  created_at: 2026-12-30 08:46:53.139667+00:00
-  modified_at: 2026-12-30 08:46:53.139667+00:00
+  created_at: 2026-12-30T08:46:53.139667Z
+  modified_at: 2026-12-30T08:46:53.139667Z
   session_id: 01a2c607de9c
 - id: 01a2c621-d60c-7050-bddb-4791f9b632b8
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4435-shell-tests` at head `unavailable`.'
-  created_at: 2026-12-30 08:47:15.980325+00:00
-  modified_at: 2026-12-30 08:47:15.980325+00:00
+  created_at: 2026-12-30T08:47:15.980325Z
+  modified_at: 2026-12-30T08:47:15.980325Z
   session_id: 01a2c607de9c
 - id: 01a2c624-a92d-74f1-b53b-0ba19e696c1f
   author: joe
   content: 'Advisor sign-off 2026-12-30: brief part B, sha e99220a5c99a; starts when PR 6768 is on main.'
-  created_at: 2026-12-30 08:50:20.762570+00:00
-  modified_at: 2026-12-30 08:50:20.762570+00:00
+  created_at: 2026-12-30T08:50:20.762570Z
+  modified_at: 2026-12-30T08:50:20.762570Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c628-e7ac-7781-8e63-411c917fd55b
   author: joe
-  content: '## Deferred review finding — finding-hash:e4c9c807
-
+  content: |-
+    ## Deferred review finding — finding-hash:e4c9c807
 
     from-review:PR-6768
-
     Reviewed sha: 46fb143632581530fe51cee90678119a07be2a77
 
-
-    TASK-4435 AC4 “A check in CI fails when a tests/test_*.sh is run by no step and is not on a list with a reason.” Track tests/test_example.sh with no exception and use a runnable step whose run block is cat <<''EOF'' followed by bash tests/test_example.sh and EOF on separate lines. The shell prints the line. scripts/check-shell-tests.py:62-65 matches it independently and credits the file, so problems() at line 70 emits no missing-test error. The same happens between if false; then and fi. Expect the checker to name the file. Restrict credit to actual commands and add negative fixtures for these contexts.'
-  created_at: 2026-12-30 08:54:59.244928+00:00
-  modified_at: 2026-12-30 08:54:59.244928+00:00
+    TASK-4435 AC4 “A check in CI fails when a tests/test_*.sh is run by no step and is not on a list with a reason.” Track tests/test_example.sh with no exception and use a runnable step whose run block is cat <<'EOF' followed by bash tests/test_example.sh and EOF on separate lines. The shell prints the line. scripts/check-shell-tests.py:62-65 matches it independently and credits the file, so problems() at line 70 emits no missing-test error. The same happens between if false; then and fi. Expect the checker to name the file. Restrict credit to actual commands and add negative fixtures for these contexts.
+  created_at: 2026-12-30T08:54:59.244928Z
+  modified_at: 2026-12-30T08:54:59.244928Z
   session_id: 01a2c624caec
 - id: 01a2c629-c383-7af3-988f-bfeda9392e2e
   author: joe
-  content: 'ADVISOR RULING 2026-12-30 on the review of PR 6768 (46fb1436). Both points are true. Round 2 of at most 4, by hand by the product seat.
-
-    1. The Git identity stands in the body of the step, not in its env, so that the local gate run (`make check-ci`) has it as well. Shown by running the step''s body with an empty home and no GIT_* variables.
-
+  content: |-
+    ADVISOR RULING 2026-12-30 on the review of PR 6768 (46fb1436). Both points are true. Round 2 of at most 4, by hand by the product seat.
+    1. The Git identity stands in the body of the step, not in its env, so that the local gate run (`make check-ci`) has it as well. Shown by running the step's body with an empty home and no GIT_* variables.
     2. The check credits a test only from a line that is a command of its own at the outermost level of the step: not in a here-document, not inside if/for/while/until/case, a function or a group. Where the reader is not sure, it gives NO credit: a test named too often as forgotten is seen at once, one wrongly credited never. Steps of today that would lose their credit by this are named in the pull request.
-
     SCOPE at the top of the script: what it does not see (a line behind an earlier `exit`, `eval`, a called script). A form beyond this list goes on a list in the spec, not into another round.
-
     Must fail, each alone: the identity back into env (the body run without variables is red); the here-document rule out; the if/for/case rule out.
-
-    LIMITS, lines added: 35 script and workflow, 45 tests.'
-  created_at: 2026-12-30 08:55:55.234414+00:00
-  modified_at: 2026-12-30 08:55:55.234414+00:00
+    LIMITS, lines added: 35 script and workflow, 45 tests.
+  created_at: 2026-12-30T08:55:55.234414Z
+  modified_at: 2026-12-30T08:55:55.234414Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c62d-037c-79e3-8cda-2b44ca9a19a4
   author: joe
   content: 'Advisor sign-off 2026-12-30: brief with one added sentence on publishing (the PR text goes in by a file), rest unchanged, sha 31a9393a43b3 (part B).'
-  created_at: 2026-12-30 08:59:28.153732+00:00
-  modified_at: 2026-12-30 08:59:28.153732+00:00
+  created_at: 2026-12-30T08:59:28.153732Z
+  modified_at: 2026-12-30T08:59:28.153732Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c631-b803-7df3-aa8d-3bcb75436b1c
   author: joe
   content: 'Advisor 2026-12-30: round 2 (c01c448c) read and tried: seven bodies that do not run the test (here-document, if, function, exit, continued line, quoted text, false &&) get no credit, plain lines do; the merge with the open CI change is clean. No objection; review.'
-  created_at: 2026-12-30 09:04:36.525834+00:00
-  modified_at: 2026-12-30 09:04:36.525834+00:00
+  created_at: 2026-12-30T09:04:36.525834Z
+  modified_at: 2026-12-30T09:04:36.525834Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c636-173e-7682-bc04-c700a0680fc5
   author: joe
-  content: '## Deferred review finding — finding-hash:ec9f3022
-
+  content: |-
+    ## Deferred review finding — finding-hash:ec9f3022
 
     from-review:PR-6768
-
     Reviewed sha: c01c448ce8df9c878bc66ef36ee7141e258ffd7f
 
-
-    TASK-4435 AC4 “A check in CI fails when a tests/test_*.sh is run by no step and is not on a list with a reason.” Track tests/test_hidden.sh without an exception. In a runnable Bash step use three lines: `echo start; if false; then echo skipped`, `bash tests/test_hidden.sh`, `fi`. Bash skips the test. Expected a missing-test error. In scripts/check-shell-tests.py:44–62 the first line passes shlex, starts with echo and ends with skipped, so simple_lines yields the next line inside the conditional. Lines 92–95 credit it and line 100 suppresses the error. Add this case to test_a_line_that_is_not_run and stop credit at an ambiguous compound line. This is a source walk. Main d85fdf5b261bedf8653a1fa978dcba44709a6839 has no shell coverage checker.'
-  created_at: 2026-12-30 09:09:23.390092+00:00
-  modified_at: 2026-12-30 09:09:23.390092+00:00
+    TASK-4435 AC4 “A check in CI fails when a tests/test_*.sh is run by no step and is not on a list with a reason.” Track tests/test_hidden.sh without an exception. In a runnable Bash step use three lines: `echo start; if false; then echo skipped`, `bash tests/test_hidden.sh`, `fi`. Bash skips the test. Expected a missing-test error. In scripts/check-shell-tests.py:44–62 the first line passes shlex, starts with echo and ends with skipped, so simple_lines yields the next line inside the conditional. Lines 92–95 credit it and line 100 suppresses the error. Add this case to test_a_line_that_is_not_run and stop credit at an ambiguous compound line. This is a source walk. Main d85fdf5b261bedf8653a1fa978dcba44709a6839 has no shell coverage checker.
+  created_at: 2026-12-30T09:09:23.390092Z
+  modified_at: 2026-12-30T09:09:23.390092Z
   session_id: 01a2c633d1b6
 - id: 01a2c639-df38-76e0-8fe5-682d3adb792b
   author: joe
   content: 'Advisor 2026-12-30: 6768 approved at c01c448c. On the list of forms the shell-test check does not see (no round of its own): a condition opened behind a semicolon in the middle of a line. Part B may add ''no credit after a line with an unquoted semicolon'' if it touches the script anyway.'
-  created_at: 2026-12-30 09:13:30.952731+00:00
-  modified_at: 2026-12-30 09:13:30.952731+00:00
+  created_at: 2026-12-30T09:13:30.952731Z
+  modified_at: 2026-12-30T09:13:30.952731Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c720-7a42-7b71-a759-0e68876a0f7b
   author: joe
   content: 'Advisor 2026-12-30: PR 6768 (c01c448c) is approved, but its full CI is red for a true reason: the workflow sets CARGO_TERM_COLOR=always, so test_restore_git_mtimes.sh looks for ''Fresh mtime_probe'' while a colour code stands between the words. Reproduced: rc 0 with never, rc 1 with always. Repair: ''export CARGO_TERM_COLOR=never'' at the head of the test itself, so that it is green in every environment. Run the whole step with the workflow''s environment before the push. The confirming review of the new head does not count as a round.'
-  created_at: 2026-12-30 13:25:23.729490+00:00
-  modified_at: 2026-12-30 13:25:23.729490+00:00
+  created_at: 2026-12-30T13:25:23.729490Z
+  modified_at: 2026-12-30T13:25:23.729490Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c72c-9abe-7bc1-ad54-f82729d32894
   author: joe
   content: 'Advisor 2026-12-30: 16f32287 read against the approved c01c448c: only the colour setting at the head of test_restore_git_mtimes.sh. Ready for its confirming review; it does not count as a round.'
-  created_at: 2026-12-30 13:38:38.173571+00:00
-  modified_at: 2026-12-30 13:38:38.173571+00:00
+  created_at: 2026-12-30T13:38:38.173571Z
+  modified_at: 2026-12-30T13:38:38.173571Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c733-60cf-7d40-b665-22bc6c44c449
   author: joe
   content: 'Advisor 2026-12-30: the deferred finding on PR 6768 goes into part B: a test inside a condition written as ''echo start; if false; then echo skipped'' counts as run. Stop credit at a line that holds more than one command, and add the case to test_a_line_that_is_not_run.'
-  created_at: 2026-12-30 13:46:02.426361+00:00
-  modified_at: 2026-12-30 13:46:02.426361+00:00
+  created_at: 2026-12-30T13:46:02.426361Z
+  modified_at: 2026-12-30T13:46:02.426361Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c736-6874-7121-a7e0-a8dbca0c8bd3
   author: joe
   content: 'Advisor sign-off 2026-12-30: brief part B, sha 7d27043a39a5 (with the run under the workflow''s env block). 8da5d4bd8296 and 31a9393a43b3 are void. It starts when PR 6768 is on main.'
-  created_at: 2026-12-30 13:49:20.967836+00:00
-  modified_at: 2026-12-30 13:49:20.967836+00:00
+  created_at: 2026-12-30T13:49:20.967836Z
+  modified_at: 2026-12-30T13:49:20.967836Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c7af-6a74-7550-ae60-2b4d07455a73
   author: aida-auto-bump
-  content: '[aida:refs-landing] 7fe2d3c6d6ab
-
-    A reference merge (commit 7fe2d3c6d6ab, `(Refs TASK-4435)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.'
-  created_at: 2026-12-30 16:01:31.764196+00:00
-  modified_at: 2026-12-30 16:01:31.764196+00:00
+  content: |-
+    [aida:refs-landing] 7fe2d3c6d6ab
+    A reference merge (commit 7fe2d3c6d6ab, `(Refs TASK-4435)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-30T16:01:31.764196Z
+  modified_at: 2026-12-30T16:01:31.764196Z
 - id: 01a2c7e9-5994-7bd3-b012-29db6fac0966
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 71fddfd60dabd719336c56e1206ac25d164bb3bf
-
     The origin/main merge-base diff was empty in the native seat. Reviewed git diff HEAD and the untracked tests/lib/approved_fixture.sh. Refs-only part B covers the seven in the pickup brief. No production changes. 139 shell and workflow additions including the helper, 19 checker and test additions.
 
-
     AC1: [evidence: behavioral-test] Ran the seven old scripts in a scratch copy with temporary HOME and the installed CLI standing in for embedded builds. Before and after results are in the PR body. Part A and the worker are outside this slice.
-
     AC2: [evidence: behavioral-test] .github/workflows/ci.yml:1048-1055 uses the existing gates workspace build. Seven passed twice with the agent CLI and each failed with its fault alone. The review fixture checks the actual implementer grant refusal and operator TTY refusal at local HEAD. The followup fixture uses canonical case for plan matches. Current tag YAML excludes historical values and the control hash covers the entire file. The Git wrapper now proves it can execute on the temporary mount. No fault switches remain in the diff or git grep.
-
     AC3: [evidence: behavioral-test] No persistent program failure in the seven. scripts/check-shell-tests.py:26 retains the unchanged worker exception for BUG-3119.
-
     AC4: [evidence: behavioral-test] scripts/check-shell-tests.py:49-61 and tests/test_check_shell_tests.py:54-83 cover compound lines, quotes, redirects and failure bookkeeping. Removing the punctuation rule failed six subcases. Portability, coverage, 26 Python tests, audit of 99 gates and make check-ci-fast passed. The initial build timed out waiting and compiling, then succeeded on retry.
-
     AC5: [evidence: behavioral-test] Final runs took 39.08 s with a space in TMPDIR and 19.38 s under the workflow environment. Longest individual time 17.91 s.
-
-    Residual limits: The native seat cannot commit or write the merge tree. The fast gate passed pre-commit despite an offline fetch. Fresh main comparison and publication belong to the host.'
-  created_at: 2026-12-30 17:04:47.908874+00:00
-  modified_at: 2026-12-30 17:04:47.908874+00:00
+    Residual limits: The native seat cannot commit or write the merge tree. The fast gate passed pre-commit despite an offline fetch. Fresh main comparison and publication belong to the host.
+  created_at: 2026-12-30T17:04:47.908874Z
+  modified_at: 2026-12-30T17:04:47.908874Z
   session_id: 01a2c7b46223
   harness_version: codex-cli 0.180.0
 - id: 01a2c7f6-ac43-70a0-a311-670ac6417e37
   author: dirtlab
-  content: '## Implementer self-review
-
-    Reviewed HEAD: d6bb2e24aa0a8983a1c8c9df7a19bdf7d9aae19c and the pending fast-gate repair in tests/lib/approved_fixture.sh:8-9. The earlier tracked-only scan missed the new helper before the host committed it. Replaced GNU sed -i with a checked temporary write and rename. No assertion or allowlist changes. Portability and allowlist growth against origin/main both passed with the helper tracked. Shell coverage, 26 Python tests, the 99-gate audit and git diff --check passed. All seven passed in 33.36 s with a space in TMPDIR and 18.17 s under the workflow environment. The host reruns the complete gate on the repair.'
-  created_at: 2026-12-30 17:19:21.500514+00:00
-  modified_at: 2026-12-30 17:19:21.500514+00:00
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d6bb2e24aa0a8983a1c8c9df7a19bdf7d9aae19c and the pending fast-gate repair in tests/lib/approved_fixture.sh:8-9. The earlier tracked-only scan missed the new helper before the host committed it. Replaced GNU sed -i with a checked temporary write and rename. No assertion or allowlist changes. Portability and allowlist growth against origin/main both passed with the helper tracked. Shell coverage, 26 Python tests, the 99-gate audit and git diff --check passed. All seven passed in 33.36 s with a space in TMPDIR and 18.17 s under the workflow environment. The host reruns the complete gate on the repair.
+  created_at: 2026-12-30T17:19:21.500514Z
+  modified_at: 2026-12-30T17:19:21.500514Z
   session_id: 01a2c7b46223
   harness_version: codex-cli 0.180.0
 - id: 01a2c804-fb9f-72e3-8749-dbbfdf84edef
   author: joe
   content: PR-6788 at 96b72717dcf0e099d61cac47a5b112317a705c54 conflicts with the protected base; resolve the conflict before review
-  created_at: 2026-12-30 17:34:59.487400+00:00
-  modified_at: 2026-12-30 17:34:59.487400+00:00
+  created_at: 2026-12-30T17:34:59.487400Z
+  modified_at: 2026-12-30T17:34:59.487400Z
 - id: 01a2c808-d46a-7fc0-91aa-e2ee04f453d0
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4435-red-shell-tests` at head `96b72717dcf0e099d61cac47a5b112317a705c54`.'
-  created_at: 2026-12-30 17:39:11.594878+00:00
-  modified_at: 2026-12-30 17:39:11.594878+00:00
+  created_at: 2026-12-30T17:39:11.594878Z
+  modified_at: 2026-12-30T17:39:11.594878Z
   session_id: 01a2c7b46223
 - id: 01a2c809-94ef-7350-a504-1e735e92d317
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `task-4435-red-shell-tests` at head `unavailable`.'
-  created_at: 2026-12-30 17:40:00.879392+00:00
-  modified_at: 2026-12-30 17:40:00.879392+00:00
+  created_at: 2026-12-30T17:40:00.879392Z
+  modified_at: 2026-12-30T17:40:00.879392Z
   session_id: 01a2c7b46223
 history:
 - id: 01a2c5e7-31d3-7a01-b407-f979fca7e22f
   author: joe
-  timestamp: 2026-12-30 07:43:12.851821+00:00
+  timestamp: 2026-12-30T07:43:12.851821Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes:
   - field_name: description
-    old_value: '16 of the 44 shell tests in tests/ are run by nobody: no workflow, no script and no other test names them. Python tests have a collector (scripts/discover-python-tests.py runs every tests/test_*.py without a step of its own); shell tests have none, so a new one is forgotten without a sign.
-
+    old_value: |
+      16 of the 44 shell tests in tests/ are run by nobody: no workflow, no script and no other test names them. Python tests have a collector (scripts/discover-python-tests.py runs every tests/test_*.py without a step of its own); shell tests have none, so a new one is forgotten without a sign.
 
       Found 2026-12-29 on main c2eafd3f: test_aida_worker, test_bug238_edit_followups, test_bug_1786_interactive_claim_phase, test_bug_1802_unauthorized_review, test_bug_1809_is_ancestor_timeout, test_bug_1810_store_trailer, test_ci_store_refresh, test_docs_gate, test_hook_safe_allows, test_multi_agent_commit_tag, test_portability_growth, test_release_dep_discovery, test_restore_git_mtimes, test_role_wrapper_boundary, test_sweep_blob_tags, test_task_1514_read_tolerant (.sh each).
 
-
       ## Acceptance
-
       - [ ] Each of the 16 was read and run once in a scratch copy with a made-up home; the pull request lists the result: green, red because the test is old, or red because the program is wrong.
-
       - [ ] A test that still says something useful runs in CI. One whose subject is gone or is covered by another test is removed, and the text names that other test.
-
       - [ ] A test that finds a real fault gets a bug of its own; it is listed as known red with that ID, not silently left out.
-
       - [ ] A check in CI fails when a tests/test_*.sh is run by no step and is not on a list with a reason. Must-fail: a new shell test that nobody names.
-
       - [ ] The time this adds to CI is in the text; more than two minutes: split it over the shards.
 
-
       ## Limits
-
       No test is changed to make it green. No test touches a real mailbox, store or home folder.
-
-      '
-    new_value: '16 of the 44 shell tests in tests/ are run by nobody: no workflow, no script and no other test names them. Python tests have a collector (scripts/discover-python-tests.py runs every tests/test_*.py without a step of its own); shell tests have none, so a new one is forgotten without a sign.
-
+    new_value: |
+      16 of the 44 shell tests in tests/ are run by nobody: no workflow, no script and no other test names them. Python tests have a collector (scripts/discover-python-tests.py runs every tests/test_*.py without a step of its own); shell tests have none, so a new one is forgotten without a sign.
 
       Found 2026-12-29 on main c2eafd3f: test_aida_worker, test_bug238_edit_followups, test_bug_1786_interactive_claim_phase, test_bug_1802_unauthorized_review, test_bug_1809_is_ancestor_timeout, test_bug_1810_store_trailer, test_ci_store_refresh, test_docs_gate, test_hook_safe_allows, test_multi_agent_commit_tag, test_portability_growth, test_release_dep_discovery, test_restore_git_mtimes, test_role_wrapper_boundary, test_sweep_blob_tags, test_task_1514_read_tolerant (.sh each).
 
-
       ## Acceptance
-
       - [ ] Each of the 16 was read and run once in a scratch copy with a made-up home; the pull request lists the result: green, red because the test is old, or red because the program is wrong.
-
       - [ ] A test that still says something useful runs in CI. One whose subject is gone or is covered by another test is removed, and the text names that other test.
-
       - [ ] A test that finds a real fault gets a bug of its own; it is listed as known red with that ID, not silently left out.
-
       - [ ] A check in CI fails when a tests/test_*.sh is run by no step and is not on a list with a reason. Must-fail: a new shell test that nobody names.
-
       - [ ] The time this adds to CI is in the text; more than two minutes: split it over the shards.
 
-
       ## Limits
-
       No assertion of a test is changed or weakened to make it green. What a test needs around itself (the path of the program, the form of a listing, a git folder) may be brought up to date, each change named. No test touches a real mailbox, store or home folder.
-
-      '
 - id: 01a2c608-2312-7071-b9a0-af93c24def8b
   author: aida-session-start
-  timestamp: 2026-12-30 08:19:11.762485+00:00
+  timestamp: 2026-12-30T08:19:11.762485Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2c629-bd22-7943-baf7-ed953b618b9d
   author: joe
-  timestamp: 2026-12-30 08:55:53.890481+00:00
+  timestamp: 2026-12-30T08:55:53.890481Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -330,30 +277,65 @@ history:
     new_value: Approved
 - id: 01a2c720-817e-7933-bab5-342a9335df09
   author: joe
-  timestamp: 2026-12-30 13:25:26.014979+00:00
+  timestamp: 2026-12-30T13:25:26.014979Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes: []
 - id: 01a2c754-c9dc-79d0-86dd-42d2099a4e98
   author: joe
-  timestamp: 2026-12-30 14:22:32.412374+00:00
+  timestamp: 2026-12-30T14:22:32.412374Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes: []
 - id: 01a2c7b4-d49f-7053-b3dd-89d06cb8e2df
   author: aida-session-start
-  timestamp: 2026-12-30 16:07:26.623168+00:00
+  timestamp: 2026-12-30T16:07:26.623168Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2c804-ec2f-7542-95fc-5da4a2216495
   author: joe
-  timestamp: 2026-12-30 17:34:55.535342+00:00
+  timestamp: 2026-12-30T17:34:55.535342Z
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2c8bc-5feb-72f1-a7ea-699e0581e3b0
+  author: joe
+  timestamp: 2026-12-30T20:55:18.251735868Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      16 of the 44 shell tests in tests/ are run by nobody: no workflow, no script and no other test names them. Python tests have a collector (scripts/discover-python-tests.py runs every tests/test_*.py without a step of its own); shell tests have none, so a new one is forgotten without a sign.
+
+      Found 2026-12-29 on main c2eafd3f: test_aida_worker, test_bug238_edit_followups, test_bug_1786_interactive_claim_phase, test_bug_1802_unauthorized_review, test_bug_1809_is_ancestor_timeout, test_bug_1810_store_trailer, test_ci_store_refresh, test_docs_gate, test_hook_safe_allows, test_multi_agent_commit_tag, test_portability_growth, test_release_dep_discovery, test_restore_git_mtimes, test_role_wrapper_boundary, test_sweep_blob_tags, test_task_1514_read_tolerant (.sh each).
+
+      ## Acceptance
+      - [ ] Each of the 16 was read and run once in a scratch copy with a made-up home; the pull request lists the result: green, red because the test is old, or red because the program is wrong.
+      - [ ] A test that still says something useful runs in CI. One whose subject is gone or is covered by another test is removed, and the text names that other test.
+      - [ ] A test that finds a real fault gets a bug of its own; it is listed as known red with that ID, not silently left out.
+      - [ ] A check in CI fails when a tests/test_*.sh is run by no step and is not on a list with a reason. Must-fail: a new shell test that nobody names.
+      - [ ] The time this adds to CI is in the text; more than two minutes: split it over the shards.
+
+      ## Limits
+      No assertion of a test is changed or weakened to make it green. What a test needs around itself (the path of the program, the form of a listing, a git folder) may be brought up to date, each change named. No test touches a real mailbox, store or home folder.
+    new_value: |
+      16 of the 44 shell tests in tests/ are run by nobody: no workflow, no script and no other test names them. Python tests have a collector (scripts/discover-python-tests.py runs every tests/test_*.py without a step of its own); shell tests have none, so a new one is forgotten without a sign.
+
+      Found 2026-12-29 on main c2eafd3f: test_aida_worker, test_bug238_edit_followups, test_bug_1786_interactive_claim_phase, test_bug_1802_unauthorized_review, test_bug_1809_is_ancestor_timeout, test_bug_1810_store_trailer, test_ci_store_refresh, test_docs_gate, test_hook_safe_allows, test_multi_agent_commit_tag, test_portability_growth, test_release_dep_discovery, test_restore_git_mtimes, test_role_wrapper_boundary, test_sweep_blob_tags, test_task_1514_read_tolerant (.sh each).
+
+      ## Acceptance
+      - [x] Each of the 16 was read and run once in a scratch copy with a made-up home; the pull request lists the result: green, red because the test is old, or red because the program is wrong.
+      - [x] A test that still says something useful runs in CI. One whose subject is gone or is covered by another test is removed, and the text names that other test.
+      - [x] A test that finds a real fault gets a bug of its own; it is listed as known red with that ID, not silently left out.
+      - [x] A check in CI fails when a tests/test_*.sh is run by no step and is not on a list with a reason. Must-fail: a new shell test that nobody names.
+      - [x] The time this adds to CI is in the text; more than two minutes: split it over the shards.
+
+      ## Limits
+      No assertion of a test is changed or weakened to make it green. What a test needs around itself (the path of the program, the form of a listing, a git folder) may be brought up to date, each change named. No test touches a real mailbox, store or home folder.
 filed_at:
   code_sha: b47362e4f1585d787bcf994c855ff668070a1334
   branch: main
