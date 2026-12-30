@@ -11,12 +11,12 @@ description: |
   - [ ] The phase is measured in parts, on a busy machine, and the cause is named.
   - [ ] Reading a spec prints its text without waiting for this record; a record that cannot be written quickly may be left out.
   - [ ] The commands that change a spec behave as today.
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T01:06:01.479001379Z
-modified_at: 2026-12-30T01:13:22.589461011Z
+modified_at: 2026-12-30T02:04:46.281557782Z
 req_type: Bug
 comments:
 - id: 01a2c480-3982-7cf1-b97b-05599a3e7833
@@ -77,6 +77,13 @@ history:
   - field_name: priority
     old_value: Low
     new_value: Medium
+- id: 01a2c4b1-5749-73c2-a205-5038df0bb47b
+  author: aida-session-start
+  timestamp: 2026-12-30T02:04:46.281555290Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 4394e148f5f5316c254bd1afb4a2827e51da5bdc
   branch: main
