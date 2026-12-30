@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586Z
-modified_at: 2026-12-30T06:21:18.257616822Z
+modified_at: 2026-12-30T06:52:07.522807627Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -474,6 +474,13 @@ comments:
   content: 'Advisor 2026-12-29: measured on the busiest host: ''aida mandate status --json'' did not end within 120 s, 18,364 files in the grants folder. aida-extensions meets the same (its setup status says ''not known''). After the slice: measure the same command again; tell aida-extensions (ho-8f9f345d).'
   created_at: 2026-12-30T06:21:18.257616822Z
   modified_at: 2026-12-30T06:21:18.257616822Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5b8-6e24-7960-a58f-80bf764ac6b0
+  author: joe
+  content: 'Advisor read #6759 (64a00615) 2026-12-29: no objection. Strict: lands only on a clean independent approval. The command is run on real grants by the operator only, first with --dry-run, after a page with the steps; no seat runs it, not even --dry-run.'
+  created_at: 2026-12-30T06:52:07.522807627Z
+  modified_at: 2026-12-30T06:52:07.522807627Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
