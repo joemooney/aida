@@ -1,0 +1,32 @@
+id: 01a2c915-5ccc-7e11-9a6b-869f8da804a7
+spec_id: BUG-3154
+agreed_id: BUG-3154
+title: A short network failure throws away a finished review
+description: |-
+  ORIGIN (agent, 2026-12-30 15:30): review of pull request 6791, seen by the advisor.
+
+  ## Problem
+  A finished review was thrown away because the network failed for a moment. The program that started the reviewer asks the forge for the present head before it records the verdict. The first question failed with an error; the second try came back with no head, and that was read as "review head advanced or is missing; a fresh review is required". There are only these two tries, close together. The head had not moved. The result of about 20 minutes was lost, the left draft then kept the checkout, and the next review could not start until a seat moved it away by hand.
+
+  ## Acceptance
+  - [ ] "No answer", "no head in the answer" and "another head" are three different results. Only another head refuses the draft for good.
+  - [ ] Without a head the question is repeated with growing pauses for at least five minutes; the review counts as running meanwhile.
+  - [ ] The head is still compared directly before the verdict is recorded; a verdict for another head is never recorded.
+  - [ ] When the time is over, the draft is left as BUG-3143 describes, and the line says that the forge did not answer, not that the head moved.
+  - [ ] A test through the real command shows: two failures and then the right head = recorded; failures and then another head = refused.
+status: Approved
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T22:32:30.156253896Z
+modified_at: 2026-12-30T22:32:30.156253896Z
+req_type: Bug
+filed_at:
+  code_sha: 9113063ab7879df11478807a2365b59c5d32d79c
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9113063ab78
+  vendor: claude
+  session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
