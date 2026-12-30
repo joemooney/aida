@@ -5,4 +5,24 @@ last_by:
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: forge not reachable for moments; line of 7 PRs moving
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 6752.
+
+  land #6767 (the reconciler shows STALE-CI-BASE: update branch from base) (#6767 is approved at 8d80298f and has not landed for 27 min (approved at 8d80298f4fe8))
+  land #6788 (the reconciler shows BLOCKED: wait) (#6788 is approved at 29159a07 and has not landed for 146 min (approved at 29159a0794ee))
+  launch a reviewer for #6782 at ef59bb42 (#6782 at ef59bb42 has had no verdict and no reviewer for 49 min)
+due_since: 2026-12-30T20:46:53.084817153Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-30T20:46:53Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 6752.
+
+    land #6767 (the reconciler shows STALE-CI-BASE: update branch from base) (#6767 is approved at 8d80298f and has not landed for 27 min (approved at 8d80298f4fe8))
+    land #6788 (the reconciler shows BLOCKED: wait) (#6788 is approved at 29159a07 and has not landed for 146 min (approved at 29159a0794ee))
+    launch a reviewer for #6782 at ef59bb42 (#6782 at ef59bb42 has had no verdict and no reviewer for 49 min)
