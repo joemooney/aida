@@ -15,20 +15,24 @@ description: |
 
   ## Acceptance
 
-  - [ ] A finished draft whose starting program is gone is noticed within ten minutes, without a person looking: one line names the change, the commit, the age and the next step.
-  - [ ] While the starting program still runs, nothing is reported.
-  - [ ] The draft can be recorded later by one command, with the same checks as in the normal way: the reviewer's identity and grant, the commit, the policy. The record says who recorded it and that it came late.
-  - [ ] A draft for a commit that is no longer the head, a damaged one and a second one for the same launch are never recorded by themselves; the line says why.
-  - [ ] No second review of the same commit starts while a finished draft waits.
+  - [ ] A finished review draft whose starting program is gone is noticed within ten minutes: one line, once, names the change, the commit and where the unproven findings lie.
+  - [ ] The change then counts as not reviewed and the review watch starts a new review by itself; nothing the dead program left (lease, claim, retry count) keeps it from that.
+  - [ ] While the starting program still runs, or when that can not be told, nothing is reported and no second review starts.
+  - [ ] A draft that was left behind is never recorded as a verdict, by nobody.
+  - [ ] A draft for a commit that is no longer the head is not reported.
   - [ ] Each case has a test through the real command.
 
   A sketch comes first: this touches how verdicts are recorded, and who may record one for somebody else.
+
+
+  DECISION (agent, 2026-12-30): no late recording; a new review instead.
+  Why: the case is rare, a new review costs about 20 minutes, and a second way to record a verdict would be trust code to guard for ever.
 status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T17:45:16.139167678Z
-modified_at: 2026-12-30T21:20:01.414540481Z
+modified_at: 2026-12-30T21:21:31.127086093Z
 req_type: Bug
 comments:
 - id: 01a2c8d3-041a-73b0-872b-6f516d497698
@@ -78,6 +82,59 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2c8d4-5ff7-7673-bef1-efb0cd6af7f4
+  author: joe
+  timestamp: 2026-12-30T21:21:31.127085101Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-30 10:50): a finished review waited 18 minutes for a person to look; reported by the advisor, the code read by product on main d2cc1d304ef.
+
+      ## Problem
+
+      A reviewer writes its finished verdict as `draft.json` into its launch folder. The program that started the reviewer records it after the reviewer ends (aida-cli-lib/src/queue_cmd/work.rs ~8820-8880). When that program ends first, nobody records the draft. It stays in the review checkout as the only copy of the findings, and the change waits without an alarm.
+
+      The checkout is kept: `unconsumed_drafts` and `unconsumed_draft_retention` (review_draft.rs ~281-330) find such a draft. But only the clean-up of a checkout asks them (work.rs ~4302, ~4540), and the refusal text of the same program (~8864). Nothing looks for a draft whose program is gone.
+
+      BUG-2829 and BUG-2993 repaired two causes of a refused draft. BUG-2684 made the clean-up keep it. This is the case where no program is left to record it.
+
+      ## Acceptance
+
+      - [ ] A finished draft whose starting program is gone is noticed within ten minutes, without a person looking: one line names the change, the commit, the age and the next step.
+      - [ ] While the starting program still runs, nothing is reported.
+      - [ ] The draft can be recorded later by one command, with the same checks as in the normal way: the reviewer's identity and grant, the commit, the policy. The record says who recorded it and that it came late.
+      - [ ] A draft for a commit that is no longer the head, a damaged one and a second one for the same launch are never recorded by themselves; the line says why.
+      - [ ] No second review of the same commit starts while a finished draft waits.
+      - [ ] Each case has a test through the real command.
+
+      A sketch comes first: this touches how verdicts are recorded, and who may record one for somebody else.
+    new_value: |
+      ORIGIN (agent, 2026-12-30 10:50): a finished review waited 18 minutes for a person to look; reported by the advisor, the code read by product on main d2cc1d304ef.
+
+      ## Problem
+
+      A reviewer writes its finished verdict as `draft.json` into its launch folder. The program that started the reviewer records it after the reviewer ends (aida-cli-lib/src/queue_cmd/work.rs ~8820-8880). When that program ends first, nobody records the draft. It stays in the review checkout as the only copy of the findings, and the change waits without an alarm.
+
+      The checkout is kept: `unconsumed_drafts` and `unconsumed_draft_retention` (review_draft.rs ~281-330) find such a draft. But only the clean-up of a checkout asks them (work.rs ~4302, ~4540), and the refusal text of the same program (~8864). Nothing looks for a draft whose program is gone.
+
+      BUG-2829 and BUG-2993 repaired two causes of a refused draft. BUG-2684 made the clean-up keep it. This is the case where no program is left to record it.
+
+      ## Acceptance
+
+      - [ ] A finished review draft whose starting program is gone is noticed within ten minutes: one line, once, names the change, the commit and where the unproven findings lie.
+      - [ ] The change then counts as not reviewed and the review watch starts a new review by itself; nothing the dead program left (lease, claim, retry count) keeps it from that.
+      - [ ] While the starting program still runs, or when that can not be told, nothing is reported and no second review starts.
+      - [ ] A draft that was left behind is never recorded as a verdict, by nobody.
+      - [ ] A draft for a commit that is no longer the head is not reported.
+      - [ ] Each case has a test through the real command.
+
+      A sketch comes first: this touches how verdicts are recorded, and who may record one for somebody else.
+
+
+      DECISION (agent, 2026-12-30): no late recording; a new review instead.
+      Why: the case is rare, a new review costs about 20 minutes, and a second way to record a verdict would be trust code to guard for ever.
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
