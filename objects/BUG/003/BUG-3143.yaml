@@ -32,7 +32,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T17:45:16.139167678Z
-modified_at: 2026-12-30T21:22:00.109091054Z
+modified_at: 2026-12-30T22:04:50.706726411Z
 req_type: Bug
 comments:
 - id: 01a2c8d3-041a-73b0-872b-6f516d497698
@@ -84,6 +84,20 @@ comments:
     The acceptance on the spec is changed to match.
   created_at: 2026-12-30T21:22:00.109091054Z
   modified_at: 2026-12-30T21:22:00.109091054Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c8fc-0e00-78f0-bb60-c600f44c9914
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30, second, on BUG-3143; replaces points 2 to 4 of the first. The reading of the code is right on both counts.
+    1. No new record: the reviewer's session file on the host already holds change, head, starter with its start time and checkout.
+    2. The left-over draft itself blocks the new review. So: starter and reviewer PROVEN gone and nothing else holds the checkout = the next start copies the draft (regular file only, no link followed, size limit) to `.aida/review-verdicts/left/PR-N-<commit>-<launch>.json`, compares the copy byte for byte, and only then the checkout goes the ordinary way with all its other checks. Copy fails, or gone can not be proven: as today, the checkout is kept.
+    3. The same for a draft the starter refused to record.
+    4. One line, once, with the place of the copy: "unproven, not a verdict". Nothing reads that folder as a verdict; a test shows it (a copy with "approved" there changes nothing for the landing).
+    5. The change then counts as not reviewed, and the retry count must not hold it. Lanes other than reviews are not touched.
+    Size about 60 program and 130 test lines, codex, own branch, independent approval.
+  created_at: 2026-12-30T22:04:50.706726411Z
+  modified_at: 2026-12-30T22:04:50.706726411Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
