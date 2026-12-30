@@ -43,6 +43,12 @@ comments:
   created_at: 2026-12-30T07:19:25.581618362Z
   modified_at: 2026-12-30T07:19:25.581618362Z
   session_id: 01a2c5ce3964
+- id: 01a2c5d1-d0e0-74a2-b5dd-adba7e32e907
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-3117-count-what-is-there` at head `c2eafd3f8d4769c22771492b59d66da73009f45f`.'
+  created_at: 2026-12-30T07:19:51.776606745Z
+  modified_at: 2026-12-30T07:19:51.776606745Z
+  session_id: 01a2c5ce3964
 - id: 01a2c5d2-e8d5-70f0-bc2f-8cd4e8810632
   author: joe
   content: 'Advisor 2026-12-30: the limit for tests is 120 lines instead of 90; the brief ede4d54f6825 is otherwise unchanged. The product seat may finish the saved draft (patch f8b28ee94067) by hand, code unchanged, with all must-fail runs and gates of the brief; strict, lands only on a clean independent review.'
