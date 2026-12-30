@@ -30,7 +30,6 @@ KNOWN_RED = {
     "test_task_1514_read_tolerant.sh": "TASK-4435: init runs outside a Git repository",
     "test_sweep_blob_tags.sh": "TASK-4435: the first store object need not be the test task",
     "test_bug238_edit_followups.sh": "TASK-4435: completing an approved task exits early",
-    "test_aida_worker.sh": "TASK-4435: drain status lacks the Worker directives line",
 }
 
 # Credit standalone commands, including the batch step's failure bookkeeping.
