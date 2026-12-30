@@ -1,7 +1,7 @@
 id: 01a2c808-c8dc-7d12-8722-55d48c61d592
 spec_id: BUG-3142
 agreed_id: BUG-3142
-title: Starting one review reads the whole gate ledger about fifty times, twice
+title: Starting one review reads about 23 GB
 description: |
   ORIGIN (agent, 2026-12-30): measured on the developer host, read-only from /proc.
 
@@ -28,7 +28,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T17:39:08.636927735Z
-modified_at: 2026-12-30T17:40:13.233464309Z
+modified_at: 2026-12-30T18:05:08.883091748Z
 req_type: Bug
 history:
 - id: 01a2c809-c531-7900-a7f7-2cfa9854d975
@@ -40,6 +40,15 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2c820-9793-7a31-9aac-3e01c4abb576
+  author: joe
+  timestamp: 2026-12-30T18:05:08.883089451Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: title
+    old_value: Starting one review reads the whole gate ledger about fifty times, twice
+    new_value: Starting one review reads about 23 GB
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
