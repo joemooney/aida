@@ -1,8 +1,8 @@
 job: controller-health-guard-route
-last_run: 2026-12-24T06:46:57.816339638Z
+last_run: 2026-12-30T10:39:50.285967140Z
 last_by:
   seat: advisor
-  session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+  session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: Rebound 23:46 to this seat; doctor reports controller and supervisor Healthy for both; review-watch pass 23:46:38
+note: both loops were restarted 03:37 after the deputy's heartbeat went stale under disk load; running again, 6772 landed through the deputy 03:38
