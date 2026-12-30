@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T10:57:39.352228175Z
-modified_at: 2026-12-30T11:46:36.189109979Z
+modified_at: 2026-12-30T13:16:45.294456801Z
 req_type: Bug
 comments:
 - id: 01a2c69e-cf4e-7fc2-b36b-ccc1169dafac
@@ -36,6 +36,28 @@ comments:
   modified_at: 2026-12-30T11:07:32.872299361Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c718-90c5-7911-860a-1659f2655818
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 2e7868f2b8b56ba136e9585590f2c462fb2711a7 with the pending native-seat diff and both additions. The merge-base diff is empty before host commit.
+
+    AC1: [evidence: manual-inspection] The lease at aida-core/templates/docs/agents/antigravity-mcp-setup.md:157 uses made-up identifiers. Template links and machine checks passed. The brief limits workflow-patterns to the two removals. Other personal references remain there for TASK-4434.
+    AC2: [evidence: documentation-inspection] The discipline rules at autonomous-burndown.md:214 and implementer-discipline.md:312,475 retain the reasons for serial work, job limits and load checks. memories/feedback_local_time.md:3 gives the display rule. All 30 discipline mirrors match.
+    AC3: [evidence: behavioral-test] The repository scan passed after updating docs/internal/agents/aida-repository-guide.md:187,869 and regenerating docs/showcase/features.html:969 from the golden catalog. Only the two identity descriptions changed in the page.
+    AC4: [evidence: behavioral-test] scripts/check-private-details.py:32–72 and tests/test_check_private_details.py:41–96 cover mail, template paths, binary and malformed text, untracked files and empty checkouts. Nine tests passed.
+    AC5: [evidence: manual-inspection] Both workflow-patterns copies lost the two specified sections and the link at line 486. The rest of that file remains in TASK-4434.
+    AC6: [evidence: behavioral-test] The golden equality test passed after regenerating all six changed lines from the repository renderer. The temporary output redirection was removed. The CLI filter passed all 110 tests after building the matching CLI.
+    AC7: [evidence: behavioral-test] The core filter passed 196 tests including alias, queue and roster cases. The upper-case identity check passed. No assertion or test was removed. The separate workspace target fixture failed at team.rs:1715 with a read-only filesystem on two attempts.
+    AC8: [evidence: configuration-validation] The CI documentation step at .github/workflows/ci.yml:1310–1312 runs the gate and its tests. make check-ci-fast passed. The base scan identified 13 files and 56 findings. The Markdown-only, missing look-alike and empty-list mutations each failed their targeted test.
+
+    Probes covered case folding, reserved-domain boundaries, URL userinfo, filenames, multiple findings, malformed UTF-8 and an empty index. A simulated tracked checkout caught the negative fixtures in the test source. Constructing those addresses at runtime fixed the self-scan. The complete tracked simulation passed. The gate checks text patterns and depends on human review of names and quotations.
+
+    Host validation remains for the core fixture and three base runs. The runner cannot select another checkout. It refused the exact formatting and template commands. Direct rustfmt on workspace targets and changed files passed. Template symlinks, hooks and the discipline mirrors passed and the optional pack is absent. The host owns the commit, fetch, merge-tree check and publication.
+  created_at: 2026-12-30T13:16:45.294456801Z
+  modified_at: 2026-12-30T13:16:45.294456801Z
+  session_id: 01a2c6c5a4ed
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c69c-cdef-7971-87fe-a102b6ef575b
   author: joe
