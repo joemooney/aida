@@ -784,7 +784,9 @@ struct BusyStreak {
 fn record_busy(live: &Path, log: &Path, tip: Result<String>, at: DateTime<Utc>) -> Result<()> {
     let sha = read_promotion_meta(live).map(|m| m.sha).unwrap_or_default();
     if let Ok(tip) = tip {
-        if sha == tip || read_scan(live).is_some_and(|s| s.tip == tip && s.newest_green.is_none()) {
+        // The scan found no green commit, or the one it chose is live already.
+        let done = |s: GreenScan| s.tip == tip && s.newest_green.is_none_or(|green| green == sha);
+        if sha == tip || read_scan(live).is_some_and(done) {
             return clear_streak(live, BUSY_FILE);
         }
     }
@@ -812,7 +814,9 @@ fn record_busy(live: &Path, log: &Path, tip: Result<String>, at: DateTime<Utc>) 
             streak.count,
             (at - streak.first).num_hours()
         );
-        append_line(log, &message)?;
+        if let Err(e) = append_line(log, &message) {
+            eprintln!("warning: could not write {}: {e:#}", log.display());
+        }
         return Err(report_failure(&message, &mut std::io::stderr()));
     }
     Ok(())

@@ -440,6 +440,33 @@ fn bug_3114_scan() {
     busy(&f, 51).unwrap_err();
 }
 
+// The tip is still running and the older green commit the scan chose is live:
+// nothing is missing.
+#[test]
+fn bug_3114_older_green() {
+    let f = fixture();
+    let mut fake = walk_fake(&[TARGET, OLDER, LIVE_SHA], &[(TARGET, pending())]);
+    fake.expect = OLDER.into();
+    assert!(matches!(tick(&f, &mut fake), TickOutcome::Launched { .. }));
+    let live = &f.layout.live_dir;
+    busy(&f, 0).unwrap();
+    assert!(live.join(BUSY_FILE).exists(), "not live yet: it counts");
+    set_live(&f, OLDER, Some(canonical(&f.layout.repo)));
+    for hour in [2, 27] {
+        busy(&f, hour).unwrap();
+        assert!(!live.join(BUSY_FILE).exists());
+    }
+}
+
+#[test]
+fn bug_3114_log_not_writable() {
+    let f = fixture();
+    fs::create_dir_all(&f.paths.log).unwrap();
+    busy(&f, 0).unwrap();
+    assert!(busy(&f, 25).unwrap_err().is::<crate::TypedPayloadEmitted>());
+    busy(&f, 27).unwrap();
+}
+
 #[test]
 fn bug_3114_live_changed() {
     let f = fixture();
