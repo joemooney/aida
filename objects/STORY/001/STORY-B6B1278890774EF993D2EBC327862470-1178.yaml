@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-30T00:16:03.206085084Z
+modified_at: 2026-12-30T00:16:16.966909269Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1761,6 +1761,26 @@ comments:
   content: 'Advisor ruling: PR 6748: Round 2 of 4, brief 26eb5bb42e28: the seven points of the ruling'
   created_at: 2026-12-30T00:15:59.523233050Z
   modified_at: 2026-12-30T00:15:59.523233050Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c44d-fc29-7051-8cda-29f1fe4f18d1
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6748):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 27f443fd917f
+    Recorded: 2026-12-30T00:09:02.217729303+00:00
+    Findings:
+    1. STORY-4595 AC5 “Listing and restoring from the archive work without other tools.” Make an owner-only 0600 format-2 archive with --archive, hard-link it into a private backup directory and leave the original in place. On 315ccac37e8e299eca2dbbb2898d2c69989f7982, mailbox_purge.rs:396–401 checks ownership, mode and length and both --list and --restore work. The PR's open_archive and private_archive at 396–409 require nlink == 1 for all uses. Listing reports damaged and restore refuses the original even though its bytes and privacy are unchanged. Keep the single-link requirement for deletion evidence and preserve recovery from earlier private archives.
+    2. STORY-4595 AC5 “Listing and restoring from the archive work without other tools.” As a non-root owner, create an archive with --archive, move the old mail aside and make the project archive directory 0500 with no delete.lock. On 315ccac37e8e299eca2dbbb2898d2c69989f7982, mailbox_purge.rs:781–803 opens the private archive read-only and restores to the writable mailbox. The PR's restore at 877 calls delete::lock(home), which opens or creates a writable file at mailbox_purge_delete.rs:77–89. It fails with EACCES before recovery. Coordinate both operations through a shared lock that does not require modifying the backup directory.
+    3. STORY-4595 AC2 “The archive is written first, outside the repository and readable by its owner only; it is read back and every file is compared. If one differs or is missing, nothing is deleted.” Use a single eligible m0 with no records. At the archived hook, introduce an equally old eligible m1 with the same timestamp and byte length, and replace the verified archive with a private valid gzip holding the original header and only m1's correct row. Type 1. The original m0 row is missing, so deletion should refuse. In mailbox_purge_delete.rs:125–165 and 271–292, checked establishes its hash from the replacement, fresh compares only the header, and the second choice now includes m1. The loop deletes m1 even though it was outside the reported choice. Bind the reopened archive to the verified file or compare its complete row inventory against files before asking. The base has no delete path.
+    4. STORY-4595 zero-mail claim. In the n=0 fixture at story_4595_mailbox_purge_delete.rs:211, a fresh project with only current mail should write nothing. delete at mailbox_purge_delete.rs:102–115 creates the archive directories and delete.lock and takes a permit that writes lifecycle state before fresh checks files.is_empty at 122. The test filters for .gz files and misses those writes. Check the empty choice before creating state, then repeat selection under the lock for nonempty runs, or narrow the claim to no archive and no mail changes.
+    5. STORY-4595 sign-off comment 133 requires the end text to say that leftover receipts stay after a stopped run. Use the existing FAILS injection after removing m0 in story_4595_mailbox_purge_delete.rs:624. All three records remain. The error at mailbox_purge_delete.rs:209–211 gives the count, archive and restart advice but omits the retained records. The next run selects only existing mail and leaves these records in place. Report that outcome on partial stops and assert the message.
+    6. STORY-4595 ten-second wait. In aida-core/src/mailbox_lifecycle/mod.rs:1613–1651 a busy writer can still have a row at the deadline and finish during the final 20 ms sleep. The next iteration takes the lock with a zero timeout and runs f before checking the deadline. An already expired deadline with only the caller's row also runs f. Check the deadline before admitting the callback and bound the retry sleep. Add an expired-deadline case to the while_quiet tests.
+    7. STORY-4595 test cleanup. In story_4595_mailbox_purge_delete.rs:203–207, 905–931 and 1092–1112, a panic in person_runs after the reader starts skips stop.store. Joined::drop waits for a loop that can never see its stop flag. A panic at the read hook in the listing test or the mail hook in the inbox test reproduces the hang. Signal stop in a cleanup guard before joining, including during unwinding.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-30T00:16:14.889046599Z
+  modified_at: 2026-12-30T00:16:14.889046599Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
