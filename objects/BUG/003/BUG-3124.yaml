@@ -27,8 +27,15 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T09:54:44.223397190Z
-modified_at: 2026-12-30T16:32:03.691646020Z
+modified_at: 2026-12-30T16:36:23.628541464Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:24a50ce1
+- deferred-comment:finding-hash:33e8f190
+- deferred-comment:finding-hash:75ba96be
+- deferred-comment:finding-hash:cfe1cee1
+- deferred-comment:finding-hash:df43b062
+- deferred-comment:finding-hash:f1bffbe7
 relationships:
 - rel_type:
     custom: implemented-by
@@ -77,6 +84,78 @@ comments:
   modified_at: 2026-12-30T16:32:03.691646020Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c7cf-52b0-7592-ae5d-5e59b3cd42b1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:33e8f190
+
+    from-review:BUG-3124
+    Reviewed sha: 6f5cbe9134a9e4a3a94b242e8f589ed780fa56e2
+
+    BUG-3124.acd8ca23 “replace an unedited older pack file with the current one and name it”. Install advisor-role.md from main 5db0b2b1b17. Its master ends in two LFs. That revision’s build.rs trims the end and scaffold_init.rs adds one LF. The list has raw 70cb727889be… but neither the installed 3c6bbd655f49… nor its LF-stripped a87c79d77493…. The current master differs. All three new update paths reject this untouched copy as unknown at scaffold_init.rs:335–345. Generate exact historical installed hashes alongside raw versions and test a real two-LF master. The history check found 54 raw versions whose normalized output misses both lookups.
+  created_at: 2026-12-30T16:36:22.832161250Z
+  modified_at: 2026-12-30T16:36:22.832161250Z
+  session_id: 01a2c7c95396
+- id: 01a2c7cf-534d-7a90-8519-41eba889c768
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cfe1cee1
+
+    from-review:BUG-3124
+    Reviewed sha: 6f5cbe9134a9e4a3a94b242e8f589ed780fa56e2
+
+    BUG-3124.acade33d “one line says that a newer version is shipped and names aida scaffold diff <path>”. For a locally edited older guide, scaffold_init.rs:344 only reports unknown provenance and a compare command. It never says a newer version ships. Also, with four edited guides, the fourth gets only an aggregate count at 381–390. The same cap hides the fourth unreadable or nonregular path, contrary to ac7169db “left alone and named”. Replace the cap with per-path reporting and update bug_3124_limit_and_move, which currently asserts the omission.
+  created_at: 2026-12-30T16:36:22.989218404Z
+  modified_at: 2026-12-30T16:36:22.989218404Z
+  session_id: 01a2c7c95396
+- id: 01a2c7cf-53ed-7fb3-a30f-40b90d9ee120
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:24a50ce1
+
+    from-review:BUG-3124
+    Reviewed sha: 6f5cbe9134a9e4a3a94b242e8f589ed780fa56e2
+
+    BUG-3124.acade33d “which shows the difference for a pack file”. Put a non-UTF-8 byte into an otherwise readable guide. Refresh recommends scaffold diff, but scaffold_cmd.rs:1552–1593 treats the decoding error as a missing file and prints no difference. Distinguish invalid text from absence and report the byte difference. For a missing final LF, render_unified_diff at 1670–1690 also prints identical minus/plus lines without a newline marker. Cover both cases.
+  created_at: 2026-12-30T16:36:23.149955839Z
+  modified_at: 2026-12-30T16:36:23.149955839Z
+  session_id: 01a2c7c95396
+- id: 01a2c7cf-5494-7143-b19b-ffa4031f3ecc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f1bffbe7
+
+    from-review:BUG-3124
+    Reviewed sha: 6f5cbe9134a9e4a3a94b242e8f589ed780fa56e2
+
+    BUG-3124.ac7169db “A link anywhere in the path … [is] left alone and named”. With docs/aida/discipline linked to a legacy pack and no canonical copy, scaffold_init.rs:255–258 silently skips migration, then installs a separate guide. A linked legacy leaf is also skipped silently at 265. Report the blocked legacy path and avoid shadowing it. For a regular legacy guide with mode 000, the migration renames it before reading it, instead of leaving the unreadable source in place. Test legacy links and unreadable inputs.
+  created_at: 2026-12-30T16:36:23.316852420Z
+  modified_at: 2026-12-30T16:36:23.316852420Z
+  session_id: 01a2c7c95396
+- id: 01a2c7cf-5531-7863-ac20-a53a97d696f3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:75ba96be
+
+    from-review:BUG-3124
+    Reviewed sha: 6f5cbe9134a9e4a3a94b242e8f589ed780fa56e2
+
+    BUG-3124.ac4c8644 and acaa4169. bug_3124_fresh_and_refresh checks output on rerun but never compares guide bytes or file identity after the second call. bug_3124_tracked checks only the index after scaffold refresh. Assert unchanged pack contents and identities on the second run, and check HEAD and index before and after all three ordinary commands with tracked guides.
+  created_at: 2026-12-30T16:36:23.473281089Z
+  modified_at: 2026-12-30T16:36:23.473281089Z
+  session_id: 01a2c7c95396
+- id: 01a2c7cf-55cc-7a20-9bdb-69a0921781d6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:df43b062
+
+    from-review:BUG-3124
+    Reviewed sha: 6f5cbe9134a9e4a3a94b242e8f589ed780fa56e2
+
+    Advisor follow-up. aida show BUG-3124 reports done. Set it back to in-progress before a partial landing. The BUG-2696 rule in db_reconcile.rs:2770 can complete a Done spec even with a Refs trailer.
+  created_at: 2026-12-30T16:36:23.628538162Z
+  modified_at: 2026-12-30T16:36:23.628538162Z
+  session_id: 01a2c7c95396
 history:
 - id: 01a2c663-7b76-7150-a83d-de6dc8c5bfaf
   author: joe
