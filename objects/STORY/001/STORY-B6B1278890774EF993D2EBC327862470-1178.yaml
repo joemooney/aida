@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-30T00:09:11.721338081Z
+modified_at: 2026-12-30T00:10:08.898529509Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1706,6 +1706,22 @@ comments:
   created_at: 2026-12-30T00:09:11.721334216Z
   modified_at: 2026-12-30T00:09:11.721334216Z
   session_id: 01a2c4423147
+- id: 01a2c448-67a6-7af0-a316-0174a6f9bfe9
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-29 on the first review of PR 6748 (27f443fd), round 2 of at most 4. All points are right; the way of deleting (looked at in place, removed directly after) stays as it is.
+    1. Single link: required only where a deletion relies on the archive (checked, same). --list and --restore take an archive with more than one link, as on main.
+    2. Lock of a restore: an existing delete.lock is opened read-only (enough for the lock); if there is none it is created; if it cannot be created because the folder or file system is read-only (EACCES, EPERM, EROFS), the restore goes on without it: a deletion could not start there either, it must write its archive and lock in the same folder. Any other error refuses. A deletion always needs the lock.
+    3. SAFETY, not deferred: after the archive is opened again, its full list of lines (path, sha256, size) must equal the list of files chosen first, in number and content, before the number is asked; else nothing is deleted. Test: the review's case (archive replaced by a valid one with another mail of the same size) and one line missing. Must-fail: without the comparison the test is red.
+    4. Zero old mail: no second choice before the lock; the claim is made narrower in help, documentation, PR text and test: no archive is written and no mail is changed; the archive folder and lock file may be created.
+    5. End text of a stopped run: if a mail was deleted, one sentence says that receipts or delivery records of the last mail can stay, that they have no effect, and that the next run does not remove them. Test on the text.
+    6. while_quiet: the deadline is checked before the step runs; an expired deadline never runs it; the wait is not longer than what is left. One test: expired deadline, only the own row, the step does not run.
+    7. Tests: the stop sign is given by a guard before the join, also during a panic, at all three places named.
+    Nothing else is changed. At most about 40 program lines more, tests about 150.
+  created_at: 2026-12-30T00:10:08.898529509Z
+  modified_at: 2026-12-30T00:10:08.898529509Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
