@@ -33,7 +33,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T18:19:59.047930627Z
-modified_at: 2026-12-30T18:26:50.816600192Z
+modified_at: 2026-12-30T18:34:01.039092336Z
 req_type: Bug
 comments:
 - id: 01a2c834-76a0-7560-9c1a-bf8149ff8e44
@@ -48,6 +48,13 @@ comments:
     The measure after it: bytes and opened files of one `aida list --limit 1` before, first call, second call, on a copy of a large ledger, in the PR text.
   created_at: 2026-12-30T18:26:50.816600192Z
   modified_at: 2026-12-30T18:26:50.816600192Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c83b-0801-78e3-9829-a533680aacce
+  author: joe
+  content: 'ADVISOR SIGN-OFF 2026-12-30: brief-BUG-3145.md fb6c91069791.'
+  created_at: 2026-12-30T18:34:01.039092336Z
+  modified_at: 2026-12-30T18:34:01.039092336Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
