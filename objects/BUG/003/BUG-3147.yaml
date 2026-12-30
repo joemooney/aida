@@ -1,0 +1,46 @@
+id: 01a2c84a-ee67-7f10-a15a-fe7bbc1ca5ea
+spec_id: BUG-3147
+agreed_id: BUG-3147
+title: Each drive tick reads the whole ledger once per open hold
+description: |
+  ORIGIN (agent, 2026-12-30 11:52): measured by product while looking for the cause of BUG-3142.
+
+  ## What is wrong
+  While a drive mandate is active, its tick runs every 15 minutes, and each tick reads the whole gate ledger once for EVERY open hold. Measured with the preview `aida fleet drive --json`, which collects the same evidence and changes nothing: 7,179 MB read, 237,000 reads, 56 seconds. The ledger has 229 MB and 30 holds were open: 30 times 229 MB, and the search for the holds.
+
+  ## The way
+  `collect_evidence` → `collect_held_prs_with` (aida-cli-lib/src/gate/mandate_drive.rs:1118) → for each hold with a head `verdicts_for_sha` (gate/review_verdict.rs:2938) → `all_verdict_events`, which reads and parses every ledger file. `aida status` with the network does the same for each open request under a hold (status_awaiting.rs:821).
+
+  ## Acceptance
+  1. One tick, and one `aida fleet drive` preview, read the ledger for the verdicts at most ONCE, however many holds are open. A test with 300 made-up ledgers and 20 open holds counts the opened files through the real command.
+  2. The same decisions as before for every hold: which is releasable, which counts as approved at its head, the changed paths. A test compares the answers of the old way (one call per commit) and the new one over: several keys at one commit, a spec record on two changes, an older approval followed by a refusal, an abbreviated commit, a refused verdict file, legacy archive files, a closed verdict.
+  3. It stays a full, fresh read in each tick: nothing is remembered between two ticks or two commands, and no memory of BUG-3145 is used, because these are decisions.
+  4. A file that changes while the tick reads: the answer is that of one moment for all holds; what lets a change land is asked again there, as today.
+  5. An unreadable or damaged ledger file has the same effect on the decision as today.
+  6. `aida status` uses the same one read for all its open requests.
+
+  ## Sketch
+  - A function `verdicts_for_shas(root, commits)` that calls `all_verdict_events` once, sorts once and sorts each event into the commits it belongs to by `same_reviewed_sha`; the rest of today's `verdicts_for_sha` (keys, refused verdict files, legacy archive) runs per commit as it is.
+  - `verdicts_for_sha` becomes that function with one commit, so there is one rule and no second one.
+  - `collect_held_prs_with` first collects the heads of all holds, asks once, then decides per hold. The same in `status_awaiting`.
+  - Nothing about the search for the holds themselves (`list_holds`, 0.4 GB) changes here.
+  - About 60 program and 180 test lines, one slice.
+
+  ## Not in it
+  The start of a review (BUG-3142), the list (BUG-3145).
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T18:51:23.623908825Z
+modified_at: 2026-12-30T18:51:23.623908825Z
+req_type: Bug
+filed_at:
+  code_sha: 2d53cceecc85bfbb273882c416d8426ca7b2c9cd
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d2cc1d304ef
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
