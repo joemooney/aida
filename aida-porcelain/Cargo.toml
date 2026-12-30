@@ -13,4 +13,5 @@ serde_json.workspace = true
 regex.workspace = true
 
 [dev-dependencies]
+aida-testkit = { path = "../aida-testkit" }
 tempfile = "3.8"
