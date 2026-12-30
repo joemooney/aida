@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T04:04:07.823621982Z
-modified_at: 2026-12-30T05:35:01.149465888Z
+modified_at: 2026-12-30T06:25:35.577877685Z
 req_type: Task
 comments:
 - id: 01a2c528-3d1d-71f0-9d26-0fdc98f0d2ce
@@ -34,6 +34,25 @@ comments:
   modified_at: 2026-12-30T04:14:38.080285388Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5a0-23a3-70b1-a530-3391e9bac3cd
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b47362e4f1585d787bcf994c855ff668070a1334 (native seat base). Reviewed the full pending diff including the three new files against fetched origin/main. The 15 files match scratch tree 99a31559762bad0522517a2f78c8819d3f4a6b04 byte for byte.
+
+    AC1 [evidence: behavioral-test] scripts/check-template-links.py and tests/test_check_template_links.py passed in the real tree. The Documentation audience coverage step ran both in make check-ci-fast. The restored index entry, external symlink and encoded escape were rejected. All 39 memory links resolve beside their index. The product glossary has ten explicit target exceptions covering 32 references.
+
+    AC2 [evidence: behavioral-test] The path and hashed word fixtures passed. A personal path and a lowered count each gave exit 1. The count tests cover both directions. The brief retains 9, 2 and 6 details in its three exception files.
+
+    AC3 [evidence: documentation-inspection] The review guide is 8,630 bytes. The PR body lists all 65 standalone lessons and 83 index entries. The refresh writer skips existing copies regardless of edits.
+
+    AC4 [evidence: configuration-validation] The read-only portable pack directory required make sync-templates in a writable scratch copy. make check-templates passed in both. The first fast gate showed a stale generated glossary. I regenerated it with make book-glossary using the repository test stub and inspected the role definition diff. The glossary check, documentation gates, archive inventory, 209 scaffolding tests, one train documentation test and repeated fast gate passed.
+
+    The host owns the final commit, merge check and push. The link scan handles ordinary Markdown destinations and skips code blocks. The exception lists remain the main coverage limit.
+  created_at: 2026-12-30T06:25:35.577877685Z
+  modified_at: 2026-12-30T06:25:35.577877685Z
+  session_id: 01a2c571027b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c571-d41d-7a01-92a4-3b65ba7a9c58
   author: aida-session-start
