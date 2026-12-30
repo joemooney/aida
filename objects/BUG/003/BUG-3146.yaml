@@ -21,12 +21,12 @@ description: |
 
   DECISION (agent, 12:46): init refuses at its start instead of going on with one line.
   Why: every plain git command in such a folder waits as well, so a project that is half set up would help nobody; one look before anything is written is also the smallest change.
-status: InProgress
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T18:45:46.870504910Z
-modified_at: 2026-12-30T21:19:32.995210496Z
+modified_at: 2026-12-30T21:26:20.919250763Z
 req_type: Bug
 comments:
 - id: 01a2c8d2-3f85-7232-93bd-58873bf60707
@@ -106,6 +106,13 @@ history:
   session_id: 01a2c8a1e208
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2c8d8-cbf7-7371-9cbe-a4953823aa49
+  author: lane-recovery
+  timestamp: 2026-12-30T21:26:20.919246374Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: d2cc1d304efd790e09d00802524a8eaf3e810685
   branch: main
