@@ -100,6 +100,16 @@ pub(crate) fn publication_lock(
     Ok(Some(file))
 }
 
+// trace:BUG-3105 | ai:codex
+pub(crate) fn branch_locks(root: &Path, branch: &str) -> Result<Vec<Option<std::fs::File>>> {
+    let main = crate::main_worktree_root_from(root);
+    crate::list_leases(&main)
+        .into_iter()
+        .filter(|lease| lease.branch == branch)
+        .map(|lease| publication_lock(&main, &lease.id, false))
+        .collect()
+}
+
 /// Host-side publication failures stay distinguishable from transport errors.
 // trace:BUG-2633 | ai:codex
 #[derive(Debug)]

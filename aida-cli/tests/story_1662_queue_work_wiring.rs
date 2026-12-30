@@ -687,14 +687,22 @@ fn bug_3105_cli_keeps_work_and_status() {
     if ran_in_private_namespace() {
         return;
     }
-    for kind in ["story", "spike"] {
+    for kind in ["story", "spike", "live"] {
+        let forge = if kind == "live" { "github" } else { "pure-git" };
         let fx = typed_fixture(
-            r#"for prompt do :; done
+            r#"if test -f "${0%/*}/spec"; then
+  git -c maintenance.auto=false -c gc.auto=0 commit --allow-empty -m "test: proof (Refs $(cat "${0%/*}/spec"))" || exit 1
+  echo "$AIDA_STANDALONE_IMPLEMENTER" > "${0%/*}/id"
+  echo "$PWD" > "${0%/*}/ready"
+  timeout 60 sh -c 'until test -f "$1"; do sleep .1; done' sh "${0%/*}/release"
+  exit $?
+fi
+for prompt do :; done
 printf '%s' "$prompt" > "${0%/*}/orders"
 echo proof > proof.txt
 "#,
-            "\n[forge]\nprovider = \"pure-git\"\n[contained]\nseat_tree = \"worktree\"\n",
-            kind,
+            &format!("\n[forge]\nprovider = \"{forge}\"\n[contained]\nseat_tree = \"worktree\"\n"),
+            if kind == "live" { "story" } else { kind },
         );
         let repo = &fx.repo;
         let grant = support::grant_seat(&fx.home, repo, "advisor", &["implementer"]);
@@ -723,7 +731,8 @@ echo proof > proof.txt
             String::from_utf8(out.stdout).unwrap()
         };
         assert!(show().contains("status: approved"));
-        let result = command()
+        let mut pickup = command();
+        pickup
             .env("AIDA_SESSION_ROLE", "advisor")
             .env("AIDA_SESSION_PURPOSE", "advise")
             .env("AIDA_SESSION_GRANT", grant)
@@ -735,9 +744,12 @@ echo proof > proof.txt
                 "implementer",
                 "--no-human",
                 "--no-publish",
-            ])
-            .output()
-            .unwrap();
+            ]);
+        if kind == "live" {
+            bug_3105_live_pr_ship(&fx, &remote, pickup, &refs);
+            continue;
+        }
+        let result = pickup.output().unwrap();
         assert!(result.status.success(), "{result:?}");
         let stdout = String::from_utf8(result.stdout).unwrap();
         let seat = stdout
@@ -772,4 +784,54 @@ echo proof > proof.txt
             assert!(!prompt.contains(forbidden), "{prompt}");
         }
     }
+}
+
+// trace:BUG-3105 | ai:codex
+fn bug_3105_live_pr_ship(fx: &Fixture, remote: &Path, mut pickup: Command, before: &str) {
+    use std::time::{Duration, Instant};
+    git(&fx.repo, &["remote", "set-head", "origin", "main"]);
+    std::fs::write(fx.bin.join("spec"), &fx.spec).unwrap();
+    std::fs::write(
+        fx.bin.join("gh"),
+        r#"#!/bin/sh
+echo "$@" >> "${0%/*}/calls"
+case "$1 $2" in
+  "pr create") echo https://github.com/test/project/pull/42 ;;
+  *) exit 0 ;;
+esac
+"#,
+    )
+    .unwrap();
+    let calls = || std::fs::read_to_string(fx.bin.join("calls")).unwrap();
+    let lane = std::thread::spawn(move || pickup.output().unwrap());
+    let ready = fx.bin.join("ready");
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while !ready.exists() && !lane.is_finished() && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let seat = std::fs::read_to_string(ready).map(|s| PathBuf::from(s.trim()));
+    let run = |tree: &Path, args: &[&str]| aida(tree, &fx.home, &fx.bin).args(args).output();
+    let refused = seat.as_ref().map(|s| run(s, &["pr", "ship"]));
+    std::fs::File::create(fx.bin.join("release")).unwrap();
+    let result = lane.join().unwrap();
+    assert!(result.status.success(), "{result:?}");
+    let refused = refused.unwrap().unwrap();
+    assert!(!refused.status.success());
+    let message = "This lane is running with --no-publish, so publication is refused.";
+    assert!(
+        String::from_utf8_lossy(&refused.stdout).contains(message),
+        "{refused:?}"
+    );
+    assert_eq!(before, git(remote, &["show-ref"]));
+    assert!(!calls().contains("pr create"));
+    let tree = seat.as_ref().unwrap();
+    let opened = run(tree, &["pr", "ship"]).unwrap();
+    assert!(calls().contains("pr create"), "{opened:?}");
+    let id = std::fs::read_to_string(fx.bin.join("id")).unwrap();
+    let lock = format!(".aida/sessions/{}.no-publish.lock", id.trim());
+    std::fs::File::create(fx.repo.join(lock)).unwrap();
+    let shipped = run(tree, &["ship", "--no-merge"]).unwrap();
+    assert!(shipped.status.success(), "{shipped:?}");
+    assert_eq!(calls().matches("pr create").count(), 2);
+    assert_ne!(before, git(remote, &["show-ref"]));
 }
