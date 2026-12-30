@@ -8,21 +8,23 @@ description: |
   ## Problem
   A pull request with two specs in its title was published by a lane, and no review story was made for it. The review watch then tried `aida queue work PR-6779 --role reviewer` once. Without a story the command looks for the one spec behind the pull request (`resolve_pr_to_spec`, called in aida-cli-lib/src/queue_cmd/work.rs ~1772), finds two and ends with "PR-6779 has multiple backing specs: BUG-3086, BUG-3098". The error names `aida pr auto-queue-review --branch <branch>` as a hint. The watch did not run it and did not try again; the pull request waited 19 minutes until a person's seat noticed. The same command run by hand made the story at once.
 
-  NOT KNOWN, to be found out first: why the publication itself made no story here.
+  NOT KNOWN: why the publication itself made no story here. Its maker answers with a line of text for every failure (forge not reached, commits not readable), but the lane's output of that publication is not kept, so the reason can not be shown any more. A refused connection is likely, not proven.
 
   ## Acceptance
-  - [ ] A test shows why no story was made when the lane published a pull request with two specs, and that one is made now.
-  - [ ] When the review watch meets a pull request without a story and with more than one spec, it makes the story itself, by the function behind `aida pr auto-queue-review`, once, and starts the review. No second story when one exists or two watches run at the same time.
-  - [ ] When that fails, the watch says so in one line with the reason, and tries again at a later round instead of giving up.
-  - [ ] A person who runs `aida queue work PR-N --role reviewer` for such a pull request sees the exact command with the real branch name, quoted for the shell, not `<branch>`.
+  - [ ] `aida queue work PR-N --role reviewer`, by hand or from the review watch, on a pull request without a story and with more than one spec makes the story itself, by the function behind `aida pr auto-queue-review`, once, and starts the review with it. No second story when one exists. A dry run makes none.
+  - [ ] When that fails, the watch says so in one line with the reason, and tries again later, three times at most, instead of giving up.
+  - [ ] When it fails, a person sees the reason and the exact command with the real branch name, quoted for the shell, not `<branch>`.
   - [ ] A pull request with one spec or with a story behaves as before.
   Tests start from the command, with a made-up forge.
+
+  DECISION (agent, 13:18): the story is made where the review starts, not in the watch, and the search for the cause at the publication is dropped.
+  Why: one place then serves the watch and a person, whatever made the publication fail; the output that would show the cause is gone.
 status: Approved
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T14:20:24.589075959Z
-modified_at: 2026-12-30T14:21:51.972202807Z
+modified_at: 2026-12-30T20:12:52.980413287Z
 req_type: Bug
 history:
 - id: 01a2c754-2be4-75f1-b37e-124bf8c4f169
@@ -34,6 +36,45 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2c895-8974-77b3-89c8-e9d6ed8ec8f7
+  author: joe
+  timestamp: 2026-12-30T20:12:52.980412242Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-30 07:21): seen on pull request 6779, whose title names two specs. The advisor seat reported it; the code was read on main 48ef6170e9a.
+
+      ## Problem
+      A pull request with two specs in its title was published by a lane, and no review story was made for it. The review watch then tried `aida queue work PR-6779 --role reviewer` once. Without a story the command looks for the one spec behind the pull request (`resolve_pr_to_spec`, called in aida-cli-lib/src/queue_cmd/work.rs ~1772), finds two and ends with "PR-6779 has multiple backing specs: BUG-3086, BUG-3098". The error names `aida pr auto-queue-review --branch <branch>` as a hint. The watch did not run it and did not try again; the pull request waited 19 minutes until a person's seat noticed. The same command run by hand made the story at once.
+
+      NOT KNOWN, to be found out first: why the publication itself made no story here.
+
+      ## Acceptance
+      - [ ] A test shows why no story was made when the lane published a pull request with two specs, and that one is made now.
+      - [ ] When the review watch meets a pull request without a story and with more than one spec, it makes the story itself, by the function behind `aida pr auto-queue-review`, once, and starts the review. No second story when one exists or two watches run at the same time.
+      - [ ] When that fails, the watch says so in one line with the reason, and tries again at a later round instead of giving up.
+      - [ ] A person who runs `aida queue work PR-N --role reviewer` for such a pull request sees the exact command with the real branch name, quoted for the shell, not `<branch>`.
+      - [ ] A pull request with one spec or with a story behaves as before.
+      Tests start from the command, with a made-up forge.
+    new_value: |
+      ORIGIN (agent, 2026-12-30 07:21): seen on pull request 6779, whose title names two specs. The advisor seat reported it; the code was read on main 48ef6170e9a.
+
+      ## Problem
+      A pull request with two specs in its title was published by a lane, and no review story was made for it. The review watch then tried `aida queue work PR-6779 --role reviewer` once. Without a story the command looks for the one spec behind the pull request (`resolve_pr_to_spec`, called in aida-cli-lib/src/queue_cmd/work.rs ~1772), finds two and ends with "PR-6779 has multiple backing specs: BUG-3086, BUG-3098". The error names `aida pr auto-queue-review --branch <branch>` as a hint. The watch did not run it and did not try again; the pull request waited 19 minutes until a person's seat noticed. The same command run by hand made the story at once.
+
+      NOT KNOWN: why the publication itself made no story here. Its maker answers with a line of text for every failure (forge not reached, commits not readable), but the lane's output of that publication is not kept, so the reason can not be shown any more. A refused connection is likely, not proven.
+
+      ## Acceptance
+      - [ ] `aida queue work PR-N --role reviewer`, by hand or from the review watch, on a pull request without a story and with more than one spec makes the story itself, by the function behind `aida pr auto-queue-review`, once, and starts the review with it. No second story when one exists. A dry run makes none.
+      - [ ] When that fails, the watch says so in one line with the reason, and tries again later, three times at most, instead of giving up.
+      - [ ] When it fails, a person sees the reason and the exact command with the real branch name, quoted for the shell, not `<branch>`.
+      - [ ] A pull request with one spec or with a story behaves as before.
+      Tests start from the command, with a made-up forge.
+
+      DECISION (agent, 13:18): the story is made where the review starts, not in the watch, and the search for the cause at the publication is dropped.
+      Why: one place then serves the watch and a person, whatever made the publication fail; the output that would show the cause is gone.
 filed_at:
   code_sha: 2e7868f2b8b56ba136e9585590f2c462fb2711a7
   branch: main
