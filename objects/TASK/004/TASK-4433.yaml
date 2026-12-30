@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T04:04:07.823621982Z
-modified_at: 2026-12-30T07:15:56.091762981Z
+modified_at: 2026-12-30T07:15:58.670326749Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0891baed
@@ -229,6 +229,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-30T07:15:32.670589347Z
   modified_at: 2026-12-30T07:15:32.670589347Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5ce-412e-7553-be61-f1f310f1d7bd
+  author: joe
+  content: 'PR 6758: changes requested on 94eecbdb: counted exceptions instead of zero, links not read as rendered, bare paths, size and parity untested'
+  created_at: 2026-12-30T07:15:58.382475473Z
+  modified_at: 2026-12-30T07:15:58.382475473Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
