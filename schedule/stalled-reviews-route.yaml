@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '07:01: 6768 in its full checks, six approved behind it; the old rework marks are cleared by the landing script; hosts looked at'
+due_since: 2026-12-30T14:13:37.476697198Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-30T14:08:07.346863461Z
+  job: stalled-reviews
+  error: 'exit 1: '
