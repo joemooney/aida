@@ -62,6 +62,7 @@
 # trace:STORY-1651 | ai:codex
 "Documentation audience coverage" = "fast"
 "Documentation landing smoke" = "full"
+"Worker directives shell test" = "full"  # trace:BUG-3119 | ai:claude
 # trace:STORY-2480 | ai:codex
 "Run restricted work CI relay contract" = "full"
 "PreCompact handoff hook protocol" = "fast"  # trace:STORY-2662 | ai:codex

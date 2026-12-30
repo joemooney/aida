@@ -1700,6 +1700,18 @@ pub(crate) struct SessionStartCleanup {
     // trace:STORY-2254 | ai:claude
     owner_check: Option<Box<dyn Fn() -> bool>>,
 }
+/// What a person runs after a failed start kept its tree.
+// trace:BUG-3125 | ai:claude
+pub(crate) fn kept_tree_next(reason: &str, lease: Option<&str>) -> String {
+    match lease {
+        Some(id) if reason.starts_with("the fresh writer-admission scan ") => format!(
+            "once the writer is gone, run `aida session end {} --yes --remove`",
+            crate::cast_recording::shell_quote(id)
+        ),
+        _ => "inspect `aida session leases --all`".into(),
+    }
+}
+
 impl SessionStartCleanup {
     fn new(root: &std::path::Path, scope: &str) -> Self {
         Self {
@@ -1778,10 +1790,8 @@ impl SessionStartCleanup {
             ) {
                 Ok(retirement) => retirement,
                 Err(refusal) => {
-                    eprintln!(
-                        "launch cleanup kept {}: {refusal}; inspect `aida session leases --all`",
-                        path.display()
-                    );
+                    let next = kept_tree_next(&refusal.reason, self.lease_id.as_deref());
+                    eprintln!("launch cleanup kept {}: {refusal}; {next}", path.display());
                     return false;
                 }
             };

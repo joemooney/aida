@@ -6,12 +6,12 @@ use std::path::PathBuf;
 
 /// Manage the shared person-alias registry (`registry/aliases.toml` on the
 /// `aida-store` branch). One human routinely registers under several identity
-/// strings across machines (`joe`, `joe.mooney`, `joe.mooney@gmail.com`); each
+/// strings across machines (`sam`, `sam.reed`, `sam.reed@example.com`); each
 /// host mints its own ids, so the queue, the team roster, and the block list
 /// otherwise show one person as several owners. Linking the strings collapses
 /// them to one canonical person at every comparison/display boundary.
 ///
-/// Composes with the case-fold (`Joe` vs `joe` already merge): the alias map is
+/// Composes with the case-fold (`Sam` vs `sam` already merge): the alias map is
 /// the SECOND normalization layer, for the genuinely-different strings.
 // trace:TASK-845 | ai:claude
 #[derive(Subcommand, Debug)]
@@ -21,9 +21,9 @@ pub enum IdentityCommand {
     /// After linking, all the surfaces resolve both strings to one person.
     // trace:TASK-845 | ai:claude
     Link {
-        /// The first identity string (e.g. `joe`).
+        /// The first identity string (e.g. `sam`).
         a: String,
-        /// The second identity string (e.g. `joe.mooney@gmail.com`).
+        /// The second identity string (e.g. `sam.reed@example.com`).
         b: String,
     },
 
@@ -40,7 +40,7 @@ pub enum IdentityCommand {
     /// aliases that share it (after case-fold + alias-resolve).
     // trace:TASK-845 | ai:claude
     Show {
-        /// The identity string to resolve (e.g. `Joe.Mooney@work.example`).
+        /// The identity string to resolve (e.g. `Sam.Reed@work.example`).
         id: String,
         /// Machine-readable JSON output.
         #[clap(long)]
