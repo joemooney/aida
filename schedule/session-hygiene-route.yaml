@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '10:49: main 10:25 and green, 6751 in full CI, 6780 and 6781 approved behind it'
+due_since: 2026-12-30T18:39:53.405594163Z
+due_reason: on CronJobFailed:session-hygiene
+due_failure:
+  trip_id: session-hygiene@2026-12-30T18:34:54.508955124Z
+  job: session-hygiene
+  error: 'exit 1: Error: session hygiene kept 1 item(s) that need the advisor: session 01a1abbf in /home/joe/ai/aida-worktrees/aida-seat-aida-task-b6b1278890774ef993d2ebc327862470-658: dirty state unknown: seat clone .git is not a real directory — restore probe access, then retry `aida session hygiene` before cleanup'
