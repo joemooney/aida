@@ -40,6 +40,31 @@ fn bug_3115_queue_lookup() {
     });
 }
 
+// trace:BUG-3115 | ai:codex
+#[test]
+fn bug_3115_session_seats_exact_origin_head_beside_suffix_match() {
+    with_cold_pickup(|fx, _| {
+        let branch = "original-pr";
+        git_ok(
+            &fx.main,
+            &[
+                "-c",
+                "maintenance.auto=false",
+                "-c",
+                "gc.auto=0",
+                "push",
+                "origin",
+                "HEAD:refs/heads/original-pr",
+                "HEAD:refs/heads/archive/refs/heads/original-pr",
+            ],
+        );
+        let seat = fx.root.join("new-seat");
+        let resolved = Some(Some((42, branch.into())));
+        start("BUG-2451", &seat, false, resolved).unwrap().disarm();
+        assert_eq!(git_ok(&seat, &["branch", "--show-current"]), branch);
+    });
+}
+
 // trace:BUG-2211 | ai:codex
 #[test]
 fn bug_2211_session_reuses_local_and_remote_only_branches_without_config_writes() {

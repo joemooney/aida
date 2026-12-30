@@ -6025,18 +6025,28 @@ pub fn remote_branch_head_sha_checked(
         "cannot inspect remote branch {remote}/{branch}: {}",
         result.stderr.trim()
     );
-    let mut fields = result.stdout.split_whitespace();
-    let Some(sha) = fields.next() else {
-        return Ok(None);
-    };
-    anyhow::ensure!(
-        (sha.len() == 40 || sha.len() == 64)
-            && sha.bytes().all(|b| b.is_ascii_hexdigit())
-            && fields.next() == Some(format!("refs/heads/{branch}").as_str())
-            && fields.next().is_none(),
-        "invalid remote branch response for {remote}/{branch}"
-    );
-    Ok(Some(sha.to_string()))
+    // ls-remote also matches suffixes at slash boundaries. trace:BUG-3115 | ai:codex
+    let expected = format!("refs/heads/{branch}");
+    let mut head = None;
+    for row in result.stdout.lines() {
+        let (sha, reference) = row.split_once('\t').unwrap_or_default();
+        anyhow::ensure!(
+            (sha.len() == 40 || sha.len() == 64)
+                && sha.bytes().all(|b| b.is_ascii_hexdigit())
+                && reference.starts_with("refs/heads/")
+                && reference.len() > "refs/heads/".len()
+                && !reference.bytes().any(|byte| byte <= b' '),
+            "invalid remote branch response for {remote}/{branch}"
+        );
+        if reference == expected {
+            anyhow::ensure!(
+                head.is_none(),
+                "invalid remote branch response for {remote}/{branch}"
+            );
+            head = Some(sha.to_owned());
+        }
+    }
+    Ok(head)
 }
 
 /// Resolve `<remote>/<branch>`'s head SHA via a single `git ls-remote` query,
@@ -9976,6 +9986,47 @@ mod tests {
         commit(&work, "second commit").unwrap();
         let pushed = push(&work, "origin", &branch).unwrap();
         assert!(pushed);
+    }
+
+    // trace:BUG-3115 | ai:codex
+    #[cfg(unix)]
+    #[test]
+    fn bug_3115_remote_head_rows() {
+        let repo = std::env::current_dir().unwrap();
+        // Only this exact-test child sees the scripted git on PATH.
+        if !repo.ends_with("bug-3115-rows") {
+            let dir = tempfile::tempdir().unwrap();
+            let child = dir.path().join("bug-3115-rows");
+            std::fs::create_dir(&child).unwrap();
+            write_hook_file(&child.join("git"), b"#!/bin/sh\nexec /bin/cat reply\n").unwrap();
+            let output = Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", "git_ops::tests::bug_3115_remote_head_rows"])
+                .current_dir(&child)
+                .env("PATH", &child)
+                .output()
+                .unwrap();
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            assert!(
+                output.status.success() && stdout.contains("1 passed"),
+                "{stdout}"
+            );
+            return;
+        }
+        let lookup = |reply: &str| {
+            std::fs::write(repo.join("reply"), reply).unwrap();
+            remote_branch_head_sha_checked(&repo, "origin", "x")
+        };
+        let sha = "a".repeat(40);
+        let exact = format!("{sha}\trefs/heads/x");
+        let longer = format!("{}\trefs/heads/archive/refs/heads/x", "b".repeat(64));
+        for rows in [format!("{exact}\n{longer}"), format!("{longer}\n{exact}")] {
+            assert_eq!(lookup(&rows).unwrap(), Some(sha.clone()));
+        }
+        assert_eq!(lookup(&longer).unwrap(), None);
+        assert_eq!(lookup("").unwrap(), None);
+        for bad in ["broken", &exact, &format!("{exact}\textra")] {
+            assert!(lookup(&format!("{exact}\n{bad}")).is_err(), "{bad}");
+        }
     }
 
     // TASK-857: `remote_branch_head_sha` is the lighter `aida add` network
