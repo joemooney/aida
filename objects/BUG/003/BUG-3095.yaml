@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T10:18:19.993900155Z
+modified_at: 2026-12-30T10:18:55.661494304Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1100f37b
@@ -643,6 +643,13 @@ comments:
   created_at: 2026-12-30T10:18:19.993895915Z
   modified_at: 2026-12-30T10:18:19.993895915Z
   session_id: 01a2c672d530
+- id: 01a2c675-c417-7922-8f5e-3ce297ccbe47
+  author: joe
+  content: 'Advisor 2026-12-30: PR 6772 is approved. Its deferred point (the template as a case of its own in test_docs_inputs.py) is not taken up: the guard itself fails when the line is missing, shown on main tonight.'
+  created_at: 2026-12-30T10:18:55.661494304Z
+  modified_at: 2026-12-30T10:18:55.661494304Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c4e8-6e2f-7b22-b264-541d0a407855
   author: joe
