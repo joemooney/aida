@@ -1,0 +1,46 @@
+id: 01a2c82e-2cc7-7262-930e-58e782a35f7f
+spec_id: BUG-3145
+agreed_id: BUG-3145
+title: One aida list reads every review record of the project
+description: |
+  ORIGIN (agent, 2026-12-30 11:20): measured by product while looking for the cause of BUG-3142.
+
+  ## What is wrong
+  `aida list` reads every review record of the project, on every call, as soon as one row on the page needs attention. In this repository one `aida list --limit 1` reads 518 MB:
+
+  | read | what |
+  |---|---|
+  | 384 MB | the ledger files: 2,802 of 2,856, 3,992 opens |
+  | 91 MB | the cache database |
+  | 43 MB | the rest |
+
+  In a copy without a ledger the same command reads 110 MB. Every seat and every script starts this command many times an hour.
+
+  ## The way
+  list → `needs_attention_lens::lens_map` → `rework_holds_by_spec` → `merge_hold_core::list_holds` → `ledger::hold::candidate_prs` (aida-cli-lib/src/gate/ledger/hold.rs). `candidate_prs` reads EVERY ledger file as text to look for the words `"kind":"hold"`; each file that has them is then read a second time and folded, although nearly all those holds are released long ago. The answer that is wanted: the few holds that are open now.
+  Other callers of `list_holds` pay the same: status, the mandate drive, lane liveness, `aida doctor`, the merge-hold commands, `pr_lookup`.
+
+  ## Acceptance
+  1. `aida list`, with one row that needs attention and a ledger of a thousand changes of which three have an open hold, opens no more ledger files than those that can have an open hold, and gives the same rows, labels and JSON as today. The number of opened files is measured in the test through the real command, not the time.
+  2. A hold that is placed, released or placed again by another process between two calls is seen by the next call. A hold is never missed: is the shortcut missing, older than a ledger file, damaged or written by another version, that file is read as today.
+  3. Every other caller of `list_holds` gets the same answer as today; a test compares old and new over a ledger with open, released, re-placed and marker-file holds.
+  4. No decision that lets a change land relies on the shortcut alone: whoever decides about one change goes on reading its ledger file.
+
+  ## Not in it
+  The 91 MB of the cache database. The start of a review (BUG-3142).
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T18:19:59.047930627Z
+modified_at: 2026-12-30T18:19:59.047930627Z
+req_type: Bug
+filed_at:
+  code_sha: d2cc1d304efd790e09d00802524a8eaf3e810685
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d2cc1d304ef
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
