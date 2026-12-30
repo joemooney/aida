@@ -12,14 +12,20 @@ description: |
   2. A rule that a quotation supported stays, as a plain rule with its reason.
   3. docs/internal/agents/aida-repository-guide.md and docs/showcase/features.html hold no personal mail address.
   4. A gate that needs no build fails when a file below aida-core/templates holds a mail address outside a short list of made-up domains, or a home path of a named user. It names the file and the line. The names of persons are not written into the gate.
+     It finds addresses in the ordinary written form (local part of letters, digits and `. _ % + -`), and an exception holds for the whole address only. It protects against a mistake, not against somebody who hides an address: quoted local parts, encoded characters, addresses split over lines and the characters named as delimiters in the script are not promised.
   5. workflow-patterns.md is left out here: TASK-4434 rewrites it.
+  8. The gate of criterion 4 reads all tracked text files outside the store branch, not the templates only, with the same short list and the same limits. (Added 2026-12-30; 6 and 7 stand in the comments.)
+
+  DECISION (agent, 2026-12-30 10:55): the gate ends at the ordinary written form.
+  Why: it stops mistakes; every further spelling would be a round of its own.
+
   What stands in the git history is not part of this; that is a decision for a person.
 status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T10:57:39.352228Z
-modified_at: 2026-12-30T17:52:07.981657513Z
+modified_at: 2026-12-30T17:55:28.096069403Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:032e813a
@@ -338,6 +344,43 @@ history:
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2c817-bae0-7f52-99b7-f43b771436bf
+  author: joe
+  timestamp: 2026-12-30T17:55:28.096059769Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-30 03:59): found by the review of the lessons for TASK-4434.
+
+      The templates that aida copies into every project carry private facts about the maintainer's own setup: a personal mail address in the example output of the Antigravity guide (aida-core/templates/docs/agents/antigravity-mcp-setup.md ~157 and its copy in docs/agents ~186), and names, quoted sentences and moods of a person in guides such as autonomous-burndown.md (~214). They land in other people's projects and are read by their agents. The same address stands twice in the internal repository guide and once in the showcase page.
+
+      Acceptance criteria
+      1. No file below aida-core/templates holds a personal mail address, a person's name as a source, a quoted sentence of a person, a home path or the name of a machine. Example output uses made-up values.
+      2. A rule that a quotation supported stays, as a plain rule with its reason.
+      3. docs/internal/agents/aida-repository-guide.md and docs/showcase/features.html hold no personal mail address.
+      4. A gate that needs no build fails when a file below aida-core/templates holds a mail address outside a short list of made-up domains, or a home path of a named user. It names the file and the line. The names of persons are not written into the gate.
+      5. workflow-patterns.md is left out here: TASK-4434 rewrites it.
+      What stands in the git history is not part of this; that is a decision for a person.
+    new_value: |
+      ORIGIN (agent, 2026-12-30 03:59): found by the review of the lessons for TASK-4434.
+
+      The templates that aida copies into every project carry private facts about the maintainer's own setup: a personal mail address in the example output of the Antigravity guide (aida-core/templates/docs/agents/antigravity-mcp-setup.md ~157 and its copy in docs/agents ~186), and names, quoted sentences and moods of a person in guides such as autonomous-burndown.md (~214). They land in other people's projects and are read by their agents. The same address stands twice in the internal repository guide and once in the showcase page.
+
+      Acceptance criteria
+      1. No file below aida-core/templates holds a personal mail address, a person's name as a source, a quoted sentence of a person, a home path or the name of a machine. Example output uses made-up values.
+      2. A rule that a quotation supported stays, as a plain rule with its reason.
+      3. docs/internal/agents/aida-repository-guide.md and docs/showcase/features.html hold no personal mail address.
+      4. A gate that needs no build fails when a file below aida-core/templates holds a mail address outside a short list of made-up domains, or a home path of a named user. It names the file and the line. The names of persons are not written into the gate.
+         It finds addresses in the ordinary written form (local part of letters, digits and `. _ % + -`), and an exception holds for the whole address only. It protects against a mistake, not against somebody who hides an address: quoted local parts, encoded characters, addresses split over lines and the characters named as delimiters in the script are not promised.
+      5. workflow-patterns.md is left out here: TASK-4434 rewrites it.
+      8. The gate of criterion 4 reads all tracked text files outside the store branch, not the templates only, with the same short list and the same limits. (Added 2026-12-30; 6 and 7 stand in the comments.)
+
+      DECISION (agent, 2026-12-30 10:55): the gate ends at the ordinary written form.
+      Why: it stops mistakes; every further spelling would be a round of its own.
+
+      What stands in the git history is not part of this; that is a decision for a person.
 filed_at:
   code_sha: dd8b389bddce70fdf53c27c9fb916076bd3b3aaa
   branch: main
