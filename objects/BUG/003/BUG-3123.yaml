@@ -25,12 +25,12 @@ description: |
 
   ## Before it is installed elsewhere
   Other projects are asked whether a seat other than reviewer and advisor records approvals there.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T09:32:15.687136718Z
-modified_at: 2026-12-30T10:56:43.962360922Z
+modified_at: 2026-12-30T11:06:32.014242585Z
 req_type: Bug
 comments:
 - id: 01a2c650-1a7e-78c1-a603-cd3e0acd8df2
@@ -40,6 +40,44 @@ comments:
   modified_at: 2026-12-30T09:37:47.891844730Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c6a0-8051-7302-83c7-2f963e3119b1
+  author: dirtlab
+  content: |-
+    ## Stopped at point 8 of the brief before any program change (implementer, Claude, 2026-12-30, on main 0e6ed2251a3)
+
+    Nothing was written to the program, nothing was committed, nothing was pushed. Point 1 holds: grant issue never writes `dialog` (role enter goes through `canonical_role_name`, the inline parent is `"advisor"`, a child seat must equal a delegable seat that `mint_direct` canonicalizes).
+
+    WHAT STOPPED IT (point 8: "If that needs more than a kind or a 'closed' check that is there already: stop and punt"):
+
+    `review_actionability` (gate/review_verdict.rs ~4151-4176) reads LANDED changes. For an approving verdict it clears `closed_by_merge` and `closed_at` on a copy on purpose (BUG-2398: "validate the original review independently of its lifecycle close"), then calls `independent_approval_authorized` → `approval_authority_refusal` → `authorizes`. Its own `is_closed()` → Resolved shortcut (~4185) comes after that call. Both gates inside it filter closed verdicts (`independent_approval_authorized` returns false at review_approval.rs:18 `|| verdict.is_closed()`; `open_approvals` at ship.rs:719 `&& !v.is_closed()`), which is why the copy is cleared. So once the list is in `authorizes`, a merged change whose approval came from, say, a product grant goes from Resolved to NeedsReview. Neither the kind (the copy is still an approval) nor a closed check that is already there can keep the old answer.
+    Reached by: `aida review list` (`write_review_verdicts`, review_commands.rs ~5236), `aida review verdict <SPEC>` (`actionability`, ~5068), and reviewer-routed rows in `aida queue list` and the reviewer awaiting section (`reviewer_row_actionability`, review_gates.rs:526).
+
+    Every other landed-change reader already answers as before because of an existing closed check: `pr_state::display_rows`, `review_marker::conclusive_head` and `human::*` through review_approval.rs:18; `pr_train_verified::collect` (`if verdict.is_closed() { continue; }` ~873); `dispatch_authority::verdict_at_head` (~1611); `handle_review_verdict_show` next actor (~4930). No landing reconciler, auto-complete, doctor, audit or `queue done` path calls these functions.
+
+    A SECOND ONE FOR THE RULING: the integration promotion check (integration_cmd.rs ~556 → `approval::merged_change_approval_authority` → `approval_authority_refusal`) judges changes merged into integration but not yet promoted to main. Its comment says such a change "is held to what `aida pr ship` asks". I would treat it as an OPEN change (it gates the way onto main), so an open product-seat approval there stops being promoted. A closed verdict there is already NoApproval (open_approvals), so that case is unchanged. Please confirm.
+
+    OPTIONS for review_actionability:
+    A. A new input that only this call sets: e.g. a `landed: bool` on `ShipApprovalPolicy`, set by a variant of `independent_approval_authorized` that review_actionability uses for a closed approval; then `authorizes` is asked with the old rule for that call only. About 10 program lines; every other check (grant, receipt, author, time) stays.
+    B. Accept the change on these views: a merged change with an old approval of another seat reads NeedsReview in `review list`, `review verdict` and the reviewer queue rows. Per the advisor's count, no such approval exists in this project's ledgers, so nothing visible changes here; other projects could see old rows come back as needing review.
+    C. A refusal variant for "seat not on the list" (`ApprovalAuthorityRefusal::SeatNotOnList`) that review_actionability treats as Resolved for a closed approval. Also more than a kind.
+    My lean is A: it keeps landed history exactly as today, and the list stays the only question that changes.
+    The rest of the change is mapped (one function `approval_seat_allowed` beside RecorderAttestation; `authorizes(sha, kind)`; `record_seat_allowed(seat, kind)` with `None` = no grant as today; receipt key before the grant key for a human off the list; `verified_authority_keys` choosing the proof by the key's kind; the copied attestation checked at replay) and does not depend on the choice, apart from where A's flag goes.
+  created_at: 2026-12-30T11:05:37.105938798Z
+  modified_at: 2026-12-30T11:05:37.105938798Z
+  session_id: 01a2c697b170
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2c6a1-1f96-72d1-a4e0-4925c5e5fc47
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3123-approval-seats` at head `0e6ed2251a3775f1d1a8ff1f47a75e7a47aa36d4`.'
+  created_at: 2026-12-30T11:06:17.878486629Z
+  modified_at: 2026-12-30T11:06:17.878486629Z
+  session_id: 01a2c697b170
+- id: 01a2c6a1-56ce-73b3-bde9-52a8d71c4521
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-3123-approval-seats` at head `0e6ed2251a3775f1d1a8ff1f47a75e7a47aa36d4`.'
+  created_at: 2026-12-30T11:06:32.014239311Z
+  modified_at: 2026-12-30T11:06:32.014239311Z
+  session_id: 01a2c697b170
 history:
 - id: 01a2c650-15f2-7230-bc9d-f6d71c5bebb3
   author: joe
@@ -57,6 +95,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c6a0-ad27-7990-b0bc-6990e48c30f6
+  author: dirtlab
+  timestamp: 2026-12-30T11:05:48.583282849Z
+  session_id: 01a2c697b170
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 1a506f864a070465ab6721ff2880f7751bb92123
   branch: main
@@ -66,3 +113,9 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: 'Brief point 8: review_actionability (gate/review_verdict.rs ~4163) clears closed_by_merge to re-validate a merged approval (BUG-2398), so with the list in authorizes a landed change approved by another seat turns from Resolved to NeedsReview in review list, review verdict and reviewer queue rows. Keeping it as before needs a new input, more than a kind or an existing closed check, so the brief says stop. Also asks to confirm the integration promotion check counts as an open change. Evidence and options A/B/C in the spec comment ''Stopped at point 8''. Nothing was written, committed or pushed.'
+  lean: 'A: a landed flag on ShipApprovalPolicy that only review_actionability sets for a closed approval, so the list is not asked there; treat integration promotion as open'
+  raised_by: implementer
+  raised_at: 2026-12-30T11:05:48.564427099Z
