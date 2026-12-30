@@ -31,7 +31,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T05:01:32.219044944Z
-modified_at: 2026-12-30T05:02:42.254524731Z
+modified_at: 2026-12-30T08:59:26.428195932Z
 req_type: Bug
 comments:
 - id: 01a2c554-3fb9-7e02-a600-3d1a16d640a3
@@ -39,6 +39,13 @@ comments:
   content: 'Advisor sign-off 2026-12-29: approved, medium; brief BUG-3116, sha 07d5f7103cb3 (codex), with one addition at its end. Starts after PR 6744 is on main.'
   created_at: 2026-12-30T05:02:42.254524731Z
   modified_at: 2026-12-30T05:02:42.254524731Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c62c-fcc8-72a3-89f7-7b768de4b190
+  author: joe
+  content: 'Advisor sign-off 2026-12-30: brief with one added sentence on publishing (the PR text goes in by a file), rest unchanged, sha 1c2543d1150a.'
+  created_at: 2026-12-30T08:59:26.428195932Z
+  modified_at: 2026-12-30T08:59:26.428195932Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
