@@ -890,7 +890,8 @@ pub fn process_start_identity_exact(pid: u32) -> Option<String> {
 /// resumes after the LAST `)`; the next token is field 3.
 // trace:TASK-1484 | ai:claude
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-fn parse_proc_stat_starttime(stat: &str) -> Option<u64> {
+// trace:BUG-3125 | ai:codex
+pub(crate) fn parse_proc_stat_starttime(stat: &str) -> Option<u64> {
     let rest = &stat[stat.rfind(')')? + 1..];
     rest.split_whitespace().nth(22 - 3)?.parse().ok()
 }
