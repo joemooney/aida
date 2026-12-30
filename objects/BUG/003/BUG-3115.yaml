@@ -82,6 +82,12 @@ comments:
   modified_at: 2026-12-30T16:58:17.777264335Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c7e3-e2a9-71e0-8dfe-5ec900072fc7
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3115-lookup-failed` at head `d712fd6b79d7587babdfee071ca7e668c8854970`.'
+  created_at: 2026-12-30T16:58:50.409217255Z
+  modified_at: 2026-12-30T16:58:50.409217255Z
+  session_id: 01a2c73523cb
 history:
 - id: 01a2c525-95bb-7db2-857b-2fa4e673db47
   author: joe
