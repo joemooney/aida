@@ -32,12 +32,12 @@ description: |
 
   ## Not in it
   Naming files under `.aida/` that are already tracked: a spec of its own. Taking tracked files out of git; the store branch.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-30T14:14:58.789589434Z
+modified_at: 2026-12-30T14:17:37.411232203Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:453460f2
@@ -607,6 +607,13 @@ history:
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2c750-4983-7c32-a307-fa53517bb3dc
+  author: aida-session-start
+  timestamp: 2026-12-30T14:17:37.411229522Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 42e04ef442f8522e349ba98d30fbdfd881d7079f
   branch: main
