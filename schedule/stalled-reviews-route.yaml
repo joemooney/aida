@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-30T22:44:33.969454861Z
+last_run: 2026-12-30T23:18:06.889602086Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: approved ones wait in the landing line; 6792 and 6794 have their round rulings; 6783 rework known
-due_since: 2026-12-30T22:52:09.777677913Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-30T23:11:55.052929214Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: approved ones wait in the landing line; 6792 6794 6795 in repair
