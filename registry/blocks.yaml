@@ -1349,7 +1349,7 @@ blocks:
   type_prefix: BUG
   range_start: 3079
   range_end: 3178
-  next: 3124
+  next: 3125
   allocated_at: 2026-12-27T17:50:01.739266695Z
 - node_id: b6b1278890774ef993d2ebc327862470
   owner: joe
