@@ -1,0 +1,10 @@
+$ aida mailbox retract reply-001 --format toon
+exit 0
+--- stdout ---
+✉ retracted reply-001
+cache:
+  stale: false
+
+--- stderr ---
+
+--- end ---

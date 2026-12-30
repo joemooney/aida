@@ -1,0 +1,12 @@
+$ aida mailbox inbox --no-limit --format human
+exit 0
+--- stdout ---
+Inbox for reader + person:reader + advisor + seat:advisor (4)
+  twin writer [unattributed] → reader  2025-01-01 00:04  [withdrawn]
+  [request] last writer [unattributed] → advisor  2025-01-01 00:03  Any news?
+  [request] root writer [unattributed] → reader  2025-01-01 00:01  Review this?
+  [read (legacy)] read writer [unattributed] → reader  2025-01-01 00:00  Already seen
+
+--- stderr ---
+
+--- end ---
