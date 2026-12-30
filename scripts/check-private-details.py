@@ -12,7 +12,6 @@ from pathlib import Path
 
 
 RESERVED = ("example.com", "example.org", "example.net", "example", "test", "invalid", "localhost")
-FIXTURES = {"t.t", "t.l", "x.y", "e.st", "x.org", "y.org", "e.com", "b.com", "x.com"}
 SERVICES = {
     "noreply@anthropic.com",
     "git@github.com", "git@ssh.github.com",
@@ -23,8 +22,13 @@ EXAMPLES = {
     "git@corp.github.com", "git@gitlab.corp",
     "test@aida.dev", "test@test.com", "smoke@test.local", "bench@aida.local",
     "alice@corp.io", "anyone@anywhere.com",
+    "a@b.com", "a@e.com", "b@e.com", "t@e.com", "a@x.org", "b@x.org", "c@x.org", "d@x.org", "ok@x.org",
+    "solo@x.org", "b@y.org", "s@x.com", "b@t.l", "t@e.st", "t@t.t", "trailing.dot@x.y",
+    # A shell variable or name before a script's file name.
+    "_@admin.sh", "extra_0_@admin.sh", "x@admin.sh",
 }
 MAIL = re.compile(r"[a-z0-9._%+-]+@([a-z0-9-]+(?:\.[a-z0-9-]+)+)", re.I | re.ASCII)
+UNIT = re.compile(r"user@(?:\d+|UID)\.service")
 HOME = re.compile(r"/(?:home|Users)/([\w.-]+)")
 REMOTE = re.compile(r"(?:https?|ssh)://[^/\s@]*@(?=[\w.-]+(?::\d+)?/)", re.I)
 
@@ -42,10 +46,10 @@ def findings(path, line):
         domain = match[1].lower()
         if domain.endswith(".yaml"):
             domain = domain.removesuffix(".yaml")
-        # Versions, service units and shell scripts have these endings.
-        if domain.rsplit(".", 1)[-1].isdigit() or domain.endswith((".service", ".sh")):
+        # A package version or a user's service unit, not an address.
+        if domain.rsplit(".", 1)[-1].isdigit() or UNIT.fullmatch(match[0]):
             continue
-        if domain in FIXTURES or any(domain == d or domain.endswith("." + d) for d in RESERVED):
+        if any(domain == d or domain.endswith("." + d) for d in RESERVED):
             continue
         if match[0].lower() in SERVICES | EXAMPLES:
             continue

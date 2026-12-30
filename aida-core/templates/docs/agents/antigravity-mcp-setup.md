@@ -216,7 +216,7 @@ Each tool was called over the stdio MCP bridge, then verified using the AIDA CLI
   Comments:
 
   019e50cd-8a9b-75c0-bcdc-58c0a4b62ce5:
-    By: joe at 2026-05-22 10:48
+    By: sam at 2026-05-22 10:48
     Phase 1 ✓ (PR #183, 2026-05-22) — Antigravity CLI 1.107.0 connected via stdio...
 
   019e50e6-137c-74a1-9c22-bb44585e32b5:
@@ -460,7 +460,7 @@ We verified the exclusive checkout mechanism ensuring only one agent owns a leas
     ```text
     Found 1 active lease(s):
 
-    - 019e50fe595d scope=SPEC-407 role=implementer owner=joe kind=mcp started_at=2026-05-22T18:41:46.848185940+00:00
+    - 019e50fe595d scope=SPEC-407 role=implementer owner=sam kind=mcp started_at=2026-05-22T18:41:46.848185940+00:00
     ```
 
 - **Step C: Release Lease**

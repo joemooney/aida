@@ -49,7 +49,7 @@ class PrivateDetails(unittest.TestCase):
     def test_reserved_and_listed(self):
         self.write(TEMPLATE, b"""
             a@example.com b@sub.example.org c@example.net d@work.example
-            e@host.test f@sub.invalid g@dev.localhost h@t.t i@x.org
+            e@host.test f@sub.invalid g@dev.localhost t@t.t a@x.org
             noreply@anthropic.com git@github.com git@ssh.github.com
             git@gitlab.com git@altssh.gitlab.com /home/u/work
         """)
@@ -66,6 +66,13 @@ class PrivateDetails(unittest.TestCase):
     def test_lookalikes(self):
         self.write("commands", b"user@1000.service package@1.2.3 x@admin.sh")
         self.check(0)
+        # The same endings and short domains in an address of a person.
+        for domain in ("team.sh", "admin.sh", "1000.service", "x.com", "x.org", "t.t"):
+            for path in (TEMPLATE, "notes/guide.md"):
+                self.write(path, b"first\n[Contact](mailto:reader@" + domain.encode() + b")")
+            output = self.check(1)
+            for path in (TEMPLATE, "notes/guide.md"):
+                self.assertIn(f"{path}:2: mail domain {domain};", output)
 
     def test_remote_userinfo_and_queue_filename(self):
         self.write("remotes", b"https://user:token@gitlab.com/group/project.git")
