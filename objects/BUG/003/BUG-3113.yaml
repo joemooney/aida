@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-30T09:19:57.566649202Z
+modified_at: 2026-12-30T09:19:59.012095313Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -193,6 +193,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: other: Round 2 pickup 5fab31340414 requires stopping above 130 added program lines. First formatted draft adds 139 Rust lines (gitignore_entries.rs 74, doctor/local_files.rs 44, init_cmd.rs 4, scaffold_cmd.rs 17), plus one replacement in scripts/store-writers.toml. Zero test lines added. Stopped before validation and publication on launcher merge cda6b275529. The negation case covers draft BUG-04D931195D3A4224A6F4FE9BF7F1F9C1-001.. No triage reason was given.'
   created_at: 2026-12-30T09:19:57.566644373Z
   modified_at: 2026-12-30T09:19:57.566644373Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c63f-cb99-77c3-aa61-d51844dbcef5
+  author: joe
+  content: 'Advisor sign-off 2026-12-30: brief round 2 with the lane''s draft in it, sha d0b5ef17e4c6; 5fab31340414 is void. Sizes: aim at 140/140, stop only above 200/200. The draft was read: it answers the three points of the ruling; its change of the old init lines is rightly taken out.'
+  created_at: 2026-12-30T09:19:59.012095313Z
+  modified_at: 2026-12-30T09:19:59.012095313Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
