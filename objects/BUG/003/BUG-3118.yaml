@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T05:23:37.943747176Z
-modified_at: 2026-12-30T13:03:30.900452233Z
+modified_at: 2026-12-30T13:05:51.838427077Z
 req_type: Bug
 comments:
 - id: 01a2c56a-9777-74b0-8c6a-fbb18012e86a
@@ -61,6 +61,20 @@ comments:
   created_at: 2026-12-30T13:03:30.900443682Z
   modified_at: 2026-12-30T13:03:30.900443682Z
   session_id: 01a2c6f15297
+- id: 01a2c70e-9819-79f3-8943-c09e42692b2f
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 for BUG-3118; replaces point A, point B stays.
+    derive() asks the SAME check the queue child asks (`gate::review_marker::refuse_conclusive_head`, read only) at the one place where it would answer NeedsReview. The check refuses: the row is BLOCKED with the existing action AdvisorRuling; the text is the refusal's own reason, then that a second review of this head is refused and an advisor can admit one with --rereview <reason>. Nothing starts by itself. After an admitted re-review the row is NeedsReview again, exactly once. No new state, no counter, no second rule.
+    Added by me:
+    1. Can the check not read its record (an error, not a refusal), the row is BLOCKED too, with that reason: the child would end on the same error at every pass. When the record can be read again the row goes on by itself.
+    2. The check is asked only for the row that would become NeedsReview, never for every open change, and it starts no program and no network call; say so in the PR text.
+    3. The row is seen: `aida land stalls` and the page of open changes show it with the reason and the next step (name the test that shows it; none there: add one).
+    Tests as proposed (no start in two passes; never asked for changes: same; one start after an admitted re-review; no verdict: a review as today; review after merge unchanged), plus one for point 1.
+  created_at: 2026-12-30T13:05:51.838427077Z
+  modified_at: 2026-12-30T13:05:51.838427077Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c6f1-b555-73b3-9c59-25f2264ad0ec
   author: aida-session-start
