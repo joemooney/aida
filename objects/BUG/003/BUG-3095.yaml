@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T06:42:35.655692658Z
+modified_at: 2026-12-30T07:02:25.134930317Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1100f37b
@@ -472,6 +472,13 @@ comments:
     Both are new pull requests with a review of their own; 6755 is closed with a pointer when A is open. Strict: each lands only on a clean independent approval.
   created_at: 2026-12-30T06:42:35.655692658Z
   modified_at: 2026-12-30T06:42:35.655692658Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5c1-d9d0-7700-a68e-c0cab26e4ef2
+  author: joe
+  content: 'Advisor 2026-12-29: #6760 (543d4661) read: exactly the reviewed part, adapter byte-equal; in review. #6755 closed. One real read found by the wider guard: scripts/split-lib/tests/test_verify_stack.py reads a manifest under docs/plans; its entry comes with the guard''s pull request.'
+  created_at: 2026-12-30T07:02:25.134930317Z
+  modified_at: 2026-12-30T07:02:25.134930317Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
