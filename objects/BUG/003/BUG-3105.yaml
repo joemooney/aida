@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:09:34.833919577Z
-modified_at: 2026-12-30T00:01:32.113977374Z
+modified_at: 2026-12-30T00:01:33.153663456Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:069df0d6
@@ -377,6 +377,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-30T00:01:31.909403019Z
   modified_at: 2026-12-30T00:01:31.909403019Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c440-8706-7a50-86e4-9cb517e620b3
+  author: joe
+  content: 'PR 6744: punt and hold lost; start and resume texts order a PR; hold pushes; rework; counts; entry points'
+  created_at: 2026-12-30T00:01:32.934651616Z
+  modified_at: 2026-12-30T00:01:32.934651616Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
