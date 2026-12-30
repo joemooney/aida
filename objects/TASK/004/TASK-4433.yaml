@@ -1,0 +1,37 @@
+id: 01a2c51e-9e0f-7b00-afc9-42f9f4bc5aa5
+spec_id: TASK-4433
+agreed_id: TASK-4433
+title: 'The delivered discipline file carries this repository''s own memory notes: 83 dead links and host details in every project'
+description: |
+  ## Problem
+
+  `aida-core/templates/.aida/discipline/git-sync-and-review.md` is a template: `aida init` copies it into every project. Since 658eb885d82 (TASK-1560) it is 169 KB, 1862 lines. Everything from line 122, "Migrated Lessons", is the collected session notes of this repository: an index with 83 links to memory files that are not delivered, and about 100 single lessons, some about one computer (paths, build slots, host names) or about how work is done here. An adopter gets dead links and rules that are not theirs, and an agent that reads the file pays about 40,000 tokens for it. Reported by aida-library, which finds the same 83 dead links in nearly every registered project. `aida-core/templates/memories/MEMORY.md` has links of the same kind: look at it in the same change.
+
+  ## Change
+
+  - The template keeps what holds in every project: lines 1 to 121, plus those lessons that are general, short and have no home there yet, each in one or two sentences under the heading it belongs to.
+  - The rest leaves the template. What is still of use to this repository goes to `docs/internal/agents/` (not delivered), linked from the repository guide; what is out of date is dropped. No host names, home paths or remarks about a person go along.
+  - Projects that already have the old text: `aida upgrade` or `aida init --refresh` replaces the file only where it is unchanged, as today; say in the pull request what happens to a changed one.
+
+  ## Acceptance
+
+  - [ ] No file under `aida-core/templates/` links to a `feedback_*.md`, `reference_*.md` or `project_*.md` that is not delivered, and a check that CI runs says so for every relative link in the templates.
+  - [ ] No host name, home path or `/mnt` path of this repository's machines in the templates; the same check covers it.
+  - [ ] The template is below 20 KB, and the pull request lists which lessons were kept, moved or dropped.
+  - [ ] `make sync-templates` and `make check-templates` are green.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T04:04:07.823621982Z
+modified_at: 2026-12-30T04:04:07.823621982Z
+req_type: Task
+filed_at:
+  code_sha: 5b78e0090afd622e3ab1a077372d34a94cebd955
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 1c278712a1e
+  vendor: claude
+  session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
