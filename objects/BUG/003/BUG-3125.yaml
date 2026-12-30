@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T10:14:20.752080206Z
-modified_at: 2026-12-30T15:57:02.657728540Z
+modified_at: 2026-12-30T16:34:33.031323487Z
 req_type: Bug
 comments:
 - id: 01a2c6ad-542b-75f0-9e0b-a309e5fc1331
@@ -99,6 +99,13 @@ comments:
     Title stays "(Refs BUG-3125)"; bring the PR text up to date (who ran what, on which commit).
   created_at: 2026-12-30T15:57:02.657728540Z
   modified_at: 2026-12-30T15:57:02.657728540Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c7cd-a897-7230-b6df-ed6faaf87138
+  author: joe
+  content: 'Advisor 2026-12-30: round 2 (66d13fad) read: both places use the shared reader, liveness.rs as on main, guard untouched. Ready for review round 2.'
+  created_at: 2026-12-30T16:34:33.031323487Z
+  modified_at: 2026-12-30T16:34:33.031323487Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
