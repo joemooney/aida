@@ -6780,7 +6780,10 @@ fn run_show(
                     if *tree {
                         match lookup? {
                             Some(root) => {
-                                record_role_activity(root.spec_id.as_deref().unwrap_or(id), "show");
+                                // trace:BUG-3087 | ai:codex
+                                let _activity = crate::role::ShowActivity(
+                                    root.spec_id.as_deref().unwrap_or(id),
+                                );
                                 render_tree(backend, &root, *depth)?;
                             }
                             None => {
@@ -6819,15 +6822,12 @@ fn run_show(
                                 }
                                 return crate::cmdkit::returned(Ok(()));
                             }
+                            // trace:BUG-3087 | ai:codex
+                            let _activity =
+                                crate::role::ShowActivity(req.spec_id.as_deref().unwrap_or(id));
                             // Share the fallback index across relationships and blockers.
                             // trace:BUG-1678 | ai:codex
                             let read_target = backend.requirement_reader();
-                            // BUG-b6b1278890774ef993d2ebc327862470-008: the role
-                            // activity write is file I/O that ran unmeasured.
-                            // trace:BUG-b6b1278890774ef993d2ebc327862470-008 | ai:claude
-                            let activity_phase = crate::usage::phase("activity");
-                            record_role_activity(req.spec_id.as_deref().unwrap_or(id), "show");
-                            drop(activity_phase);
                             // A bare id opens the agreed spec; say so when this
                             // node also has a local spec with the same number.
                             // trace:BUG-B6B1278890774EF993D2EBC327862470-036 | ai:claude
@@ -10638,6 +10638,10 @@ mod story_105_agreed_first_tests;
 #[cfg(test)]
 #[path = "tests/task_1471_show_docs_tests.rs"]
 mod task_1471_show_docs_tests;
+
+#[cfg(test)]
+#[path = "tests/bug_3087_tests.rs"]
+mod bug_3087_tests;
 
 /// The focus banner's hidden-row clause, singular for one spec.
 // trace:TASK-1954 trace:TASK-2013 | ai:claude

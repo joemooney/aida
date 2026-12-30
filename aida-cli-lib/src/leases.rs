@@ -1788,12 +1788,14 @@ pub(crate) fn save_session_activity(
 /// consecutive (role, spec_id, action) collapse into one entry whose
 /// timestamp ticks forward.
 /// trace:STORY-56 | ai:claude
+// trace:BUG-3087 | ai:codex
 pub(crate) fn append_session_activity(
     project_root: &std::path::Path,
     session_id: &str,
     role: &str,
     spec_id: &str,
     action: &str,
+    deadline: Option<std::time::Instant>,
 ) -> Result<()> {
     let mut log = load_session_activity(project_root, session_id);
     let entry = SessionActivityEntry {
@@ -1811,6 +1813,9 @@ pub(crate) fn append_session_activity(
     });
     log.entries.insert(0, entry);
     log.entries.truncate(SESSION_ACTIVITY_MAX);
+    if deadline.is_some_and(|end| std::time::Instant::now() >= end) {
+        return Ok(());
+    }
     save_session_activity(project_root, session_id, &log)
 }
 
