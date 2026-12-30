@@ -1,0 +1,33 @@
+id: 01a2c802-4b3f-7743-8533-6497a9ae7d27
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-872
+title: 'Review PR-6786: [AI:codex] fix(seats): a read is repeated for both texts of the vanished mount (BUG-3131)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a2c6dc`) for branch `bug-3131-second-text`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6786>
+  - Branch: `bug-3131-second-text` → `main`
+
+  ## Covers
+
+  - BUG-3131
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6786` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T17:32:03.263055868Z
+modified_at: 2026-12-30T17:32:03.263055868Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: ff116c108e34981888008d2834f29614443dd579
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9908a631e8f
