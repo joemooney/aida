@@ -9,6 +9,6 @@ note: 6766 waits only for its renewed fast check; the line follows one by one
 due_since: 2026-12-30T11:06:20.260858222Z
 due_reason: on CronJobFailed:landing-drought
 due_failure:
-  trip_id: landing-drought@2026-12-30T11:13:07.995359980Z
+  trip_id: landing-drought@2026-12-30T11:25:15.045168223Z
   job: landing-drought
   error: 'exit 1: '

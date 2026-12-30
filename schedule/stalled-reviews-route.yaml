@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: line in order; 6766 waits for one compile check
+due_since: 2026-12-30T11:28:57.116407878Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-30T11:25:15.045168223Z
+  job: stalled-reviews
+  error: 'exit 1: '
