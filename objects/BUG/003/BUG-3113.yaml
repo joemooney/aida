@@ -32,12 +32,12 @@ description: |
 
   ## Not in it
   Naming files under `.aida/` that are already tracked: a spec of its own. Taking tracked files out of git; the store branch.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-30T18:10:38.576310194Z
+modified_at: 2026-12-30T18:11:32.380723525Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ca7f958
@@ -496,6 +496,13 @@ comments:
   created_at: 2026-12-30T18:10:38.906876752Z
   modified_at: 2026-12-30T18:10:38.906876752Z
   session_id: 01a2c821b62d
+- id: 01a2c826-719c-7f21-a359-90bef3ad2f18
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3113 round 2. Request changes. AC1–3 pass for regular files. The four Git answers drive apply, preview, repeat-init advice and the doctor row. The CLI fixtures cover old, partial, absent and inherited rules, exceptions and repeat runs. AC4 fails: Git opens the path before AIDA checks its type and link count. A direct FIFO blocks scaffold preview, and Git reads a hard-linked file. Byte preservation, exception handling and index preservation have coverage. AC5 passes because the shared first-init, attach and sibling writer is unchanged. The completing title and subjects need Refs while AC4 remains partial. BUG-3113 is done, so the advisor should restore in-progress before partial landing under BUG-2696. Reviewed the full landed diff against d2cc1d304efd790e09d00802524a8eaf3e810685 and attributed the changes against merge base 48ef6170e9a5c003d943489fe9a6cc4132a0c674. Six commits behind. The base change in scripts/store-writers.toml does not affect these findings. Fast CI passed at the original head. Source review only, using the reported CLI tests and Git 2.43.0 dir.c and wrapper.c for the open behavior.. No triage reason was given.'
+  created_at: 2026-12-30T18:11:32.380714037Z
+  modified_at: 2026-12-30T18:11:32.380714037Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c4d3-c2e6-76a1-a327-8737c4e5561e
   author: joe
@@ -706,6 +713,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2c826-719c-7f21-a359-90ac29c20032
+  author: joe
+  timestamp: 2026-12-30T18:11:32.380699044Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 42e04ef442f8522e349ba98d30fbdfd881d7079f
   branch: main
@@ -718,11 +734,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 1a506f864a070465ab6721ff2880f7751bb92123
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'BUG-3113 round 2. Request changes. AC1–3 pass for regular files. The four Git answers drive apply, preview, repeat-init advice and the doctor row. The CLI fixtures cover old, partial, absent and inherited rules, exceptions and repeat runs. AC4 fails: Git opens the path before AIDA checks its type and link count. A direct FIFO blocks scaffold preview, and Git reads a hard-linked file. Byte preservation, exception handling and index preservation have coverage. AC5 passes because the shared first-init, attach and sibling writer is unchanged. The completing title and subjects need Refs while AC4 remains partial. BUG-3113 is done, so the advisor should restore in-progress before partial landing under BUG-2696. Reviewed the full landed diff against d2cc1d304efd790e09d00802524a8eaf3e810685 and attributed the changes against merge base 48ef6170e9a5c003d943489fe9a6cc4132a0c674. Six commits behind. The base change in scripts/store-writers.toml does not affect these findings. Fast CI passed at the original head. Source review only, using the reported CLI tests and Git 2.43.0 dir.c and wrapper.c for the open behavior.'
-  recovery_hint: address the review findings, move BUG-3113 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-30T18:10:38.576310194Z
