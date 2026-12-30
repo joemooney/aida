@@ -1,0 +1,34 @@
+id: 01a2c8b5-d8bf-7c60-841c-771655e06374
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-875
+title: 'Review PR-6791: [AI:codex] fix(lanes): a declaration without a text for the pull request says so (BUG-3122)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2c851`) for branch `bug-3122-body-hint`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6791>
+  - Branch: `bug-3122-body-hint` → `main`
+
+  ## Covers
+
+  - BUG-3122
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6791` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T20:48:10.431168249Z
+modified_at: 2026-12-30T20:48:10.431168249Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 7e3ffbfd66019c317e5d46ee9af2a03f717947c2
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 7e3ffbfd660
+  session: 01a2c851e058
