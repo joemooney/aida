@@ -23,12 +23,12 @@ description: |
   5. Two different leases still get different overlays, and a lease that has ended still gives its generation free.
 
   NOT in it: the seat's containment, the number of compile places, the build of the primary.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T00:49:24.795141178Z
-modified_at: 2026-12-30T01:29:18.402346595Z
+modified_at: 2026-12-30T03:33:02.677689383Z
 req_type: Bug
 comments:
 - id: 01a2c46e-a310-7e81-bd7a-98311ac38c28
@@ -45,6 +45,28 @@ comments:
   modified_at: 2026-12-30T00:53:22.849724215Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c501-c5b6-7f40-bf5d-8ce031c6339a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: bd414ee5f94ccf7a233fb60bbe8e52b2d2489e95
+    Native pending diff SHA-256 4cfa3a8d81b7605267cb9b1481c04abcc26bd45eaba2a6ecddb13e8662747723. The merge-base diff was empty. Reviewed git diff HEAD and checked for untracked additions.
+
+    AC1 [evidence: behavioral-test] seat_target_overlay.rs:367 and lane_job.rs:1711. same_lease_keeps_a, skips_build_lock and changed_is_cold exercise the choice and preserved state.
+    AC2 [evidence: behavioral-test] seat_target_overlay.rs:619. The same-lease and changed tests check survival through collection. The former removes the pin first to prove renewal.
+    AC3 [evidence: behavioral-test] lane_job.rs:2022,2145,2308 and seat_target_overlay.rs:1011. gone_reselects_once checks the pre-wrap output, log count, stale state and retained replacement. The test substitutes the mount probe and does not run a real mount.
+    AC4 [evidence: behavioral-test] bug_2383_seat_target_overlay_tests.rs:1749 verifies the same lower and preserved upper after the primary changes.
+    AC5 [evidence: behavioral-test] bug_2383_seat_target_overlay_tests.rs:1826 checks two leases and collection after release.
+
+    Probes covered trimmed slot names, empty and escaping records, links, one and two leases, build-lock contention and a changed hardlink. Pin cleanup could follow a generation link, so it now skips non-directories. invalid_records checks the outside pin. No new authority or containment path, relaxed assertions, or contract changes. Existing job fixtures only adapt to a mutable seed. The check before wrapping cannot protect against external removal after the check. Collection rules are unchanged.
+
+    All 6 clean tests passed after removing switches and matching the saved diff. One executable ran a green control and six single-fault reds. The initial store writer rejection was corrected by leaving creation in snapshot. The first build of the new tests timed out at 900s and the retry with 2400s passed. CLI build, formatting, portability, 37 Python tests, writer inventory, 61 CI guards and 51 fast gates passed.
+
+    Required broad gate rc 101. Comparison of sorted failure names on unmodified HEAD and pending diff was identical (102 vs 108 passed, 14 failed, 2 ignored on each). Twelve read-only fixture errors at lane_job.rs:3357, bug_2383_lane_job_tests.rs:861/1014 and bug_2383_seat_target_overlay_tests.rs:1112. The HUP fixture at lane_job.rs:3156 survived and the poisoned wrapper control at bug_home_038_seat_publish_tests.rs:6141 unexpectedly succeeded. Host validation still needed. No CI result on a published head.
+  created_at: 2026-12-30T03:32:37.164365849Z
+  modified_at: 2026-12-30T03:32:37.164365849Z
+  session_id: 01a2c48fe2ce
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2c46e-98fb-7a41-87da-24cb16f77d5a
   author: joe
@@ -120,6 +142,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c502-2934-7cb1-aa47-87f8c5863686
+  author: dirtlab
+  timestamp: 2026-12-30T03:33:02.900170045Z
+  session_id: 01a2c48fe2ce
+  harness_version: codex-cli 0.180.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 8f229cc2473f9291bf82f041bb8d3e54594ea2f1
   branch: main
@@ -129,3 +160,8 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+attention_reason:
+  category: blocked-dependency
+  detail: Required broader lane suite exits 101 on both the pending patch and unmodified HEAD with identical 14 failures (12 read-only fixture errors, HUP survival and poisoned wrapper control). Needs a host run with working fixtures before publication. Native containment and unrelated test changes are outside BUG-3112. All six clean tests, all six isolated must-fails, CLI build, 61 CI guards and 51 fast gates verified. Pending diff and evidence retained.
+  raised_by: implementer
+  raised_at: 2026-12-30T03:33:02.677689383Z
