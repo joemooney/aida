@@ -85,28 +85,6 @@
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
 - user_id: dirtlab
-  requirement_id: 01a2c5ed-5132-7b32-954b-e90fbdf0876b
-  position: 4179000
-  added_by: dirtlab
-  added_at: 2026-12-30T08:46:43.057998Z
-  for_role: implementer
-- user_id: dirtlab
-  requirement_id: 01a2c61f-b225-7230-9844-e676497a4102
-  position: 4180000
-  added_by: dirtlab
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-30T08:47:11.312960Z
-  for_role: reviewer
-  added_by_machine: disrad-dvp98b3puw
-- user_id: dirtlab
-  requirement_id: 01a2c64f-1896-72f1-a0a9-78cc11911a2d
-  position: 4184000
-  added_by: dirtlab
-  note: auto-queued by `session end` (01a2c5cd); covers 0 specs
-  added_at: 2026-12-30T09:37:01.253736Z
-  for_role: reviewer
-  added_by_machine: disrad-dvp98b3puw
-- user_id: dirtlab
   requirement_id: 01a2c4d1-20d6-7330-aa64-5def552af626
   position: 4185000
   added_by: dirtlab
@@ -114,20 +92,6 @@
   added_at: 2026-12-30T09:37:42.082689Z
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
-- user_id: dirtlab
-  requirement_id: 01a2c553-2cbb-7ed2-ad94-8064cfaa381d
-  position: 4186000
-  added_by: dirtlab
-  added_at: 2026-12-30T09:44:28.239095Z
-  for_role: implementer
-- user_id: dirtlab
-  requirement_id: 01a2c6b7-5f59-7b23-bbaa-86157448f235
-  position: 4189000
-  added_by: dirtlab
-  note: auto-queue retry reused canonical review story; covers 1 spec
-  added_at: 2026-12-30T11:33:37.592290Z
-  for_role: reviewer
-  added_by_machine: disrad-9TS01S2uw
 - user_id: dirtlab
   requirement_id: 01a2c699-3618-7ac3-80e0-723518b14782
   position: 4191000
@@ -156,14 +120,6 @@
   added_at: 2026-12-30T15:53:47.484339Z
   for_role: reviewer
   added_by_machine: disrad-9TS01S2uw
-- user_id: dirtlab
-  requirement_id: 01a2c7b9-3060-7ed3-b097-ca6fd36380c3
-  position: 4195000
-  added_by: dirtlab
-  note: auto-queue retry reused canonical review story; covers 1 spec
-  added_at: 2026-12-30T16:16:03.606791359Z
-  for_role: reviewer
-  added_by_machine: disrad-dvp98b3puw
 - user_id: dirtlab
   requirement_id: 01a2c7c7-99f7-7063-8435-2d8265b69ede
   position: 4196000
