@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:10:43.336454202Z
-modified_at: 2026-12-30T07:35:59.364596151Z
+modified_at: 2026-12-30T13:03:34.554182787Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -156,6 +156,13 @@ comments:
   created_at: 2026-12-30T07:35:59.364590501Z
   modified_at: 2026-12-30T07:35:59.364590501Z
   session_id: 01a2c5632fa2
+- id: 01a2c70c-7f94-7df0-a86a-c0525706f662
+  author: joe
+  content: 'Advisor sign-off 2026-12-30: brief round-2, sha e768b580b2b2; only one line was added to the signed one (files below gate/tests are mounted by a gate module, filter story_1888_gate_paths). The older sha is void.'
+  created_at: 2026-12-30T13:03:34.554182787Z
+  modified_at: 2026-12-30T13:03:34.554182787Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c33a-2434-7d82-859c-5f2193cbb83c
   author: joe
