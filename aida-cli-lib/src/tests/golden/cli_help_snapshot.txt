@@ -6695,7 +6695,9 @@ Options:
 ===== aida node team unset-role
 Remove a user's entry from the roster (`registry/team.toml`, CAS push). A friendly no-op if the user
 isn't present. Use this to clean stray / duplicate keys — e.g. an orphaned integer key left by an
-older roster
+older roster.
+
+A person must run this at a terminal, and the user's allowed seats go with the entry.
 
 Usage: aida node team unset-role [OPTIONS] <USER>
 
@@ -8394,7 +8396,9 @@ Options:
 ===== aida team unset-role
 Remove a user's entry from the roster (`registry/team.toml`, CAS push). A friendly no-op if the user
 isn't present. Use this to clean stray / duplicate keys — e.g. an orphaned integer key left by an
-older roster
+older roster.
+
+A person must run this at a terminal, and the user's allowed seats go with the entry.
 
 Usage: aida team unset-role [OPTIONS] <USER>
 
