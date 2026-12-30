@@ -19,8 +19,16 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T10:57:39.352228175Z
-modified_at: 2026-12-30T11:01:35.085955770Z
+modified_at: 2026-12-30T11:03:45.784849876Z
 req_type: Bug
+comments:
+- id: 01a2c69e-cf4e-7fc2-b36b-ccc1169dafac
+  author: joe
+  content: 'Advisor 2026-12-30, added to the scope: the same address stands in the program too: in the help text of the identity gate (so in the output every user sees, and in the golden help snapshot), in example values and tests of about ten Rust files in aida-cli-lib and aida-core, and in one dated plan. Criteria added: 6. No help text and no message of the program holds a person''s address; examples use a made-up domain. 7. In the sources and tests it is replaced by a made-up address, unless a place needs it to work: that place is named with its reason before it is changed. 8. The gate of criterion 4 covers tracked text files outside the store branch, not the templates only, with a short list of made-up domains. Also in this change: the lessons feedback_lead_churn_direct_agents and feedback_may_kill_firefox_on_memory_pressure go out of workflow-patterns.md (see the judgement on TASK-4434). The address is not written into any spec, brief, commit or pull request text. History and author fields of commits: not here, a decision for a person.'
+  created_at: 2026-12-30T11:03:45.784849876Z
+  modified_at: 2026-12-30T11:03:45.784849876Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c69c-cdef-7971-87fe-a102b6ef575b
   author: joe
