@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-30T22:24:53.081273346Z
+modified_at: 2026-12-30T22:27:03.504148801Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:01b09856
@@ -738,6 +738,20 @@ comments:
   created_at: 2026-12-30T22:24:53.081269786Z
   modified_at: 2026-12-30T22:24:53.081269786Z
   session_id: 01a2c90ae22d
+- id: 01a2c910-65e3-7c91-b538-a5a793be2858
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on review 2 of PR 6792 (5951fe83, STORY-4656 slice 4). Round 3 of 4, one commit on that head, by hand by the product seat.
+    1. TRUE, the same class as round 1: on main the own audience (with the verified session key) is worked out at EVERY look into the mailbox, here once when `MailPlace` is built, before the body is read. A session that becomes ambiguous meanwhile keeps its right to see a private parent here, and main refuses the reply. My point 2 of the last round asked for this value; the answer in the PR text was wrong: correct it.
+    2. THE CHANGE: `MailPlace` holds the audience as a FUNCTION, asked in `book()` (and wherever else the engine uses it), so each look asks anew, for all verbs, as on main. No value of the caller's identity is kept in the engine any more. Go through every field of `MailPlace`, `Mutation`, `Sender` and `SendMail` once and write a small table into the PR text: field, when main works it out, when the engine does.
+    3. TEST: the case of the review: reply to a private message to the own session by `--in-reply-to`, body through the pipe, second live row while typing: refused as on main, no message and no delivery written. Must fail: the audience taken once at the start.
+    4. The deferred point now, because the test file is open anyway: the writer of the pipe opens it without waiting for ever (non-blocking open with a time limit), so an early refusal gives a red test and no hang.
+    Run: the slices 2 to 4 tests, the 15 golden tests, the mailbox tests as last time, guards, fast gates. Aim at 15 program and 50 test lines. Title stays "(Refs STORY-4656)".
+    SLICE 5 (MCP, brief d9b1c87c6669): the same rule goes into its brief before it starts; tell me the new sha.
+  created_at: 2026-12-30T22:27:03.504148801Z
+  modified_at: 2026-12-30T22:27:03.504148801Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c323-e97c-78f0-a555-7ea4b6265709
   author: joe
