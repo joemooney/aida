@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2c4d3-2323-72c1-a0ac-5fb57bfcbb20
+  position: -2671000
+  added_by: role:implementer
+  note: 'PR 6767: review of 91b8ee95: twelve points; the part about tracked files and the line that takes a rule back leaves the PR'
+  added_at: 2026-12-30T14:14:59.647620589Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c3b0-ae98-7971-8a21-a98d58820cbd
   position: -2670000
   added_by: role:implementer
@@ -458,14 +465,4 @@
     required check failed: Build (ubuntu-latest)
     Address these blockers, commit and push. If disputing a finding, use `aida punt` and name that finding.
   added_at: 2026-12-29T03:45:13.787978403Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2c4d3-2323-72c1-a0ac-5fb57bfcbb20
-  position: 0
-  added_by: empty-rework
-  note: |-
-    Empty rework of PR-6767 at d4fc795233d75310280c9b48948649d03bc106a4: no new pushed commit.
-    required check failed: Build (ubuntu-latest)
-    Address these blockers, commit and push. If disputing a finding, use `aida punt` and name that finding.
-  added_at: 2026-12-30T11:58:49.137755972Z
   for_role: implementer
