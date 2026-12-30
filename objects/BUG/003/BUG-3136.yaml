@@ -1,0 +1,53 @@
+id: 01a2c76d-45a6-7af3-9a4b-1dccde814b04
+spec_id: BUG-3136
+agreed_id: BUG-3136
+title: The merge train asks for the full CI of every approved PR at once
+description: |
+  ## Problem
+
+  The automatic merge train asks for the full CI of every approved PR it looks at, all at once. BUG-3107 limited `aida review --promote-approved-heads` to one open PR at a time, but the train asks by a way of its own and knows nothing of that limit.
+
+  Seen on 2026-12-30 in the train's service log: right after the landing of 07:21 it wrote for PR 6774, 6777 and 6778 "not eligible: no full-tier CI run exists at its head ... a full-tier run was requested just now". The labels were set at 07:22:45, 07:23:25 and 07:24:08. With main's own run all 20 runners were taken, and PR 6751, whose turn it was, waited 8 minutes until the three runs were cancelled by hand. Their results would have been out of date after its landing anyway.
+
+  ## Wanted
+
+  - The train asks through the SAME check the pass uses; there is no second rule. The check: no other open PR has a full CI running; a request made less than 5 minutes ago holds the place; the merge commit GitHub offers stands on today's tip of the base branch and on this head.
+  - A request made by the train is recorded in the same receipt (`.aida/full-ci-requests/<PR>.full-ci`) under the same locks, so that the pass and the train see each other's requests.
+  - For each PR that has to wait the train prints one line with the reason, in the words the pass uses ("full CI already running for PR-<n>", "merge commit is on old main ...").
+  - What the check can not read counts as "wait", as in the pass.
+  - Unchanged: which PR the train admits; `--skip-full-check`; a read-only or dry run asks for nothing; a red or cancelled full run is asked for again only when the place is free.
+
+  ## Every place that sets `ci:full` or starts a full run (main at 7fe2d3c6d6a)
+
+  | Place | What it does | Uses the check |
+  |---|---|---|
+  | `review_watch.rs:4877` `promotion_pass`, request at 5075 | the scheduled pass over approved heads | yes, it holds the check |
+  | `pr_train.rs:2436` `full_tier_gate`, request at 3495 `request_full_tier` | the train, for every member without a green full run | **no: this bug** |
+  | `full_tier.rs:394` `request_full_ci` | wrapper with the real `gh`; its only caller is the train | no, by itself |
+  | `full_tier.rs:408` `request_full_ci_with` | sets the label; called by the two above | no, by itself |
+  | `ci.yml:62` | full for a push to main, the weekly schedule, a run started by hand, a merge group, a `train/` branch, a PR event while `ci:full` is on the PR (not for a push), or the repository variable for the tier | not a request by AIDA; main's own run does not count, by BUG-3107's rule |
+  | `gate/landing_merge.rs:286`, `landing_drought.rs:263` | only text that tells a person to set the label | nothing is set |
+
+  No other place in the Rust sources, `scripts/` or `.github/` sets the label or starts a run again (searched for the label's name, `--add-label`, `rerun` and `workflow run`). A label set by hand is outside the check, but the check sees its run.
+
+  ## Open questions for the brief
+
+  - The check stands inside the closure of `promotion_pass` and is mixed with its reading of verdicts. It has to become one function that both call.
+  - The train runs with a time limit for each forge call. The reads of the check must stay within it.
+  - The order: the pass goes by its own list, the train by its line. When the place is free the first of the two gets it. Whether the train's first PR should go before the pass is to be decided by the advisor.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T14:49:16.966282238Z
+modified_at: 2026-12-30T14:49:16.966282238Z
+req_type: Bug
+filed_at:
+  code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 48ef6170e9a
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
