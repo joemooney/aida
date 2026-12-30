@@ -26,7 +26,7 @@ description: |
 
   ## Acceptance
 
-  - [ ] One `aida add` opens every entry file at most once; a test counts the reads through the real command.
+  - [ ] One `aida add`, `aida edit` or `aida comment add` parses every entry text at most once, plus what it wrote itself; each reader still opens every file at its own time. A test counts the parses through the real command.
   - [ ] Two `aida add` at the same time never get the same number, also when the push of a claimed block fails. The must-fail: the shared read is taken before the lock.
   - [ ] A record written by another process while the command waits for the lock is seen by it.
   - [ ] An entry file that can not be read stops the command with the message of today.
@@ -36,7 +36,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T16:58:42.690342397Z
-modified_at: 2026-12-30T21:01:55.894458719Z
+modified_at: 2026-12-30T21:04:40.237727356Z
 req_type: Bug
 comments:
 - id: 01a2c8c2-7302-7ea2-84ed-1610b67f0f3b
@@ -96,6 +96,71 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2c8c4-f32d-7ed2-91f2-56c4b5c44d5d
+  author: joe
+  timestamp: 2026-12-30T21:04:40.237726558Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-30 10:00): measured on a copy of the store, see the comment on BUG-3068.
+
+      ## Problem
+
+      One `aida add` reads the whole store four times, one pass after the other: 46,133 opens for 11,534 entry files, each file exactly four times, by one thread. The write lock of the store is held from before the first pass until after the last. On a quiet computer the command takes about 9 seconds, nearly all of it computing; under load it took 11 to 54 seconds in one morning, and every other seat that wants to write waits for it. The time grows with every spec that is filed.
+
+      ## Wanted
+
+      One read of the store per `aida add`, done under the write lock, and as little work as possible while the lock is held. What the command decides does not change: numbers, refusals, order of the records.
+
+      ## Sketch first (advisor's sign-off before any code)
+
+      1. The four callers, and what each needs from the read.
+      2. Which reads must come after the lock is taken, because another seat may have written before, the number allocation above all. The shared read is done under the lock, never before it.
+      3. What the command itself writes between the passes, which would make a shared read stale.
+      4. A file that can not be read stops the command as it does today.
+      5. Which part can move out of the lock altogether.
+      6. The same count for `edit`, `comment add` and `show`: numbers only.
+
+      It builds on round 2 of BUG-3086, which changes the same place, not on today's main.
+
+      ## Acceptance
+
+      - [ ] One `aida add` opens every entry file at most once; a test counts the reads through the real command.
+      - [ ] Two `aida add` at the same time never get the same number, also when the push of a claimed block fails. The must-fail: the shared read is taken before the lock.
+      - [ ] A record written by another process while the command waits for the lock is seen by it.
+      - [ ] An entry file that can not be read stops the command with the message of today.
+      - [ ] The time before and after stands in the PR text, measured on a copy of a store of this size, three runs each.
+    new_value: |
+      ORIGIN (agent, 2026-12-30 10:00): measured on a copy of the store, see the comment on BUG-3068.
+
+      ## Problem
+
+      One `aida add` reads the whole store four times, one pass after the other: 46,133 opens for 11,534 entry files, each file exactly four times, by one thread. The write lock of the store is held from before the first pass until after the last. On a quiet computer the command takes about 9 seconds, nearly all of it computing; under load it took 11 to 54 seconds in one morning, and every other seat that wants to write waits for it. The time grows with every spec that is filed.
+
+      ## Wanted
+
+      One read of the store per `aida add`, done under the write lock, and as little work as possible while the lock is held. What the command decides does not change: numbers, refusals, order of the records.
+
+      ## Sketch first (advisor's sign-off before any code)
+
+      1. The four callers, and what each needs from the read.
+      2. Which reads must come after the lock is taken, because another seat may have written before, the number allocation above all. The shared read is done under the lock, never before it.
+      3. What the command itself writes between the passes, which would make a shared read stale.
+      4. A file that can not be read stops the command as it does today.
+      5. Which part can move out of the lock altogether.
+      6. The same count for `edit`, `comment add` and `show`: numbers only.
+
+      It builds on round 2 of BUG-3086, which changes the same place, not on today's main.
+
+      ## Acceptance
+
+      - [ ] One `aida add`, `aida edit` or `aida comment add` parses every entry text at most once, plus what it wrote itself; each reader still opens every file at its own time. A test counts the parses through the real command.
+      - [ ] Two `aida add` at the same time never get the same number, also when the push of a claimed block fails. The must-fail: the shared read is taken before the lock.
+      - [ ] A record written by another process while the command waits for the lock is seen by it.
+      - [ ] An entry file that can not be read stops the command with the message of today.
+      - [ ] The time before and after stands in the PR text, measured on a copy of a store of this size, three runs each.
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
