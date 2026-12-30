@@ -1,13 +1,10 @@
 job: landing-health-guard
-last_run: 2026-12-30T18:48:06.508868204Z
+last_run: 2026-12-30T19:12:49.435389975Z
 last_by:
   seat: substrate
   vendor: tick
-result: ok
+result: failed:1
 failure_trips:
-- trip_id: landing-health-guard@2026-12-25T00:20:37.069907952Z
-  at: 2026-12-25T00:20:37.069907952Z
-  status: 1
 - trip_id: landing-health-guard@2026-12-25T00:43:46.597130999Z
   at: 2026-12-25T00:43:46.597130999Z
   status: 1
@@ -64,4 +61,7 @@ failure_trips:
   status: 1
 - trip_id: landing-health-guard@2026-12-27T21:09:47.892367029Z
   at: 2026-12-27T21:09:47.892367029Z
+  status: 1
+- trip_id: landing-health-guard@2026-12-30T19:12:49.435389975Z
+  at: 2026-12-30T19:12:49.435389975Z
   status: 1
