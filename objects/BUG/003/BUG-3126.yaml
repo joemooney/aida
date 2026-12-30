@@ -1,0 +1,37 @@
+id: 01a2c67a-6865-7310-9234-f898551280d6
+spec_id: BUG-3126
+agreed_id: BUG-3126
+title: One spec gets two lanes when its ID is typed with and without padding zeros
+description: |
+  ORIGIN (agent, 2026-12-30 03:26): found by a table of all spellings while the pause check of STORY-4658 was being tested.
+
+  `aida session start --owns <ID>` and `aida agent new ... --spec <ID>` re-enter a lane only when the ID is typed as it was the first time. An ID may be typed with or without padding zeros, and both forms name the same spec. So a second start under the other form makes a SECOND lane, with a second lease, a second tree and a second branch, for one spec.
+
+  Shown on main at e0f31bf67ff, in the repository's own test project, spec BUG-2451:
+  - `session start --owns BUG-02451`, then `session start --owns BUG-2451`: two leases; the same with `agent new` as the second start, and with the first typed in lower case.
+  - the other order (`BUG-2451` first, then `BUG-02451`) is refused, but with a misleading text: the spec "is InProgress but no local lease holds it", and it offers `--force-claim`, although the lane is right there.
+
+  The place: `existing_lease_for_scope` in aida-cli-lib/src/leases.rs compares the typed text without case; the shared claim, too, is taken under the typed text.
+
+  Acceptance criteria
+  1. Any two spellings that name the same spec without doubt lead to the same lane: the second start answers as a second start with the same spelling does today, at `session start`, `agent new` and `queue work`, in either order.
+  2. The lease and the shared claim are written under one form of the ID, the one other commands use for the spec. Leases and claims that exist under another form are still recognised, on another computer too.
+  3. An ID that is not certain keeps today's error. A scope that names no spec (a free scope, a review) is compared as today.
+  4. The messages name the lane that is there; `--force-claim` is not offered when the lane is on this computer.
+  5. The pause check (STORY-4658) needs no comparison of its own any more, or it is said why it still does.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T10:24:00.613000203Z
+modified_at: 2026-12-30T10:24:00.613000203Z
+req_type: Bug
+filed_at:
+  code_sha: dd8b389bddce70fdf53c27c9fb916076bd3b3aaa
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 1a506f864a0
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
