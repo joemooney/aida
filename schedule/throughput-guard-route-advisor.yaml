@@ -5,4 +5,10 @@ last_by:
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 6749 landed 19:59
+note: '[STUCK-MERGE] #6744 is approved at b4638de1 and has not landed for 24 min (approved at b4638de13b00) -> land #6744 (the reconciler shows BLOCKED: wait)'
+due_since: 2026-12-30T05:32:41.649958026Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-30T05:32:41Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #6744 is approved at b4638de1 and has not landed for 24 min (approved at b4638de13b00) -> land #6744 (the reconciler shows BLOCKED: wait)'
