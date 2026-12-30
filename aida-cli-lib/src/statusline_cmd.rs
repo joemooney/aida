@@ -28,6 +28,13 @@ use crate::{
     OrchestratorBadge, RoleActivity, SessionLease, SCOPE_LABEL_MAX, SESS_LABEL_MAX,
 };
 
+// A folder `.git` makes the checkout its own main checkout, list or no list.
+// trace:BUG-3108 | ai:claude
+fn own_main(start: &std::path::Path) -> Option<std::path::PathBuf> {
+    let found = start.join(".git").symlink_metadata();
+    found.is_ok_and(|m| m.is_dir()).then(|| start.into())
+}
+
 // trace:BUG-3108 | ai:codex
 fn observe_checkout(
     start: &std::path::Path,
@@ -40,11 +47,7 @@ fn observe_checkout(
         let limits = crate::mailbox_view::passive_limits();
         let found = aida_core::mailbox_logical::WorktreeList::read(start, &limits);
         let list = list.insert(found);
-        let dotgit = start.join(".git");
-        if dotgit.symlink_metadata().is_ok_and(|m| m.is_dir()) {
-            return Some(start.to_path_buf());
-        }
-        list.main(start)
+        own_main(start).or_else(|| list.main(start))
     });
     (main, list)
 }
@@ -110,6 +113,11 @@ pub(crate) fn handle_statusline_command(
     let (main, list) = match project_checkout.as_deref() {
         Some(root) if root != start && !list.as_ref().is_some_and(|l| l.covers(root)) => {
             observe_checkout(root)
+        }
+        // The one list failed: the project is looked at itself.
+        Some(root) if root != start && checkout_main.is_none() => {
+            let main = crate::worktree_gc::observed_main(root, || own_main(root));
+            (main, list)
         }
         Some(_) => (checkout_main.clone(), list),
         None => (Some(project_root.clone()), None),

@@ -571,6 +571,73 @@ fn bug_3108_r4_pipe() {
     }
 }
 
+// A linked worktree inside the project, without a config of its own: when the
+// one list fails, the project still shows what is its own.
+// trace:BUG-3108 | ai:claude
+#[test]
+fn bug_3108_r4_inside() {
+    if let Some(out) = run_path_isolated_test_output() {
+        let stdout = String::from_utf8(out.stdout).unwrap();
+        let lines: Vec<_> = stdout.lines().filter(|s| s.starts_with("αιδα")).collect();
+        assert_eq!(lines.len(), 2, "{stdout}");
+        assert!(lines[0].contains("drain:1/1 BUG-7"), "{}", lines[0]);
+        for line in lines {
+            assert!(line.starts_with("αιδα · sample · reader · "), "{line}");
+            assert!(line.contains("idle eligible:1"), "{line}");
+        }
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let p = fixture(dir.path(), 0);
+    let wt = p.join("vendor/wt");
+    git(
+        &p,
+        &["worktree", "add", "--detach", "-q", wt.to_str().unwrap()],
+    );
+    fs::write(p.join(".aida/config.toml"), "").unwrap();
+    live_drain(&p);
+    let now = chrono::Utc::now();
+    let cache = serde_json::json!({
+        "observations": [{"pr":7,"title":"BUG-7","branch":"bug-7","head_sha":"abc",
+            "kind":"unreviewed-push","observed_at":now,
+            "first_observed_at":now - chrono::Duration::minutes(25)}]
+    });
+    fs::write(p.join(".aida/idle-eligible.json"), cache.to_string()).unwrap();
+    let pid = std::process::id();
+    let role = "implementer".into();
+    let name = Some("reader".into());
+    crate::agent_registry::register_existing_agent(
+        &p,
+        "codex",
+        pid,
+        role,
+        None,
+        p.clone(),
+        name,
+        None,
+    )
+    .unwrap();
+    let fail = dir.path().join("fail");
+    let inputs = {
+        let _git = limited_git(
+            dir.path(),
+            &format!("test ! -f '{}' || exit 1", fail.display()),
+        );
+        aida_core::exec_context::Environment::capture()
+    };
+    let mut env = EnvVarsGuard::set(&[("AIDA_BG_FETCH", "0"), ("AIDA_AGENT_NAME", "reader")]);
+    env.set_key("PATH", inputs.get("PATH").unwrap());
+    std::env::set_current_dir(&wt).unwrap();
+    let pane = pid.to_string();
+    let args = ["--tmux-pane-pid", &pane];
+    println!("BEGIN");
+    render(&args);
+    fs::write(&fail, "").unwrap();
+    assert_eq!(render(&args), None);
+    // One list for each of the two lines.
+    assert_eq!(lists(dir.path()), 2);
+}
+
 #[test]
 fn bug_3108_r3_configured() {
     if let Some(out) = run_path_isolated_test_output() {
