@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:10:43.336454202Z
-modified_at: 2026-12-30T07:25:45.584227618Z
+modified_at: 2026-12-30T07:27:57.288050058Z
 req_type: Bug
 comments:
 - id: 01a2c451-3c89-7730-9b8e-34754ea004ae
@@ -123,6 +123,13 @@ comments:
     In the pull request: the time of one pass on a copy of a large store before and after, as a plain number, no test on time.
   created_at: 2026-12-30T07:25:45.584227618Z
   modified_at: 2026-12-30T07:25:45.584227618Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5d9-3a83-7b11-bc7a-0319c8dfce16
+  author: joe
+  content: 'Advisor sign-off 2026-12-30: brief round 2, sha f2ff5c707c54. It adds a fourth place to the ruling''s search, rightly: reviews published to the committed store (reviews/v1), which win over the local file and may stand nowhere else.'
+  created_at: 2026-12-30T07:27:57.288050058Z
+  modified_at: 2026-12-30T07:27:57.288050058Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
