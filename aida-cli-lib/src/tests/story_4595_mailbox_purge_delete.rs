@@ -1395,3 +1395,111 @@ fn story_4595_delete_a_panic_in_a_test_ends_its_helper_thread() {
     assert!(panicked.is_err());
     assert_eq!(ended.try_recv(), Ok(()));
 }
+
+// trace:BUG-3117 | ai:codex
+fn stop_after_mail() {
+    at("removed", || FAILS.set(Some("m0.json".into())));
+}
+
+const HANDOVER: &str = ".deliveries/handover/m0.01a2ba9c-c816-79c1-adf4-255aae9bdcc0.json";
+
+/// `left` names every file that stays, written by hand and in order.
+fn bug_3117_run(root: &Path, left: &[&str], stop: bool) -> String {
+    let ran = person_runs(root, &[], "1\n");
+    FAILS.set(None);
+    assert_eq!(names(&mailbox_dir(root)), left);
+    if stop {
+        let err = failed(ran);
+        assert!(err.contains("Input/output error"), "{err}");
+        assert!(
+            err.starts_with("stopped after 1 mails were deleted"),
+            "{err}"
+        );
+        err
+    } else {
+        ran.result.unwrap()
+    }
+}
+
+#[test]
+fn bug_3117_late_receipt() {
+    let tmp = fixture();
+    let root = tmp.path();
+    old(root, 1);
+    let checkout = root.to_owned();
+    at("typed", move || {
+        record_seen(&checkout, "second", &["m0"]).unwrap();
+        stop_after_mail();
+    });
+    let left = [
+        HANDOVER,
+        ".deliveries/m0.json",
+        ".read-receipts/seat_a/m0.txt",
+        ".read-receipts/second/m0.txt",
+        "fresh.json",
+    ];
+    let err = bug_3117_run(root, &left, true);
+    assert!(
+        err.contains("place. 4 receipts or delivery records of the last mail stay"),
+        "{err}"
+    );
+}
+
+fn vanish(left: &[&str], stop: bool) -> String {
+    let tmp = fixture();
+    let root = tmp.path();
+    old(root, 1);
+    let dir = mailbox_dir(root);
+    at("read", move || {
+        fs::remove_file(dir.join(".read-receipts/seat_a/m0.txt")).unwrap();
+        if stop {
+            stop_after_mail();
+        }
+    });
+    bug_3117_run(root, left, stop)
+}
+
+#[test]
+fn bug_3117_vanished_at_stop() {
+    let err = vanish(&[HANDOVER, ".deliveries/m0.json", "fresh.json"], true);
+    assert!(
+        err.contains("place. 2 receipts or delivery records of the last mail stay"),
+        "{err}"
+    );
+}
+
+#[test]
+fn bug_3117_vanished_at_end() {
+    let out = vanish(&["fresh.json"], false);
+    assert!(!out.contains("receipts or delivery records"), "{out}");
+}
+
+#[test]
+fn bug_3117_unreadable() {
+    let tmp = fixture();
+    let root = tmp.path();
+    old(root, 1);
+    let dir = mailbox_dir(root);
+    at("removed", move || {
+        fs::write(dir.join(".read-receipts/broken"), "").unwrap();
+        FAILS.set(Some("m0.json".into()));
+    });
+    let left = [
+        HANDOVER,
+        ".deliveries/m0.json",
+        ".read-receipts/broken",
+        ".read-receipts/seat_a/m0.txt",
+        "fresh.json",
+    ];
+    let err = bug_3117_run(root, &left, true);
+    let unknown = "place. The number of receipts or delivery records of the last mail that stay is not known. Archive:";
+    assert!(err.contains(unknown), "{err}");
+}
+
+#[test]
+fn bug_3117_nothing_stays() {
+    let tmp = fixture();
+    old(tmp.path(), 1);
+    let out = bug_3117_run(tmp.path(), &["fresh.json"], false);
+    assert!(!out.contains("receipts or delivery records"), "{out}");
+}
