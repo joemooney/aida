@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-30T16:29:28.432139454Z
+modified_at: 2026-12-30T17:50:00.382808091Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2c083037
@@ -522,6 +522,18 @@ comments:
   content: 'Advisor 2026-12-30: PR 6751 at 8f2e15b4 read: test file only since the approved 18ce8520; the tables count the questions about open changes (pr list), proven with both behaviours of git, two must-fails red. Confirming review asked for; it is no round.'
   created_at: 2026-12-30T16:29:28.432139454Z
   modified_at: 2026-12-30T16:29:28.432139454Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c812-bc22-7852-9b76-f51e85512e2d
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on PR 6751 (8f2e15b4, approved): the full CI is red in "Test time budget" only. `story_4658_table_queue` took 32.9 s, the limit for a test without an entry is 30 s; all 5,160 tests of the part passed.
+    1. The test is split by the rows of its table into two or three tests of about the same length; every row and every check stays, none runs twice. If each row builds the same thing anew that could be built once for all rows without mixing them, do that instead or as well. No entry in the time budget.
+    2. Look at the other tests of the same file that took above 20 s (`no_spec` 22.6 s, `table_session` 21.5 s, `table_agent` 20.3 s): a slower runner would turn them red as well. Split them the same way when it costs few lines; else say why not.
+    3. Test files only, one commit on 8f2e15b4, by hand. Proof: the list of rows before and after is the same (count them in the PR text); times of the new tests on dell2; the must-fail switches of the table once more on ONE row in each new test.
+    The review afterwards confirms a repair of the tests and is no round.
+  created_at: 2026-12-30T17:50:00.382808091Z
+  modified_at: 2026-12-30T17:50:00.382808091Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
