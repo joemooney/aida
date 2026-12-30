@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T21:24:25.880084715Z
-modified_at: 2026-12-30T11:43:55.419722547Z
+modified_at: 2026-12-30T11:48:04.227137816Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:41862a8c
@@ -163,6 +163,13 @@ comments:
   created_at: 2026-12-30T11:43:55.419722547Z
   modified_at: 2026-12-30T11:43:55.419722547Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c6c7-5d79-73a2-a83f-202894939411
+  author: joe
+  content: 'Advisor ruling: PR 6773: The trailer goes out. The host writes a receipt named by the commit id in a folder of its own; the request asks for it. A receipt that can not be written stops the publication. As in brief-BUG-3109-r2.md.'
+  created_at: 2026-12-30T11:48:04.089041570Z
+  modified_at: 2026-12-30T11:48:04.089041570Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c5ea-1d5c-7223-9790-675f3335d849
