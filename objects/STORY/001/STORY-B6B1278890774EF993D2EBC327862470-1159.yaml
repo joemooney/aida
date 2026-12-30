@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-30T09:19:55.760552996Z
+modified_at: 2026-12-30T09:31:21.445110167Z
 req_type: Story
 tags:
 - antigravity
@@ -546,6 +546,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: Slice 2 test (c) needs a product grant to be refused when it records an approval. On main a product grant may record one and the ship gate counts it (record_seat_allowed refuses only the implementer). Changing that changes review authority for every vendor, which the brief forbids. Evidence and options A/B/C are in the spec comment ''Slice 2 stopped before any program change''. Nothing was written, committed or published.. No triage reason was given.'
   created_at: 2026-12-30T09:19:55.760545038Z
   modified_at: 2026-12-30T09:19:55.760545038Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c64a-352f-7f40-9c44-b34389d7ac80
+  author: joe
+  content: 'Advisor 2026-12-30, addition to the ruling on approval seats: an approval published from another machine carries the seat name review-publication. It gets its own named arm in the list, valid only with a signed publication receipt that verifies for this head and this change; the publisher''s seat is held to the same list where the publication is made. Without a valid receipt the name gives no credit.'
+  created_at: 2026-12-30T09:31:21.445110167Z
+  modified_at: 2026-12-30T09:31:21.445110167Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
