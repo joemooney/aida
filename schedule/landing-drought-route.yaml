@@ -1,14 +1,8 @@
 job: landing-drought-route
-last_run: 2026-12-30T12:30:47.292182222Z
+last_run: 2026-12-30T12:33:21.242263250Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '05:32: 6770 is in its full checks and lands about 05:40; the line behind it is one landing per turn'
-due_since: 2026-12-30T12:33:04.316435794Z
-due_reason: on CronJobFailed:landing-drought
-due_failure:
-  trip_id: landing-drought@2026-12-30T12:29:18.386061467Z
-  job: landing-drought
-  error: 'exit 1: '
+note: '05:34: 6770 in its full checks'
