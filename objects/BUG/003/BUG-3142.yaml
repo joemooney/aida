@@ -28,8 +28,16 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T17:39:08.636927735Z
-modified_at: 2026-12-30T18:05:08.883091748Z
+modified_at: 2026-12-30T18:05:10.507391258Z
 req_type: Bug
+comments:
+- id: 01a2c820-9f51-79a1-a16f-7d8b40001232
+  author: joe
+  content: 'ADVISOR CORRECTION 2026-12-30: proven is the amount only (two programs, 11.5 GB each). That it is the gate ledger was a guess from its size. Another candidate: child programs that each read the cache and the store (one ''aida list --limit 1'' reads 518 MB). The measurement counts opened files and bytes per path AND per child program; the criteria about ledger files hold only if it is the ledger, otherwise they are rewritten after the measurement.'
+  created_at: 2026-12-30T18:05:10.507391258Z
+  modified_at: 2026-12-30T18:05:10.507391258Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c809-c531-7900-a7f7-2cfa9854d975
   author: joe
