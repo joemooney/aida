@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '07:35: 6751 its turn, runners freed; last landing 07:21; disks fine'
+due_since: 2026-12-30T14:45:19.234444753Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-30T14:35:09.783621086Z
+  job: stalled-reviews
+  error: 'exit 1: '
