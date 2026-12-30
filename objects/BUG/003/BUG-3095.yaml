@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T03:23:17.971601270Z
+modified_at: 2026-12-30T03:45:56.751756577Z
 req_type: Bug
 comments:
 - id: 01a2c4e8-ce6a-7d02-9c54-c88263bb42b8
@@ -40,6 +40,38 @@ comments:
   modified_at: 2026-12-30T03:09:59.229500001Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c50d-f8b1-7b31-ae28-517b23b9ac1b
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 5b78e0090afd622e3ab1a077372d34a94cebd955; native seat, same as origin/main. Reviewed pending git diff HEAD and both new files. Host commit and independent review pending.
+
+    AC1: [evidence: behavioral-test] .github/workflows/ci.yml:353,389 and tests/test_docs_inputs.py:115,138. Executed the selector in Bash for both single positives, each empty result, self-hosted, and both false. GitLab validates the changed producer and consumes the same list in ci/gdma/run-upstream.py:189. No changes to triggers, permissions, jobs or existing gate conditions.
+    AC2: [evidence: behavioral-test] scripts/check-docs-inputs.py:86,116,131 and tests/test_docs_inputs.py:46-106. Both guards passed, as did all five independent negative probes with byte-for-byte restoration, repeated with new files tracked. The scheduled guard and local tier registry include the new step. Probed malformed/missing paths, multiple documents, unused exceptions, empty outputs and matching between workflow and adapter. Corrected duplicate include reporting and distinguished generated Rust strings. No contract changes. No reviewer verdict.
+    AC3: [evidence: configuration-validation] The two-false fixture takes the short path. Actual CI evidence is deferred to the two post-landing runs under the advisor ruling.
+
+    All 139 requested tests and 43 adapter tests passed. Temporary storage needed a short executable directory isolated from ancestor Git HEAD. Earlier noexec, parent HEAD and socket length failures reproduced three times each on origin/main. Portability, check-ci-list and lane make check-ci-fast under umask 022 passed before host commit. Residual risk: lexical scan cannot prove dynamic reads. 904 unresolved candidates in the seat, 921 with new tests tracked, all noted.
+
+    ## Suggested PR body
+    CI used to skip builds and tests when a change touched only documentation, even when the program embedded that text or a test opened it.
+
+    The workflow now counts the entire template and discipline trees as code, along with the named guides, agent instructions, book files, test data and scripts that sources read. Only two explicit false results on a hosted runner select the short path. The GitLab adapter uses the same list.
+
+    The new check runs on documentation changes too. It checks Rust includes and literal paths in Rust and top-level Python and shell tests against tracked files. It reports the source line and the filter entry to add for a missing document. An unresolved include or a stale fixture exception fails the check. Unresolved tree reads are listed and counted for inspection. The scan cannot infer arbitrary runtime paths.
+
+    | Change tried separately | Expected failure observed |
+    | --- | --- |
+    | Remove the template rule | Document guard reported uncovered embedded templates |
+    | Include the previously unlisted admin guide | Document guard named the source line and missing guide |
+    | Ignore the document filter | Selector test failed for a document-only input |
+    | Accept an empty filter output as false | Selector test failed for the empty output |
+    | Require full CI for the guard | Scheduling check rejected the condition |
+
+    Each trial was reverted and the diff checked. Independent approval is required before landing. After landing, inspect the first ordinary documentation change to confirm the short run and the first template change to confirm the build and tests run.
+  created_at: 2026-12-30T03:45:56.751756577Z
+  modified_at: 2026-12-30T03:45:56.751756577Z
+  session_id: 01a2c4f85cb8
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2c4e8-6e2f-7b22-b264-541d0a407855
   author: joe
