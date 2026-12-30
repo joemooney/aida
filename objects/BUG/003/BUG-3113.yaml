@@ -1,0 +1,48 @@
+id: 01a2c4d3-2323-72c1-a0ac-5fb57bfcbb20
+spec_id: BUG-3113
+agreed_id: BUG-3113
+title: 'An older project never gets the .aida ignore rule: repeated init and scaffold apply leave .gitignore as it is'
+description: |
+  ORIGIN (agent, 2026-12-29 19:46): found by the implementing session of STORY-4658 slice 1, repeated by product in a throwaway project.
+
+  ## What is wrong
+  A project set up by an older AIDA keeps its old `.gitignore`. No ordinary command brings the rule `.aida/*` into it. Git then offers this computer's own files under `.aida/` for a commit: the cache database, `agents.toml`, `capabilities.local.toml`, and soon `paused.json`. Once committed, one computer's state reaches every clone.
+
+  ## How to see it
+  1. `aida init` in a new repository: `.gitignore` holds `.aida/*`.
+  2. Replace `.gitignore` by the line `.aida/cache.db`, as an old project may have it, and commit it.
+  3. `aida init` again: "already initialized", exit 0, `.gitignore` unchanged.
+  4. `aida scaffold apply --force`, which step 3 recommends for a refresh: exit 0, `.gitignore` unchanged.
+  5. `git check-ignore .aida/paused.json`: not ignored. `git add -A -n .` lists the cache database.
+  `aida doctor` says nothing about the ignore file.
+  (`aida init --force` resets the requirements store and is no way to repair this.)
+
+  ## Where
+  `add_aida_gitignore_entries` (aida-cli-lib/src/gitignore_entries.rs) already adds only what is missing and keeps a user's lines. It is not reached from the early end of a repeated `init` (init_cmd.rs, "already initialized") nor from `scaffold apply`.
+
+  ## Acceptance
+  1. `aida scaffold apply` (with and without `--force`) adds the missing rules by that same function, says so in one line, and says nothing when nothing is missing. A dry run, if it has one, names it and writes nothing.
+  2. A repeated `aida init` in a set-up project changes nothing, but names the missing rule and the command of point 1.
+  3. `aida doctor` reports it with that command when `.aida/paused.json` would not be ignored. It asks git, it does not search the text: a rule elsewhere (parent folder, `.git/info/exclude`) counts.
+  4. Lines of the user stay byte for byte. A second run changes nothing. A linked `.gitignore` is not written through.
+  5. Files already committed are not touched; if a file under `.aida/` that the rule covers is tracked, the doctor line names it.
+  Tests start from the command line in a temporary project: no rule, the old single line, the rule in the parent's ignore file, all present.
+
+  ## Not in it
+  Taking tracked files out of git; the store branch.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T02:41:41.155559813Z
+modified_at: 2026-12-30T02:41:41.155559813Z
+req_type: Bug
+filed_at:
+  code_sha: 42e04ef442f8522e349ba98d30fbdfd881d7079f
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 42e04ef442f
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
