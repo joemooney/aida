@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: '17:04: 7 lanes alive, 3105 r2 started on dell2; 6742 and 6745 approved, 6748 in review; full CI of 6742 running; nothing blocked'
+due_since: 2026-12-30T01:07:27.092699880Z
+due_reason: every 1h
