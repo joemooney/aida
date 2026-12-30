@@ -85,20 +85,6 @@
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
 - user_id: dirtlab
-  requirement_id: 01a2c4d1-20d6-7330-aa64-5def552af626
-  position: 4185000
-  added_by: dirtlab
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-30T09:37:42.082689Z
-  for_role: reviewer
-  added_by_machine: disrad-dvp98b3puw
-- user_id: dirtlab
-  requirement_id: 01a2c699-3618-7ac3-80e0-723518b14782
-  position: 4191000
-  added_by: dirtlab
-  added_at: 2026-12-30T11:44:10.234311Z
-  for_role: implementer
-- user_id: dirtlab
   requirement_id: 01a2c4e6-f964-7341-9f04-551f71eca24a
   position: 4192000
   added_by: dirtlab
@@ -107,25 +93,11 @@
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
 - user_id: dirtlab
-  requirement_id: 01a2c6cd-29dd-70b3-921e-853bceb788f5
-  position: 4193000
-  added_by: dirtlab
-  added_at: 2026-12-30T12:10:19.709889Z
-  for_role: implementer
-- user_id: dirtlab
   requirement_id: 01a2c7d8-3dcb-7632-a48e-167dadf6c0e9
   position: 4197000
   added_by: dirtlab
   note: auto-queue retry reused canonical review story; covers 1 spec
   added_at: 2026-12-30T16:49:47.386020358Z
-  for_role: reviewer
-  added_by_machine: disrad-dvp98b3puw
-- user_id: dirtlab
-  requirement_id: 01a2c7e9-52f3-7cc1-8c69-b7e6cbced5f3
-  position: 4199000
-  added_by: dirtlab
-  note: auto-queued by `session end` (01a2c6c5); covers 1 spec
-  added_at: 2026-12-30T17:05:15.318143150Z
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
 - user_id: dirtlab
@@ -136,14 +108,6 @@
   added_at: 2026-12-30T17:34:49.718940673Z
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
-- user_id: dirtlab
-  requirement_id: 01a2c806-5d90-70a2-88ae-feb0a1c18627
-  position: 4201000
-  added_by: dirtlab
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-30T17:39:49.885902683Z
-  for_role: reviewer
-  added_by_machine: disrad-9TS01S2uw
 - user_id: dirtlab
   requirement_id: 01a2c7bc-5094-7051-934b-dd5fff304b63
   position: 4201000
