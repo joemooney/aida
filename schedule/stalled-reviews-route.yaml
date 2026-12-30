@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-30T21:01:48.188389598Z
+last_run: 2026-12-30T22:13:35.996525189Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: approved PRs wait their turn; 6779, 6791 in rework
-due_since: 2026-12-30T21:26:49.322981284Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-30T21:43:25.397579243Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: approved ones wait in the landing line; 6783 has its rework ruling; red Build = full runs I cancelled early
