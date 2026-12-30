@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:20:51.015337864Z
-modified_at: 2026-12-30T02:15:37.317803245Z
+modified_at: 2026-12-30T03:13:20.760962582Z
 req_type: Bug
 comments:
 - id: 01a2c41c-ac12-7ad0-858b-b5cf39e70bd9
@@ -47,6 +47,22 @@ comments:
   modified_at: 2026-12-29T23:23:40.142476986Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c4f0-2051-7c92-bfd5-c3a39d0f8287
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 496dd203e28cb737a3f03aa6565910d1b4e11ccf and the pending native-seat diff. HEAD equals origin/main. Only aida-cli-lib/src/tests/task_1993_review_watch_tests.rs is modified, with 28 additions and 9 deletions.
+
+    AC1: [evidence: behavioral-test] The timing test at lines 417–449 passed 20 consecutive exact runs from one build under load (one-minute average 7.62). The pipe keeps cat alive through pickup and closes on wait or unwind. The claim starts with 30 minutes left. The direct description test at line 408 covers 59 seconds rounding up to 1m.
+    AC2: [evidence: behavioral-test] The named test failed alone with Ok at unwrap_err when pickup ignored a live process and again when the child was killed and reaped before pickup. Removed both faults and the temporary driver. The final diff matches the saved diff byte for byte.
+
+    Checked the merge and pickup text against Marker::describe. Both match a complete minute token, with the original new-start checks intact. The two possible counts cover a minute boundary and reject a third value. The train test at line 81 requires a live child. The supersede helper at line 2035 needs a dead identity. No authority paths or contract clauses changed. No actionable findings. A pause spanning two minute boundaries can still fail the deliberately narrow message check.
+
+    Portability, 37 Python tests, rustfmt on 160 targets, 154 review tests and 61 CI guard tests passed. The launcher rejected cargo fmt, so I used rustfmt directly. Four fixtures needed a matching CLI build before the successful rerun. The launcher flagged a stale shared build overlay. Host publication and the post-commit gate remain pending.
+  created_at: 2026-12-30T03:13:20.760962582Z
+  modified_at: 2026-12-30T03:13:20.760962582Z
+  session_id: 01a2c4ba8e92
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c41c-a6c3-79c0-9770-296982d9b67f
   author: joe
