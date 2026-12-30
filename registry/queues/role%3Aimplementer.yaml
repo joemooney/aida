@@ -1,16 +1,16 @@
 - user_id: role:implementer
+  requirement_id: 01a2b454-7a06-7252-b10a-aca5518b309b
+  position: -2651000
+  added_by: role:implementer
+  note: 'PR 6748: review of e147faab: restore below a folder that is only searchable; the count of a stopped run'
+  added_at: 2026-12-30T03:08:21.654119381Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c435-c62d-7861-b766-a6935ff7f621
   position: -2650000
   added_by: role:implementer
   note: 'PR 6751: review of 3eced728: five findings, plus typed IDs and a forge error after a yes'
   added_at: 2026-12-30T02:52:02.237952668Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2b454-7a06-7252-b10a-aca5518b309b
-  position: -2649000
-  added_by: role:implementer
-  note: 'PR 6748: archive rows not compared; one link and lock file at restore; texts; deadline; test guards'
-  added_at: 2026-12-30T00:16:35.055908870Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2c335-38f1-72f2-b3e1-59009200428a
