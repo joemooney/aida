@@ -1,0 +1,41 @@
+id: 01a2c808-c8dc-7d12-8722-55d48c61d592
+spec_id: BUG-3142
+agreed_id: BUG-3142
+title: Starting one review reads the whole gate ledger about fifty times, twice
+description: |
+  ORIGIN (agent, 2026-12-30): measured on the developer host, read-only from /proc.
+
+  ## Problem
+
+  Starting ONE review reads about 23 GB from the page cache. Two programs in a row do it, each for itself:
+
+  - `aida review watch --launch-reservation PR-N`: 11.5 GB
+  - `aida queue work PR-N --role reviewer --no-human`: 11.5 GB
+
+  The gate ledger has 6,845 entries and 229 MB, so each of the two reads as much as the whole ledger about 50 times. The numbers appear later at the parent `aida advisor loops worker` (about 300 GB in under three hours, a quarter of one core), which only collects what its ended children read. The exact call that reads is not proven yet.
+
+  BUG-3106 is a different reader (the approved-heads pass) and does not cure this one. BUG-2540 and BUG-2629 narrowed parts of the same start earlier.
+
+  ## Acceptance
+
+  - [ ] The readers are named with file, line and how often each reads which files, measured on a copy of a large ledger.
+  - [ ] Starting a review reads every ledger file at most once per program, and only those of the change and its specs where the answer needs no others.
+  - [ ] A test with many unrelated ledgers counts the opened files through the real commands and is red when the full read comes back.
+  - [ ] Which review starts, which is refused, and why, is the same as before; the refusal cases have tests.
+  - [ ] An unreadable or damaged ledger still stops the start where it does today; no result is remembered beyond one command.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T17:39:08.636927735Z
+modified_at: 2026-12-30T17:39:08.636927735Z
+req_type: Bug
+filed_at:
+  code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 48ef6170e9a
+  vendor: claude
+  session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
