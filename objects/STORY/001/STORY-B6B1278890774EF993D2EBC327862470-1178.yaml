@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-30T06:13:59.220880735Z
+modified_at: 2026-12-30T06:14:00.442986486Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1939,6 +1939,13 @@ comments:
     A reference merge (commit b47362e4f158, `(Refs STORY-4595)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-30T06:13:59.220858542Z
   modified_at: 2026-12-30T06:13:59.220858542Z
+- id: 01a2c595-87f7-7941-a5dc-c35cc723467c
+  author: joe
+  content: 'Advisor 2026-12-29: a person ran the trial at a terminal on made-up mail; confirmed on the desk page 23:12. Deleted 14 mails (44 files), exactly the planned ones; restored from the archive, byte for byte as before. With the tests and reviews of #6748 all criteria are shown. The two wording points of its last review are BUG-3117. Nothing was deleted from a real mailbox; that stays the operator''s own act.'
+  created_at: 2026-12-30T06:14:00.442986486Z
+  modified_at: 2026-12-30T06:14:00.442986486Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
