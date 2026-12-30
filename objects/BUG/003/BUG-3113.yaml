@@ -37,7 +37,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-30T14:11:01.531586849Z
+modified_at: 2026-12-30T14:11:03.446636908Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:453460f2
@@ -562,6 +562,12 @@ history:
 
       ## Not in it
       Naming files under `.aida/` that are already tracked: a spec of its own. Taking tracked files out of git; the store branch.
+- id: 01a2c74a-480f-75b3-a2fa-a3ff9f477378
+  author: joe
+  timestamp: 2026-12-30T14:11:03.823815754Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 42e04ef442f8522e349ba98d30fbdfd881d7079f
   branch: main
