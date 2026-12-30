@@ -25,12 +25,12 @@ description: |
 
   - The test passes 20 of 20 while the host is loaded (for example with as many busy processes as cores beside it).
   - It still turns red when a claim held by a living process does not block a pickup.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:20:51.015337864Z
-modified_at: 2026-12-30T03:13:20.760962582Z
+modified_at: 2026-12-30T03:33:25.034016135Z
 req_type: Bug
 comments:
 - id: 01a2c41c-ac12-7ad0-858b-b5cf39e70bd9
@@ -63,6 +63,12 @@ comments:
   modified_at: 2026-12-30T03:13:20.760962582Z
   session_id: 01a2c4ba8e92
   harness_version: codex-cli 0.167.0
+- id: 01a2c502-7faa-72f0-b477-598d4babfe40
+  author: aida-publication-done
+  content: Implementer push 48a7916ffeef declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-30T03:33:25.034015583Z
+  modified_at: 2026-12-30T03:33:25.034015583Z
+  session_id: 01a2c4ba8e92
 history:
 - id: 01a2c41c-a6c3-79c0-9770-296982d9b67f
   author: joe
@@ -80,6 +86,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c502-7faa-72f0-b477-59749d7e29be
+  author: aida-publication-done
+  timestamp: 2026-12-30T03:33:25.034011921Z
+  session_id: 01a2c4ba8e92
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 8f229cc2473f9291bf82f041bb8d3e54594ea2f1
   branch: main
