@@ -1,8 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-30T15:06:29.731606883Z
+last_run: 2026-12-30T15:53:55.971906135Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '08:05: 6774 in its full checks (since 07:57), 6751 red by a counted query, product looks; eight lanes run; dell1 disk 154 GB looked at'
+note: '08:55: landing 08:50, next one in its checks; the old rework marks are cleared by the landing script'
