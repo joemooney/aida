@@ -7,6 +7,15 @@ Python from Path(__file__) or with .join() in Rust from CARGO_MANIFEST_DIR,
 directly or through a name. Paths built in any other way are not checked. The
 notes are a help for the reader and not complete.
 
+This is a help before the landing, not a proof. A push to main always runs the
+full CI, so a document missed here is red on main at its own landing. NOT seen:
+- a real read in the place of a mock one: exceptions are counted for each
+  source and document;
+- a shell word put together from quoted and unquoted parts;
+- a file name kept in a variable, or one name used in two functions;
+- in Rust env! kept in a let, raw strings in .join(), and include!;
+- a document outside docs/ that is not .md.
+
 Read are every tracked Rust file and every test: a .py or .sh file in a folder
 named test or tests at any depth, or named test_*, but not below
 aida-core/templates.

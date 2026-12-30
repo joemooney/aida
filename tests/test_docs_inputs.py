@@ -232,6 +232,8 @@ class Selection(unittest.TestCase):
             with self.subTest(full=full, docs=docs, runner=runner), tempfile.TemporaryDirectory() as tmp:
                 output = Path(tmp) / "output"
                 values = {
+                    "${{ github.event_name }}": "pull_request",
+                    "${{ github.ref }}": "refs/pull/1/merge",
                     "${{ runner.environment }}": runner,
                     "${{ steps.paths.outputs.full_ci }}": full,
                     "${{ steps.paths.outputs.input_docs }}": docs,
@@ -296,10 +298,16 @@ class Selection(unittest.TestCase):
                 full = any(not matches(path, skipped) for path in changed)
                 inputs = any(matches(path, FILTERS["input_docs"]) for path in changed)
                 output = root / "output"
-                env = {"RUNNER": "github-hosted", "FULL_CI": str(full).lower(),
-                       "INPUT_DOCS": str(inputs).lower(), "GITHUB_OUTPUT": str(output)}
-                subprocess.run(["bash", "-ec", self.steps["changes"]["run"]], env=env, check=True)
-                self.assertEqual(output.read_text(), f"full_ci={str(expected).lower()}\n")
+                for event, ref, selected in (
+                        ("pull_request", "refs/pull/1/merge", expected),
+                        ("push", "refs/heads/main", True),
+                        ("push", "refs/heads/other", expected)):
+                    env = {"EVENT": event, "REF": ref, "RUNNER": "github-hosted", "FULL_CI": str(full).lower(),
+                           "INPUT_DOCS": str(inputs).lower(), "GITHUB_OUTPUT": str(output)}
+                    self.assertEqual(set(self.steps["changes"]["env"]), set(env) - {"GITHUB_OUTPUT"})
+                    output.write_text("")
+                    subprocess.run(["bash", "-ec", self.steps["changes"]["run"]], env=env, check=True)
+                    self.assertEqual(output.read_text(), f"full_ci={str(selected).lower()}\n", (event, ref))
                 with patch.object(adapter, "ROOT", root):
                     self.assertEqual(adapter.full_ci(base, docs, skipped), expected)
 
@@ -308,11 +316,11 @@ class Selection(unittest.TestCase):
         template = "aida-core/templates/commands/aida-advise.md"
         mark = {"if": "steps.changes.outputs.full_ci == 'true'", "run": "touch full-tier-ran"}
         job = {"strategy": {"matrix": {"shard": ["gates"]}}, "steps": [*SELECTION, mark]}
-        for event in ("merge_request_event", "push"):
+        for event, branch in (("merge_request_event", None), ("push", "other"), ("push", "main")):
             plain = (Path("docs") / "plain.md").as_posix()
             for name, moved, expected in ((template, None, True), ("README.md", None, True), (plain, None, False),
                                           (template, plain, True), (plain, (Path("docs") / "other.md").as_posix(), False)):
-                with self.subTest(event=event, name=name, moved=moved), tempfile.TemporaryDirectory() as tmp:
+                with self.subTest(event=event, branch=branch, name=name, moved=moved), tempfile.TemporaryDirectory() as tmp:
                     root = Path(tmp)
 
                     def git(*args):
@@ -336,7 +344,7 @@ class Selection(unittest.TestCase):
                     git("commit", "-qam", "change")
                     environ = {"CI_PIPELINE_SOURCE": event}
                     if event == "push":
-                        environ["CI_COMMIT_BEFORE_SHA"] = base
+                        environ.update(CI_COMMIT_BEFORE_SHA=base, CI_COMMIT_BRANCH=branch)
                     with patch.object(adapter, "ROOT", root):
                         self.assertEqual(adapter.main(["--lane", "gates"], environ=environ), 0)
-                    self.assertEqual((root / "full-tier-ran").exists(), expected)
+                    self.assertEqual((root / "full-tier-ran").exists(), expected or branch == "main")
