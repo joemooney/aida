@@ -10,12 +10,12 @@ description: |
   - Proof: `find <worktree> <its git folder> ~/ai/aida/.git -perm /022 -not -type l` finds nothing after a launcher-made worktree.
 
   Acceptance: the item is in the checklist with both commands and the proof; `make check-ci-fast` passes (doc gates). Approved by the core advisor 2026-12-28 as a small text task of its own.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T03:05:55.133050149Z
-modified_at: 2026-12-30T09:03:47.017253520Z
+modified_at: 2026-12-30T12:39:33.331063392Z
 req_type: Task
 relationships:
 - rel_type:
@@ -105,6 +105,15 @@ history:
   timestamp: 2026-12-30T09:01:07.289895185Z
   session_id: 01a2c5d7fae1
   changes: []
+- id: 01a2c6f6-80d3-74d0-857d-267dd4dabcaa
+  author: joe
+  timestamp: 2026-12-30T12:39:33.331044481Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
 filed_at:
   code_sha: 47248201a2de3eba3a61d7150e93b5737fb84bda
   branch: integration
@@ -114,3 +123,6 @@ filed_at:
   vendor: claude
   session: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-30T12:39:33.139197315Z
