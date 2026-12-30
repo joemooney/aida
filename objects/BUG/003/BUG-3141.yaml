@@ -28,13 +28,32 @@ description: |
   ## Not in it
 
   Naming files that are tracked by mistake (BUG-3134, which builds on this one).
-status: Draft
-priority: Low
+status: Approved
+priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T17:24:45.729008235Z
-modified_at: 2026-12-30T17:24:45.729008235Z
+modified_at: 2026-12-30T17:28:41.399246223Z
 req_type: Bug
+history:
+- id: 01a2c7ff-35c9-70e3-ab0c-7d6f4093f6b9
+  author: joe
+  timestamp: 2026-12-30T17:28:41.161540116Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+- id: 01a2c7ff-36b7-7a01-9677-bcf3fa7b3b37
+  author: joe
+  timestamp: 2026-12-30T17:28:41.399244908Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: priority
+    old_value: Low
+    new_value: Medium
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
