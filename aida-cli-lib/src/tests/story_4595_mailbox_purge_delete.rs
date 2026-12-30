@@ -3,8 +3,8 @@
 //! HOME. The person check is driven through its seam (`test_ambient` and the
 //! environment it reads), never through an imitated terminal.
 use super::super::tests::{
-    archive, archive_folder, at, command, files_in, fixture, mail, output, quiet, restore_from,
-    rows_of, written, ARCHIVE_MODE,
+    archive, archive_folder, at, command, copy_as, files_in, fixture, mail, output, quiet,
+    restore_from, rows_of, written, ARCHIVE_MODE,
 };
 use super::*;
 use crate::mailbox_cmd::MailboxArgs;
@@ -94,11 +94,7 @@ fn runs_then(
         at("typed", move || guard.borrow_mut().set_key(key, "1"));
     }
     terminal(root, tty);
-    let argv = ["mailbox", "purge"].iter().chain(argv).copied();
-    let crate::cli::MailboxCommand::Purge(args) = MailboxArgs::try_parse_from(argv).unwrap().inner
-    else {
-        unreachable!()
-    };
+    let args = purge(argv);
     let (mut out, mut err) = (Vec::new(), Vec::new());
     let mut input = answer.as_bytes();
     let io = &mut Io {
@@ -186,12 +182,21 @@ fn records_of(dir: &Path, id: &str) -> Vec<String> {
         .collect()
 }
 
-/// A thread joined on every way out of a test, also a failing assertion.
-struct Joined<T>(Option<std::thread::JoinHandle<T>>);
+/// A thread joined on every way out of a test, also a failing assertion:
+/// its stop flag is set first, also while the test unwinds.
+struct Joined<T>(Arc<AtomicBool>, Option<std::thread::JoinHandle<T>>);
+
+fn joined<T: Send + 'static>(
+    stop: &Arc<AtomicBool>,
+    f: impl FnOnce() -> T + Send + 'static,
+) -> Joined<T> {
+    Joined(stop.clone(), Some(std::thread::spawn(f)))
+}
 
 impl<T> Joined<T> {
     fn join(mut self) -> T {
-        self.0
+        self.0.store(true, SeqCst);
+        self.1
             .take()
             .unwrap()
             .join()
@@ -201,7 +206,8 @@ impl<T> Joined<T> {
 
 impl<T> Drop for Joined<T> {
     fn drop(&mut self) {
-        if let Some(thread) = self.0.take() {
+        self.0.store(true, SeqCst);
+        if let Some(thread) = self.1.take() {
             let _ = thread.join();
         }
     }
@@ -390,10 +396,8 @@ fn story_4595_delete_beside_another_run_or_a_restore_is_refused() {
     old(root, 1);
     let first = archive(root);
     let before = files_in(&dir, true);
-    use std::os::unix::fs::OpenOptionsExt;
-    let mut held = fs::OpenOptions::new();
-    let held = held.read(true).write(true).create(true).mode(0o600);
-    let held = held.open(archive_folder(root).join("delete.lock")).unwrap();
+    // The lock is the mailbox folder's own handle.
+    let held = fs::File::open(&dir).unwrap();
     fs2::FileExt::lock_exclusive(&held).unwrap();
     let busy = "another deletion or restore of this mail is running";
     let err = failed(person_runs(root, &[], "1\n"));
@@ -491,7 +495,7 @@ fn story_4595_delete_an_archive_that_is_no_longer_private_deletes_nothing() {
 // trace:STORY-4595 | ai:claude
 #[test]
 fn story_4595_delete_an_archive_replaced_between_two_mails_stops() {
-    for how in ["replaced", "gone", "mode"] {
+    for how in ["replaced", "gone", "mode", "link"] {
         let tmp = fixture();
         let root = tmp.path();
         let dir = mailbox_dir(root);
@@ -505,6 +509,7 @@ fn story_4595_delete_an_archive_replaced_between_two_mails_stops() {
             match how {
                 "replaced" => fs::rename(copy, path).unwrap(),
                 "mode" => fs::set_permissions(path, fs::Permissions::from_mode(0o644)).unwrap(),
+                "link" => fs::hard_link(&path, path.with_extension("second")).unwrap(),
                 _ => fs::remove_file(path).unwrap(),
             }
         });
@@ -645,10 +650,10 @@ fn story_4595_delete_records_stay_while_a_new_mail_has_the_name() {
     let ran = person_runs(root, &[], "1\n");
     FAILS.set(None);
     let err = failed(ran);
-    assert!(
-        err.starts_with("stopped after 1 mails were deleted"),
-        "{err}"
-    );
+    let stop = "stopped after 1 mails were deleted; the rest is in place. 3 receipts or delivery records of the last mail stay; without their mail they have no effect. Archive: ";
+    assert!(err.starts_with(stop), "{err}");
+    let shown = format!("Archive: {}.", newest(root).display());
+    assert!(err.contains(&shown), "{err}");
     assert!(err.contains("Input/output error"), "{err}");
     assert_eq!(records_of(&dir, "m0"), records);
 }
@@ -763,7 +768,7 @@ fn story_4595_delete_a_registered_writer_waits_for_the_lock() {
             let new = message("m0", "new");
             aida_core::mailbox::write_local_message(&checkout, &new).unwrap()
         };
-        *thread.borrow_mut() = Some(Joined(Some(std::thread::spawn(write))));
+        *thread.borrow_mut() = Some(joined(&Arc::default(), write));
         std::thread::sleep(Duration::from_millis(300));
         seen.set(Some(path.exists()));
     });
@@ -873,7 +878,7 @@ fn story_4595_delete_a_writer_beside_two_thousand_deletions_is_always_covered() 
                 }
             }
         };
-        *thread.borrow_mut() = Some(Joined(Some(std::thread::spawn(write))));
+        *thread.borrow_mut() = Some(joined(&Arc::default(), write));
     });
     let out = person_runs(root, &[], "2000\n").result;
     writer
@@ -905,7 +910,7 @@ fn story_4595_delete_a_mail_that_stays_is_in_every_listing() {
     let stop = Arc::new(AtomicBool::new(false));
     let missing = Arc::new(Mutex::new(Vec::new()));
     let (flag, gaps, checkout) = (stop.clone(), missing.clone(), root.clone());
-    let lists = Joined(Some(std::thread::spawn(move || {
+    let lists = joined(&stop, move || {
         let mut listings = 0;
         while !flag.load(SeqCst) {
             for listed in [
@@ -925,9 +930,8 @@ fn story_4595_delete_a_mail_that_stays_is_in_every_listing() {
             }
         }
         listings
-    })));
+    });
     let out = person_runs(&root, &[], "1000\n").result;
-    stop.store(true, SeqCst);
     let listings = lists.join();
     assert!(out.unwrap().starts_with("1000 mails deleted"));
     assert!(listings > 0);
@@ -1092,6 +1096,7 @@ fn story_4595_delete_an_inbox_beside_a_deletion_marks_only_what_it_showed() {
     let stop = Arc::new(AtomicBool::new(false));
     let readers: Rc<RefCell<Option<Joined<_>>>> = Rc::default();
     let (flag, checkout, slot) = (stop.clone(), root.clone(), readers.clone());
+    let stops = stop.clone();
     at("chosen", move || {
         let read = move || {
             let (mut answers, dir) = (Vec::new(), mailbox_dir(&checkout));
@@ -1102,11 +1107,10 @@ fn story_4595_delete_an_inbox_beside_a_deletion_marks_only_what_it_showed() {
             }
             answers
         };
-        *slot.borrow_mut() = Some(Joined(Some(std::thread::spawn(read))));
+        *slot.borrow_mut() = Some(joined(&stops, read));
         slow();
     });
     let out = person_runs(&root, &[], "1500\n").result;
-    stop.store(true, SeqCst);
     let readers = readers.borrow_mut().take();
     assert!(out.unwrap().starts_with("1500 mails deleted"));
     let answers = readers.expect("readers started").join();
@@ -1129,4 +1133,206 @@ fn story_4595_delete_an_inbox_beside_a_deletion_marks_only_what_it_showed() {
     let (code, text) = inbox(&root);
     assert_eq!(code, 0, "{text}");
     assert!(text.contains(FRESH) && !text.contains("partial"), "{text}");
+}
+
+// trace:STORY-4595 | ai:claude
+#[test]
+fn story_4595_delete_an_archive_that_is_not_the_choice_deletes_nothing() {
+    for how in ["other", "more", "twice", "sha256"] {
+        let tmp = fixture();
+        let root = tmp.path();
+        let dir = mailbox_dir(root);
+        old(root, 0);
+        quiet(root, "m0", json!({}));
+        let place = root.to_path_buf();
+        // An equally old mail of its size; a private archive, the same header.
+        at("archived", move || {
+            let dir = mailbox_dir(&place);
+            quiet(&place, "m1", json!({}));
+            let m1 = record(&dir, &dir.join("m1.json")).unwrap();
+            let path = newest(&place);
+            let swap = copy_as(&path, "swap.jsonl.gz", |rows| match how {
+                "other" => rows[1] = m1,
+                "more" => rows.push(m1),
+                "twice" => rows.push(rows[1].clone()),
+                _ => rows[1]["sha256"] = json!(format!("{:x}", Sha256::digest(b"x"))),
+            });
+            fs::rename(swap, path).unwrap();
+        });
+        let ran = person_runs(root, &[], "1\n");
+        assert_eq!(ran.err, "", "{how}: refused before the question");
+        let err = failed(ran);
+        let named = format!("nothing was deleted. Archive: {}", newest(root).display());
+        assert!(err.contains(&named), "{how}: {err}");
+        let both = ["m0.json", "m1.json"].map(|m| dir.join(m).is_file());
+        assert_eq!(both, [true; 2], "{how}: both mails stay");
+    }
+}
+
+// trace:STORY-4595 | ai:claude
+#[test]
+fn story_4595_delete_an_archive_with_a_second_link_is_read_but_not_relied_on() {
+    let tmp = fixture();
+    let root = tmp.path();
+    let dir = mailbox_dir(root);
+    old(root, 1);
+    let before = files_in(&dir, false);
+    let path = archive(root);
+    fs::hard_link(&path, path.with_extension("backup")).unwrap();
+    let listed = output(root, &["--list", "--json"]);
+    let one = (&listed[0]["path"], &listed[0]["verified"]);
+    assert_eq!(one, (&json!(path), &json!(true)), "{listed}");
+    for name in [vec!["m0.json".to_owned()], records_of(&dir, "m0")].concat() {
+        fs::remove_file(dir.join(name)).unwrap();
+    }
+    restore_from(root, &path, &[]).unwrap();
+    assert_eq!(files_in(&dir, false), before, "every byte back");
+    // A deletion relies only on one link: at its check; after it, see above.
+    let place = root.to_path_buf();
+    at("archived", move || spoil(&newest(&place), "link"));
+    let err = failed(person_runs(root, &[], "1\n"));
+    assert!(err.contains("more than one link"), "{err}");
+    assert_eq!(files_in(&dir, false), before);
+}
+
+// trace:STORY-4595 | ai:claude
+#[test]
+fn story_4595_delete_a_restore_from_an_archive_folder_that_can_only_be_read() {
+    if unsafe { libc::geteuid() } == 0 {
+        eprintln!("runs as root, who may write in a folder of mode 0500: the test ends");
+        return;
+    }
+    let tmp = fixture();
+    let root = tmp.path();
+    let dir = mailbox_dir(root);
+    old(root, 1);
+    let before = files_in(&dir, false);
+    let path = archive(root);
+    for name in [vec!["m0.json".to_owned()], records_of(&dir, "m0")].concat() {
+        fs::remove_file(dir.join(name)).unwrap();
+    }
+    let folder = archive_folder(root);
+    let saved = fs::metadata(&folder).unwrap().permissions();
+    let mut mode = saved.clone();
+    mode.set_readonly(true);
+    fs::set_permissions(&folder, mode).unwrap();
+    let restored = restore_from(root, &path, &[]);
+    fs::set_permissions(&folder, saved).unwrap();
+    restored.unwrap();
+    assert_eq!(files_in(&dir, false), before, "every byte back");
+    assert_eq!(
+        names(&folder),
+        [path.file_name().unwrap().to_string_lossy()]
+    );
+}
+
+fn purge(argv: &[&str]) -> Purge {
+    let argv = ["mailbox", "purge"].iter().chain(argv).copied();
+    let crate::cli::MailboxCommand::Purge(args) = MailboxArgs::try_parse_from(argv).unwrap().inner
+    else {
+        unreachable!()
+    };
+    args
+}
+
+/// `argv` from a hook of another run, under its guard: refused, nothing changed.
+fn refused_beside(root: &Path, argv: &[&str]) {
+    let (dir, args) = (mailbox_dir(root), purge(argv));
+    let (before, mut input) = (files_in(&dir, true), &b"1\n"[..]);
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let io = &mut Io {
+        input: &mut input,
+        out: &mut out,
+        err: &mut err,
+    };
+    let why = run_io(root, &root.join(".aida-store"), &args, io, QUIET).unwrap_err();
+    let busy = "another deletion or restore of this mail is running";
+    assert!(format!("{why:#}").contains(busy), "{argv:?}: {why:#}");
+    assert_eq!(files_in(&dir, true), before, "{argv:?}");
+}
+
+// trace:STORY-4595 | ai:claude
+#[test]
+fn story_4595_delete_beside_a_restore_and_a_restore_beside_a_deletion() {
+    let tmp = fixture();
+    let root = tmp.path();
+    old(root, 1);
+    let first = archive(root);
+    let path = first.to_string_lossy().into_owned();
+    let ran = Rc::new(Cell::new(0));
+    let (checkout, count, from) = (root.to_path_buf(), ran.clone(), path.clone());
+    at("typed", move || {
+        refused_beside(&checkout, &["--restore", &from]);
+        count.set(1);
+    });
+    let out = person_runs(root, &[], "1\n").result.unwrap();
+    assert!(out.starts_with("1 mails deleted"), "{out}");
+    // An old mail that no archive holds, beside a restore.
+    quiet(root, "m1", json!({}));
+    let (checkout, count) = (root.to_path_buf(), ran.clone());
+    at("restore", move || {
+        refused_beside(&checkout, &["--delete"]);
+        count.set(2);
+    });
+    runs(root, &["--restore", &path], "", &[], true)
+        .result
+        .unwrap();
+    assert_eq!(ran.get(), 2, "both ran beside the other");
+    let out = person_runs(root, &[], "2\n").result.unwrap();
+    assert!(out.starts_with("2 mails deleted"), "{out}");
+    assert!(!archive_folder(root).join("delete.lock").exists());
+}
+
+/// Every name below `dir` with its mode, and the bytes of a file.
+fn tree(dir: &Path) -> BTreeMap<PathBuf, (u32, Vec<u8>)> {
+    let (mut found, mut todo) = (BTreeMap::new(), vec![dir.to_path_buf()]);
+    while let Some(folder) = todo.pop() {
+        for path in fs::read_dir(&folder).unwrap().map(|e| e.unwrap().path()) {
+            let meta = path.symlink_metadata().unwrap();
+            todo.extend(meta.is_dir().then(|| path.clone()));
+            found.insert(
+                path.clone(),
+                (meta.mode(), fs::read(path).unwrap_or_default()),
+            );
+        }
+    }
+    found
+}
+
+// trace:STORY-4595 | ai:claude
+#[test]
+fn story_4595_delete_with_only_new_mail_writes_nothing() {
+    // Its own HOME, in its own process; the project holds the git folder.
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let (tmp, home) = (fixture(), tempfile::tempdir().unwrap());
+    let root = tmp.path();
+    old(root, 0);
+    let all = || [tree(home.path()), tree(root)];
+    let before = all();
+    let set = [("HOME", home.path().to_str().unwrap())];
+    let ran = runs(root, &["--delete"], "", &set, true);
+    let nothing = "No old mail to delete; no archive was written.";
+    assert_eq!(ran.result.unwrap(), nothing);
+    assert_eq!(all(), before);
+}
+
+// trace:STORY-4595 | ai:claude
+#[test]
+fn story_4595_delete_a_panic_in_a_test_ends_its_helper_thread() {
+    let stop = Arc::new(AtomicBool::new(false));
+    let (sent, ended) = std::sync::mpsc::channel();
+    let flag = stop.clone();
+    let panicked = catch_unwind(AssertUnwindSafe(|| {
+        let _helper = joined(&stop, move || {
+            while !flag.load(SeqCst) {
+                std::thread::yield_now();
+            }
+            sent.send(()).unwrap();
+        });
+        panic!("made up by the test");
+    }));
+    assert!(panicked.is_err());
+    assert_eq!(ended.try_recv(), Ok(()));
 }

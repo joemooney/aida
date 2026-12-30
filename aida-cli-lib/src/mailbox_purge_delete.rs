@@ -73,35 +73,36 @@ pub(super) fn young(older_than: &str, now: chrono::DateTime<Utc>) -> Result<()> 
 }
 
 // trace:STORY-4595 | ai:claude
-/// The one lock of deletion and restore, beside the archives: one try.
-pub(super) fn lock(home: &Path) -> Result<fs::File> {
-    use std::os::unix::fs::OpenOptionsExt;
-    let path = home.join("delete.lock");
-    let mut options = fs::OpenOptions::new();
-    options.read(true).write(true).create(true).mode(0o600);
-    let shown = path.display();
-    options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
-    let file = options
-        .open(&path)
-        .with_context(|| format!("cannot open {shown}"))?;
-    let meta = file.metadata()?;
-    let mine = meta.is_file() && crate::show_negative::owned(&meta) && meta.mode() & 0o777 == 0o600;
-    ensure!(
-        mine,
-        "{shown} is not your private file; nothing was changed"
-    );
-    let free = fs2::FileExt::try_lock_exclusive(&file).is_ok();
+/// The one lock of deletion and restore: the handle of the mailbox folder
+/// itself, opened without following a link; one try, nothing written.
+pub(super) fn lock(dir: &Path) -> Result<OwnedFd> {
+    let aida = opendir(rfs::CWD, dir.parent().context("no folder")?)?;
+    let fd = opendir(&aida, dir.file_name().context("no folder")?)?;
     let busy = "another deletion or restore of this mail is running; nothing was changed";
-    ensure!(free, "{busy}");
-    Ok(file)
+    match rfs::flock(&fd, rfs::FlockOperation::NonBlockingLockExclusive) {
+        Err(Errno::WOULDBLOCK) => anyhow::bail!("{busy}"),
+        taken => taken?,
+    }
+    Ok(fd)
 }
 
 // trace:STORY-4595 | ai:claude
-/// Delete old mail: lock, permit and the person first, then the archive is
-/// written and the typed number deletes. `wait`: per mail, for other writers.
+/// Delete old mail: the choice first; nothing to delete writes nothing.
+/// Then lock, permit and the choice again, the archive written from it and
+/// the typed number deletes. `wait`: per mail, for other writers.
 pub(super) fn delete(at: &At, io: &mut Io, wait: Duration) -> Result<String> {
-    let home = folder(at.main, at.project, true)?;
-    let _lock = lock(&home)?;
+    let (report, files) = select(at.root, at.store, at.cutoff)?;
+    ensure!(
+        report["complete"] == true,
+        "{}",
+        incomplete(at.root, &report)
+    );
+    if files.is_empty() {
+        writeln!(io.out, "{}", report_text(&report))?;
+        return Ok("No old mail to delete; no archive was written.".into());
+    }
+    let held = lock(&mailbox_dir(at.root))?;
+    let mailbox = Mailbox(HashMap::from([(String::new(), held)]));
     use aida_core::mailbox_lifecycle::{cover_local_write, AdmissionCoverage as Cover};
     let permit = match cover_local_write(at.root)? {
         Cover::Admitted(permit) => permit,
@@ -110,12 +111,18 @@ pub(super) fn delete(at: &At, io: &mut Io, wait: Duration) -> Result<String> {
             anyhow::bail!("this mailbox gives no write permit ({why}); nothing was changed")
         }
     };
-    let done = fresh(at, &permit, io, wait)?;
+    let done = fresh(at, &permit, mailbox, io, wait)?;
     let _ = permit.complete();
     Ok(done)
 }
 
-fn fresh(at: &At, permit: &LocalPermit, io: &mut Io, wait: Duration) -> Result<String> {
+fn fresh(
+    at: &At,
+    permit: &LocalPermit,
+    mut mailbox: Mailbox,
+    io: &mut Io,
+    wait: Duration,
+) -> Result<String> {
     let (root, (report, files)) = (at.root, select(at.root, at.store, at.cutoff)?);
     ensure!(report["complete"] == true, "{}", incomplete(root, &report));
     writeln!(io.out, "{}", report_text(&report))?;
@@ -128,9 +135,25 @@ fn fresh(at: &At, permit: &LocalPermit, io: &mut Io, wait: Duration) -> Result<S
     writeln!(io.out, "{} mails archived in {shown}.", header["mails"])?;
     #[cfg(test)]
     tests::hook("archived");
-    let archive = checked(&path, identity)?;
-    let changed = "the archive changed after it was written; nothing was deleted";
-    ensure!(archive.header == header, "{changed}");
+    let kept = |e: anyhow::Error| anyhow::anyhow!("{e:#}; nothing was deleted. Archive: {shown}");
+    let archive = checked(&path, identity).map_err(kept)?;
+    // Its rows are the files of the choice shown: each once, same bytes.
+    let text = |r: &Value, k: &str| r[k].as_str().unwrap_or_default().to_owned();
+    let chosen = files.iter();
+    let mut chosen: Vec<_> = chosen
+        .map(|r| (text(r, "path"), text(r, "sha256"), r["size"].as_u64()))
+        .collect();
+    let rows = archive.rows.iter();
+    let mut rows: Vec<_> = rows
+        .map(|(p, l)| (p.clone(), l.0.clone(), Some(l.1)))
+        .collect();
+    chosen.sort();
+    rows.sort();
+    let changed = "the archive is not the choice that was shown";
+    ensure!(
+        archive.header == header && rows == chosen,
+        "{changed}; nothing was deleted. Archive: {shown}"
+    );
     let n = header["mails"].as_u64().unwrap_or_default();
     let question = format!("Type the number of mails to delete them ({n}): ");
     typed(io, &question, n, &path)?;
@@ -150,11 +173,9 @@ fn fresh(at: &At, permit: &LocalPermit, io: &mut Io, wait: Duration) -> Result<S
     #[cfg(test)]
     tests::hook("chosen");
     // The person, the archive and the store again, before the first removal.
-    let kept = |e: anyhow::Error| anyhow::anyhow!("{e:#}; nothing was deleted. Archive: {shown}");
     person()?;
     archive.same(&path)?;
     store_empty(at.store).map_err(kept)?;
-    let mut mailbox = Mailbox::open(&mailbox_dir(root))?;
     let mut records: HashMap<&str, Vec<(&str, &Line)>> = HashMap::new();
     for (p, line) in archive.rows.iter().filter(|(p, _)| p.contains('/')) {
         let id = owner(p).unwrap_or_default();
@@ -162,6 +183,8 @@ fn fresh(at: &At, permit: &LocalPermit, io: &mut Io, wait: Duration) -> Result<S
     }
     // Deleted, its files, stays now, differs; records that differ.
     let mut c = [0; 5];
+    // Records held for the last mail removed that are not removed yet.
+    let mut stray = 0;
     let passes = (|| -> Result<()> {
         for (p, line) in archive.rows.iter().filter(|(p, _)| !p.contains('/')) {
             if going.get(&Some(p.as_str())) != Some(&Some(line.0.as_str())) {
@@ -185,7 +208,7 @@ fn fresh(at: &At, permit: &LocalPermit, io: &mut Io, wait: Duration) -> Result<S
                     c[3] += 1;
                     return Ok(());
                 }
-                (c[0], c[1]) = (c[0] + 1, c[1] + 1);
+                (c[0], c[1], stray) = (c[0] + 1, c[1] + 1, held.len());
                 #[cfg(test)]
                 tests::hook("removed");
                 // Never while a file of its mail's name is there.
@@ -194,7 +217,7 @@ fn fresh(at: &At, permit: &LocalPermit, io: &mut Io, wait: Duration) -> Result<S
                         c[4] += 1;
                         continue;
                     }
-                    c[1] += 1;
+                    (c[1], stray) = (c[1] + 1, stray - 1);
                     #[cfg(test)]
                     tests::hook("record");
                 }
@@ -207,7 +230,11 @@ fn fresh(at: &At, permit: &LocalPermit, io: &mut Io, wait: Duration) -> Result<S
         Ok(())
     })();
     if let Err(e) = passes.and(mailbox.flush()) {
-        anyhow::bail!("stopped after {} mails were deleted; the rest is in place. Archive: {shown}. The same command goes on: {e:#}", c[0]);
+        let left = match stray {
+            0 => String::new(),
+            n => format!(" {n} receipts or delivery records of the last mail stay; without their mail they have no effect."),
+        };
+        anyhow::bail!("stopped after {} mails were deleted; the rest is in place.{left} Archive: {shown}. The same command goes on: {e:#}", c[0]);
     }
     let back = crate::cast_recording::shell_quote(&path.to_string_lossy());
     let mut out = format!("{} mails deleted ({} files). Archive: {shown}. Bring them back with: aida mailbox purge --restore {back}", c[0], c[1]);
@@ -278,6 +305,8 @@ fn checked(path: &Path, identity: &str) -> Result<Archive> {
         Ok(())
     })?;
     let meta = file.metadata()?;
+    // Only an archive a deletion relies on must have one link.
+    ensure!(meta.nlink() == 1, "the archive has more than one link");
     ensure!(
         whole(&file)? == hash,
         "the archive changed while it was checked"
@@ -326,7 +355,9 @@ impl Archive {
     /// both pass the checks of the opening. trace:STORY-4595 | ai:claude
     fn same(&self, path: &Path) -> Result<()> {
         let (held, meta) = (self.file.metadata()?, path.symlink_metadata()?);
-        let private = [&held, &meta].iter().all(|m| private_archive(m).is_ok());
+        let private = [&held, &meta]
+            .iter()
+            .all(|m| private_archive(m).is_ok() && m.nlink() == 1);
         let ids = [&held, &meta].map(|m| (m.dev(), m.ino()));
         let here = private && ids == [self.id; 2] && whole(&self.file)? == self.hash;
         let shown = path.display();
@@ -370,12 +401,6 @@ struct Held(String, String, Stamp, #[allow(dead_code)] fs::File);
 struct Mailbox(HashMap<String, OwnedFd>);
 
 impl Mailbox {
-    fn open(dir: &Path) -> Result<Self> {
-        let aida = opendir(rfs::CWD, dir.parent().context("no folder")?)?;
-        let mailbox = opendir(&aida, dir.file_name().context("no folder")?)?;
-        Ok(Mailbox(HashMap::from([(String::new(), mailbox)])))
-    }
-
     /// The file `path` opened without following a link: an own regular file
     /// with one link whose bytes, read from this handle, are `line`'s. Not
     /// there: `None`; there but other: `None`, and counted in `differs`.

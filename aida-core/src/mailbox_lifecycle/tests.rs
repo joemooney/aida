@@ -1658,3 +1658,26 @@ fn story_4595_delete_while_quiet_counts_a_busy_lock_as_waiting() {
     holder.join().unwrap();
     assert_eq!(ran.unwrap(), 1);
 }
+
+#[test]
+fn story_4595_delete_while_quiet_never_runs_after_its_deadline() {
+    let dir = repo();
+    ensure_mailbox(dir.path());
+    let permit = admit_local_write(dir.path()).unwrap().unwrap();
+    let expired = permit.while_quiet(Instant::now(), || panic!("ran with only its own row"));
+    quiet_refused(expired);
+    // A writer that ends in the last sleep does not let it run after it.
+    let other = admit_local_write(dir.path()).unwrap().unwrap();
+    let deadline = Instant::now() + Duration::from_millis(10);
+    let ends = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(5));
+        other.complete().unwrap();
+    });
+    let ran = permit.while_quiet(deadline, Instant::now);
+    ends.join().unwrap();
+    let late = ran.map_or(Duration::ZERO, |at| at.saturating_duration_since(deadline));
+    assert!(
+        late < Duration::from_millis(2),
+        "ran {late:?} after the deadline"
+    );
+}

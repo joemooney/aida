@@ -1606,8 +1606,9 @@ impl LocalPermit {
     /// Run `f` under the Lifecycle lock while this permit's row is the only
     /// row of its open source but rows of writers proven dead: no registered
     /// writer writes then, and none starts before `f` returns. A living row,
-    /// or one whose life cannot be told, or a busy lock: release, wait 20 ms
-    /// and look again until `deadline`, then refuse with the number of rows.
+    /// or one whose life cannot be told, or a busy lock: release, wait up to
+    /// 20 ms and look again until `deadline`, then refuse with the number of
+    /// rows. Once `deadline` has passed, `f` never runs.
     /// `f` must not write mail or take a permit: the lock is not re-entrant.
     // trace:STORY-4595 | ai:claude
     pub fn while_quiet<T>(&self, deadline: Instant, f: impl FnOnce() -> T) -> Result<T> {
@@ -1635,8 +1636,10 @@ impl LocalPermit {
                     let others = rows
                         .iter()
                         .filter(|p| p.permit_id != self.permit_id && !dead(p));
+                    // trace:STORY-4595 | ai:claude
+                    // An expired deadline never runs `f`, also with no other row.
                     match others.count() {
-                        0 => return Ok(f()),
+                        0 if Instant::now() < deadline => return Ok(f()),
                         n => n,
                     }
                 }
@@ -1647,7 +1650,8 @@ impl LocalPermit {
                 let why = format!("{others} other writers of this mailbox are still writing, or its lifecycle lock stayed busy; run it again");
                 return Err(LifecycleError::NotQuiet(why));
             }
-            std::thread::sleep(Duration::from_millis(20));
+            let left = deadline.saturating_duration_since(Instant::now());
+            std::thread::sleep(Duration::from_millis(20).min(left));
         }
     }
 }

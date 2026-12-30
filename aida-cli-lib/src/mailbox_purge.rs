@@ -401,9 +401,10 @@ fn open_archive(path: &Path) -> Result<fs::File> {
 
 // trace:STORY-4595 | ai:claude
 /// What an archive must be when it is opened and before it is relied on:
-/// an owned regular file, mode 0600, with one link, within the limit.
+/// an owned regular file, mode 0600, within the limit. A deletion also
+/// requires one link.
 fn private_archive(meta: &fs::Metadata) -> Result<()> {
-    let plain = meta.is_file() && crate::show_negative::owned(meta) && meta.nlink() == 1;
+    let plain = meta.is_file() && crate::show_negative::owned(meta);
     let private = plain && meta.mode() & 0o777 == 0o600 && meta.len() <= limit();
     ensure!(private, "not a private file");
     Ok(())
@@ -872,9 +873,6 @@ fn restore(root: &Path, home: &Path, identity: &str, path: &Path, args: &Purge) 
     ensure!(!unverified, "{shown} was never verified; archive again");
     ensure!(!root.join(".aida").is_symlink(), "linked mailbox parent");
     let mut file = open_archive(path).with_context(|| format!("cannot open {shown}"))?;
-    // trace:STORY-4595 | ai:claude
-    // Never beside a deletion or another restore.
-    let _lock = delete::lock(home)?;
     let id = args.id.as_deref();
     let header = read_archive(&mut file, identity, id, None, &mut |_, _| Ok(()));
     let header = header.with_context(|| format!("{shown} is damaged; nothing was written"))?;
@@ -895,6 +893,9 @@ fn restore(root: &Path, home: &Path, identity: &str, path: &Path, args: &Purge) 
     ensure!(ours, "{why}; nothing was written");
     aida_core::mailbox::mailbox_dir_guard(&dir)?;
     aida_core::mailbox::ensure_local_mailbox_dir(root)?;
+    // trace:STORY-4595 | ai:claude
+    // Never beside a deletion or another restore; nothing is written for it.
+    let _lock = delete::lock(&dir)?;
     #[cfg(test)]
     tests::hook("restore");
     let coverage = aida_core::mailbox_lifecycle::cover_local_write(root)?;
