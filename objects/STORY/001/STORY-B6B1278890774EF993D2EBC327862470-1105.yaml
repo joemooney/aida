@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586Z
-modified_at: 2026-12-30T00:12:55.234463214Z
+modified_at: 2026-12-30T00:31:27.930869909Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -438,6 +438,13 @@ comments:
   created_at: 2026-12-30T00:12:55.234459882Z
   modified_at: 2026-12-30T00:12:55.234459882Z
   session_id: 01a2c3c0da85
+- id: 01a2c45b-ebd0-7641-977a-4ca6cf62b2cc
+  author: joe
+  content: 'Advisor 2026-12-29: second measurement from another project: mandate status --json gave no answer within 120 s, twice (17:26 to 17:30, load 12, 18,274 grant files). The mover (brief 8fe51257ce41) stays next after PR 6733.'
+  created_at: 2026-12-30T00:31:27.930869909Z
+  modified_at: 2026-12-30T00:31:27.930869909Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
   author: joe
