@@ -5,4 +5,20 @@ last_by:
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '08:55: landing 08:50, next one in its checks; the old rework marks are cleared by the landing script'
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 6781, 6780, 6775.
+
+  rule on the hold on #6751, then land it (#6751 is approved at 8f2e15b4 but held, and has not landed for 38 min: rework hold: CHANGES REQUESTED for PR-6751 at 736ee6b0dd4f (covered specs are missing; human clear required))
+due_since: 2026-12-30T17:20:24.630690473Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-30T17:20:24Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 6781, 6780, 6775.
+
+    rule on the hold on #6751, then land it (#6751 is approved at 8f2e15b4 but held, and has not landed for 38 min: rework hold: CHANGES REQUESTED for PR-6751 at 736ee6b0dd4f (covered specs are missing; human clear required))
