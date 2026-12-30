@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T07:02:25.134930317Z
+modified_at: 2026-12-30T07:08:36.289704775Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1100f37b
@@ -26,6 +26,7 @@ tags:
 - deferred-comment:finding-hash:629aaf7d
 - deferred-comment:finding-hash:7647b779
 - deferred-comment:finding-hash:8a4f702b
+- deferred-comment:finding-hash:aa68ea04
 - deferred-comment:finding-hash:b2d9a65e
 - deferred-comment:finding-hash:ccf8097e
 - deferred-comment:finding-hash:de65451f
@@ -481,6 +482,18 @@ comments:
   modified_at: 2026-12-30T07:02:25.134930317Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5c7-8241-73c2-aaf1-dbb8997c11b9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:aa68ea04
+
+    from-review:PR-6760
+    Reviewed sha: 543d4661cfae73a0634c63ebbe0fa0503cf24453
+
+    BUG-3095 AC1 requires “A change to a file that is embedded in the program or read by a test runs the tests that read it, before it lands; at least everything under `aida-core/templates/`.” On a GitLab MR or push, rename aida-core/templates/commands/aida-advise.md to docs/plain.md without editing it. aida-core/build.rs:36 embeds the commands directory. With rename detection enabled, git diff --name-only -z at ci/gdma/run-upstream.py:221 supplies only docs/plain.md. The new shared-list decision at lines 229–233 and 501–505 sees no input_docs match and matches the docs/** exclusion, so the full-only step is skipped. GitHub paths-filter v4 checks both names. Pinned main c2eafd3f8d4769c22771492b59d66da73009f45f also skips this rename. The new selector misses its claimed template coverage. Add --no-renames to the adapter diff and extend the real adapter.main MR and push fixtures to require the full-tier marker on a rename out of the template tree.
+  created_at: 2026-12-30T07:08:36.289700379Z
+  modified_at: 2026-12-30T07:08:36.289700379Z
+  session_id: 01a2c5c2aa84
 history:
 - id: 01a2c4e8-6e2f-7b22-b264-541d0a407855
   author: joe
