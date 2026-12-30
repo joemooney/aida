@@ -93,7 +93,11 @@ fn built_aida_binary() -> std::path::PathBuf {
 
 // trace:BUG-1749 | ai:codex
 fn run(args: &[&str]) -> std::process::Output {
+    // trace:BUG-3102 | ai:codex
+    let repo = crate::bug_1745_error_channel_tests::performance_repo();
     Command::new(built_aida_binary())
+        .current_dir(repo.path())
+        .env("AIDA_HOME", repo.path())
         .args(args)
         .output()
         .unwrap()
