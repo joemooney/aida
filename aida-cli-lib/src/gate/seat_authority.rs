@@ -131,7 +131,35 @@ fn grant_path(id: &str) -> Result<PathBuf> {
 pub(crate) fn read_grant(id: &str) -> Result<SeatGrant> {
     let path = grant_path(id)?;
     let bytes = std::fs::read(&path).context("session grant is missing or unreadable")?;
-    let grant: SeatGrant = serde_json::from_slice(&bytes).context("session grant is malformed")?;
+    parse_grant(id, &bytes)
+}
+
+/// STORY-4458: grant `id` as EVIDENCE OF THE PAST, never as a right of
+/// today: whether it authorized something at a recorded instant, whose it
+/// was, what it descends from. The live record; only when the live file does
+/// not exist, its archived copy ([`archived_record`]). A live record that is
+/// broken, cannot be read or names another id stays an error and is never
+/// replaced by the archived copy. A put-away grant has ended, so a check
+/// "valid now" never passes with what this returns.
+// trace:STORY-4458 | ai:claude
+pub(crate) fn read_grant_evidence(id: &str) -> Result<SeatGrant> {
+    let path = grant_path(id)?;
+    match std::fs::read(&path) {
+        Ok(bytes) => parse_grant(id, &bytes),
+        Err(e)
+            if e.kind() == std::io::ErrorKind::NotFound
+                && path
+                    .symlink_metadata()
+                    .is_err_and(|m| m.kind() == std::io::ErrorKind::NotFound) =>
+        {
+            archived_record(id).map_err(|r| anyhow::anyhow!("session grant {id}: {r}"))
+        }
+        Err(e) => Err(e).context("session grant is missing or unreadable"),
+    }
+}
+
+fn parse_grant(id: &str, bytes: &[u8]) -> Result<SeatGrant> {
+    let grant: SeatGrant = serde_json::from_slice(bytes).context("session grant is malformed")?;
     if grant.id != id {
         bail!("session grant handle does not match its record");
     }
@@ -1025,8 +1053,10 @@ thread_local! {
 /// STORY-4458: the archived record of `id`. Opened O_NOFOLLOW | O_NONBLOCK
 /// (a link or a named pipe never hangs a gate), a regular file by its open
 /// handle; at most [`MAX_ARCHIVED_RECORD`] bytes and one byte (the one more
-/// read sees that a file is larger, `Malformed`). Only [`archived_refusal`]
-/// calls it, so no path from here reaches [`GrantCheck::Valid`].
+/// read sees that a file is larger, `Malformed`). [`archived_refusal`] turns
+/// it into a refusal of a presented grant; [`read_grant_evidence`] reads it
+/// as evidence of the past only. No verdict on a presented grant reads it as
+/// a record, so no path from here reaches [`GrantCheck::Valid`].
 // trace:STORY-4458 | ai:claude
 fn archived_record(id: &str) -> Result<SeatGrant, GrantRejection> {
     use std::io::Read;
@@ -4150,7 +4180,8 @@ pub(crate) fn grant_authorized_at(
             // trace:TASK-3119 | ai:codex — recorded authority uses its recording instant.
             && super::relay_parent::validate_origin(project_root, g, at).is_ok()
     };
-    let Ok(grant) = read_grant(id) else {
+    // trace:STORY-4458 | ai:claude — a put-away grant is still evidence.
+    let Ok(grant) = read_grant_evidence(id) else {
         return false;
     };
     if aida_core::team::canonical_role(&grant.seat) != seat
@@ -4167,7 +4198,7 @@ pub(crate) fn grant_authorized_at(
         if seen.len() >= 64 || !seen.insert(parent_id.clone()) {
             return false;
         }
-        let Ok(parent) = read_grant(parent_id) else {
+        let Ok(parent) = read_grant_evidence(parent_id) else {
             return false;
         };
         if !valid_at(&parent)
@@ -4554,9 +4585,10 @@ pub(crate) fn operator_grant_inventory(
 /// The principal whose grants the operator inventory and renewal cover.
 // trace:TASK-3816 | ai:codex
 // trace:TASK-3820 | ai:claude — shared by the S2b renewal.
-fn inventory_principal(mut read: impl FnMut(&str) -> GrantRead) -> String {
+// trace:STORY-4458 | ai:claude — only the name, so a put-away grant counts.
+fn inventory_principal() -> String {
     current_grant_id()
-        .and_then(|id| read(&id).ok())
+        .and_then(|id| read_grant_evidence(&id).ok())
         .map(|g| g.principal)
         .unwrap_or_else(|| crate::gate::kernel_deps::current_user_id(None))
 }
@@ -4628,7 +4660,7 @@ fn grant_inventory(
             .or_insert_with(|| read_grant_checked(id))
             .clone()
     };
-    let principal = principal.map_or_else(|| inventory_principal(&mut read), str::to_owned);
+    let principal = principal.map_or_else(inventory_principal, str::to_owned);
     let mut report = GrantInventory {
         grants: Vec::new(),
         diagnostics: Vec::new(),
@@ -4845,7 +4877,7 @@ pub(crate) fn extend_operator_grants_as_human(
     extend_grants(
         root,
         policy_root,
-        &inventory_principal(read_grant_checked),
+        &inventory_principal(),
         target,
         Utc::now(),
     )

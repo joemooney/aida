@@ -1,8 +1,9 @@
 //! STORY-4458 slice 3A, PR 1: a PRESENTED grant that was put away in
 //! `session-grants-archive/` is always refused, with its own reason, and the
-//! refusal names no seat. Nothing else reads the archive: parents, status,
-//! the renewal and the relay see an archived record as an absent one. Every
-//! test runs on made records under a temp home.
+//! refusal names no seat. Parents, status, the renewal and the relay see an
+//! archived record as an absent one; only the evidence reader (PR 2a, in
+//! `story_4458_evidence_tests.rs`) reads one. Every test runs on made records
+//! under a temp home.
 // trace:STORY-4458 | ai:claude
 use super::*;
 use crate::gate::test_support::{AmbientGuard, HERMETIC_TEST_USER as USER};
@@ -309,7 +310,7 @@ fn production_reads(fx: &Fx, now: DateTime<Utc>) -> (usize, serde_json::Value, s
         let inv = grant_inventory(&fx.root, &fx.root, None, now);
         out.1 = serde_json::to_value(inv).unwrap();
         // The renewal below `extend_operator_grants_as_human`'s human check.
-        let principal = inventory_principal(read_grant_checked);
+        let principal = inventory_principal();
         let report = extend_grants(
             &fx.root,
             &fx.root,
@@ -325,10 +326,11 @@ fn production_reads(fx: &Fx, now: DateTime<Utc>) -> (usize, serde_json::Value, s
     out
 }
 
-/// (e) Counted reads: the census, status and the renewal never open one of
-/// 2,000 archived files, with a live child beside the 300 that expired an
-/// hour ago under an archived parent and an exported archived grant; their
-/// answers are those of an empty archive folder.
+/// (e) Counted reads: the census, status and the renewal open none of 2,000
+/// archived files but the exported archived grant, once each for the name
+/// of its principal (PR 2a), with a live child beside the 300 that expired
+/// an hour ago under an archived parent; their answers are those of an
+/// empty archive folder.
 #[test]
 fn story_4458_readers_never_open_the_archive() {
     let mut fx = fixture();
@@ -359,7 +361,7 @@ fn story_4458_readers_never_open_the_archive() {
     fx.env.set_key(GRANT_ENV, &archived[1]);
     let now = Utc::now();
     let (reads, status, renewal) = production_reads(&fx, now);
-    assert_eq!(reads, 0);
+    assert_eq!(reads, 2, "status and renewal: the principal's name only");
     let dir = grant_archive_dir().unwrap();
     std::fs::rename(&dir, fx.root.join("archive-away")).unwrap();
     std::fs::create_dir(&dir).unwrap();
@@ -466,3 +468,7 @@ fn story_4458_archived_reason_uses_the_verdicts_time() {
         assert_eq!(archived_after.to_string(), live_after.to_string());
     }
 }
+
+// trace:STORY-4458 | ai:claude
+#[path = "story_4458_evidence_tests.rs"]
+mod evidence;

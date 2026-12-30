@@ -180,7 +180,8 @@ pub(crate) fn rebind(root: &Path, deputy: &str, grant: &SeatGrant) -> Result<()>
             // Operator roots may hand off to their first advisor child. Once
             // bound to a session, its descendants are sub-advisors, not rotations.
             // trace:STORY-2571 | ai:codex
-            if seat_authority::read_grant(&state.binding.grant)?
+            // trace:STORY-4458 | ai:claude — the old binding may be put away.
+            if seat_authority::read_grant_evidence(&state.binding.grant)?
                 .parent_grant_id
                 .is_some()
             {
@@ -190,7 +191,7 @@ pub(crate) fn rebind(root: &Path, deputy: &str, grant: &SeatGrant) -> Result<()>
                         id != state.binding.grant,
                         "advisor loop sub-advisor cannot replace its ancestor binding"
                     );
-                    ancestor = seat_authority::read_grant(&id)?.parent_grant_id;
+                    ancestor = seat_authority::read_grant_evidence(&id)?.parent_grant_id;
                 }
             }
             state.binding = binding;
