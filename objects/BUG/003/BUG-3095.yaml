@@ -11,12 +11,12 @@ description: |
   - [ ] A change to a file that is embedded in the program or read by a test runs the tests that read it, before it lands; at least everything under `aida-core/templates/`.
   - [ ] A guard fails when the short path would leave out a document that lies in the repository's root (read or not), or that the program or a test names by its path from the root as one literal (in shell tests as one word), by an include, or by a path put together with `/` in Python from `Path(__file__)` or with `.join()` in Rust from `CARGO_MANIFEST_DIR`. Other forms, such as joinpath, os.path.join, format strings or a bare name of a deeper document, are listed as notes with file and line.
   - [ ] A change of plain documents that nothing reads stays as short as today: the selection is tested with real diffs of both kinds, through the CI step's own line and through the GitLab adapter. (The first real run of each kind after the landing is looked at by the advisor; that is not part of the pull request.)
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T05:48:28.812588032Z
+modified_at: 2026-12-30T06:02:05.315178617Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1100f37b
@@ -523,6 +523,15 @@ history:
       - [ ] A change to a file that is embedded in the program or read by a test runs the tests that read it, before it lands; at least everything under `aida-core/templates/`.
       - [ ] A guard fails when the short path would leave out a document that lies in the repository's root (read or not), or that the program or a test names by its path from the root as one literal (in shell tests as one word), by an include, or by a path put together with `/` in Python from `Path(__file__)` or with `.join()` in Rust from `CARGO_MANIFEST_DIR`. Other forms, such as joinpath, os.path.join, format strings or a bare name of a deeper document, are listed as notes with file and line.
       - [ ] A change of plain documents that nothing reads stays as short as today: the selection is tested with real diffs of both kinds, through the CI step's own line and through the GitLab adapter. (The first real run of each kind after the landing is looked at by the advisor; that is not part of the pull request.)
+- id: 01a2c58a-9c83-79a3-b89e-213c374d957c
+  author: joe
+  timestamp: 2026-12-30T06:02:05.315171831Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 0144349e9da500f7ad7cbbfe3da6721dbee8922a
   branch: main
