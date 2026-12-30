@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-30T12:57:26.600980589Z
+last_run: 2026-12-30T14:00:02.518269832Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '05:58: 6776 in its full checks, the line behind it approved; seats and lanes at work; disks fine'
-due_since: 2026-12-30T13:57:47.675944785Z
-due_reason: every 1h
+note: '07:01: 6768 in its full checks, six approved behind it; the old rework marks are cleared by the landing script; hosts looked at'
