@@ -38,8 +38,74 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T20:14:51.449352105Z
-modified_at: 2026-12-30T20:17:48.643599299Z
+modified_at: 2026-12-30T22:06:22.934306814Z
 req_type: Bug
+comments:
+- id: 01a2c8fd-75d5-7361-85d6-e0911d9c3dc4
+  author: joe
+  content: |
+    # SKETCH BUG-3149: after a pull each requirement file is parsed once, not a dozen times
+    Product, 2026-12-30 15:10. Code read on main 9113063a, installed program of the same day. Measured in a throwaway copy of the store (11,535 files) with a made-up home and a made-up origin: the command ran under a tracer that prints the call stack each time ONE unchanged file is opened. Each full pass opens it once, so the list is complete for that run; what only runs in other cases is marked.
+
+    ## Every full pass of `aida db sync --pull` with news
+    | Nr. | Second | Who (file) | What for | Lock | Parses |
+    |---|---|---|---|---|---|
+    | 1 | 0 | `db_sync_local_window` > `load_requirements_strict` (git_backend_cmd.rs, git_ops.rs 8484) | state before the pull, used only if both sides changed the same file | yes | yes |
+    | 2 | 7 | `preflight` > `graphs` (git_ops/evidence.rs 546) | git evidence | yes | no, reads only |
+    | 3 | 62 | as 1, after the pull | DECIDES: does every file read, are two numbers the same | yes | yes |
+    | 4 | 67 | `reconcile_is_current` > `reconcile_key` (store_pull_coalesce.rs 570) | check sum of all files | no | no |
+    | 5 | 74 | `auto_bump_scan` > … > `stored_spec_ids` (node_alias.rs 460) | list of all IDs | no | yes |
+    | 6 | 79 | `auto_bump_scan`, first load (db_reconcile.rs 2418 ff.) | scan | no | yes |
+    | 7 | (a) | `reconcile_references_in` > atomic update | DECIDES | yes | yes |
+    | 8 | (a) | > `admit_allocations` (git_backend.rs 1749) | DECIDES numbers | yes | yes |
+    | 9 | 159 | `auto_bump_scan` > atomic update of the completions | DECIDES | yes | yes |
+    | 10 | 165 | > `admit_allocations` | DECIDES numbers | yes | yes |
+    | 11 | 172 | `auto_bump_scan`, loading again | scan | no | yes |
+    | 12 | 182 | `record_reconcile` > `reconcile_key` | check sum | no | no |
+    | 13 | 186 | `ensure_cache_fresh` > `rebuild_loaded` | fills the cache | no | yes |
+    (a) only when a reference is to be repaired; seen in another run. 8 and 10 only in a clone that does not hand out numbers itself.
+    From second 79 to 159 the program waits for a forge the copy does not have; that is no part of this bug.
+
+    ## `aida pull` with news
+    | Nr. | Second | Who | Lock | Parses |
+    |---|---|---|---|---|
+    | 1 | 0 | `pull_store_leg_locked` > `preflight` > `graphs` | yes | no |
+    | 2 | 39 | > `ensure_no_spec_id_collisions_canonical` > `load_requirements_strict`, DECIDES | yes | yes |
+    | 3 | 46 | `run_deferred_code_reconcile` > `reconcile_is_current` > `reconcile_key` | no | no |
+    | 4 | 51 | the same function > `reconcile_key` a second time | no | no |
+    | 5 | 59 | `auto_bump_scan` > `stored_spec_ids` | no | yes |
+    | 6 | 64 | `auto_bump_scan`, first load | no | yes |
+    | 7 | 156 | > atomic update, DECIDES | yes | yes |
+    | 8 | 168 | > `admit_allocations`, DECIDES numbers | yes | yes |
+    | 9 | 185 | `auto_bump_scan`, loading again | no | yes |
+    | 10 | 208 | `record_reconcile_if_unchanged` > `reconcile_key` | no | no |
+    The repair of references (7, 8 above) can come in addition. The cache was not filled inside this program.
+
+    ## Proposal: the memory of BUG-2936 for every reader, not only for one
+    `ParseScope` (object_store.rs 670) already does the right thing: as long as it is held, a file is READ at every pass, and only when its text is, byte for byte, the one of the pass before is the parsed form taken from memory. No time stamp, size or check sum decides. So a reader that decides something always decides on the files as they are at that moment; the order of locks and readings does not change. That is why I do not propose to share a loaded store between steps: it would save the reading as well, but each deciding step would need its own proof.
+    Today only `load_with_skips` uses this memory (Nr. 6, 7, 9, 11, 13). `read_object_from_path` and `read_object` do not (1, 3, 5, 8, 10).
+    1. Inside a scope both also ask the memory and fill it. The memory is kept per path, one entry each, so that a full pass and a single reading use the same entry. Today a full load throws away what it did not see; that stays, but only for the folder it read.
+    2. A scope is entered in two places: around the pull with its reconciliation in `aida db sync`, and in `aida pull` (`run_pull`), and left before the cache is filled in the background or a further program is started. Outside a scope nothing changes, for any command.
+    3. What a strict reader refuses today it refuses then: a file that does not parse is never remembered. A changed, vanished or unreadable file is read as today.
+    4. Two small things beside it: Nr. 1 is loaded only if the pull merged; before that point its files are still in git (the old commit), but a second way of reading them is not worth it, so it STAYS and costs a reading, no second parse. In `aida pull` the check sum is computed twice in a row (store_push_pull.rs 3481 ff.: `reconcile_is_current`, then `reconcile_key`): the first result is handed on.
+
+    ## What it saves and costs
+    Parsing falls from 8 passes in this run (10 when references are repaired) to one and the changed files. The BUG-3139 measurement on the same store: one parse less per add = about 1.1 s of processor time each; so roughly 8 s of the 23 s processor time here (an estimate; the criterion measures it), and about half of it under the write lock. The 13 readings stay (84 MB each, from memory; a plain reading of all of them took 0.3 to 0.9 s here): they are the price for deciding on the present files. Main memory: about 190 MB more while the scope is held (measured for `aida add`).
+    If the time under the lock is still too long afterwards, Nr. 2 is the next: it lies in the 50 seconds between Nr. 2 and Nr. 3, that is git and not the reading.
+
+    ## Criteria: one to change
+    "Readings that only scan or fill the cache share one reading": I propose "no file is parsed twice with the same text inside one command". The other criteria stay.
+
+    ## Tests
+    A made-up store of a thousand files, the real command with news of three files: a counter of parses (a line of the debug output, or a test-only file) says about 1,003, today several thousand. The same without news. A file changed by another program between Nr. 6 and Nr. 9 (through a hook of the test): the completion is decided on the new text; the same for a number taken meanwhile (Nr. 10 refuses). A file that breaks between two passes: refused as today. Outcome texts and written files the same as on main.
+    Must fail: memory kept without comparing the text; a file that does not parse remembered; the scope not entered; the scope held beyond the command (a second command in the same process).
+
+    ## Size and order
+    One slice: about 70 program and 160 test lines. It touches aida-core's reader and the pull, no numbers and no claims by itself; Nr. 8 and 10 read numbers but their decision stays untouched. After BUG-3139 (same means, smaller place) and BUG-3150 s1 (same function of the pull).
+  created_at: 2026-12-30T22:06:22.934306814Z
+  modified_at: 2026-12-30T22:06:22.934306814Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c899-9a64-7a01-9979-bb17f37046d8
   author: joe
