@@ -1,0 +1,10 @@
+$ aida mailbox archive twin-b --format toon
+exit 0
+--- stdout ---
+✉ message twin-b is already archived
+cache:
+  stale: false
+
+--- stderr ---
+
+--- end ---

@@ -1,0 +1,11 @@
+$ aida mailbox retention prune --dry-run --json
+exit 0
+--- stdout ---
+{
+  "dry_run": true,
+  "removed_worktrees": []
+}
+
+--- stderr ---
+
+--- end ---

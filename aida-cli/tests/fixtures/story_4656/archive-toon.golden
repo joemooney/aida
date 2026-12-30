@@ -1,0 +1,10 @@
+$ aida mailbox archive read-001 --format toon
+exit 0
+--- stdout ---
+✉ archived read-001
+cache:
+  stale: false
+
+--- stderr ---
+
+--- end ---

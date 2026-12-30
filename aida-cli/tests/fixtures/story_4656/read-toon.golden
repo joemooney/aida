@@ -1,0 +1,11 @@
+$ aida mailbox read root-001 --format toon
+exit 0
+--- stdout ---
+  [request] root writer [unattributed] → reader  2025-01-01 00:01  Review this?
+action: unknown
+cache:
+  stale: false
+
+--- stderr ---
+
+--- end ---

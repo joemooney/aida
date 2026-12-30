@@ -1,0 +1,8 @@
+$ aida mailbox disposition root-001 declined --reason busy --json
+exit 0
+--- stdout ---
+{"action":{"actor":"reader","evidence":null,"fingerprint":"e70f74307a07041ffd31c0462a38e12342ec164df47ec2f935bb1b3e845f09d8","keys":["reader"],"message_id":"root-001","outcome":"declined","reason":"busy","recipient_uuid":null,"recorded_at":<NOW>,"until":null,"withdrawn_fingerprint":"1b933b943eecf4011d6926401c24128a67c56d4185da61d7e341c391a292d545"},"schema":1}
+
+--- stderr ---
+
+--- end ---

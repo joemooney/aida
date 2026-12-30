@@ -1,0 +1,11 @@
+$ aida mailbox send --in-reply-to roo thanks
+exit 0
+--- stdout ---
+✉ sent <ID> (thread root-001)
+cache:
+  stale: false
+
+--- stderr ---
+replying to writer
+
+--- end ---

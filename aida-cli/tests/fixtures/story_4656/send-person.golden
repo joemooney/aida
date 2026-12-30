@@ -1,0 +1,10 @@
+$ aida mailbox send --to person:Mira --stdin
+exit 0
+--- stdout ---
+✉ sent <ID> (thread <ID>)
+cache:
+  stale: false
+
+--- stderr ---
+
+--- end ---

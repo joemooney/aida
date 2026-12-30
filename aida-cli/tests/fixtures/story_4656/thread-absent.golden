@@ -1,0 +1,8 @@
+$ aida mailbox thread absent
+exit 1
+--- stdout ---
+error: "no such mailbox message or thread: absent"
+
+--- stderr ---
+
+--- end ---
