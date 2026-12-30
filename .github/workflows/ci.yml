@@ -389,6 +389,7 @@ jobs:
               - 'docs/internal/testing/task-1800-semantic-audit.json'
               - 'docs/internal/testing/task-1800-trace-exclusions.json'
               - 'docs/plans/2026-10-04-story-1488-incremental-manifest.toml'
+              - 'docs/plans/_TEMPLATE.md'
               - 'docs/showcase/README.md'
               - 'docs/showcase/app.js'
               - 'docs/showcase/build.py'
