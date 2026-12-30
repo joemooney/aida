@@ -1,0 +1,34 @@
+id: 01a2c725-6c56-75f3-95c7-18ee051ccf90
+spec_id: BUG-3133
+agreed_id: BUG-3133
+title: Ordinary words of a vendor's sign-in file are blacked out in its answers
+description: |
+  ORIGIN (agent, 2026-12-30 06:30): reported by the review workbench project from a real review; the code was read on main 5bd4d90cbf7.
+
+  ## Problem
+  `collect_secret_tokens_from_bytes` (aida-cli-lib/src/launch/review_runner.rs) takes every text of 8 to 4096 signs in a vendor's sign-in file as a secret, whatever its name is. One vendor's file holds `"auth_method": "consumer"`. So the ordinary word "consumer" becomes [REDACTED] in every answer of that vendor. A quoted code line with the word no longer fits the file, and its finding loses its place.
+
+  ## Change (proposal; to be decided at approval, because it hides less than today)
+  A text in the JSON counts as a secret when it has 16 signs or more, or 8 or more under a name with token, secret, key, password, credential or grant that does not end in "type". The rule for a file that is one bare text stays.
+
+  ## Acceptance
+  - [ ] With a sign-in file that holds `auth_method: consumer` and `token_type: bearer-like`, an answer with these words comes through unchanged, through `aida vendor run` itself.
+  - [ ] Access, refresh and id token, a client secret of 8 signs under its name, and a long text under an unknown name are blacked out as today.
+  - [ ] A short text under an unknown name is not blacked out; the PR text lists by NAME, never by value, which fields of today's sign-in files of the three vendors this touches.
+  - [ ] A finding that quotes a code line with the word keeps its place in the file.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T13:30:48.278803466Z
+modified_at: 2026-12-30T13:30:48.278803466Z
+req_type: Bug
+filed_at:
+  code_sha: 2e7868f2b8b56ba136e9585590f2c462fb2711a7
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2e7868f2b8b
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
