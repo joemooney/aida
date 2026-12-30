@@ -30,12 +30,12 @@ description: |
   - The answer to the first question stands in the pull request, with the lines it rests on. If a real promotion can not meet the busy file, the supervisor stays as it is.
   - Measured once: copies started beside a thread that starts short programs all the time; the number of "Text file busy" with the old way and with the new one stand in the pull request. The new one has none.
   - What the tests check stays word for word.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T16:15:37.108051137Z
-modified_at: 2026-12-30T18:41:08.702279172Z
+modified_at: 2026-12-30T18:54:34.364419043Z
 req_type: Bug
 comments:
 - id: 01a2c7be-9983-7583-924c-360ec8f87535
@@ -68,6 +68,12 @@ comments:
   modified_at: 2026-12-30T18:41:08.702279172Z
   session_id: 01a2c8094138
   harness_version: codex-cli 0.167.0
+- id: 01a2c84d-d77c-7bc0-aaa1-63d6076230d7
+  author: aida-publication-done
+  content: Implementer push d0de0c64e97d declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-30T18:54:34.364418484Z
+  modified_at: 2026-12-30T18:54:34.364418484Z
+  session_id: 01a2c8094138
 history:
 - id: 01a2c7be-3865-7e11-9434-3383825491e1
   author: joe
@@ -143,6 +149,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c84d-d77c-7bc0-aaa1-63c3cf0a0f3c
+  author: aida-publication-done
+  timestamp: 2026-12-30T18:54:34.364416626Z
+  session_id: 01a2c8094138
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
