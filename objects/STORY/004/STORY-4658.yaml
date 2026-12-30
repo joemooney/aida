@@ -46,11 +46,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-30T04:59:17.863031636Z
+modified_at: 2026-12-30T05:50:10.847229718Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:2c083037
+- deferred-comment:finding-hash:924da947
 - deferred-comment:finding-hash:94605cd3
 - deferred-comment:finding-hash:d9d90d83
+- deferred-comment:finding-hash:e8e65fcf
 - deferred-comment:finding-hash:eb7b2f65
 comments:
 - id: 01a2c43b-22d7-7991-8335-1e6c557d2c88
@@ -268,6 +271,42 @@ comments:
   modified_at: 2026-12-30T04:59:17.863031636Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c57f-b461-7453-ba6c-cc63fa11cdb8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:924da947
+
+    from-review:PR-6751
+    Reviewed sha: 8810f49041d8589db44cacc2eba16646127fa266
+
+    STORY-4658 AC3 “no new implementer lane starts” and AC5 “nothing new starts”. Store approved BUG-2451 with no open change, tree or lease. With paused=true or malformed JSON, run aida session start --owns BUG-02451 or aida agent new codex --spec BUG-02451. Both should refuse with 45. The argument parser preserves numeric padding. The new project_pause.rs:137–138 returns success when claim.rs:21–51 fails its literal comparison. The actual session accepts this spelling via models.rs:4546–4564 and :5645–5729 using id_identity::same_id, so it can allocate a new branch, worktree and lease. Use the session’s unambiguous ID resolution for pause admission and add a padded ID to story_4658_ids.
+  created_at: 2026-12-30T05:50:10.529578925Z
+  modified_at: 2026-12-30T05:50:10.529578925Z
+  session_id: 01a2c57bb5d8
+- id: 01a2c57f-b503-7c93-b8d1-d8d24c80a0c8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e8e65fcf
+
+    from-review:PR-6751
+    Reviewed sha: 8810f49041d8589db44cacc2eba16646127fa266
+
+    STORY-4658 AC6 “During a pause, if the forge cannot be read and no lane worktree exists: refused, with that reason.” For a paused approved BUG-2451 with only the retained bug-2451 branch, let the open-spec lookup return empty and gh pr list --head bug-2451 --state open fail with stderr unavailable. The pause should precede that diagnostic. forge.rs:3478–3493 and :538–550 return Ok(CliFailed("unavailable")). The changed queue_cmd/work.rs:987–997 maps only Err, then returns None on every non-NoChange result. The refusal at :5716 thus gives 45 without the forge reason. Preserve the diagnostic for inconclusive open-branch results as for merged-branch errors. story_4658_early currently fails only the merged query.
+  created_at: 2026-12-30T05:50:10.691161354Z
+  modified_at: 2026-12-30T05:50:10.691161354Z
+  session_id: 01a2c57bb5d8
+- id: 01a2c57f-b59f-7db1-bee5-7e00a2003eb2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2c083037
+
+    from-review:PR-6751
+    Reviewed sha: 8810f49041d8589db44cacc2eba16646127fa266
+
+    STORY-4658 AC4 “Work under way goes on.” With a paused approved BUG-2451, two open PRs on fix-a and fix-b, no local tree and no --branch, run aida queue work BUG-2451 --no-launch --no-pull. The PR claims several open requests count and other errors retain their own text. The normal selection error at session_start.rs:553–570 names both PRs and asks for a branch. queue_cmd/work.rs:5563–5571 maps the whole selection result through pause.admit, which treats the ambiguity as a failed lookup and returns 45 claiming the project pause prevented pickup. Map only failed forge observations, as done for Done rework, and cover the ordinary queue route alongside story_4658_multiple.
+  created_at: 2026-12-30T05:50:10.847225898Z
+  modified_at: 2026-12-30T05:50:10.847225898Z
+  session_id: 01a2c57bb5d8
 history:
 - id: 01a2c43c-6ca7-72e0-91c3-1bd987892a1a
   author: joe
