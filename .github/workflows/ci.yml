@@ -349,14 +349,54 @@ jobs:
               - '!**/*.md'
               - '!LICENSE'
               - '!.gitignore'
+            # trace:BUG-3095 | ai:codex
+            input_docs:
+              - 'aida-core/templates/**'
+              - '.aida/discipline/**'
+              - 'AGENTS.md'
+              - 'CLAUDE.md'
+              - 'docs/README.md'
+              - 'docs/SUMMARY.md'
+              - 'docs/advanced/autonomous-drain.md'
+              - 'docs/advanced/codex-mail-wake.md'
+              - 'docs/advanced/deputies.md'
+              - 'docs/advanced/landing.md'
+              - 'docs/advanced/lane-host-checklist.md'
+              - 'docs/agents/cross-agent-onboarding.md'
+              - 'docs/archive/2026-10-cleanup/inventory.py'
+              - 'docs/book.toml'
+              - 'docs/cli/06-roles-sessions.md'
+              - 'docs/cli/07-project-setup.md'
+              - 'docs/cli/SUMMARY.md'
+              - 'docs/cli/verify-interface-changes.py'
+              - 'docs/internal/agents/aida-repository-guide.md'
+              - 'docs/internal/cli-format-json-audit.md'
+              - 'docs/internal/monitor-contract-fixtures/verify.py'
+              - 'docs/internal/testing/ci-test-shards.md'
+              - 'docs/internal/testing/containment-conformance-2026-11-04.json'
+              - 'docs/internal/testing/task-1800-semantic-audit.json'
+              - 'docs/internal/testing/task-1800-trace-exclusions.json'
+              - 'docs/showcase/README.md'
+              - 'docs/showcase/app.js'
+              - 'docs/showcase/build.py'
+              - 'docs/showcase/library.js'
+              - 'docs/showcase/publish.py'
+              - 'tests/fixtures/task-1800-replay/README.md'
 
       # dell1's prepared source has one commit and no remote to diff against,
       # so its heavy shards always run in full. trace:STORY-2695 | ai:claude
       - name: Select full or docs-only CI
         id: changes
         env:
-          FULL_CI: ${{ runner.environment == 'self-hosted' && 'true' || steps.paths.outputs.full_ci }}
-        run: echo "full_ci=$FULL_CI" >> "$GITHUB_OUTPUT"
+          RUNNER: ${{ runner.environment }}
+          FULL_CI: ${{ steps.paths.outputs.full_ci }}
+          INPUT_DOCS: ${{ steps.paths.outputs.input_docs }}
+        run: |
+          full=true
+          if [[ "$RUNNER" != self-hosted && "$FULL_CI" == false && "$INPUT_DOCS" == false ]]; then
+            full=false
+          fi
+          echo "full_ci=$full" >> "$GITHUB_OUTPUT"
 
       - name: CI docs-only short-circuit
         if: steps.changes.outputs.full_ci != 'true'
@@ -1596,6 +1636,9 @@ jobs:
         if: matrix.shard == 'gates'
         run: python3 -m unittest tests/test_self_hosted_runner.py
 
+      - name: Check document inputs to CI
+        if: matrix.shard == 'gates'
+        run: python3 scripts/check-docs-inputs.py
       # TASK-1447: regression check for the docs-drift guards above. Parses
       # this file and asserts each known docs-drift guard step either has no
       # full_ci gate (so it schedules on docs-only PRs) or carries a

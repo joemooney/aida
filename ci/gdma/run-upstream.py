@@ -31,8 +31,18 @@ INSTALL_STEPS = {
 # is validated byte-for-byte and never executed. trace:STORY-2695 | ai:claude
 SELECT_STEP = {
     "name": "Select full or docs-only CI", "id": "changes",
-    "env": {"FULL_CI": "${{ runner.environment == 'self-hosted' && 'true' || steps.paths.outputs.full_ci }}"},
-    "run": 'echo "full_ci=$FULL_CI" >> "$GITHUB_OUTPUT"',
+    # trace:BUG-3095 | ai:codex
+    "env": {
+        "RUNNER": "${{ runner.environment }}",
+        "FULL_CI": "${{ steps.paths.outputs.full_ci }}",
+        "INPUT_DOCS": "${{ steps.paths.outputs.input_docs }}",
+    },
+    "run": """full=true
+if [[ "$RUNNER" != self-hosted && "$FULL_CI" == false && "$INPUT_DOCS" == false ]]; then
+  full=false
+fi
+echo "full_ci=$full" >> "$GITHUB_OUTPUT"
+""",
 }
 # Runner files only a dell1-only step may name; such a step never runs here.
 SELF_HOSTED_ONLY_VARIABLES = {"GITHUB_ENV", "GITHUB_WORKSPACE"}
@@ -176,7 +186,21 @@ def step_command(step):
     return command
 
 
-def full_ci(base):
+def input_docs(step):
+    """Validate the two upstream filters before interpreting their path syntax."""
+    settings = step.get("with", {})
+    filters = yaml.safe_load(settings.get("filters", ""))
+    docs = filters.pop("input_docs", None) if isinstance(filters, dict) else None
+    if (step.get("id") != "paths" or
+            settings.get("predicate-quantifier") != "some-with-excludes" or
+            filters != {"full_ci": ["**", "!docs/**", "!**/*.md", "!LICENSE", "!.gitignore"]} or
+            not isinstance(docs, list) or not docs or
+            not all(isinstance(p, str) and re.fullmatch(r"[\w./-]+(?:/\*\*)?", p) for p in docs)):
+        raise ValueError("Unmapped upstream path-filter policy")
+    return docs
+
+
+def full_ci(base, docs=()):
     try:
         result = subprocess.run(
             ["git", "diff", "--name-only", "-z", f"{base}...HEAD"],
@@ -187,6 +211,9 @@ def full_ci(base):
         print("Baseline unavailable; selecting full CI", file=sys.stderr)
         return True
     paths = result.stdout.decode().split("\0")
+    prefixes = tuple(rule[:-2] for rule in docs if rule.endswith("/**"))
+    if any(path in docs or path.startswith(prefixes) for path in paths):
+        return True
     return any(path and not (
         path.startswith("docs/") or path.endswith(".md") or
         path in {"LICENSE", ".gitignore"}
@@ -212,6 +239,7 @@ def context(lane, full, failed=False, environ=None):
         # Only the dell1-only source step reads these. trace:STORY-2695 | ai:claude
         "github.sha": environ.get("CI_COMMIT_SHA", ""),
         "github.event.pull_request.head.sha": "",
+        "steps.paths.outputs.input_docs": "true" if full else "false",
         "steps.paths.outputs.full_ci": "true" if full else "false",
         "steps.linux-dependency-cache.outputs.cache-hit": "",
         "steps.changes.outputs.full_ci": "true" if full else "false",
@@ -282,12 +310,7 @@ def validate_job(job, current):
             if action not in ACTIONS:
                 raise ValueError("Unmapped upstream action")
             if action == "dorny/paths-filter":
-                settings = step.get("with", {})
-                filters = yaml.safe_load(settings.get("filters", ""))
-                if (step.get("id") != "paths" or
-                        settings.get("predicate-quantifier") != "some-with-excludes" or
-                        filters != {"full_ci": ["**", "!docs/**", "!**/*.md", "!LICENSE", "!.gitignore"]}):
-                    raise ValueError("Unmapped upstream path-filter policy")
+                input_docs(step)
         elif step.get("name") == SELECT_STEP["name"]:
             if step != SELECT_STEP:
                 raise ValueError("Unmapped upstream full-CI selection step")
@@ -456,14 +479,15 @@ def main(argv=None, environ=None):
             validate_job(job, context(args.lane, full, failed, environ))
     guard, profile, temp_parent = deployment_settings(environ)
     clean_artifacts()
+    docs = next((input_docs(s) for s in job["steps"] if s.get("id") == "paths"), ())
     full = True
     base_ref = environ.get("CI_MERGE_REQUEST_TARGET_BRANCH_NAME") or environ.get("CI_DEFAULT_BRANCH", "main")
     if environ.get("CI_PIPELINE_SOURCE") == "merge_request_event":
-        full = full_ci(f"origin/{base_ref}")
+        full = full_ci(f"origin/{base_ref}", docs)
     else:
         before = environ.get("CI_COMMIT_BEFORE_SHA", "")
         if re.fullmatch(r"[0-9a-f]{40}", before) and before != "0" * 40:
-            full = full_ci(before)
+            full = full_ci(before, docs)
     # First/new-branch pushes have no baseline: conservatively run the full suite.
     environment = environ.copy()
     environment["GDMA_LANE"] = args.lane
