@@ -17,13 +17,23 @@ description: |
   - [ ] A person who runs `aida queue work PR-N --role reviewer` for such a pull request sees the exact command with the real branch name, quoted for the shell, not `<branch>`.
   - [ ] A pull request with one spec or with a story behaves as before.
   Tests start from the command, with a made-up forge.
-status: Draft
+status: Approved
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T14:20:24.589075959Z
-modified_at: 2026-12-30T14:20:24.589075959Z
+modified_at: 2026-12-30T14:21:51.972202807Z
 req_type: Bug
+history:
+- id: 01a2c754-2be4-75f1-b37e-124bf8c4f169
+  author: joe
+  timestamp: 2026-12-30T14:21:51.972193763Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 2e7868f2b8b56ba136e9585590f2c462fb2711a7
   branch: main
