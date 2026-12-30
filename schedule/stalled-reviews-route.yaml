@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-30T11:13:07.781884276Z
+last_run: 2026-12-30T11:35:30.436273537Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: line in order; 6766 waits for one compile check
-due_since: 2026-12-30T11:28:57.116407878Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-30T11:25:15.045168223Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 'looked 04:36: approved PRs wait for their turn in the landing order; disk 490 GB free, growth just above the limit'
