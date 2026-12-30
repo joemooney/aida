@@ -19,10 +19,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T10:57:39.352228Z
-modified_at: 2026-12-30T17:16:15.820963731Z
+modified_at: 2026-12-30T17:51:10.895952471Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:032e813a
+- deferred-comment:finding-hash:9c74e7b4
 - deferred-comment:finding-hash:cff8fdd0
 - deferred-comment:finding-hash:eae38232
 relationships:
@@ -250,6 +251,18 @@ comments:
   modified_at: 2026-12-30T17:16:15.820963731Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c813-ce2f-7501-8ce8-9ae69025404e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9c74e7b4
+
+    from-review:BUG-3127
+    Reviewed sha: 2880f77bfa549446c06a847dfc3842563c92a1f0
+
+    BUG-3127 AC4 requires the gate to fail for “a mail address outside a short list of made-up domains” and name the file and line. AC8 extends this to tracked text. The PR promises whole-address exceptions. Put [Contact](mailto:reader!a@x.org) on line 2 of aida-core/templates/guide.md or notes/guide.md. The expected result is exit 1 with the path and line 2. In scripts/check-private-details.py:25,30,45–55, the local-part class excludes the valid unquoted character !. The unanchored search starts at a@x.org, which is in EXAMPLES. The gate therefore emits nothing and returns 0 for that input alone. The new gate is absent on main d2cc1d304efd790e09d00802524a8eaf3e810685. Match the complete local part before comparing exceptions and add this input to both locations in tests/test_check_private_details.py:66–75.
+  created_at: 2026-12-30T17:51:10.895948165Z
+  modified_at: 2026-12-30T17:51:10.895948165Z
+  session_id: 01a2c8104209
 history:
 - id: 01a2c69c-cdef-7971-87fe-a102b6ef575b
   author: joe
