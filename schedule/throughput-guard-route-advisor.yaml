@@ -1,14 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-30T09:13:21.184687472Z
+last_run: 2026-12-30T10:35:38.788247744Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '[STUCK-MERGE-RED] #6766 is approved at 0ccb0e51 but its CI is red (Build (ubuntu-latest) run 52724240686 attempt 1 tier FULL conclusion failure (selected, not superseded), CI (gates) run 52724240686 attempt 1 tier FULL conclusion failure (selected, not superseded)), for 99 min; failing tests: not named; the base branch is red: `Build (ubuntu-latest)` is red on the base branch too; `CI (gates)` is red on the base branch too -> fix the base branch forward for Build (ubuntu-latest), CI (gates) (red there too); #6766 needs no rework for that'
-due_since: 2026-12-30T09:31:18.012430880Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-30T10:08:02Z
-  job: throughput-guard
-  error: '[STUCK-MERGE-RED] #6766 is approved at 0ccb0e51 but its CI is red (Build (ubuntu-latest) run 52724240686 attempt 1 tier FULL conclusion failure (selected, not superseded), CI (gates) run 52724240686 attempt 1 tier FULL conclusion failure (selected, not superseded)), for 99 min; failing tests: not named; the base branch is red: `Build (ubuntu-latest)` is red on the base branch too; `CI (gates)` is red on the base branch too -> fix the base branch forward for Build (ubuntu-latest), CI (gates) (red there too); #6766 needs no rework for that'
+note: main's fix 6772 approved, last CI group running; 6766 re-armed behind it and gets a new full CI
