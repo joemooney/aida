@@ -1,0 +1,34 @@
+id: 01a2c528-bda2-76c2-9a3b-7f66ea365eb5
+spec_id: STORY-04d931195d3a4224a6f4fe9bf7f1f9c1-005
+title: 'Review PR-6755: [AI:codex] fix(ci): a document that the program or a test reads counts as code (BUG-3095)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2c4f8`) for branch `bug-3095-docs-inputs`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6755>
+  - Branch: `bug-3095-docs-inputs` → `main`
+
+  ## Covers
+
+  - BUG-3095
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6755` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T04:15:11.266011886Z
+modified_at: 2026-12-30T04:15:11.266011886Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 5b78e0090afd622e3ab1a077372d34a94cebd955
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 5b78e0090af
+  session: 01a2c4f85cb8
