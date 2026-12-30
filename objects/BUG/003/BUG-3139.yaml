@@ -36,8 +36,56 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T16:58:42.690342397Z
-modified_at: 2026-12-30T17:00:10.506329402Z
+modified_at: 2026-12-30T21:01:55.894458719Z
 req_type: Bug
+comments:
+- id: 01a2c8c2-7302-7ea2-84ed-1610b67f0f3b
+  author: joe
+  content: |
+    # SKETCH BUG-3139: `aida add` parses each entry of the store once, not three times
+    Product, 2026-12-30 14:08; main 9113063a.
+
+    ## Measured on the imac (busy, load 32 to 37), throwaway copy of 11,569 files, three runs each
+    | | now | parsed once |
+    |---|---|---|
+    | processor time (two runs) | 9.0, 9.7 s | 5.8, 6.1 s |
+    | write lock held | 19.8, 17.7, 10.4 s | 10.8, 9.5, 9.2 s |
+    | peak memory | 303 MB | 488 MB |
+    The spread is the load of the machine; processor time is the steadier number. The warm-up read before the lock (my idea of this morning) made it slower and is dropped.
+
+    ## The four readers, and what they need
+    1. `taken_id_keys` (object_store.rs 366): names of all files, both IDs of each. Parses each file.
+    2. `admit_allocations` (git_backend.rs 1749): all records, to judge the new number. Parses each file.
+    3. `agreed_id_index` (687): two lines of each text. Reads, parses hardly anything.
+    4. `load_all_objects` (1633, in `prepare_hypothesis_updates`): all records before the change. Parses each file.
+    All four stand under the write lock already, and nothing the command writes comes between them but its number block.
+
+    ## The means is there already
+    `ParseScope` (object_store.rs 670, since BUG-2936, used by the train): while it is held, a file is read and listed again every time, but parsed again only when its TEXT has changed; the whole text decides, never a time, size or hash. Today only reader 4 looks into it.
+    Change:
+    a) readers 1 and 2 look into the same memory and put into it what they parsed. One function for all three: text in, record out. Reader 1 keeps its own way to open a file (regular files only, with a size limit) and goes on over a file it can not read; reader 2 keeps stopping on it.
+    b) `aida add` holds a `ParseScope` for the rest of the command, as the train does. Nothing outside this command keeps anything: a server that runs for days must not hold 185 MB for one entry.
+    c) `edit` and `comment add` hold one too: they read every entry file three times as well (34,715 opens for 11,569 files, measured). `show` opens 5 files and is not touched.
+
+    ## Why it can not decide wrongly
+    Every reader still opens every file at its own time. If another program or the command itself changed a file, the text differs and is parsed anew. So "read under the lock" holds as today for every single reader, and it does not matter when the scope begins.
+
+    ## Acceptance, to be changed on the spec
+    "opens every entry file at most once" becomes "parses every entry text at most once". One shared read would be faster by perhaps another second, but then a stale read decides numbers; I do not propose it.
+
+    ## Tests, through the real command
+    a) `add`, `edit`, `comment add` in a store of 200 entries: the number of parses is at most 200 plus what the command wrote; must fail with the scope taken out of each command, and with reader 1 and reader 2 taken out.
+    b) a file changed between reader 1 and reader 4 (a seam): reader 4 sees the new text. Must fail: known by path instead of text.
+    c) an entry that does not parse: text and exit code of today, for each of the three commands.
+    d) two `add` at once: different numbers; a record written while `add` waits for the lock is seen.
+    e) after the command the memory is empty, also when it ends with an error.
+
+    ## Size and lane
+    About 60 program and 150 test lines, one slice. It touches the reading under the number allocation: Claude, strict, after BUG-3086 (#6779) is on main, which changes the same place.
+  created_at: 2026-12-30T21:01:55.894458719Z
+  modified_at: 2026-12-30T21:01:55.894458719Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c7e5-1b8a-7952-bf1f-01c9b1274003
   author: joe
