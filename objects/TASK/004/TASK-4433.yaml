@@ -19,12 +19,12 @@ description: |
   - [ ] No host name, home path or `/mnt` path of this repository's machines in the templates; the same check covers it.
   - [ ] The template is below 20 KB, and the pull request lists which lessons were kept, moved or dropped.
   - [ ] `make sync-templates` and `make check-templates` are green.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T04:04:07.823621982Z
-modified_at: 2026-12-30T06:25:35.577877685Z
+modified_at: 2026-12-30T06:36:05.724554645Z
 req_type: Task
 comments:
 - id: 01a2c528-3d1d-71f0-9d26-0fdc98f0d2ce
@@ -53,6 +53,12 @@ comments:
   modified_at: 2026-12-30T06:25:35.577877685Z
   session_id: 01a2c571027b
   harness_version: codex-cli 0.167.0
+- id: 01a2c5a9-bedc-7ff2-bc4d-59787a68d892
+  author: aida-publication-done
+  content: Implementer push 94eecbdb2ee4 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-30T06:36:05.724553969Z
+  modified_at: 2026-12-30T06:36:05.724553969Z
+  session_id: 01a2c571027b
 history:
 - id: 01a2c571-d41d-7a01-92a4-3b65ba7a9c58
   author: aida-session-start
@@ -61,6 +67,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c5a9-bedc-7ff2-bc4d-59603801e45f
+  author: aida-publication-done
+  timestamp: 2026-12-30T06:36:05.724551469Z
+  session_id: 01a2c571027b
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 5b78e0090afd622e3ab1a077372d34a94cebd955
   branch: main
