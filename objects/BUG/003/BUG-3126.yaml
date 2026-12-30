@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T10:24:00.613000203Z
-modified_at: 2026-12-30T12:15:59.246592536Z
+modified_at: 2026-12-30T13:11:02.192066193Z
 req_type: Bug
 comments:
 - id: 01a2c6e0-eee7-74a1-bfcb-958a14b180d9
@@ -32,6 +32,13 @@ comments:
   content: 'Advisor sign-off 2026-12-30: brief, sha 99b8c0fe96cd (Claude lane, strict). Starts when PR 6751 is on main.'
   created_at: 2026-12-30T12:15:59.246592536Z
   modified_at: 2026-12-30T12:15:59.246592536Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c713-5436-7273-8d9c-7e23ac7fb744
+  author: joe
+  content: 'Advisor 2026-12-30: brief one now has sha e1234511c815; only the known red of BUG-3120 (landed) was taken out. The older sha is void.'
+  created_at: 2026-12-30T13:11:02.192066193Z
+  modified_at: 2026-12-30T13:11:02.192066193Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
