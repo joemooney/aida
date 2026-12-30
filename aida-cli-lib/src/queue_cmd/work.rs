@@ -5525,8 +5525,19 @@ pub(crate) fn handle_queue_work(
         let project_root = find_main_worktree_root()?;
         // Resolve the branch and its review key from the same forge observation.
         // trace:BUG-2451 BUG-2656 | ai:codex
+        // trace:STORY-4658 | ai:codex
+        let pause = if !list_sessions
+            && !plan_only
+            && !dry_run
+            && plan.review_target.is_none()
+            && crate::kernel::canonical_role_name(&role) == "implementer"
+        {
+            crate::project_pause::for_pickup()
+        } else {
+            crate::project_pause::State::Running
+        };
         let rework_change = if list_sessions {
-            None
+            Ok(None)
         } else if let Some((change, branch)) = &plan.done_rework_change {
             if let Some(explicit) = branch_override.filter(|explicit| *explicit != branch) {
                 anyhow::bail!(
@@ -5534,14 +5545,18 @@ pub(crate) fn handle_queue_work(
                     plan.anchor_display, change.as_key()
                 );
             }
-            Some((*change, branch.clone()))
+            Ok(Some((*change, branch.clone())))
         } else {
             rework_pr_head_branch_override(
                 &*crate::forge::forge_for_open_change(&project_root),
                 &plan,
                 branch_override,
-            )?
+            )
         };
+        if let Err(error) = &rework_change {
+            pause.admit(&project_root, &plan.scope, Err(error))?;
+        }
+        let rework_change = rework_change?;
         let selected_change = rework_change.as_ref().map(|(key, _)| key.as_key());
         let rework_pr = rework_change.map(|(key, branch)| (key.number, branch));
         // Record the inferred rework branch before the waiting gate can refuse,
@@ -5685,6 +5700,8 @@ pub(crate) fn handle_queue_work(
             fresh_standalone_id.filter(|_| reserved.is_none() && !dry_run && !list_sessions);
         // Defer an exempt branch or explicit override's audit to the authoritative pass.
         let wip_exempt = over_wip || pickup == crate::wip_limit::Pickup::Branch;
+        // trace:STORY-4658 | ai:codex
+        pause.admit(&project_root, &plan.scope, Ok(rework_pr.is_some()))?;
         if !list_sessions && !plan_only && !(needs_reservation.is_some() && wip_exempt) {
             crate::wip_limit::admit(
                 &project_root,

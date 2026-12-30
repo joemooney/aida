@@ -811,7 +811,7 @@ fn scope_conflict_hints_name_the_full_lease_id() {
 }
 
 /// `aida queue work <scope>` as the CLI runs it, with `--no-launch`.
-fn queue_work(
+pub(super) fn queue_work(
     storage: &crate::Storage,
     scope: &str,
     branch: Option<&str>,

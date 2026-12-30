@@ -372,15 +372,36 @@ fn queue_work_with(
     branch: Option<&str>,
     over_wip: bool,
 ) -> anyhow::Result<()> {
+    pickup_as(
+        storage,
+        "BUG-2451",
+        "implementer",
+        list_sessions,
+        no_pull,
+        branch,
+        over_wip,
+    )
+}
+
+// trace:STORY-4658 | ai:codex
+fn pickup_as(
+    storage: &crate::Storage,
+    scope: &str,
+    role: &str,
+    list_sessions: bool,
+    no_pull: bool,
+    branch: Option<&str>,
+    over_wip: bool,
+) -> anyhow::Result<()> {
     crate::queue_cmd::handle_queue_work(
         storage,
         None,
         crate::test_env::HERMETIC_TEST_USER,
-        Some("BUG-2451"),
+        Some(scope),
         None,
         false,
         /* no_launch */ true,
-        crate::queue_cmd::QueueWorkRoleInput::direct(Some("implementer")),
+        crate::queue_cmd::QueueWorkRoleInput::direct(Some(role)),
         no_pull,
         None,
         /* branch_override */ branch,
@@ -2475,4 +2496,366 @@ fi
     assert!(req.comments.iter().any(|c| c
         .content
         .contains("no open PR; retained branch `other-lane`")));
+}
+
+// trace:STORY-4658 | ai:codex
+mod story_4658 {
+    use super::*;
+    use crate::project_pause::{read, State};
+    use crate::test_env::{AmbientGuard, HERMETIC_TEST_USER};
+    use std::fs;
+    use std::path::PathBuf;
+
+    const PAUSED: &str = r#"{"schema_version":1,"paused":true,"since":"yesterday","by":"Sam"}"#;
+    const RUNNING: &str = r#"{"schema_version":1,"paused":false}"#;
+
+    #[test]
+    fn story_4658_read() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let path = root.join(".aida/paused.json");
+        fs::create_dir(root.join(".aida")).unwrap();
+        assert_eq!(read(root), State::Running);
+        fs::write(&path, RUNNING).unwrap();
+        assert_eq!(read(root), State::Running);
+        for (input, since, by) in [
+            (PAUSED, "yesterday", "Sam".to_owned()),
+            (
+                r#"{"schema_version":1,"paused":true,"future":42}"#,
+                "unknown",
+                "unknown".to_owned(),
+            ),
+            (
+                r#"{"schema_version":1,"paused":true,"since":"a\tb","by":"A\nb"}"#,
+                "ab",
+                "Ab".to_owned(),
+            ),
+        ] {
+            fs::write(&path, input).unwrap();
+            assert_eq!(
+                read(root),
+                State::Paused {
+                    since: since.into(),
+                    by
+                }
+            );
+        }
+        let name = "é".repeat(81);
+        let input = PAUSED.replace("Sam", &name);
+        let input = format!("{input}{}", " ".repeat(65536 - input.len()));
+        fs::write(&path, &input).unwrap();
+        assert_eq!(
+            read(root),
+            State::Paused {
+                since: "yesterday".into(),
+                by: "é".repeat(80)
+            }
+        );
+        for input in [
+            format!("{input} "),
+            "broken".into(),
+            r#"{"schema_version":2,"paused":false}"#.into(),
+            r#"{"schema_version":1,"paused":"true"}"#.into(),
+            r#"{"schema_version":1}"#.into(),
+        ] {
+            fs::write(&path, input).unwrap();
+            assert!(matches!(read(root), State::Unreadable(_)));
+        }
+        fs::remove_file(&path).unwrap();
+        let target = root.join("target");
+        fs::write(&target, RUNNING).unwrap();
+        std::os::unix::fs::symlink(target, &path).unwrap();
+        assert!(matches!(read(root), State::Unreadable(_)));
+        fs::remove_file(&path).unwrap();
+        fs::create_dir(&path).unwrap();
+        assert!(matches!(read(root), State::Unreadable(_)));
+        fs::remove_dir(&path).unwrap();
+        assert!(std::process::Command::new("mkfifo")
+            .arg(&path)
+            .status()
+            .unwrap()
+            .success());
+        assert!(matches!(read(root), State::Unreadable(_)));
+    }
+
+    struct Project {
+        fx: super::super::tests::Fixture,
+        _ambient: AmbientGuard,
+        storage: crate::Storage,
+        file: PathBuf,
+        gh: PathBuf,
+        calls: PathBuf,
+    }
+
+    impl Project {
+        fn new(pause: Option<&str>) -> Self {
+            let fx = fixture();
+            let mut ambient = AmbientGuard::hermetic_with_seat(&fx.main, "implementer", &[]);
+            let gh = forge_fixture(&fx.main, &fx.root, "");
+            ambient.set_key("AIDA_TEST_GH_BINARY", &gh);
+            story_2768_snapshot(&fx.main, 10);
+            let (storage, _) =
+                super::super::orphan_reentry_tests::queued_scope(&fx.main, "BUG-2451");
+            let file = fx.main.join(".aida/paused.json");
+            if let Some(data) = pause {
+                fs::write(&file, data).unwrap();
+            }
+            let calls = fx.root.join("calls");
+            let project = Self {
+                fx,
+                _ambient: ambient,
+                storage,
+                file,
+                gh,
+                calls,
+            };
+            project.forge("exit 0");
+            project
+        }
+
+        fn forge(&self, reply: &str) {
+            crate::test_exec::write_executable(&self.gh, format!(
+                "#!/bin/sh\necho \"$@\" >> '{}'\nif [ \"$1\" = --version ]; then echo 'gh test'; exit 0; fi\n{reply}\n",
+                self.calls.display()
+            ));
+        }
+
+        fn work(&self) -> anyhow::Result<()> {
+            queue_work(&self.storage, false)
+        }
+
+        fn lane(&self) -> PathBuf {
+            crate::session_start::pickup_worktree_path(&self.fx.main, "bug-2451").unwrap()
+        }
+
+        fn snapshot(&self) -> (String, String, String, String) {
+            let main = &self.fx.main;
+            let queue = self.storage.queue_list(HERMETIC_TEST_USER, true).unwrap();
+            let req = self.storage.load().unwrap().requirements;
+            assert!(crate::list_leases(main).is_empty());
+            assert!(!self.lane().exists());
+            (
+                format!("{queue:?}"),
+                format!("{req:?}"),
+                git_ok(main, &["worktree", "list", "--porcelain"]),
+                git_ok(main, &["branch", "--list"]),
+            )
+        }
+    }
+
+    fn refused(result: anyhow::Result<()>) -> String {
+        let error = result.unwrap_err();
+        assert_eq!(
+            crate::orchestrator_leases::exit_code_for_error(&error),
+            45,
+            "{error:#}"
+        );
+        error.to_string()
+    }
+
+    fn passed(result: anyhow::Result<()>) {
+        if let Err(error) = result {
+            assert_ne!(
+                crate::orchestrator_leases::exit_code_for_error(&error),
+                45,
+                "{error:#}"
+            );
+        }
+    }
+
+    #[test]
+    fn story_4658_queue_unchanged() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let p = Project::new(Some(PAUSED));
+        story_2768_snapshot(&p.fx.main, 0);
+        let before = p.snapshot();
+        assert_eq!(refused(p.work()), "BUG-2451 was not started: this project is paused on this computer since yesterday by Sam. Work under way goes on. The change keeps its status and its place in the queue. Other computers are not affected.");
+        assert_eq!(p.snapshot(), before);
+        queue_work(&p.storage, true).unwrap();
+        refused(queue_work_with(&p.storage, false, true, None, true));
+        assert_eq!(p.snapshot(), before);
+    }
+
+    #[test]
+    fn story_4658_under_way() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let p = Project::new(Some(PAUSED));
+        refused(super::super::orphan_reentry_tests::queue_work(
+            &p.storage,
+            "BUG-2451",
+            None,
+            None,
+            Some(""),
+        ));
+        git_ok(&p.fx.main, &["branch", "bug-2451"]);
+        refused(p.work());
+        fs::create_dir(p.lane()).unwrap();
+        passed(p.work());
+        drop(p);
+        let p = Project::new(Some(PAUSED));
+        p.forge("printf '42\\twork (BUG-2451)\\thttps://example.invalid/42\\topen-lane\\tmain\\n'");
+        passed(p.work());
+    }
+
+    #[test]
+    fn story_4658_forge_count() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        for pause in [None, Some(RUNNING)] {
+            let p = Project::new(pause);
+            let error = p.work().unwrap_err();
+            assert!(
+                error.to_string().contains("10 changes are open"),
+                "{error:#}"
+            );
+            crate::project_pause::check_start("BUG-2451", None).unwrap();
+            let calls = fs::read_to_string(&p.calls).unwrap();
+            assert_eq!(calls.lines().count(), 3, "{calls}");
+        }
+    }
+
+    #[test]
+    fn story_4658_forge_failure() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let p = Project::new(None);
+        p.forge("echo unavailable >&2; exit 1");
+        let error = p.work().unwrap_err().to_string();
+        assert!(error.contains("unavailable"), "{error}");
+        fs::write(&p.file, PAUSED).unwrap();
+        let message = refused(p.work());
+        assert!(
+            message.contains("paused on this computer") && message.contains(&error),
+            "{message}"
+        );
+        fs::create_dir(p.lane()).unwrap();
+        assert_eq!(p.work().unwrap_err().to_string(), error);
+    }
+
+    #[test]
+    fn story_4658_unreadable() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let p = Project::new(Some("broken"));
+        let error = refused(p.work());
+        assert!(error.contains(p.file.to_str().unwrap()), "{error}");
+    }
+
+    #[test]
+    fn story_4658_linked_checkout() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let p = Project::new(Some(PAUSED));
+        let tree = p.fx.root.join("linked");
+        git_ok(
+            &p.fx.main,
+            &["worktree", "add", "--detach", tree.to_str().unwrap()],
+        );
+        fs::create_dir(tree.join(".aida")).unwrap();
+        drop(p._ambient);
+        let mut guard = AmbientGuard::hermetic_with_seat(&tree, "implementer", &[]);
+        guard.set_key("AIDA_TEST_GH_BINARY", &p.gh);
+        refused(queue_work(&p.storage, false));
+        fs::remove_file(&p.file).unwrap();
+        fs::write(tree.join(".aida/paused.json"), PAUSED).unwrap();
+        passed(queue_work(&p.storage, false));
+    }
+
+    #[test]
+    fn story_4658_review() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let p = Project::new(Some(PAUSED));
+        drop(p._ambient);
+        let mut guard = AmbientGuard::hermetic_with_seat(&p.fx.main, "reviewer", &[]);
+        guard.set_key("AIDA_TEST_GH_BINARY", &p.gh);
+        passed(pickup_as(
+            &p.storage, "PR-42", "reviewer", false, true, None, false,
+        ));
+        passed(pickup_as(
+            &p.storage, "BUG-2451", "reviewer", false, true, None, false,
+        ));
+    }
+
+    #[test]
+    fn story_4658_agent_new() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        use crate::agent_launch::{prepare_agent_launch, AgentArgs};
+        use crate::cli::AgentCommand;
+        let p = Project::new(Some(PAUSED));
+        let launch = |project: &Project, extra: &[&str]| {
+            let args = ["aida", "agent", "new", "codex", "--spec", "BUG-2451"];
+            let cli = crate::TEST_CLI
+                .try_parse_from(args.into_iter().chain(extra.iter().copied()))
+                .unwrap();
+            let AgentArgs {
+                inner:
+                    AgentCommand::New {
+                        command: Some(command),
+                        ..
+                    },
+            } = cli.command.registered::<AgentArgs>()
+            else {
+                panic!("expected agent new");
+            };
+            let options = command.options();
+            prepare_agent_launch(
+                &project.fx.main,
+                options.role.clone(),
+                options.spec.clone(),
+                "codex",
+                None,
+            )
+            .map(|_| ())
+        };
+        let before = p.snapshot();
+        refused(launch(&p, &[]));
+        assert!(crate::agent_handle::list_reservations(&p.fx.main).is_empty());
+        assert_eq!(p.snapshot(), before);
+        fs::create_dir(p.lane()).unwrap();
+        passed(launch(&p, &[]));
+        drop(p);
+        let p = Project::new(Some(PAUSED));
+        passed(launch(&p, &["--role", "advisor"]));
+    }
+
+    #[test]
+    fn story_4658_session_start() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let p = Project::new(Some(PAUSED));
+        let cli = crate::TEST_CLI
+            .try_parse_from(["aida", "session", "start", "--owns", "BUG-2451"])
+            .unwrap();
+        let args = cli.command.registered::<crate::agent_launch::SessionArgs>();
+        refused(crate::agent_launch::handle_session_command(&args.inner));
+        assert!(crate::list_leases(&p.fx.main).is_empty());
+    }
+
+    #[test]
+    fn story_4658_clone_binding() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let p = Project::new(Some(PAUSED));
+        let clone = p.fx.root.join("aida-seat-aida-z");
+        super::super::create(&p.fx.main, &clone, "feat", "origin/main").unwrap();
+        drop(p._ambient);
+        let _guard = AmbientGuard::hermetic(&clone, None);
+        assert_eq!(crate::project_pause::for_pickup(), State::Running);
+        super::super::tests::write_lease(&p.fx.main, &clone, "clone");
+        assert_eq!(crate::project_pause::for_pickup(), read(&p.fx.main));
+    }
 }
