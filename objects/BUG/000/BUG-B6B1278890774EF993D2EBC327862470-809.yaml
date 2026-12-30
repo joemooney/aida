@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:27:29.679779Z
-modified_at: 2026-12-30T14:26:37.610267179Z
+modified_at: 2026-12-30T14:29:45.908272757Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1bfde7e7
@@ -186,6 +186,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 · Request changes. BUG-3086 FAIL. BUG-3098 PASS. Reviewed the full landed diff against protected main 48ef6170e9a5c003d943489fe9a6cc4132a0c674, tree f299b2b5fa1408cee414e5494638325760dde588, and attributed the changes from merge base 0e6ed2251a3. The head is five commits behind. The intervening commits did not change the four reviewed files. Fast CI passed at the reviewed head. Evidence below uses source inspection and the PR''s reported test and mutation results. No local tests run.. No triage reason was given.'
   created_at: 2026-12-30T14:26:37.610263306Z
   modified_at: 2026-12-30T14:26:37.610263306Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c75b-683a-7920-a123-bd3a600c7691
+  author: joe
+  content: 'Advisor sign-off 2026-12-30: brief round 2, sha c2d7c7b08180 (test d is a test of the new function in aida-core, because the command replaces a record written by hand).'
+  created_at: 2026-12-30T14:29:45.908272757Z
+  modified_at: 2026-12-30T14:29:45.908272757Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
