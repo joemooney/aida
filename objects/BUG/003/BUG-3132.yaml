@@ -12,12 +12,12 @@ description: |
   - [ ] What the test asserts stays word for word.
   - [ ] A test or a must-fail run shows that a copy which is held open for writing for a moment no longer turns it red.
   - [ ] Other tests that copy a program and start it at once are named in the pull request with "needs it" or "does not, because".
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T12:05:18.552467773Z
-modified_at: 2026-12-30T15:46:35.369371214Z
+modified_at: 2026-12-30T16:11:31.623758473Z
 req_type: Bug
 comments:
 - id: 01a2c6e9-40ec-72d3-acf6-f5648bfc985f
@@ -44,6 +44,12 @@ comments:
   modified_at: 2026-12-30T15:46:35.369371214Z
   session_id: 01a2c746414d
   harness_version: codex-cli 0.167.0
+- id: 01a2c7b8-91a7-7ba3-9680-eb9d71b21cea
+  author: aida-publication-done
+  content: Implementer push e9de4ffbd1e7 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-30T16:11:31.623757892Z
+  modified_at: 2026-12-30T16:11:31.623757892Z
+  session_id: 01a2c746414d
 history:
 - id: 01a2c6de-3154-7930-ba11-8eda7643c0dc
   author: joe
@@ -61,6 +67,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c7b8-91a7-7ba3-9680-eb8dc5948796
+  author: aida-publication-done
+  timestamp: 2026-12-30T16:11:31.623754716Z
+  session_id: 01a2c746414d
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 0e6ed2251a3775f1d1a8ff1f47a75e7a47aa36d4
   branch: main
