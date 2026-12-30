@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T06:46:30.962409908Z
-modified_at: 2026-12-30T13:38:38.173571503Z
+modified_at: 2026-12-30T13:46:02.426361855Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:e4c9c807
@@ -157,6 +157,13 @@ comments:
   content: 'Advisor 2026-12-30: 16f32287 read against the approved c01c448c: only the colour setting at the head of test_restore_git_mtimes.sh. Ready for its confirming review; it does not count as a round.'
   created_at: 2026-12-30T13:38:38.173571503Z
   modified_at: 2026-12-30T13:38:38.173571503Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c733-60cf-7d40-b665-22bc6c44c449
+  author: joe
+  content: 'Advisor 2026-12-30: the deferred finding on PR 6768 goes into part B: a test inside a condition written as ''echo start; if false; then echo skipped'' counts as run. Stop credit at a line that holds more than one command, and add the case to test_a_line_that_is_not_run.'
+  created_at: 2026-12-30T13:46:02.426361855Z
+  modified_at: 2026-12-30T13:46:02.426361855Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
