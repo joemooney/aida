@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:27:29.679779Z
-modified_at: 2026-12-30T20:36:39.982857449Z
+modified_at: 2026-12-30T20:36:43.693892398Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1bfde7e7
@@ -261,6 +261,19 @@ comments:
   created_at: 2026-12-30T20:34:16.170059767Z
   modified_at: 2026-12-30T20:34:16.170059767Z
   session_id: 01a2c8a4a93d
+- id: 01a2c8ab-5fc9-71d0-ab5f-3829c7bc7a42
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on review 2 of PR 6779 (f1a18062). Round 3 of 4. The program is right and does NOT change; the reviewer found that criterion 3 contradicts the rule of this change.
+    1. Criterion 3 is corrected on the spec: "A store without a remote: as today. A remote that is set but of which this clone knows no store ref yet: as today, unless this clone's own push of the claim failed or was refused; then the claim is not spent until the remote has it." Reason: a push that failed may have arrived, and another clone can claim the same range; giving out its numbers would risk the same number twice. Main gives FAQ-1 there; that is the fault this spec repairs.
+    2. ONE test more, through the real command, beside the others: an authoritative store, `origin` set to a path that can not be reached, nothing ever fetched or pushed, so no `refs/remotes/*/aida-store`. `aida db block claim --type FAQ --size 50` (push fails, exit code 1), then an add with `blocks-only`: a refusal that names the block and `aida push`; exit code not 0; nothing filed; the cursor stays at 1. Then a reachable remote and `aida push`: the next add gives FAQ-1. Second half in the same fixture or a second test: the same missing ref, but the claim was only left to the host (no push tried): FAQ-1 as today.
+    3. Must fail: the failed-push arm of `aida db block claim` writes no record: the new test is red (on main it is red too: say so).
+    4. The PR text: one sentence with the corrected rule, and the sentence about a list of remotes that can not be read (holds for `aida db block claim`; the automatic claim treats it as no remote, as on main).
+    5. By hand by the product seat, one commit on this head, tests only; aim at 45 lines, stop above 70. Title and commit subjects stay with (BUG-3086, BUG-3098): with the corrected criterion both are complete. No merge of main unless there is a conflict.
+  created_at: 2026-12-30T20:36:43.693892398Z
+  modified_at: 2026-12-30T20:36:43.693892398Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2befb-c657-7041-bfdf-7f9fb6576865
   author: joe
