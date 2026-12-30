@@ -1,0 +1,31 @@
+id: 01a2c7ed-2c27-70a3-ab2a-d2a66dc517be
+spec_id: BUG-3140
+agreed_id: BUG-3140
+title: A clone that runs out of time is not explained when the start names a reserved path
+description: |
+  ## Problem
+
+  `aida session start` with an explicit `--path` below the parent folder of the seats (a name like `aida-seat-…`): when the clone from origin runs out of time, the person sees only the general failure and the advice to leave `--path` out. The details that every other way shows (seconds used, limit, usual cause, the command that shows it) are known at that place and dropped. Older than BUG-3115, found in the review of PR 6784 (`session_start.rs`, the refusal for a reserved path).
+
+  ## Acceptance
+
+  - The refusal for a reserved path keeps its advice and adds the cleaned-up details of the clone's failure.
+  - No address with a password in it is shown.
+  - Nothing is started or refused otherwise than today.
+  - A test joins the case of the reserved path in `task_2300_default_origin_failure_falls_back_and_cleans_clone_resources` with a clone that runs out of time.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T17:08:59.047575671Z
+modified_at: 2026-12-30T17:08:59.047575671Z
+req_type: Bug
+filed_at:
+  code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 48ef6170e9a
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
