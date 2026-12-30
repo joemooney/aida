@@ -24,8 +24,17 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T04:04:07.823621982Z
-modified_at: 2026-12-30T06:39:42.491768403Z
+modified_at: 2026-12-30T07:06:26.102690222Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:0891baed
+- deferred-comment:finding-hash:277b870e
+- deferred-comment:finding-hash:30fcfea8
+- deferred-comment:finding-hash:7b0220d8
+- deferred-comment:finding-hash:96031174
+- deferred-comment:finding-hash:9dee6298
+- deferred-comment:finding-hash:aca3d102
+- deferred-comment:finding-hash:ec786243
 relationships:
 - rel_type:
     custom: implemented-by
@@ -77,6 +86,102 @@ comments:
   created_at: 2026-12-30T06:39:42.491762346Z
   modified_at: 2026-12-30T06:39:42.491762346Z
   session_id: 01a2c571027b
+- id: 01a2c5c5-7f47-78b0-a00c-81cd358b0e4f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:aca3d102
+
+    from-review:TASK-4433
+    Reviewed sha: 94eecbdb2ee4200195c15eee7110ec98a8afea71
+
+    TASK-4433.ac4e9168 requires a CI check for “every relative link in the templates.” In the landed tree, product-glossary.md:19 links to ../../../../docs/advanced/air-gapped-development.md, outside the delivered root. scripts/check-template-links.py:16–27,63 exempts this and nine other targets across 32 links, so the check succeeds even if a target is absent. The links predate the PR on c2eafd3f, but the new checker explicitly waives them. Use delivered destinations or non-link references and remove the exceptions.
+  created_at: 2026-12-30T07:06:24.455014496Z
+  modified_at: 2026-12-30T07:06:24.455014496Z
+  session_id: 01a2c5acdae8
+- id: 01a2c5c5-8040-7093-998f-c80356033739
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:96031174
+
+    from-review:TASK-4433
+    Reviewed sha: 94eecbdb2ee4200195c15eee7110ec98a8afea71
+
+    TASK-4433.ac4e9168 requires “every relative link in the templates.” The new links() at scripts/check-template-links.py:34–51 scans each line independently and skips all four-space indentation. A valid Markdown link with [note]( on one line and feedback_missing.md) on the next yields no destination. A link indented four spaces inside a nested list is also skipped. Both should report an undelivered link. Check rendered Markdown destinations and add negative fixtures for both forms, retaining the code-block controls.
+  created_at: 2026-12-30T07:06:24.704542851Z
+  modified_at: 2026-12-30T07:06:24.704542851Z
+  session_id: 01a2c5acdae8
+- id: 01a2c5c5-80f3-7ab2-8d49-e6f83cac9d14
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7b0220d8
+
+    from-review:TASK-4433
+    Reviewed sha: 94eecbdb2ee4200195c15eee7110ec98a8afea71
+
+    TASK-4433.ac3f62f0 says “No host name, home path or `/mnt` path of this repository’s machines in the templates” and requires the same check to cover it. The new COUNTS policy in scripts/check-template-links.py:11–15,65–70 accepts nine details in workflow-patterns.md (including the host at 778–779), two home paths in implementer-discipline.md:715 and six in docs/agents/antigravity-mcp-setup.md (including line 50). These are present on c2eafd3f and remain in the landed tree. The checker returns success with all 17, rejects cleanup that lowers the count and accepts a replacement at the same count. Generalize the examples, require zero and test replacement and removal.
+  created_at: 2026-12-30T07:06:24.883721619Z
+  modified_at: 2026-12-30T07:06:24.883721619Z
+  session_id: 01a2c5acdae8
+- id: 01a2c5c5-81a5-7343-8a44-e409243e948a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:277b870e
+
+    from-review:TASK-4433
+    Reviewed sha: 94eecbdb2ee4200195c15eee7110ec98a8afea71
+
+    TASK-4433.ac3f62f0 requires the check to cover “No host name, home path or `/mnt` path of this repository’s machines in the templates.” A Markdown example containing only the repository home directory /home/joe or mount root /mnt in a clean file passes the new PATHS regex at scripts/check-template-links.py:28 because it requires a trailing slash. The host scan at lines 66–67 also treats a hyphenated host suffix as part of the word. Cover bare paths and add boundary cases to tests/test_check_template_links.py.
+  created_at: 2026-12-30T07:06:25.061092030Z
+  modified_at: 2026-12-30T07:06:25.061092030Z
+  session_id: 01a2c5acdae8
+- id: 01a2c5c5-8270-7b80-a6cf-e1906dd47053
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0891baed
+
+    from-review:TASK-4433
+    Reviewed sha: 94eecbdb2ee4200195c15eee7110ec98a8afea71
+
+    TASK-4433.acba8c6b is on the supplied untraced list. The 8,630-byte blob and PR inventory prove this head meets the limit and lists the decisions, but the new tests never inspect the actual guide or its size. Add a traced regression for the delivered file below 20 KB and the absence of the migrated index.
+  created_at: 2026-12-30T07:06:25.264662845Z
+  modified_at: 2026-12-30T07:06:25.264662845Z
+  session_id: 01a2c5acdae8
+- id: 01a2c5c5-8332-7e61-a5ff-b868834ce0b3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:30fcfea8
+
+    from-review:TASK-4433
+    Reviewed sha: 94eecbdb2ee4200195c15eee7110ec98a8afea71
+
+    TASK-4433.acc65a2e is on the supplied untraced list. The implementer reports both Make targets green, but the diff adds no traced sync or parity exercise. The new CI commands only run the Markdown checker and its fixtures. Add a traced check of sync followed by parity in a writable fixture or link the existing repeatable evidence to this criterion.
+  created_at: 2026-12-30T07:06:25.458456886Z
+  modified_at: 2026-12-30T07:06:25.458456886Z
+  session_id: 01a2c5acdae8
+- id: 01a2c5c5-84e0-79f2-a513-e1184b01fa15
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9dee6298
+
+    from-review:TASK-4433
+    Reviewed sha: 94eecbdb2ee4200195c15eee7110ec98a8afea71
+
+    The rewritten GitHub landing advice in git-sync-and-review.md:66–70 still generalizes a ci-gated rule. On c2eafd3f the old guide also overgeneralized. In review-gated mode a disjoint behind-base change outside protected paths can ship and the train stands down (aida-cli-lib/src/gate/landing_merge.rs:423–449,688). Qualify the new paragraph by landing mode and point to the two-seat protocol.
+  created_at: 2026-12-30T07:06:25.888850207Z
+  modified_at: 2026-12-30T07:06:25.888850207Z
+  session_id: 01a2c5acdae8
+- id: 01a2c5c5-85b6-7b20-b734-f1c99e319a4f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ec786243
+
+    from-review:TASK-4433
+    Reviewed sha: 94eecbdb2ee4200195c15eee7110ec98a8afea71
+
+    Advisor follow-up for a partial landing. aida show TASK-4433 reports Done from publication at 94eecbdb2ee4. Set it back to in-progress before a Refs landing so BUG-2696 reconciliation cannot complete the unfinished task.
+  created_at: 2026-12-30T07:06:26.102686080Z
+  modified_at: 2026-12-30T07:06:26.102686080Z
+  session_id: 01a2c5acdae8
 history:
 - id: 01a2c571-d41d-7a01-92a4-3b65ba7a9c58
   author: aida-session-start
