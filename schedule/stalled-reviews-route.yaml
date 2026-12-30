@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'looked 04:36: approved PRs wait for their turn in the landing order; disk 490 GB free, growth just above the limit'
+due_since: 2026-12-30T11:56:36.257648505Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-30T11:48:39.424649421Z
+  job: stalled-reviews
+  error: 'exit 1: '
