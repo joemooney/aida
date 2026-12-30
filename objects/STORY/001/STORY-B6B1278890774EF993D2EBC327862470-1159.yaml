@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-30T09:13:33.669831352Z
+modified_at: 2026-12-30T09:19:53.454943011Z
 req_type: Story
 tags:
 - antigravity
@@ -522,6 +522,25 @@ comments:
   created_at: 2026-12-30T09:13:33.669827514Z
   modified_at: 2026-12-30T09:13:33.669827514Z
   session_id: 01a2c62fa165
+- id: 01a2c63f-b66d-7f63-8eee-6141debb1606
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on the question from STORY-4551 slice 2: OPTION A. An APPROVAL counts only from a reviewer grant, an advisor grant, or a person who passed the terminal check (the solo form included). It is an allow-list, the same for every vendor. A bug of its own, strict, a Claude lane, BEFORE slice 2 of STORY-4551.
+    WHY: today only the implementer seat is refused, so every other seat, also a name nobody thought of, may approve. Counted in this project's gate ledgers: all approvals carry a reviewer, the advisor or the operator; no other seat ever recorded one. Nobody loses anything here.
+    POINTS
+    1. ONE function holds the list and all places ask it: recording (`aida review record`), counting at ship (`RecorderAttestation::authorizes` and the re-check of the grant), and the release of a rework hold by a verdict. A seat name that is unknown, empty or differs in form is refused; compare the exact names the grant issue uses, no trimming that makes two names equal which the issue keeps apart.
+    2. Only APPROVALS. Request-changes and comments stay as they are for every seat that may record them today; the implementer stays refused as today.
+    3. The author rule stays beside it: whoever wrote the change does not approve it, also with a reviewer or advisor grant.
+    4. An approval recorded earlier by another seat no longer lands an open change; the refusal says who may record one and how. Changes that have landed are not judged again: audits and the landing reconciler do not turn red over old records. Show the place that ensures it.
+    5. The seat comes from the verified grant, never from the environment, the name of the agent or the text `recorded_by`.
+    TESTS through the real commands, one for each seat name the program knows (list them from the code, so that a new one makes the test fail until somebody decides), plus an unknown one, at recording AND at ship; the hold release; a person at the terminal by the existing seam, no imitated terminal.
+    MUST FAIL, each alone: the list at recording out; the list at ship out; the list at the hold release out; unknown name let through; request-changes refused too.
+    OTHER PROJECTS: before the change is installed there, they are asked whether another seat of theirs records approvals. The release note names the change.
+    Until then: no product, integration or other seat records an approval. That is what everybody does today.
+  created_at: 2026-12-30T09:19:53.454943011Z
+  modified_at: 2026-12-30T09:19:53.454943011Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
   author: joe
