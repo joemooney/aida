@@ -28,7 +28,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T00:49:24.795141178Z
-modified_at: 2026-12-30T08:04:30.349006328Z
+modified_at: 2026-12-30T09:06:21.922113036Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:72c11138
@@ -364,6 +364,12 @@ comments:
   modified_at: 2026-12-30T08:01:18.662685475Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c633-5262-7c62-93eb-9f79d8283fe8
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3112-lane-keeps-build` at head `db4bce743ac22ef52d9bb14c24f79dde29af8a2b`.'
+  created_at: 2026-12-30T09:06:21.922109717Z
+  modified_at: 2026-12-30T09:06:21.922109717Z
+  session_id: 01a2c5fa3b01
 history:
 - id: 01a2c46e-98fb-7a41-87da-24cb16f77d5a
   author: joe
