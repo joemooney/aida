@@ -27,7 +27,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:44:15.293340012Z
-modified_at: 2026-12-30T04:24:48.809252085Z
+modified_at: 2026-12-30T06:44:36.714109173Z
 req_type: Bug
 comments:
 - id: 01a2c431-2f10-7183-b4bb-bf43bdb6b787
@@ -44,6 +44,20 @@ comments:
   modified_at: 2026-12-29T23:46:38.789697095Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5b1-8c78-7300-8f3c-1b20f3966091
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d2d041c65e85c0d07a00a9198acce99c99951b10 plus native working diff 0d6f7aee97fd, 52 additions and 6 deletions in aida-cli-lib/src/tests/bug_3078_s2a_filter_held_tests.rs only. HEAD equals local origin/main. No untracked additions.
+    AC1: [evidence: behavioral-test] Lines 113–175 check the same task's openat number and sleeping state before both probes. Two consecutive series of 20 exact runs passed on one binary under shared load.
+    AC2: [evidence: behavioral-test] Forcing the check to use Codex for both vendors failed at line 178, a log of another vendor is not opened.
+    AC3: [evidence: behavioral-test] Forcing the check to use Claude for both failed at line 179, the probe sees an open, in 30.50 s. Restored the saved diff byte for byte after each fault.
+    Probes covered syscall token boundaries, task names with spaces or parentheses, absent proc evidence, separate writers, late scheduling and timeout cleanup. Lines 90–101 join the reader and 167–175 release and join the writer before assertions. No authority or contract changes. Requires readable Linux procfs. No further defects found.
+    Portability and 37 Python tests passed. Built the missing CLI fixture and reran bug_3078 with 30 passing. All 61 CI guards and 51 fast gates including formatting passed. Fast gate ran before host commit with local refs. Remote freshness and post-commit publication remain host work.
+  created_at: 2026-12-30T06:44:36.714109173Z
+  modified_at: 2026-12-30T06:44:36.714109173Z
+  session_id: 01a2c530d8e4
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2c431-2a1e-7011-bd9c-acd4436243d5
   author: joe
