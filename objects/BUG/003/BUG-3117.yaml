@@ -1,0 +1,33 @@
+id: 01a2c55e-441e-7b01-88e0-9542a4875df8
+spec_id: BUG-3117
+agreed_id: BUG-3117
+title: The deletion of old mail can miscount the records that stay
+description: |
+  When the deletion of old mail stops half way, its text says how many archived records are still in the folder. That number comes from the list made at the start, not from the folder. Nothing wrong is deleted; only the count can be wrong:
+
+  1. A read receipt for an archived mail that arrives while the deletion runs is not counted. Four records stay, the text says three.
+  2. A receipt that was already gone when the deletion came to it is counted as staying, in the stop text and in the text of a normal end.
+
+  Proposed change: look at the folder once at the end and count what is really there.
+
+  Acceptance criteria:
+  - [ ] A receipt that arrives during the run is counted when the run stops.
+  - [ ] A receipt that vanished during the run is not counted as staying, neither when the run stops nor at a normal end.
+  - [ ] Can the folder not be read at the end, the text says that the number is not known, and gives none.
+  - [ ] Which files are deleted, and when the run stops, does not change.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T05:13:39.102075114Z
+modified_at: 2026-12-30T05:13:39.102075114Z
+req_type: Bug
+filed_at:
+  code_sha: d2d041c65e85c0d07a00a9198acce99c99951b10
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d2d041c65e8
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
