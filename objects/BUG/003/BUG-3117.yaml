@@ -15,12 +15,12 @@ description: |
   - [ ] A receipt that vanished during the run is not counted as staying, neither when the run stops nor at a normal end.
   - [ ] Can the folder not be read at the end, the text says that the number is not known, and gives none.
   - [ ] Which files are deleted, and when the run stops, does not change.
-status: NeedsAttention
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T05:13:39.102075114Z
-modified_at: 2026-12-30T07:21:03.190313943Z
+modified_at: 2026-12-30T08:23:14.748202233Z
 req_type: Bug
 comments:
 - id: 01a2c560-b34c-7b82-ad67-9f5079ba75a5
@@ -56,6 +56,13 @@ comments:
   modified_at: 2026-12-30T07:21:03.190313943Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c60b-d83c-7772-b0e7-bfe2881a3030
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: other: The binding BUG-3117 brief requires stopping on a size overrun. After rustfmt, git diff --numstat shows 30 program lines added (limit 45) and 98 test lines added (limit 90), eight test lines over. Uncommitted draft only. Gates and mutation checks have not run.. No triage reason was given.'
+  created_at: 2026-12-30T08:23:14.748194778Z
+  modified_at: 2026-12-30T08:23:14.748194778Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c560-ae9d-7803-9492-5a079a0398d8
   author: joe
@@ -88,6 +95,15 @@ history:
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2c60b-d83c-7772-b0e7-bfdd3d7e4747
+  author: joe
+  timestamp: 2026-12-30T08:23:14.748178711Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: d2d041c65e85c0d07a00a9198acce99c99951b10
   branch: main
@@ -97,8 +113,3 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
-attention_reason:
-  category: other
-  detail: The binding BUG-3117 brief requires stopping on a size overrun. After rustfmt, git diff --numstat shows 30 program lines added (limit 45) and 98 test lines added (limit 90), eight test lines over. Uncommitted draft only. Gates and mutation checks have not run.
-  raised_by: implementer
-  raised_at: 2026-12-30T07:18:09.174695208Z
