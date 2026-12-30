@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-30T11:01:16.052811579Z
+modified_at: 2026-12-30T11:10:11.808973156Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2c083037
@@ -54,8 +54,11 @@ tags:
 - deferred-comment:finding-hash:94605cd3
 - deferred-comment:finding-hash:c769065c
 - deferred-comment:finding-hash:d9d90d83
+- deferred-comment:finding-hash:e6c014ed
 - deferred-comment:finding-hash:e8e65fcf
 - deferred-comment:finding-hash:eb7b2f65
+- deferred-comment:finding-hash:f9a76685
+- deferred-comment:finding-hash:fca65171
 comments:
 - id: 01a2c43b-22d7-7991-8335-1e6c557d2c88
   author: joe
@@ -439,6 +442,42 @@ comments:
   modified_at: 2026-12-30T11:01:16.052811579Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c6a4-b02d-71f2-8965-1fa86bacbc40
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fca65171
+
+    from-review:PR-6751
+    Reviewed sha: 18ce8520c600f93eb2176ac6e8bdd6bd2bc5dc42
+
+    STORY-4658 AC4 “Work under way goes on.” The round-four ruling says “a lease counts when its scope equals one of them, case ignored”. Start a session as bug-2451 on fix-a at a custom path, then pause and request BUG-02451 with no flags, no open PR and no default tree. The resolved scope is BUG-2451. The start should reach its usual status check for the existing work. project_pause.rs:140–155 uses existing_lease_for_scope only for the typed spelling. local at line 114 compares the resolved spelling with ==, so the lowercase lease is missed and the empty forge result yields 45. Check both spellings case-insensitively and cover the lowercase first start in the typed-scope table.
+  created_at: 2026-12-30T11:10:11.501171538Z
+  modified_at: 2026-12-30T11:10:11.501171538Z
+  session_id: 01a2c69f2fdb
+- id: 01a2c6a4-b0c6-7891-b132-e724c1eb4eed
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e6c014ed
+
+    from-review:PR-6751
+    Reviewed sha: 18ce8520c600f93eb2176ac6e8bdd6bd2bc5dc42
+
+    STORY-4658 AC3 “paused true: no new implementer lane starts” and AC5 “nothing new starts”. With approved BUG-2451, an empty forge and no lease or tree, use aida queue work BUG-2451 --role implementer --plan-only --no-launch --no-pull. Expect 45 with the queue and status intact. The flags are compatible in queue_cmd_args.rs:588–608. The new work.rs:5552–5561 selects Running for plan-only, so admission at :5735 succeeds. Even without a planning agent, :7062–7117 passes the implementer role to normal setup, which creates the worktree, writes the lease and can bump Approved to InProgress at session_start.rs:3791–3886 and :3953–3964. Apply the pause to setup-only implementer pickups and test both paused and unreadable files.
+  created_at: 2026-12-30T11:10:11.654886161Z
+  modified_at: 2026-12-30T11:10:11.654886161Z
+  session_id: 01a2c69f2fdb
+- id: 01a2c6a4-b160-72f2-b1b8-890a6a03e094
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f9a76685
+
+    from-review:PR-6751
+    Reviewed sha: 18ce8520c600f93eb2176ac6e8bdd6bd2bc5dc42
+
+    STORY-4658 AC3 and the PR’s definition “on the branch the start would use”. With no open change or lease, put a registered tree on bug-2451 at the usual path. During a pause run aida session start --owns BUG-2451 --branch-style date. Expect 45 because the requested dated branch has no lane. agent_launch.rs:203–207 omits branch_style and project_pause.rs:119–120 accepts the bare slug. session_start.rs:910–926 selects a dated branch and :2553–2557 reports the occupied path instead. Include the branch style in admission and cover this wrong-branch case.
+  created_at: 2026-12-30T11:10:11.808969742Z
+  modified_at: 2026-12-30T11:10:11.808969742Z
+  session_id: 01a2c69f2fdb
 history:
 - id: 01a2c43c-6ca7-72e0-91c3-1bd987892a1a
   author: joe
