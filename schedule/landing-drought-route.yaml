@@ -1,14 +1,8 @@
 job: landing-drought-route
-last_run: 2026-12-30T10:35:36.457065200Z
+last_run: 2026-12-30T11:04:41.730286245Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: main's fix 6772 approved, last CI group running; 6766 re-armed behind it and gets a new full CI
-due_since: 2026-12-30T10:41:34.716198960Z
-due_reason: on CronJobFailed:landing-drought
-due_failure:
-  trip_id: landing-drought@2026-12-30T10:47:03.017405168Z
-  job: landing-drought
-  error: 'exit 1: '
+note: 6766 waits only for its renewed fast check; the line follows one by one
