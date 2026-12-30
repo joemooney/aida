@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:09:34.833919577Z
-modified_at: 2026-12-30T00:01:24.541336201Z
+modified_at: 2026-12-30T00:01:32.113977374Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:069df0d6
@@ -345,6 +345,38 @@ comments:
   content: 'Advisor ruling: PR 6744: Round 2 of 4, brief 81790c7f76fd: the nine points of the ruling'
   created_at: 2026-12-30T00:01:24.369376424Z
   modified_at: 2026-12-30T00:01:24.369376424Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c440-8305-7453-bca0-1c352cbf0923
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3105):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 841639ab5e4d
+    Recorded: 2026-12-29T21:21:41.048621460+00:00
+    Findings:
+    1. BUG-3105.ac71a214 requires `aida queue work <ID> --no-publish`. For an Approved single implementer spec the exact command fails before pickup. queue_cmd_args.rs:1066 requires no_human and queue_cmd/work.rs:11939 asserts this failure. Make the flag select the supported headless route itself or obtain a revised criterion. Exercise the exact command with a stub vendor.
+    2. BUG-3105.ac88c9c9 requires 'a comment that the lane ended without publishing'. On a successful dirty seat the early return at standalone_implementer.rs:2031 persists a lane receipt only. lane_result.rs:521 suppresses even generic exit reconciliation. Record a spec comment on kept exit while preserving the existing status and concurrent edits.
+    3. BUG-3105.ac411a61 requires 'a commit the HOST made of leftovers is published as a draft, and its text says that the host committed it and that the lane did not.' With no flag, a successful Claude lane leaving a file and no PR still goes through standalone_implementer.rs:1578, ship_from_seat.rs:432-455 and :3283. The default subject is derived from the spec and OpenChange uses draft=false, just as on 539a308fefc27a3fecc836342176240154648fec. The changed run path retains this behavior. Carry actual host-commit provenance through publication, including the native path, and use it for draft and explicit attribution. Preserve lane-authored publication behavior.
+    4. BUG-3105.ace493be requires 'A test for each point, with a made-up vendor program.' The new bug_3105_keeps_work invokes run_recorded directly with a prebuilt lease and pure-git. It cannot detect a session_start status bump, checks no exit comment and never observes a forge draft or host attribution. The older bug_2705_real_lane_exit_commits_leftovers_gates_the_committed_tree_and_publishes checks the subject and ref only. Add a real queue pickup fixture and a fake forge capturing the default host-leftover request and text, with a vendor-authored control.
+    5. BUG-3105.ac71a214 says 'nothing is committed, pushed or opened'. The new mode still sends /aida-pickup and merely appends a short suffix at standalone_implementer.rs:1854. The pickup workflow instructs ordinary vendors to commit and open a PR, and native vendors to declare via ship -m. queue_cmd/work.rs:2855 adds an explicit commit and PR instruction for SPIKE work. Supply a mode-specific pickup contract with no publication instructions, including for research lanes.
+    6. BUG-3105.ac88c9c9 says the spec 'goes back to the state it had before the lane'. The new host skips the bump but leaves the pickup command's own status instructions in place. aida-core/templates/commands/aida-pickup.md steps 4 and 7 and .claude/skills/aida-pickup/SKILL.md:364,587 command an Approved spec's vendor to edit it to In Progress and to run queue done outside native mode. The kept exit never reverses the first write. A normal vendor following step 4 leaves In Progress. Suppress these workflow writes in this mode and test the actual delivered prompt. Preserve independent human edits.
+    7. BUG-3105.ac71a214 'nothing is committed, pushed or opened'. A vendor that parks on background work with no PR can be resumed by standalone_implementer.rs:2006-2024. headless_background.rs:35-53,690 replaces the initial instruction with 'then commit, push and open the PR' for both completion and timeout. A self-publishing vendor following that message can publish directly. Carry the mode through both resume prompts and test a parked stub.
+    8. BUG-3105.ac71a214 'nothing is committed, pushed or opened'. On an ordinary linked worktree with a writable origin, a vendor invoking aida pr hold still reaches pr_cmd/hold.rs:31,114 and pushes before writing its signal. The new lock covers ship and native declarations only. Refuse the push for a live kept lane and support a local hold signal without claiming a remote push. Test origin refs with a real hold request.
+    9. BUG-3105.ac71a214 'nothing is committed, pushed or opened'. queue_cmd/work.rs:5686 treats Fresh vendor launch as a fresh lane even with rework_pr. With an open PR and diverged, cleanly mergeable base, :7112 calls prepare_rework_merge before the lock. seat_clone.rs:4648 runs git merge --no-edit --no-verify, creating a host merge commit even with a no-op vendor. Reject this route before setup or prepare without committing. Test the diverged case.
+    10. BUG-3105.ac71a214 requires output saying where the worktree is and that nothing was published. A successful vendor in a clone with submodules gets Probe::HasSubmodules at seat_clone.rs:2354. standalone_implementer.rs:2036 bails before emitting the kept result. lane_result.rs:582 only appends the path on Known dirty evidence. The launcher reports failure with no seat path. Report the retained path and publication state even when counts are unknown, and preserve the actual vendor exit.
+    11. A stub writing a punt signal and exiting 0 is classified Punted at standalone_implementer.rs:2014, then the new early return at :2046 records Kept and returns 0. The pinned base 539a308fefc27a3fecc836342176240154648fec routes this signal to exit 32. This is a new mode. Preserve the explicit punt result and exit 32 before counting work, without publication. Extend the existing stub_vendor_that_punts_exits_32_as_a_live_implementer_lane_with_no_grant_leaked fixture.
+    12. A stub writing a hold signal and exiting 0 likewise loses Held at standalone_implementer.rs:2046 and reports Kept with exit 0. The pinned base 539a308fefc27a3fecc836342176240154648fec hold path reports exit 33. Keep the explicit hold result and exit 33 under --no-publish. Exercise both receipt and launcher result with the hold stub. Keep the publication veto independent of the receipt reason.
+    13. standalone_implementer.rs:1864 omits all lane job guidance although the runner starts. On an agent-profile project the vendor loses the aida lane job run and wait instructions needed for a build beyond 60 seconds. Preserve the local testing paragraph without commit, push or final gate directions, and retain PROJECT_NEUTRAL_JOB_CONTRACT for other projects. Capture both prompts in a vendor test.
+    14. standalone_implementer.rs:2032,2047 discards the stopped runner's tally and passes false for untested. A stub exiting without running any tests stores untested=false, even with no runner. Derive this field from actual test evidence and cover a zero-test exit and an executed test.
+    15. BUG-3105.ac71a214 'nothing is committed, pushed or opened'. The lease is visible during queue_cmd/work.rs:7072-7578 before standalone_implementer.rs:1825 obtains the exclusive lock. A concurrent from-seat ship can pass ship_from_seat.rs:89 on NotFound with no guard, then continue while the vendor runs. Bind the veto before publishing the lease, and serialize both sides even on first use. Exercise a ship already in progress at the launch boundary.
+    16. ADR-76. The new live publication gate has untested entry points. bug_3105_keeps_work calls only ship_from_seat::run_at from the start callback. Removing the lock from native_publication.rs:313 or pr_cmd/finish.rs:205 leaves the new tests green. Exercise native declaration and ordinary linked-worktree ship against a live kept lease, checking no intent, commit, push or PR and successful release after exit.
+    17. The new per-lease .no-publish.lock in ship_from_seat.rs:83 survives every ended session. session_end.rs:2297 cleans the other per-lease companions only. Retire this sidecar safely at lease teardown after the last holder has gone.
+    18. Partial completion policy. Both PR title and sole commit 841639ab5e4d end in (BUG-3105) despite unmet criteria. Complete the missing work or use (Refs BUG-3105) in the PR title and commit subject for a partial slice. Check both at the resulting head.
+    19. Deferred advisor follow-up. aida show BUG-3105 reports Done from this publication. BUG-2696 in db_reconcile.rs allows a Refs landing to complete a Done spec. Set BUG-3105 back to in-progress before any partial landing.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-30T00:01:31.909403019Z
+  modified_at: 2026-12-30T00:01:31.909403019Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
