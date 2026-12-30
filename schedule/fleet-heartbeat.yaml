@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: '05:58: 6776 in its full checks, the line behind it approved; seats and lanes at work; disks fine'
+due_since: 2026-12-30T13:57:47.675944785Z
+due_reason: every 1h
