@@ -24,8 +24,11 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T09:04:26.704649026Z
-modified_at: 2026-12-30T20:52:53.972207080Z
+modified_at: 2026-12-30T20:57:42.437685476Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:071d4de8
+- deferred-comment:finding-hash:dc8f869d
 relationships:
 - rel_type:
     custom: implemented-by
@@ -72,6 +75,30 @@ comments:
   created_at: 2026-12-30T20:52:53.972200329Z
   modified_at: 2026-12-30T20:52:53.972200329Z
   session_id: 01a2c851e058
+- id: 01a2c8be-923a-72a1-b7ea-7990233d945c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:071d4de8
+
+    from-review:BUG-3122
+    Reviewed sha: be3161674712c318c9022f23d63fbcfc6dbe9741
+
+    BUG-3122.ac3ea8fa “A declaration for a new pull request without a body file prints one line: that no text was given, and the option that gives it.” Start a lane on a branch previously pushed with --no-pr and no open change. The clone has refs/remotes/origin/<branch>. A bodyless declaration should warn once. native_publication.rs:375 suppresses the note because seat_clone.rs:6900 finds the ref. ship_from_seat.rs:3079 opens a new PR on NoChange. Use the host's launch PR evidence and test this case.
+  created_at: 2026-12-30T20:57:42.202294467Z
+  modified_at: 2026-12-30T20:57:42.202294467Z
+  session_id: 01a2c8b92396
+- id: 01a2c8be-9325-74b1-b8be-111d001192a3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dc8f869d
+
+    from-review:BUG-3122
+    Reviewed sha: be3161674712c318c9022f23d63fbcfc6dbe9741
+
+    BUG-3122 is Done according to aida show. Ask the advisor to restore in-progress before landing a partial slice because BUG-2696 can complete a Done spec even with a Refs commit.
+  created_at: 2026-12-30T20:57:42.437681005Z
+  modified_at: 2026-12-30T20:57:42.437681005Z
+  session_id: 01a2c8b92396
 history:
 - id: 01a2c635-8032-7b51-9290-b58619d2a103
   author: joe
