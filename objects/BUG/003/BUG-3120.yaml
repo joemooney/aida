@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T08:11:21.927010850Z
-modified_at: 2026-12-30T11:37:32.580270341Z
+modified_at: 2026-12-30T11:38:01.733591796Z
 req_type: Bug
 comments:
 - id: 01a2c60c-a5cd-7210-a170-e420a27c4961
@@ -85,6 +85,17 @@ comments:
   content: 'Advisor 2026-12-30: PR 6776 (3da230fe) read: five changed lines of test code, every assertion as before, proven in a read-only source tree and with both faults; the other tests are listed. No objection; review. Lands third in the line because every lane meets this red.'
   created_at: 2026-12-30T11:30:18.219453240Z
   modified_at: 2026-12-30T11:30:18.219453240Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c6be-2db0-7313-9844-e7551f7937db
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on the review of PR 6776 (3da230fe). Round 2 of 4.
+    1. (true) A folder beside the test binary lies below /tmp when the build folder does, and the sandbox hides it. Use the helper that exists for exactly this: `aida_testkit::test_env::bwrap_fixture_scratch(None)`, as bug_2383_lane_job_tests.rs:861 does; `_base` gets its type. No place chosen by hand. Prove the three tests once more in the copy with a read-only source tree, and once with CARGO_TARGET_DIR below /tmp.
+    2. (true, small) Name the two `task_3838_` tests in the list of the PR text: they fall back to the source folder only when /var/tmp can not be written, which a lane job can.
+    The init test stays as it is.
+  created_at: 2026-12-30T11:38:01.733591796Z
+  modified_at: 2026-12-30T11:38:01.733591796Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
