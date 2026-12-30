@@ -37,7 +37,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-30T14:14:49.559663900Z
+modified_at: 2026-12-30T14:14:57.385554278Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:453460f2
@@ -386,6 +386,31 @@ comments:
   content: 'Advisor ruling: PR 6767: As in brief-BUG-3113-r3.md: git is asked for four paths, scaffold apply writes bytes and only into a plain file, a user''s exception is never taken back, fewer program lines than before.'
   created_at: 2026-12-30T14:14:49.426112099Z
   modified_at: 2026-12-30T14:14:49.426112099Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c74d-d794-7ba1-b7f1-1d441f328d2d
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3113):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 91b8ee95d8e2
+    Recorded: 2026-12-30T14:04:28.359648900+00:00
+    Findings:
+    1. BUG-3113.ac1edb4f “adds the missing rules by that same function”. In a set-up project with only `.aida/cache.db` and `.aida/paused.json` in .gitignore, the latter matches the single probe. gitignore_entries.rs:294–318 and scaffold_cmd.rs:374–377 skip the writer entirely, even with --force. The missing `.aida/*` rule should protect agents.toml and cache-db, which remain exposed. Check effective runtime coverage beyond this one path and test both modes.
+    2. BUG-3113.ac1edb4f “adds the missing rules” and “says nothing when nothing is missing”. Take a complete generated file and prefix the `.aida/*` line with one space. Git treats that space literally. scaffold_init.rs:495 trims it, so the shared writer appends nothing. scaffold_cmd.rs:391–404 still says “changed” and counts an update every run, while paused.json remains exposed. Distinguish an effective deny line from a textual match and count real writes, including file creation.
+    3. BUG-3113.ac1edb4f “adds the missing rules”. A Git-readable .gitignore with `# caf` followed by byte 0xe9 and a newline, then `.aida/cache.db`, has no runtime deny. The new scaffold_cmd.rs:391 call propagates gitignore_entries.rs:160 read_to_string failure after other artifacts have been written. At 48ef6170e9a5c003d943489fe9a6cc4132a0c674 scaffold proceeds from drop(skill_recorder) to its summary and succeeds. Preserve arbitrary original bytes and append the rule without requiring UTF-8.
+    4. BUG-3113.ac0d3941 “aida doctor reports it with that command when .aida/paused.json would not be ignored”. Use the same non-UTF-8 comment and a lone `!.aida/paused.json` with no deny rule. Git returns a negative pattern. gitignore_entries.rs:320–322 turns the UTF-8 error into None, so doctor/local_files.rs:29 drops the entire finding and repeated init also loses its hint. Use byte-safe detection and report the missing rule with the command.
+    5. BUG-3113.ac50fa66 “A linked .gitignore is not written through”. Hard-link a regular .gitignore containing the old line to a second file outside the project. scaffold_cmd.rs:379 only checks symlinks, then gitignore_entries.rs:162–170 appends to the shared inode. At 48ef6170e9a5c003d943489fe9a6cc4132a0c674 scaffold never opens the ignore file for writing. Skip multiply linked files and protect the actual append/create against a symlink swap after the check. Keep the first-init behavior required by the advisor.
+    6. The new negation path at gitignore_entries.rs:320–322 follows an unchecked .gitignore symlink before scaffold_cmd.rs:379 can skip it. With .gitignore linked to a FIFO and `!.aida/paused.json` in .git/info/exclude, Git skips the link and returns the negation. The subsequent read waits for a writer even on scaffold apply --dry-run. At 48ef6170e9a5c003d943489fe9a6cc4132a0c674 that preview has no such read. Refuse linked or nonregular inputs before inspecting the file and bound the read.
+    7. BUG-3113.ac097738 “if a file under .aida/ that the rule covers is tracked, the doctor line names it”. Commit .aida/cache.db with the spec’s old `.aida/cache.db` line and no paused.json rule. Git reports the tracked cache as ignored with --no-index. doctor/local_files.rs:39–50 discards all positive matches when the probe is uncovered, and the fallback only accepts cache-db/ and three names. The row omits the cache and its action. Keep the per-path matches regardless of probe status and account for other tracked runtime paths covered by the proposed rule, excluding shareable files.
+    8. BUG-3113.ac097738 “the doctor line names it”. tests/bug_3113.rs:146–157 explicitly requires the sixth tracked file .aida/cache-db/4 to be absent. doctor/local_files.rs:74–92 replaces its name with a count. Provide the remaining names in the report, for example in additional bounded rows, and update the test.
+    9. The new doctor/local_files.rs:41–50 fallback also recommends removing deliberately tracked exceptions. With `!.aida/agents.toml` and no runtime deny, the scan ignores the negative result and recommends git rm --cached for agents.toml. Check explicit exceptions before suggesting removal, and preserve them when appending the deny block.
+    10. doctor_cmd.rs:1659–1663 scans the primary checkout but doctor/local_files.rs:68 prints a relative command. From a linked worktree with its own tracked .aida/agents.toml, following the action changes the invoking index instead of the diagnosed index. Name the target checkout and scope the suggested command to it, including when called from a subdirectory.
+    11. BUG-3113 CLI fixture coverage at tests/bug_3113.rs:5,53–86,128–160 uses a multiline OLD fixture and exercises inherited rules only through scaffold. Add the exact old single-line committed case and check doctor directly with parent and info/exclude coverage. Assert the tracked index and file bytes survive apply.
+    12. BUG-3113 is partially satisfied. The PR title and implementation subjects d4fc795233d7 and 91b8ee95d8e2 use (BUG-3113). Resolve the outstanding criteria or use (Refs BUG-3113) in the PR title and publication subjects to keep the spec open. The branch name also carries the ID.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-30T14:14:57.172097750Z
+  modified_at: 2026-12-30T14:14:57.172097750Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
