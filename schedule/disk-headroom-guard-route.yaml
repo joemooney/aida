@@ -1,8 +1,8 @@
 job: disk-headroom-guard-route
-last_run: 2026-12-30T23:18:17.940723030Z
+last_run: 2026-12-30T23:20:50.598747304Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: growth alarm of the projects disk; about 470 GB free there, home disk 189 GB free
+note: 'seen: forge unreachable for a moment / disks have 470 and 189 GB free'
