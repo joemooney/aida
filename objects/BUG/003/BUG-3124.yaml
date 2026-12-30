@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T09:54:44.223397190Z
-modified_at: 2026-12-30T16:28:35.254679057Z
+modified_at: 2026-12-30T16:32:03.691646020Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -70,6 +70,13 @@ comments:
   created_at: 2026-12-30T16:27:23.974323478Z
   modified_at: 2026-12-30T16:27:23.974323478Z
   session_id: 01a2c6c35068
+- id: 01a2c7cb-6108-7c51-a4a4-b6bb4412a0cd
+  author: joe
+  content: 'Advisor 2026-12-30: PR 6782 (6f5cbe91) read against the brief: known sums per name, second look directly before the rename, links and edits left alone, only init and refresh replace, nothing is committed. STRICT (CI file): clean independent approval. Its place is after 6751.'
+  created_at: 2026-12-30T16:32:03.691646020Z
+  modified_at: 2026-12-30T16:32:03.691646020Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c663-7b76-7150-a83d-de6dc8c5bfaf
   author: joe
