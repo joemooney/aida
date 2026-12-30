@@ -22,12 +22,12 @@ description: |
   - The test passes 20 of 20 on a loaded host.
   - It turns red when the check opens the log of another vendor.
   - It turns red when the check of the right vendor never opens the log.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:44:15.293340012Z
-modified_at: 2026-12-30T07:10:03.972507749Z
+modified_at: 2026-12-30T07:56:51.073112317Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -112,6 +112,15 @@ history:
   timestamp: 2026-12-30T07:07:10.183761658Z
   session_id: 01a2c530d8e4
   changes: []
+- id: 01a2c5f3-ae01-7d22-8637-a4e24569c354
+  author: joe
+  timestamp: 2026-12-30T07:56:51.073106197Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
 filed_at:
   code_sha: 8f229cc2473f9291bf82f041bb8d3e54594ea2f1
   branch: main
@@ -121,3 +130,6 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-30T07:56:50.911648187Z
