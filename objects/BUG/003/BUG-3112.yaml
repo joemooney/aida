@@ -23,12 +23,12 @@ description: |
   5. Two different leases still get different overlays, and a lease that has ended still gives its generation free.
 
   NOT in it: the seat's containment, the number of compile places, the build of the primary.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T00:49:24.795141178Z
-modified_at: 2026-12-30T07:42:29.354265520Z
+modified_at: 2026-12-30T07:48:27.681081506Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:72c11138
@@ -302,6 +302,12 @@ comments:
   modified_at: 2026-12-30T07:42:29.354265520Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5ec-00aa-7582-970c-61add06f509f
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-30T07:48:27.946012024Z
+  modified_at: 2026-12-30T07:48:27.946012024Z
+  session_id: 01a2c5e9281e
 history:
 - id: 01a2c46e-98fb-7a41-87da-24cb16f77d5a
   author: joe
@@ -474,6 +480,14 @@ history:
       5. Two different leases still get different overlays, and a lease that has ended still gives its generation free.
 
       NOT in it: the seat's containment, the number of compile places, the build of the primary.
+- id: 01a2c5ec-00aa-7582-970c-619b82bfc45c
+  author: aida-orchestrator
+  timestamp: 2026-12-30T07:48:27.946006886Z
+  session_id: 01a2c5e9281e
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 8f229cc2473f9291bf82f041bb8d3e54594ea2f1
   branch: main
@@ -487,15 +501,7 @@ failure_reason:
   phase: reviewer
   phase_index: 3
   kind: verdict:request-changes
-  detail: |-
-    REQUEST CHANGES | BUG-3112 | Round 1. Full pinned diff reviewed against main d2d041c65e85c0d07a00a9198acce99c99951b10 and landed tree e24d11a1099e48193c09bf921d43756c2cddf5b5. The five intervening base commits did not change the four reviewed files. CI pending at review time. Source review only. The author reports six focused passes and one broad host failure also present on the baseline. No local tests run.
-    BUG-3112 (bug protocol) — the PR touches at least one test file: met. Both BUG-2383 Rust test files changed.
-    AC1 — verified by source inspection of recorded(), complete(), pin() and overlay_for() for sequential selection, and the same-lease, build-lock and changed-hardlink cases in cargo test -p aida-cli-lib bug_3112. The concurrent record publication gap is covered under AC2.
-    AC2 — unverified. A same-lease reader can see a transient empty record and displace the live generation.
-    AC3 — unverified. A fresh selector loses the missing ID and a queued job can still exit 125.
-    AC4 — verified by the same-lease fixture in cargo test -p aida-cli-lib bug_3112. It changes the primary to B, removes A's pin, checks reuse and re-pinning of A, reads the preserved upper and checks survival through GC.
-    AC5 — verified by the other-lease fixture in cargo test -p aida-cli-lib bug_3112. It selects B with a distinct upper, ends the first lease and checks that GC removes A while keeping B.
-    The completing title and commit require correction while acceptance remains partial.
+  detail: BUG-3112 round 2. Reviewed the full landed diff 1a506f864a07 → 39a151d5682c and the merge-base diff from d2d041c65e85. AC1 PASS. A complete record wins without taking the primary build lock. A changed generation returns cold before pin or upper changes. AC2 PASS. The base lock covers lookup, pin and atomic publication. The matching record stays intact and GC sees the live pin and record. AC3 PASS by source inspection. Selection reports the loss and outcome, checks again after admission, then wraps once. Late loss gets its own stale message and preserves the exit code. AC4 and AC5 PASS. The fixtures check A across a primary rebuild and collection, preserved upper data, distinct leases and release. The title and both implementation subjects claim completion and BUG-3112 is Done. The blocking issue is test coverage of the new post-admission sandbox dispatch under ADR-76. The four intervening main commits do not affect it. Fast CI passed on the reviewed head. The PR reports 12 focused host passes and one baseline failure in the broader suite. I used source and existing evidence only.
   recovery_hint: address the review findings, move BUG-3112 back to In Progress, and clear the PR hold only after approval
   shelved_by: advisor
-  shelved_at: 2026-12-30T04:30:42.222217545Z
+  shelved_at: 2026-12-30T07:48:27.681081506Z
