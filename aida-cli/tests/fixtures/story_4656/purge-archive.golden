@@ -1,0 +1,10 @@
+$ aida mailbox purge --archive
+exit 0
+--- stdout ---
+6 mails archived in <HOME>/.local/share/aida/mail-archive/<PROJECT_KEY>/<RUN>.jsonl.gz. Nothing was deleted.
+cache:
+  stale: false
+
+--- stderr ---
+
+--- end ---
