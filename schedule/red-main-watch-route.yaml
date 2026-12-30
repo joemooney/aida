@@ -1,14 +1,8 @@
 job: red-main-watch-route
-last_run: 2026-12-30T22:13:30.585940164Z
+last_run: 2026-12-30T23:17:32.834567348Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: one failed name lookup of the forge; main's CI run 52847686333 has 8 parts green, none red
-due_since: 2026-12-30T23:02:54.453287371Z
-due_reason: on CronJobFailed:red-main-watch
-due_failure:
-  trip_id: red-main-watch@2026-12-30T23:00:06.350253097Z
-  job: red-main-watch
-  error: 'exit 1: Error: git ls-remote --symref origin HEAD failed (exit status: 128): fatal: unable to access ''https://github.com/joemooney/aida.git/'': Could not resolve host: github.com'
+note: the forge could not be reached (connection limit of the home line); main's CI run 52858822266 is going, nothing red
