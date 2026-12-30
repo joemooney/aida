@@ -25,7 +25,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T20:15:04.017876831Z
-modified_at: 2026-12-30T20:48:41.405155966Z
+modified_at: 2026-12-30T20:52:43.518807868Z
 req_type: Bug
 comments:
 - id: 01a2c89a-4c4e-79e2-be40-0a19ba0aad3b
@@ -98,6 +98,13 @@ comments:
     Order of the Claude places: STORY-4458 2b, BUG-3150 s1, BUG-3147, BUG-3150 s2, BUG-3145.
   created_at: 2026-12-30T20:48:41.405155966Z
   modified_at: 2026-12-30T20:48:41.405155966Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c8ba-04b8-7293-8f6d-7c9533ddb8c9
+  author: joe
+  content: 'Advisor sign-off 2026-12-30: brief slice 1, sha 339e4768ffd2. The three differences from the sketch are accepted; the lock commit that `aida db sync --pull` does not make up for goes into slice 2. Added: the order of the write lock and the evidence sync lock is named and tested.'
+  created_at: 2026-12-30T20:52:43.518807868Z
+  modified_at: 2026-12-30T20:52:43.518807868Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
