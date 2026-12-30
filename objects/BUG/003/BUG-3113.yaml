@@ -37,7 +37,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-30T14:14:57.385554278Z
+modified_at: 2026-12-30T14:14:58.789589434Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:453460f2
@@ -411,6 +411,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-30T14:14:57.172097750Z
   modified_at: 2026-12-30T14:14:57.172097750Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c74d-dcb9-7052-aa2e-cb2cd383dab6
+  author: joe
+  content: 'PR 6767: review of 91b8ee95: twelve points; the part about tracked files and the line that takes a rule back leaves the PR'
+  created_at: 2026-12-30T14:14:58.489860111Z
+  modified_at: 2026-12-30T14:14:58.489860111Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
