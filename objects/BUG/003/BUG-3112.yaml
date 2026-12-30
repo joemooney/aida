@@ -23,12 +23,12 @@ description: |
   5. Two different leases still get different overlays, and a lease that has ended still gives its generation free.
 
   NOT in it: the seat's containment, the number of compile places, the build of the primary.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T00:49:24.795141178Z
-modified_at: 2026-12-30T08:01:18.892202046Z
+modified_at: 2026-12-30T08:04:30.349006328Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:72c11138
@@ -553,6 +553,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2c5fa-b00d-71b1-aaab-0bf11f9b12ff
+  author: aida-session-start
+  timestamp: 2026-12-30T08:04:30.349005334Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 8f229cc2473f9291bf82f041bb8d3e54594ea2f1
   branch: main
