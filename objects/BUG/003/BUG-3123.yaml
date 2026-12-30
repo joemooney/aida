@@ -30,7 +30,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T09:32:15.687136718Z
-modified_at: 2026-12-30T18:03:15.273153090Z
+modified_at: 2026-12-30T18:03:24.302686957Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:08c58516
@@ -190,6 +190,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1, BUG-3123 — PARTIAL, request changes. Reviewed all 46,082 bytes across 16 files at landed tree 7398af356394093f3fdf2b967e3d6206f1dbcf16 on main d2cc1d304efd790e09d00802524a8eaf3e810685, using the merge-base diff for attribution. Attesting original head 6a69152df780d94fcb5e9b464336cc65a0547af5. The head is 11 commits behind. Main changed review_authority.rs to use recorded_approval_authorized for archived grants. The landed-view regression also occurs with a live grant on the original head. CI pending at review time (fast gates and fast compile). Source review and PR-reported tests only. No local tests or builds run.. No triage reason was given.'
   created_at: 2026-12-30T18:03:15.273142916Z
   modified_at: 2026-12-30T18:03:15.273142916Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c81f-0137-7dd0-ab54-142e74289ef5
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on review 1 of PR 6789 (6a69152d). Round 2 of 4 of the review. Claude, one commit on that head. All four findings are true and are repaired; nothing is left for later, the title stays "(BUG-3123)".
+    1. LANDED CHANGES. For a record a merge closed, not only the question of the seat but also the CHOICE OF THE PROOF (grant or a person's receipt) is asked by the old rule. It goes through the same private `LandedSeatRule`, given on to the place that chooses the key; no second switch, no bool in a general signature. Tests: a closed approval by a seat off the list with a valid grant and a receipt whose file is gone: resolved, as on main; the converse (the grant no longer valid, the receipt there): as on main, whatever main says, measured on main first. Both records are still refused by the ship check and by the promotion check.
+    2. THE TEXT. Every refusal of an APPROVAL at recording names who may approve and how: also for the implementer, an empty or unknown seat, and a valid grant off the list without agent attribution. The present diagnosis stays and the sentence is added behind it; one constant, no second text. A refused request-changes or comment gets no such sentence. The tests assert the sentence in each case.
+    3. A COPIED APPROVAL (replay) is proved before anything is written: a person's receipt must exist and belong to this commit, a publication must have its signed receipt, by the function that the ship check uses for this (`verified_authority_keys`), no second check. It fails: refused, nothing written, the claim stays. Tests: a made-up receipt id with human_at_tty; a publication-shaped copy without its receipt; the reviewer's own copy goes through as before.
+    4. THE LIST OF NAMES in the test gets `dispatch` (queue_cmd/fold.rs) and the orchestrator's name (seat_occupancy, config.rs), taken from the code's own constants where there are any. Search the WHOLE repository for further seat names compared or accepted as a grant's seat, and name each in the PR text with "in the list" or "no seat, because". Where the program has a set, the test goes over that set, so that a new member is red until it is decided. `dispatch` and the orchestrator may NOT approve; does a flow of today depend on it, stop and say which.
+    5. Must fail, each alone: the old choice of proof not used for landed records; it used for an OPEN record; the sentence left out for the implementer; the copy not proved; one name taken out of the list. The faults of round 1 are not repeated.
+    Limits, lines added: 60 program, 170 test; stop above 90 / 255. A new test above 15 s on the lane host is split.
+  created_at: 2026-12-30T18:03:24.302686957Z
+  modified_at: 2026-12-30T18:03:24.302686957Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
