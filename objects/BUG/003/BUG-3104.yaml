@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:58:29.031480549Z
-modified_at: 2026-12-29T21:37:54.320503810Z
+modified_at: 2026-12-30T00:05:48.597640175Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:98967776
@@ -190,6 +190,19 @@ comments:
   modified_at: 2026-12-29T21:35:11.456138232Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c444-6fc4-7fe2-9d1d-a57a2bdced9a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c83f30978daab742913b2b5d03ebe614b27b066c (contains 96ce5663058d), origin/main...HEAD and all five pending files. Native host commit pending.
+    AC1: [evidence: behavioral-test] PASS. dev_build.rs:636–650 and dev_autopromote.rs:447–464, story_1689_dev_autopromote_tests.rs:108–144. Git porcelain paths with and without C quoting, tracked edits and similar directory prefixes tested. Eight docs includes in test code reference six tracked documents.
+    AC2: [evidence: behavioral-test] PASS. dev_autopromote.rs:715–803 and story_1689_dev_autopromote_tests.rs:162–219,465–570. Shared live directory, read-only lock, source swap before lock, missing/unnamed source, invalid JSON and read failure exercised. Checked first/second source decisions, busy ticks, exact day boundary, changed detail vs reason, resets and once-only alert. The malformed file is replaced under lock.
+    AC3: [evidence: behavioral-test] PASS. .aida/config.toml:522–532 and maintenance_schedule_tests.rs:739–790. Listing loader verifies enabled job, two-hour interval, command and advisor binding. docs/cli/11-dev.md:44 and docs/internal/agents/aida-repository-guide.md:225 match.
+    Probe findings: stable skip token with distinct variants, top-level path prefix, JSON syntax and I/O errors distinguished, 0/1/multiple observations and a concurrent source change checked. No authority change or weakened tests. No actionable defects found. All ten individual reversals produced their named failures. Portability, 37 Python tests, writer inventory and workspace rustfmt passed. The initial suite needed a matching CLI and hit tick lock contention. After building it the suite passed 252/252. Runner reported overlay-stale. Cargo fmt was refused by the lane runner. Host needs exact fmt, post-commit fast gate, fresh merge check and publication.
+  created_at: 2026-12-30T00:05:48.597640175Z
+  modified_at: 2026-12-30T00:05:48.597640175Z
+  session_id: 01a2c3bc566e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c32d-8550-7de3-ae8f-3abd020b7ac1
   author: joe
