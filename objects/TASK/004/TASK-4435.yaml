@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T06:46:30.962409908Z
-modified_at: 2026-12-30T16:07:26.623170729Z
+modified_at: 2026-12-30T17:19:21.500514607Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:e4c9c807
@@ -180,6 +180,32 @@ comments:
     A reference merge (commit 7fe2d3c6d6ab, `(Refs TASK-4435)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-30T16:01:31.764196368Z
   modified_at: 2026-12-30T16:01:31.764196368Z
+- id: 01a2c7e9-5994-7bd3-b012-29db6fac0966
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 71fddfd60dabd719336c56e1206ac25d164bb3bf
+    The origin/main merge-base diff was empty in the native seat. Reviewed git diff HEAD and the untracked tests/lib/approved_fixture.sh. Refs-only part B covers the seven in the pickup brief. No production changes. 139 shell and workflow additions including the helper, 19 checker and test additions.
+
+    AC1: [evidence: behavioral-test] Ran the seven old scripts in a scratch copy with temporary HOME and the installed CLI standing in for embedded builds. Before and after results are in the PR body. Part A and the worker are outside this slice.
+    AC2: [evidence: behavioral-test] .github/workflows/ci.yml:1048-1055 uses the existing gates workspace build. Seven passed twice with the agent CLI and each failed with its fault alone. The review fixture checks the actual implementer grant refusal and operator TTY refusal at local HEAD. The followup fixture uses canonical case for plan matches. Current tag YAML excludes historical values and the control hash covers the entire file. The Git wrapper now proves it can execute on the temporary mount. No fault switches remain in the diff or git grep.
+    AC3: [evidence: behavioral-test] No persistent program failure in the seven. scripts/check-shell-tests.py:26 retains the unchanged worker exception for BUG-3119.
+    AC4: [evidence: behavioral-test] scripts/check-shell-tests.py:49-61 and tests/test_check_shell_tests.py:54-83 cover compound lines, quotes, redirects and failure bookkeeping. Removing the punctuation rule failed six subcases. Portability, coverage, 26 Python tests, audit of 99 gates and make check-ci-fast passed. The initial build timed out waiting and compiling, then succeeded on retry.
+    AC5: [evidence: behavioral-test] Final runs took 39.08 s with a space in TMPDIR and 19.38 s under the workflow environment. Longest individual time 17.91 s.
+    Residual limits: The native seat cannot commit or write the merge tree. The fast gate passed pre-commit despite an offline fetch. Fresh main comparison and publication belong to the host.
+  created_at: 2026-12-30T17:04:47.908874744Z
+  modified_at: 2026-12-30T17:04:47.908874744Z
+  session_id: 01a2c7b46223
+  harness_version: codex-cli 0.180.0
+- id: 01a2c7f6-ac43-70a0-a311-670ac6417e37
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d6bb2e24aa0a8983a1c8c9df7a19bdf7d9aae19c and the pending fast-gate repair in tests/lib/approved_fixture.sh:8-9. The earlier tracked-only scan missed the new helper before the host committed it. Replaced GNU sed -i with a checked temporary write and rename. No assertion or allowlist changes. Portability and allowlist growth against origin/main both passed with the helper tracked. Shell coverage, 26 Python tests, the 99-gate audit and git diff --check passed. All seven passed in 33.36 s with a space in TMPDIR and 18.17 s under the workflow environment. The host reruns the complete gate on the repair.
+  created_at: 2026-12-30T17:19:21.500514607Z
+  modified_at: 2026-12-30T17:19:21.500514607Z
+  session_id: 01a2c7b46223
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2c5e7-31d3-7a01-b407-f979fca7e22f
   author: joe
