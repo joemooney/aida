@@ -13,17 +13,19 @@ description: |
 
   ## Acceptance
 
-  - [ ] A lane that leaves a file uncommitted and undeclared and ends with 0: the pull request is a draft and its text names the host commit.
-  - [ ] A lane that committed everything itself, and a native lane with a declaration: as today.
-  - [ ] A test for each, with a made-up vendor program and a made-up forge that records the request.
+  - [x] A lane that leaves a file uncommitted and undeclared and ends with 0: the pull request is a draft and its text names the host commit.
+  - [x] A lane that committed everything itself, and a native lane with a declaration: as today.
+  - [x] A test for each, with a made-up vendor program and a made-up forge that records the request.
 
   Split from BUG-3105.
+
+  Shown by pull request 6773 (landed 2026-12-30): bug_3109_a_seat_leftovers, bug_3109_c_vendor_committed, bug_3109_c_native_declared and eleven more cases through the launcher with a made-up vendor and forge.
 status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T21:24:25.880084Z
-modified_at: 2026-12-30T18:42:30.367524365Z
+modified_at: 2026-12-30T23:09:50.468937712Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:41862a8c
@@ -409,6 +411,47 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2c937-8c04-7c70-8083-8bc2a11bab72
+  author: joe
+  timestamp: 2026-12-30T23:09:50.468928931Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ## Problem
+
+      When a lane ends and leaves uncommitted files, the host commits them and publishes the seat as an ordinary pull request with the title of the spec. The change then looks finished and written by the lane, also when the lane had stopped in the middle. The push sets the spec to Done.
+
+      ## Change
+
+      A commit the HOST made of leftovers is published as a draft, and the text of the pull request says that the host committed it and that the lane did not. The knowledge that the host made the commit is carried through the publication, on both ways: seat clone and native publication. A native lane that declared its work with `aida ship -m` is finished work and stays an ordinary pull request.
+
+      ## Acceptance
+
+      - [ ] A lane that leaves a file uncommitted and undeclared and ends with 0: the pull request is a draft and its text names the host commit.
+      - [ ] A lane that committed everything itself, and a native lane with a declaration: as today.
+      - [ ] A test for each, with a made-up vendor program and a made-up forge that records the request.
+
+      Split from BUG-3105.
+    new_value: |
+      ## Problem
+
+      When a lane ends and leaves uncommitted files, the host commits them and publishes the seat as an ordinary pull request with the title of the spec. The change then looks finished and written by the lane, also when the lane had stopped in the middle. The push sets the spec to Done.
+
+      ## Change
+
+      A commit the HOST made of leftovers is published as a draft, and the text of the pull request says that the host committed it and that the lane did not. The knowledge that the host made the commit is carried through the publication, on both ways: seat clone and native publication. A native lane that declared its work with `aida ship -m` is finished work and stays an ordinary pull request.
+
+      ## Acceptance
+
+      - [x] A lane that leaves a file uncommitted and undeclared and ends with 0: the pull request is a draft and its text names the host commit.
+      - [x] A lane that committed everything itself, and a native lane with a declaration: as today.
+      - [x] A test for each, with a made-up vendor program and a made-up forge that records the request.
+
+      Split from BUG-3105.
+
+      Shown by pull request 6773 (landed 2026-12-30): bug_3109_a_seat_leftovers, bug_3109_c_vendor_committed, bug_3109_c_native_declared and eleven more cases through the launcher with a made-up vendor and forge.
 filed_at:
   code_sha: 539a308fefc27a3fecc836342176240154648fec
   branch: main
