@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Only PR 6757: draft on purpose, its slow golden test is being split; new head comes tonight'
+due_since: 2026-12-30T08:21:15.380286478Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-30T08:17:59.742210713Z
+  job: stalled-reviews
+  error: 'exit 1: '
