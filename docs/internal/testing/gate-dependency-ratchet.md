@@ -8,9 +8,18 @@ existing outside dependencies under that path in `exceptions`. Count each
 distinct item once per file. Only newly listed files can add to the ceiling,
 by their own exception count. Keep each file listed while it exists. When a
 dependency goes away, run `python3 scripts/check-gate-dependencies.py --write-ledger --base origin/main`
-to prune the exception and lower the ceiling. The check skips test modules
-and rejects printing, terminal streams, process exit, environment reads,
-command-line parsing, glyphs, colored output and crate globs in engine code.
+to prune the exception and lower the ceiling.
+
+The guard catches honest mistakes in new code, and review covers calls deliberately
+hidden in macros, includes or custom re-exports. It skips modules, functions, imports,
+impls, constants and statics under `cfg(test)` or `cfg(all(test, ...))`, checks
+`any(test, ...)` and `not(test)`, and treats top-level `super::` as `crate::`.
+Use plain `crate::module::item` paths in place of inline-module `super`, `extern crate`,
+root renames of `std` or `crate` and globs from `std`, `clap`, `colored` or `crate`;
+the check refuses print and debug macros, standard streams, `clap`, `colored`,
+glyph paths, `cli`, `*_args`, `*_cmd` and public argument types from `cli.rs` and
+`*_args.rs`, and counts every `std::process` and `std::env` item with exceptions
+available only for `std::env` among standard library items.
 
 <!-- trace:TASK-3785 | ai:codex -->
 

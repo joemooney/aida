@@ -19,31 +19,64 @@ spec.loader.exec_module(lexer)
 
 
 # trace:STORY-4656 | ai:codex
+# The guard catches honest mistakes in new code. Someone can deliberately hide
+# a call in a macro, an include or a custom re-export. Review covers that.
 ENGINE = 'scripts/engine-files.json'
 MACROS = {'println', 'eprintln', 'print', 'eprint', 'dbg'}
-STREAMS = {'std::io::stdout', 'std::io::stderr', 'std::io::stdin', 'std::process::exit'}
-ENV = {'std::env::var', 'std::env::var_os', 'std::env::vars'}
+STREAMS = {'std::io::stdout', 'std::io::stderr', 'std::io::stdin'}
+GLYPHS = {'glyph', 'glyphs', 'glyph_render'}
+PLAIN = 'write crate::module::item'
+
+
+def test_only(condition):
+    if condition in (['test'], ['test', ',']):
+        return True
+    if condition[:2] != ['all', '(']:
+        return False
+    depth = 0
+    for i, token in enumerate(condition):
+        depth += (token == '(') - (token == ')')
+        if depth == 1 and token == 'test' and condition[i + 1] in {',', ')'}:
+            return True
+    return False
 
 
 def program(ts, offsets):
     start = 0
     for i, token in enumerate(ts):
-        if i < start or token != '#' or ts[i:i + 7] != ['#', '[', 'cfg', '(', 'test', ')', ']']:
+        if i < start or token != '#' or ts[i:i + 4] != ['#', '[', 'cfg', '(']:
             continue
-        end = i + 7
-        while ts[end] not in {'{', ';', '}', '=', ','}:
-            end += 1
-        if not {'mod', 'fn'}.intersection(ts[i + 7:end]):
+        end = ts.index(']', i)
+        if not test_only(ts[i + 4:end - 1]):
             continue
-        depth = int(ts[end] == '{')
-        while depth:
+        items = {'mod', 'fn', 'impl', 'use', 'const', 'static'}
+        while ts[end] not in items | {'{', ';', '}', '=', ':', ',', '!'}:
             end += 1
+        if ts[end] not in items:
+            continue
+        until_semicolon = ts[end] in {'use', 'static'} or ts[end] == 'const' and ts[end + 1] != 'fn'
+        depth = 0
+        while depth or ts[end] != ';':
             depth += (ts[end] == '{') - (ts[end] == '}')
+            if ts[end] == '}' and not depth and not until_semicolon:
+                break
+            end += 1
         offsets[i:end + 1] = [None] * (end + 1 - i)
         ts[i:end + 1] = [''] * (end + 1 - i)
         start = end + 1
     offsets[:] = [offset for offset in offsets if offset is not None]
-    return [token for token in ts if token]
+    ts = [token for token in ts if token]
+    braces = []
+    for i, token in enumerate(ts):
+        if token == '{':
+            braces.append(ts[i - 2:i - 1] == ['mod'])
+        elif token == '}':
+            braces.pop()
+        elif token == 'super' and any(braces):
+            raise ValueError(f'inline module uses super; {PLAIN}')
+        elif ts[i:i + 2] == ['extern', 'crate']:
+            raise ValueError(f'extern crate is forbidden; {PLAIN}')
+    return ts
 
 
 def edges(source, engine=None):
@@ -82,6 +115,10 @@ def edges(source, engine=None):
         for alias, path, _ in imports:
             for resolved in resolve(path, aliases):
                 if resolved[:1] == ('crate',) or (engine and resolved[0] in roots):
+                    if engine and resolved[-1] == '*':
+                        raise ValueError(f'engine glob {"::".join(resolved)}; {PLAIN}')
+                    if engine and resolved in {('std',), ('crate',)} and alias != resolved[0]:
+                        raise ValueError(f'engine root rename {alias}; {PLAIN}')
                     if not engine and (resolved == ('crate', '*') or
                                        (len(resolved) > 1 and resolved[1] in TARGETS and '*' in resolved)):
                         raise ValueError('gate command-layer glob import is forbidden')
@@ -123,6 +160,8 @@ def normalize(path, *, import_binding=False, engine=None):
     path = tuple(map(lexer.identifier_name, path))
     # Relative ancestor paths into a watched root module are also upward edges.
     original = path
+    if engine and path[:1] == ('super',):
+        return ('crate',) + path[1:]
     while path and path[0] in {'self', 'super'}:
         path = path[1:]
     # trace:TASK-3785 | ai:codex
@@ -174,20 +213,37 @@ def check_growth(ledger, previous):
         raise ValueError(f'new gate dependency items relative to base: {sorted(current - old)}')
 
 
-def engine_sites(source, modules):
+def argument_types():
+    names = set()
+    src = ROOT / 'aida-cli-lib/src'
+    for file in [*src.rglob('cli.rs'), *src.rglob('*_args.rs')]:
+        ts = lexer.tokens(file.read_text(encoding='utf-8'))
+        for i, token in enumerate(ts):
+            if token == 'pub' and ts[i + 1] in {'struct', 'enum'}:
+                names.add(lexer.identifier_name(ts[i + 2]))
+    return names
+
+
+def forbidden(parts, types):
+    return any(p in GLYPHS or p in types or p == 'cli' or p.endswith(('_args', '_cmd'))
+               for p in parts)
+
+
+def engine_sites(source, modules, types=frozenset()):
     sites = {}
 
     def record(path, line, macro):
         name = '::'.join(path[:3])
         if macro and path[-1] in MACROS:
             name = path[-1] + '!'
-        elif path[0] in {'clap', 'colored'} or name in STREAMS | ENV:
+        elif (path[0] in {'clap', 'colored'} or name in STREAMS
+              or name.startswith(('std::env::', 'std::process::'))):
             pass
+        elif forbidden(path, types):
+            raise ValueError(f'line {line}: forbidden engine path {"::".join(path)}')
         elif path[0] != 'crate' or len(path) == 1:
             return
-        elif '*' in path:
-            name = '::'.join(path)
-        elif path[1] in modules and path[1] not in {'glyph', 'glyphs'}:
+        elif path[1] in modules:
             return
         sites.setdefault(name, line)
 
@@ -197,7 +253,7 @@ def engine_sites(source, modules):
     return {name: line for name, line in sites.items() if name not in parents}
 
 
-def validate_engine(data):
+def validate_engine(data, types=frozenset()):
     files, exceptions = data['files'], data['exceptions']
     if (set(data) != {'version', 'owner', 'files', 'exceptions', 'ceiling'}
             or type(data['version']) is not int or data['version'] != 1
@@ -216,22 +272,23 @@ def validate_engine(data):
             raise ValueError('engine exceptions must be sorted and unique')
         for item in items:
             parts = item.split('::')
-            if item != 'std::env::var' and (parts[0] != 'crate' or len(parts) not in (2, 3)
-                                    or parts[1] in {'glyph', 'glyphs'}
-                                    or not all(p.isidentifier() for p in parts)):
+            env = parts[:2] == ['std', 'env'] and len(parts) == 3
+            crate = parts[0] == 'crate' and len(parts) in (2, 3) and not forbidden(parts, types)
+            if not (env or crate) or not all(p.isidentifier() for p in parts):
                 raise ValueError(f'invalid engine exception: {item}')
     if type(data['ceiling']) is not int or data['ceiling'] != sum(map(len, exceptions.values())):
         raise ValueError('invalid engine ceiling')
 
 
 def check_engine(data, previous, write):
-    validate_engine(data)
+    types = argument_types()
+    validate_engine(data, types)
     files = data['files']
     allowed = data['exceptions']
     modules = {Path(file).stem for file in files}
     actual = {}
     for file in files:
-        sites = engine_sites((ROOT / file).read_text(encoding='utf-8'), modules)
+        sites = engine_sites((ROOT / file).read_text(encoding='utf-8'), modules, types)
         for name, line in sites.items():
             if name not in allowed.get(file, []):
                 raise ValueError(f'{file}:{line}: engine uses {name}; return it in the answer '
@@ -246,7 +303,7 @@ def check_engine(data, previous, write):
                 raise ValueError(f'{file}: unused engine exception {sorted(unused)}; '
                                  'prune with --write-ledger --base REF')
     if previous is not None:
-        validate_engine(previous)
+        validate_engine(previous, types)
         old = set(previous['files'])
         for file in old - set(files):
             if (ROOT / file).exists():

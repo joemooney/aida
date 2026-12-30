@@ -210,13 +210,18 @@ class EngineFiles(unittest.TestCase):
                                  {name + '!': 1})
         for path in ('std::io::stdout', 'std::io::stderr', 'std::io::stdin',
                      'std::process::exit', 'std::env::var', 'std::env::var_os',
-                     'std::env::vars', 'crate::glyph', 'crate::glyphs',
+                     'std::env::vars',
                      'crate::mail_key', 'crate::a::item', 'clap::Parser', 'colored::Colorize'):
             with self.subTest(path=path):
                 self.path.write_text(f'fn f() {{\n    use {path};\n}}')
                 with self.assertRaisesRegex(ValueError, f'{self.file}:2:.*{path}.*let the command print'):
                     gate.check_engine(engine_ledger({self.file: []}), None, False)
-        self.assertEqual(gate.engine_sites('use crate::a::*;', {'a'}), {'crate::a::*': 1})
+        for path in ('crate::glyph', 'crate::glyphs'):
+            self.path.write_text(f'fn f() {{\n    use {path};\n}}')
+            with self.assertRaisesRegex(ValueError, f'line 2: forbidden engine path {path}'):
+                gate.check_engine(engine_ledger({self.file: []}), None, False)
+        with self.assertRaisesRegex(ValueError, 'write crate::module::item'):
+            gate.engine_sites('use crate::a::*;', {'a'})
 
     def test_engine_alias(self):
         source = 'use crate::a as b;\nfn f() { b::f(); }'
@@ -312,7 +317,7 @@ class EngineFiles(unittest.TestCase):
         with mock.patch.object(gate, 'ROOT', ROOT):
             self.assertEqual(gate.check_engine(data, data, False), data)
 
-    def test_engine_ci_entry_point(self):
+    def engine_fixture(self):
         scripts = self.root / 'scripts'
         scripts.mkdir()
         for name in ('check-gate-dependencies.py', 'check-exec-context.py'):
@@ -331,16 +336,19 @@ class EngineFiles(unittest.TestCase):
         git('add', '.')
         git('commit', '-qm', 'base')
 
-        def run():
-            return subprocess.run([sys.executable, 'scripts/check-gate-dependencies.py',
-                                   '--base', 'HEAD'], cwd=self.root, capture_output=True, text=True)
+    def engine_run(self, *args):
+        return subprocess.run([sys.executable, 'scripts/check-gate-dependencies.py', *args],
+                              cwd=self.root, capture_output=True, text=True, timeout=5)
+
+    def test_engine_ci_entry_point(self):
+        self.engine_fixture()
 
         self.path.write_text('fn answer() {\n    println!("x");\n}')
-        refused = run()
+        refused = self.engine_run('--base', 'HEAD')
         self.assertNotEqual(refused.returncode, 0)
         self.assertIn(f'{self.file}:2: engine uses println!', refused.stderr)
         self.path.write_text('fn answer() {}')
-        clean = run()
+        clean = self.engine_run('--base', 'HEAD')
         self.assertEqual(clean.returncode, 0, clean.stderr)
         (self.root / gate.ENGINE).write_text(json.dumps(engine_ledger({self.file: ['crate::mail_key']})))
         (self.root / gate.LEDGER).write_text(json.dumps(ledger({'old.rs': ['crate::session::launch']})))
@@ -350,3 +358,103 @@ class EngineFiles(unittest.TestCase):
         self.assertEqual(updated.returncode, 0, updated.stderr)
         for name in (gate.ENGINE, gate.LEDGER):
             self.assertEqual(json.loads((self.root / name).read_text())['ceiling'], 0)
+
+    def test_engine_base_comparison(self):
+        self.engine_fixture()
+        self.path.write_text('fn answer() { crate::mail_key("x"); }')
+        for entries, message in (
+                ({self.file: ['crate::mail_key']}, 'engine ceiling'),
+                ({}, 'existing engine file removed from list')):
+            with self.subTest(message=message):
+                (self.root / gate.ENGINE).write_text(json.dumps(engine_ledger(entries)))
+                current = self.engine_run()
+                self.assertEqual(current.returncode, 0, current.stderr)
+                compared = self.engine_run('--base', 'HEAD')
+                self.assertNotEqual(compared.returncode, 0)
+                self.assertIn(message, compared.stderr)
+
+    def test_engine_super(self):
+        for source in (
+                'fn f() { super::mailbox_root::mail_key("x"); }',
+                'use super::mailbox_root as root; fn f() { root::mail_key("x"); }',
+                'use super::mailbox_root::mail_key as key; fn f() { key("x"); }'):
+            with self.subTest(source=source):
+                self.assertEqual(gate.engine_sites(source, set()), {'crate::mailbox_root::mail_key': 1})
+        with self.assertRaisesRegex(ValueError, 'write crate::module::item'):
+            gate.engine_sites('mod nested { fn f() { super::mail_key("x"); } }', set())
+
+    def test_engine_globs(self):
+        for path in ('std::process', 'std::io', 'std::env', 'clap', 'colored', 'crate', 'super'):
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, 'write crate::module::item'):
+                gate.engine_sites(f'use {path}::*;', set())
+        with self.assertRaisesRegex(ValueError, 'write crate::module::item'):
+            gate.engine_sites('use std::process as p; use p::{self, *};', set())
+        self.assertEqual(gate.engine_sites('#[cfg(test)] mod tests { use super::*; }', set()), {})
+
+    def test_engine_extern_and_renames(self):
+        for declaration in ('extern crate std;', 'extern crate std as s;', 'extern crate self as c;',
+                            'pub extern crate other;', 'use std as s;', 'use crate as c;'):
+            with self.subTest(declaration=declaration):
+                with self.assertRaisesRegex(ValueError, 'write crate::module::item'):
+                    gate.engine_sites(declaration, set())
+
+    def test_engine_std(self):
+        self.engine_fixture()
+        for path in ('std::env::vars_os', 'std::env::args', 'std::env::args_os',
+                     'std::env::current_dir', 'std::process::abort', 'std::process::id'):
+            with self.subTest(path=path):
+                self.path.write_text(f'fn answer() {{ let _ = {path}(); }}')
+                refused = self.engine_run()
+                self.assertNotEqual(refused.returncode, 0)
+                self.assertIn(f'engine uses {path}', refused.stderr)
+        self.path.write_text('use std::env::args_os as args; fn answer() { args(); }')
+        (self.root / gate.ENGINE).write_text(json.dumps(engine_ledger({self.file: ['std::env::args_os']})))
+        allowed = self.engine_run()
+        self.assertEqual(allowed.returncode, 0, allowed.stderr)
+        for path in ('std::process::id', 'std::io::stdout', 'std::env', 'std::env::args::next'):
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, 'invalid engine exception'):
+                gate.validate_engine(engine_ledger({self.file: [path]}))
+
+    def test_engine_arguments(self):
+        self.engine_fixture()
+        (self.path.parent / 'cli.rs').write_text('pub struct Options;')
+        (self.path.parent / 'mailbox_cmd_args.rs').write_text('pub enum MailboxCommand { Send }')
+        for path in ('crate::cli::MailboxCommand', 'crate::MailboxCommand',
+                     'crate::mailbox_cmd::MailboxCommand', 'crate::Options',
+                     'crate::cli::parse', 'crate::mailbox_cmd_args::parse',
+                     'crate::mailbox_cmd::run'):
+            with self.subTest(path=path):
+                self.path.write_text(f'use {path};')
+                (self.root / gate.ENGINE).write_text(json.dumps(engine_ledger({self.file: [path]})))
+                refused = self.engine_run()
+                self.assertNotEqual(refused.returncode, 0)
+                self.assertIn(f'invalid engine exception: {path}', refused.stderr)
+        self.path.write_text('fn answer(_: crate::other::nested::Options) {}')
+        (self.root / gate.ENGINE).write_text(json.dumps(engine_ledger({self.file: ['crate::other::nested']})))
+        refused = self.engine_run()
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn('forbidden engine path crate::other::nested::Options', refused.stderr)
+
+    def test_engine_glyph_render(self):
+        path = 'crate::glyph_render::glyph'
+        self.path.write_text(f'use {path};')
+        with self.assertRaisesRegex(ValueError, 'invalid engine exception'):
+            gate.check_engine(engine_ledger({self.file: [path]}), None, False)
+        with self.assertRaisesRegex(ValueError, 'forbidden engine path'):
+            gate.engine_sites('use crate::glyph_render as renderer;', {'glyph_render'})
+
+    def test_engine_cfg(self):
+        for condition in ('test', 'all(test, unix)', 'all(unix, test)'):
+            for item in ('mod tests { #[test] fn check() { println!("ok"); } }',
+                         'fn f() { println!("x"); }',
+                         'use crate::mailbox_view::{OwnMail, ReadState};',
+                         'impl A { fn f() { dbg!(1); } }',
+                         'const N: usize = { let n = 1; crate::count(n) };',
+                         'static S: usize = crate::COUNT;'):
+                with self.subTest(condition=condition, item=item):
+                    source = f'#[cfg({condition})] {item}\nfn f() {{ print!("x"); }}'
+                    self.assertEqual(gate.engine_sites(source, set()), {'print!': 2})
+        for condition in ('any(test, unix)', 'not(test)', 'all(unix, any(test, windows))'):
+            with self.subTest(condition=condition):
+                source = f'#[cfg({condition})] mod tests {{ fn f() {{ println!("x"); }} }}'
+                self.assertEqual(gate.engine_sites(source, set()), {'println!': 1})
