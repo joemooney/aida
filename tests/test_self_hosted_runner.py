@@ -294,8 +294,12 @@ class Routing(unittest.TestCase):
         self.assertEqual(steps[0]['env']['EXPECTED_SHA'],
                          '${{ github.event.pull_request.head.sha || github.sha }}')
         selected = next(s for s in steps if s.get('id') == 'changes')
-        self.assertEqual(selected['env']['FULL_CI'],
-                         "${{ runner.environment == 'self-hosted' && 'true' || steps.paths.outputs.full_ci }}")
+        # trace:BUG-3095 | ai:codex
+        self.assertEqual(selected['env'], {
+            'RUNNER': '${{ runner.environment }}',
+            'FULL_CI': '${{ steps.paths.outputs.full_ci }}',
+            'INPUT_DOCS': '${{ steps.paths.outputs.input_docs }}',
+        })
 
     # What a previous run leaves in a seeded build directory.
     STALE_REPORTS = ('test-run.log', 'test-timings.json', 'changed-files.txt',
