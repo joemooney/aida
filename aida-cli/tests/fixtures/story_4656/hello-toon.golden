@@ -1,0 +1,10 @@
+$ aida mailbox hello --format toon
+exit 0
+--- stdout ---
+Advisor handshake: no hellos waiting for an ack.
+cache:
+  stale: false
+
+--- stderr ---
+
+--- end ---

@@ -1,0 +1,10 @@
+$ aida mailbox latency --for advisor --format toon
+exit 0
+--- stdout ---
+advisor: last read never · 1 unread · oldest <AGE> · max read latency —
+cache:
+  stale: false
+
+--- stderr ---
+
+--- end ---

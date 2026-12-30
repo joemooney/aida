@@ -1,0 +1,8 @@
+$ aida mailbox read root-001 --json
+exit 0
+--- stdout ---
+{"action":null,"message":{"archived":false,"body":"Review this?","deleted":false,"from":"writer","from_source":"legacy","id":"root-001","intent":"request","retracted":false,"thread_id":"root-001","timestamp":1735689660000,"to":{"agent":"reader","kind":"agent"},"urgent":false},"schema":1}
+
+--- stderr ---
+
+--- end ---

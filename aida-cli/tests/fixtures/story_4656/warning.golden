@@ -1,0 +1,10 @@
+$ aida mailbox send --to implementer --intent invalid hello --format human
+exit 1
+--- stdout ---
+
+--- stderr ---
+warning: skipping invalid agent registry record <PROJECT>/.aida/agents/broken.toml
+1 live, 0 unverified: live: writer (writer)
+Error: invalid --intent 'invalid'; expected one of: fyi, request, handoff
+
+--- end ---

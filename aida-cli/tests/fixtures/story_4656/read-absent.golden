@@ -1,0 +1,8 @@
+$ aida mailbox read absent
+exit 1
+--- stdout ---
+error: "message not found: absent"
+
+--- stderr ---
+
+--- end ---

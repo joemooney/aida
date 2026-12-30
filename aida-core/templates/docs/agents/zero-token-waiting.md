@@ -9,6 +9,7 @@ long-running drains.
 Use one shell-side source of actionable wakes:
 
 - a harness `Monitor` over `aida watch --emit-wakes`;
+- for a harness woken when a background command ends, run `aida watch --until-wake --seat <seat>` in the background and follow its final line.
 - a background shell wait around `aida awaiting --notice`; or
 - the TASK-1245 event-driven `aida advisor watch` heartbeat.
 

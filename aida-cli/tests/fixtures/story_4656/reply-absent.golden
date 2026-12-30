@@ -1,0 +1,8 @@
+$ aida mailbox send --in-reply-to absent thanks
+exit 1
+--- stdout ---
+error: "--in-reply-to 'absent' was not resolved; reply refused: message not found: absent"
+
+--- stderr ---
+
+--- end ---

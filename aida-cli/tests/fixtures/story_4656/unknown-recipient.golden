@@ -1,0 +1,9 @@
+$ aida mailbox send --to nobody hello
+exit 1
+--- stdout ---
+error: "send refused: unknown recipient 'nobody'; enroll with `aida team set-role --role <ROLE> nobody` or acquire a live node lease; contact the operator or use aida comment add <SPEC>"
+help: aida team set-role --role <ROLE> nobody
+
+--- stderr ---
+
+--- end ---

@@ -1708,6 +1708,17 @@ source = "agent-launcher"
 #[derive(clap::Parser, Debug)]
 #[clap(name = "watch")]
 pub(crate) struct WatchArgs {
+    // trace:STORY-4551 | ai:codex
+    /// Resume this seat's wait and exit 20s after the first matching wake
+    #[clap(long, conflicts_with_all = ["once", "backlog", "all", "verbose", "json"])]
+    until_wake: bool,
+    /// Limit the wait for the first wake (default 2h)
+    #[clap(long = "for", requires = "until_wake", value_name = "TIME")]
+    limit: Option<String>,
+    /// Wake only for this verb (repeatable)
+    #[clap(long, requires = "until_wake", value_name = "VERB")]
+    only: Vec<String>,
+
     /// Emit wake lines for actionable events (the default behavior — this
     /// flag makes it explicit for the `Monitor`-tool invocation).
     #[clap(long)]
@@ -1749,6 +1760,9 @@ pub(crate) struct WatchArgs {
     pub seat: Option<String>,
 }
 
+// trace:STORY-4551 | ai:codex
+pub(crate) mod wait;
+
 // `aida watch` is a read-only consumer of the slice-1 `.aida/events.jsonl`
 // stream (STORY-712): it tails the file, classifies each event in cheap
 // code, and wakes only on actionable verbs. It touches no store/backend, so
@@ -1768,9 +1782,18 @@ fn run_watch(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> a
         once,
         backlog,
         seat,
+        ..
     } = &args;
     let project_root =
         find_project_root().unwrap_or_else(|_| std::env::current_dir().unwrap_or_default());
+    if args.until_wake {
+        anyhow::ensure!(!output_format_is_json(), "--until-wake needs text output");
+        let mut out = std::io::stdout().lock();
+        return wait::run(&project_root, &args, Duration::from_secs(20), |line| {
+            writeln!(out, "{line}")?;
+            Ok(out.flush()?)
+        });
+    }
     return self::handle_watch(
         &project_root,
         &watch::WatchOpts {
