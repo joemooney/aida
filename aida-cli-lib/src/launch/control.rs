@@ -190,6 +190,8 @@ mod tests {
     #[test]
     #[cfg(target_os = "linux")]
     fn story_2326_control_child_survives_running_image_replacement() {
+        use crate::process_retry::RetryEtxtbsy;
+
         const CHILD: &str = "AIDA_TEST_CONTROL_REPLACEMENT";
         if std::env::var_os(CHILD).is_some() {
             let live = std::fs::read_link("/proc/self/exe").unwrap();
@@ -212,8 +214,16 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let live = dir.path().join("aida");
         std::fs::copy("/proc/self/exe", &live).unwrap();
-        let status = Command::new(&live).args(["--exact", "launch::control::tests::story_2326_control_child_survives_running_image_replacement", "--nocapture"])
-            .env(CHILD, "1").status().unwrap();
+        // trace:BUG-3132 | ai:codex
+        let status = Command::new(&live)
+            .args([
+                "--exact",
+                "launch::control::tests::story_2326_control_child_survives_running_image_replacement",
+                "--nocapture",
+            ])
+            .env(CHILD, "1")
+            .status_retrying_etxtbsy()
+            .unwrap();
         assert!(status.success());
     }
 }

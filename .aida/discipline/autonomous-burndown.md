@@ -211,10 +211,9 @@ Recursive-failure-risk fixes ship slower (~1 hour at-keyboard vs ~30 min headles
 
 ### feedback_serial_not_fanout_on_this_host
 
-Joe, 2026-09-27 09:42, visibly frustrated: *"can we just go back to solving one problem at a time,
-I am so frustrated with the lack of progress. Fix one problem at a time, if it opens new defects fix
-those next. keep doing that until we get one less item in the backlog?"* Then: *"in just 2 hours we
-have burned through 15% for the week."*
+Finish one problem before starting the next. Follow up on defects it exposes
+until the backlog shrinks. Parallel builds can leave agents spending their
+budget waiting for a slot.
 
 **What I did wrong.** Dispatched 13 concurrent agents. The host is **6 cores** with a **2-slot cargo
 gate**, so only 2 could build at a time while a ~10-12 min release build each. The queue reached

@@ -122,7 +122,7 @@ Commands:
                 whether it currently holds a coordination claim (lease / drain / solo). The roster
                 that makes a team visible
   identity      Manage the shared person-alias registry — link the different identity strings one
-                human registers under across machines (`joe`, `joe.mooney@gmail.com`) so the queue,
+                human registers under across machines (`sam`, `sam.reed@example.com`) so the queue,
                 team roster, and block list collapse them to one canonical person. Composes with the
                 case-fold. Also hosts the identity hygiene gate (`check`, `install-hook`): the
                 `[identity] allowed_emails` allowlist that refuses commits/pushes carrying any other
@@ -8473,7 +8473,7 @@ Options:
           Print help (see a summary with '-h')
 ===== aida identity
 Manage the shared person-alias registry — link the different identity strings one human registers
-under across machines (`joe`, `joe.mooney@gmail.com`) so the queue, team roster, and block list
+under across machines (`sam`, `sam.reed@example.com`) so the queue, team roster, and block list
 collapse them to one canonical person. Composes with the case-fold. Also hosts the identity hygiene
 gate (`check`, `install-hook`): the `[identity] allowed_emails` allowlist that refuses
 commits/pushes carrying any other author, committer, or Co-authored-by email
@@ -8523,10 +8523,10 @@ Usage: aida identity link [OPTIONS] <A> <B>
 
 Arguments:
   <A>
-          The first identity string (e.g. `joe`)
+          The first identity string (e.g. `sam`)
 
   <B>
-          The second identity string (e.g. `joe.mooney@gmail.com`)
+          The second identity string (e.g. `sam.reed@example.com`)
 
 Options:
       --format <FORMAT>
@@ -8578,7 +8578,7 @@ Usage: aida identity show [OPTIONS] <ID>
 
 Arguments:
   <ID>
-          The identity string to resolve (e.g. `Joe.Mooney@work.example`)
+          The identity string to resolve (e.g. `Sam.Reed@work.example`)
 
 Options:
       --json
@@ -42274,7 +42274,7 @@ Working on aida itself
       "aida",
       "identity"
     ],
-    "about": "Manage the shared person-alias registry — link the different identity strings one human registers under across machines (`joe`, `joe.mooney@gmail.com`) so the queue, team roster, and block list collapse them to one canonical person. Composes with the case-fold. Also hosts the identity hygiene gate (`check`, `install-hook`): the `[identity] allowed_emails` allowlist that refuses commits/pushes carrying any other author, committer, or Co-authored-by email",
+    "about": "Manage the shared person-alias registry — link the different identity strings one human registers under across machines (`sam`, `sam.reed@example.com`) so the queue, team roster, and block list collapse them to one canonical person. Composes with the case-fold. Also hosts the identity hygiene gate (`check`, `install-hook`): the `[identity] allowed_emails` allowlist that refuses commits/pushes carrying any other author, committer, or Co-authored-by email",
     "flags": [
       {
         "name": "canonical-ids",

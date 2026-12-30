@@ -1045,6 +1045,14 @@ jobs:
           export GIT_AUTHOR_NAME=CI GIT_AUTHOR_EMAIL=ci@example.invalid
           export GIT_COMMITTER_NAME=CI GIT_COMMITTER_EMAIL=ci@example.invalid
           failed=()
+          export AIDA_BIN="$PWD/target/debug/aida"
+          bash tests/test_bug238_edit_followups.sh || failed+=(test_bug238_edit_followups.sh)
+          bash tests/test_bug_1786_interactive_claim_phase.sh || failed+=(test_bug_1786_interactive_claim_phase.sh)
+          bash tests/test_bug_1802_unauthorized_review.sh || failed+=(test_bug_1802_unauthorized_review.sh)
+          bash tests/test_bug_1809_is_ancestor_timeout.sh || failed+=(test_bug_1809_is_ancestor_timeout.sh)
+          bash tests/test_bug_1810_store_trailer.sh || failed+=(test_bug_1810_store_trailer.sh)
+          bash tests/test_sweep_blob_tags.sh || failed+=(test_sweep_blob_tags.sh)
+          bash tests/test_task_1514_read_tolerant.sh || failed+=(test_task_1514_read_tolerant.sh)
           bash tests/test_ci_store_refresh.sh || failed+=(test_ci_store_refresh.sh)
           bash tests/test_docs_gate.sh || failed+=(test_docs_gate.sh)
           bash tests/test_hook_safe_allows.sh || failed+=(test_hook_safe_allows.sh)
@@ -1336,6 +1344,9 @@ jobs:
           python3 scripts/check-doc-paths.py
           python3 scripts/check-template-links.py
           python3 -m unittest tests/test_check_template_links.py
+          # trace:BUG-3127 | ai:codex
+          python3 scripts/check-private-details.py
+          python3 -m unittest tests/test_check_private_details.py
 
       # trace:STORY-1651 | ai:codex
       - name: Documentation landing smoke
