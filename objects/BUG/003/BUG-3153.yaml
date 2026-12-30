@@ -18,7 +18,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T21:40:07.591044015Z
-modified_at: 2026-12-30T22:08:15.927393495Z
+modified_at: 2026-12-30T23:02:38.052050259Z
 req_type: Bug
 comments:
 - id: 01a2c8fc-44ca-7702-9891-bbe9ba82c828
@@ -27,6 +27,13 @@ comments:
   created_at: 2026-12-30T22:05:04.730781148Z
   modified_at: 2026-12-30T22:05:04.730781148Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c930-f922-7781-a0b4-12e7d12821f4
+  author: joe
+  content: 'Draft PR #6796, head ac6d070cc094. The helper alone() starts the time limit only after its thread holds the environment guard; select_alone uses it with the same 20 s. Two new tests: another thread holding the guard 1.5 s against a 0.5 s limit stays green; a 2 s wait inside a 0.2 s limit still fails. Both must-fails go red. On a lane host: fmt rc 0, story_4595 + bug_3153 101 passed, check-ci-fast rc 0. The search found no other helper with the same flaw; the PR text names three near misses and why.'
+  created_at: 2026-12-30T23:02:38.052050259Z
+  modified_at: 2026-12-30T23:02:38.052050259Z
+  session_id: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c8fc-2d12-7ff3-98fb-ebd36ccfa7d5
