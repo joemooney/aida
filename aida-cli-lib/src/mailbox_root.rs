@@ -1,7 +1,7 @@
 //! MailboxPolicy, MailboxResolveFailure (STORY-1488 slice 1)
 // trace:STORY-1488 | ai:claude
 
-use crate::{agent_registry, current_user_id, list_roles, AGENT_ROLES};
+use crate::{agent_registry, list_roles, AGENT_ROLES};
 use anyhow::Result;
 use colored::Colorize;
 
@@ -200,15 +200,6 @@ pub(crate) fn resolve_mailbox_message<'a>(
             .into())
         }
     }
-}
-
-// trace:STORY-583 | ai:codex
-pub(crate) fn ensure_mailbox_mutation_allowed(msg: &aida_core::mailbox::Message) -> Result<()> {
-    let actor = current_user_id(None);
-    if mailbox_mutation_allowed(msg, &actor, &mailbox_operator_id()) {
-        return Ok(());
-    }
-    anyhow::bail!("only the sender or operator may modify this mailbox message")
 }
 
 // trace:STORY-583 | ai:codex

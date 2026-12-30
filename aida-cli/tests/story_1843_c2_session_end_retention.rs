@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 mod support;
+include!("../../aida-cli-lib/src/tests/publication_lock.rs");
 
 /// Pin every ambient input a spawned `git` (directly or under `aida`) reads:
 /// the temp HOME, no global/system git config, and no inherited `GIT_DIR` /
@@ -320,6 +321,7 @@ fn bug_3105_linked_ship_and_hold() {
     assert_eq!(before, refs());
     assert_eq!(head(), initial);
     drop(lock);
+    wait_for_free_lock(&path, None);
     std::fs::remove_file(signal).unwrap();
     let pushed = hold();
     assert!(pushed.status.success(), "{}", show(&pushed));

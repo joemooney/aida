@@ -22,9 +22,8 @@ condition_can_run = runpy.run_path(
     str(Path(__file__).with_name("discover-python-tests.py"))
 )["condition_can_run"]
 
-KNOWN_RED = {
-    "test_aida_worker.sh": "TASK-4435: drain status lacks the Worker directives line",
-}
+# A test that is red and not run yet, with the reason.
+KNOWN_RED = {}
 
 # Credit standalone commands, including the batch step's failure bookkeeping.
 COMMAND = re.compile(

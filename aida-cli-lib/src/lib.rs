@@ -647,6 +647,8 @@ mod review_envelope;
 // Retire a tree's mail before it is removed or reused. trace:STORY-1843 | ai:claude
 mod mail_retention;
 mod mailbox_cmd;
+use mailbox_cmd::resolve_mailbox_thread;
+pub mod mailbox_engine;
 pub mod mailbox_store;
 // trace:STORY-1843 | ai:claude
 // trace:TASK-3074 | ai:codex
