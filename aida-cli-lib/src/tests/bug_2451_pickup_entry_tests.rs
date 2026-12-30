@@ -2792,6 +2792,13 @@ mod story_4658 {
             assert!(error.to_string().contains("unavailable"), "{error:#}");
             let calls = fs::read_to_string(&p.calls).unwrap();
             assert_eq!(calls.lines().count(), 5, "{calls}");
+            drop(p);
+            for door in ["session", "agent"] {
+                let p = Project::new(pause);
+                p.run(door, "BUG-2451", &[]).unwrap();
+                let calls = fs::read_to_string(&p.calls).unwrap();
+                assert_eq!(calls.lines().count(), 2, "{door}: {calls}");
+            }
         }
     }
 
