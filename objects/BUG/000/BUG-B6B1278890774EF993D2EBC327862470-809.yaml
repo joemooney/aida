@@ -16,12 +16,12 @@ description: |-
   2. In that case the add gives the same answer as in single-hub mode: a node-local ID with the reason; under `blocks-only` a refusal with the next command. The check: the claim is not in `registry/blocks.yaml` on this clone's remote-tracking ref of the store.
   3. A store without a remote, or without such a ref yet: as today. A published block: as today, also offline.
   4. The two covered cases above are held by one test each.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:27:29.679779Z
-modified_at: 2026-12-30T14:25:20.447100805Z
+modified_at: 2026-12-30T14:25:41.083609966Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1bfde7e7
@@ -159,6 +159,13 @@ comments:
   modified_at: 2026-12-30T14:25:20.447096754Z
   session_id: 01a2c7522e68
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c757-ac2a-7f70-8236-03dfbcaf4fa5
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-30T14:25:41.418937859Z
+  modified_at: 2026-12-30T14:25:41.418937859Z
+  session_id: 01a2c7522e68
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2befb-c657-7041-bfdf-7f9fb6576865
   author: joe
@@ -218,6 +225,15 @@ history:
   timestamp: 2026-12-30T14:13:11.006193457Z
   session_id: 01a2c6a6cd3d
   changes: []
+- id: 01a2c757-ac2a-7f70-8236-03c373504e9c
+  author: aida-orchestrator
+  timestamp: 2026-12-30T14:25:41.418934760Z
+  session_id: 01a2c7522e68
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: f883abcd11f7aa8f56c7f5fc946353c370cc01c6
   branch: main
@@ -227,3 +243,25 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 · Request changes. BUG-3086 FAIL. BUG-3098 PASS. Reviewed the full landed diff against protected main 48ef6170e9a5c003d943489fe9a6cc4132a0c674, tree f299b2b5fa1408cee414e5494638325760dde588, and attributed the changes from merge base 0e6ed2251a3. The head is five commits behind. The intervening commits did not change the four reviewed files. Fast CI passed at the reviewed head. Evidence below uses source inspection and the PR's reported test and mutation results. No local tests run.
+
+    BUG-3086 (BUG-b6b1278890774ef993d2ebc327862470-809). Applied the December 29 advisor ruling on failed or refused pushes.
+    acd9a30a verified by bug_3086_refill_offline_is_not_spent and its shared-counter twin. The PR reports FAQ-2 twice on 0e6ed2251a3. The two fixtures share a bare hub, assert equal ranges and check uniqueness across both stores.
+    ac75a57c verified by the refill and blocks-only tests, the two explicit claim tests and the publication test. The guard checks the recorded claim against tracking registry contents. The fallback names the block and aida push, and the refusal preserves HEAD, registry bytes and cursor.
+    ac0ca53b unverified. The published old block dispenses offline in bug_3086_unpublished_refill. The no-remote behavior regresses in two paths described below.
+    accfe8d7 unverified. The new tests exercise the failed push policies and offline spending of a published block. The existing no-remote test covers a fresh automatic claim, with neither a prior rollback nor an explicit claim. The supplied untraced list leaves the no-remote regression paths uncovered.
+    BUG-3098
+    accc702c verified by requirements_cli.rs:3545–3563 and db_block.rs:1304–1333. Exhaustion reselects through the guard before the next dispense. The delegated path stops at its own block.
+    acdf96b8 verified by bug_3098_skip_into_refused_block_gives_node_local_id and bug_3098_skip_into_refused_block_refuses_blocks_only. Both use real add, skip FAQ-5, check the outcome and preserve next=6. The shared counter has a separate fallback case.
+    ac8b73cd verified by bug_3098_skip_into_published_block_gives_short_id, which asserts FAQ-6. The separate later-block test also checks that a refused first block stays untouched.
+    ac0642d8 verified by the reported guard-only-on-first-block mutation, which failed both policy tests and the shared-counter test. The assertions detect a spent FAQ-6 or a moved cursor.
+
+    The PR title and sole commit subject both complete BUG-3086. Its status is done. The advisor should restore in-progress before any partial landing under BUG-2696. BUG-3098 is in-progress and its completion is supported.
+  recovery_hint: address the review findings, move BUG-3086 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-30T14:25:41.083609966Z
