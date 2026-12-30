@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:20:51.015337864Z
-modified_at: 2026-12-30T03:37:38.615983736Z
+modified_at: 2026-12-30T03:38:08.465287598Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -80,6 +80,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3110-timing-test` at head `48a7916ffeef0b4c11c26f1e4880d9a735553fac`.'
   created_at: 2026-12-30T03:37:38.615977485Z
   modified_at: 2026-12-30T03:37:38.615977485Z
+  session_id: 01a2c4ba8e92
+- id: 01a2c506-d2d1-7273-b826-28edfb8ab10e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3110-timing-test` at head `unavailable`.'
+  created_at: 2026-12-30T03:38:08.465283338Z
+  modified_at: 2026-12-30T03:38:08.465283338Z
   session_id: 01a2c4ba8e92
 history:
 - id: 01a2c41c-a6c3-79c0-9770-296982d9b67f
