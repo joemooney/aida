@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-30T07:36:37.625458341Z
+modified_at: 2026-12-30T11:10:01.003241360Z
 req_type: Bug
 comments:
 - id: 01a2c38b-042e-7e30-a81e-4bde14273d7f
@@ -269,6 +269,89 @@ comments:
   modified_at: 2026-12-30T07:30:05.512676816Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c6a4-881e-7641-8e07-df82406d984d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD b739374d9969da4ffe57558d5a7b67afd401e336 and the pending native diff on bug-3108-statusline-once. The reviewed commit ac5d63f97062 is an ancestor of the host merge. Scope is slice 1, round 3.
+
+    AC1: [evidence: manual-inspection] The previous slice measured warm CPU and Git calls. This round checked the root table against c2eafd3f and 1a506f86. The previous timing figures predate the routing change. The 40-call target, caching and loops measurements belong to later slices.
+
+    Round 3: [evidence: behavioral-test] aida-cli-lib/src/tests/bug_3108_statusline_tests.rs:393 and :500 exercise the main renderer's nested, submodule, ordinary, linked, configured and failed-listing cases. Both passed on the restored sources. The tests verify the output and count worktree listings. Six independent fault runs failed on the expected assertions. The lane runner froze the checkout read-only and discarded its stale target after each run, so it rebuilt identical sources with the six switches for each run. The restored diff matched the saved copy and the switch folder was removed.
+
+    Probes: [evidence: manual-inspection] The byte-preserving common-directory lookup in aida-core/src/mailbox_logical.rs:1737 and :1853 agrees with the mailbox inventory check. It verifies the backlink when reading linked worktrees. The same-path case uses one observation and different paths without a verified common directory get their own observation. A submodule can return its administrative directory as the first record. Both porcelain formats did so on Git 2.43. The renderer uses that record for C, and P keeps the project roster, mail and idle reads. For missing checkout evidence, the usage fallback remains in cli_entry.rs:354. The statusline changes affect display and usage context. The scope includes the earlier direct-mail identity and dispatch changes. No existing test was edited. No untracked additions remain.
+
+    Blocking discrepancy: [evidence: behavioral-test] The CLI gate passed 586 tests and failed bug_3108_failed_listing alone. The old assertion at aida-cli-lib/src/tests/bug_3108_statusline_tests.rs:164 requires one status call when the main is unknown. The new assertion at line 538 requires zero, and the injected status call made it fail. The round 3 direction requires zero and preserves the old test. This failure follows from the requested change and needs an explicit variance to update that old assertion. The core mailbox gate passed all 47 tests. The initial main build timed out, then the reference build succeeded with the longer allowance. Formatting used rustfmt on the workspace targets because the launcher accepts only build, check, and test Cargo commands.
+
+    The CLI build, portability, 37 ratchet tests, store writers, dependency gate and make check-ci-fast passed. The fast gate also passed its formatting step. Size is 44 added program lines and 150 added test lines. The pending PR text follows.
+
+    ### Slice 1, round 3
+
+    The status line uses the AIDA project (P) for project information and the current Git checkout (C) for checkout information. Each repository gets its own worktree list and 500 ms budget. A shared common Git directory permits one list. A failed listing cannot hide the other repository's marks. Drift needs a known main checkout.
+
+    ### Roots on main
+
+    Verified against c2eafd3f and 1a506f86. Line numbers refer to statusline_cmd.rs unless noted. P includes the project's main worktree for readers that require it. C falls back to P for the drain and orchestrator when checkout discovery fails. Usage uses the checkout lookup directly.
+
+    | Reader | Line | Root | Test |
+    | --- | --- | --- | --- |
+    | handle_statusline_command, project label and store metadata | 43–51 | P | nested, configured |
+    | role_display | 77 | P | nested |
+    | maybe_spawn_bg_fetch | 88–94 | P | nested, fetch disabled |
+    | migrated_project_cache_path, head_sha, rev_parse_origin_aida_store, read_last_fetch_age_secs, local_lags_origin | 103–124 | P | nested, timeout |
+    | read_queue_depth, read_draft_backlog_depth | 151, 352 | P | nested, default role |
+    | statusline_session_handle, pane and ancestry lookup | 168–169, 1224–1253 | P | nested, submodule |
+    | status_segment | 176–177 | C | nested, submodule |
+    | orchestrator::detect | 189–192 | C | nested, submodule |
+    | resolve_focus | 212 | P | nested |
+    | active_lease_for_cwd, lease labels and wt_divergence_segment | 224–226, 332–334, 455–474 | P | nested, golden |
+    | statusline_role_mismatch_enabled | 237 | P | nested, default role |
+    | seat_life | 265 | P | nested, no relay |
+    | load_session_activity | 288 | P | nested, no lease |
+    | load_role | 298 | P | nested |
+    | notify_expiry | 366 | P | nested, no mandate |
+    | read_urgent_unread_count | 374 | P | nested, submodule |
+    | statusline_base_freshness_config, commits_behind_origin_main | 414–416 | P | nested, golden |
+    | primary_checkout_drift_statusline_segment, probe | 439, 603–607 | C | nested, submodule |
+    | idle_eligible::collect | 505 | P | nested, submodule |
+    | native_containment_statusline_segment, resolve_headless_vendor, drain_contained, containment_posture_in | 510, 1309–1328 | P | nested |
+    | handle_statusline_setup_command, Claude settings | 977–978 | P | setup only |
+    | main_entry, usage::is_enabled in cli_entry.rs | 315–316 | C | nested, usage_root |
+
+    Round 3 tests use the prefix bug_3108_r3_. Earlier tests use bug_3108_. The table identifies the fixture and distinguishes inactive branches.
+
+    ### Rendered fixtures
+
+    The reference used an archive of origin/main in a scratch directory. The lane runner builds the active workspace, so the reference files were copied into the seat for the comparison. The harness called main's unmodified statusline renderer with the same arguments and fixture data. The failure cases use those lines with the unavailable marks removed.
+
+    | Checkout | Lists per render |
+    | --- | ---: |
+    | Nested repository without a project configuration | 2 |
+    | Submodule without a project configuration | 2 |
+    | Nested project with its own configuration | 1 |
+    | Ordinary checkout | 1 |
+    | Linked worktree | 1 |
+    | Nested checkout with either listing failing | 2 |
+
+    ### Fault checks
+
+    | Fault | Expected failing test |
+    | --- | --- |
+    | Hand the nested list to the project mailbox | bug_3108_r3_nested |
+    | Look up the handle in the nested checkout | bug_3108_r3_nested |
+    | Count idle work in the nested checkout | bug_3108_r3_nested |
+    | List the same repository twice | bug_3108_r3_configured |
+    | Suppress project marks when the nested listing fails | bug_3108_r3_nested |
+    | Ask for status with an unknown main | bug_3108_r3_configured |
+
+    All six faults produced the expected failures. The nested test caught missing mail, a missing handle, a missing idle count, and project marks suppressed by a failed inner listing. The configured test caught six listings across three renders and a status call after a failed listing. The lane runner mounts a read-only source snapshot for each run. The six switches shared one source change. The runner rebuilt the same sources for each file because its cached target went stale. The saved diff matched the restored diff byte for byte.
+
+    The submodule fixture uses the first worktree reported by main's lookup. Git 2.43 reports the submodule's administrative directory here. The first worktree was identical in both porcelain formats.
+  created_at: 2026-12-30T11:10:01.003241360Z
+  modified_at: 2026-12-30T11:10:01.003241360Z
+  session_id: 01a2c5e07f00
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c387-f4ab-7670-aec5-4219cdd17e31
   author: joe
