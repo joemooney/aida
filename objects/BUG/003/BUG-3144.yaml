@@ -13,13 +13,17 @@ description: |
 
   - [ ] A tick that ends in `ci-unknown` because the forge could not be reached is asked again within a few minutes, a fixed small number of times, inside the time the job may take or by an earlier next run. A real red or pending answer is not repeated.
   - [ ] `aida dev status` says "could not ask the forge at <time>" when that was the reason, and not "none newer".
+  - [ ] The fetch of main at the start of a tick is repeated once in the same way; when it fails for good, `aida dev status` says "could not fetch main at <time>".
   - [ ] A test with a forge that fails once and then answers promotes without waiting for the next period; a forge that never answers ends within the limit and changes nothing.
+
+  DECISION (agent, 12:41): the fetch is part of this.
+  Why: it goes over the same network a moment earlier, so a short fault hits it as often as the question about the checks.
 status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T17:45:56.150216752Z
-modified_at: 2026-12-30T17:47:19.968383476Z
+modified_at: 2026-12-30T19:35:58.819680649Z
 req_type: Bug
 history:
 - id: 01a2c810-4820-71d1-8ecc-a88c18ff7de4
@@ -31,6 +35,41 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2c873-c063-7883-8b80-e7e24732b4c6
+  author: joe
+  timestamp: 2026-12-30T19:35:58.819679213Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-30): the installed program and the local main stayed at a commit from 06:52 while six later commits, all green, were on main.
+
+      ## Problem
+
+      The scheduled job `dev-autopromote` (`aida dev build --if-main-green`, every 2 hours) asks the forge for the checks of each new commit. At 09:42 the forge did not answer for a moment ("error connecting"). The tick recorded `ci-unknown`, and the next look came two hours later. A short network fault costs a whole period, and nobody is told: `aida dev status` says "newest green = none newer than live", which reads as if main were red.
+
+      ## Acceptance
+
+      - [ ] A tick that ends in `ci-unknown` because the forge could not be reached is asked again within a few minutes, a fixed small number of times, inside the time the job may take or by an earlier next run. A real red or pending answer is not repeated.
+      - [ ] `aida dev status` says "could not ask the forge at <time>" when that was the reason, and not "none newer".
+      - [ ] A test with a forge that fails once and then answers promotes without waiting for the next period; a forge that never answers ends within the limit and changes nothing.
+    new_value: |
+      ORIGIN (agent, 2026-12-30): the installed program and the local main stayed at a commit from 06:52 while six later commits, all green, were on main.
+
+      ## Problem
+
+      The scheduled job `dev-autopromote` (`aida dev build --if-main-green`, every 2 hours) asks the forge for the checks of each new commit. At 09:42 the forge did not answer for a moment ("error connecting"). The tick recorded `ci-unknown`, and the next look came two hours later. A short network fault costs a whole period, and nobody is told: `aida dev status` says "newest green = none newer than live", which reads as if main were red.
+
+      ## Acceptance
+
+      - [ ] A tick that ends in `ci-unknown` because the forge could not be reached is asked again within a few minutes, a fixed small number of times, inside the time the job may take or by an earlier next run. A real red or pending answer is not repeated.
+      - [ ] `aida dev status` says "could not ask the forge at <time>" when that was the reason, and not "none newer".
+      - [ ] The fetch of main at the start of a tick is repeated once in the same way; when it fails for good, `aida dev status` says "could not fetch main at <time>".
+      - [ ] A test with a forge that fails once and then answers promotes without waiting for the next period; a forge that never answers ends within the limit and changes nothing.
+
+      DECISION (agent, 12:41): the fetch is part of this.
+      Why: it goes over the same network a moment earlier, so a short fault hits it as often as the question about the checks.
 filed_at:
   code_sha: d2cc1d304efd790e09d00802524a8eaf3e810685
   branch: main
