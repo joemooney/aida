@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T03:56:36.489642348Z
-modified_at: 2026-12-30T19:27:36.776181285Z
+modified_at: 2026-12-30T19:28:44.123495482Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:303472d2
@@ -210,6 +210,20 @@ comments:
   created_at: 2026-12-30T19:27:37.311451942Z
   modified_at: 2026-12-30T19:27:37.311451942Z
   session_id: 01a2c86927bf
+- id: 01a2c86d-20f4-7731-8750-a95ffb643eb9
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on review 2 of PR 6784 (4a640f23). Round 3 of 4. By hand, one commit; only aida-core/src/git_ops.rs and the tests.
+    TRUE, though very rare: git allows a branch name that ends in U+00A0 or another space outside ASCII; `str::trim()` in both output wrappers (`run_git_result`, `run_git_result_with_deadline`) takes it away, and the exact comparison then says "not there".
+    THE CHANGE: in both wrappers stdout is trimmed of ASCII white space only (`trim_matches(|c: char| c.is_ascii_whitespace())`). A ref name can hold no ASCII space and no control character, so nothing of a name is lost any more, for any caller. stderr stays as it is. No second lookup and no raw output beside it. Look through the callers of the two wrappers for one that needs a space outside ASCII to be gone at an end: name the answer in the PR text.
+    TESTS: in the row test a name ending in U+00A0, alone and beside the shorter name, each asked for with and without that character; through the start as the reviewer describes it. One test through the wrapper WITH the deadline (store write lock held) if there is a fixture for it; else say so.
+    MUST FAIL: `trim()` back in each of the two wrappers, each alone.
+    RUN: the tests of the other callers of the lookup as in round 2, plus `git_ops` in aida-core as a whole.
+    SIZE: about 4 program and 30 test lines. The title stays "(BUG-3115)". Text of the PR up to date before you report.
+  created_at: 2026-12-30T19:28:44.123495482Z
+  modified_at: 2026-12-30T19:28:44.123495482Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c525-95bb-7db2-857b-2fa4e673db47
   author: joe
