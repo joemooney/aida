@@ -21,12 +21,12 @@ description: |-
   - [ ] Must fail: the check at the block boundary left out.
 
   Relates to BUG-3085. Not part of its slice 3.
-status: Approved
+status: InProgress
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T16:58:38.546892033Z
-modified_at: 2026-12-30T14:13:20.856276421Z
+modified_at: 2026-12-30T14:17:21.978838813Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -49,6 +49,15 @@ history:
   timestamp: 2026-12-30T14:13:24.647867920Z
   session_id: 01a2c6a6cd3d
   changes: []
+- id: 01a2c750-0d3a-7712-931e-7bc55a190432
+  author: aida-pr-open
+  timestamp: 2026-12-30T14:17:21.978837706Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: a8022bec3b6cb5818a22641e270ff75062e4a2df
   branch: main
