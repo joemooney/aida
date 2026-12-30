@@ -2,154 +2,195 @@ id: 01a2c567-6757-7b21-beb7-884965c16d40
 spec_id: BUG-3118
 agreed_id: BUG-3118
 title: land stalls calls an approved change stuck in rework when an older request for changes exists
-description: |
-  ORIGIN (agent, 2026-12-29): reported by a project on GitLab, seen on three changes in one day; the code was read by the advisor on main d2d041c65e8. DECISION (agent, 2026-12-30): the row of such a change is BLOCKED for the advisor when a second review of its head would be refused.
+description: 'ORIGIN (agent, 2026-12-29): reported by a project on GitLab, seen on three changes in one day; the code was read by the advisor on main d2d041c65e8. DECISION (agent, 2026-12-30): the row of such a change is BLOCKED for the advisor when a second review of its head would be refused.
+
   Why: a test showed that the landing runner starts such a review again on every pass, without end.
 
+
   ## Problem
+
   `aida land stalls` can call an approved change STUCK-REWORK. It happens when the change has a request-changes record and later an approval for the same content, and the approval is refused for another reason. `rounds()` (land.rs) sets `at_content` for ANY request-changes record at this content and never looks at a later approval. The refused arm of `standing()` (land_stalls.rs) then answers ChangesRequested and drops the reason why the approval was not accepted. The reader is told to repair a change that needs no repair, and the real cause is not shown.
+
 
   The same record can be a placeholder: the recorder writes request-changes with sweep_pending = true and the final verdict seconds later (see BUG-2662). Such a record is no round.
 
+
   Behind it lies a second fault. The landing pass asks for a review of a head whose approval is refused. The queue refuses a second review of a head that already has a final verdict. The runner forgets the ended process and asks again on the next pass, for ever. This happens today also for a change nobody ever asked changes for.
 
+
   ## Change
+
   The newest effective verdict at this content decides, by the rules the gate itself uses (forge precedence, normalising, dispositions); no second copy of these rules. A placeholder counts neither as a round nor as a request for changes, once a final verdict of the same reviewer launch follows.
+
 
   Before the landing pass asks for a review it asks the same check as the queue. If a second review would be refused, the row is blocked for the advisor, with the reason of the refused approval and the next step (`--rereview <reason>`).
 
+
   ## Acceptance
+
   - [ ] request-changes, then approved, at the same content, the approval refused for another reason: not STUCK-REWORK; the row names the reason of the refusal.
+
   - [ ] approved, then request-changes at the same content: STUCK-REWORK as today.
+
   - [ ] Only request-changes: as today, with the same number of rounds.
+
   - [ ] A placeholder record followed by its final approval counts as no round.
+
   - [ ] A placeholder without a final record is not called an approval.
+
   - [ ] No review is started at a head where the queue would refuse it, in any number of passes; the row says why and what the next step is. After an admitted re-review one review starts.
+
   - [ ] A verdict record that can not be read starts no review again and again; the row says that it can not be read and goes on by itself when it can.
+
   - [ ] The same on GitHub and GitLab, through the command itself.
+
+  '
 status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-30T05:23:37.943747176Z
-modified_at: 2026-12-30T16:46:42.392970507Z
+created_at: 2026-12-30 05:23:37.943747+00:00
+modified_at: 2026-12-30 16:46:42.392970+00:00
 req_type: Bug
 relationships:
 - rel_type:
     custom: implemented-by
   target_id: 01a2c7d8-3dcb-7632-a48e-167dadf6c0e9
-  created_at: 2026-12-30T16:46:42.392949223Z
+  created_at: 2026-12-30 16:46:42.392949+00:00
   created_by: dirtlab
 comments:
 - id: 01a2c56a-9777-74b0-8c6a-fbb18012e86a
   author: joe
   content: 'Advisor 2026-12-29: derive() in land.rs reads the same value, so an old request for changes can also start a repair lane for an approved change; this belongs to the bug. Ruling: (A) such a change gets no new state: it needs a review, with the words of the refusal; one test shows that no second review starts at a head that already has a final verdict, and that no pass tries it again without end. (B) with three or more content rounds it stays blocked for a ruling; the reason of the refusal comes first in the text.'
-  created_at: 2026-12-30T05:27:06.245961644Z
-  modified_at: 2026-12-30T05:27:06.245961644Z
+  created_at: 2026-12-30 05:27:06.245961+00:00
+  modified_at: 2026-12-30 05:27:06.245961+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c56c-4e4c-7d81-b933-2cf45ac384c9
   author: joe
   content: 'Advisor sign-off 2026-12-29: brief BUG-3118, sha 1f26a2de9d45 (codex).'
-  created_at: 2026-12-30T05:28:58.538454778Z
-  modified_at: 2026-12-30T05:28:58.538454778Z
+  created_at: 2026-12-30 05:28:58.538454+00:00
+  modified_at: 2026-12-30 05:28:58.538454+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c62d-0b93-71f3-b565-e6801ac562bc
   author: joe
   content: 'Advisor sign-off 2026-12-30: brief with one added sentence on publishing (the PR text goes in by a file), rest unchanged, sha 4cabd17c0df3.'
-  created_at: 2026-12-30T08:59:30.046025463Z
-  modified_at: 2026-12-30T08:59:30.046025463Z
+  created_at: 2026-12-30 08:59:30.046025+00:00
+  modified_at: 2026-12-30 08:59:30.046025+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c70c-3adb-72a2-8b60-55f2a260f687
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3118-newest-verdict` at head `888d95168fa67b418f14b06121ec2d31d1ed5e4d`.'
-  created_at: 2026-12-30T13:03:17.211953936Z
-  modified_at: 2026-12-30T13:03:17.211953936Z
+  created_at: 2026-12-30 13:03:17.211953+00:00
+  modified_at: 2026-12-30 13:03:17.211953+00:00
   session_id: 01a2c6f15297
 - id: 01a2c70c-7054-7e00-8d08-021ee62adb55
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `bug-3118-newest-verdict` at head `888d95168fa67b418f14b06121ec2d31d1ed5e4d`.'
-  created_at: 2026-12-30T13:03:30.900443682Z
-  modified_at: 2026-12-30T13:03:30.900443682Z
+  created_at: 2026-12-30 13:03:30.900443+00:00
+  modified_at: 2026-12-30 13:03:30.900443+00:00
   session_id: 01a2c6f15297
 - id: 01a2c70e-9819-79f3-8943-c09e42692b2f
   author: joe
-  content: |-
-    ADVISOR RULING 2026-12-30 for BUG-3118; replaces point A, point B stays.
-    derive() asks the SAME check the queue child asks (`gate::review_marker::refuse_conclusive_head`, read only) at the one place where it would answer NeedsReview. The check refuses: the row is BLOCKED with the existing action AdvisorRuling; the text is the refusal's own reason, then that a second review of this head is refused and an advisor can admit one with --rereview <reason>. Nothing starts by itself. After an admitted re-review the row is NeedsReview again, exactly once. No new state, no counter, no second rule.
+  content: 'ADVISOR RULING 2026-12-30 for BUG-3118; replaces point A, point B stays.
+
+    derive() asks the SAME check the queue child asks (`gate::review_marker::refuse_conclusive_head`, read only) at the one place where it would answer NeedsReview. The check refuses: the row is BLOCKED with the existing action AdvisorRuling; the text is the refusal''s own reason, then that a second review of this head is refused and an advisor can admit one with --rereview <reason>. Nothing starts by itself. After an admitted re-review the row is NeedsReview again, exactly once. No new state, no counter, no second rule.
+
     Added by me:
+
     1. Can the check not read its record (an error, not a refusal), the row is BLOCKED too, with that reason: the child would end on the same error at every pass. When the record can be read again the row goes on by itself.
+
     2. The check is asked only for the row that would become NeedsReview, never for every open change, and it starts no program and no network call; say so in the PR text.
+
     3. The row is seen: `aida land stalls` and the page of open changes show it with the reason and the next step (name the test that shows it; none there: add one).
-    Tests as proposed (no start in two passes; never asked for changes: same; one start after an admitted re-review; no verdict: a review as today; review after merge unchanged), plus one for point 1.
-  created_at: 2026-12-30T13:05:51.838427077Z
-  modified_at: 2026-12-30T13:05:51.838427077Z
+
+    Tests as proposed (no start in two passes; never asked for changes: same; one start after an admitted re-review; no verdict: a review as today; review after merge unchanged), plus one for point 1.'
+  created_at: 2026-12-30 13:05:51.838427+00:00
+  modified_at: 2026-12-30 13:05:51.838427+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c70e-9cd7-7c63-9573-efcc89ecef74
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: Ruling A stop condition reproduced by bug_3118_t9_refused_approval_must_not_retry_review. With a request then an attested approval on the temporary ledger, the proposed rounds (at_content false, one historical round) and a separate approval refusal give NeedsReview / LaunchReview. The test uses the real queue duplicate check and records launch calls with a test double. Both checks refused the duplicate. After settling the exited child, the second pass asked again. T9 failed with duplicate pickup retried: ["review 7 tree7", "review 7 tree7"]. land_run.rs act starts queue work before the check in queue_cmd/work.rs. Book::settle drops the exited review child and does not charge a timeout. The next pass repeats with no bound. Please decide how to avoid repeated pickup at a conclusive head. Stopped before production changes or publication.. No triage reason was given.'
-  created_at: 2026-12-30T13:05:53.367882992Z
-  modified_at: 2026-12-30T13:05:53.367882992Z
+  created_at: 2026-12-30 13:05:53.367882+00:00
+  modified_at: 2026-12-30 13:05:53.367882+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c713-4fc1-7c51-a25a-fd83577cb445
   author: joe
   content: 'Advisor sign-off 2026-12-30: brief, sha 66706b13e49e. A record that can not be read already gives a waiting row in front of the new place: a test of that is enough.'
-  created_at: 2026-12-30T13:11:01.042707721Z
-  modified_at: 2026-12-30T13:11:01.042707721Z
+  created_at: 2026-12-30 13:11:01.042707+00:00
+  modified_at: 2026-12-30 13:11:01.042707+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c7b8-a136-7a80-9119-d5de3d887606
   author: dirtlab
-  content: |
-    ## Implementer self-review
+  content: '## Implementer self-review
+
 
     Reviewed HEAD 5e787c038ad03b0dbe8f7fe5444e617036fd8a61 and the pending native-seat diff. The branch matches origin/main at the reviewed base. The pending diff covers five files with no untracked additions.
 
+
     AC1: [evidence: behavioral-test] PASS. land.rs:1366 and land_stalls.rs:363 use the effective request at this content. The two-forge test in landing_repository_preflight.rs:804 checks the actual approval refusal and next step on both pages. story_2768_land_run_tests.rs:966 checks the two-pass action.
+
     AC2: [evidence: behavioral-test] PASS. story_2768_land_run_tests.rs:1004 checks the reversed order and STUCK-REWORK.
+
     AC3: [evidence: behavioral-test] PASS. The same test checks two and three distinct contents and the blocked limit with the reason first and no start.
+
     AC4: [evidence: behavioral-test] PASS. story_2768_land_run_tests.rs:1034 checks two finished deliveries at one content, with no round.
+
     AC5: [evidence: behavioral-test] PASS. The same test checks each pending delivery before its approval. Each stands as a request.
-    AC6: [evidence: behavioral-test] PASS. land.rs:669 and land.rs:1361 use the queue's check. story_2768_land_run_tests.rs:966 checks no calls over two passes with and without an older request, one call after admission and no second review after a fresh verdict.
+
+    AC6: [evidence: behavioral-test] PASS. land.rs:669 and land.rs:1361 use the queue''s check. story_2768_land_run_tests.rs:966 checks no calls over two passes with and without an older request, one call after admission and no second review after a fresh verdict.
+
     AC7: [evidence: behavioral-test] PASS. story_2768_land_run_tests.rs:1071 checks a torn ledger, an unreadable publication, recovery, one launch and the integration note.
+
 
     AC8: [evidence: behavioral-test] PASS. landing_repository_preflight.rs:804 ran both commands against GitHub and GitLab fixtures with a separate spec refusal.
 
-    The review covered all five files. I checked change-key scope and head aliases, JSON and append ordering, empty and repeated histories, conflicting reviewers, delivery identity and the same patch across a merge. The reader uses the checked ledger and the gate's disposition and ordering logic. The only new authority check is the existing read-only duplicate refusal. The runner still enforces the queue check at pickup. No gate or contract clauses changed.
 
-    The first fault run exposed a missing assertion before the approval in the clean-merge case. I added it at story_2768_land_run_tests.rs:1054. All 13 fault cases then failed their intended tests and the seven baseline tests passed. I corrected the fixture's origin/main ref, separated the spec verdict from the earlier request, and used the shared Git helper and maintenance flags. The 37 ratchet tests, 61 CI guards, 652 selected library tests and 16 command-file tests passed. The lane reported a stale shared build overlay during the runs. The remaining race is a new verdict between the pass and the queue child. The child checks again and the next pass re-reads the ledger.
-  created_at: 2026-12-30T16:11:34.919785918Z
-  modified_at: 2026-12-30T16:11:34.919785918Z
+    The review covered all five files. I checked change-key scope and head aliases, JSON and append ordering, empty and repeated histories, conflicting reviewers, delivery identity and the same patch across a merge. The reader uses the checked ledger and the gate''s disposition and ordering logic. The only new authority check is the existing read-only duplicate refusal. The runner still enforces the queue check at pickup. No gate or contract clauses changed.
+
+
+    The first fault run exposed a missing assertion before the approval in the clean-merge case. I added it at story_2768_land_run_tests.rs:1054. All 13 fault cases then failed their intended tests and the seven baseline tests passed. I corrected the fixture''s origin/main ref, separated the spec verdict from the earlier request, and used the shared Git helper and maintenance flags. The 37 ratchet tests, 61 CI guards, 652 selected library tests and 16 command-file tests passed. The lane reported a stale shared build overlay during the runs. The remaining race is a new verdict between the pass and the queue child. The child checks again and the next pass re-reads the ledger.
+
+    '
+  created_at: 2026-12-30 16:11:34.919785+00:00
+  modified_at: 2026-12-30 16:11:34.919785+00:00
   session_id: 01a2c72df486
   harness_version: codex-cli 0.167.0
 - id: 01a2c7d7-bddb-74b0-a643-d07470c8838d
   author: aida-publication-done
   content: Implementer push a2c6e84719ed declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-12-30T16:45:34.555146600Z
-  modified_at: 2026-12-30T16:45:34.555146600Z
+  created_at: 2026-12-30 16:45:34.555146+00:00
+  modified_at: 2026-12-30 16:45:34.555146+00:00
   session_id: 01a2c72df486
 - id: 01a2c7d8-c4b4-79d1-b4ce-aea2eff03645
   author: joe
   content: 'Advisor 2026-12-30: PR 6783 (a2c6e847) read against rulings A2 and B: one check at one place, no network call, gate untouched, 13 faults red. Before the review the four-start test is split per forge (25 s under load, limit 30 s).'
-  created_at: 2026-12-30T16:46:41.454737708Z
-  modified_at: 2026-12-30T16:46:41.454737708Z
+  created_at: 2026-12-30 16:46:41.454737+00:00
+  modified_at: 2026-12-30 16:46:41.454737+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c7db-38cf-7603-9775-938a344235fd
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3118-newest-verdict-2` at head `a2c6e84719ed25431da8d8f4cb769065455b57fc`.'
+  created_at: 2026-12-30 16:49:22.639327+00:00
+  modified_at: 2026-12-30 16:49:22.639327+00:00
+  session_id: 01a2c72df486
 history:
 - id: 01a2c6f1-b555-73b3-9c59-25f2264ad0ec
   author: aida-session-start
-  timestamp: 2026-12-30T12:34:19.093629631Z
+  timestamp: 2026-12-30 12:34:19.093629+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2c70b-5236-7ac0-903a-f3c357ef5daa
   author: dirtlab
-  timestamp: 2026-12-30T13:02:17.654984246Z
+  timestamp: 2026-12-30 13:02:17.654984+00:00
   session_id: 01a2c6f15297
   harness_version: codex-cli 0.167.0
   changes:
@@ -158,7 +199,7 @@ history:
     new_value: NeedsAttention
 - id: 01a2c70e-9cd7-7c63-9573-efb00bd000a8
   author: joe
-  timestamp: 2026-12-30T13:05:53.367865496Z
+  timestamp: 2026-12-30 13:05:53.367865+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -167,64 +208,95 @@ history:
     new_value: Approved
 - id: 01a2c710-e048-72e1-8495-6f89fa4a7071
   author: joe
-  timestamp: 2026-12-30T13:08:21.704261427Z
+  timestamp: 2026-12-30 13:08:21.704261+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes:
   - field_name: description
-    old_value: |
-      ORIGIN (agent, 2026-12-29): reported by a project on GitLab, seen on three changes in one day; the code was read by the advisor on main d2d041c65e8, not run yet.
+    old_value: 'ORIGIN (agent, 2026-12-29): reported by a project on GitLab, seen on three changes in one day; the code was read by the advisor on main d2d041c65e8, not run yet.
+
 
       ## Problem
+
       `aida land stalls` can call an approved change STUCK-REWORK. It happens when the change has a request-changes record and later an approval for the same content, and the approval is refused for another reason. `rounds()` (land.rs) sets `at_content` for ANY request-changes record at this content and never looks at a later approval. The refused arm of `standing()` (land_stalls.rs) then answers ChangesRequested and drops the reason why the approval was not accepted. The reader is told to repair a change that needs no repair, and the real cause is not shown.
 
+
       The same record can be a placeholder: the recorder writes request-changes with sweep_pending = true and the final verdict seconds later (see BUG-2662). Such a record is no round.
+
 
       ## Change
+
       The newest effective verdict at this content decides, by the rules the gate itself uses (forge precedence, normalising, dispositions); no second copy of these rules. A placeholder counts neither as a round nor as a request for changes, once a final verdict of the same reviewer launch follows.
 
+
       ## Acceptance
+
       - [ ] request-changes, then approved, at the same content, the approval refused for another reason: not STUCK-REWORK; the row names the reason of the refusal.
+
       - [ ] approved, then request-changes at the same content: STUCK-REWORK as today.
+
       - [ ] Only request-changes: as today, with the same number of rounds.
+
       - [ ] A placeholder record followed by its final approval counts as no round.
+
       - [ ] A placeholder without a final record is not called an approval.
+
       - [ ] The same on GitHub and GitLab, through the command itself.
-    new_value: |
-      ORIGIN (agent, 2026-12-29): reported by a project on GitLab, seen on three changes in one day; the code was read by the advisor on main d2d041c65e8. DECISION (agent, 2026-12-30): the row of such a change is BLOCKED for the advisor when a second review of its head would be refused.
+
+      '
+    new_value: 'ORIGIN (agent, 2026-12-29): reported by a project on GitLab, seen on three changes in one day; the code was read by the advisor on main d2d041c65e8. DECISION (agent, 2026-12-30): the row of such a change is BLOCKED for the advisor when a second review of its head would be refused.
+
       Why: a test showed that the landing runner starts such a review again on every pass, without end.
 
+
       ## Problem
+
       `aida land stalls` can call an approved change STUCK-REWORK. It happens when the change has a request-changes record and later an approval for the same content, and the approval is refused for another reason. `rounds()` (land.rs) sets `at_content` for ANY request-changes record at this content and never looks at a later approval. The refused arm of `standing()` (land_stalls.rs) then answers ChangesRequested and drops the reason why the approval was not accepted. The reader is told to repair a change that needs no repair, and the real cause is not shown.
 
+
       The same record can be a placeholder: the recorder writes request-changes with sweep_pending = true and the final verdict seconds later (see BUG-2662). Such a record is no round.
+
 
       Behind it lies a second fault. The landing pass asks for a review of a head whose approval is refused. The queue refuses a second review of a head that already has a final verdict. The runner forgets the ended process and asks again on the next pass, for ever. This happens today also for a change nobody ever asked changes for.
 
+
       ## Change
+
       The newest effective verdict at this content decides, by the rules the gate itself uses (forge precedence, normalising, dispositions); no second copy of these rules. A placeholder counts neither as a round nor as a request for changes, once a final verdict of the same reviewer launch follows.
+
 
       Before the landing pass asks for a review it asks the same check as the queue. If a second review would be refused, the row is blocked for the advisor, with the reason of the refused approval and the next step (`--rereview <reason>`).
 
+
       ## Acceptance
+
       - [ ] request-changes, then approved, at the same content, the approval refused for another reason: not STUCK-REWORK; the row names the reason of the refusal.
+
       - [ ] approved, then request-changes at the same content: STUCK-REWORK as today.
+
       - [ ] Only request-changes: as today, with the same number of rounds.
+
       - [ ] A placeholder record followed by its final approval counts as no round.
+
       - [ ] A placeholder without a final record is not called an approval.
+
       - [ ] No review is started at a head where the queue would refuse it, in any number of passes; the row says why and what the next step is. After an admitted re-review one review starts.
+
       - [ ] A verdict record that can not be read starts no review again and again; the row says that it can not be read and goes on by itself when it can.
+
       - [ ] The same on GitHub and GitLab, through the command itself.
+
+      '
 - id: 01a2c72e-3b8b-7483-912b-0541fa49370e
   author: aida-session-start
-  timestamp: 2026-12-30T13:40:25.611830555Z
+  timestamp: 2026-12-30 13:40:25.611830+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2c7d7-bddb-74b0-a643-d06565e28118
   author: aida-publication-done
-  timestamp: 2026-12-30T16:45:34.555142696Z
+  timestamp: 2026-12-30 16:45:34.555142+00:00
   session_id: 01a2c72df486
   changes:
   - field_name: status
@@ -232,7 +304,7 @@ history:
     new_value: Done
 - id: 01a2c7d8-d5aa-7dc0-a9d8-c8ab8bf59a91
   author: dirtlab
-  timestamp: 2026-12-30T16:46:46.186958861Z
+  timestamp: 2026-12-30 16:46:46.186958+00:00
   session_id: 01a2c72df486
   changes: []
 filed_at:
