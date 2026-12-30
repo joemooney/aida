@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-30T07:01:08.275626158Z
+modified_at: 2026-12-30T07:01:38.912331114Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2c083037
@@ -334,6 +334,23 @@ comments:
   content: 'Advisor ruling: PR 6751: The branch is read again directly before it is compared. The ID is resolved with the session''s own function. A forge answer that is neither found nor no change is a failed look-up. Only a failed question goes through the pause. As in brief-STORY-4658-s1-r3.md.'
   created_at: 2026-12-30T07:01:07.977642999Z
   modified_at: 2026-12-30T07:01:07.977642999Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5c0-d62c-7783-a426-72265389ce93
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6751):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 8810f49041d8
+    Recorded: 2026-12-30T05:50:01.683419029+00:00
+    Findings:
+    1. STORY-4658 AC2 “No file, or `paused` false: everything as today, and not one extra forge call.” With no pause, an approved BUG-2451, no open PR or lease and a registered tree on bug-2451, run aida session start --owns BUG-2451 --path <tree> --branch bug-2451 --force-claim. Switch that tree to other after the new registration probe returns but before the re-entry branch check. Pinned main b47362e4f1585d787bcf994c855ff668070a1334 checks current_branch_at at session_start.rs:3108–3116 and refuses the mismatch. The 1c278712a1eb8a8a39cd83f514825b6b701237b1..8810f49041d8 diff moves that read to :454–466 and :2455–2458, before orphan checks, shared claim and status preflight. Line 3118 uses the saved branch, so setup can succeed and persist branch bug-2451 at :3786 while HEAD is other. Keep the shared registration check, but read HEAD again at re-entry. Exercise a switch between those points and assert refusal without a new lease.
+    2. STORY-4658 AC3 “no new implementer lane starts” and AC5 “nothing new starts”. Store approved BUG-2451 with no open change, tree or lease. With paused=true or malformed JSON, run aida session start --owns BUG-02451 or aida agent new codex --spec BUG-02451. Both should refuse with 45. The argument parser preserves numeric padding. The new project_pause.rs:137–138 returns success when claim.rs:21–51 fails its literal comparison. The actual session accepts this spelling via models.rs:4546–4564 and :5645–5729 using id_identity::same_id, so it can allocate a new branch, worktree and lease. Use the session’s unambiguous ID resolution for pause admission and add a padded ID to story_4658_ids.
+    3. STORY-4658 AC6 “During a pause, if the forge cannot be read and no lane worktree exists: refused, with that reason.” For a paused approved BUG-2451 with only the retained bug-2451 branch, let the open-spec lookup return empty and gh pr list --head bug-2451 --state open fail with stderr unavailable. The pause should precede that diagnostic. forge.rs:3478–3493 and :538–550 return Ok(CliFailed("unavailable")). The changed queue_cmd/work.rs:987–997 maps only Err, then returns None on every non-NoChange result. The refusal at :5716 thus gives 45 without the forge reason. Preserve the diagnostic for inconclusive open-branch results as for merged-branch errors. story_4658_early currently fails only the merged query.
+    4. STORY-4658 AC4 “Work under way goes on.” With a paused approved BUG-2451, two open PRs on fix-a and fix-b, no local tree and no --branch, run aida queue work BUG-2451 --no-launch --no-pull. The PR claims several open requests count and other errors retain their own text. The normal selection error at session_start.rs:553–570 names both PRs and asks for a branch. queue_cmd/work.rs:5563–5571 maps the whole selection result through pause.admit, which treats the ambiguity as a failed lookup and returns 45 claiming the project pause prevented pickup. Map only failed forge observations, as done for Done rework, and cover the ordinary queue route alongside story_4658_multiple.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-30T07:01:19.020233836Z
+  modified_at: 2026-12-30T07:01:19.020233836Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
