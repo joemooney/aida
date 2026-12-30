@@ -24,14 +24,14 @@ description: |
   - [ ] Which review starts, which is refused, and why, is the same as before; the refusal cases have tests.
   - [ ] No result is remembered beyond one command.
 
-  DECISION (agent, 13:25): the pull is taken out of this spec and gets two of its own.
+  DECISION (agent, 13:16): the pull is taken out of this spec and gets two of its own.
   Why: it is more than half of the time and is used by many other commands.
 status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T17:39:08.636927735Z
-modified_at: 2026-12-30T20:15:16.712499288Z
+modified_at: 2026-12-30T20:17:22.754455331Z
 req_type: Bug
 comments:
 - id: 01a2c820-9f51-79a1-a16f-7d8b40001232
@@ -111,6 +111,61 @@ history:
       - [ ] No result is remembered beyond one command.
 
       DECISION (agent, 13:25): the pull is taken out of this spec and gets two of its own.
+      Why: it is more than half of the time and is used by many other commands.
+- id: 01a2c899-a742-7450-83e0-3368f1d15122
+  author: joe
+  timestamp: 2026-12-30T20:17:22.754454363Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-30): measured on the developer computer; corrected the same day after two real review starts were watched.
+
+      ## Problem
+      Starting ONE review takes about 140 s before the reviewer runs. Watched on two starts:
+
+      1. the first 30 s: `aida queue work PR-N --role reviewer` reads about 640 MB itself;
+      2. then 70 to 80 s: its child `aida db sync --pull` reads 1.6 to 1.9 GB (this part has a spec of its own: full readings after a pull);
+      3. then it reads about 600 MB more itself; two questions to the forge for the branch name take about 10 s together.
+
+      The first text of this spec was wrong in two ways. It named the gate ledger as the likely cause; the samples show the requirement files. And it added two numbers that count the same reading twice, because the parent's counter contains what its ended children read.
+
+      This spec is about parts 1 and 3 only.
+
+      ## Acceptance
+      - [ ] The readers of parts 1 and 3 are named with file, line and how often each reads which files, measured in a throwaway copy.
+      - [ ] Starting a review loads the requirement files at most twice in its own program: once to choose, and once more after the pull.
+      - [ ] The branch name of one pull request is asked once per start.
+      - [ ] A test with many unrelated specs counts the parsed files through the real command and is red when the extra reading comes back.
+      - [ ] Which review starts, which is refused, and why, is the same as before; the refusal cases have tests.
+      - [ ] No result is remembered beyond one command.
+
+      DECISION (agent, 13:25): the pull is taken out of this spec and gets two of its own.
+      Why: it is more than half of the time and is used by many other commands.
+    new_value: |
+      ORIGIN (agent, 2026-12-30): measured on the developer computer; corrected the same day after two real review starts were watched.
+
+      ## Problem
+      Starting ONE review takes about 140 s before the reviewer runs. Watched on two starts:
+
+      1. the first 30 s: `aida queue work PR-N --role reviewer` reads about 640 MB itself;
+      2. then 70 to 80 s: its child `aida db sync --pull` reads 1.6 to 1.9 GB (this part has a spec of its own: full readings after a pull);
+      3. then it reads about 600 MB more itself; two questions to the forge for the branch name take about 10 s together.
+
+      The first text of this spec was wrong in two ways. It named the gate ledger as the likely cause; the samples show the requirement files. And it added two numbers that count the same reading twice, because the parent's counter contains what its ended children read.
+
+      This spec is about parts 1 and 3 only.
+
+      ## Acceptance
+      - [ ] The readers of parts 1 and 3 are named with file, line and how often each reads which files, measured in a throwaway copy.
+      - [ ] Starting a review loads the requirement files at most twice in its own program: once to choose, and once more after the pull.
+      - [ ] The branch name of one pull request is asked once per start.
+      - [ ] A test with many unrelated specs counts the parsed files through the real command and is red when the extra reading comes back.
+      - [ ] Which review starts, which is refused, and why, is the same as before; the refusal cases have tests.
+      - [ ] No result is remembered beyond one command.
+
+      DECISION (agent, 13:16): the pull is taken out of this spec and gets two of its own.
       Why: it is more than half of the time and is used by many other commands.
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
