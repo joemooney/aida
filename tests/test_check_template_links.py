@@ -54,6 +54,20 @@ class TemplateLinks(unittest.TestCase):
             ".hidden/notes.md:15: undelivered link project_missing.md",
         ])
 
+    def test_link_texts(self):
+        for text, expected in (
+            ("[read the\nnote](missing.md)", ["2: undelivered link missing.md"]),
+            ("[see [note]](missing.md)", ["1: undelivered link missing.md"]),
+            ("[![a](none.png)](missing.md)", ["1: undelivered link none.png", "1: undelivered link missing.md"]),
+            ("[a [b [c]]](missing.md)", ["1: undelivered link missing.md"]),
+            ("`[see\nnote](missing.md)`", []),
+            ("\\[see\nnote](missing.md)", []),
+            ("[see [the\nnote]](../good.md)", []),
+        ):
+            with self.subTest(text=text):
+                self.page.write_text(text)
+                self.assertEqual(check(self.root), [f".hidden/notes.md:{line}" for line in expected])
+
     def test_indented_code_outside_list(self):
         self.page.write_text("Example\n\n    [code](ignored.md)\n")
         self.assertEqual(check(self.root), [])
@@ -86,6 +100,24 @@ class TemplateLinks(unittest.TestCase):
             with self.subTest(detail=detail):
                 self.page.write_text(f"```\n{detail}\n```")
                 self.assertEqual(check(self.root, hosts), [".hidden/notes.md: machine detail"])
+
+    def test_machine_details_in_every_text_file(self):
+        detail = "/" + "home" + "/sample/x"
+        for name in ("agents.toml", "hooks/check.sh", "hooks/aida-commit-msg"):
+            with self.subTest(name=name):
+                page = self.root / name
+                page.parent.mkdir(exist_ok=True)
+                page.write_text(f"# {detail}\n[code](missing.md)\n")
+                self.assertEqual(check(self.root), [f"{name}: machine detail"])
+                page.write_text("/" + "home" + "/user/x")
+                self.assertEqual(check(self.root), [])
+                page.unlink()
+        (self.root / "picture.png").write_bytes(b"\xff\xfe\x00")
+        (self.root / "__pycache__").mkdir()
+        (self.root / "__pycache__" / "x.pyc").write_bytes(b"\xff")
+        unread = []
+        self.assertEqual(check(self.root, unread=unread), [])
+        self.assertEqual(unread, ["picture.png"])
 
     def test_bare_paths(self):
         for path in ("/" + "home" + "/sample", "/" + "mnt"):
