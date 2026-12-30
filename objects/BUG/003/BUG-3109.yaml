@@ -18,12 +18,12 @@ description: |
   - [ ] A test for each, with a made-up vendor program and a made-up forge that records the request.
 
   Split from BUG-3105.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T21:24:25.880084Z
-modified_at: 2026-12-30T18:26:30.905161646Z
+modified_at: 2026-12-30T18:39:42.776257207Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:41862a8c
@@ -318,6 +318,12 @@ comments:
   modified_at: 2026-12-30T18:26:30.905161646Z
   session_id: 01a2c7cef851
   harness_version: codex-cli 0.167.0
+- id: 01a2c840-3cb8-7192-8501-91be91b4e4bd
+  author: aida-publication-done
+  content: Implementer push fb797bca29cd declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-30T18:39:42.776256705Z
+  modified_at: 2026-12-30T18:39:42.776256705Z
+  session_id: 01a2c7cef851
 history:
 - id: 01a2c5ea-1d5c-7223-9790-675f3335d849
   author: aida-session-start
@@ -389,6 +395,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c840-3cb8-7192-8501-91a66ba26117
+  author: aida-publication-done
+  timestamp: 2026-12-30T18:39:42.776254990Z
+  session_id: 01a2c7cef851
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 539a308fefc27a3fecc836342176240154648fec
   branch: main
