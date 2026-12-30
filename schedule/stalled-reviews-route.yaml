@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-30T12:30:43.542750503Z
+last_run: 2026-12-30T12:57:17.689960085Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '05:32: 6770 is in its full checks and lands about 05:40; the line behind it is one landing per turn'
-due_since: 2026-12-30T12:45:53.718776763Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-30T12:41:55.018336958Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: '05:58: 6776 in its full checks, the line behind it approved; seats and lanes at work; disks fine'
