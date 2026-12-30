@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T19:42:01.425858611Z
-modified_at: 2026-12-30T20:21:05.638276216Z
+modified_at: 2026-12-30T23:14:38.055833418Z
 req_type: Bug
 comments:
 - id: 01a2c882-36f5-7631-a64d-b5b1fb26cc08
@@ -28,6 +28,12 @@ comments:
   modified_at: 2026-12-30T19:51:46.314368602Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c93b-ef67-76a3-b3e0-006afa4f6f8b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3148-every-disk` at head `7e3ffbfd66019c317e5d46ee9af2a03f717947c2`.'
+  created_at: 2026-12-30T23:14:38.055830210Z
+  modified_at: 2026-12-30T23:14:38.055830210Z
+  session_id: 01a2c89cada3
 history:
 - id: 01a2c882-3232-73e3-875c-3d8f95c24086
   author: joe
