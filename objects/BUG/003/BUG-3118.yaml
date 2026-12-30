@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T05:23:37.943747176Z
-modified_at: 2026-12-30T13:03:17.211959292Z
+modified_at: 2026-12-30T13:03:30.900452233Z
 req_type: Bug
 comments:
 - id: 01a2c56a-9777-74b0-8c6a-fbb18012e86a
@@ -54,6 +54,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3118-newest-verdict` at head `888d95168fa67b418f14b06121ec2d31d1ed5e4d`.'
   created_at: 2026-12-30T13:03:17.211953936Z
   modified_at: 2026-12-30T13:03:17.211953936Z
+  session_id: 01a2c6f15297
+- id: 01a2c70c-7054-7e00-8d08-021ee62adb55
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-3118-newest-verdict` at head `888d95168fa67b418f14b06121ec2d31d1ed5e4d`.'
+  created_at: 2026-12-30T13:03:30.900443682Z
+  modified_at: 2026-12-30T13:03:30.900443682Z
   session_id: 01a2c6f15297
 history:
 - id: 01a2c6f1-b555-73b3-9c59-25f2264ad0ec
