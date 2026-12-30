@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-30T15:05:29.438138286Z
+last_run: 2026-12-30T16:03:30.146834213Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '08:05: 6774 in its full checks (since 07:57), 6751 red by a counted query, product looks; eight lanes run; dell1 disk 154 GB looked at'
-due_since: 2026-12-30T15:48:47.118188994Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-30T15:49:56.714521816Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: '09:05: landing 08:50, 6777 in its full checks, two approved behind it; 6751, 6780, 6773 are drafts under repair with rulings'
