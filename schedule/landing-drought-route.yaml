@@ -1,14 +1,8 @@
 job: landing-drought-route
-last_run: 2026-12-30T13:33:40.389085964Z
+last_run: 2026-12-30T13:59:58.416785773Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '06:35: 6756 in its full checks; 6768 and 6771 come back with small repairs about 06:40; disks fine'
-due_since: 2026-12-30T13:38:00.421440641Z
-due_reason: on CronJobFailed:landing-drought
-due_failure:
-  trip_id: landing-drought@2026-12-30T13:46:10.176193840Z
-  job: landing-drought
-  error: 'exit 1: '
+note: '07:01: 6768 in its full checks, six approved behind it; the old rework marks are cleared by the landing script; hosts looked at'
