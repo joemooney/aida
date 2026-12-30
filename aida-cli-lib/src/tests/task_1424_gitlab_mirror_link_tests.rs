@@ -142,7 +142,7 @@ fn posts_informational_success_status_even_for_a_failed_pipeline() {
     let glab = write_fake_glab_pipelines(
         root,
         &format!(
-            r#"[{{"id":7,"status":"failed","ref":"feature-x","sha":"{sha}","web_url":"https://gitlab.joemooney.com/ai/aida/-/pipelines/7"}}]"#
+            r#"[{{"id":7,"status":"failed","ref":"feature-x","sha":"{sha}","web_url":"https://gitlab.example.test/ai/aida/-/pipelines/7"}}]"#
         ),
     );
     let record = root.join("gh-calls.log");
@@ -168,7 +168,7 @@ fn posts_informational_success_status_even_for_a_failed_pipeline() {
         "{logged}"
     );
     assert!(
-        logged.contains("target_url=https://gitlab.joemooney.com/ai/aida/-/pipelines/7"),
+        logged.contains("target_url=https://gitlab.example.test/ai/aida/-/pipelines/7"),
         "{logged}"
     );
     assert!(logged.contains("context=ci/gitlab-mirror"), "{logged}");
@@ -198,7 +198,7 @@ fn looks_up_the_exact_pushed_sha_not_just_the_branch() {
              case \"$*\" in\n\
                *'sha={sha}'*)\n\
                  cat <<'EOF'\n\
-[{{\"id\":9,\"status\":\"success\",\"sha\":\"{sha}\",\"web_url\":\"https://gitlab.joemooney.com/ai/aida/-/pipelines/9\"}}]\n\
+[{{\"id\":9,\"status\":\"success\",\"sha\":\"{sha}\",\"web_url\":\"https://gitlab.example.test/ai/aida/-/pipelines/9\"}}]\n\
 EOF\n\
                  exit 0\n\
                  ;;\n\
@@ -355,7 +355,7 @@ fn unresolvable_origin_skips_without_posting() {
     // with the pin-resolution guard for a project with no origin at all.
     let glab = write_fake_glab_pipelines(
         root,
-        r#"[{"id":1,"status":"success","web_url":"https://gitlab.joemooney.com/ai/aida/-/pipelines/1"}]"#,
+        r#"[{"id":1,"status":"success","web_url":"https://gitlab.example.test/ai/aida/-/pipelines/1"}]"#,
     );
     let record = root.join("gh-calls.log");
     let gh = write_fake_gh(root, &pr_line_open("main"), &record);
@@ -387,13 +387,13 @@ fn non_github_forge_skips_entirely() {
             "remote",
             "add",
             "origin",
-            "ssh://git@gitlab.joemooney.com:2222/ai/aida.git",
+            "ssh://git@gitlab.example.test:2222/ai/aida.git",
         ],
     );
 
     let glab = write_fake_glab_pipelines(
         root,
-        r#"[{"id":1,"status":"success","web_url":"https://gitlab.joemooney.com/ai/aida/-/pipelines/1"}]"#,
+        r#"[{"id":1,"status":"success","web_url":"https://gitlab.example.test/ai/aida/-/pipelines/1"}]"#,
     );
     let record = root.join("gh-calls.log");
     let gh = write_fake_gh(root, &pr_line_open("feature-x"), &record);

@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """The installer fails loudly on a failed download. trace:TASK-3954 | ai:claude
 
-A stub `curl` on PATH stands in for the network, so each case is a
-failed, empty or cut-off download. Every case must exit non-zero, name the
-URL, and leave the install directory empty.
+A stub `curl` on PATH records requests and simulates download failures.
 """
 import io
 import os
@@ -17,6 +15,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 INSTALL = ROOT / 'scripts/install.sh'
 ASSET = 'https://github.com/joemooney/aida/releases/download/v1.0.0/aida-linux-x86_64.tar.gz'
+GITLAB = 'https://gitlab.example.test'  # trace:BUG-3129 | ai:codex
 
 # Prints curl's own error for a blocked proxy and exits as curl does.
 FAILING_CURL = '#!/bin/sh\necho "curl: (56) CONNECT tunnel failed, response 403" >&2\nexit 56\n'
@@ -35,11 +34,13 @@ class InstallDownloadFailure(unittest.TestCase):
 
     def stub_curl(self, body):
         curl = self.stubs / 'curl'
-        curl.write_text(body)
+        self.calls = self.root / 'curl-called'
+        curl.write_text(body.replace('#!/bin/sh\n', '#!/bin/sh\necho "$*" >> curl-called\n', 1))
         curl.chmod(0o755)
 
-    def run_installer(self, *extra):
-        return subprocess.run(['bash', str(INSTALL), '--version', 'v1.0.0',
+    def run_installer(self, *extra, version='v1.0.0'):
+        pin = ['--version', version] if version else []
+        return subprocess.run(['bash', str(INSTALL), *pin,
                                '--prefix', str(self.prefix), *extra],
                               cwd=self.root, env=self.env, capture_output=True, text=True)
 
@@ -57,14 +58,55 @@ class InstallDownloadFailure(unittest.TestCase):
         self.assertIn('the download failed', result.stderr)
         self.assertIn('--archive', result.stderr)
 
+    # trace:BUG-3129 | ai:codex
+    def test_gitlab_requires_an_address_before_any_download_or_write(self):
+        self.stub_curl(FAILING_CURL)
+        for host in ('flag', 'env'):
+            args = ('--host', 'gitlab') if host == 'flag' else ()
+            if host == 'env':
+                self.env['AIDA_RELEASE_HOST'] = 'gitlab'
+            for base in (None, ''):
+                self.env.pop('AIDA_GITLAB_BASE_URL', None)
+                if base is not None:
+                    self.env['AIDA_GITLAB_BASE_URL'] = base
+                for version in (None, 'v1.0.0'):
+                    with self.subTest(host=host, base=base, version=version):
+                        result = self.run_installer(*args, version=version)
+                        self.assertEqual(result.returncode, 1)
+                        self.assertEqual(result.stderr, (
+                            'error: --host gitlab needs the address of your GitLab server: '
+                            'set AIDA_GITLAB_BASE_URL, for example '
+                            f'AIDA_GITLAB_BASE_URL={GITLAB}\n'))
+                        self.assertFalse(self.calls.exists())
+                        self.assertEqual(list(self.root.iterdir()), [self.stubs])
+
+    def test_gitlab_curl_urls_with_and_without_trailing_slash(self):
+        self.stub_curl(
+            '#!/bin/sh\n'
+            'if [ "$#" = 2 ]; then echo \'{"tag_name":"v1.0.0"}\'; exit 0; fi\n'
+            'exit 1\n')
+        api = GITLAB + '/api/v4/projects/ai%2Faida'
+        asset = api + '/packages/generic/aida/v1.0.0/aida-linux-x86_64.tar.gz'
+        for base in (GITLAB, GITLAB + '/'):
+            self.env['AIDA_GITLAB_BASE_URL'] = base
+            for version in (None, 'v1.0.0'):
+                with self.subTest(base=base, version=version):
+                    self.calls.unlink(missing_ok=True)
+                    result = self.run_installer('--host', 'gitlab', version=version)
+                    self.assert_failed_loudly(result, asset)
+                    urls = [line.split()[-1] for line in self.calls.read_text().splitlines()]
+                    lookup = [] if version else [api + '/releases/permalink/latest']
+                    self.assertEqual(urls, lookup + [asset])
+
     # trace:STORY-3856 | ai:codex
     def test_gitlab_download_failure_names_default_and_override_projects(self):
         self.stub_curl(FAILING_CURL)
+        self.env['AIDA_GITLAB_BASE_URL'] = GITLAB
         for project in ('ai%2Faida', '2'):
             with self.subTest(project=project):
                 if project == '2':
                     self.env['AIDA_GITLAB_PROJECT_ID'] = project
-                url = (f'https://gitlab.joemooney.com/api/v4/projects/{project}'
+                url = (f'{GITLAB}/api/v4/projects/{project}'
                        '/packages/generic/aida/v1.0.0/aida-linux-x86_64.tar.gz')
                 self.assert_failed_loudly(self.run_installer('--host', 'gitlab'), url)
 
@@ -72,7 +114,8 @@ class InstallDownloadFailure(unittest.TestCase):
         uname = self.stubs / 'uname'
         uname.write_text('#!/bin/sh\ncase "$1" in -s) echo Linux;; -m) echo "$TEST_ARCH";; esac\n')
         uname.chmod(0o755)
-        self.stub_curl('#!/bin/sh\ntouch curl-called\nexit 1\n')
+        self.stub_curl('#!/bin/sh\nexit 1\n')
+        self.env['AIDA_GITLAB_BASE_URL'] = GITLAB
         for arch in ('aarch64', 'arm64'):
             for host in ('github', 'gitlab'):
                 with self.subTest(arch=arch, host=host):
@@ -129,6 +172,7 @@ class InstallDownloadFailure(unittest.TestCase):
                                         text=True)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertNotIn('CONNECT tunnel failed', result.stderr)
+                self.assertFalse(self.calls.exists())
                 self.assertTrue((self.prefix / 'aida-porcelain').is_file())
                 self.assertEqual(os.readlink(self.prefix / 'aida-server'), 'missing')
                 self.assertEqual(result.stdout.splitlines().count(

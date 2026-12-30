@@ -176,8 +176,8 @@ workflows. See the [operator setup guide](../operator-setup.md) for installation
 GitLab-track installers can opt in without changing the default GitHub path:
 
 ```bash
-AIDA_RELEASE_HOST=gitlab ./scripts/install.sh
-./scripts/install.sh --host gitlab --version v0.15.0
+AIDA_GITLAB_BASE_URL=https://gitlab.example.test AIDA_RELEASE_HOST=gitlab ./scripts/install.sh
+AIDA_GITLAB_BASE_URL=https://gitlab.example.test ./scripts/install.sh --host gitlab --version v0.15.0
 ```
 
 ### 4. Reconcile — `aida remote reconcile`

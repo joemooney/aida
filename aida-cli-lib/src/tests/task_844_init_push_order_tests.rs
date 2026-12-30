@@ -107,7 +107,7 @@ fn project_path_extraction() {
         Some("group/sub/proj")
     );
     assert_eq!(
-        project_path_of("git@gitlab.joemooney.com:grp/proj").as_deref(),
+        project_path_of("git@gitlab.example.test:grp/proj").as_deref(),
         Some("grp/proj")
     );
     assert_eq!(project_path_of(""), None);

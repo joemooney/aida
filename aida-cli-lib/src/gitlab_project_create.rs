@@ -28,7 +28,7 @@ pub(crate) const GITLAB_HUB_REMOTE: &str = "gitlab";
 // trace:STORY-1656 | ai:claude
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct GitLabHub {
-    /// The forge host, e.g. `gitlab.joemooney.com`.
+    /// The forge host, e.g. `gitlab.example.test`.
     pub host: String,
     /// The group/user namespace, e.g. `ai` or `ai/tools`. Empty means the
     /// authenticated user's personal namespace.

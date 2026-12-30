@@ -80,12 +80,12 @@ fn create_project_args_private_by_default_with_namespace() {
 
 #[test]
 fn gitlab_hub_parses_host_and_group_and_builds_urls() {
-    let hub = GitLabHub::parse("gitlab.joemooney.com/ai").unwrap();
-    assert_eq!(hub.host, "gitlab.joemooney.com");
+    let hub = GitLabHub::parse("gitlab.example.test/ai").unwrap();
+    assert_eq!(hub.host, "gitlab.example.test");
     assert_eq!(hub.namespace, "ai");
     assert_eq!(
         hub.remote_url("proj"),
-        "git@gitlab.joemooney.com:ai/proj.git"
+        "git@gitlab.example.test:ai/proj.git"
     );
 
     let bare = GitLabHub::parse("https://GitLab.example.test/").unwrap();

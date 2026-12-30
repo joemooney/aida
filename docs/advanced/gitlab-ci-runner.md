@@ -129,7 +129,7 @@ Gotchas learned the hard way:
 The tag pipeline verifies the x86-64 and ARM64 archives against the GitHub release's SHA-256 digests before mirroring them to GitLab.
 
 ```sh
-curl --fail --location --remote-name https://gitlab.joemooney.com/api/v4/projects/2/packages/generic/aida/latest/aida-linux-x86_64.tar.gz
+curl --fail --location --remote-name https://gitlab.example.test/api/v4/projects/2/packages/generic/aida/latest/aida-linux-x86_64.tar.gz
 ```
 
 <!-- trace:TASK-B6B1278890774EF993D2EBC327862470-141 | ai:claude -->

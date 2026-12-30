@@ -144,7 +144,7 @@ the project even if the test fails. <!-- trace:TASK-4413 | ai:codex -->
 ### Live validation (2026-09-18)
 
 A headless `--auto-complete --no-human=both` drain was run against the
-self-hosted mirror at `gitlab.joemooney.com` (project `ai/aida`), with the
+project's GitLab mirror (project `ai/aida`), with the
 scaffolded `merge-hold-gate` job wired into `.gitlab-ci.yml`. The run exercised
 CI registration, the CI watch, per-job red refinement, and the merge-hold gate.
 

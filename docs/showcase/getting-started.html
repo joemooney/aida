@@ -30,7 +30,7 @@ curl -fsSL https://raw.githubusercontent.com/joemooney/aida/main/scripts/install
 bash install.sh --version v0.16.0 --prefix ~/.local/bin
 
 # Or install from a GitLab release host (or set AIDA_RELEASE_HOST=gitlab)
-bash install.sh --host gitlab
+AIDA_GITLAB_BASE_URL=https://gitlab.example.test bash install.sh --host gitlab
 
 # Offline: install a release tarball you downloaded on another machine
 bash install.sh --archive aida-linux-x86_64.tar.gz</code></pre>
