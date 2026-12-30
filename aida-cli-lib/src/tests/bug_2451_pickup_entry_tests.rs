@@ -3238,6 +3238,109 @@ mod story_4658 {
         }
     }
 
+    /// What a start answers, and how many leases there are after it. `first`
+    /// is started before the pause.
+    fn answer(
+        door: &str,
+        first: Option<&str>,
+        id: &str,
+        flags: &[&str],
+        pause: Option<&str>,
+    ) -> (Result<(), String>, usize) {
+        let p = Project::new(None);
+        if let Some(first) = first {
+            let tree = p.fx.root.join("own");
+            let own = ["--branch", "fix-a", "--path", tree.to_str().unwrap()];
+            p.run("session", first, &own).unwrap();
+        }
+        if let Some(data) = pause {
+            fs::write(&p.file, data).unwrap();
+        }
+        let result = p.run(door, id, flags).map_err(|e| {
+            if crate::orchestrator_leases::exit_code_for_error(&e) == 45 {
+                return "paused".to_owned();
+            }
+            let mut text = format!("{e:#}").replace(p.fx.root.to_str().unwrap(), "ROOT");
+            for lease in crate::list_leases(&p.fx.main) {
+                text = text.replace(&lease.id, "LEASE");
+            }
+            text
+        });
+        (result, crate::list_leases(&p.fx.main).len())
+    }
+
+    /// The start itself says which case this is: where it makes a new lane
+    /// without a pause, the pause refuses; everywhere else its own answer stays.
+    fn only_new_lanes_are_refused(door: &str, first: Option<&str>, id: &str) {
+        let (result, leases) = answer(door, first, id, &[], None);
+        let before = usize::from(first.is_some());
+        for pause in [PAUSED, "broken"] {
+            let expected = if leases > before {
+                (Err("paused".to_owned()), before)
+            } else {
+                (result.clone(), leases)
+            };
+            let paused = answer(door, first, id, &[], Some(pause));
+            assert_eq!(paused, expected, "{door} {first:?} {id} {pause}");
+        }
+    }
+
+    #[test]
+    fn story_4658_typed_session() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        for id in ["BUG-02451", "bug-02451", "BUG-2451"] {
+            only_new_lanes_are_refused("session", Some("BUG-02451"), id);
+        }
+        // The re-entry the first case stands for really is one.
+        let again = answer("session", Some("BUG-02451"), "bug-02451", &[], Some(PAUSED));
+        assert_eq!(again, (Ok(()), 1));
+        only_new_lanes_are_refused("session", Some("BUG-2451"), "BUG-02451");
+    }
+
+    #[test]
+    fn story_4658_typed_agent() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        for id in ["BUG-02451", "bug-02451", "BUG-2451"] {
+            only_new_lanes_are_refused("agent", Some("BUG-02451"), id);
+        }
+    }
+
+    #[test]
+    fn story_4658_typed_tree() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let p = Project::new(Some(PAUSED));
+        let tree = crate::session_start::pickup_worktree_path(&p.fx.main, "bug-02451").unwrap();
+        p.tree(&tree, "bug-02451");
+        passed(p.run("session", "BUG-02451", &[]));
+    }
+
+    #[test]
+    fn story_4658_no_spec() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        for door in ["session", "agent"] {
+            for scope in ["feature:auth", "BUG-9999"] {
+                only_new_lanes_are_refused(door, None, scope);
+            }
+            only_new_lanes_are_refused(door, Some("feature:auth"), "Feature:auth");
+            let reviewer = ["--role", "reviewer"];
+            let started = answer(door, None, "feature:auth", &reviewer, Some(PAUSED));
+            assert_eq!(started, (Ok(()), 1), "{door}");
+        }
+        // Without a role a free scope is recorded as an implementer's.
+        let p = Project::new(None);
+        p.run("session", "feature:auth", &[]).unwrap();
+        let leases = crate::list_leases(&p.fx.main);
+        assert_eq!(leases[0].role.as_deref(), Some("implementer"));
+    }
+
     #[test]
     fn story_4658_local() {
         if crate::test_env::run_path_isolated_test() {

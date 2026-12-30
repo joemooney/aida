@@ -135,19 +135,26 @@ pub(crate) fn check_start(
     if state == State::Running {
         return Ok(());
     }
-    // trace:STORY-4658 | ai:codex
-    let Some(store) = crate::load_store_for_lookup(&crate::find_project_root()?) else {
-        return Ok(());
-    };
-    let Some(req) = store.get_requirement_unambiguous(spec)? else {
-        return Ok(());
-    };
     let root = crate::find_main_worktree_root()?;
-    let spec = crate::claim::claim_scope_id(req);
-    let target = (&*root, spec.as_str(), branch, path);
-    if local(target) {
+    // trace:STORY-4658 | ai:claude — the start re-enters by the scope as typed.
+    let leases = crate::worktree_gc::reenterable_leases(&root);
+    if crate::leases::existing_lease_for_scope(&leases, spec).is_some() {
         return Ok(());
     }
-    let changes = crate::forge::forge_for_open_change(&root).open_changes_for_spec(&spec);
+    let store = crate::load_store_for_lookup(&crate::find_project_root()?);
+    let req = match &store {
+        Some(store) => store.get_requirement_unambiguous(spec)?,
+        None => None,
+    };
+    // A scope that names no spec has no change to ask the forge about.
+    let Some(req) = req else {
+        return state.admit((&*root, spec, branch, path), Ok(false));
+    };
+    let id = crate::claim::claim_scope_id(req);
+    let target = (&*root, id.as_str(), branch, path);
+    if local(target) || local((&*root, spec, branch, path)) {
+        return Ok(());
+    }
+    let changes = crate::forge::forge_for_open_change(&root).open_changes_for_spec(&id);
     state.admit(target, changes.map(|rows| !rows.is_empty()))
 }
