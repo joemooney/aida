@@ -27,6 +27,7 @@
 //!
 //! trace:STORY-1843 | ai:claude
 
+use crate::process_probe::{is_exited, read_stat, StatRead};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
@@ -803,20 +804,18 @@ fn contains(haystack: &[u8], needle: &[u8], skip: &[usize; 256]) -> bool {
 
 // trace:BUG-3125 | ai:codex
 /// Whether the listed process ended since. Any doubt means it is still there.
-fn writer_gone(dir: &Path, start: Option<u64>) -> bool {
-    let Ok(stat) = std::fs::read_to_string(dir.join("stat")) else {
+fn writer_gone(proc: &Path, pid: u32, start: Option<u64>) -> bool {
+    let dir = proc.join(pid.to_string());
+    let Ok(StatRead::Found {
+        state, start_ticks, ..
+    }) = read_stat(proc, pid)
+    else {
         return matches!(dir.try_exists(), Ok(false));
     };
-    let Some(now) = crate::liveness::parse_proc_stat_starttime(&stat) else {
-        return false;
-    };
-    if start.is_some_and(|then| then != now) {
+    if start.is_some_and(|then| then != start_ticks) {
         return true;
     }
-    let state = stat
-        .rsplit_once(')')
-        .and_then(|(_, rest)| rest.split_whitespace().next());
-    if !matches!(state, Some("Z" | "X")) {
+    if !is_exited(state) {
         return false;
     }
     // A dead leader can still have live writer threads.
@@ -846,7 +845,7 @@ fn finish_scan(
         }) {
             return true;
         }
-        if writer_gone(&proc.join(p.pid.to_string()), start) {
+        if writer_gone(proc, p.pid, start) {
             return false;
         }
         if p.exe.is_none() {
@@ -934,9 +933,10 @@ fn scan_proc(proc: &Path, self_pid: u32) -> ProcScan {
                 .and_then(|n| n.to_str())
                 .is_some_and(|n| WRITER_EXECUTABLES.contains(&n))
         }) {
-            let start = std::fs::read_to_string(dir.join("stat"))
-                .ok()
-                .and_then(|stat| crate::liveness::parse_proc_stat_starttime(&stat));
+            let start = match read_stat(proc, pid) {
+                Ok(StatRead::Found { start_ticks, .. }) => Some(start_ticks),
+                _ => None,
+            };
             starts.insert(pid, start);
         } else if exe.is_none() {
             continue;
