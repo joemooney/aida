@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T08:11:21.927010850Z
-modified_at: 2026-12-30T11:30:18.219453240Z
+modified_at: 2026-12-30T11:37:32.580270341Z
 req_type: Bug
 comments:
 - id: 01a2c60c-a5cd-7210-a170-e420a27c4961
@@ -161,6 +161,11 @@ history:
       - [ ] Other tests that make a folder inside the source tree are listed (search for `tempdir_in`), and those that fail in a lane for the same reason get the same repair or are named with a reason (six are in BUG-3128).
 
       Known second place: `bug_2133_contained_drain_children_tests.rs` makes its folder in `CARGO_MANIFEST_DIR`.
+- id: 01a2c6bd-bc5c-7812-bb12-b8ebee4dca37
+  author: joe
+  timestamp: 2026-12-30T11:37:33.020047249Z
+  session_id: 01a2c6baa903
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 1a506f864a070465ab6721ff2880f7751bb92123
@@ -171,3 +176,17 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    BUG-3120 PARTIAL. Round 1 full sweep of the two test files in landed tree 5213c68aa3acd998521b38eb8a1698dfceced220 against main 2e7868f2b8b56ba136e9585590f2c462fb2711a7. The merge-base diff from 0e6ed2251a3775f1d1a8ff1f47a75e7a47aa36d4 contains the same edits. The intervening commit changes mailbox purge code and tests. Neither finding depends on that change.
+    Bug protocol — the PR touches at least one test file — met. Both fixtures carry BUG-3120 traces. The PR title and sole commit subject both end in (BUG-3120). The spec is approved.
+    BUG-3120.ac1fc75a verified by run_init_adoption_precedes_local_choices and source inspection. The isolated child gets its own TMPDIR in aida-testkit/src/test_env.rs:366. The test creates a child directory there and runs Git and init in it. discover_with_roots checks canonical equality in store_locate.rs:129, so the child repository is eligible. Both projected and unprojected assertions remain.
+    BUG-3120.ac6b14d1 unverified. The PR reports 133/133 on a host and in a read-only copy, the original placements failing with EROFS, and the adoption-order mutation failing on the host. The invalid-agent and prompt checks remain. Actual lane execution and CI test execution are unconfirmed. CI pending at review time. The queued FAST tier compiles tests. The blocking finding follows from the mount sequence independently of CI.
+    BUG-3120.ac476d2b unverified. The PR lists the six BUG-3128 cases, BUG-3004, TASK-2053 and the four opt-in markdown snapshot tests. The tempdir_in sweep also found two conditional source fallbacks listed below. Their ordinary /var/tmp path is writable in lane jobs.
+    The init fix is sound. The live drain test regresses when the build target is under /tmp. Keep the fake agent and outside probe in a writable location visible through the read-only root bind. Preserve the contained and uncontained controls. Source review and existing evidence only.
+  recovery_hint: address the review findings, move BUG-3120 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-30T11:37:32.580270341Z
