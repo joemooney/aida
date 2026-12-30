@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: '08:05: 6774 in its full checks (since 07:57), 6751 red by a counted query, product looks; eight lanes run; dell1 disk 154 GB looked at'
+due_since: 2026-12-30T16:06:46.454719912Z
+due_reason: every 1h
