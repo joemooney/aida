@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T04:15:53.163195565Z
+modified_at: 2026-12-30T04:17:41.853158791Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -92,6 +92,12 @@ comments:
   content: Implementer push cc65e37b0018 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-30T04:14:28.367279455Z
   modified_at: 2026-12-30T04:14:28.367279455Z
+  session_id: 01a2c4f85cb8
+- id: 01a2c52b-09dd-7602-b889-05da04c73d3d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3095-docs-inputs` at head `cc65e37b00187ecdd80355e65e21b0729603ffba`.'
+  created_at: 2026-12-30T04:17:41.853151186Z
+  modified_at: 2026-12-30T04:17:41.853151186Z
   session_id: 01a2c4f85cb8
 history:
 - id: 01a2c4e8-6e2f-7b22-b264-541d0a407855
