@@ -1,14 +1,8 @@
 job: controller-health-guard-route
-last_run: 2026-12-30T10:40:41.601981787Z
+last_run: 2026-12-30T11:36:07.248581383Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: same event as 03:33; both loops run since 03:37
-due_since: 2026-12-30T10:41:34.716198960Z
-due_reason: on CronJobFailed:controller-health-guard
-due_failure:
-  trip_id: controller-health-guard@2026-12-30T10:30:10.286092263Z
-  job: controller-health-guard
-  error: 'exit 1: '
+note: '04:38: all three seats at work, dell1 six lanes, dell2 free places being filled; review-watch and auto-train ran again after 03:37'
