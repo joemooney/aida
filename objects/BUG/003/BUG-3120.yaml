@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T08:11:21.927010850Z
-modified_at: 2026-12-30T12:12:58.149286140Z
+modified_at: 2026-12-30T12:28:02.657479416Z
 req_type: Bug
 comments:
 - id: 01a2c60c-a5cd-7210-a170-e420a27c4961
@@ -103,6 +103,13 @@ comments:
   content: 'Advisor 2026-12-30: PR 6776 round 2 (ae6b90d5) read: the shared scratch helper, and the isolated child keeps its choices. No objection; review. It lands only when the runs with a read-only source tree and with the build folder below /tmp are green on this head too.'
   created_at: 2026-12-30T12:12:58.149286140Z
   modified_at: 2026-12-30T12:12:58.149286140Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c6eb-f849-7532-a678-05cad1e00339
+  author: joe
+  content: 'Advisor 2026-12-30: the two missing runs are green on ae6b90d5 (read-only source tree, build folder below /tmp); PR 6776 may land.'
+  created_at: 2026-12-30T12:28:02.657479416Z
+  modified_at: 2026-12-30T12:28:02.657479416Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
