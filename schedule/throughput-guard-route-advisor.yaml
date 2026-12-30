@@ -1,14 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-30T02:03:26.942812507Z
+last_run: 2026-12-30T02:33:23.331338047Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #6746 is approved at d607f108 but held, and has not landed for 21 min: rework hold: CHANGES REQUESTED for PR-6746 at 9f17cf52935e (covered specs are missing; human clear required) -> rule on the hold on #6746, then land it'
-due_since: 2026-12-30T02:13:26.244399136Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-30T02:13:26Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #6746 is approved at d607f108 but held, and has not landed for 21 min: rework hold: CHANGES REQUESTED for PR-6746 at 9f17cf52935e (covered specs are missing; human clear required) -> rule on the hold on #6746, then land it'
+note: 6746 landed 19:27
