@@ -201,11 +201,12 @@ fn write_approved_verdict(root: &Path, pr: u64, head_sha: &str, verdict_word: &s
 }
 
 /// The three checks that ask whether an advisor grant is valid NOW (both
-/// dispatch re-checks and `advisor_live`) refuse a live grant whose in-date
-/// parent was put away by hand.
+/// dispatch re-checks and `advisor_live`) refuse a live grant whose parent was
+/// put away: in date, with a revocation still to come, or ended since the
+/// instant that is asked about.
 // trace:STORY-4458 | ai:claude
 #[test]
-fn story_4458_an_in_date_parent_put_away_admits_no_child() {
+fn story_4458_a_put_away_parent_admits_no_child() {
     use crate::gate::seat_authority::{self as sa, SeatGrant};
     let mut f = FlowFixture::new(&["reviewer", "implementer"]);
     f.start_mandate(&[Scope::ShipHeld, Scope::Dispatch], false);
@@ -258,12 +259,26 @@ fn story_4458_an_in_date_parent_put_away_admits_no_child() {
                 .ok_or("no longer valid".into()),
         ]
     };
-    assert_eq!(answers(), [Ok(()), Ok(()), Ok(())], "live");
     let shard = sa::grant_archive_dir().unwrap().join(&parent.id[..2]);
     std::fs::create_dir_all(&shard).unwrap();
-    std::fs::rename(live(&parent.id), shard.join(format!("{}.json", parent.id))).unwrap();
-    for answer in answers() {
-        assert!(answer.unwrap_err().contains("no longer valid"));
+    let archived = shard.join(format!("{}.json", parent.id));
+    let cases = [
+        ("in date", parent.expires_at, None),
+        (
+            "revoked from ten minutes on",
+            parent.expires_at,
+            Some(now + Duration::minutes(10)),
+        ),
+        ("ended since", now + Duration::milliseconds(1), None),
+    ];
+    for (what, expires, revoked) in cases {
+        (parent.expires_at, parent.revoked_at) = (expires, revoked);
+        write_private_atomic(&live(&parent.id), &serde_json::to_vec(&parent).unwrap()).unwrap();
+        assert_eq!(answers(), [Ok(()), Ok(()), Ok(())], "{what}: live");
+        std::fs::rename(live(&parent.id), &archived).unwrap();
+        for answer in answers() {
+            assert!(answer.unwrap_err().contains("no longer valid"), "{what}");
+        }
     }
 }
 

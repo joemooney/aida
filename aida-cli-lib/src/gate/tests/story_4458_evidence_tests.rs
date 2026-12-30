@@ -165,10 +165,20 @@ fn story_4458_a_put_away_parent_is_evidence_once_it_has_ended() {
     assert_eq!(answers(), (true, true), "live");
     put_away(&parent);
     assert_eq!(answers(), (false, false), "put away in date");
-    let mut record = archived_record(&parent).unwrap();
-    record.expires_at = hours(-1);
-    std::fs::write(archived_path(&parent), serde_json::to_vec(&record).unwrap()).unwrap();
-    assert_eq!(answers(), (true, false), "ended");
+    let record = archived_record(&parent).unwrap();
+    for (what, expires, revoked) in [
+        ("ended", hours(-1), None),
+        (
+            "revoked from ten minutes on",
+            record.expires_at,
+            Some(Utc::now() + Duration::minutes(10)),
+        ),
+    ] {
+        let mut record = record.clone();
+        (record.expires_at, record.revoked_at) = (expires, revoked);
+        std::fs::write(archived_path(&parent), serde_json::to_vec(&record).unwrap()).unwrap();
+        assert_eq!(answers(), (true, false), "{what}");
+    }
 }
 
 /// The principal, the status rows and what a renewal does, with the
@@ -182,7 +192,7 @@ fn operator_answers(fx: &Fx, session: &str) -> (String, serde_json::Value, Vec<S
         .map(|p| (std::fs::read(&p).unwrap(), p))
         .collect();
     let now = Utc::now();
-    let principal = inventory_principal();
+    let principal = inventory_principal(read_grant_checked);
     let mut status =
         serde_json::to_value(operator_grant_inventory(&fx.root, &fx.root, now)).unwrap();
     status["grants"]
@@ -246,7 +256,7 @@ fn story_4458_a_broken_live_record_is_not_replaced_by_its_copy() {
     let delegated = approval(&child, "reviewer", hours(-2));
     fx.env.set_key(GRANT_ENV, &own);
     assert!(credited(&fx, &mine) && credited(&fx, &delegated));
-    assert_eq!(inventory_principal(), OTHER);
+    assert_eq!(inventory_principal(read_grant_checked), OTHER);
     for id in [&own, &parent] {
         std::fs::copy(grant_path(id).unwrap(), archived_path(id)).unwrap();
     }
@@ -261,7 +271,11 @@ fn story_4458_a_broken_live_record_is_not_replaced_by_its_copy() {
             assert!(read_grant_evidence(id).is_err());
         }
         assert!(!credited(&fx, &mine) && !credited(&fx, &delegated));
-        assert_eq!(inventory_principal(), USER, "as for any unreadable record");
+        assert_eq!(
+            inventory_principal(read_grant_checked),
+            USER,
+            "as for any unreadable record"
+        );
     }
     // A live record revoked before the approval, an archived copy that is
     // not: the live one answers.
@@ -270,4 +284,51 @@ fn story_4458_a_broken_live_record_is_not_replaced_by_its_copy() {
     write_grant(&revoked).unwrap();
     assert!(read_grant_evidence(&own).unwrap().revoked_at.is_some());
     assert!(!credited(&fx, &mine));
+}
+
+/// A link at the live place that leads nowhere is a broken live record, not
+/// an absent one: no credit, no name, and the archive is not asked.
+#[test]
+fn story_4458_a_dangling_live_link_is_not_an_absent_record() {
+    let mut fx = fixture();
+    allow(&fx, OTHER, &["advisor"]);
+    let own = fx.put(1, |g| {
+        g.principal = OTHER.into();
+        ended(g);
+    });
+    let mine = approval(&own, "advisor", hours(-2));
+    fx.env.set_key(GRANT_ENV, &own);
+    put_away(&own);
+    let answers = || {
+        ARCHIVE_READS.set(0);
+        let principal = inventory_principal(read_grant_checked);
+        (credited(&fx, &mine), principal, ARCHIVE_READS.get())
+    };
+    assert_eq!(answers(), (true, OTHER.into(), 2), "absent");
+    std::os::unix::fs::symlink(fx.root.join("nowhere"), grant_path(&own).unwrap()).unwrap();
+    assert_eq!(answers(), (false, USER.into(), 0), "a link");
+}
+
+/// The session's own grant is a row of the report too: one read, whether it
+/// is good or broken, and the first answer is the one that is used. Both
+/// ways of reading a live file are counted.
+#[test]
+fn story_4458_exported_grant_is_read_once() {
+    let mut fx = fixture();
+    allow(&fx, OTHER, &["advisor"]);
+    let own = fx.put(1, |g| g.principal = OTHER.into());
+    let users = fx.put(2, |_| {});
+    fx.env.set_key(GRANT_ENV, &own);
+    let files = scan_grant_ids().unwrap().len();
+    let rows = || {
+        (GRANT_READS.set(0), ARCHIVE_READS.set(0));
+        let report = operator_grant_inventory(&fx.root, &fx.root, Utc::now());
+        assert_eq!((GRANT_READS.get(), ARCHIVE_READS.get()), (files, 0));
+        report.grants.into_iter().map(|g| g.id).collect::<Vec<_>>()
+    };
+    let live = rows();
+    assert!(live.contains(&own) && !live.contains(&users), "{live:?}");
+    std::fs::write(grant_path(&own).unwrap(), "{").unwrap();
+    let broken = rows();
+    assert!(!broken.contains(&own) && broken.contains(&users));
 }
