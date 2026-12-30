@@ -2,116 +2,238 @@ id: 01a2c699-3618-7ac3-80e0-723518b14782
 spec_id: BUG-3127
 agreed_id: BUG-3127
 title: Shipped templates carry a personal mail address and quoted private sentences
-description: 'ORIGIN (agent, 2026-12-30 03:59): found by the review of the lessons for TASK-4434.
+description: |
+  ORIGIN (agent, 2026-12-30 03:59): found by the review of the lessons for TASK-4434.
 
-
-  The templates that aida copies into every project carry private facts about the maintainer''s own setup: a personal mail address in the example output of the Antigravity guide (aida-core/templates/docs/agents/antigravity-mcp-setup.md ~157 and its copy in docs/agents ~186), and names, quoted sentences and moods of a person in guides such as autonomous-burndown.md (~214). They land in other people''s projects and are read by their agents. The same address stands twice in the internal repository guide and once in the showcase page.
-
+  The templates that aida copies into every project carry private facts about the maintainer's own setup: a personal mail address in the example output of the Antigravity guide (aida-core/templates/docs/agents/antigravity-mcp-setup.md ~157 and its copy in docs/agents ~186), and names, quoted sentences and moods of a person in guides such as autonomous-burndown.md (~214). They land in other people's projects and are read by their agents. The same address stands twice in the internal repository guide and once in the showcase page.
 
   Acceptance criteria
-
-  1. No file below aida-core/templates holds a personal mail address, a person''s name as a source, a quoted sentence of a person, a home path or the name of a machine. Example output uses made-up values.
-
+  1. No file below aida-core/templates holds a personal mail address, a person's name as a source, a quoted sentence of a person, a home path or the name of a machine. Example output uses made-up values.
   2. A rule that a quotation supported stays, as a plain rule with its reason.
-
   3. docs/internal/agents/aida-repository-guide.md and docs/showcase/features.html hold no personal mail address.
-
   4. A gate that needs no build fails when a file below aida-core/templates holds a mail address outside a short list of made-up domains, or a home path of a named user. It names the file and the line. The names of persons are not written into the gate.
-
   5. workflow-patterns.md is left out here: TASK-4434 rewrites it.
-
   What stands in the git history is not part of this; that is a decision for a person.
-
-  '
 status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-30 10:57:39.352228+00:00
-modified_at: 2026-12-30 17:03:08.205271+00:00
+created_at: 2026-12-30T10:57:39.352228Z
+modified_at: 2026-12-30T17:14:48.879785011Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:032e813a
+- deferred-comment:finding-hash:cff8fdd0
+- deferred-comment:finding-hash:eae38232
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a2c7e9-52f3-7cc1-8c69-b7e6cbced5f3
+  created_at: 2026-12-30T17:05:07.001497Z
+  created_by: dirtlab
 comments:
 - id: 01a2c69e-cf4e-7fc2-b36b-ccc1169dafac
   author: joe
-  content: 'Advisor 2026-12-30, added to the scope: the same address stands in the program too: in the help text of the identity gate (so in the output every user sees, and in the golden help snapshot), in example values and tests of about ten Rust files in aida-cli-lib and aida-core, and in one dated plan. Criteria added: 6. No help text and no message of the program holds a person''s address; examples use a made-up domain. 7. In the sources and tests it is replaced by a made-up address, unless a place needs it to work: that place is named with its reason before it is changed. 8. The gate of criterion 4 covers tracked text files outside the store branch, not the templates only, with a short list of made-up domains. Also in this change: the lessons feedback_lead_churn_direct_agents and feedback_may_kill_firefox_on_memory_pressure go out of workflow-patterns.md (see the judgement on TASK-4434). The address is not written into any spec, brief, commit or pull request text. History and author
-    fields of commits: not here, a decision for a person.'
-  created_at: 2026-12-30 11:03:45.784849+00:00
-  modified_at: 2026-12-30 11:03:45.784849+00:00
+  content: 'Advisor 2026-12-30, added to the scope: the same address stands in the program too: in the help text of the identity gate (so in the output every user sees, and in the golden help snapshot), in example values and tests of about ten Rust files in aida-cli-lib and aida-core, and in one dated plan. Criteria added: 6. No help text and no message of the program holds a person''s address; examples use a made-up domain. 7. In the sources and tests it is replaced by a made-up address, unless a place needs it to work: that place is named with its reason before it is changed. 8. The gate of criterion 4 covers tracked text files outside the store branch, not the templates only, with a short list of made-up domains. Also in this change: the lessons feedback_lead_churn_direct_agents and feedback_may_kill_firefox_on_memory_pressure go out of workflow-patterns.md (see the judgement on TASK-4434). The address is not written into any spec, brief, commit or pull request text. History and author fields of commits: not here, a decision for a person.'
+  created_at: 2026-12-30T11:03:45.784849Z
+  modified_at: 2026-12-30T11:03:45.784849Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c6a2-4650-7820-ba71-cabee3a926a0
   author: joe
   content: 'Advisor sign-off 2026-12-30: brief, sha cbc1ff0a57eb. The self-hosted Git server''s address is listed as a whole and not changed here, as proposed.'
-  created_at: 2026-12-30 11:07:32.872299+00:00
-  modified_at: 2026-12-30 11:07:32.872299+00:00
+  created_at: 2026-12-30T11:07:32.872299Z
+  modified_at: 2026-12-30T11:07:32.872299Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c718-90c5-7911-860a-1659f2655818
   author: dirtlab
-  content: '## Implementer self-review
-
+  content: |-
+    ## Implementer self-review
     Reviewed HEAD: 2e7868f2b8b56ba136e9585590f2c462fb2711a7 with the pending native-seat diff and both additions. The merge-base diff is empty before host commit.
 
-
     AC1: [evidence: manual-inspection] The lease at aida-core/templates/docs/agents/antigravity-mcp-setup.md:157 uses made-up identifiers. Template links and machine checks passed. The brief limits workflow-patterns to the two removals. Other personal references remain there for TASK-4434.
-
     AC2: [evidence: documentation-inspection] The discipline rules at autonomous-burndown.md:214 and implementer-discipline.md:312,475 retain the reasons for serial work, job limits and load checks. memories/feedback_local_time.md:3 gives the display rule. All 30 discipline mirrors match.
-
     AC3: [evidence: behavioral-test] The repository scan passed after updating docs/internal/agents/aida-repository-guide.md:187,869 and regenerating docs/showcase/features.html:969 from the golden catalog. Only the two identity descriptions changed in the page.
-
     AC4: [evidence: behavioral-test] scripts/check-private-details.py:32–72 and tests/test_check_private_details.py:41–96 cover mail, template paths, binary and malformed text, untracked files and empty checkouts. Nine tests passed.
-
     AC5: [evidence: manual-inspection] Both workflow-patterns copies lost the two specified sections and the link at line 486. The rest of that file remains in TASK-4434.
-
     AC6: [evidence: behavioral-test] The golden equality test passed after regenerating all six changed lines from the repository renderer. The temporary output redirection was removed. The CLI filter passed all 110 tests after building the matching CLI.
-
     AC7: [evidence: behavioral-test] The core filter passed 196 tests including alias, queue and roster cases. The upper-case identity check passed. No assertion or test was removed. The separate workspace target fixture failed at team.rs:1715 with a read-only filesystem on two attempts.
-
     AC8: [evidence: configuration-validation] The CI documentation step at .github/workflows/ci.yml:1310–1312 runs the gate and its tests. make check-ci-fast passed. The base scan identified 13 files and 56 findings. The Markdown-only, missing look-alike and empty-list mutations each failed their targeted test.
-
 
     Probes covered case folding, reserved-domain boundaries, URL userinfo, filenames, multiple findings, malformed UTF-8 and an empty index. A simulated tracked checkout caught the negative fixtures in the test source. Constructing those addresses at runtime fixed the self-scan. The complete tracked simulation passed. The gate checks text patterns and depends on human review of names and quotations.
 
-
-    Host validation remains for the core fixture and three base runs. The runner cannot select another checkout. It refused the exact formatting and template commands. Direct rustfmt on workspace targets and changed files passed. Template symlinks, hooks and the discipline mirrors passed and the optional pack is absent. The host owns the commit, fetch, merge-tree check and publication.'
-  created_at: 2026-12-30 13:16:45.294456+00:00
-  modified_at: 2026-12-30 13:16:45.294456+00:00
+    Host validation remains for the core fixture and three base runs. The runner cannot select another checkout. It refused the exact formatting and template commands. Direct rustfmt on workspace targets and changed files passed. Template symlinks, hooks and the discipline mirrors passed and the optional pack is absent. The host owns the commit, fetch, merge-tree check and publication.
+  created_at: 2026-12-30T13:16:45.294456Z
+  modified_at: 2026-12-30T13:16:45.294456Z
   session_id: 01a2c6c5a4ed
   harness_version: codex-cli 0.167.0
 - id: 01a2c729-8e97-7621-9961-85a9d22096a9
   author: fast-gate
-  content: "Publication refused: fast gate failed after the one repair round.\nnote: tests/test_showcase_publish.py:28: unresolved read 'docs/showcase/assets/x.svg'\nnote: tests/test_showcase_publish.py:32: unresolved read 'docs/showcase/untracked.html'\nnote: tests/test_showcase_publish.py:67: unresolved read 'blob/main/docs/cli/02-specs.md'\nnote: tests/test_skill_discovery.py:45: unresolved read '.agents/skills/demo/SKILL.md'\nnote: tests/test_skill_discovery.py:46: unresolved read '.agents/skills/demo/SKILL.local.md'\nnote: tests/test_skill_discovery.py:47: unresolved read '.agents/skills/demo/examples/helper.md'\nnote: tests/test_skill_discovery.py:47: unresolved read 'docs/plans/helper-missing.md'\nnote: tests/test_skill_discovery.py:55: unresolved read '.agents/skills/demo/SKILL.md'\nnote: tests/test_skill_discovery.py:55: unresolved read 'docs/plans/missing.md\\n'\nnote: tests/test_skill_discovery.py:59: unresolved read '.agents/skills/demo/SKILL.md'\nnote: tests/test_skill_discovery.py:62:\
-    \ unresolved read '.claude/skills/demo/SKILL.md'\nnote: tests/test_skill_discovery.py:63: unresolved read '.claude/skills/demo.md'\nnote: tests/test_skill_discovery.py:64: unresolved read '.claude/skills/demo.local.md'\nnote: tests/test_skill_discovery.py:70: unresolved read '.agents/skills/demo/SKILL.md'\nnote: tests/test_skill_discovery.py:72: unresolved read '.claude/skills/demo/SKILL.md'\nnote: tests/test_store_mutation.py:22: unresolved read 'aida-cli-lib/src'\nnote: tests/test_store_mutation.py:26: unresolved read 'SOURCE / name'\nnote: tests/test_store_mutation.py:1010: unresolved read 'SOURCE / name'\nnote: tests/test_store_writer_inventory.py:380: unresolved read 'repo / path'\nnote: tests/test_story_1853_test_speed.py:23: unresolved read 'REPO / rel'\nnote: tests/test_terminal_glyph_padding.py:39: unresolved read 'ROOT / crate'\nnote: tests/test_test_touched.py:49: unresolved read 'aida-core/templates/skills/x.md'\nnote: tests/test_test_touched.py:72: unresolved read 'docs/a.md'\n\
-    note: tests/test_test_touched.py:113: unresolved read 'docs/a.md'\nnote: tests/test_test_touched.py:150: unresolved read 'aida-core/templates/skills/x.md'\nnote: tests/test_test_touched.py:233: unresolved read 'aida-core/templates/skills/x.md'\nnote: tests/test_test_touched.py:241: unresolved read 'aida-core/templates/skills/x.md'\nnote: tests/test_test_touched.py:369: unresolved read 'aida-cli-lib/src'\nnote: tests/test_verify_manual.py:33: unresolved read 'docs/cli'\nnote: tests/test_verify_manual.py:423: unresolved read 'docs/cli'\nnote: tests/test_work_ci_relay.py:22: unresolved read 'target/debug/aida'\nnote: tests/test_work_ci_relay.py:187: unresolved read 'ROOT / include'\nnote: tests/test_work_ci_relay.py:215: unresolved read 'ROOT / include'\nnote: tests/test_work_ci_relay.py:221: unresolved read 'ROOT / path'\ncheck-docs-inputs: 1245 unresolved reads, 1 errors\nFAIL  Check document inputs to CI  (10.1s)\n        this is CI's own `Check document inputs to CI` step, run locally.\n\
-    make: *** [Makefile:461: check-ci-fast] Error 1\nlane sccache: final job statistics\nCompile requests                      3\nCompile requests executed             0\nCache hits                            0\nCache misses                          0\nCache hits rate                       -\nCache timeouts                        0\nCache read errors                     0\nForced recaches                       0\nCache write errors                    0\nCache errors                          0\nCompilations                          0\nCompilation failures                  0\nNon-cacheable compilations            0\nNon-cacheable calls                   3\nNon-compilation calls                 0\nUnsupported compiler calls            0\nAverage cache write               0.000 s\nAverage compiler                  0.000 s\nAverage cache read hit            0.000 s\nFailed distributed compilations       0\n\nNon-cacheable reasons:\nmissing input                         3\n\nCache location   \
-    \               Local disk: \"/home/dirtlab/.cache/aida/lane-sccache\"\nBase directories                (none)\nUse direct/preprocessor mode?   yes\nVersion (client)                0.19.0\nMax cache size                       10 GiB\nStopping sccache server...\nCompile requests                      3\nCompile requests executed             0\nCache hits                            0\nCache misses                          0\nCache hits rate                       -\nCache timeouts                        0\nCache read errors                     0\nForced recaches                       0\nCache write errors                    0\nCache errors                          0\nCompilations                          0\nCompilation failures                  0\nNon-cacheable compilations            0\nNon-cacheable calls                   3\nNon-compilation calls                 0\nUnsupported compiler calls            0\nAverage cache write               0.000 s\nAverage compiler                  0.000\
-    \ s\nAverage cache read hit            0.000 s\nFailed distributed compilations       0\n\nNon-cacheable reasons:\nmissing input                         3\n\nCache location                  Local disk: \"/home/dirtlab/.cache/aida/lane-sccache\"\nBase directories                (none)\nUse direct/preprocessor mode?   yes\nVersion (client)                0.19.0\nMax cache size                       10 GiB\nlane sccache: server exited before sandbox teardown\nlane job: seed: overlay-stale (the primary rewrote a file of generation agent-00da67fe1162e098 in place; only this seat's build is affected)"
-  created_at: 2026-12-30 13:35:19.191587+00:00
-  modified_at: 2026-12-30 13:35:19.191587+00:00
+  content: |-
+    Publication refused: fast gate failed after the one repair round.
+    note: tests/test_showcase_publish.py:28: unresolved read 'docs/showcase/assets/x.svg'
+    note: tests/test_showcase_publish.py:32: unresolved read 'docs/showcase/untracked.html'
+    note: tests/test_showcase_publish.py:67: unresolved read 'blob/main/docs/cli/02-specs.md'
+    note: tests/test_skill_discovery.py:45: unresolved read '.agents/skills/demo/SKILL.md'
+    note: tests/test_skill_discovery.py:46: unresolved read '.agents/skills/demo/SKILL.local.md'
+    note: tests/test_skill_discovery.py:47: unresolved read '.agents/skills/demo/examples/helper.md'
+    note: tests/test_skill_discovery.py:47: unresolved read 'docs/plans/helper-missing.md'
+    note: tests/test_skill_discovery.py:55: unresolved read '.agents/skills/demo/SKILL.md'
+    note: tests/test_skill_discovery.py:55: unresolved read 'docs/plans/missing.md\n'
+    note: tests/test_skill_discovery.py:59: unresolved read '.agents/skills/demo/SKILL.md'
+    note: tests/test_skill_discovery.py:62: unresolved read '.claude/skills/demo/SKILL.md'
+    note: tests/test_skill_discovery.py:63: unresolved read '.claude/skills/demo.md'
+    note: tests/test_skill_discovery.py:64: unresolved read '.claude/skills/demo.local.md'
+    note: tests/test_skill_discovery.py:70: unresolved read '.agents/skills/demo/SKILL.md'
+    note: tests/test_skill_discovery.py:72: unresolved read '.claude/skills/demo/SKILL.md'
+    note: tests/test_store_mutation.py:22: unresolved read 'aida-cli-lib/src'
+    note: tests/test_store_mutation.py:26: unresolved read 'SOURCE / name'
+    note: tests/test_store_mutation.py:1010: unresolved read 'SOURCE / name'
+    note: tests/test_store_writer_inventory.py:380: unresolved read 'repo / path'
+    note: tests/test_story_1853_test_speed.py:23: unresolved read 'REPO / rel'
+    note: tests/test_terminal_glyph_padding.py:39: unresolved read 'ROOT / crate'
+    note: tests/test_test_touched.py:49: unresolved read 'aida-core/templates/skills/x.md'
+    note: tests/test_test_touched.py:72: unresolved read 'docs/a.md'
+    note: tests/test_test_touched.py:113: unresolved read 'docs/a.md'
+    note: tests/test_test_touched.py:150: unresolved read 'aida-core/templates/skills/x.md'
+    note: tests/test_test_touched.py:233: unresolved read 'aida-core/templates/skills/x.md'
+    note: tests/test_test_touched.py:241: unresolved read 'aida-core/templates/skills/x.md'
+    note: tests/test_test_touched.py:369: unresolved read 'aida-cli-lib/src'
+    note: tests/test_verify_manual.py:33: unresolved read 'docs/cli'
+    note: tests/test_verify_manual.py:423: unresolved read 'docs/cli'
+    note: tests/test_work_ci_relay.py:22: unresolved read 'target/debug/aida'
+    note: tests/test_work_ci_relay.py:187: unresolved read 'ROOT / include'
+    note: tests/test_work_ci_relay.py:215: unresolved read 'ROOT / include'
+    note: tests/test_work_ci_relay.py:221: unresolved read 'ROOT / path'
+    check-docs-inputs: 1245 unresolved reads, 1 errors
+    FAIL  Check document inputs to CI  (10.1s)
+            this is CI's own `Check document inputs to CI` step, run locally.
+    make: *** [Makefile:461: check-ci-fast] Error 1
+    lane sccache: final job statistics
+    Compile requests                      3
+    Compile requests executed             0
+    Cache hits                            0
+    Cache misses                          0
+    Cache hits rate                       -
+    Cache timeouts                        0
+    Cache read errors                     0
+    Forced recaches                       0
+    Cache write errors                    0
+    Cache errors                          0
+    Compilations                          0
+    Compilation failures                  0
+    Non-cacheable compilations            0
+    Non-cacheable calls                   3
+    Non-compilation calls                 0
+    Unsupported compiler calls            0
+    Average cache write               0.000 s
+    Average compiler                  0.000 s
+    Average cache read hit            0.000 s
+    Failed distributed compilations       0
+
+    Non-cacheable reasons:
+    missing input                         3
+
+    Cache location                  Local disk: "/home/dirtlab/.cache/aida/lane-sccache"
+    Base directories                (none)
+    Use direct/preprocessor mode?   yes
+    Version (client)                0.19.0
+    Max cache size                       10 GiB
+    Stopping sccache server...
+    Compile requests                      3
+    Compile requests executed             0
+    Cache hits                            0
+    Cache misses                          0
+    Cache hits rate                       -
+    Cache timeouts                        0
+    Cache read errors                     0
+    Forced recaches                       0
+    Cache write errors                    0
+    Cache errors                          0
+    Compilations                          0
+    Compilation failures                  0
+    Non-cacheable compilations            0
+    Non-cacheable calls                   3
+    Non-compilation calls                 0
+    Unsupported compiler calls            0
+    Average cache write               0.000 s
+    Average compiler                  0.000 s
+    Average cache read hit            0.000 s
+    Failed distributed compilations       0
+
+    Non-cacheable reasons:
+    missing input                         3
+
+    Cache location                  Local disk: "/home/dirtlab/.cache/aida/lane-sccache"
+    Base directories                (none)
+    Use direct/preprocessor mode?   yes
+    Version (client)                0.19.0
+    Max cache size                       10 GiB
+    lane sccache: server exited before sandbox teardown
+    lane job: seed: overlay-stale (the primary rewrote a file of generation agent-00da67fe1162e098 in place; only this seat's build is affected)
+  created_at: 2026-12-30T13:35:19.191587Z
+  modified_at: 2026-12-30T13:35:19.191587Z
   session_id: 01a2c6c5a4ed
 - id: 01a2c729-bf3c-7b03-8b52-123855d8e719
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3127-private-details` at head `c990f7332c2fe309fdf36696eb5d70bfa09d3669`.'
-  created_at: 2026-12-30 13:35:31.644556+00:00
-  modified_at: 2026-12-30 13:35:31.644556+00:00
+  created_at: 2026-12-30T13:35:31.644556Z
+  modified_at: 2026-12-30T13:35:31.644556Z
   session_id: 01a2c6c5a4ed
 - id: 01a2c72a-2117-79b3-b8c9-8b9ca9968f6f
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `bug-3127-private-details` at head `c990f7332c2fe309fdf36696eb5d70bfa09d3669`.'
-  created_at: 2026-12-30 13:35:56.695861+00:00
-  modified_at: 2026-12-30 13:35:56.695861+00:00
+  created_at: 2026-12-30T13:35:56.695861Z
+  modified_at: 2026-12-30T13:35:56.695861Z
   session_id: 01a2c6c5a4ed
 - id: 01a2c7e7-d333-7982-948d-f5388e76457a
   author: joe
   content: 'Advisor 2026-12-30: PR 6785 (fefac5ed) read against the brief: no occurrence of the address left in the tree, the tests prove what they proved, the check prints the domain only, the service list is by whole address. STRICT (CI file): clean independent approval. It lands before BUG-3124, whose list of sums must hold the changed texts.'
-  created_at: 2026-12-30 17:03:08.205271+00:00
-  modified_at: 2026-12-30 17:03:08.205271+00:00
+  created_at: 2026-12-30T17:03:08.205271Z
+  modified_at: 2026-12-30T17:03:08.205271Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c7f2-8152-77a1-9abc-c58ea35945d3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cff8fdd0
+
+    from-review:BUG-3127
+    Reviewed sha: fefac5edb4bbf4f111bc7547c54a0f9a68c56aa3
+
+    BUG-3127 AC4 requires a gate that “fails when a file below aida-core/templates holds a mail address outside a short list of made-up domains” and “names the file and the line.” AC8 extends that gate to tracked text. In scripts/check-private-details.py:41–52 a tracked guide with [Contact](mailto:reader@team.sh) on line 2 must fail with the guide and line 2. MAIL captures team.sh, then line 46 skips every .sh domain regardless of context. With this as the only entry, main returns 0 and prints nothing. The same input in tracked docs/guide.md escapes AC8. The new test at tests/test_check_private_details.py:66–68 only covers a script lookalike. Narrow the exception to actual script syntax or exact fixtures and cover explicit mail links in both locations. This is a new gate's claimed behavior, absent on pinned main.
+  created_at: 2026-12-30T17:14:48.530565878Z
+  modified_at: 2026-12-30T17:14:48.530565878Z
+  session_id: 01a2c7ec570c
+- id: 01a2c7f2-820d-7c43-a0bc-fc3e2a8a80a0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:032e813a
+
+    from-review:BUG-3127
+    Reviewed sha: fefac5edb4bbf4f111bc7547c54a0f9a68c56aa3
+
+    BUG-3127 follow-up for the advisor. The new FIXTURES exemption in scripts/check-private-details.py:15,48 applies to any local part at x.com, e.com and b.com. For example a contact on x.com passes even though the Git fixture at aida-core/src/git_ops.rs:10156 needs only one exact address. Move fixtures to reserved domains or limit exceptions to the exact existing values and test a different local part. This concerns the disclosed fixture list.
+  created_at: 2026-12-30T17:14:48.717269522Z
+  modified_at: 2026-12-30T17:14:48.717269522Z
+  session_id: 01a2c7ec570c
+- id: 01a2c7f2-82af-78a1-8f13-b7d8de30b381
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:eae38232
+
+    from-review:BUG-3127
+    Reviewed sha: fefac5edb4bbf4f111bc7547c54a0f9a68c56aa3
+
+    BUG-3127 follow-up for the advisor. The pinned base already ships the following source attributions and quotations, which survive outside the TASK-4434 exception. Replace them with fictional identifiers and plain rules with reasons. Under aida-core/templates, see docs/agents/antigravity-mcp-setup.md:219,463 and .aida/discipline/implementer-discipline.md:366,571, autonomous-burndown.md:71,137,152,296, advisor-role.md:290,446 and spec-authoring.md:43,124,160. Under memories see feedback_advocate_not_be_passive.md:12, feedback_capture_doc_seeds.md:10, feedback_capture_over_concentration.md:10,12, feedback_finish_checkpoint_clarity.md:17, feedback_no_unsolicited_stop_framing.md:10,14, feedback_one_master_advisor_until_subsystems.md:62 and feedback_question_existing_form_not_just_existence.md:10. The merge-base diff leaves those passages untouched. The name in the Antigravity comment example and second lease survives the first lease rewrite. Handle this existing material separately from the new gate failure.
+  created_at: 2026-12-30T17:14:48.879781165Z
+  modified_at: 2026-12-30T17:14:48.879781165Z
+  session_id: 01a2c7ec570c
 history:
 - id: 01a2c69c-cdef-7971-87fe-a102b6ef575b
   author: joe
-  timestamp: 2026-12-30 11:01:34.831574+00:00
+  timestamp: 2026-12-30T11:01:34.831574Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -120,7 +242,7 @@ history:
     new_value: Approved
 - id: 01a2c69c-ceed-73c0-84f3-c52f84f83da9
   author: joe
-  timestamp: 2026-12-30 11:01:35.085954+00:00
+  timestamp: 2026-12-30T11:01:35.085954Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -129,14 +251,14 @@ history:
     new_value: High
 - id: 01a2c6c6-061d-7b60-bf75-260a6fb555be
   author: aida-session-start
-  timestamp: 2026-12-30 11:46:36.189108+00:00
+  timestamp: 2026-12-30T11:46:36.189108Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2c729-8e97-7621-9961-8594fd15a818
   author: fast-gate
-  timestamp: 2026-12-30 13:35:19.191498+00:00
+  timestamp: 2026-12-30T13:35:19.191498Z
   session_id: 01a2c6c5a4ed
   changes:
   - field_name: status
@@ -144,7 +266,7 @@ history:
     new_value: NeedsAttention
 - id: 01a2c7e9-b411-7f50-89d1-62799adb3848
   author: dirtlab
-  timestamp: 2026-12-30 17:05:11.697592+00:00
+  timestamp: 2026-12-30T17:05:11.697592Z
   changes: []
 filed_at:
   code_sha: dd8b389bddce70fdf53c27c9fb916076bd3b3aaa
@@ -155,9 +277,3 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
-relationships:
-- rel_type:
-    custom: implemented-by
-  target_id: 01a2c7e9-52f3-7cc1-8c69-b7e6cbced5f3
-  created_at: 2026-12-30 17:05:07.001497+00:00
-  created_by: dirtlab
