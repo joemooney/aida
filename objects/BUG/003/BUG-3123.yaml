@@ -261,6 +261,12 @@ comments:
   created_at: 2026-12-30 18:03:39.265384+00:00
   modified_at: 2026-12-30 18:03:39.265384+00:00
   session_id: 01a2c6ab447d
+- id: 01a2c81f-db9a-7461-96e1-55bd1595e245
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3123-approval-seats` at head `6a69152df780d94fcb5e9b464336cc65a0547af5`.'
+  created_at: 2026-12-30 18:04:20.762091+00:00
+  modified_at: 2026-12-30 18:04:20.762091+00:00
+  session_id: 01a2c6ab447d
 history:
 - id: 01a2c650-15f2-7230-bc9d-f6d71c5bebb3
   author: joe
