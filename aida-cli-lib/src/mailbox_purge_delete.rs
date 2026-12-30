@@ -76,8 +76,13 @@ pub(super) fn young(older_than: &str, now: chrono::DateTime<Utc>) -> Result<()> 
 /// The one lock of deletion and restore: the handle of the mailbox folder
 /// itself, opened without following a link; one try, nothing written.
 pub(super) fn lock(dir: &Path) -> Result<OwnedFd> {
-    let aida = opendir(rfs::CWD, dir.parent().context("no folder")?)?;
-    let fd = opendir(&aida, dir.file_name().context("no folder")?)?;
+    // Its parent only walked through, where the system can. trace:STORY-4595 | ai:claude
+    #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd"))]
+    let search = OFlags::PATH;
+    #[cfg(not(any(target_os = "linux", target_os = "android", target_os = "freebsd")))]
+    let search = OFlags::RDONLY;
+    let aida = opendir(rfs::CWD, dir.parent().context("no folder")?, search)?;
+    let fd = opendir(&aida, dir.file_name().context("no folder")?, OFlags::RDONLY)?;
     let busy = "another deletion or restore of this mail is running; nothing was changed";
     match rfs::flock(&fd, rfs::FlockOperation::NonBlockingLockExclusive) {
         Err(Errno::WOULDBLOCK) => anyhow::bail!("{busy}"),
@@ -183,7 +188,7 @@ fn fresh(
     }
     // Deleted, its files, stays now, differs; records that differ.
     let mut c = [0; 5];
-    // Records held for the last mail removed that are not removed yet.
+    // Records of the last mail removed still there: held or differing.
     let mut stray = 0;
     let passes = (|| -> Result<()> {
         for (p, line) in archive.rows.iter().filter(|(p, _)| !p.contains('/')) {
@@ -196,6 +201,7 @@ fn fresh(
                 continue;
             };
             let (mut held, of) = (Vec::new(), owner(p).and_then(|id| records.get(id)));
+            let differed = c[4]; // trace:STORY-4595 | ai:claude
             for (r, line) in of.into_iter().flatten() {
                 held.extend(mailbox.look(r, line, &mut c[4])?);
             }
@@ -208,7 +214,7 @@ fn fresh(
                     c[3] += 1;
                     return Ok(());
                 }
-                (c[0], c[1], stray) = (c[0] + 1, c[1] + 1, held.len());
+                (c[0], c[1], stray) = (c[0] + 1, c[1] + 1, held.len() + c[4] - differed);
                 #[cfg(test)]
                 tests::hook("removed");
                 // Never while a file of its mail's name is there.
@@ -385,8 +391,9 @@ impl Archive {
 fn opendir<P: rustix::path::Arg + std::fmt::Debug + Copy>(
     at: impl rustix::fd::AsFd,
     name: P,
+    access: OFlags,
 ) -> Result<OwnedFd> {
-    let flags = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+    let flags = access | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
     let fd = rfs::openat(at, name, flags, Mode::empty())?;
     let ours = rfs::fstat(&fd)?.st_uid == unsafe { libc::geteuid() };
     ensure!(ours, "{name:?} is not your own folder");
@@ -407,9 +414,9 @@ impl Mailbox {
     fn look(&mut self, path: &str, line: &Line, differs: &mut usize) -> Result<Option<Held>> {
         let (folder, name) = path.rsplit_once('/').unwrap_or(("", path));
         if !self.0.contains_key(folder) {
-            let mut fd = opendir(&self.0[""], ".")?;
+            let mut fd = opendir(&self.0[""], ".", OFlags::RDONLY)?;
             for part in folder.split('/') {
-                fd = match opendir(&fd, part) {
+                fd = match opendir(&fd, part, OFlags::RDONLY) {
                     Err(e) if e.downcast_ref::<Errno>() == Some(&Errno::NOENT) => return Ok(None),
                     fd => fd?,
                 };

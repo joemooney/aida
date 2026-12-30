@@ -656,6 +656,33 @@ fn story_4595_delete_records_stay_while_a_new_mail_has_the_name() {
     assert!(err.contains(&shown), "{err}");
     assert!(err.contains("Input/output error"), "{err}");
     assert_eq!(records_of(&dir, "m0"), records);
+    // A receipt that differs from the archive is still there: counted.
+    for n in [1, 2] {
+        let tmp = fixture();
+        let (root, last) = (tmp.path(), format!("m{}", n - 1));
+        let dir = mailbox_dir(root);
+        old(root, n);
+        let folder = dir.clone();
+        at("chosen", move || {
+            let receipt = records_of(&folder, "m0")
+                .into_iter()
+                .find(|r| r.ends_with(".txt"));
+            fs::write(folder.join(receipt.unwrap()), "changed").unwrap();
+            at("removed", move || FAILS.set(Some(format!("{last}.json"))));
+        });
+        let ran = person_runs(root, &[], &format!("{n}\n"));
+        FAILS.set(None);
+        // Of the last mail only, not of the mail before it.
+        let left = [
+            "3 receipts or delivery records",
+            "1 receipts or delivery records",
+        ];
+        let err = failed(ran);
+        assert!(
+            err.contains(&format!("{} of the last mail stay", left[n - 1])),
+            "{err}"
+        );
+    }
 }
 
 // trace:STORY-4595 | ai:claude
@@ -1224,6 +1251,38 @@ fn story_4595_delete_a_restore_from_an_archive_folder_that_can_only_be_read() {
         names(&folder),
         [path.file_name().unwrap().to_string_lossy()]
     );
+}
+
+// trace:STORY-4595 | ai:claude
+#[test]
+fn story_4595_delete_a_restore_below_a_parent_that_can_only_be_searched() {
+    if unsafe { libc::geteuid() } == 0 {
+        eprintln!("runs as root, who may read a folder of mode 0300: the test ends");
+        return;
+    }
+    let tmp = fixture();
+    let root = tmp.path();
+    let (dir, aida) = (mailbox_dir(root), root.join(".aida"));
+    old(root, 1);
+    let before = files_in(&dir, false);
+    let path = archive(root);
+    fs::remove_file(dir.join("m0.json")).unwrap();
+    let mode = |path: &Path, mode| fs::set_permissions(path, fs::Permissions::from_mode(mode));
+    mode(&dir, 0o700).unwrap();
+    let saved = fs::metadata(&aida).unwrap().permissions();
+    mode(&aida, 0o300).unwrap();
+    let restored = catch_unwind(AssertUnwindSafe(|| restore_from(root, &path, &[])));
+    fs::set_permissions(&aida, saved).unwrap();
+    restored.unwrap().unwrap();
+    assert_eq!(files_in(&dir, false), before, "every byte back");
+    // A linked parent is refused as before, and nothing is written.
+    fs::remove_file(dir.join("m0.json")).unwrap();
+    let real = root.join("real");
+    fs::rename(&aida, &real).unwrap();
+    std::os::unix::fs::symlink(&real, &aida).unwrap();
+    let err = format!("{:#}", restore_from(root, &path, &[]).unwrap_err());
+    assert!(err.contains("linked mailbox parent"), "{err}");
+    assert!(!real.join("mailbox/m0.json").exists());
 }
 
 fn purge(argv: &[&str]) -> Purge {

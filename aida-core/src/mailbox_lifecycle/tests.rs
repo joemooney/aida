@@ -1666,18 +1666,25 @@ fn story_4595_delete_while_quiet_never_runs_after_its_deadline() {
     let permit = admit_local_write(dir.path()).unwrap().unwrap();
     let expired = permit.while_quiet(Instant::now(), || panic!("ran with only its own row"));
     quiet_refused(expired);
-    // A writer that ends in the last sleep does not let it run after it.
-    let other = admit_local_write(dir.path()).unwrap().unwrap();
-    let deadline = Instant::now() + Duration::from_millis(10);
-    let ends = std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_millis(5));
-        other.complete().unwrap();
-    });
-    let ran = permit.while_quiet(deadline, Instant::now);
-    ends.join().unwrap();
-    let late = ran.map_or(Duration::ZERO, |at| at.saturating_duration_since(deadline));
-    assert!(
-        late < Duration::from_millis(2),
-        "ran {late:?} after the deadline"
-    );
+    // A writer that ends after the first look; the test's clock says the
+    // deadline is not over until the look after that end, which finds it over.
+    let other = std::cell::RefCell::new(admit_local_write(dir.path()).unwrap());
+    let end = Instant::now() + Duration::from_secs(60);
+    let reads = std::cell::Cell::new(0);
+    let clock = || {
+        reads.set(reads.get() + 1);
+        // The second reading: the first look saw the writer, who ends now.
+        if reads.get() == 2 {
+            other.take().unwrap().complete().unwrap();
+        }
+        // The fifth: the look after that end.
+        match reads.get() < 5 {
+            true => end - Duration::from_secs(1),
+            false => end + Duration::from_millis(1),
+        }
+    };
+    let why = quiet_refused(permit.at(end, clock, || panic!("ran after its deadline")));
+    assert!(why.contains("0 other writers"), "{why}");
+    assert!(other.borrow().is_none(), "the other writer ended");
+    assert_eq!(reads.get(), 6, "the clock was read up to the last look");
 }

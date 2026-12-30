@@ -1610,11 +1610,15 @@ impl LocalPermit {
     /// 20 ms and look again until `deadline`, then refuse with the number of
     /// rows. Once `deadline` has passed, `f` never runs.
     /// `f` must not write mail or take a permit: the lock is not re-entrant.
-    // trace:STORY-4595 | ai:claude
     pub fn while_quiet<T>(&self, deadline: Instant, f: impl FnOnce() -> T) -> Result<T> {
+        self.at(deadline, Instant::now, f)
+    }
+
+    // `while_quiet` on the clock `now`. trace:STORY-4595 | ai:claude
+    fn at<T>(&self, end: Instant, now: impl Fn() -> Instant, f: impl FnOnce() -> T) -> Result<T> {
         let probe = ProbeSource::system();
         loop {
-            let wait = deadline.saturating_duration_since(Instant::now());
+            let wait = end.saturating_duration_since(now());
             let others = match lock(&self.anchor, LIFECYCLE_LOCK_TIMEOUT.min(wait)) {
                 Ok(held) => {
                     let record = load_record(&self.anchor, &self.key, &held)?;
@@ -1639,18 +1643,18 @@ impl LocalPermit {
                     // trace:STORY-4595 | ai:claude
                     // An expired deadline never runs `f`, also with no other row.
                     match others.count() {
-                        0 if Instant::now() < deadline => return Ok(f()),
+                        0 if now() < end => return Ok(f()),
                         n => n,
                     }
                 }
                 Err(LifecycleError::LockTimeout { .. }) => 0,
                 Err(e) => return Err(e),
             };
-            if Instant::now() >= deadline {
+            if now() >= end {
                 let why = format!("{others} other writers of this mailbox are still writing, or its lifecycle lock stayed busy; run it again");
                 return Err(LifecycleError::NotQuiet(why));
             }
-            let left = deadline.saturating_duration_since(Instant::now());
+            let left = end.saturating_duration_since(now());
             std::thread::sleep(Duration::from_millis(20).min(left));
         }
     }
