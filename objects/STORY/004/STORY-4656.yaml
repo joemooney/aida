@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-30T07:17:16.190370429Z
+modified_at: 2026-12-30T07:19:54.687632862Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:01b09856
@@ -434,6 +434,27 @@ comments:
   created_at: 2026-12-30T07:17:16.190365570Z
   modified_at: 2026-12-30T07:17:16.190365570Z
   session_id: 01a2c5c95c6b
+- id: 01a2c5d1-de15-7cf2-8e0a-4780b909ca93
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on the first review of PR 6763 (0af7a7fa, slice 2: the list of engine files). One blocking finding and six deferred ones, all true. Round 2 of at most 4.
+    THE IDEA. The check does not have to understand every way Rust can be written. In an ENGINE file it refuses the spellings it does not read, with one sentence that names the plain form. Engine files are few and new; asking for plain paths there costs nothing.
+    SCOPE, to be written at the top of the script's engine part and in the pull request: the guard is there for honest mistakes in new code. It is no wall against somebody who hides a call on purpose (a macro, an include, a re-export made for it); review is there for that. The PR text claims no more than the tests show.
+    1. BLOCKING, the comparison with the base: a test that starts the script as CI does, in a made-up repository: the base holds a tracked list with no exceptions; then one dependency is added to a listed file AND to the current list. With --base HEAD refused, without a base accepted. The same for a file taken off the list that still exists. Must fail: the reading of the base list taken out.
+    2. `super`: every engine file lies directly below the crate, so a leading `super::` at the top level of the file IS `crate::` and is counted like it, also behind `use super::x as y`. `super` inside an inline module that is not a test: refused, "write crate::".
+    3. GLOBS from std, clap, colored or crate: refused in an engine file. A `use super::*` inside a test module stays allowed, because tests are not looked at.
+    4. `extern crate` in an engine file: refused in every form.
+    5. The environment: EVERY item of std::env counts, not a list of three; so do std::process::exit and std::process::abort. When the present files need more exceptions by that, they are entered and named one by one in the PR text. An exception may be any std::env item, no other std item.
+    6. ARGUMENT TYPES are refused whatever the exceptions say: a path through `cli` or through a module whose name ends in `_args`, and the name of any public struct or enum that is declared in cli.rs or in a *_args.rs file (the script reads those names from the files; no list by hand). Test with the three spellings the review names.
+    7. GLYPHS: `glyph_render` is refused like `glyph` and `glyphs`, no exception possible.
+    8. TEST CODE: `cfg(test)` and `cfg(all(test, ...))` on mod, fn, use, impl, const and static are left out; `any(test, ...)` and `not(test)` stay looked at (one control each).
+    Must fail, each alone: 1 to 8, the new line taken out.
+    LIMITS, lines added: 80 script, 170 tests. Normal formatting. No program line of the crate changes; if a present engine file breaks 2, 3 or 4, name it to the advisor instead of changing it, except when plain `crate::` paths are enough (at most 10 lines).
+    What a later review finds beyond this scope as a further way of spelling goes into a list on the spec, not into a third round, unless ordinary new code would write it that way.
+  created_at: 2026-12-30T07:19:54.687632862Z
+  modified_at: 2026-12-30T07:19:54.687632862Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c323-e97c-78f0-a555-7ea4b6265709
   author: joe
