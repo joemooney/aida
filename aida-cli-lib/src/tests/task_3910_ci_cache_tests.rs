@@ -117,7 +117,7 @@ fn stale_cache_disk_report_preserves_entries_and_refuses_expired_measurement() {
         config.join("config.toml"),
         format!(
             "[doctor.disk_headroom]\nci_cache_dir = {:?}\nci_cache_max_gib = 0\n\
-             ci_cache_stale_warn_gib = 0\n",
+             ci_cache_stale_warn_gib = 0\nother_min_free_gib = 0\n",
             cache.to_str().unwrap()
         ),
     )

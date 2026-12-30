@@ -184,8 +184,8 @@ pub(crate) fn handle_doctor_command(
             {
                 return doctor_check_runaway_seats_light(*json, *fail_on_findings);
             }
-            // BUG-1675: the disk-headroom guard is a single statvfs on the
-            // project root, scheduled every 30 minutes. Same shape, same
+            // BUG-1675: the disk-headroom guard probes filesystem capacity
+            // every 30 minutes. Same shape, same
             // reasoning: skip the store load + collect_doctor_findings pass
             // the category filter would discard anyway (measured 44 s under
             // load, past the 120 s scheduler kill on a busy host — a false
@@ -1834,6 +1834,11 @@ mod task_3899_core_budget_tests;
 #[cfg(test)]
 #[path = "tests/bug_1675_disk_headroom_light_tests.rs"]
 mod bug_1675_disk_headroom_light_tests;
+
+// trace:BUG-3148 | ai:codex
+#[cfg(test)]
+#[path = "tests/bug_3148_disk_headroom_tests.rs"]
+mod bug_3148_disk_headroom_tests;
 
 #[cfg(test)]
 #[path = "tests/task_3910_ci_cache_tests.rs"]
