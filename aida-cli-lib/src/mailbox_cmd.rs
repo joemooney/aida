@@ -465,7 +465,8 @@ pub(crate) fn handle_mailbox_command<'a>(
                         explicit_report_to: true
                     }
                 ),
-                sender: mail_sender(project_root, from.as_deref()),
+                sender: mail_sender(from.as_deref()),
+                provenance: mail_provenance,
                 words: SEND_WORDS,
                 reply_recipient: resolve_reply_recipient,
                 received: mail_received,
@@ -1141,16 +1142,21 @@ pub(crate) const SEND_WORDS: engine::Words = engine::Words {
 };
 
 // trace:BUG-1533 trace:BUG-1592 trace:STORY-2745 trace:STORY-2767 | ai:claude
-pub fn mail_sender(root: &std::path::Path, from: Option<&str>) -> engine::Sender {
+pub fn mail_sender(from: Option<&str>) -> engine::Sender {
     let (name, source) = crate::resolve_mail_sender_identity(from);
     engine::Sender {
         name,
         source,
         role: crate::resolve_mail_sender_role(),
         seat: crate::resolve_mail_sender_seat(),
-        session: crate::agent_handle::mail_sender_session(root).map(|s| s.into_address()),
-        vendor: crate::resolve_mail_sender_vendor_in(root),
     }
+}
+
+pub fn mail_provenance(root: &std::path::Path) -> engine::Provenance {
+    (
+        crate::agent_handle::mail_sender_session(root).map(|s| s.into_address()),
+        crate::resolve_mail_sender_vendor_in(root),
+    )
 }
 
 pub(crate) fn mail_received(root: &std::path::Path, to: &aida_core::mailbox::Recipient) {
@@ -2976,10 +2982,36 @@ mod tests {
             handle_mailbox_command(&send_command("unique"), &store).unwrap();
             let sent = mailbox_store::read_local_messages(root).unwrap();
             assert!(sent[0].from_session.is_some());
+            // A second live row appears while the body is still being typed: the
+            // pipe opens for writing only once the command has begun to read it.
+            // trace:STORY-4656 | ai:claude
             row.id.push_str("-duplicate");
             row.name = None;
-            agent_registry::write_entry(root, &row).unwrap();
+            let pipe = root.join("typed");
+            let name = std::ffi::CString::new(pipe.to_str().unwrap()).unwrap();
+            // SAFETY: a new name in a directory this test owns.
+            assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+            let mut late = send_command("");
+            let MailboxCommand::Send {
+                body, body_file, ..
+            } = &mut late
+            else {
+                unreachable!()
+            };
+            (*body, *body_file) = (None, Some(pipe.clone()));
+            std::thread::scope(|scope| {
+                scope.spawn(|| {
+                    use std::io::Write;
+                    let mut typed = std::fs::File::options().write(true).open(&pipe).unwrap();
+                    agent_registry::write_entry(root, &row).unwrap();
+                    typed.write_all(b"typed slowly").unwrap();
+                });
+                handle_mailbox_command(&late, &store).unwrap();
+            });
             assert_eq!(crate::agent_handle::mail_sender_session(root), None);
+            let sent = mailbox_store::read_local_messages(root).unwrap();
+            let sent = sent.iter().find(|m| m.body == "typed slowly").unwrap();
+            assert_eq!(sent.from_session, None, "asked before the body");
             return;
         }
         let mut original = message("abcd1234-3333", "thread-c");

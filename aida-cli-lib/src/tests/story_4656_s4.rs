@@ -31,9 +31,8 @@ fn request() -> SendMail<'static> {
             source: SenderSource::Explicit,
             role: None,
             seat: None,
-            vendor: None,
-            session: Some(format!("session:{}", "a".repeat(64))),
         },
+        provenance: |_| (Some(format!("session:{}", "a".repeat(64))), None),
         words: SEND_WORDS,
         received: mail_received,
         reply_recipient: resolve_reply_recipient,
@@ -114,7 +113,7 @@ fn story_4656_s4_send() {
     assert_eq!(sent.notes, ["replying to Mira"]);
     assert_eq!(sent.thread, "family");
     let msg = files().into_iter().find(|m| m.id == sent.id).unwrap();
-    assert_eq!(msg.from_session, request().sender.session);
+    assert_eq!(msg.from_session, (request().provenance)(root).0);
     assert_eq!(msg.to, sent.to);
     let event: crate::events::Event = serde_json::from_slice(&fs::read(events).unwrap()).unwrap();
     assert!(matches!(event.kind, crate::events::EventKind::MailReceived{to} if to == "Mira"));

@@ -180,9 +180,10 @@ pub struct Sender {
     pub source: SenderSource,
     pub role: Option<String>,
     pub seat: Option<String>,
-    pub session: Option<String>,
-    pub vendor: Option<String>,
 }
+
+/// The sender's verified session and vendor.
+pub type Provenance = (Option<String>, Option<String>);
 
 pub struct Words {
     pub missing_target: &'static str,
@@ -208,6 +209,8 @@ pub struct SendMail<'a> {
     pub lane: bool,
     pub explicit_report_to: bool,
     pub sender: Sender,
+    // Asked after the body: while somebody types, a session can become ambiguous.
+    pub provenance: fn(&Path) -> Provenance,
     pub words: Words,
     pub body: Body<'a>,
     pub reply_recipient: fn(
@@ -345,6 +348,7 @@ fn send_with_notes(at: &MailPlace, req: SendMail, notes: &mut Vec<Note>) -> Resu
             .map_or_else(|| id.clone(), |m| m.thread_id.clone()),
     };
     let sender = req.sender;
+    let (from_session, from_vendor) = (req.provenance)(root);
     let msg = Message {
         id: id.clone(),
         thread_id: thread.clone(),
@@ -362,8 +366,8 @@ fn send_with_notes(at: &MailPlace, req: SendMail, notes: &mut Vec<Note>) -> Resu
         from_source: sender.source,
         from_role: sender.role,
         from_seat: sender.seat,
-        from_session: sender.session,
-        from_vendor: sender.vendor,
+        from_session,
+        from_vendor,
         relayed_from: req
             .relayed_from
             .map(str::trim)
