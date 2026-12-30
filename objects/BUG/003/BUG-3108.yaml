@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-30T07:14:02.414311267Z
+modified_at: 2026-12-30T07:19:27.523330471Z
 req_type: Bug
 comments:
 - id: 01a2c38b-042e-7e30-a81e-4bde14273d7f
@@ -232,6 +232,13 @@ comments:
     At most 60 program lines and 150 lines of tests, added. All tests of rounds 1 and 2 stay as they are.
   created_at: 2026-12-30T07:14:00.899443643Z
   modified_at: 2026-12-30T07:14:00.899443643Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5d1-7460-7432-a9ae-f263c3d16668
+  author: joe
+  content: 'Advisor sign-off 2026-12-30: brief slice 1 round 3, sha e26f3f6d6913 (table of roots first, one list per repository).'
+  created_at: 2026-12-30T07:19:27.523330471Z
+  modified_at: 2026-12-30T07:19:27.523330471Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
