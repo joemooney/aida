@@ -1,9 +1,9 @@
 - user_id: role:implementer
   requirement_id: 01a2c335-38f1-72f2-b3e1-59009200428a
-  position: -2652000
+  position: -2653000
   added_by: role:implementer
   note: 'PR 6744: review of 3b3d5400: aida pr ship without a number passes the lock of a lane that publishes nothing'
-  added_at: 2026-12-30T03:23:13.015954934Z
+  added_at: 2026-12-30T03:28:18.724142518Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2b454-7a06-7252-b10a-aca5518b309b
