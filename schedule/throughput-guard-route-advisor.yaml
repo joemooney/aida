@@ -1,14 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-30T10:35:38.788247744Z
+last_run: 2026-12-30T10:40:04.347554129Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '[STUCK-MERGE-RED] #6756 is approved at 6550e62c but its CI is red (Build (ubuntu-latest) run 52725908131 attempt 1 tier FAST conclusion failure (selected, not superseded), CI (fast gates) run 52725908131 attempt 1 tier FAST conclusion failure (selected, not superseded); base not fresh: CI run 52725908131''s tested base is unknown: checkout log has no merge commit for this PR), for 28 min; failing tests: not named; cause undetermined: `Build (ubuntu-latest)` is red on the base branch too; the log of `CI (fast gates)` names no failing test -> read the failed job on #6756: rerun it once if the failure is unrelated to the change, otherwise route rework; also fix the base branch forward for Build (ubuntu-latest) (red there too); [STUCK-MERGE-RED] #6766 is approved at 0ccb0e51 but its CI is red (Build (ubuntu-latest) run 52724240686 attempt 1 tier FULL conclusion failure (selected, not superseded), CI (gates) run 52724240686 attempt 1 tier FULL conclusion failure (selected, not superseded); base not fresh: CI run 52724203853 tested base 39744f74a0d0, current base is e0f31bf67ffb), for 127 min; failing tests: not named; the base branch is red: `Build (ubuntu-latest)` is red on the base branch too; `CI (gates)` is red on the base branch too -> fix the base branch forward for Build (ubuntu-latest), CI (gates) (red there too); #6766 needs no rework for that'
-due_since: 2026-12-30T10:35:58.249141291Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-30T10:35:58Z
-  job: throughput-guard
-  error: '[STUCK-MERGE-RED] #6756 is approved at 6550e62c but its CI is red (Build (ubuntu-latest) run 52725908131 attempt 1 tier FAST conclusion failure (selected, not superseded), CI (fast gates) run 52725908131 attempt 1 tier FAST conclusion failure (selected, not superseded); base not fresh: CI run 52725908131''s tested base is unknown: checkout log has no merge commit for this PR), for 28 min; failing tests: not named; cause undetermined: `Build (ubuntu-latest)` is red on the base branch too; the log of `CI (fast gates)` names no failing test -> read the failed job on #6756: rerun it once if the failure is unrelated to the change, otherwise route rework; also fix the base branch forward for Build (ubuntu-latest) (red there too); [STUCK-MERGE-RED] #6766 is approved at 0ccb0e51 but its CI is red (Build (ubuntu-latest) run 52724240686 attempt 1 tier FULL conclusion failure (selected, not superseded), CI (gates) run 52724240686 attempt 1 tier FULL conclusion failure (selected, not superseded); base not fresh: CI run 52724203853 tested base 39744f74a0d0, current base is e0f31bf67ffb), for 127 min; failing tests: not named; the base branch is red: `Build (ubuntu-latest)` is red on the base branch too; `CI (gates)` is red on the base branch too -> fix the base branch forward for Build (ubuntu-latest), CI (gates) (red there too); #6766 needs no rework for that'
+note: '6756: see the log line; line in order'
