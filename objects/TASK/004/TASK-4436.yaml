@@ -1,0 +1,31 @@
+id: 01a2c614-30a8-7fd2-bd1c-c66b1dacf738
+spec_id: TASK-4436
+agreed_id: TASK-4436
+title: A deletion of old mail with an age of its own is covered by a test
+description: |
+  `aida mailbox purge --older-than <age> --delete` is what a person uses to delete a few old mails first. The tests delete only with the ordinary age of 30 days; with another age they only show that a wrong one is refused.
+
+  ## Acceptance criteria
+  - A test through the command's own entry point, on a made-up mailbox in a temporary home, has three old mails of different age and gives an age between them. Only the mails older than that age go, with their receipts and delivery records. The younger old mail and its records stay byte for byte, with mode and time.
+  - The report, the archive and the number that is asked for name the same mails.
+  - Another number, such as the number of old mails without the age, deletes nothing.
+  - The expected files are written by hand in the test.
+  - The test is red when the deletion ignores the age, and red when the number asked for ignores it.
+
+  No program line changes. If the test is red without a fault, that is a defect of its own.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T08:32:21.672715223Z
+modified_at: 2026-12-30T08:32:21.672715223Z
+req_type: Task
+filed_at:
+  code_sha: 1a506f864a070465ab6721ff2880f7751bb92123
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 1a506f864a0
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
