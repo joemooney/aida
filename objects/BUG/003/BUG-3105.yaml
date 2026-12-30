@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:09:34.833919577Z
-modified_at: 2026-12-30T03:08:36.912098649Z
+modified_at: 2026-12-30T03:19:51.532229575Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:069df0d6
@@ -34,8 +34,10 @@ tags:
 - deferred-comment:finding-hash:4b1d59cd
 - deferred-comment:finding-hash:4d54d8f9
 - deferred-comment:finding-hash:5e406e05
+- deferred-comment:finding-hash:5fd37ff5
 - deferred-comment:finding-hash:65a5a0f6
 - deferred-comment:finding-hash:a0a38ebd
+- deferred-comment:finding-hash:b6b636e0
 - deferred-comment:finding-hash:bd78ba16
 - deferred-comment:finding-hash:d17424e9
 - deferred-comment:finding-hash:d47325f4
@@ -419,6 +421,30 @@ comments:
   created_at: 2026-12-30T03:08:36.912074353Z
   modified_at: 2026-12-30T03:08:36.912074353Z
   session_id: 01a2c444e143
+- id: 01a2c4f6-154b-7132-be5a-ee43283300b2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5fd37ff5
+
+    from-review:BUG-3105
+    Reviewed sha: 3b3d54004f7c425d7bebc0011c9fa52da3159a32
+
+    BUG-3105 requires “at the end nothing is committed, pushed or opened” and the new docs/cli/03-work-autonomy.md:104 promises “The host refuses publication while it runs”. Start the documented --no-publish pickup on a linked worktree. Let the vendor make a brief-authorized local commit with a valid (Refs BUG-3105) trailer and remain running. After spawn, an authorized operator in a separate terminal in that worktree runs aida pr ship without a number on a fresh branch with no open or merged PR. Expect refusal before push. The new exclusive lock in standalone_implementer.rs:1878 is checked by pr_cmd/finish.rs:205 for aida ship only. The separate pr_cmd/mod.rs:443 checks the child marker, which the operator terminal lacks. It proceeds to :630 and pr_cmd/shipping.rs:28 pushes and opens the change before merge gates. The kept exit at standalone_implementer.rs:2090 then reports no publication. This is a gap in the new mode, which main 5b78e0090afd lacks. The manual command starts after startup. Check the lease lock before this publication path and extend the linked fixture to assert unchanged origin refs and no forge creation.
+  created_at: 2026-12-30T03:19:51.371403922Z
+  modified_at: 2026-12-30T03:19:51.371403922Z
+  session_id: 01a2c4f06ce9
+- id: 01a2c4f6-15ec-73f1-92f2-d27deb0c82d4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b6b636e0
+
+    from-review:BUG-3105
+    Reviewed sha: 3b3d54004f7c425d7bebc0011c9fa52da3159a32
+
+    Advisor follow-up for a partial landing. aida show BUG-3105 reports Done from the current publication. Under BUG-2696 in db_reconcile.rs a Refs commit can still complete a Done spec. Return BUG-3105 to In Progress before a partial landing.
+  created_at: 2026-12-30T03:19:51.532225356Z
+  modified_at: 2026-12-30T03:19:51.532225356Z
+  session_id: 01a2c4f06ce9
 history:
 - id: 01a2c33a-14e7-7650-b82b-15da3aa317c3
   author: joe
