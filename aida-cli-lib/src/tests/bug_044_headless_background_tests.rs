@@ -2356,11 +2356,13 @@ fi
             .run(
                 orders.into(),
                 |prompt, log, resumed, _| {
+                    // trace:BUG-3116 | ai:claude
+                    use crate::process_retry::RetryEtxtbsy;
                     Ok(std::process::Command::new(&vendor)
                         .arg(resumed.to_string())
                         .arg(prompt)
                         .stdout(std::fs::File::create(log)?)
-                        .status()?)
+                        .status_retrying_etxtbsy()?)
                 },
                 || ((), fx.path("resume").exists()),
             )

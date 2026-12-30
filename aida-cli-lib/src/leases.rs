@@ -1825,12 +1825,20 @@ pub(crate) fn append_session_activity(
         return Ok(());
     }
     ActivityDeadline::start(deadline, ActivityStep::SessionWrite);
-    let _write = crate::usage::phase("activity-write");
+    let _write = crate::usage::phase("activity-session-write");
+    #[cfg(test)]
+    if let Some(hook) = BEFORE_SESSION_WRITE.get() {
+        hook();
+    }
     save_session_activity(project_root, session_id, &log)
 }
 
 #[cfg(test)]
 pub(crate) static BEFORE_SESSION_READ: std::sync::OnceLock<fn()> = std::sync::OnceLock::new();
+
+// trace:BUG-3087 | ai:codex
+#[cfg(test)]
+pub(crate) static BEFORE_SESSION_WRITE: std::sync::OnceLock<fn()> = std::sync::OnceLock::new();
 
 /// BUG-112: the most-recent spec a session lease touched, read from its
 /// session activity log. `entries` are newest-first, so the head entry's
