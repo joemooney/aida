@@ -28,8 +28,46 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T17:45:16.139167678Z
-modified_at: 2026-12-30T17:47:17.384196883Z
+modified_at: 2026-12-30T21:20:01.414540481Z
 req_type: Bug
+comments:
+- id: 01a2c8d3-041a-73b0-872b-6f516d497698
+  author: joe
+  content: |
+    # SKETCH BUG-3143: a finished review nobody recorded is seen, and its findings are not lost
+    Product, 2026-12-30 14:35; code read on main 9113063a. Read only, nothing tried.
+
+    ## What binds a review to its launch today
+    The program that starts the reviewer keeps in its MEMORY: the change, the head, the rules at the launch, the start time, its own grant, the grant it gave the reviewer, and the reviewer's session (queue_cmd/work.rs ~8480 to 8530). After the reviewer has ended it reads `draft.json`, compares and records (`VerifiedReviewer::from_launch`, `revalidate`, review_draft.rs ~579 to 715). `revalidate` asks that the recorder's own current grant IS the launcher's grant.
+    If this program ends first, all that is gone. In the review checkout there is a `launch.json` with change, head and rules, but the reviewer can write there: it is no proof of anything for somebody who comes later.
+    Nobody looks for such a draft; only the clean-up of a checkout meets it (work.rs 4323, 4561; session_reap.rs 1306, 1907).
+
+    ## Proposal
+    **1. A record of the launch on the host.** Before the reviewer starts, the starting program writes one small file below the project's `.aida` (not in the review checkout, not in the store): launch name, change, head, start time, its process with its start identity, its grant's ID, the reviewer's session, the checkout; after the start the ID of the reviewer's grant. No secrets, IDs only. It is removed when the draft is recorded or refused for good, or when the reviewer left none.
+    **2. Somebody notices.** The review watch looks through these files at each tick (it reads only this folder, no checkouts, no store): starter gone (process and start identity), reviewer gone, `draft.json` there. Then one line in the notices of the advisor's and the product's seat, once per launch: "A finished review of PR N at COMMIT waits since MINUTES; the program that started it has ended. Next: <command>". The starter lives, or it can not be told: nothing.
+       Starter gone, reviewer gone, NO draft: the file is removed; the change is up for review as if nothing had been started.
+    **3. No second review meanwhile.** The start of a review for the same change and commit refuses with the same line while such a draft waits. A new commit: the old draft no longer counts; its line says so and the file goes. The draft itself stays where it is (the clean-up keeps it, as today).
+    **4. What the command does.** `aida review left-draft <PR>` shows the verdict, the findings and the reasons for and against recording. With `--record`:
+       - **request-changes: is recorded.** It can only hold a change back. Checks: the host's record of point 1 (not `launch.json`), the draft's closed form, head still the same, the reviewer's grant a child of the starter's grant and valid AT THE START TIME, reviewer's session not an author's. The record names who recorded it, that it came late, and the launch. The hold is armed as in the normal way.
+       - **approved: is NOT recorded, by nobody.** The line says "a new review is needed" and point 3 no longer blocks it. An approval lets code land. Between the end of the reviewer and now, any program of this user could have changed the file, and the program that watched over it is gone. A second review costs about 20 minutes; a wrong approval costs more.
+    **5.** Damaged, a second draft for one launch, head moved, grant not found: never recorded; the line says which.
+
+    ## Difference from the acceptance, for your ruling
+    The acceptance says "the draft can be recorded later by one command, with the same checks". The same checks are not possible: one of them is that the starter's own grant is the current one. My proposal records only what tightens. If you want approvals too, the draft would need a seal the reviewer's process can not make: a larger change.
+
+    ## Who may record
+    A seat that may start reviews and is neither the author of the change nor the reviewer. As with every verdict: the ledger is written on the host only.
+
+    ## Tests, through the real commands, made-up project
+    Starter killed after the draft was written (request-changes, approved); killed before; starter alive; process number used again by another program; the same with a moved head, a damaged draft, two drafts, a changed `launch.json` (must make no difference), a foreign grant in the host's file; a second start refused and later allowed; the line comes once, not at every tick.
+    Must fail: start identity not compared; `launch.json` believed instead of the host's file; an approval recorded; a second start not refused.
+
+    ## Size and order
+    Slice 1: points 1, 2, 3 (nothing is recorded; what waits is seen): 110 program, 180 test lines. Slice 2: point 4, 5: 90 and 160. Both strict, Claude, after BUG-3123, because they build on who may record a verdict.
+  created_at: 2026-12-30T21:20:01.414540481Z
+  modified_at: 2026-12-30T21:20:01.414540481Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c810-3e08-7720-8ff1-edfc15e65703
   author: joe
