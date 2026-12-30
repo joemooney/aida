@@ -30,12 +30,12 @@ description: |
   - The answer to the first question stands in the pull request, with the lines it rests on. If a real promotion can not meet the busy file, the supervisor stays as it is.
   - Measured once: copies started beside a thread that starts short programs all the time; the number of "Text file busy" with the old way and with the new one stand in the pull request. The new one has none.
   - What the tests check stays word for word.
-status: Approved
+status: InProgress
 priority: Low
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T16:15:37.108051137Z
-modified_at: 2026-12-30T17:12:50.753558182Z
+modified_at: 2026-12-30T17:40:03.352598181Z
 req_type: Bug
 comments:
 - id: 01a2c7be-9983-7583-924c-360ec8f87535
@@ -120,6 +120,13 @@ history:
       - The answer to the first question stands in the pull request, with the lines it rests on. If a real promotion can not meet the busy file, the supervisor stays as it is.
       - Measured once: copies started beside a thread that starts short programs all the time; the number of "Text file busy" with the old way and with the new one stand in the pull request. The new one has none.
       - What the tests check stays word for word.
+- id: 01a2c809-9e98-7630-b710-92decf1b3f66
+  author: aida-session-start
+  timestamp: 2026-12-30T17:40:03.352596651Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
