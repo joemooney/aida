@@ -672,12 +672,9 @@ pub(crate) fn handle_scaffold_command(
             );
             let mut preview = scaffolder.preview(&store);
             // trace:BUG-3124 | ai:codex
-            if let Some(p) = path {
-                if let Some(content) = p
-                    .to_str()
-                    .filter(|s| s.starts_with(".aida/discipline/"))
-                    .and_then(|key| aida_core::templates::EMBEDDED_TEMPLATES.get(key))
-                {
+            if let Some(p) = path.as_ref().filter(|p| p.starts_with(".aida/discipline")) {
+                let key = p.to_str().unwrap_or_default();
+                if let Some(content) = aida_core::templates::EMBEDDED_TEMPLATES.get(key) {
                     let dest = root.join(p);
                     crate::check_pack_path(&root, &dest)?;
                     anyhow::ensure!(!dest.try_exists()? || dest.is_file(), "not a regular file");

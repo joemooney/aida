@@ -1651,10 +1651,15 @@ fn commit_init_scaffolding(
     footprint: crate::cli::InitFootprint,
     commit_requested: bool,
     created_readme: bool,
+    guides_replaced: bool,
 ) -> Result<bool> {
     use aida_core::git_ops;
 
-    let paths = init_scaffold_commit_paths(root, footprint, created_readme);
+    // trace:BUG-3124 | ai:codex
+    let mut paths = init_scaffold_commit_paths(root, footprint, created_readme);
+    if guides_replaced {
+        paths.retain(|p| p != ".aida/discipline");
+    }
     if paths.is_empty() {
         return Ok(false);
     }
@@ -1758,7 +1763,14 @@ fn commit_init_scaffolding(
         eprintln!("  {} not committed: {why}.", "Warning:".yellow().bold());
         return Ok(false);
     }
-    match git_ops::commit(root, "chore: scaffold AIDA") {
+    let message = "chore: scaffold AIDA";
+    let committed = if guides_replaced {
+        // Leave even previously staged guides in the index for review.
+        git_ops::commit_paths(root, message, &path_refs).map(|()| true)
+    } else {
+        git_ops::commit(root, message)
+    };
+    match committed {
         Ok(true) => {
             // Lets the end-of-init config refresh follow with its own commit
             // instead of leaving the file dirty. trace:BUG-1938 | ai:claude
@@ -1957,7 +1969,8 @@ fn complete_init_scaffolding(
             }
             false
         } else {
-            commit_init_scaffolding(root, footprint, commit_requested, false).unwrap_or(false)
+            commit_init_scaffolding(root, footprint, commit_requested, false, false)
+                .unwrap_or(false)
         };
         if scaffolding_committed {
             use aida_core::git_ops;
@@ -2003,7 +2016,8 @@ fn complete_init_scaffolding(
             }
             false
         } else {
-            commit_init_scaffolding(root, footprint, commit_requested, false).unwrap_or(false)
+            commit_init_scaffolding(root, footprint, commit_requested, false, false)
+                .unwrap_or(false)
         };
         if scaffolding_committed {
             use aida_core::git_ops;
@@ -2591,8 +2605,7 @@ fn complete_init_scaffolding(
     // leave the working tree uncommitted, and tell the operator. The commit is
     // theirs to make deliberately (or opt in with `aida init --commit-scaffold`).
     // trace:BUG-570 | ai:claude
-    // trace:BUG-3124 | ai:codex
-    let scaffolding_committed = if suppress_scaffold_commit || discipline_report.replaced > 0 {
+    let scaffolding_committed = if suppress_scaffold_commit {
         let paths = init_scaffold_commit_paths(root, footprint, created_readme);
         if !paths.is_empty() {
             println!(
@@ -2603,7 +2616,14 @@ fn complete_init_scaffolding(
         }
         false
     } else {
-        commit_init_scaffolding(root, footprint, commit_requested, created_readme).unwrap_or(false)
+        commit_init_scaffolding(
+            root,
+            footprint,
+            commit_requested,
+            created_readme,
+            discipline_report.replaced > 0,
+        )
+        .unwrap_or(false)
     };
 
     // BUG-789: having just made a commit on the code branch, say plainly

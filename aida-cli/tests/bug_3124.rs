@@ -5,7 +5,7 @@ mod test_git;
 
 use aida_core::templates::EMBEDDED_TEMPLATES;
 use std::fs;
-use std::os::unix::fs::{symlink, PermissionsExt};
+use std::os::unix::fs::{symlink, MetadataExt, PermissionsExt};
 use std::path::Path;
 use std::process::Command;
 
@@ -35,7 +35,7 @@ fn run(root: &Path, args: &str, code: i32) -> String {
     text
 }
 
-fn project() -> tempfile::TempDir {
+fn repo() -> tempfile::TempDir {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     fs::create_dir(root.join("home")).unwrap();
@@ -45,15 +45,15 @@ fn project() -> tempfile::TempDir {
         "config user.email t@example.org",
         "commit --allow-empty -qm initial",
     ] {
-        assert!(test_git::git_command()
-            .current_dir(root)
-            .args(args.split_whitespace())
-            .status()
-            .unwrap()
-            .success());
+        git(root, args);
     }
+    temp
+}
+
+fn project() -> tempfile::TempDir {
+    let temp = repo();
     run(
-        root,
+        temp.path(),
         "init --no-skills --no-hooks --no-agent-config --no-roles",
         0,
     );
@@ -64,27 +64,64 @@ fn current(name: &str) -> String {
     format!("{}\n", EMBEDDED_TEMPLATES[name])
 }
 
+fn snapshot(root: &Path) -> Vec<(u64, Vec<u8>)> {
+    EMBEDDED_TEMPLATES
+        .keys()
+        .filter(|k| k.starts_with(".aida/discipline/"))
+        .map(|name| {
+            let path = root.join(name);
+            let bytes = fs::read(&path).unwrap();
+            assert_eq!(bytes, current(name).as_bytes());
+            (path.metadata().unwrap().ino(), bytes)
+        })
+        .collect()
+}
+
+fn git(root: &Path, args: &str) -> String {
+    let out = test_git::git_command()
+        .current_dir(root)
+        .args(args.split_whitespace())
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{args}: {out:?}");
+    String::from_utf8(out.stdout).unwrap()
+}
+
+#[test]
+fn bug_3124_init_commit() {
+    let temp = repo();
+    let root = temp.path();
+    fs::create_dir_all(root.join(PACK)).unwrap();
+    fs::write(root.join(GUIDE), OLD).unwrap();
+    git(root, "add -f .aida/discipline");
+    let before = git(root, "rev-parse HEAD");
+    let text = run(root, "init --commit", 0);
+    assert!(text.contains("look at them with git diff"), "{text}");
+    snapshot(root);
+    assert_ne!(git(root, "rev-parse HEAD"), before);
+    let tree = git(root, "ls-tree -r --name-only HEAD");
+    assert!(tree.lines().any(|p| p == ".aida/config.toml"), "{tree}");
+    assert!(!tree.contains(PACK), "{tree}");
+    assert_eq!(git(root, &format!("show :{GUIDE}")), OLD);
+    assert!(!text.contains("onboarding task enqueued"));
+    assert!(!run(root, "queue list --all", 0).contains("Commit AIDA scaffolding"));
+}
+
 #[test]
 fn bug_3124_fresh_and_refresh() {
     let temp = project();
     let root = temp.path();
-    for name in EMBEDDED_TEMPLATES
-        .keys()
-        .filter(|k| k.starts_with(".aida/discipline/"))
-    {
-        assert_eq!(fs::read(root.join(name)).unwrap(), current(name).as_bytes());
-    }
+    snapshot(root);
     assert!(!EMBEDDED_TEMPLATES.contains_key("discipline-known-sums.txt"));
     let guide = root.join(GUIDE);
     for cmd in [REFRESH, "init --refresh", "init"] {
         fs::write(&guide, OLD).unwrap();
         fs::set_permissions(&guide, fs::Permissions::from_mode(0o600)).unwrap();
-        fs::write(root.join(NESTED), format!("{OTHER}\n")).unwrap();
+        fs::write(root.join(NESTED), OTHER).unwrap();
         fs::remove_file(root.join(PACK).join("README.md")).unwrap();
         let text = run(root, cmd, 0);
         for name in [GUIDE, NESTED] {
             assert!(text.contains(name), "{text}");
-            assert_eq!(fs::read(root.join(name)).unwrap(), current(name).as_bytes());
         }
         assert!(root.join(PACK).join("README.md").exists());
         assert_eq!(
@@ -92,7 +129,9 @@ fn bug_3124_fresh_and_refresh() {
             0o600
         );
         assert!(text.contains("look at them with git diff."), "{text}");
+        let before = snapshot(root);
         let again = run(root, cmd, 0);
+        assert_eq!(snapshot(root), before);
         assert!(!again.contains("Discipline pack") && !again.contains(GUIDE));
     }
 }
@@ -108,6 +147,7 @@ fn bug_3124_edits() {
         OLD.replace('\n', "\r\n"),
         format!("{OLD}added\n"),
         format!("{}future\n", current(GUIDE)),
+        format!("{}\n", current(GUIDE)),
         current(GUIDE).replace('\n', "\r\n"),
     ] {
         fs::write(root.join(GUIDE), &edit).unwrap();
@@ -123,28 +163,25 @@ fn bug_3124_edits() {
 fn bug_3124_tracked() {
     let temp = project();
     let root = temp.path();
-    fs::write(root.join(GUIDE), OLD).unwrap();
-    assert!(test_git::git_command()
-        .current_dir(root)
-        .args(["add", "-f", GUIDE])
-        .status()
-        .unwrap()
-        .success());
-    assert!(run(root, REFRESH, 0).contains("git diff and commit them."));
-    let staged = test_git::git_command()
-        .current_dir(root)
-        .args(["show", &format!(":{GUIDE}")])
-        .output()
-        .unwrap();
-    assert_eq!(staged.stdout, OLD.as_bytes());
+    for cmd in [REFRESH, "init --refresh", "init"] {
+        fs::write(root.join(GUIDE), OLD).unwrap();
+        git(root, "add -f .aida/discipline");
+        let head = git(root, "rev-parse HEAD");
+        let index = git(root, "ls-files --stage");
+        assert!(run(root, cmd, 0).contains("git diff and commit them."));
+        assert_eq!(git(root, "rev-parse HEAD"), head);
+        assert_eq!(git(root, "ls-files --stage"), index);
+        assert_eq!(git(root, &format!("show :{GUIDE}")), OLD);
+    }
 }
 
 #[test]
 fn bug_3124_wrong_name() {
     let temp = project();
-    fs::write(temp.path().join(GUIDE), OTHER).unwrap();
-    assert!(run(temp.path(), REFRESH, 0).contains("was left alone"));
-    assert_eq!(fs::read_to_string(temp.path().join(GUIDE)).unwrap(), OTHER);
+    let root = temp.path();
+    fs::write(root.join(GUIDE), OTHER).unwrap();
+    assert!(run(root, REFRESH, 0).contains("was left alone"));
+    assert_eq!(fs::read_to_string(root.join(GUIDE)).unwrap(), OTHER);
 }
 
 #[test]
@@ -199,17 +236,23 @@ fn bug_3124_limit_and_move() {
     let root = temp.path();
     let pack = root.join(PACK);
     let old = root.join("docs/aida/discipline");
-    fs::create_dir_all(&old).unwrap();
+    fs::create_dir_all(old.parent().unwrap()).unwrap();
+    symlink(&pack, &old).unwrap();
+    let text = run(root, REFRESH, 0);
+    assert!(text.contains("docs/aida/discipline was left alone"));
+    fs::remove_file(&old).unwrap();
+    fs::create_dir(&old).unwrap();
+    symlink(root.join(GUIDE), old.join("link")).unwrap();
     for (name, text) in [("substrate-as-bouncer.md", OLD), ("README.md", "mine")] {
         fs::remove_file(pack.join(name)).unwrap();
         fs::write(old.join(name), text).unwrap();
     }
     let text = run(root, REFRESH, 0);
+    assert!(text.contains("docs/aida/discipline/link was left alone"));
+    assert!(old.join("link").is_symlink());
     assert!(text.contains(GUIDE));
-    assert_eq!(
-        fs::read_to_string(root.join(GUIDE)).unwrap(),
-        current(GUIDE)
-    );
+    let updated = fs::read_to_string(root.join(GUIDE)).unwrap();
+    assert_eq!(updated, current(GUIDE));
     assert_eq!(fs::read_to_string(pack.join("README.md")).unwrap(), "mine");
     for path in pack
         .read_dir()
@@ -222,7 +265,7 @@ fn bug_3124_limit_and_move() {
     }
     let text = run(root, REFRESH, 0);
     assert_eq!(text.matches("was left alone").count(), 3);
-    assert!(text.contains("and 2 more"));
+    assert!(text.contains("and 3 more"));
 }
 
 #[test]
