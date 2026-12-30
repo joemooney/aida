@@ -23,8 +23,16 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T14:09:24.070360744Z
-modified_at: 2026-12-30T14:11:05.801436301Z
+modified_at: 2026-12-30T17:28:42.354707665Z
 req_type: Bug
+comments:
+- id: 01a2c7ff-3b82-7782-a03d-4243e7b643e8
+  author: joe
+  content: 'ADVISOR SIGN-OFF 2026-12-30: brief-BUG-3134.md ca97fa13b199; starts when PR 6767 and BUG-3141 are on main.'
+  created_at: 2026-12-30T17:28:42.354707665Z
+  modified_at: 2026-12-30T17:28:42.354707665Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c74a-4fc9-7ff2-a9d0-66b09d6b51e8
   author: joe
