@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-30T03:15:17.909444022Z
+modified_at: 2026-12-30T03:36:34.607290151Z
 req_type: Bug
 comments:
 - id: 01a2c38b-042e-7e30-a81e-4bde14273d7f
@@ -120,6 +120,13 @@ comments:
   created_at: 2026-12-30T03:15:17.909444022Z
   modified_at: 2026-12-30T03:15:17.909444022Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c505-6388-7323-8ddf-77ee65244016
+  author: joe
+  content: 'Advisor ruling: PR 6752: Main not known is a state of its own: the marks that need it are left out, nothing is written, no usage root is handed over. The first record of a list asked from this folder needs no second proof. As in brief-BUG-3108-s1-r2.md.'
+  created_at: 2026-12-30T03:36:34.440137863Z
+  modified_at: 2026-12-30T03:36:34.440137863Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c387-f4ab-7670-aec5-4219cdd17e31
