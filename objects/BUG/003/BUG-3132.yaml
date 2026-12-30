@@ -8,16 +8,16 @@ description: |
   `gate::review_authority::task_4292_gate_reads_live_executable_path` (aida-cli-lib/src/gate/review_authority.rs ~947) copies `/bin/sh` into a temporary folder and starts the copy at once. When another test of the same process forks between the copy and the start, its child still holds the file open for writing for a moment, and the start fails with "Text file busy". The test then ends at `spawn().unwrap()`.
 
   Acceptance criteria
-  - [ ] The start is repeated for that one error only, within a short limit, as the neighbours do it (BUG-1202, BUG-2886; `aida_testkit::test_exec`); every other error fails at once.
-  - [ ] What the test asserts stays word for word.
-  - [ ] A test or a must-fail run shows that a copy which is held open for writing for a moment no longer turns it red.
-  - [ ] Other tests that copy a program and start it at once are named in the pull request with "needs it" or "does not, because".
+  - [x] The start is repeated for that one error only, within a short limit, as the neighbours do it (BUG-1202, BUG-2886; `aida_testkit::test_exec`); every other error fails at once.
+  - [x] What the test asserts stays word for word.
+  - [x] A test or a must-fail run shows that a copy which is held open for writing for a moment no longer turns it red.
+  - [x] Other tests that copy a program and start it at once are named in the pull request with "needs it" or "does not, because".
 status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T12:05:18.552467773Z
-modified_at: 2026-12-30T16:58:02.330632715Z
+modified_at: 2026-12-30T18:56:53.236642798Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -134,6 +134,33 @@ history:
   - field_name: status
     old_value: Done
     new_value: Approved
+- id: 01a2c84f-f5f3-7991-b59f-8ada604b8acf
+  author: joe
+  timestamp: 2026-12-30T18:56:53.235949955Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-30 05:07): seen in a run of 1114 tests on a build host; alone the test passes three times of three.
+
+      `gate::review_authority::task_4292_gate_reads_live_executable_path` (aida-cli-lib/src/gate/review_authority.rs ~947) copies `/bin/sh` into a temporary folder and starts the copy at once. When another test of the same process forks between the copy and the start, its child still holds the file open for writing for a moment, and the start fails with "Text file busy". The test then ends at `spawn().unwrap()`.
+
+      Acceptance criteria
+      - [ ] The start is repeated for that one error only, within a short limit, as the neighbours do it (BUG-1202, BUG-2886; `aida_testkit::test_exec`); every other error fails at once.
+      - [ ] What the test asserts stays word for word.
+      - [ ] A test or a must-fail run shows that a copy which is held open for writing for a moment no longer turns it red.
+      - [ ] Other tests that copy a program and start it at once are named in the pull request with "needs it" or "does not, because".
+    new_value: |
+      ORIGIN (agent, 2026-12-30 05:07): seen in a run of 1114 tests on a build host; alone the test passes three times of three.
+
+      `gate::review_authority::task_4292_gate_reads_live_executable_path` (aida-cli-lib/src/gate/review_authority.rs ~947) copies `/bin/sh` into a temporary folder and starts the copy at once. When another test of the same process forks between the copy and the start, its child still holds the file open for writing for a moment, and the start fails with "Text file busy". The test then ends at `spawn().unwrap()`.
+
+      Acceptance criteria
+      - [x] The start is repeated for that one error only, within a short limit, as the neighbours do it (BUG-1202, BUG-2886; `aida_testkit::test_exec`); every other error fails at once.
+      - [x] What the test asserts stays word for word.
+      - [x] A test or a must-fail run shows that a copy which is held open for writing for a moment no longer turns it red.
+      - [x] Other tests that copy a program and start it at once are named in the pull request with "needs it" or "does not, because".
 filed_at:
   code_sha: 0e6ed2251a3775f1d1a8ff1f47a75e7a47aa36d4
   branch: main
