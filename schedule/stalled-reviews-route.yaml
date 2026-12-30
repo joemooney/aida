@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: approved PRs wait their turn
+due_since: 2026-12-30T20:23:11.201111482Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-30T20:18:59.578393174Z
+  job: stalled-reviews
+  error: 'exit 1: '
