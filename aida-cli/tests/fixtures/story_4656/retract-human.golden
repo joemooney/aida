@@ -1,0 +1,8 @@
+$ aida mailbox retract reply-001 --format human
+exit 0
+--- stdout ---
+✉ retracted reply-001
+
+--- stderr ---
+
+--- end ---

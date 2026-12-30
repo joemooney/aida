@@ -524,7 +524,7 @@ enabled = true
 [[schedule.jobs]]
 name = "dev-autopromote"
 command = "dev build --if-main-green"
-every = "15m"
+every = "2h"
 enabled = true
 
 [[schedule.jobs]]

@@ -1,0 +1,13 @@
+$ aida mailbox list --format human
+exit 0
+--- stdout ---
+Mailbox overview
+  Mira           1 total · 1 unread  <AGE> ago
+  reader         3 total · 2 unread  <AGE> ago
+  advisor        1 total · 1 unread  <AGE> ago
+  writer         1 total · 1 unread  <AGE> ago
+
+--- stderr ---
+⚠ 1 message file could not be read and is not listed
+
+--- end ---

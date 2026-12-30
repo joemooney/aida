@@ -145,6 +145,9 @@ pub(crate) struct CheckoutState {
     pub tracked_changes: Vec<String>,
     /// Count of untracked (non-ignored) files.
     pub untracked: usize,
+    /// Subset under top-level docs/ for the scheduled promote only.
+    // trace:BUG-3104 | ai:codex
+    pub untracked_docs: usize,
     /// Whether the landing ref (see [`landing_ref`]) exists.
     pub has_upstream: bool,
     /// Commits in HEAD that the landing ref lacks.
@@ -633,9 +636,16 @@ pub(crate) fn probe_checkout(repo: &Path) -> Result<CheckoutState> {
     .context("`git status` failed")?;
     let mut tracked_changes = Vec::new();
     let mut untracked = 0;
+    let mut untracked_docs = 0;
     for line in status.lines().filter(|l| l.len() > 3) {
         if line.starts_with("??") {
             untracked += 1;
+            // Porcelain v1 C-quotes the whole path for unusual bytes.
+            // The literal ASCII directory prefix itself needs no decoding.
+            // trace:BUG-3104 | ai:codex
+            if line.starts_with("?? docs/") || line.starts_with("?? \"docs/") {
+                untracked_docs += 1;
+            }
         } else if !line.starts_with("!!") {
             tracked_changes.push(line[3..].to_string());
         }
@@ -664,6 +674,7 @@ pub(crate) fn probe_checkout(repo: &Path) -> Result<CheckoutState> {
         branch,
         tracked_changes,
         untracked,
+        untracked_docs,
         has_upstream,
         ahead,
         behind,

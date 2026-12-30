@@ -1,0 +1,9 @@
+$ aida mailbox list --json
+exit 0
+--- stdout ---
+{"schema":1,"incomplete":true,"recipients":[{"recipient":"Mira","total":1,"unread":1,"urgent":0,"latest":1735689960000,"unread_ids":["ask-001"],"urgent_ids":[]},{"recipient":"reader","total":3,"unread":2,"urgent":0,"latest":1735689840000,"unread_ids":["root-001","twin-a"],"urgent_ids":[]},{"recipient":"advisor","total":1,"unread":1,"urgent":0,"latest":1735689780000,"unread_ids":["last-001"],"urgent_ids":[]},{"recipient":"writer","total":1,"unread":1,"urgent":0,"latest":1735689720000,"unread_ids":["reply-001"],"urgent_ids":[]}]}
+
+--- stderr ---
+⚠ 1 message file could not be read and is not listed
+
+--- end ---

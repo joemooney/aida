@@ -1117,6 +1117,7 @@ fn ship_check<'a>(
         ledger,
         hold,
         carry_over: None,
+        rework_verdicts: &[],
         changed_paths,
         protected: crate::gate::mandate_gates::ProtectedPaths::floor_ref(),
         ship_gate: None,

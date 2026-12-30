@@ -1,0 +1,8 @@
+$ aida mailbox purge --json
+exit 0
+--- stdout ---
+{"bytes":1907,"complete":true,"cutoff":<CUTOFF>,"files":6,"mails":6,"newest":1735689900000,"oldest":1735689600000,"partial":false,"people_unreadable":false,"reasons":{"unanswered_question_to_a_person":1},"senders":{"reader":1,"writer":5},"stay":1,"unanswered":{"between_seats":1,"person_to_seat":0,"to_everybody":0},"unread":5,"unsafe":[]}
+
+--- stderr ---
+
+--- end ---

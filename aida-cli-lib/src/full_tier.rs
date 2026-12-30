@@ -290,6 +290,102 @@ pub(crate) fn bounded(root: &Path, cli: &str, args: &[String]) -> Result<(bool, 
     crate::merge_hold::run_forge_cli_stdout_bounded_with(root, cli, args, FORGE_TIMEOUT)
 }
 
+// trace:BUG-3107 | ai:codex
+pub(crate) fn promotion_api(
+    root: &Path,
+    slug: &str,
+    path: &str,
+) -> anyhow::Result<Option<Vec<u8>>> {
+    use anyhow::Context;
+    let (host, repo) = slug.split_once('/').context("missing GitHub project")?;
+    let endpoint = format!("repos/{repo}/{path}");
+    let args = ["api".into(), "--hostname".into(), host.into(), endpoint];
+    let (ok, output) = bounded(root, "gh", &args).map_err(anyhow::Error::msg)?;
+    let error = output.trim();
+    let absent = error.starts_with("gh: ")
+        && matches!(error.rsplit_once(" (HTTP "), Some((_, "404)" | "422)")));
+    if !ok && path.starts_with("commits/pull/") && absent {
+        return Ok(None);
+    }
+    anyhow::ensure!(ok, "gh api {path} failed: {error}");
+    Ok(Some(output.into_bytes()))
+}
+
+// trace:BUG-3107 | ai:codex
+pub(crate) fn active_full_ci(
+    open: &[(crate::review_watch::forge::Change, bool)],
+    api: &mut impl FnMut(&str) -> anyhow::Result<Vec<u8>>,
+) -> anyhow::Result<Option<u64>> {
+    use crate::forge::tier_runs::{list, outcome};
+    use anyhow::Context;
+    let id = |v: &serde_json::Value| {
+        v.as_u64()
+            .filter(|n| *n > 0)
+            .context("missing or invalid ID")
+    };
+    for status in ["queued", "in_progress", "waiting", "pending", "requested"] {
+        let path = format!("actions/workflows/ci.yml/runs?event=pull_request&status={status}");
+        for run in list(&path, "workflow_runs", api)? {
+            anyhow::ensure!(run["event"] == "pull_request", "unexpected CI event");
+            if run["status"] == "completed" {
+                continue;
+            }
+            outcome(&run)?;
+            let head = run["head_sha"]
+                .as_str()
+                .filter(|s| crate::review_watch::valid_sha(s))
+                .context("missing or invalid run head")?;
+            let owners = run["pull_requests"].as_array().context("missing owners")?;
+            let mut owner = None;
+            for row in owners {
+                let pr = id(&row["number"])?;
+                if open.iter().any(|(change, _)| change.id == pr) {
+                    owner = Some(pr);
+                }
+            }
+            if owners.is_empty() {
+                let branch = run["head_branch"]
+                    .as_str()
+                    .filter(|s| !s.is_empty())
+                    .context("missing run branch")?;
+                let repo = id(&run["head_repository"]["id"])?;
+                // The commit tells a reused branch name from the PR that ran.
+                for (change, _) in open {
+                    let named = change.head_branch.as_deref().context("missing PR branch")?;
+                    if named != branch || change.head != head {
+                        continue;
+                    }
+                    let pr: serde_json::Value =
+                        serde_json::from_slice(&api(&format!("pulls/{}", change.id))?)?;
+                    anyhow::ensure!(
+                        pr["number"] == change.id
+                            && pr["head"]["ref"] == branch
+                            && pr["head"]["sha"] == change.head
+                            && pr["state"] == "open"
+                            && pr["draft"] == false,
+                        "PR changed during owner lookup"
+                    );
+                    if id(&pr["head"]["repo"]["id"])? == repo {
+                        owner = Some(change.id);
+                        break;
+                    }
+                }
+            }
+            let Some(pr) = owner else { continue };
+            let (run_id, attempt) = (id(&run["id"])?, id(&run["run_attempt"])?);
+            let path = format!("actions/runs/{run_id}/attempts/{attempt}/jobs");
+            let jobs = list(&path, "jobs", api)?;
+            let named = |name: &str| jobs.iter().any(|job| job["name"] == name);
+            if named(FULL_MARKER) {
+                return Ok(Some(pr));
+            }
+            let known = named("ci-tier: fast") || named("label event (CI tier unchanged)");
+            anyhow::ensure!(known, "unknown tier for CI run {run_id}");
+        }
+    }
+    Ok(None)
+}
+
 /// Start a full-tier CI run on PR `pr`'s current head through the `ci:full`
 /// label. `Ok(true)` when a label was edited; `Ok(false)` when the project has
 /// no GitHub forge to ask, or the head already has a run that an edit would

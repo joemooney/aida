@@ -1,0 +1,9 @@
+$ aida mailbox wake-run --once --codex /bin/false
+exit 0
+--- stdout ---
+cache:
+  stale: false
+
+--- stderr ---
+
+--- end ---

@@ -1,0 +1,10 @@
+$ aida mailbox disposition root-001 declined --reason busy --format toon
+exit 0
+--- stdout ---
+Disposition recorded: declined; actor: reader; reason: busy; evidence: none; until: none; recorded: <NOW>
+cache:
+  stale: false
+
+--- stderr ---
+
+--- end ---

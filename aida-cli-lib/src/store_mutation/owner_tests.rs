@@ -373,3 +373,167 @@ fn task_3225_owner_revalidates_every_lease_and_root_identity() {
         assert_eq!(Fixture::query(&mut session), b'N', "{fault} after");
     }
 }
+
+/// STORY-4458 (t): what the five places that act on `Expired` or `Revoked`
+/// decide for the presented grant, each through the function production
+/// calls there. The text for a person is left out.
+// trace:STORY-4458 | ai:claude
+#[derive(Debug, Clone, PartialEq)]
+struct PutAwayAnswers {
+    /// The relay holds for a renewal (`relay_grant::hold`).
+    relay_holds: bool,
+    /// The rotation loop counts down and retries
+    /// (`is_parent_expired` on the launch's child-grant error).
+    parent_expired: bool,
+    /// How the deputy's forecast starts.
+    forecast: String,
+    /// The fold refuses at the presented check, as for a missing record,
+    /// instead of passing the grant on to the locked check.
+    fold_refused_at_presented_check: bool,
+    /// The store service's answer byte.
+    store_code: u8,
+    /// `aida role` refuses the launch on an unresolved lookup.
+    lookup_unresolved: bool,
+    /// The status line's expiry display.
+    status_expiry: bool,
+}
+
+// trace:STORY-4458 | ai:claude
+fn put_away_answers(root: &Path, id: &str, subject: &str) -> PutAwayAnswers {
+    use crate::gate::seat_authority::{ChildGrantRefused, GrantCheck, GrantLookup};
+    use crate::queue_cmd::fold;
+    let parent_expired = crate::launch::issue_launch_child_with_delegation(
+        root,
+        "implementer",
+        "put-away-child",
+        false,
+        &[],
+    )
+    .map_or_else(|e| ChildGrantRefused::is_parent_expired(&e), |_| false);
+    let deputy = (crate::deputy_shell::attribution::Probes::live().grant)(root, id);
+    let refused = crate::deputy_shell::attribution::Refusal {
+        code: "grant",
+        why: "refused".into(),
+    };
+    let forecast = crate::deputy_shell_cmd::grant_forecast(Err(refused), Some(&deputy), false);
+    let lease_file = root.join("put-away-lease.toml");
+    let fold_error = {
+        let _pending =
+            fold::Pending::install("TASK-1", &[], (id.to_string(), "advisor".into())).unwrap();
+        fold::publish(None, root, &lease_file, "lease").unwrap_err()
+    };
+    assert!(!lease_file.exists(), "a lease was written");
+    let store_code = match seat_authority::grant_check_for(root, id, subject) {
+        GrantCheck::Rejected { reason, .. } => rejection_code(&reason),
+        other => panic!("the store service admits {other:?}"),
+    };
+    PutAwayAnswers {
+        relay_holds: crate::relay_grant::hold(root, "implementer", false).is_some(),
+        parent_expired,
+        forecast: ["would be refused", "claim unknown"]
+            .into_iter()
+            .find(|start| forecast.starts_with(start))
+            .unwrap_or("other")
+            .to_string(),
+        fold_refused_at_presented_check: format!("{fold_error:#}").contains("is refused: "),
+        store_code,
+        lookup_unresolved: matches!(
+            seat_authority::session_grant_lookup(),
+            GrantLookup::Unresolved(_)
+        ),
+        status_expiry: seat_authority::session_grant_expiry().is_some(),
+    }
+}
+
+/// STORY-4458 (t): an expired and a revoked presented grant that lies only
+/// in the archive gets, at each of the five places, the answer of a deleted
+/// record; the live record gets its own.
+// trace:STORY-4458 | ai:claude
+#[test]
+fn story_4458_a_put_away_grant_counts_as_a_missing_one_everywhere() {
+    use crate::gate::seat_authority::{test_support::rewrite_grant, GrantCheck, GrantRejection};
+    const SUBJECT: &str = "put-away-table-user";
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let mut env = crate::test_env::EnvVarsGuard::snapshot(&[
+        "AIDA_USER",
+        "USER",
+        "AIDA_HOME",
+        "AIDA_CONTAINED",
+        seat_authority::GRANT_ENV,
+        crate::agent_rotation::GENERATION_ENV,
+        crate::relay_grant::BIND_PID_ENV,
+    ]);
+    env.set_key("AIDA_USER", SUBJECT);
+    env.set_key("USER", SUBJECT);
+    env.set_key("AIDA_HOME", root.join("home"));
+    env.unset_key("AIDA_CONTAINED");
+    env.unset_key(crate::agent_rotation::GENERATION_ENV);
+    env.unset_key(crate::relay_grant::BIND_PID_ENV);
+    let ended: [(&str, fn(&mut SeatGrant)); 2] = [
+        ("expired", |g| {
+            g.issued_at = chrono::Utc::now() - chrono::Duration::hours(25);
+            g.expires_at = chrono::Utc::now() - chrono::Duration::hours(1);
+        }),
+        ("revoked", |g| {
+            g.revoked_at = Some(chrono::Utc::now() - chrono::Duration::minutes(5))
+        }),
+    ];
+    for (kind, end) in ended {
+        let id = mint_grant_for(root, SUBJECT, "advisor", &["implementer"]);
+        env.set_key(seat_authority::GRANT_ENV, &id);
+        rewrite_grant(&id, end);
+        let live_answers = put_away_answers(root, &id, SUBJECT);
+
+        let live = seat_authority::grant_dir()
+            .unwrap()
+            .join(format!("{id}.json"));
+        let away = seat_authority::grant_archive_dir()
+            .unwrap()
+            .join(&id[..2])
+            .join(format!("{id}.json"));
+        std::fs::create_dir_all(away.parent().unwrap()).unwrap();
+        std::fs::rename(&live, &away).unwrap();
+        let GrantCheck::Rejected { reason, .. } = seat_authority::grant_check(root) else {
+            panic!("{kind}: a put-away grant is refused");
+        };
+        assert!(
+            matches!(reason, GrantRejection::PutAway(Some(_))),
+            "{kind}: the archive was asked: {reason:?}"
+        );
+        let archived = put_away_answers(root, &id, SUBJECT);
+
+        std::fs::rename(&away, &live).unwrap();
+        std::fs::remove_file(&live).unwrap();
+        let deleted = put_away_answers(root, &id, SUBJECT);
+
+        assert_eq!(archived, deleted, "{kind}");
+        assert_eq!(
+            deleted,
+            PutAwayAnswers {
+                relay_holds: false,
+                parent_expired: false,
+                forecast: "claim unknown".into(),
+                fold_refused_at_presented_check: true,
+                store_code: b'N',
+                lookup_unresolved: true,
+                status_expiry: false,
+            },
+            "{kind}"
+        );
+        // The table tells a live ended record apart from a missing one.
+        assert_ne!(live_answers, deleted, "{kind}: {live_answers:?}");
+    }
+    // The store service's code of the type itself is that of a missing record.
+    let at = chrono::Utc::now();
+    for inner in [
+        GrantRejection::Expired { at },
+        GrantRejection::Revoked { at },
+    ] {
+        let reason = GrantRejection::PutAway(Some(Box::new(inner)));
+        assert_eq!(
+            rejection_code(&reason),
+            rejection_code(&GrantRejection::Unreadable)
+        );
+    }
+}

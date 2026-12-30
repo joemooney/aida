@@ -1,0 +1,14 @@
+$ aida mailbox send --to writer --body hello
+exit 2
+--- stdout ---
+
+--- stderr ---
+error: unexpected argument '--body' found
+
+  tip: a similar argument exists: '--body-file'
+
+Usage: aida mailbox send --to <TO> --body-file <PATH> [BODY]
+
+For more information, try '--help'.
+
+--- end ---

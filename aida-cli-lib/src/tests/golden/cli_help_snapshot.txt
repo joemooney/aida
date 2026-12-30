@@ -8035,6 +8035,15 @@ follow.
 Usage: aida watch [OPTIONS]
 
 Options:
+      --until-wake
+          Resume this seat's wait and exit 20s after the first matching wake
+
+      --for <TIME>
+          Limit the wait for the first wake (default 2h)
+
+      --only <VERB>
+          Wake only for this verb (repeatable)
+
       --emit-wakes
           Emit wake lines for actionable events (the default behavior — this flag makes it explicit
           for the `Monitor`-tool invocation)
@@ -8047,21 +8056,6 @@ Options:
           Emit each event as its original JSON object. Requires --all; this is the stable read-only
           follow feed for monitor consumers
 
-  -v, --verbose
-          Live-debugging feed: implies --all, and stamps every line with the event's local
-          wall-clock time plus the run correlation id, then appends the event's raw payload. For a
-          human watching a drain — the default (wake-lines-only) feed is what a machine consumer
-          wants
-
-      --once
-          Drain the current backlog, classify it, and exit instead of following the stream (cron /
-          test mode)
-
-      --backlog
-          Replay the whole historical backlog before following, instead of starting at end-of-file.
-          Off by default: a fresh follower wakes only on events appended after it started (`tail -f`
-          semantics)
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -8072,12 +8066,27 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --seat <SEAT>
-          Skip jobs and mail for other seats
+  -v, --verbose
+          Live-debugging feed: implies --all, and stamps every line with the event's local
+          wall-clock time plus the run correlation id, then appends the event's raw payload. For a
+          human watching a drain — the default (wake-lines-only) feed is what a machine consumer
+          wants
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --once
+          Drain the current backlog, classify it, and exit instead of following the stream (cron /
+          test mode)
+
+      --backlog
+          Replay the whole historical backlog before following, instead of starting at end-of-file.
+          Off by default: a fresh follower wakes only on events appended after it started (`tail -f`
+          semantics)
+
+      --seat <SEAT>
+          Skip jobs and mail for other seats
 
   -h, --help
           Print help (see a summary with '-h')
@@ -41789,6 +41798,11 @@ Working on aida itself
         "help": "Emit wake lines for actionable events (the default behavior — this flag makes it explicit for the `Monitor`-tool invocation)"
       },
       {
+        "name": "for",
+        "takes_value": true,
+        "help": "Limit the wait for the first wake (default 2h)"
+      },
+      {
         "name": "format",
         "takes_value": true,
         "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
@@ -41809,9 +41823,19 @@ Working on aida itself
         "help": "Drain the current backlog, classify it, and exit instead of following the stream (cron / test mode)"
       },
       {
+        "name": "only",
+        "takes_value": true,
+        "help": "Wake only for this verb (repeatable)"
+      },
+      {
         "name": "seat",
         "takes_value": true,
         "help": "Skip jobs and mail for other seats"
+      },
+      {
+        "name": "until-wake",
+        "takes_value": false,
+        "help": "Resume this seat's wait and exit 20s after the first matching wake"
       },
       {
         "name": "verbose",

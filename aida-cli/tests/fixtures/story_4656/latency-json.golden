@@ -1,0 +1,18 @@
+$ aida mailbox latency --for advisor --json
+exit 0
+--- stdout ---
+[
+  {
+    "inspection": false,
+    "last_seen_at": null,
+    "max_read_latency_ms": null,
+    "oldest_unread_age_ms": <AGE_MS>,
+    "partial": false,
+    "recipient": "advisor",
+    "unread": 1
+  }
+]
+
+--- stderr ---
+
+--- end ---

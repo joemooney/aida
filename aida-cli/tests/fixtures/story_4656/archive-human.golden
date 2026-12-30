@@ -1,0 +1,8 @@
+$ aida mailbox archive read-001 --format human
+exit 0
+--- stdout ---
+✉ archived read-001
+
+--- stderr ---
+
+--- end ---
