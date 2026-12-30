@@ -635,6 +635,20 @@ comments:
   modified_at: 2026-12-30T09:23:43.483637274Z
   session_id: 01a2c5cd63c4
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2c644-3ca0-74a1-8b5b-4d9efa0ee8f6
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on PR 6771 (a17104dd), read before the review. Agreed: one reader, three places, presenting untouched, the list of callers complete, seven must-fails. Agreed as well: `check_binding` and `tick_with`/`rotated` named and not changed (both fail closed). One point, round 2 of at most 4.
+    THE PROMISE MUST ALWAYS HOLD. The comment says a check "valid now" never passes with what `read_grant_evidence` returns, because a put-away grant has ended. That is true for what the mover takes, not for a record in its lifetime that a person moved by hand: the PR's own test shows `grant_authorized_at(.., now, ..)` is true for it. The three callers that ask with "now" (both dispatch re-checks, `advisor_live`) read the grant itself live, but its ANCESTORS come from the reader: a live child below an in-date parent put away by hand is refused on main today and would pass with this PR.
+    CHANGE: the archived copy counts as evidence only when that record has ended at the time of reading, by the existing `check_lifetime(&grant, Utc::now())`; else an error, as for a missing record. The live record: no change. Comment put right.
+    TESTS: in `a_put_away_grant_gives_no_right_now` the in-date record put away by hand is an error for the reader and `valid_now` is false for BOTH; a live child below an in-date parent put away by hand: refused by both dispatch re-checks and not `advisor_live`, as before the move of code; the same parent once it has ended: an approval the child recorded within the window keeps its credit.
+    MUST FAIL, alone: the lifetime question out of the reader (the child test is red).
+    SIZE: aim at 10 program and 50 test lines, stop at one and a half times that. The older tests of the PR stay unchanged except the two lines about `n == 2`. PR text: one sentence in "The idea", one row in the table.
+    STRICT as before: independent review of the new head, no landing on a ruling.
+  created_at: 2026-12-30T09:24:50.174686709Z
+  modified_at: 2026-12-30T09:24:50.174686709Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
   author: joe
