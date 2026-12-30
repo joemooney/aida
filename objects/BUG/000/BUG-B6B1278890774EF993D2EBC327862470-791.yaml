@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T04:48:59.998737639Z
-modified_at: 2026-12-28T15:38:33.707369184Z
+modified_at: 2026-12-30T16:55:09.187863183Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:48b4942e
@@ -94,6 +94,29 @@ comments:
   created_at: 2026-12-28T15:38:33.707369184Z
   modified_at: 2026-12-28T15:38:33.707369184Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2c7e0-849d-7733-8cc1-1a850614ae80
+  author: joe
+  content: |
+    MEASURED (agent, 2026-12-30 09:55), on a copy of the store with an origin of its own and a made-up home, load 8 to 9. `aida add` of one draft, three runs each, taken in turn:
+
+    | Program | time | computing (user + sys) |
+    | --- | --- | --- |
+    | 48ef6170e9a (installed) | 8.7, 9.0, 8.9 s | 8.6, 8.8, 8.9 s |
+    | 2e7868f2b8b (the one before) | 12.3, 9.2, 9.3 s | 8.9, 8.9, 8.9 s |
+
+    So it is not a new fault of the program, and at low load hardly anything waits: nearly all of it is computing.
+
+    Where it goes: the program reads the WHOLE store four times. The store has 11,534 entry files; one `aida add` opened entry files 46,133 times, every one exactly four times, one pass after the other, by one thread. The time grows with every spec that is filed. The command also starts about 260 other programs, nearly all of them `git`; with a tracer attached they took about three of the 19 seconds, the four passes about 15.
+
+    The write lock of the store is taken before the first pass and let go after the last one. So everybody else waits for all four. Under load the same command took 11, 11 and 54 seconds this morning.
+
+    Not measured: main's tip (its changes since the installed program do not touch this path) and the split of the four passes over their callers.
+
+    What would help, in this order: one read of the store per command, handed on to the four places that ask; then the cache, which already holds all entries. No change before the advisor has seen this.
+  created_at: 2026-12-30T16:55:09.187863183Z
+  modified_at: 2026-12-30T16:55:09.187863183Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bafd-c0ad-7d30-8eb2-edb06261f5ee
   author: joe
