@@ -5,4 +5,22 @@ last_by:
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '07:01: 6768 in its full checks, six approved behind it; the old rework marks are cleared by the landing script; hosts looked at'
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 6751.
+
+  rule on the hold on #6768, then land it (#6768 is approved at 16f32287 but held, and has not landed for 26 min: rework hold: CHANGES REQUESTED for PR-6768 at 46fb14363258 (covered specs are missing; human clear required))
+  launch a reviewer for #6779 at 2d0e79a8 (#6779 at 2d0e79a8 has had no verdict and no reviewer for 83 min)
+due_since: 2026-12-30T14:11:45.636490884Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-30T14:11:45Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 6751.
+
+    rule on the hold on #6768, then land it (#6768 is approved at 16f32287 but held, and has not landed for 26 min: rework hold: CHANGES REQUESTED for PR-6768 at 46fb14363258 (covered specs are missing; human clear required))
+    launch a reviewer for #6779 at 2d0e79a8 (#6779 at 2d0e79a8 has had no verdict and no reviewer for 83 min)
