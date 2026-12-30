@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-30T07:28:38.307751151Z
+modified_at: 2026-12-30T07:37:04.787121141Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:01b09856
@@ -497,6 +497,19 @@ comments:
   modified_at: 2026-12-30T07:26:23.041930410Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5e1-9493-7f90-afc0-e69897b0fada
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0af7a7fa162970d395d371ac3b1c8b611e852995 and native pending diff, with origin/main at c2eafd3f8d4. This is the Refs-only second slice. AC1 is the signed sketch. AC3–AC5 belong to later slices.
+
+    AC2: [evidence: behavioral-test] scripts/check-gate-dependencies.py:44,119,163,216,232,256,283 and tests/test_gate_dependency_ratchet.py:362–460. The tracked base rejects an added exception and removal of a present file, while each current-only run passes. All ten independent fault switches failed the intended tests and were removed. The 42 gate and tier tests and 21 execution-context tests passed. Four files and 32 exceptions still match. The full script took 2.34s. Both documentation checks passed. The lane fast gate is running.
+
+    Probes in order. Compared alias and raw spelling normalization with ledger keys and checked the guide against the script. Tested grouped imports, nested cfg conditions, and a const block containing a semicolon. Checked empty, single and multiple exception lists and duplicates. Exercised inline super, renamed imports and a forbidden type beyond the three-part ledger key. Updated the engine glyph assertions for the earlier refusal and separated the test glob from the cfg print fixture. Compared the old scan byte for byte across 41 files and five extra probes. The base read and both validation paths still refuse errors, and the old gate tests are intact. The check grants no seat authority. No changed contract blocks. Review must still cover intentionally hidden calls in macros, includes and custom re-exports. Native host publication will supply the new commit SHA.
+  created_at: 2026-12-30T07:37:04.787121141Z
+  modified_at: 2026-12-30T07:37:04.787121141Z
+  session_id: 01a2c5d97b60
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c323-e97c-78f0-a555-7ea4b6265709
   author: joe
