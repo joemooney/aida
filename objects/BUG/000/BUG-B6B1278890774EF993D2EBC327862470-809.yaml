@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:27:29.679779966Z
-modified_at: 2026-12-30T11:14:43.304788255Z
+modified_at: 2026-12-30T13:57:55.814190913Z
 req_type: Bug
 comments:
 - id: 01a2bf2f-c108-7212-b4ce-43ea16bca593
@@ -85,6 +85,13 @@ comments:
   content: 'Advisor sign-off 2026-12-29: brief-BUG-3086-r2.md, sha 75325e07a7c3 (Claude, strict, with BUG-3098, after PR 6728).'
   created_at: 2026-12-29T18:15:26.779051046Z
   modified_at: 2026-12-29T18:15:26.779051046Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c73e-4324-7e81-96c2-9e39e51b5376
+  author: joe
+  content: 'Advisor 2026-12-30: PR 6779 (2d0e79a8) read against the signed brief: four arms record through one function, every block passes the guard before a number is taken, used-up blocks can not be chosen again, no network call in the guard. 139 program lines are accepted. STRICT: lands only on a clean independent approval.'
+  created_at: 2026-12-30T13:57:55.814190913Z
+  modified_at: 2026-12-30T13:57:55.814190913Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
