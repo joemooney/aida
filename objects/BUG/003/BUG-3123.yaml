@@ -2,35 +2,52 @@ id: 01a2c64b-07c7-74c1-b194-a60165374e0f
 spec_id: BUG-3123
 agreed_id: BUG-3123
 title: An approval counts only from a reviewer grant, an advisor grant or a person at the terminal; other seats can still request changes
-description: |
-  ORIGIN (agent, 2026-12-30 02:15): found by the lane of STORY-4551 slice 2 while it read the code; checked by product and the advisor on main 78d95093448.
+description: 'ORIGIN (agent, 2026-12-30 02:15): found by the lane of STORY-4551 slice 2 while it read the code; checked by product and the advisor on main 78d95093448.
+
 
   ## Problem
+
   An approval counts from every seat but one. `aida review record` and the ship gate refuse only the `implementer` seat (`record_seat_allowed`, `RecorderAttestation::authorizes`). So an approval by a product grant, an integrator grant, or a seat with any other name is recorded and lands a change. A new seat name is trusted before anybody has decided that it should be.
 
-  In this project's gate ledgers every approval carries a reviewer, the advisor or the operator, so nobody depends on it.
+
+  In this project''s gate ledgers every approval carries a reviewer, the advisor or the operator, so nobody depends on it.
+
 
   DECISION (agent, 2026-12-30 02:24): an allow-list, the same for every vendor.
+
   Why: a deny-list trusts every name nobody thought of; a rule by vendor can be avoided by claiming another vendor.
 
+
   ## Acceptance
+
   1. An approval is recorded, and counts at ship, only from a `reviewer` grant, an `advisor` grant, or a person who passed the terminal check (the solo form included). Every other seat name, an unknown or empty one included, is refused at recording with a text that says who may record an approval and how.
+
   2. One function holds the list. Recording, counting at ship and the release of a rework hold by a verdict all ask it.
+
   3. Request-changes and comments stay as they are for every seat. The implementer stays refused for all of them. The author rule stays beside the list: whoever wrote the change does not approve it, with any grant.
-  4. The seat comes from the verified grant. For a seat that is not on the list only a person's receipt that verifies gives credit, never the flag in the verdict file.
-  5. An approval published from another machine counts only with a signed publication receipt that verifies, for the same head and the same change; the publisher's seat is held to the same list where the publication is made.
+
+  4. The seat comes from the verified grant. For a seat that is not on the list only a person''s receipt that verifies gives credit, never the flag in the verdict file.
+
+  5. An approval published from another machine counts only with a signed publication receipt that verifies, for the same head and the same change; the publisher''s seat is held to the same list where the publication is made.
+
   6. An approval that another seat recorded earlier no longer lands an open change. A change that has landed is not judged again: audits and the landing reconciler answer as before.
+
   7. A test goes over every seat name the program knows, taken from the code, at recording and at ship; a new name makes it fail until somebody decides.
+
   8. The release note names the change.
 
+
   ## Before it is installed elsewhere
+
   Other projects are asked whether a seat other than reviewer and advisor records approvals there.
+
+  '
 status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-30T09:32:15.687136718Z
-modified_at: 2026-12-30T18:03:24.302686957Z
+created_at: 2026-12-30 09:32:15.687136+00:00
+modified_at: 2026-12-30 18:03:24.302686+00:00
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:08c58516
@@ -40,176 +57,214 @@ comments:
 - id: 01a2c650-1a7e-78c1-a603-cd3e0acd8df2
   author: joe
   content: 'Advisor sign-off 2026-12-30: brief, sha ad68fff5361f. The three additions are agreed: the question takes the kind of the verdict; for a seat off the list only the person''s verified receipt gives credit, never the flag; a session without a grant stays as today. Strict: lands only on a clean independent approval.'
-  created_at: 2026-12-30T09:37:47.891844730Z
-  modified_at: 2026-12-30T09:37:47.891844730Z
+  created_at: 2026-12-30 09:37:47.891844+00:00
+  modified_at: 2026-12-30 09:37:47.891844+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c6a0-8051-7302-83c7-2f963e3119b1
   author: dirtlab
-  content: |-
-    ## Stopped at point 8 of the brief before any program change (implementer, Claude, 2026-12-30, on main 0e6ed2251a3)
+  content: '## Stopped at point 8 of the brief before any program change (implementer, Claude, 2026-12-30, on main 0e6ed2251a3)
+
 
     Nothing was written to the program, nothing was committed, nothing was pushed. Point 1 holds: grant issue never writes `dialog` (role enter goes through `canonical_role_name`, the inline parent is `"advisor"`, a child seat must equal a delegable seat that `mint_direct` canonicalizes).
 
-    WHAT STOPPED IT (point 8: "If that needs more than a kind or a 'closed' check that is there already: stop and punt"):
+
+    WHAT STOPPED IT (point 8: "If that needs more than a kind or a ''closed'' check that is there already: stop and punt"):
+
 
     `review_actionability` (gate/review_verdict.rs ~4151-4176) reads LANDED changes. For an approving verdict it clears `closed_by_merge` and `closed_at` on a copy on purpose (BUG-2398: "validate the original review independently of its lifecycle close"), then calls `independent_approval_authorized` → `approval_authority_refusal` → `authorizes`. Its own `is_closed()` → Resolved shortcut (~4185) comes after that call. Both gates inside it filter closed verdicts (`independent_approval_authorized` returns false at review_approval.rs:18 `|| verdict.is_closed()`; `open_approvals` at ship.rs:719 `&& !v.is_closed()`), which is why the copy is cleared. So once the list is in `authorizes`, a merged change whose approval came from, say, a product grant goes from Resolved to NeedsReview. Neither the kind (the copy is still an approval) nor a closed check that is already there can keep the old answer.
+
     Reached by: `aida review list` (`write_review_verdicts`, review_commands.rs ~5236), `aida review verdict <SPEC>` (`actionability`, ~5068), and reviewer-routed rows in `aida queue list` and the reviewer awaiting section (`reviewer_row_actionability`, review_gates.rs:526).
+
 
     Every other landed-change reader already answers as before because of an existing closed check: `pr_state::display_rows`, `review_marker::conclusive_head` and `human::*` through review_approval.rs:18; `pr_train_verified::collect` (`if verdict.is_closed() { continue; }` ~873); `dispatch_authority::verdict_at_head` (~1611); `handle_review_verdict_show` next actor (~4930). No landing reconciler, auto-complete, doctor, audit or `queue done` path calls these functions.
 
+
     A SECOND ONE FOR THE RULING: the integration promotion check (integration_cmd.rs ~556 → `approval::merged_change_approval_authority` → `approval_authority_refusal`) judges changes merged into integration but not yet promoted to main. Its comment says such a change "is held to what `aida pr ship` asks". I would treat it as an OPEN change (it gates the way onto main), so an open product-seat approval there stops being promoted. A closed verdict there is already NoApproval (open_approvals), so that case is unchanged. Please confirm.
 
+
     OPTIONS for review_actionability:
+
     A. A new input that only this call sets: e.g. a `landed: bool` on `ShipApprovalPolicy`, set by a variant of `independent_approval_authorized` that review_actionability uses for a closed approval; then `authorizes` is asked with the old rule for that call only. About 10 program lines; every other check (grant, receipt, author, time) stays.
-    B. Accept the change on these views: a merged change with an old approval of another seat reads NeedsReview in `review list`, `review verdict` and the reviewer queue rows. Per the advisor's count, no such approval exists in this project's ledgers, so nothing visible changes here; other projects could see old rows come back as needing review.
+
+    B. Accept the change on these views: a merged change with an old approval of another seat reads NeedsReview in `review list`, `review verdict` and the reviewer queue rows. Per the advisor''s count, no such approval exists in this project''s ledgers, so nothing visible changes here; other projects could see old rows come back as needing review.
+
     C. A refusal variant for "seat not on the list" (`ApprovalAuthorityRefusal::SeatNotOnList`) that review_actionability treats as Resolved for a closed approval. Also more than a kind.
+
     My lean is A: it keeps landed history exactly as today, and the list stays the only question that changes.
-    The rest of the change is mapped (one function `approval_seat_allowed` beside RecorderAttestation; `authorizes(sha, kind)`; `record_seat_allowed(seat, kind)` with `None` = no grant as today; receipt key before the grant key for a human off the list; `verified_authority_keys` choosing the proof by the key's kind; the copied attestation checked at replay) and does not depend on the choice, apart from where A's flag goes.
-  created_at: 2026-12-30T11:05:37.105938798Z
-  modified_at: 2026-12-30T11:05:37.105938798Z
+
+    The rest of the change is mapped (one function `approval_seat_allowed` beside RecorderAttestation; `authorizes(sha, kind)`; `record_seat_allowed(seat, kind)` with `None` = no grant as today; receipt key before the grant key for a human off the list; `verified_authority_keys` choosing the proof by the key''s kind; the copied attestation checked at replay) and does not depend on the choice, apart from where A''s flag goes.'
+  created_at: 2026-12-30 11:05:37.105938+00:00
+  modified_at: 2026-12-30 11:05:37.105938+00:00
   session_id: 01a2c697b170
   harness_version: 2.1.337 (Claude Code)
 - id: 01a2c6a1-1f96-72d1-a4e0-4925c5e5fc47
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3123-approval-seats` at head `0e6ed2251a3775f1d1a8ff1f47a75e7a47aa36d4`.'
-  created_at: 2026-12-30T11:06:17.878486629Z
-  modified_at: 2026-12-30T11:06:17.878486629Z
+  created_at: 2026-12-30 11:06:17.878486+00:00
+  modified_at: 2026-12-30 11:06:17.878486+00:00
   session_id: 01a2c697b170
 - id: 01a2c6a1-56ce-73b3-bde9-52a8d71c4521
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `bug-3123-approval-seats` at head `0e6ed2251a3775f1d1a8ff1f47a75e7a47aa36d4`.'
-  created_at: 2026-12-30T11:06:32.014239311Z
-  modified_at: 2026-12-30T11:06:32.014239311Z
+  created_at: 2026-12-30 11:06:32.014239+00:00
+  modified_at: 2026-12-30 11:06:32.014239+00:00
   session_id: 01a2c697b170
 - id: 01a2c6a3-dc7f-7391-b467-a6e0064618a9
   author: joe
-  content: |-
-    ADVISOR RULING 2026-12-30 on the two questions of the first lane for BUG-3123.
-    1. LANDED CHANGES IN `review_actionability`: option A. When the ORIGINAL record is closed by a merge, the question of the seat is asked by the old rule; grant, receipt, author and time stay as they are. Conditions:
-     a. the value comes only from `v.is_closed()` in this function; no other caller can set it (a private function or a type of its own, not a bool in the general signature);
-     b. its answer serves displays and the reviewers' queue rows only, on main today: `review list`, `review verdict`, `review_gates.rs` ~526. The pull request says so, and a test shows that the same closed record gives no credit in the ship check and in the promotion check;
-     c. an OPEN approval by a seat off the list reads "needs review" there;
-     d. a closed REFUSAL stays as today.
-     Not B: other projects would get old rows back. Not C: it forgives by the answer.
-    2. PROMOTION FROM INTEGRATION: confirmed, these changes are OPEN; an approval by a seat off the list promotes nothing. The refusal names the seat and who may approve.
-    Added size: aim at 15 program and 50 test lines more; the stop moves by the same share.
-  created_at: 2026-12-30T11:09:17.023450825Z
-  modified_at: 2026-12-30T11:09:17.023450825Z
+  content: "ADVISOR RULING 2026-12-30 on the two questions of the first lane for BUG-3123.\n1. LANDED CHANGES IN `review_actionability`: option A. When the ORIGINAL record is closed by a merge, the question of the seat is asked by the old rule; grant, receipt, author and time stay as they are. Conditions:\n a. the value comes only from `v.is_closed()` in this function; no other caller can set it (a private function or a type of its own, not a bool in the general signature);\n b. its answer serves displays and the reviewers' queue rows only, on main today: `review list`, `review verdict`, `review_gates.rs` ~526. The pull request says so, and a test shows that the same closed record gives no credit in the ship check and in the promotion check;\n c. an OPEN approval by a seat off the list reads \"needs review\" there;\n d. a closed REFUSAL stays as today.\n Not B: other projects would get old rows back. Not C: it forgives by the answer.\n2. PROMOTION FROM INTEGRATION: confirmed, these changes\
+    \ are OPEN; an approval by a seat off the list promotes nothing. The refusal names the seat and who may approve.\nAdded size: aim at 15 program and 50 test lines more; the stop moves by the same share."
+  created_at: 2026-12-30 11:09:17.023450+00:00
+  modified_at: 2026-12-30 11:09:17.023450+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c6a3-e33a-7373-b6c4-3032e93b63fa
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: Brief point 8: review_actionability (gate/review_verdict.rs ~4163) clears closed_by_merge to re-validate a merged approval (BUG-2398), so with the list in authorizes a landed change approved by another seat turns from Resolved to NeedsReview in review list, review verdict and reviewer queue rows. Keeping it as before needs a new input, more than a kind or an existing closed check, so the brief says stop. Also asks to confirm the integration promotion check counts as an open change. Evidence and options A/B/C in the spec comment ''Stopped at point 8''. Nothing was written, committed or pushed.. No triage reason was given.'
-  created_at: 2026-12-30T11:09:19.034908007Z
-  modified_at: 2026-12-30T11:09:19.034908007Z
+  created_at: 2026-12-30 11:09:19.034908+00:00
+  modified_at: 2026-12-30 11:09:19.034908+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c6a6-220a-7690-8afd-bafc030e7167
   author: joe
   content: 'Advisor sign-off 2026-12-30: brief round 2, sha 44557a3a6c9e (ad68fff5361f is void). Strict as before.'
-  created_at: 2026-12-30T11:11:45.892179843Z
-  modified_at: 2026-12-30T11:11:45.892179843Z
+  created_at: 2026-12-30 11:11:45.892179+00:00
+  modified_at: 2026-12-30 11:11:45.892179+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c813-d12a-7a23-9635-84a3212f5ccf
   author: dirtlab
-  content: |-
-    ## Implementer self-review
+  content: '## Implementer self-review
+
     Reviewed HEAD: 6a69152df78 (PR #6789).
 
+
     Acceptance evidence:
-    - AC1, AC7: bug_3123_recording_takes_an_approval_only_from_the_list and bug_3123_an_earlier_approval_of_another_seat_does_not_ship cover every seat name in STARTER_ROLES, AGENT_ROLES, BASELINE_SEATS and HUMAN_ROUTE, plus auditor, the empty name, ' reviewer' and 'Reviewer'. An undecided name fails the test.
+
+    - AC1, AC7: bug_3123_recording_takes_an_approval_only_from_the_list and bug_3123_an_earlier_approval_of_another_seat_does_not_ship cover every seat name in STARTER_ROLES, AGENT_ROLES, BASELINE_SEATS and HUMAN_ROUTE, plus auditor, the empty name, '' reviewer'' and ''Reviewer''. An undecided name fails the test.
+
     - AC2: approval_seat_allowed is the one list. Recording, ship, the hold release, publishing, PR state and the review marker all ask it.
+
     - AC3: request-changes is judged as before (authorizes takes the kind). The author check is unchanged: bug_3123_the_author_with_an_advisor_grant_is_still_refused.
-    - AC4: when the seat is off the list, a person's receipt key comes first, and the flag alone gives nothing: bug_3123_a_person_approves_by_the_receipt_never_by_the_flag.
+
+    - AC4: when the seat is off the list, a person''s receipt key comes first, and the flag alone gives nothing: bug_3123_a_person_approves_by_the_receipt_never_by_the_flag.
+
     - AC5: bug_3123_a_publication_counts_only_by_its_receipt.
+
     - AC6: the landed rule is used only in review_actionability, on closed records, and the promotion check treats changes as open: bug_3123_a_landed_change_is_not_judged_again.
+
     - AC8: the spec title is now the release-note line (the changelog is generated from titles).
 
+
     Probes:
+
     - Fail-open: a copied attestation that does not parse is refused.
+
     - Consistency: is_publication does not trim, which matches verified_authority_keys; it fails closed.
-    - At recording, the grant check refuses the empty name and ' reviewer' before the list does; at ship the list refuses them.
+
+    - At recording, the grant check refuses the empty name and '' reviewer'' before the list does; at ship the list refuses them.
+
     - No existing test was changed.
+
 
     Must-fail: all 11 faults made their target tests fail; table in the PR.
 
+
     Residual risks:
+
     - 207 program and 591 test lines added; above the aim, below the stop.
-    - bug_2398_real_native_codex_core_delegated_roles_and_reviewer_recording stops at the sandbox's Codex preflight (ForeignNamespace) before any review code runs. It was not run on the base.
-    - Five load-flaky reds in the filter run passed on a second run, alone.
-  created_at: 2026-12-30T17:51:11.658310067Z
-  modified_at: 2026-12-30T17:51:11.658310067Z
+
+    - bug_2398_real_native_codex_core_delegated_roles_and_reviewer_recording stops at the sandbox''s Codex preflight (ForeignNamespace) before any review code runs. It was not run on the base.
+
+    - Five load-flaky reds in the filter run passed on a second run, alone.'
+  created_at: 2026-12-30 17:51:11.658310+00:00
+  modified_at: 2026-12-30 17:51:11.658310+00:00
   session_id: 01a2c6ab447d
   harness_version: 2.1.337 (Claude Code)
 - id: 01a2c81d-f710-7cb0-9f49-e2617160ad83
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:a544bc32
+  content: '## Deferred review finding — finding-hash:a544bc32
+
 
     from-review:BUG-3123
+
     Reviewed sha: 6a69152df780d94fcb5e9b464336cc65a0547af5
 
-    BUG-3123.ac0be893 “Every other seat name, an unknown or empty one included, is refused at recording with a text that says who may record an approval and how.” The new recording test at bug_3123_approval_seat_tests.rs:157–162 expects only “was rejected” for an empty seat and “implementer seat cannot record” for an implementer. The recorder exits at review_commands.rs:3201 or 3253 before the new guidance at 3265. A valid off-list grant without agent attribution on a non-TTY also receives only attribution advice at 3246. Preserve the grant and implementer diagnostics and add the eligible approval routes for these approval refusals. Assert the guidance in each case. Main d2cc1d304efd790e09d00802524a8eaf3e810685 also lacks this guidance.
-  created_at: 2026-12-30T18:02:16.720907409Z
-  modified_at: 2026-12-30T18:02:16.720907409Z
+
+    BUG-3123.ac0be893 “Every other seat name, an unknown or empty one included, is refused at recording with a text that says who may record an approval and how.” The new recording test at bug_3123_approval_seat_tests.rs:157–162 expects only “was rejected” for an empty seat and “implementer seat cannot record” for an implementer. The recorder exits at review_commands.rs:3201 or 3253 before the new guidance at 3265. A valid off-list grant without agent attribution on a non-TTY also receives only attribution advice at 3246. Preserve the grant and implementer diagnostics and add the eligible approval routes for these approval refusals. Assert the guidance in each case. Main d2cc1d304efd790e09d00802524a8eaf3e810685 also lacks this guidance.'
+  created_at: 2026-12-30 18:02:16.720907+00:00
+  modified_at: 2026-12-30 18:02:16.720907+00:00
   session_id: 01a2c816af9d
 - id: 01a2c81d-f7df-7363-a305-bc7b675036d1
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:c2e95a0a
+  content: '## Deferred review finding — finding-hash:c2e95a0a
+
 
     from-review:BUG-3123
+
     Reviewed sha: 6a69152df780d94fcb5e9b464336cc65a0547af5
 
-    BUG-3123.ac0be893 “An approval is recorded, and counts at ship, only from a reviewer grant, an advisor grant, or a person who passed the terminal check”. Extend the new review_draft.rs:2447 replay fixture's product copy with human_at_tty=true and a nonexistent receipt UUID. The new guard at review_commands.rs:3414 accepts the copy because review_verdict.rs:426–439 checks only a nonempty ID. The recording path then writes the copied approval and clears the claim. The ship gate separately rejects the missing receipt. Refuse the invalid copy before writing. The same issue applies to a publication-shaped copy with no signed receipt. Main d2cc1d304efd790e09d00802524a8eaf3e810685 copied these records unconditionally. The changed replay check claims to enforce the restriction on the original recorder.
-  created_at: 2026-12-30T18:02:16.927253562Z
-  modified_at: 2026-12-30T18:02:16.927253562Z
+
+    BUG-3123.ac0be893 “An approval is recorded, and counts at ship, only from a reviewer grant, an advisor grant, or a person who passed the terminal check”. Extend the new review_draft.rs:2447 replay fixture''s product copy with human_at_tty=true and a nonexistent receipt UUID. The new guard at review_commands.rs:3414 accepts the copy because review_verdict.rs:426–439 checks only a nonempty ID. The recording path then writes the copied approval and clears the claim. The ship gate separately rejects the missing receipt. Refuse the invalid copy before writing. The same issue applies to a publication-shaped copy with no signed receipt. Main d2cc1d304efd790e09d00802524a8eaf3e810685 copied these records unconditionally. The changed replay check claims to enforce the restriction on the original recorder.'
+  created_at: 2026-12-30 18:02:16.927253+00:00
+  modified_at: 2026-12-30 18:02:16.927253+00:00
   session_id: 01a2c816af9d
 - id: 01a2c81d-f8c6-7ee1-88cd-37007a3b0eb0
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:08c58516
+  content: '## Deferred review finding — finding-hash:08c58516
+
 
     from-review:BUG-3123
+
     Reviewed sha: 6a69152df780d94fcb5e9b464336cc65a0547af5
 
-    BUG-3123.ac48b008 “A test goes over every seat name the program knows, taken from the code, at recording and at ship”. The new inventory at lines 16–49 and both loops omit dispatch, explicitly accepted as a grant in queue_cmd/fold.rs:62 and exercised in task_3870_fold_list_tests.rs:274, and ORCHESTRATOR in seat_occupancy/mod.rs:43 and config.rs:27. Both are present on main d2cc1d304efd790e09d00802524a8eaf3e810685. The new test passes without deciding either. Include these program sources in the inventory and exercise the decisions at both boundaries. Make additions to the program's seat sets fail until decided.
-  created_at: 2026-12-30T18:02:17.158278068Z
-  modified_at: 2026-12-30T18:02:17.158278068Z
+
+    BUG-3123.ac48b008 “A test goes over every seat name the program knows, taken from the code, at recording and at ship”. The new inventory at lines 16–49 and both loops omit dispatch, explicitly accepted as a grant in queue_cmd/fold.rs:62 and exercised in task_3870_fold_list_tests.rs:274, and ORCHESTRATOR in seat_occupancy/mod.rs:43 and config.rs:27. Both are present on main d2cc1d304efd790e09d00802524a8eaf3e810685. The new test passes without deciding either. Include these program sources in the inventory and exercise the decisions at both boundaries. Make additions to the program''s seat sets fail until decided.'
+  created_at: 2026-12-30 18:02:17.158278+00:00
+  modified_at: 2026-12-30 18:02:17.158278+00:00
   session_id: 01a2c816af9d
 - id: 01a2c81e-569c-79c1-9793-1d9faa6975b9
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-12-30T18:02:41.180623242Z
-  modified_at: 2026-12-30T18:02:41.180623242Z
+  created_at: 2026-12-30 18:02:41.180623+00:00
+  modified_at: 2026-12-30 18:02:41.180623+00:00
   session_id: 01a2c816af9d
 - id: 01a2c81e-dbc9-7ce0-8c77-f8658b37037d
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1, BUG-3123 — PARTIAL, request changes. Reviewed all 46,082 bytes across 16 files at landed tree 7398af356394093f3fdf2b967e3d6206f1dbcf16 on main d2cc1d304efd790e09d00802524a8eaf3e810685, using the merge-base diff for attribution. Attesting original head 6a69152df780d94fcb5e9b464336cc65a0547af5. The head is 11 commits behind. Main changed review_authority.rs to use recorded_approval_authorized for archived grants. The landed-view regression also occurs with a live grant on the original head. CI pending at review time (fast gates and fast compile). Source review and PR-reported tests only. No local tests or builds run.. No triage reason was given.'
-  created_at: 2026-12-30T18:03:15.273142916Z
-  modified_at: 2026-12-30T18:03:15.273142916Z
+  created_at: 2026-12-30 18:03:15.273142+00:00
+  modified_at: 2026-12-30 18:03:15.273142+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c81f-0137-7dd0-ab54-142e74289ef5
   author: joe
-  content: |-
-    ADVISOR RULING 2026-12-30 on review 1 of PR 6789 (6a69152d). Round 2 of 4 of the review. Claude, one commit on that head. All four findings are true and are repaired; nothing is left for later, the title stays "(BUG-3123)".
-    1. LANDED CHANGES. For a record a merge closed, not only the question of the seat but also the CHOICE OF THE PROOF (grant or a person's receipt) is asked by the old rule. It goes through the same private `LandedSeatRule`, given on to the place that chooses the key; no second switch, no bool in a general signature. Tests: a closed approval by a seat off the list with a valid grant and a receipt whose file is gone: resolved, as on main; the converse (the grant no longer valid, the receipt there): as on main, whatever main says, measured on main first. Both records are still refused by the ship check and by the promotion check.
+  content: 'ADVISOR RULING 2026-12-30 on review 1 of PR 6789 (6a69152d). Round 2 of 4 of the review. Claude, one commit on that head. All four findings are true and are repaired; nothing is left for later, the title stays "(BUG-3123)".
+
+    1. LANDED CHANGES. For a record a merge closed, not only the question of the seat but also the CHOICE OF THE PROOF (grant or a person''s receipt) is asked by the old rule. It goes through the same private `LandedSeatRule`, given on to the place that chooses the key; no second switch, no bool in a general signature. Tests: a closed approval by a seat off the list with a valid grant and a receipt whose file is gone: resolved, as on main; the converse (the grant no longer valid, the receipt there): as on main, whatever main says, measured on main first. Both records are still refused by the ship check and by the promotion check.
+
     2. THE TEXT. Every refusal of an APPROVAL at recording names who may approve and how: also for the implementer, an empty or unknown seat, and a valid grant off the list without agent attribution. The present diagnosis stays and the sentence is added behind it; one constant, no second text. A refused request-changes or comment gets no such sentence. The tests assert the sentence in each case.
-    3. A COPIED APPROVAL (replay) is proved before anything is written: a person's receipt must exist and belong to this commit, a publication must have its signed receipt, by the function that the ship check uses for this (`verified_authority_keys`), no second check. It fails: refused, nothing written, the claim stays. Tests: a made-up receipt id with human_at_tty; a publication-shaped copy without its receipt; the reviewer's own copy goes through as before.
-    4. THE LIST OF NAMES in the test gets `dispatch` (queue_cmd/fold.rs) and the orchestrator's name (seat_occupancy, config.rs), taken from the code's own constants where there are any. Search the WHOLE repository for further seat names compared or accepted as a grant's seat, and name each in the PR text with "in the list" or "no seat, because". Where the program has a set, the test goes over that set, so that a new member is red until it is decided. `dispatch` and the orchestrator may NOT approve; does a flow of today depend on it, stop and say which.
+
+    3. A COPIED APPROVAL (replay) is proved before anything is written: a person''s receipt must exist and belong to this commit, a publication must have its signed receipt, by the function that the ship check uses for this (`verified_authority_keys`), no second check. It fails: refused, nothing written, the claim stays. Tests: a made-up receipt id with human_at_tty; a publication-shaped copy without its receipt; the reviewer''s own copy goes through as before.
+
+    4. THE LIST OF NAMES in the test gets `dispatch` (queue_cmd/fold.rs) and the orchestrator''s name (seat_occupancy, config.rs), taken from the code''s own constants where there are any. Search the WHOLE repository for further seat names compared or accepted as a grant''s seat, and name each in the PR text with "in the list" or "no seat, because". Where the program has a set, the test goes over that set, so that a new member is red until it is decided. `dispatch` and the orchestrator may NOT approve; does a flow of today depend on it, stop and say which.
+
     5. Must fail, each alone: the old choice of proof not used for landed records; it used for an OPEN record; the sentence left out for the implementer; the copy not proved; one name taken out of the list. The faults of round 1 are not repeated.
-    Limits, lines added: 60 program, 170 test; stop above 90 / 255. A new test above 15 s on the lane host is split.
-  created_at: 2026-12-30T18:03:24.302686957Z
-  modified_at: 2026-12-30T18:03:24.302686957Z
+
+    Limits, lines added: 60 program, 170 test; stop above 90 / 255. A new test above 15 s on the lane host is split.'
+  created_at: 2026-12-30 18:03:24.302686+00:00
+  modified_at: 2026-12-30 18:03:24.302686+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c81f-3981-7fa2-b7cf-3cc15e3f43b0
+  author: aida-publication-done
+  content: Implementer push 6a69152df780 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-30 18:03:39.265384+00:00
+  modified_at: 2026-12-30 18:03:39.265384+00:00
+  session_id: 01a2c6ab447d
 history:
 - id: 01a2c650-15f2-7230-bc9d-f6d71c5bebb3
   author: joe
-  timestamp: 2026-12-30T09:37:46.994250470Z
+  timestamp: 2026-12-30 09:37:46.994250+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -218,14 +273,14 @@ history:
     new_value: Approved
 - id: 01a2c698-5dba-7820-aa96-4078b7745fbd
   author: aida-session-start
-  timestamp: 2026-12-30T10:56:43.962358734Z
+  timestamp: 2026-12-30 10:56:43.962358+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2c6a0-ad27-7990-b0bc-6990e48c30f6
   author: dirtlab
-  timestamp: 2026-12-30T11:05:48.583282849Z
+  timestamp: 2026-12-30 11:05:48.583282+00:00
   session_id: 01a2c697b170
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -234,7 +289,7 @@ history:
     new_value: NeedsAttention
 - id: 01a2c6a3-e33a-7373-b6c4-3022e40bbe23
   author: joe
-  timestamp: 2026-12-30T11:09:19.034888455Z
+  timestamp: 2026-12-30 11:09:19.034888+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -243,14 +298,14 @@ history:
     new_value: Approved
 - id: 01a2c6ab-cc69-79f0-aa21-8a3610ac52d7
   author: aida-session-start
-  timestamp: 2026-12-30T11:17:57.481637770Z
+  timestamp: 2026-12-30 11:17:57.481637+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2c7d4-bd0e-7393-838d-02262a6cd291
   author: dirtlab
-  timestamp: 2026-12-30T16:42:17.742670085Z
+  timestamp: 2026-12-30 16:42:17.742670+00:00
   session_id: 01a2c6ab447d
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -259,7 +314,7 @@ history:
     new_value: An approval counts only from a reviewer grant, an advisor grant or a person at the terminal; other seats can still request changes
 - id: 01a2c81e-569c-79c1-9793-1d805f8d9588
   author: aida-orchestrator
-  timestamp: 2026-12-30T18:02:41.180621376Z
+  timestamp: 2026-12-30 18:02:41.180621+00:00
   session_id: 01a2c816af9d
   changes:
   - field_name: status
@@ -267,13 +322,21 @@ history:
     new_value: NeedsAttention
 - id: 01a2c81e-dbc9-7ce0-8c77-f85731b492f1
   author: joe
-  timestamp: 2026-12-30T18:03:15.273129568Z
+  timestamp: 2026-12-30 18:03:15.273129+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2c81f-3981-7fa2-b7cf-3cb33b489705
+  author: aida-publication-done
+  timestamp: 2026-12-30 18:03:39.265276+00:00
+  session_id: 01a2c6ab447d
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 1a506f864a070465ab6721ff2880f7751bb92123
   branch: main
