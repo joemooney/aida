@@ -17,7 +17,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T12:05:18.552467773Z
-modified_at: 2026-12-30T14:07:15.683256077Z
+modified_at: 2026-12-30T15:46:35.369371214Z
 req_type: Bug
 comments:
 - id: 01a2c6e9-40ec-72d3-acf6-f5648bfc985f
@@ -27,6 +27,23 @@ comments:
   modified_at: 2026-12-30T12:25:04.591171210Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c7a1-bfeb-7653-a010-bbdc7d3af4eb
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 48ef6170e9a5c003d943489fe9a6cc4132a0c674; native pending diff against the same origin/main, three test files, no untracked additions.
+
+    AC1: [evidence: behavioral-test] PASS. gate/review_authority.rs:968 uses the bounded shared spawn. launch/control.rs:225 and stale_binary.rs:90 use the status variant. All three passed. The helper retries only ETXTBSY, up to five times.
+    AC2: [evidence: manual-inspection] PASS. Compared the diff with HEAD. The gate assertions, shell arguments, pipes and ancestry checks are identical.
+    AC3: [evidence: behavioral-test] PASS. process_retry.rs:15 holds a real writer open. The shared spawn passed. A separate build using plain spawn failed alone with OS error 26, Text file busy. Restoring the method matched the saved diff byte for byte.
+    AC4: [evidence: manual-inspection] PASS. The UTF-8 publication body lists the copied programs and launch paths. The production supervisor at advisor_loop_service.rs:1416 and crates without the shared dependency retain their existing exposure.
+
+    Probes in order. The paths, arguments and child selector agree across each launch. No format or parsing changes. Both shell directories and the replacement image retain their original checks. Concurrent writes exercise the refusal path and the shared retry remains bounded. Only tests invoke the changed calls. There is no new authority path or weakened assertion. The gate still tests the refused Claude ancestry. No contract clauses changed.
+    Portability, 37 Python tests, formatting, 10 targeted tests and three named tests passed. The first Cargo run timed out and the retry passed. Git metadata is read-only in this seat. The host must fetch, check the merge tree, commit, run the post-commit gate and push.
+  created_at: 2026-12-30T15:46:35.369371214Z
+  modified_at: 2026-12-30T15:46:35.369371214Z
+  session_id: 01a2c746414d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c6de-3154-7930-ba11-8eda7643c0dc
   author: joe
