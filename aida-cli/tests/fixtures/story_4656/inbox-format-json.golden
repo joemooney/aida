@@ -1,0 +1,9 @@
+$ aida mailbox inbox --format json
+exit 1
+--- stdout ---
+error: "aida mailbox inbox has no JSON projection, so --format json is unsupported; use `aida mailbox inbox --format toon` or `aida mailbox inbox --format human`"
+help: aida mailbox inbox --format toon
+
+--- stderr ---
+
+--- end ---

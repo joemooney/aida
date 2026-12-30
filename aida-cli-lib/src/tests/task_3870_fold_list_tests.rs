@@ -201,6 +201,32 @@ fn task_3870_fold_needs_the_same_advisor_grant_at_the_lease_write() {
     assert_no_staging(&p.fx.main);
 }
 
+/// STORY-4458: revoked, then put away, before the lease write. To the
+/// presented check `PutAway` is a missing record, not a revocation to pass
+/// on to the locked check: it refuses there, as for `Unreadable`, and no
+/// lease is written.
+// trace:STORY-4458 | ai:claude
+#[test]
+fn story_4458_fold_writes_no_lease_for_an_archived_grant() {
+    use crate::gate::seat_authority::{current_grant, grant_archive_dir, grant_dir};
+    let p = project();
+    let _ambient = advisor(&p.fx.main);
+    let main = p.fx.main.clone();
+    before_write(move || {
+        let id = current_grant(&main).expect("valid until here").id;
+        assert!(crate::gate::seat_authority::revoke_current().unwrap());
+        let to = grant_archive_dir().unwrap().join(&id[..2]);
+        std::fs::create_dir_all(&to).unwrap();
+        let name = format!("{id}.json");
+        std::fs::rename(grant_dir().unwrap().join(&name), to.join(&name)).unwrap();
+    });
+    let err = refused(&p, "--fold TASK-938702");
+    assert!(err.contains("no lease was written"), "{err}");
+    assert!(err.contains("is refused: PutAway(Some(Revoked"), "{err}");
+    assert!(lead_lease(&p.fx.main).is_none());
+    assert_no_staging(&p.fx.main);
+}
+
 /// The same grant, still unrevoked and unexpired, loses its process binding
 /// before the lease write. The locked check reads only lifetime and seat, so
 /// the presented-grant check must refuse this one.

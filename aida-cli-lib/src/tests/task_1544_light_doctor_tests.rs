@@ -839,3 +839,70 @@ fn remote_drift_forwards_only_source_transport_config() {
          remote.m.vcs=hg\n"
     );
 }
+
+// trace:BUG-3102 | ai:codex
+#[test]
+fn bug_3102_performance_window_and_fallback() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = Some(dir.path());
+    let path = aida_term::usage::log_path(home).unwrap();
+    std::fs::create_dir(path.parent().unwrap()).unwrap();
+    let now = chrono::DateTime::UNIX_EPOCH + chrono::Duration::days(5);
+    let policy = PerformancePolicy::default();
+    let edge = now - chrono::Duration::hours(policy.window_hours);
+    let row = |ts| {
+        serde_json::json!({"ts":ts,"cmd":"show","args_count":0,"duration_ms":200,"exit_code":0})
+            .to_string()
+    };
+    let late = row(edge - chrono::Duration::seconds(2));
+    let tail = format!("\n{late}\n{}", row(now));
+    let pad = " ".repeat((256 << 10) - tail.len());
+    let oldest = row(chrono::DateTime::UNIX_EPOCH);
+    let data = format!("{oldest}\n{}{pad}{tail}", row(edge));
+    std::fs::write(&path, data).unwrap();
+    let whole = aida_term::usage::read_events(home);
+    let budgets = [PerformanceBudget {
+        cmd: "show".into(),
+        budget_ms: 100,
+        ceiling_ms: None,
+    }];
+    let report = |events: &[_]| {
+        performance_light_report_with(events, &budgets, &policy, now, &BinaryLineage::unscoped())
+    };
+    let expected = report(&whole);
+    assert_eq!(expected.performance_audits[0].denominator, 2);
+    for limit in [256 << 20, 1] {
+        let events = performance_events(home, &policy, now, limit);
+        assert_eq!(events.len(), if limit == 1 { 4 } else { 2 });
+        let actual = report(&events);
+        assert_eq!(
+            serde_json::to_value(actual.findings).unwrap(),
+            serde_json::to_value(&expected.findings).unwrap()
+        );
+        assert_eq!(actual.performance_audits, expected.performance_audits);
+    }
+    let other = |seconds| {
+        let event = row(edge - chrono::Duration::seconds(seconds)).replace("show", "list");
+        format!("{event:<255}\n")
+    };
+    let sample = row(edge);
+    let stray = format!(
+        "{oldest}\n{sample:<255}\n{}{}",
+        other(61),
+        other(-1).repeat(2046)
+    );
+    let delayed = format!("{sample}\n{}", other(30).repeat(1024));
+    let padded = row(now) + &" ".repeat(1 << 20);
+    for log in [stray, delayed, padded] {
+        std::fs::write(&path, log).unwrap();
+        let expected = report(&aida_term::usage::read_events(home));
+        assert_eq!(expected.performance_audits[0].denominator, 1);
+        assert_eq!(expected.findings.len(), 1);
+        let actual = report(&performance_events(home, &policy, now, 256 << 20));
+        assert_eq!(
+            serde_json::to_value(actual.findings).unwrap(),
+            serde_json::to_value(expected.findings).unwrap()
+        );
+        assert_eq!(actual.performance_audits, expected.performance_audits);
+    }
+}

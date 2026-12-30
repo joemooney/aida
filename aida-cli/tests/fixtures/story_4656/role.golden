@@ -1,0 +1,12 @@
+$ aida mailbox send --to implementer --body-file note.txt
+exit 0
+--- stdout ---
+✉ sent <ID> (thread <ID>)
+cache:
+  stale: false
+
+--- stderr ---
+1 live, 0 unverified: live: writer (writer)
+queued for 'implementer': the first eligible reader with a recipient UUID to check its mail takes it
+
+--- end ---

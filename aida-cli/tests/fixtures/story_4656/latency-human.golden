@@ -1,0 +1,8 @@
+$ aida mailbox latency --for advisor --format human
+exit 0
+--- stdout ---
+advisor: last read never · 1 unread · oldest <AGE> · max read latency —
+
+--- stderr ---
+
+--- end ---

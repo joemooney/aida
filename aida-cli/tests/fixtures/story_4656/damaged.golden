@@ -1,0 +1,8 @@
+$ aida mailbox inbox
+exit 37
+--- stdout ---
+⚠ nothing shown for reader + person:reader + advisor + seat:advisor — mail view partial: <PROJECT> (CorruptMessage); some mail may be missing
+
+--- stderr ---
+
+--- end ---

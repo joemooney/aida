@@ -992,13 +992,22 @@ fn collect_absence_report(
     project_root: &std::path::Path,
     store_path: &std::path::Path,
 ) -> Option<AbsenceReport> {
-    let last_activity_at = newest_activity_at(project_root, store_path)?;
     let now = chrono::Utc::now();
+    let threshold = absence_threshold_days(project_root);
+    let other = newest_store_commit_at(store_path).max(newest_event_stream_at(project_root));
+    let last_activity_at = newest_activity_at(
+        project_root,
+        other,
+        now,
+        threshold,
+        || std::fs::File::open(usage::log_path()?).ok(),
+        usage::read_events,
+    )?;
     let absence_days = now
         .signed_duration_since(last_activity_at)
         .num_days()
         .max(0);
-    if absence_days < absence_threshold_days(project_root) {
+    if absence_days < threshold {
         return None;
     }
 
@@ -1016,14 +1025,46 @@ fn collect_absence_report(
     })
 }
 
-fn newest_activity_at(
+// trace:BUG-3102 | ai:codex
+fn newest_activity_at<R: std::io::Read + std::io::Seek>(
     project_root: &std::path::Path,
-    store_path: &std::path::Path,
+    other: Option<chrono::DateTime<chrono::Utc>>,
+    now: chrono::DateTime<chrono::Utc>,
+    threshold: i64,
+    open: impl FnOnce() -> Option<R>,
+    fallback: impl FnOnce() -> Vec<usage::UsageEvent>,
 ) -> Option<chrono::DateTime<chrono::Utc>> {
-    let mut newest = newest_store_commit_at(store_path);
-    newest = newest.max(newest_event_stream_at(project_root));
-    newest = newest.max(newest_usage_at(project_root));
-    newest
+    if other.is_some_and(|t| (now - t).num_days().max(0) < threshold) {
+        return None;
+    }
+    let scopes = known_project_scopes(project_root);
+    let matches = |event: &usage::UsageEvent| {
+        event
+            .scope
+            .as_deref()
+            .is_none_or(|scope| scopes.iter().any(|known| known.eq_ignore_ascii_case(scope)))
+    };
+    if let Some(mut reader) = open() {
+        let mut newest = other;
+        let scan = usage::scan_usage(&mut reader, other, u64::MAX, |event, time| {
+            if matches(&event) {
+                newest = newest.max(Some(time));
+                return true;
+            }
+            false
+        });
+        if scan.is_ok_and(|result| result.complete) {
+            return newest;
+        }
+    }
+    // Use the original reader for a file that should not exist.
+    other.max(
+        fallback()
+            .into_iter()
+            .filter(matches)
+            .filter_map(|event| parse_rfc3339_utc(&event.ts))
+            .max(),
+    )
 }
 
 fn newest_store_commit_at(store_path: &std::path::Path) -> Option<chrono::DateTime<chrono::Utc>> {
@@ -1044,21 +1085,6 @@ fn newest_event_stream_at(project_root: &std::path::Path) -> Option<chrono::Date
         .filter_map(|line| serde_json::from_str::<events::Event>(line).ok())
         .map(|event| event.ts)
         .next()
-}
-
-fn newest_usage_at(project_root: &std::path::Path) -> Option<chrono::DateTime<chrono::Utc>> {
-    let scopes = known_project_scopes(project_root);
-    usage::read_events()
-        .into_iter()
-        .filter(|event| {
-            event
-                .scope
-                .as_deref()
-                .map(|scope| scopes.iter().any(|known| known.eq_ignore_ascii_case(scope)))
-                .unwrap_or(true)
-        })
-        .filter_map(|event| parse_rfc3339_utc(&event.ts))
-        .max()
 }
 
 fn known_project_scopes(project_root: &std::path::Path) -> std::collections::HashSet<String> {
@@ -1291,6 +1317,145 @@ mod task_1194_live_drain_status_tests {
 
 #[cfg(test)]
 mod story_976_absence_tests {
+    // trace:BUG-3102 | ai:codex
+    #[test]
+    fn bug_3102_absence_usage_reads() {
+        use std::io::{Cursor, Read, Result, Seek, SeekFrom};
+        struct Count(Cursor<Vec<u8>>, usize);
+        impl Read for Count {
+            fn read(&mut self, buf: &mut [u8]) -> Result<usize> {
+                let n = self.0.read(buf)?;
+                self.1 += n;
+                Ok(n)
+            }
+        }
+        impl Seek for Count {
+            fn seek(&mut self, pos: SeekFrom) -> Result<u64> {
+                self.0.seek(pos)
+            }
+        }
+        let project = tempdir().unwrap();
+        let root = project.path().join("here");
+        std::fs::create_dir(&root).unwrap();
+        let now = chrono::DateTime::UNIX_EPOCH + chrono::Duration::days(100);
+        let old = now - chrono::Duration::days(30);
+        let recent = old + chrono::Duration::days(1);
+        let line = |ts, scope| {
+            let row = serde_json::json!({"ts":ts,"scope":scope,"cmd":"show","args_count":0,"duration_ms":1,"exit_code":0});
+            format!("{:<255}\n", row.to_string())
+        };
+        let other = line(recent, "away");
+        let hit = line(recent, "HERE");
+        let count = |s: String| Count(Cursor::new(s.into_bytes()), 0);
+        let mut log = String::new();
+        for seconds in (1..81920).rev() {
+            log.push_str(&line(recent - chrono::Duration::seconds(seconds), "away"));
+        }
+        let mut reader = count(log + &hit);
+        let lookup = |r: &mut Count, t| {
+            newest_activity_at(
+                &root,
+                Some(t),
+                now,
+                14,
+                || Some(r),
+                || panic!("unexpected fallback"),
+            )
+        };
+        assert_eq!(lookup(&mut reader, now), None);
+        assert_eq!(reader.1, 0);
+        assert_eq!(lookup(&mut reader, old), Some(recent));
+        assert_eq!(reader.0.get_ref().len(), 20 << 20);
+        assert!(reader.1 <= 512 << 10);
+        reader = count(hit + &other.repeat(8192));
+        assert_eq!(lookup(&mut reader, old), Some(recent));
+        assert!(reader.1 > 2 << 20);
+        reader = count(other.repeat(81920));
+        assert_eq!(
+            newest_activity_at(
+                &root,
+                None,
+                now,
+                14,
+                || Some(&mut reader),
+                || panic!("unexpected fallback")
+            ),
+            None
+        );
+        assert_eq!(reader.1, 20 << 20);
+        let scan = usage::scan_usage(&mut reader, None, u64::MAX, |_, _| false).unwrap();
+        assert!(scan.peak_buffer_bytes <= 512 << 10);
+        let before = line(old - chrono::Duration::minutes(2), "away");
+        reader = count(before.repeat(8192) + &other.repeat(1023));
+        assert_eq!(lookup(&mut reader, old), Some(old));
+        assert!(reader.1 <= 512 << 10);
+    }
+
+    fn bug_3102_lookup(log: String) -> Option<chrono::DateTime<chrono::Utc>> {
+        let dir = tempdir().unwrap();
+        let home = Some(dir.path());
+        let path = aida_term::usage::log_path(home).unwrap();
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, log).unwrap();
+        newest_activity_at(
+            &dir.path().join("here"),
+            Some(chrono::DateTime::UNIX_EPOCH - chrono::Duration::days(15)),
+            chrono::DateTime::UNIX_EPOCH,
+            14,
+            || std::fs::File::open(path).ok(),
+            || aida_term::usage::read_events(home),
+        )
+    }
+
+    #[test]
+    fn bug_3102_read_error_uses_scoped_history() {
+        let dir = tempdir().unwrap();
+        let history = || {
+            [bug_3102_line(0, "HERE"), bug_3102_line(5, "away")]
+                .iter()
+                .map(|line| serde_json::from_str(line).unwrap())
+                .collect()
+        };
+        let time = newest_activity_at(
+            &dir.path().join("here"),
+            None,
+            chrono::DateTime::UNIX_EPOCH,
+            14,
+            || Some(std::fs::File::open(dir.path()).unwrap()),
+            history,
+        );
+        assert_eq!(time, Some(chrono::DateTime::UNIX_EPOCH));
+    }
+
+    fn bug_3102_line(seconds: i64, scope: &str) -> String {
+        let ts = chrono::DateTime::UNIX_EPOCH + chrono::Duration::seconds(seconds);
+        let row = serde_json::json!({"ts":ts,"scope":scope,"cmd":"show","args_count":0,"duration_ms":200,"exit_code":0});
+        format!("{:<255}\n", row.to_string())
+    }
+
+    #[test]
+    fn bug_3102_newer_match_across_border() {
+        let log = bug_3102_line(0, "here")
+            + &bug_3102_line(-3, "here").repeat(1023)
+            + &bug_3102_line(-3, "away");
+        assert_eq!(bug_3102_lookup(log), Some(chrono::DateTime::UNIX_EPOCH));
+    }
+
+    #[test]
+    fn bug_3102_stray_old_scope() {
+        let log = bug_3102_line(0, "away")
+            + &bug_3102_line(0, "here")
+            + &bug_3102_line(-20 * 86400, "away")
+            + &bug_3102_line(0, "away").repeat(2046);
+        assert_eq!(bug_3102_lookup(log), Some(chrono::DateTime::UNIX_EPOCH));
+    }
+
+    #[test]
+    fn bug_3102_padded_status() {
+        let log = bug_3102_line(0, "here").trim_end().to_owned() + &" ".repeat(1 << 20);
+        assert_eq!(bug_3102_lookup(log), Some(chrono::DateTime::UNIX_EPOCH));
+    }
+
     use super::*;
     use tempfile::tempdir;
 
