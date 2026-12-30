@@ -1,14 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-30T21:01:56.315279130Z
+last_run: 2026-12-30T22:14:04.761044471Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #6767 is approved at 8d80298f and has not landed for 87 min (approved at 8d80298f4fe8) -> land #6767 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6790 is approved at d0de0c64 and has not landed for 158 min (approved at d0de0c64e97d) -> land #6790 (the reconciler shows BLOCKED: wait)'
-due_since: 2026-12-30T21:46:32.760939536Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-30T21:46:32Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #6767 is approved at 8d80298f and has not landed for 87 min (approved at 8d80298f4fe8) -> land #6767 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6790 is approved at d0de0c64 and has not landed for 158 min (approved at d0de0c64e97d) -> land #6790 (the reconciler shows BLOCKED: wait)'
+note: line is limited by full CI, one at a time
