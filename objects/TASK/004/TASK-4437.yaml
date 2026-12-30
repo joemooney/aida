@@ -1,0 +1,49 @@
+id: 01a2c7bb-795b-7002-9a48-7db549831530
+spec_id: TASK-4437
+agreed_id: TASK-4437
+title: A short JSON answer says whether a mandate is active, ended, stopped or was never given
+description: |
+  ## Problem
+
+  A program that shows until when a mandate runs can not read it quickly and correctly today.
+
+  - `aida mandate status --line` is quick (0.04 s and 1.6 s), but prints nothing when no mandate is active. A reader can not tell "ended" from "stopped" from "never given".
+  - `aida mandate status --json` says it, but took 1 min 48 s with 1.3 s of computing time and 363 KB of output, most of it the list of grants. Another run gave no answer within 4 min 40 s (version 0.17.0, 48ef6170e9a).
+
+  Asked for by the aida-desk project (handoff ho-bf8ec554, its STORY-HOME-058) for a small local page.
+
+  ## Wanted
+
+  A short JSON answer of the mandate alone:
+
+  1. the state: active, ended, stopped or none;
+  2. the end as an absolute time, and for a stopped one when it was stopped;
+  3. the scopes.
+
+  It reads no grants at all and is about as quick as `--line`. It shows only; no permission is decided by it.
+
+  ## To be found out first
+
+  Why `--json` waits for so long with 1.3 s of computing: which step waits (a lock, git, the read of the grants). If the grants themselves are the slow part, the full `--json` stays as it is and only the short form is new.
+
+  ## Acceptance
+
+  - Each of the four states has a test through the real command, with the times.
+  - With a thousand grants in a made-up home the short form opens none of them.
+  - `--json` and `--line` give what they give today, byte for byte.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T16:14:42.011608707Z
+modified_at: 2026-12-30T16:14:42.011608707Z
+req_type: Task
+filed_at:
+  code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 48ef6170e9a
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
