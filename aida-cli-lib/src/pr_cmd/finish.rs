@@ -201,6 +201,10 @@ pub(crate) fn run_human_finish_ceremony(opts: HumanFinishOptions) -> Result<()> 
 
     let project_root = find_project_root()?;
     let main_worktree = main_worktree_root_from(&project_root);
+    // trace:BUG-3105 | ai:codex
+    let _publication = crate::active_lease_for_cwd(&main_worktree, &project_root)
+        .map(|l| crate::ship_from_seat::publication_lock(&main_worktree, &l.id, false))
+        .transpose()?;
     let branch = ship_branch(&project_root, &main_worktree, !opts.dry_run)?;
     if branch.is_empty() {
         anyhow::bail!(

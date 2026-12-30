@@ -206,6 +206,8 @@ The plan tooling closes the loop end-to-end: `aida ultraplan <spec>` assembles a
 
 ## AIDA-developer workflow (only when working on AIDA itself)
 
+See [Review lessons](review-lessons.md) for dated examples from this repository's tests and integration work.
+
 ```bash
 # One-time: install the `aida()` shell wrapper into ~/.bashrc or ~/.zshrc
 aida dev shell-init --install

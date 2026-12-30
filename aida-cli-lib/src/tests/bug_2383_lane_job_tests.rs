@@ -875,7 +875,7 @@ fn bug_2383_bwrap_targeted_test_mounts_frozen_tree() {
         Ok(job(&["cargo", "test", "--profile", "agent", "--lib"])),
         &AtomicBool::new(false),
         &Tally::default(),
-        &SeedNote::new(None, "fixture".into(), false),
+        &mut SeedNote::new(None, "fixture".into(), false),
         |_, _| {
             std::fs::write(&source, "live edit").unwrap();
             Duration::from_secs(10)
@@ -916,11 +916,17 @@ fn bug_3004_a_lane_job_gets_a_private_writable_var_tmp() {
         "#!/bin/sh -e\ntest -z \"$(ls -A /var/tmp)\"\necho probe > {probe}\ntest \"$(cat {probe})\" = probe\n"
     ));
     let (stop, tally) = (AtomicBool::new(false), Tally::default());
-    let note = SeedNote::new(None, "fixture".into(), false);
+    let mut note = SeedNote::new(None, "fixture".into(), false);
     let request = Ok(job(&["cargo", "test", "--profile", "agent", "--lib"]));
-    run_one_timed(&lane, "vartmp", request, &stop, &tally, &note, |_, _| {
-        Duration::from_secs(10)
-    });
+    run_one_timed(
+        &lane,
+        "vartmp",
+        request,
+        &stop,
+        &tally,
+        &mut note,
+        |_, _| Duration::from_secs(10),
+    );
     let output = std::fs::read_to_string(out_path(&lane.results, "vartmp")).unwrap();
     assert_eq!(read_rc(&lane.results, "vartmp"), Some(0), "{output}");
     assert!(
@@ -2913,4 +2919,39 @@ fn bug_3054_hard_linked_log_is_refused_and_the_signal_arrives() {
         assert_eq!(exact.metadata().unwrap().len(), len);
     }
     limit(None);
+}
+
+// trace:BUG-3105 | ai:codex
+#[cfg(unix)]
+#[test]
+fn bug_3105_stopped_runner_receipt() {
+    use crate::standalone_implementer::{finish_kept, Outcome};
+    for run in [false, true] {
+        let tmp = tempfile::tempdir().unwrap();
+        let lane = fixture_lane(tmp.path());
+        let runner = Runner::start(lane.clone());
+        let attempt =
+            crate::lane_result::Attempt::begin(tmp.path(), "BUG-1", Some("proof")).unwrap();
+        attempt.started(123);
+        if run {
+            let pass = job(&[
+                "cargo",
+                "test",
+                "--profile",
+                "agent",
+                "-p",
+                "aida-cli-lib",
+                "--lib",
+                "--",
+                "passing",
+            ]);
+            let (rc, out) = run_through(&lane, &pass);
+            assert_eq!(rc, 0, "{out}");
+        }
+        finish_kept(&attempt, &Outcome::Kept, true, Some(runner)).unwrap();
+        assert!(attempt
+            .line()
+            .unwrap()
+            .contains(&format!("untested={}", !run)));
+    }
 }

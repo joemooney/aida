@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 mod support;
+include!("../../aida-cli-lib/src/tests/publication_lock.rs");
 
 /// Pin every ambient input a spawned `git` (directly or under `aida`) reads:
 /// the temp HOME, no global/system git config, and no inherited `GIT_DIR` /
@@ -280,4 +281,52 @@ fn a_refused_session_end_ends_nothing_and_a_retry_ends_it() {
     );
     assert!(!lease.worktree.exists(), "{}", show(&out));
     assert!(!lease_file.exists(), "{}", show(&out));
+}
+
+// trace:BUG-3105 | ai:codex
+#[test]
+fn bug_3105_linked_ship_and_hold() {
+    let tmp = tempfile::tempdir().unwrap();
+    let base = tmp.path().canonicalize().unwrap();
+    let (repo, home) = project(&base);
+    let spec = add_spec(&repo, &home, "local work");
+    let lease = start_session(&repo, &home, &spec);
+    let tree = &lease.worktree;
+    let path = repo.join(format!(".aida/sessions/{}.no-publish.lock", lease.id));
+    let lock = std::fs::File::create(&path).unwrap();
+    fs2::FileExt::lock_exclusive(&lock).unwrap();
+    let refs = || git_out(&base.join("remote.git"), &home, &["show-ref"]);
+    let before = refs();
+    let head = || git_out(tree, &home, &["rev-parse", "HEAD"]);
+    let initial = head();
+    let run = |args: &[&str]| aida(tree, &home).args(args).output().unwrap();
+    let ship = || run(&["ship", "--no-pr", "-m", "test(queue): local work"]);
+    let hold = || run(&["pr", "hold"]);
+    std::fs::write(tree.join("proof"), "proof").unwrap();
+    git_out(tree, &home, &["add", "proof"]);
+    let refused = ship();
+    assert!(
+        !refused.status.success() && show(&refused).contains("--no-publish"),
+        "{}",
+        show(&refused)
+    );
+    let local = hold();
+    assert!(
+        local.status.success() && show(&local).contains("Nothing was pushed"),
+        "{}",
+        show(&local)
+    );
+    let signal = repo.join(format!(".aida/pr-holds/{spec}.json"));
+    assert!(signal.is_file());
+    assert_eq!(before, refs());
+    assert_eq!(head(), initial);
+    drop(lock);
+    wait_for_free_lock(&path, None);
+    std::fs::remove_file(signal).unwrap();
+    let pushed = hold();
+    assert!(pushed.status.success(), "{}", show(&pushed));
+    assert_ne!(before, refs());
+    let shipped = ship();
+    assert!(shipped.status.success(), "{}", show(&shipped));
+    assert_ne!(head(), initial);
 }

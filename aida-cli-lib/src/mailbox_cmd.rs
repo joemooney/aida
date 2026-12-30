@@ -8,7 +8,7 @@
 //! views, and the local→canonical digest.
 //!
 //! The mailbox-only private helpers (`mailbox_policy`, `resolve_mailbox_message`,
-//! `ensure_mailbox_mutation_allowed`, `print_mailbox_line`, …) and the
+//! `print_mailbox_line`, …) and the
 //! shared ones the notice/statusline surfaces also use (`inbox_identities`,
 //! `render_mailbox_notice`, `known_mailbox_identities`,
 //! `digest_mailbox_to_canonical`) stay in `main.rs`; this dispatcher reaches
@@ -29,10 +29,9 @@ pub(crate) use mailbox_cmd_args::*;
 
 use crate::cli::MailboxCommand;
 use crate::{
-    digest_mailbox_to_canonical, ensure_mailbox_mutation_allowed, humanize_relative,
-    inbox_identities, list_roles, mailbox_line_body, mailbox_policy, mailbox_store,
-    print_mailbox_line, print_mailbox_line_tagged, render_mailbox_notice, resolve_mailbox_message,
-    Cli, Command,
+    digest_mailbox_to_canonical, humanize_relative, inbox_identities, list_roles,
+    mailbox_engine as engine, mailbox_line_body, mailbox_store, print_mailbox_line,
+    print_mailbox_line_tagged, render_mailbox_notice, resolve_mailbox_message, Cli, Command,
 };
 use anyhow::Context;
 
@@ -233,9 +232,7 @@ pub(crate) fn handle_mailbox_command<'a>(
     cmd: &MailboxCommand,
     store_path: impl Into<MailboxTarget<'a>>,
 ) -> Result<()> {
-    use aida_core::mailbox::{
-        default_inbox_view, inbox_for, merge_dedup, thread as thread_view, Message, Recipient,
-    };
+    use aida_core::mailbox::{default_inbox_view, inbox_for, merge_dedup, Message, Recipient};
     // store_path is the orphan-store worktree root (the canonical layer lives at
     // <store_root>/mailbox); its parent is the project root (the local layer at
     // <project_root>/.aida/mailbox).
@@ -251,6 +248,18 @@ pub(crate) fn handle_mailbox_command<'a>(
     // trace:BUG-B6B1278890774EF993D2EBC327862470-031 | ai:claude
     let home = mailbox_store::mailbox_home(checkout_root);
     let project_root = home.root();
+    // trace:STORY-4656 | ai:codex
+    let place = || engine::MailPlace {
+        project_root,
+        store_root,
+        audience: crate::mailbox_view::own_audience(),
+        archive_hint: mailbox_purge::archive_hint,
+    };
+    let mutation = |message| engine::Mutation {
+        message,
+        actor: crate::current_user_id(None),
+        operator: crate::mailbox_operator_id(),
+    };
 
     match cmd {
         // trace:STORY-4595 | ai:claude
@@ -1129,9 +1138,9 @@ pub(crate) fn handle_mailbox_command<'a>(
         // trace:STORY-1843 | ai:claude
         // trace:TASK-3074 | ai:codex
         MailboxCommand::Read { message_id, json } => {
-            let book = crate::mailbox_view::addressable(project_root, store_root);
-            let msg = book.resolve(message_id)?;
-            let action = crate::mailbox_action::inspect(project_root, store_root, msg);
+            let answer =
+                engine::read(&place(), &engine::ReadMessage(message_id)).map_err(mail_refusal)?;
+            let (msg, action) = (&answer.message, answer.action);
             if *json || crate::output_format_is_json() {
                 println!(
                     "{}",
@@ -1147,50 +1156,22 @@ pub(crate) fn handle_mailbox_command<'a>(
             Ok(())
         }
         MailboxCommand::Retract { message_id } => {
-            let policy = mailbox_policy(project_root);
-            if !policy.allow_retract {
-                anyhow::bail!("mailbox retract is disabled by [mailbox] allow_retract = false");
-            }
-            let book = crate::mailbox_view::addressable(project_root, store_root);
-            let msg = book.resolve(message_id)?;
-            if msg.deleted {
-                anyhow::bail!("message {} is deleted", message_id);
-            }
-            ensure_mailbox_mutation_allowed(msg)?;
-            book.ensure_writable_here(msg, "retract")?;
-            let marker = Message {
-                retracted: true,
-                body: String::new(),
-                ..msg.clone()
-            };
-            mailbox_store::write_message_marker(project_root, &marker)?;
+            let done = engine::retract(&place(), &engine::RetractMail(mutation(message_id)))
+                .map_err(mail_refusal)?;
             println!(
                 "{} retracted {}",
                 crate::glyph(crate::glyphs::Glyph::Mailbox).green(),
-                msg.id.cyan()
+                done.0.cyan()
             );
             Ok(())
         }
         MailboxCommand::Delete { message_id } => {
-            let policy = mailbox_policy(project_root);
-            if !policy.allow_delete {
-                anyhow::bail!("mailbox delete is disabled by [mailbox] allow_delete = false");
-            }
-            let book = crate::mailbox_view::addressable(project_root, store_root);
-            let msg = book.resolve(message_id)?;
-            ensure_mailbox_mutation_allowed(msg)?;
-            book.ensure_writable_here(msg, "delete")?;
-            let marker = Message {
-                deleted: true,
-                retracted: false,
-                body: String::new(),
-                ..msg.clone()
-            };
-            mailbox_store::write_message_marker(project_root, &marker)?;
+            let done = engine::delete(&place(), &engine::DeleteMail(mutation(message_id)))
+                .map_err(mail_refusal)?;
             println!(
                 "{} deleted {}",
                 crate::glyph(crate::glyphs::Glyph::Mailbox).green(),
-                msg.id.cyan()
+                done.0.cyan()
             );
             Ok(())
         }
@@ -1287,13 +1268,9 @@ pub(crate) fn handle_mailbox_command<'a>(
             archive_mailbox_older_than(project_root, store_root, agent.as_deref(), older_than)
         }
         MailboxCommand::Thread { thread_id } => {
-            let book = crate::mailbox_view::addressable(project_root, store_root);
-            let all = book.messages();
-            let resolved_thread = resolve_mailbox_thread(all, thread_id, false)?;
-            let msgs = thread_view(&resolved_thread, all);
-            if msgs.is_empty() {
-                anyhow::bail!("thread {resolved_thread} exists but has no visible messages");
-            }
+            let thread =
+                engine::thread(&place(), &engine::ReadThread(thread_id)).map_err(mail_refusal)?;
+            let (resolved_thread, msgs) = (thread.id, &thread.messages);
             println!(
                 "{} {}",
                 format!("Thread {resolved_thread}").bold(),
@@ -1347,7 +1324,7 @@ pub(crate) fn handle_mailbox_command<'a>(
 /// `--thread` retains support for starting a caller-named thread; the read-only
 /// thread verb instead reports an unknown reference distinctly.
 // trace:BUG-1297 | ai:codex
-fn resolve_mailbox_thread(
+pub(super) fn resolve_mailbox_thread(
     messages: &[aida_core::mailbox::Message],
     query: &str,
     allow_new: bool,
@@ -1372,6 +1349,14 @@ fn resolve_mailbox_thread(
         Err(_) if allow_new => Ok(query.to_string()),
         Err(_) => anyhow::bail!("no such mailbox message or thread: {query}"),
     }
+}
+
+// trace:STORY-4656 | ai:codex
+fn mail_refusal(error: engine::Refusal) -> anyhow::Error {
+    for line in error.notes {
+        eprintln!("{line}");
+    }
+    error.cause
 }
 
 // trace:TASK-1250 | ai:codex
@@ -4183,6 +4168,7 @@ fn mailbox_cli_policy(matches: &clap::ArgMatches) -> crate::cmdkit::CmdPolicy {
                     | MailboxCommand::Purge(Purge {
                         archive: false,
                         restore: None,
+                        delete: false,
                         ..
                     })
                     | MailboxCommand::Retention {

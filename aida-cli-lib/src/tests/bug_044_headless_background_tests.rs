@@ -126,7 +126,7 @@ fn resume_reason_needs_a_final_result_a_resumable_vendor_and_budget() {
 
 #[test]
 fn a_terminated_run_is_resumed_saying_it_was_terminated_not_finished() {
-    let prompt = resume_prompt(&ResumeReason::Terminated);
+    let prompt = resume_prompt(&ResumeReason::Terminated, None);
     assert!(prompt.contains("TERMINATED"), "{prompt}");
     assert!(prompt.contains("Rerun"), "{prompt}");
     assert!(!prompt.contains("has finished"), "{prompt}");
@@ -135,7 +135,7 @@ fn a_terminated_run_is_resumed_saying_it_was_terminated_not_finished() {
         ResumeReason::HeldForWork,
         ResumeReason::SaidWaiting,
     ] {
-        assert_eq!(resume_prompt(&reason), RESUME_PROMPT);
+        assert_eq!(resume_prompt(&reason, None), RESUME_PROMPT);
     }
 }
 
@@ -948,6 +948,7 @@ impl Fixture {
             contained,
             child_grant: &grant,
             host_main: contained.then_some(self.project.as_path()),
+            no_publish: false,
         })
     }
 
@@ -2311,4 +2312,85 @@ fn bug_3054_drain_logs_only_the_implementer_without_a_job_runner() {
     assert_eq!(fields[4], "lane-start");
     run("reviewer");
     assert_eq!(fs::read_to_string(log).unwrap(), body);
+}
+
+// trace:BUG-3105 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3105_parked_vendor() {
+    for timeout in [false, true] {
+        let fx = Fixture::new(if timeout { "b3105timeout" } else { "b3105done" });
+        let cargo = fx.path("cargo");
+        crate::test_exec::write_executable(&cargo, "#!/bin/sh\nsleep 10\n");
+        let vendor = fx.path("vendor");
+        crate::test_exec::write_executable(
+            &vendor,
+            format!(
+                r#"#!/bin/sh
+if [ "$1" = true ]; then
+    printf '%s' "$2" > '{}'
+else
+    if [ {timeout} = true ]; then
+        AIDA_HEADLESS_LANE={} '{}' >/dev/null 2>&1 &
+        sleep 0.1
+    fi
+    echo '{{"type":"result","is_error":false,"result":"Waiting on the aida-core test build."}}'
+fi
+"#,
+                fx.path("resume").display(),
+                fx.lease,
+                cargo.display()
+            ),
+        );
+        let orders = "aida show STORY-9 --full\naida lane job run";
+        let lane = ResumeLoop {
+            kept_prompt: Some(orders.into()),
+            can_resume: true,
+            ceiling: Duration::from_millis(100),
+            lease_id: &fx.lease,
+            log_path: &fx.path("log"),
+            on_waiting: &|| {},
+            on_log: &|_| {},
+        };
+        let end = lane
+            .run(
+                orders.into(),
+                |prompt, log, resumed, _| {
+                    // trace:BUG-3116 | ai:claude
+                    use crate::process_retry::RetryEtxtbsy;
+                    Ok(std::process::Command::new(&vendor)
+                        .arg(resumed.to_string())
+                        .arg(prompt)
+                        .stdout(std::fs::File::create(log)?)
+                        .status_retrying_etxtbsy()?)
+                },
+                || ((), fx.path("resume").exists()),
+            )
+            .unwrap();
+        assert_eq!(end.resumes, 1);
+        let prompt = std::fs::read_to_string(fx.path("resume")).unwrap();
+        assert_eq!(prompt.contains("TERMINATED"), timeout, "{prompt}");
+        assert!(prompt.ends_with(orders));
+        assert!(!prompt.contains("open the PR"));
+    }
+}
+
+// trace:BUG-3105 | ai:codex
+#[test]
+fn bug_3105_ordinary_contract_bytes() {
+    use sha2::{Digest, Sha256};
+    // Snapshot of the ordinary vendor instructions at 841639ab5e4d.
+    let original = [
+        si::STOP_CONTRACT,
+        si::NATIVE_STOP_CONTRACT,
+        si::LANE_JOB_CONTRACT,
+        si::PROJECT_NEUTRAL_JOB_CONTRACT,
+        &resume_prompt(&ResumeReason::LiveWork, None),
+        &resume_prompt(&ResumeReason::Terminated, None),
+    ]
+    .concat();
+    assert_eq!(
+        format!("{:x}", Sha256::digest(original)),
+        "7541a1a13942ae2715e860e14c08e83bad78a4edb378c129aa8cfc79c0abd460"
+    );
 }

@@ -131,7 +131,53 @@ fn grant_path(id: &str) -> Result<PathBuf> {
 pub(crate) fn read_grant(id: &str) -> Result<SeatGrant> {
     let path = grant_path(id)?;
     let bytes = std::fs::read(&path).context("session grant is missing or unreadable")?;
-    let grant: SeatGrant = serde_json::from_slice(&bytes).context("session grant is malformed")?;
+    parse_grant(id, &bytes)
+}
+
+/// STORY-4458: whether the live store has no entry of that name at all. A
+/// link that leads nowhere is an entry.
+// trace:STORY-4458 | ai:claude
+fn live_absent(id: &str) -> bool {
+    grant_path(id).is_ok_and(|p| {
+        p.symlink_metadata()
+            .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+    })
+}
+
+/// STORY-4458: the archived copy of `id` as evidence, only when the live
+/// store has no such entry, and only once the grant has ended (one in its
+/// lifetime was moved by hand: an error, as for a missing record).
+// trace:STORY-4458 | ai:claude
+fn put_away_evidence(id: &str) -> Result<SeatGrant> {
+    if !live_absent(id) {
+        bail!("session grant is missing or unreadable");
+    }
+    let grant = archived_record(id).map_err(|r| anyhow::anyhow!("session grant {id}: {r}"))?;
+    if check_lifetime(&grant, Utc::now()).is_ok() {
+        bail!("session grant {id} was put away before it ended");
+    }
+    Ok(grant)
+}
+
+/// STORY-4458: grant `id` as EVIDENCE OF THE PAST, never as a right of
+/// today: whether it authorized something at a recorded instant, whose it
+/// was, what it descends from. The live record, else [`put_away_evidence`].
+/// A live record that is broken, cannot be read or names another id stays
+/// an error and is never replaced by the archived copy. A question about NOW
+/// does not come here: it reads the live store only.
+// trace:STORY-4458 | ai:claude
+pub(crate) fn read_grant_evidence(id: &str) -> Result<SeatGrant> {
+    #[cfg(test)]
+    GRANT_READS.set(GRANT_READS.get() + 1);
+    match std::fs::read(grant_path(id)?) {
+        Ok(bytes) => parse_grant(id, &bytes),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => put_away_evidence(id),
+        Err(e) => Err(e).context("session grant is missing or unreadable"),
+    }
+}
+
+fn parse_grant(id: &str, bytes: &[u8]) -> Result<SeatGrant> {
+    let grant: SeatGrant = serde_json::from_slice(bytes).context("session grant is malformed")?;
     if grant.id != id {
         bail!("session grant handle does not match its record");
     }
@@ -1025,8 +1071,10 @@ thread_local! {
 /// STORY-4458: the archived record of `id`. Opened O_NOFOLLOW | O_NONBLOCK
 /// (a link or a named pipe never hangs a gate), a regular file by its open
 /// handle; at most [`MAX_ARCHIVED_RECORD`] bytes and one byte (the one more
-/// read sees that a file is larger, `Malformed`). Only [`archived_refusal`]
-/// calls it, so no path from here reaches [`GrantCheck::Valid`].
+/// read sees that a file is larger, `Malformed`). [`archived_refusal`] turns
+/// it into a refusal of a presented grant; [`read_grant_evidence`] reads it
+/// as evidence of the past only. No verdict on a presented grant reads it as
+/// a record, so no path from here reaches [`GrantCheck::Valid`].
 // trace:STORY-4458 | ai:claude
 fn archived_record(id: &str) -> Result<SeatGrant, GrantRejection> {
     use std::io::Read;
@@ -1084,8 +1132,7 @@ fn with_archive(mut check: GrantCheck, now: DateTime<Utc>) -> GrantCheck {
         reason: reason @ GrantRejection::Unreadable,
     } = &mut check
     {
-        let live = grant_path(id).map(|p| p.symlink_metadata().map_err(|e| e.kind()));
-        if matches!(live, Ok(Err(std::io::ErrorKind::NotFound))) {
+        if live_absent(id) {
             *reason = archived_refusal(id, now);
         }
     }
@@ -1093,13 +1140,30 @@ fn with_archive(mut check: GrantCheck, now: DateTime<Utc>) -> GrantCheck {
 }
 
 fn read_grant_checked(id: &str) -> GrantRead {
+    read_grant_noting_absence(id).0
+}
+
+/// [`read_grant_checked`], and whether the record is ABSENT: the read itself
+/// found no such file and no entry has that name. Decided at the read;
+/// `Unreadable` alone does not say it, a refused read is one too.
+// trace:STORY-4458 | ai:claude
+fn read_grant_noting_absence(id: &str) -> (GrantRead, bool) {
+    let mut absent = false;
+    let answer = read_grant_live(id, &mut absent);
+    (answer, absent)
+}
+
+fn read_grant_live(id: &str, absent: &mut bool) -> GrantRead {
     #[cfg(test)]
     GRANT_READS.set(GRANT_READS.get() + 1);
     if Uuid::parse_str(id).is_err() {
         return Err(GrantRejection::BadHandle);
     }
     let path = grant_path(id).map_err(|_| GrantRejection::BadHandle)?;
-    let bytes = std::fs::read(&path).map_err(|_| GrantRejection::Unreadable)?;
+    let bytes = std::fs::read(&path).map_err(|e| {
+        *absent = e.kind() == std::io::ErrorKind::NotFound && live_absent(id);
+        GrantRejection::Unreadable
+    })?;
     let grant: SeatGrant = serde_json::from_slice(&bytes).map_err(|_| GrantRejection::Malformed)?;
     if grant.id != id {
         return Err(GrantRejection::Malformed);
@@ -4131,6 +4195,10 @@ fn bind_token_until(id: &str, token: &str, deadline: Option<std::time::Instant>)
 /// binding): it must strictly match the grant's own binding, so an unbound
 /// grant, or one presented outside its process tree, authorizes nothing.
 // trace:BUG-1918 | ai:claude
+///
+/// Grant and ancestors are read from the live store only, so this also
+/// answers "valid now". For an approval on record:
+/// [`recorded_approval_authorized`].
 // trace:BUG-1934 | ai:claude
 pub(crate) fn grant_authorized_at(
     project_root: &Path,
@@ -4138,6 +4206,38 @@ pub(crate) fn grant_authorized_at(
     seat: &str,
     at: DateTime<Utc>,
     presented_by: &[String],
+) -> bool {
+    authorized_at(project_root, id, seat, at, presented_by, read_grant)
+}
+
+/// STORY-4458: [`grant_authorized_at`] for an approval ON RECORD, at its
+/// recorded instant: a grant put away since then is still evidence. Never
+/// for a question about now.
+// trace:STORY-4458 | ai:claude
+pub(crate) fn recorded_approval_authorized(
+    project_root: &Path,
+    id: &str,
+    seat: &str,
+    at: DateTime<Utc>,
+    presented_by: &[String],
+) -> bool {
+    authorized_at(
+        project_root,
+        id,
+        seat,
+        at,
+        presented_by,
+        read_grant_evidence,
+    )
+}
+
+fn authorized_at(
+    project_root: &Path,
+    id: &str,
+    seat: &str,
+    at: DateTime<Utc>,
+    presented_by: &[String],
+    read: fn(&str) -> Result<SeatGrant>,
 ) -> bool {
     let seat = aida_core::team::canonical_role(seat.trim());
     if seat.is_empty() || seat == "implementer" {
@@ -4150,7 +4250,7 @@ pub(crate) fn grant_authorized_at(
             // trace:TASK-3119 | ai:codex — recorded authority uses its recording instant.
             && super::relay_parent::validate_origin(project_root, g, at).is_ok()
     };
-    let Ok(grant) = read_grant(id) else {
+    let Ok(grant) = read(id) else {
         return false;
     };
     if aida_core::team::canonical_role(&grant.seat) != seat
@@ -4167,7 +4267,7 @@ pub(crate) fn grant_authorized_at(
         if seen.len() >= 64 || !seen.insert(parent_id.clone()) {
             return false;
         }
-        let Ok(parent) = read_grant(parent_id) else {
+        let Ok(parent) = read(parent_id) else {
             return false;
         };
         if !valid_at(&parent)
@@ -4554,9 +4654,13 @@ pub(crate) fn operator_grant_inventory(
 /// The principal whose grants the operator inventory and renewal cover.
 // trace:TASK-3816 | ai:codex
 // trace:TASK-3820 | ai:claude — shared by the S2b renewal.
-fn inventory_principal(mut read: impl FnMut(&str) -> GrantRead) -> String {
+// trace:STORY-4458 | ai:claude — only the name, so a put-away grant counts.
+fn inventory_principal(mut read: impl FnMut(&str) -> (GrantRead, bool)) -> String {
     current_grant_id()
-        .and_then(|id| read(&id).ok())
+        .and_then(|id| match read(&id) {
+            (Err(_), true) => put_away_evidence(&id).ok(),
+            (answer, _) => answer.ok(),
+        })
         .map(|g| g.principal)
         .unwrap_or_else(|| crate::gate::kernel_deps::current_user_id(None))
 }
@@ -4622,13 +4726,14 @@ fn grant_inventory(
 ) -> GrantInventory {
     // trace:BUG-3035 | ai:codex — one report uses the first read, including failures.
     let mut reads = std::collections::HashMap::new();
-    let mut read = |id: &str| {
+    let mut noted = |id: &str| {
         reads
             .entry(id.to_owned())
-            .or_insert_with(|| read_grant_checked(id))
+            .or_insert_with(|| read_grant_noting_absence(id))
             .clone()
     };
-    let principal = principal.map_or_else(|| inventory_principal(&mut read), str::to_owned);
+    let principal = principal.map_or_else(|| inventory_principal(&mut noted), str::to_owned);
+    let mut read = |id: &str| noted(id).0;
     let mut report = GrantInventory {
         grants: Vec::new(),
         diagnostics: Vec::new(),
@@ -4845,7 +4950,7 @@ pub(crate) fn extend_operator_grants_as_human(
     extend_grants(
         root,
         policy_root,
-        &inventory_principal(read_grant_checked),
+        &inventory_principal(read_grant_noting_absence),
         target,
         Utc::now(),
     )
@@ -5400,6 +5505,11 @@ mod story_4458_archive_lookup_tests;
 // trace:STORY-4458 | ai:claude
 #[path = "grant_retire.rs"]
 pub(crate) mod retire;
+
+// trace:STORY-4458 | ai:claude
+#[cfg(test)]
+#[path = "tests/story_4458_evidence_tests.rs"]
+mod story_4458_evidence_tests;
 
 // trace:TASK-3119 | ai:codex
 pub(crate) fn renewable_parent(

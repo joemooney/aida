@@ -1247,6 +1247,7 @@ fn contained_start_with_base(
         crate::session_start::PathReentry::None,
         None,
         /* done_rework_admitted */ false,
+        false,
     )
     .map(|mut receipt| receipt.disarm())
 }

@@ -1061,6 +1061,12 @@ pub enum QueueCommand {
             aliases = ["unattended", "headless"]
         )]
         no_human: Option<String>,
+        /// Keep the seat without publishing. Use with --no-human for one fresh implementer lane.
+        // trace:BUG-3105 | ai:codex
+        #[clap(long, requires_all = ["id", "no_human"], conflicts_with_all = [
+            "autonomous", "batch", "batches", "resume", "no_launch", "list_sessions", "dry_run", "guided"
+        ])]
+        no_publish: bool,
         /// No-work alert address (seat:<name> or person:<name>) for a fresh headless standalone implementer lane
         // trace:TASK-3978 | ai:codex
         #[clap(long, value_name = "ADDRESS", requires = "no_human", conflicts_with_all = [

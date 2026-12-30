@@ -77,6 +77,7 @@ fn bug_3078_s2a_only_the_last_event_names_a_refusal() {
     }
 }
 
+#[cfg(target_os = "linux")]
 fn mkfifo(path: &Path) {
     use std::os::unix::ffi::OsStrExt;
     let name = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
@@ -85,16 +86,37 @@ fn mkfifo(path: &Path) {
 }
 
 /// `refused_by_filter` on `path` in a thread, or `None` after five seconds.
+#[cfg(target_os = "linux")]
 fn within_limit(vendor: String, path: PathBuf) -> Option<bool> {
     let (send, receive) = std::sync::mpsc::channel();
-    std::thread::spawn(move || send.send(refused_by_filter(&vendor, &path)));
-    receive.recv_timeout(std::time::Duration::from_secs(5)).ok()
+    let log = &path;
+    std::thread::scope(|scope| {
+        let reader = scope.spawn(move || send.send(refused_by_filter(&vendor, log)));
+        let result = receive.recv_timeout(std::time::Duration::from_secs(5)).ok();
+        if result.is_none() {
+            // Release a reader stuck in a blocking FIFO open before joining.
+            let _rescue = std::fs::OpenOptions::new().read(true).write(true).open(log);
+            reader.join().unwrap().unwrap();
+        }
+        result
+    })
 }
 
 // After the first refusal the watch starts no review of that head by itself,
 // with any vendor; a replaced log neither blocks the watch nor names one.
+// trace:BUG-3111 | ai:codex
+#[cfg(target_os = "linux")]
 #[test]
 fn bug_3078_s2a_a_replaced_log_returns_at_once() {
+    use std::time::{Duration, Instant};
+
+    fn waiting(task: &Path) -> Option<bool> {
+        let call = std::fs::read_to_string(task.join("syscall")).ok()?;
+        let stat = std::fs::read_to_string(task.join("stat")).ok()?;
+        let state = stat.rsplit_once(") ")?.1;
+        Some(call.starts_with(&format!("{} ", libc::SYS_openat)) && state.starts_with("S "))
+    }
+
     let temp = tempfile::tempdir().unwrap();
     let fifo = temp.path().join("run.jsonl");
     mkfifo(&fifo);
@@ -110,16 +132,38 @@ fn bug_3078_s2a_a_replaced_log_returns_at_once() {
     // A writer's open returns only once a reader opened the FIFO.
     let opened = |vendor: String| {
         let (send, receive) = std::sync::mpsc::channel();
+        let (ready, task) = std::sync::mpsc::channel();
         let path = fifo.clone();
         let writer = std::thread::spawn(move || {
+            ready
+                .send(std::fs::read_link("/proc/thread-self").unwrap())
+                .unwrap();
             let file = std::fs::OpenOptions::new().write(true).open(&path).unwrap();
             send.send(()).unwrap();
             file
         });
-        assert_eq!(within_limit(vendor, fifo.clone()), Some(false));
-        let seen = receive
-            .recv_timeout(std::time::Duration::from_millis(500))
-            .is_ok();
+        // The thread can still be running between sending its ID and openat.
+        let limit = Duration::from_secs(30);
+        let start = Instant::now();
+        let blocked = task.recv_timeout(limit).is_ok_and(|id| {
+            let task = Path::new("/proc").join(id);
+            while start.elapsed() < limit {
+                if waiting(&task) == Some(true) {
+                    return true;
+                }
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            false
+        });
+        let wait = if vendor == codex() {
+            limit
+        } else {
+            Duration::from_millis(500)
+        };
+        let result = blocked
+            .then(|| within_limit(vendor, fifo.clone()))
+            .flatten();
+        let seen = blocked && receive.recv_timeout(wait).is_ok();
         let reader = std::fs::OpenOptions::new()
             .read(true)
             .custom_flags(libc::O_NONBLOCK)
@@ -127,6 +171,8 @@ fn bug_3078_s2a_a_replaced_log_returns_at_once() {
             .unwrap();
         drop(writer.join().unwrap());
         drop(reader);
+        assert!(blocked, "the FIFO writer must be asleep in openat");
+        assert_eq!(result, Some(false));
         seen
     };
     assert!(!opened(claude()), "a log of another vendor is not opened");

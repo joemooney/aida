@@ -2216,6 +2216,7 @@ pub(crate) fn session_start(
         PathReentry::None,
         None,
         false,
+        false,
     )
     .map(|mut receipt| receipt.disarm())
 }
@@ -2277,6 +2278,7 @@ pub(crate) fn session_start_with_receipt(
     // policy; only that exact change may lift the Done refusal.
     // trace:STORY-2690 | ai:claude
     done_rework_admitted: bool,
+    preserve_status: bool,
 ) -> Result<SessionStartReceipt> {
     let base = session_base.map(|base| match base {
         SessionBase::Explicit(branch)
@@ -3935,7 +3937,8 @@ pub(crate) fn session_start_with_receipt(
         &worktree_path,
         &lease_file,
     );
-    let bumped_to_in_progress = if can_bump_status {
+    // trace:BUG-3105 | ai:codex
+    let bumped_to_in_progress = if can_bump_status && !preserve_status {
         // trace:BUG-2215 | ai:codex
         let claimed = crate::claim::resolve_spec_for_claim(owns).and_then(|(_, req)| {
             crate::claim::persist_claim_status_with_receipt(&project_root, &req, &lease.owner)

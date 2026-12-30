@@ -44,10 +44,10 @@ This registers AIDA in the Antigravity user profile, allowing Antigravity to dyn
 
 ## Start Antigravity in the Project
 
-Launch Antigravity within the workspace directory:
+Set `PROJECT_DIR` to the absolute path of the main checkout and launch Antigravity there:
 
 ```bash
-cd /home/joe/ai/aida
+cd "$PROJECT_DIR"
 antigravity
 ```
 
@@ -404,7 +404,7 @@ We simulated a design-fork scenario where the implementer reaches a design decis
     ```
   - **MCP Output:**
     ```text
-    Resolution written to /home/joe/ai/aida-story-407-phase3/.aida/punts/SPEC-407.response.json — the orchestrator will resume the implementer with this answer.
+    Resolution written to <worktree>/.aida/punts/SPEC-407.response.json — the orchestrator will resume the implementer with this answer.
     ```
   - **Verification (Response Payload):**
     ```bash
@@ -446,7 +446,7 @@ We verified the exclusive checkout mechanism ensuring only one agent owns a leas
 
     id             scope                branch             role           worktree
     ────────────────────────────────────────────────────────────────────────────────
-    019e50fe       SPEC-407             story-407-phase3   implementer    /home/joe/ai/aida-story-407-phase3
+    019e50fe       SPEC-407             story-407-phase3   implementer    <worktree>
 
     End one with: aida session end <id>
     ```
@@ -565,12 +565,12 @@ Upon successful verification of all roundtrips, we cleanly closed out the test f
 During early integration sessions, several critical discipline gaps were observed and resolved. Future Antigravity sessions must adhere strictly to these lessons to maintain repository integrity and prevent workflow friction:
 
 1. **Worktree Isolation (Mandatory)**
-   - **Pitfall**: Attempting to perform implementation work directly inside master's main worktree (`/home/joe/ai/aida`). This locks master, risks co-mingling dirty state, and blocks concurrent operations.
+   - **Pitfall**: Attempting to perform implementation work directly inside master's main worktree (`<project>`). This locks master, risks co-mingling dirty state, and blocks concurrent operations.
    - **Lesson**: **ALWAYS** check out a sibling worktree using AIDA's session start command:
      ```bash
      aida session start --owns STORY-418 --role implementer
      ```
-     This automatically handles branch creation, worktree setup, state symlinking, and lease registration under `/home/joe/ai/aida-<spec>`. Never commit to master's active main worktree.
+     This automatically handles branch creation, worktree setup, state symlinking, and lease registration under `<worktree>`. Never commit to master's active main worktree.
 
 2. **Atomic Shipping via `aida pr ship` (The Finish Line)**
    - **Pitfall**: Treating local commits or single branch pushes as the completion of a task.
@@ -599,7 +599,7 @@ During early integration sessions, several critical discipline gaps were observe
    - **Pitfall**: AIDA CLI commands failing in sibling worktrees because the git-canonical store directory `.aida-store` is not present locally.
    - **Lesson**: Sibling worktrees must symlink the main `.aida-store` to achieve canonical store detection. AIDA's standard `aida session start` command handles this automatically, but if configuring manually, run:
      ```bash
-     ln -s /home/joe/ai/aida/.aida-store .aida-store
+     ln -s "$PROJECT_DIR/.aida-store" .aida-store
      ```
 
 ---
