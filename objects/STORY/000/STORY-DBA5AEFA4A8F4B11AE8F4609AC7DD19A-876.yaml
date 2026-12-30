@@ -1,0 +1,34 @@
+id: 01a2c8f2-e437-73d3-9c78-91c61f08aab3
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-876
+title: 'Review PR-6793: [AI:codex] fix(install): the installer knows no private server and the examples use a made-up one (BUG-3129)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2c88c`) for branch `bug-3129-no-private-server`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6793>
+  - Branch: `bug-3129-no-private-server` → `main`
+
+  ## Covers
+
+  - BUG-3129
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6793` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T21:54:51.063457831Z
+modified_at: 2026-12-30T21:54:51.063457831Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 72c9f92608fab725d90eaadc1c8271e957d04e41
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 72c9f92608f
+  session: 01a2c88c3ccf
