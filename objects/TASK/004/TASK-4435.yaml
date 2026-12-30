@@ -21,10 +21,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T06:46:30.962409908Z
-modified_at: 2026-12-30T09:04:36.525834323Z
+modified_at: 2026-12-30T09:09:23.390097959Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:e4c9c807
+- deferred-comment:finding-hash:ec9f3022
 comments:
 - id: 01a2c5e8-1a67-79b2-abe4-72a587ab2472
   author: joe
@@ -125,6 +126,18 @@ comments:
   modified_at: 2026-12-30T09:04:36.525834323Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c636-173e-7682-bc04-c700a0680fc5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ec9f3022
+
+    from-review:PR-6768
+    Reviewed sha: c01c448ce8df9c878bc66ef36ee7141e258ffd7f
+
+    TASK-4435 AC4 “A check in CI fails when a tests/test_*.sh is run by no step and is not on a list with a reason.” Track tests/test_hidden.sh without an exception. In a runnable Bash step use three lines: `echo start; if false; then echo skipped`, `bash tests/test_hidden.sh`, `fi`. Bash skips the test. Expected a missing-test error. In scripts/check-shell-tests.py:44–62 the first line passes shlex, starts with echo and ends with skipped, so simple_lines yields the next line inside the conditional. Lines 92–95 credit it and line 100 suppresses the error. Add this case to test_a_line_that_is_not_run and stop credit at an ambiguous compound line. This is a source walk. Main d85fdf5b261bedf8653a1fa978dcba44709a6839 has no shell coverage checker.
+  created_at: 2026-12-30T09:09:23.390092726Z
+  modified_at: 2026-12-30T09:09:23.390092726Z
+  session_id: 01a2c633d1b6
 history:
 - id: 01a2c5e7-31d3-7a01-b407-f979fca7e22f
   author: joe
