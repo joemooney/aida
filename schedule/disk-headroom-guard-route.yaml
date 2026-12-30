@@ -1,14 +1,8 @@
 job: disk-headroom-guard-route
-last_run: 2026-12-30T18:06:28.228226646Z
+last_run: 2026-12-30T19:05:23.355339807Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '11:07: main 10:25, 6780 in full CI (5 of 9 green), 6781 and 6786 approved behind it; iMac 478 GB, dell1 320, dell2 314 GB free'
-due_since: 2026-12-30T18:39:53.405594163Z
-due_reason: on CronJobFailed:disk-headroom-guard
-due_failure:
-  trip_id: disk-headroom-guard@2026-12-30T18:34:54.508955124Z
-  job: disk-headroom-guard
-  error: 'exit 1: 24h disk growth is 47.5 GiB/day, above the 30 GiB/day threshold — 1 finding(s) in disk-headroom — failing because --fail-on-findings was requested'
+note: iMac 475 GB free, 2 GB less than half an hour ago; no action
