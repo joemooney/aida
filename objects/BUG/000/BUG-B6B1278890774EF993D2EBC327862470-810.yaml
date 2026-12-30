@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T01:06:01.479001379Z
-modified_at: 2026-12-30T07:15:13.037168654Z
+modified_at: 2026-12-30T07:16:05.468722814Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:35f8441b
@@ -259,6 +259,18 @@ comments:
   created_at: 2026-12-30T07:15:13.037164690Z
   modified_at: 2026-12-30T07:15:13.037164690Z
   session_id: 01a2c5cb11ed
+- id: 01a2c5ce-5e80-7fa2-978a-3176e4d2e09d
+  author: joe
+  content: |-
+    ADVISOR 2026-12-30: three test gaps from the review of PR 6762 (0b481bef), to be closed in the next slice of this bug (it stays open for the day of counting anyway).
+    1. The write steps: a stalled session save and a stalled role save, each alone, with its own skipped label; and in a leased run that succeeds, the session write timer shown apart from the role save.
+    2. The limit: a test that turns red when 250 ms becomes 5 s (the configured value, and the held run returns within a bounded allowance).
+    3. The entries: ordinary and tree output with two different IDs, each entry checked alone; the note held during tree output, to show that the tree is printed first.
+    Must fail, each alone: the session write timer out; each write step not set; the limit at 5 s; the ordinary session entry missing; the tree note written before the tree is printed.
+  created_at: 2026-12-30T07:16:05.468722814Z
+  modified_at: 2026-12-30T07:16:05.468722814Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bf57-00a7-7a23-a5a0-1a9985283fa3
   author: joe
