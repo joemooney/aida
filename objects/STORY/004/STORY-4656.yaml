@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-30T22:27:03.504148801Z
+modified_at: 2026-12-30T22:39:52.864830147Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:01b09856
@@ -750,6 +750,13 @@ comments:
     SLICE 5 (MCP, brief d9b1c87c6669): the same rule goes into its brief before it starts; tell me the new sha.
   created_at: 2026-12-30T22:27:03.504148801Z
   modified_at: 2026-12-30T22:27:03.504148801Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c91c-1fdb-74c0-9cff-7dc15be24dc0
+  author: joe
+  content: 'ADVISOR 2026-12-30: brief of slice 5 signed again, sha 1ee77821b649 (caller''s identity asked anew at each look); it starts when PR 6792 is on main. Replaces d9b1c87c6669.'
+  created_at: 2026-12-30T22:39:52.864830147Z
+  modified_at: 2026-12-30T22:39:52.864830147Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
