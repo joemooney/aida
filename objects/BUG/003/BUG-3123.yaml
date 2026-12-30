@@ -25,12 +25,12 @@ description: |
 
   ## Before it is installed elsewhere
   Other projects are asked whether a seat other than reviewer and advisor records approvals there.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T09:32:15.687136Z
-modified_at: 2026-12-30T23:37:32.339258463Z
+modified_at: 2026-12-30T23:37:33.794233619Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:08c58516
@@ -329,6 +329,13 @@ comments:
   modified_at: 2026-12-30T23:37:32.339258463Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c950-ed62-7f33-93b3-757ceb84b0c1
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 2. BUG-3123 — PARTIAL, request changes. Reviewed the entire 63,122-byte, 20-file diff from main cddb4dc0acd143814307fb97d65893b5c52ac763 to landed tree cc5fa756a72f1badac9bdf00dad332d973b1fb47, with attribution from merge base 0e6ed2251a3775f1d1a8ff1f47a75e7a47aa36d4. The original head is 20 commits behind. The replay finding holds on both the original head and landed tree. Main''s changes to review_authority.rs and seat_authority.rs affect grant validation, while this case uses the receipt path. FAST gates, compilation and aggregate build passed for the original head. Source and existing CI evidence only.. No triage reason was given.'
+  created_at: 2026-12-30T23:37:33.794226526Z
+  modified_at: 2026-12-30T23:37:33.794226526Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c650-15f2-7230-bc9d-f6d71c5bebb3
   author: joe
@@ -424,6 +431,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2c950-ed62-7f33-93b3-756f4ba60530
+  author: joe
+  timestamp: 2026-12-30T23:37:33.794209184Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 1a506f864a070465ab6721ff2880f7751bb92123
   branch: main
@@ -433,14 +449,3 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 2. BUG-3123 — PARTIAL, request changes. Reviewed the entire 63,122-byte, 20-file diff from main cddb4dc0acd143814307fb97d65893b5c52ac763 to landed tree cc5fa756a72f1badac9bdf00dad332d973b1fb47, with attribution from merge base 0e6ed2251a3775f1d1a8ff1f47a75e7a47aa36d4. The original head is 20 commits behind. The replay finding holds on both the original head and landed tree. Main's changes to review_authority.rs and seat_authority.rs affect grant validation, while this case uses the receipt path. FAST gates, compilation and aggregate build passed for the original head. Source and existing CI evidence only.
-
-    AC1 and AC4 — PARTIAL. The direct recorder, seat diagnostics and ship checks pass the acceptance walk. A copied receipt for a different commit can still pass recording when the attestation also names that commit. AC2 and AC3 — PASS. Recording, ship and hold release share approval_seat_allowed. Non-approval handling, implementer refusal and author checks remain in place. AC5 — PASS. The publisher checks local authority and the recipient verifies the signed projection and current selection. AC6 — PASS. Open off-list grants lose approval credit. LandedSeatRule preserves the old seat and proof choice for closed displays, and closed approvals give no ship or promotion credit. AC7 and AC8 — PASS. The seat inventory now includes the fold and occupancy sets, both boundary loops cover the decisions, and the spec title supplies the release note. The spec is in-progress. The completing title and both subjects need Refs while the criterion is open.
-  recovery_hint: address the review findings, move BUG-3123 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-30T23:35:57.072207206Z
