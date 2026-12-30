@@ -192,7 +192,7 @@ fn operator_answers(fx: &Fx, session: &str) -> (String, serde_json::Value, Vec<S
         .map(|p| (std::fs::read(&p).unwrap(), p))
         .collect();
     let now = Utc::now();
-    let principal = inventory_principal(read_grant_checked);
+    let principal = inventory_principal(read_grant_noting_absence);
     let mut status =
         serde_json::to_value(operator_grant_inventory(&fx.root, &fx.root, now)).unwrap();
     status["grants"]
@@ -256,7 +256,7 @@ fn story_4458_a_broken_live_record_is_not_replaced_by_its_copy() {
     let delegated = approval(&child, "reviewer", hours(-2));
     fx.env.set_key(GRANT_ENV, &own);
     assert!(credited(&fx, &mine) && credited(&fx, &delegated));
-    assert_eq!(inventory_principal(read_grant_checked), OTHER);
+    assert_eq!(inventory_principal(read_grant_noting_absence), OTHER);
     for id in [&own, &parent] {
         std::fs::copy(grant_path(id).unwrap(), archived_path(id)).unwrap();
     }
@@ -272,7 +272,7 @@ fn story_4458_a_broken_live_record_is_not_replaced_by_its_copy() {
         }
         assert!(!credited(&fx, &mine) && !credited(&fx, &delegated));
         assert_eq!(
-            inventory_principal(read_grant_checked),
+            inventory_principal(read_grant_noting_absence),
             USER,
             "as for any unreadable record"
         );
@@ -301,12 +301,46 @@ fn story_4458_a_dangling_live_link_is_not_an_absent_record() {
     put_away(&own);
     let answers = || {
         ARCHIVE_READS.set(0);
-        let principal = inventory_principal(read_grant_checked);
+        let principal = inventory_principal(read_grant_noting_absence);
         (credited(&fx, &mine), principal, ARCHIVE_READS.get())
     };
     assert_eq!(answers(), (true, OTHER.into(), 2), "absent");
     std::os::unix::fs::symlink(fx.root.join("nowhere"), grant_path(&own).unwrap()).unwrap();
     assert_eq!(answers(), (false, USER.into(), 0), "a link");
+}
+
+/// The live entry could not be read, for another reason than its absence, and
+/// is gone at the second look: what the READ found decides. The current user,
+/// as for any unreadable record, and the archive is not asked.
+#[test]
+fn story_4458_a_failed_read_is_not_an_absence_afterwards() {
+    let mut fx = fixture();
+    let own = fx.put(1, |g| {
+        g.principal = OTHER.into();
+        ended(g);
+    });
+    fx.env.set_key(GRANT_ENV, &own);
+    put_away(&own);
+    let live = grant_path(&own).unwrap();
+    let users = fx.put(2, |_| {});
+    let shown = || {
+        ARCHIVE_READS.set(0);
+        let report = operator_grant_inventory(&fx.root, &fx.root, Utc::now());
+        let shown = report.grants.iter().any(|g| g.id == users);
+        (shown, ARCHIVE_READS.get())
+    };
+    assert_eq!(shown(), (false, 1), "absent: the rows of the other name");
+    std::fs::create_dir(&live).unwrap();
+    assert_eq!(shown(), (true, 0), "unreadable: the current user's rows");
+    ARCHIVE_READS.set(0);
+    let principal = inventory_principal(|id| {
+        let answer = read_grant_noting_absence(id);
+        assert!(matches!(answer, (Err(GrantRejection::Unreadable), false)));
+        std::fs::remove_dir(&live).unwrap();
+        answer
+    });
+    assert_eq!((principal.as_str(), ARCHIVE_READS.get()), (USER, 0));
+    assert_eq!(inventory_principal(read_grant_noting_absence), OTHER);
 }
 
 /// The session's own grant is a row of the report too: one read, whether it

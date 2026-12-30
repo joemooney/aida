@@ -310,7 +310,7 @@ fn production_reads(fx: &Fx, now: DateTime<Utc>) -> (usize, serde_json::Value, s
         let inv = grant_inventory(&fx.root, &fx.root, None, now);
         out.1 = serde_json::to_value(inv).unwrap();
         // The renewal below `extend_operator_grants_as_human`'s human check.
-        let principal = inventory_principal(read_grant_checked);
+        let principal = inventory_principal(read_grant_noting_absence);
         let report = extend_grants(
             &fx.root,
             &fx.root,

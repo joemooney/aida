@@ -1140,13 +1140,30 @@ fn with_archive(mut check: GrantCheck, now: DateTime<Utc>) -> GrantCheck {
 }
 
 fn read_grant_checked(id: &str) -> GrantRead {
+    read_grant_noting_absence(id).0
+}
+
+/// [`read_grant_checked`], and whether the record is ABSENT: the read itself
+/// found no such file and no entry has that name. Decided at the read;
+/// `Unreadable` alone does not say it, a refused read is one too.
+// trace:STORY-4458 | ai:claude
+fn read_grant_noting_absence(id: &str) -> (GrantRead, bool) {
+    let mut absent = false;
+    let answer = read_grant_live(id, &mut absent);
+    (answer, absent)
+}
+
+fn read_grant_live(id: &str, absent: &mut bool) -> GrantRead {
     #[cfg(test)]
     GRANT_READS.set(GRANT_READS.get() + 1);
     if Uuid::parse_str(id).is_err() {
         return Err(GrantRejection::BadHandle);
     }
     let path = grant_path(id).map_err(|_| GrantRejection::BadHandle)?;
-    let bytes = std::fs::read(&path).map_err(|_| GrantRejection::Unreadable)?;
+    let bytes = std::fs::read(&path).map_err(|e| {
+        *absent = e.kind() == std::io::ErrorKind::NotFound && live_absent(id);
+        GrantRejection::Unreadable
+    })?;
     let grant: SeatGrant = serde_json::from_slice(&bytes).map_err(|_| GrantRejection::Malformed)?;
     if grant.id != id {
         return Err(GrantRejection::Malformed);
@@ -4638,11 +4655,11 @@ pub(crate) fn operator_grant_inventory(
 // trace:TASK-3816 | ai:codex
 // trace:TASK-3820 | ai:claude — shared by the S2b renewal.
 // trace:STORY-4458 | ai:claude — only the name, so a put-away grant counts.
-fn inventory_principal(mut read: impl FnMut(&str) -> GrantRead) -> String {
+fn inventory_principal(mut read: impl FnMut(&str) -> (GrantRead, bool)) -> String {
     current_grant_id()
         .and_then(|id| match read(&id) {
-            Err(GrantRejection::Unreadable) => put_away_evidence(&id).ok(),
-            answer => answer.ok(),
+            (Err(_), true) => put_away_evidence(&id).ok(),
+            (answer, _) => answer.ok(),
         })
         .map(|g| g.principal)
         .unwrap_or_else(|| crate::gate::kernel_deps::current_user_id(None))
@@ -4709,13 +4726,14 @@ fn grant_inventory(
 ) -> GrantInventory {
     // trace:BUG-3035 | ai:codex — one report uses the first read, including failures.
     let mut reads = std::collections::HashMap::new();
-    let mut read = |id: &str| {
+    let mut noted = |id: &str| {
         reads
             .entry(id.to_owned())
-            .or_insert_with(|| read_grant_checked(id))
+            .or_insert_with(|| read_grant_noting_absence(id))
             .clone()
     };
-    let principal = principal.map_or_else(|| inventory_principal(&mut read), str::to_owned);
+    let principal = principal.map_or_else(|| inventory_principal(&mut noted), str::to_owned);
+    let mut read = |id: &str| noted(id).0;
     let mut report = GrantInventory {
         grants: Vec::new(),
         diagnostics: Vec::new(),
@@ -4932,7 +4950,7 @@ pub(crate) fn extend_operator_grants_as_human(
     extend_grants(
         root,
         policy_root,
-        &inventory_principal(read_grant_checked),
+        &inventory_principal(read_grant_noting_absence),
         target,
         Utc::now(),
     )
