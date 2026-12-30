@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-30T07:05:50.551447775Z
+modified_at: 2026-12-30T07:07:09.757056673Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:099017e5
@@ -331,6 +331,12 @@ comments:
     A reference merge (commit c2eafd3f8d47, `(Refs STORY-4656)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-30T07:05:50.551443381Z
   modified_at: 2026-12-30T07:05:50.551443381Z
+- id: 01a2c5c6-303d-7712-b7b9-c4961ef966ce
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-4656-engine-list` at head `0af7a7fa162970d395d371ac3b1c8b611e852995`.'
+  created_at: 2026-12-30T07:07:09.757052342Z
+  modified_at: 2026-12-30T07:07:09.757052342Z
+  session_id: 01a2c5afce2f
 history:
 - id: 01a2c323-e97c-78f0-a555-7ea4b6265709
   author: joe
