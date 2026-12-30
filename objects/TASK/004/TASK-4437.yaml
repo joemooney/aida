@@ -36,7 +36,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T16:14:42.011608707Z
-modified_at: 2026-12-30T22:31:13.592039867Z
+modified_at: 2026-12-30T22:35:04.034726686Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0f63b8cf
@@ -145,6 +145,20 @@ comments:
   created_at: 2026-12-30T22:31:13.969066676Z
   modified_at: 2026-12-30T22:31:13.969066676Z
   session_id: 01a2c90ea082
+- id: 01a2c917-b74e-71f3-85a9-ba38b19a0aff
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on review 1 of PR 6794 (a2dfa7e6, TASK-4437). Round 2 of 4, one commit, by hand by the product seat.
+    1. TRUE and to be fixed: before the command itself runs, the question "restore the last role?" is asked; it reads the selected grant file, and on a terminal it could print before the JSON. The short form must skip that step: decided from the parsed command (status with `brief`), before anything of a grant is looked up. Nothing changes for any other command or for `mandate status` without `--brief`.
+       TEST: a thousand made-up grants, one of them readable and named by the session variable: the file is not opened (its own access time or a counter, not the folder's). A second one with a stored last role and the restore question switched on: stdout is exactly one JSON line. Must fail: the skip taken out.
+    2. The unchanged output of the two old forms: no new golden test. ONE comparison by hand: the program of the base and the new one on the same made-up home, plain `--json`, `--line` and the plain report, each for active, ended, stopped, none and a non-drive mandate; time-dependent numbers with the same clock or named. Result as a table in the PR text.
+    3. The two listings of the folder one after the other: accepted, a race of microseconds, and the second one belongs to the permission check that this change must not touch. Named as a limit in the PR text.
+    4. The title stays "(TASK-4437)": with 1 and 2 the criteria are met.
+    Size: about 10 program and 50 test lines more.
+  created_at: 2026-12-30T22:35:04.034726686Z
+  modified_at: 2026-12-30T22:35:04.034726686Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c7be-6bb3-7a40-b8d8-7926d93b6bb1
   author: joe
