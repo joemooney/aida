@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T10:14:20.752080206Z
-modified_at: 2026-12-30T15:57:01.782683903Z
+modified_at: 2026-12-30T15:57:02.657728540Z
 req_type: Bug
 comments:
 - id: 01a2c6ad-542b-75f0-9e0b-a309e5fc1331
@@ -81,6 +81,24 @@ comments:
   content: 'Advisor 2026-12-30: PR 6780 (e279c581) read: doubt means still there; a dead leader with threads counts as there; a reused number is told by the start time. Lands as Refs; criterion 5 is counted for a week from the landing. Ready for review.'
   created_at: 2026-12-30T15:48:08.695857088Z
   modified_at: 2026-12-30T15:48:08.695857088Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c7ab-5051-7f90-85ac-7c6449e211e4
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on the review of PR 6780 (e279c581). Round 2 of 4.
+    The finding is true: activation.rs calls `parse_proc_stat_starttime` twice, and the guard `proc_identity_legacy_decisions_do_not_expand` allows no new place that judges a process by its own reading.
+    THE CHANGE (it makes the PR smaller)
+    1. Both places use the shared reader `process_probe::read_stat(root, pid)` (state, start_ticks; it already reads from the last bracket) and `process_probe::is_exited(state)`. No parsing of `stat` in activation.rs any more.
+    2. `parse_proc_stat_starttime` in liveness.rs is private again, exactly as on main.
+    3. Behaviour as in round 1. `Found`: other start time = gone; exited state and no other thread = gone; else still there. `Missing` or an error: gone only when the process folder is surely not there (`try_exists` gives Ok(false)); any doubt = still there. At the listing: start time only from `Found`, else none.
+    4. Guard, pattern and baseline stay untouched. No renaming or wrapper to get past the pattern.
+    TESTS: all bug_3125 tests stay as they are. The must-fails of round 1 run once more; the one about the first bracket now lies in the shared reader: put the switch there for the run.
+    RUN on the new commit: the guard named above, all other guards of that crate, the 304 / 133 tests, `task_1337` with the real program, the fast gates.
+    SIZE: fewer program lines than round 1.
+    Title stays "(Refs BUG-3125)"; bring the PR text up to date (who ran what, on which commit).
+  created_at: 2026-12-30T15:57:02.657728540Z
+  modified_at: 2026-12-30T15:57:02.657728540Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
