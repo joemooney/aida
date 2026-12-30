@@ -85,12 +85,12 @@ id = "a001"
 scope = "BUG-7"
 slug = "bug-7"
 owner = "test"
-worktree_path = "{}"
+worktree_path = {}
 branch = "main"
 started_at = "2024-01-01T00:00:00Z"
 hostname = "test"
 "#,
-            wt.display()
+            aida_core::toml_quote::toml_string(wt.to_str().unwrap())
         ),
     )
     .unwrap();
