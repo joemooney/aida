@@ -28,7 +28,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T00:49:24.795141178Z
-modified_at: 2026-12-30T04:57:32.051712169Z
+modified_at: 2026-12-30T04:57:33.088863051Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:72c11138
@@ -179,6 +179,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-30T04:57:31.851856882Z
   modified_at: 2026-12-30T04:57:31.851856882Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c54f-85c7-72d0-b290-c6754f2e67c6
+  author: joe
+  content: 'PR 6756: review of 5f30c220: the choice of the saved build is not one step; a lost build is not told at the first choice and not looked at after the wait'
+  created_at: 2026-12-30T04:57:32.871523008Z
+  modified_at: 2026-12-30T04:57:32.871523008Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
