@@ -1,0 +1,34 @@
+id: 01a2c7d2-111e-7c02-bb70-3f7f9c0da6f3
+spec_id: BUG-3138
+agreed_id: BUG-3138
+title: 'aida scaffold diff: a file that is not UTF-8 counts as missing, and a missing last line end is not shown'
+description: |
+  ## Problem
+
+  `aida scaffold diff <path>` compares a file of the project with the shipped text. Two answers are wrong or incomplete, both older than BUG-3124:
+
+  1. A file that is not UTF-8 is shown as missing, although it is there.
+  2. When only the last line end is missing, or one side has no line end at the end of the file, the difference is not marked. The two texts look equal, while the command says that they differ.
+
+  ## Acceptance
+
+  - A file that is there but can not be read as text is named so ("not a text file" or the read error), never as missing. The exit code is that of a difference.
+  - A missing last line end is marked as `diff` does it ("No newline at end of file").
+  - A really missing file is shown as it is today.
+  - Each has a test through the real command.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T16:39:22.654557527Z
+modified_at: 2026-12-30T16:39:22.654557527Z
+req_type: Bug
+filed_at:
+  code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 48ef6170e9a
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
