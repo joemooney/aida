@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2c335-38f1-72f2-b3e1-59009200428a
+  position: -2648000
+  added_by: role:implementer
+  note: 'PR 6744: punt and hold lost; start and resume texts order a PR; hold pushes; rework; counts; entry points'
+  added_at: 2026-12-30T00:01:34.743321405Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c30a-1732-7933-8107-0e814a3a58e4
   position: -2647000
   added_by: role:implementer
