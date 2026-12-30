@@ -208,6 +208,52 @@ fn bug_3124_links() {
     }
 }
 
+// Only a newly installed guide may add the pack's lines to `.gitignore`.
+// trace:BUG-3124 | ai:claude
+fn gitignore(root: &Path, outside: Option<&Path>, missing: bool) {
+    let ignore = root.join(".gitignore");
+    let own = "target/\n.aida/*\n";
+    for cmd in [REFRESH, "init --refresh"] {
+        let _ = fs::remove_file(&ignore);
+        fs::write(outside.unwrap_or(&ignore), own).unwrap();
+        if let Some(outside) = outside {
+            symlink(outside, &ignore).unwrap();
+        }
+        fs::write(root.join(GUIDE), OLD).unwrap();
+        if missing {
+            fs::remove_file(root.join(NESTED)).unwrap();
+        }
+        let text = run(root, cmd, 0);
+        snapshot(root);
+        let after = fs::read_to_string(&ignore).unwrap();
+        if missing {
+            assert!(after.starts_with(own), "{cmd}: {after}");
+            assert!(after.contains("!.aida/discipline/**"), "{cmd}: {text}");
+        } else {
+            assert_eq!(after, own, "{cmd}: {text}");
+            assert!(!text.contains(".gitignore"), "{cmd}: {text}");
+        }
+        assert_eq!(ignore.is_symlink(), outside.is_some());
+    }
+}
+
+#[test]
+fn bug_3124_replaced_leaves_outside_ignore_file() {
+    let temp = project();
+    let elsewhere = tempfile::tempdir().unwrap();
+    gitignore(temp.path(), Some(&elsewhere.path().join("ignore")), false);
+}
+
+#[test]
+fn bug_3124_replaced_leaves_ignore_file() {
+    gitignore(project().path(), None, false);
+}
+
+#[test]
+fn bug_3124_installed_adds_ignore_lines() {
+    gitignore(project().path(), None, true);
+}
+
 #[test]
 fn bug_3124_permissions() {
     let temp = project();

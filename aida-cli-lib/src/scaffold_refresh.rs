@@ -472,6 +472,9 @@ fn refresh_packs(
     };
     if let Some(report) = discipline {
         if report.relocated > 0 || report.written > 0 {
+            // A guide that was only replaced changes nothing outside the pack.
+            // trace:BUG-3124 | ai:claude
+            let installed = report.relocated > 0 || report.written > report.replaced;
             let mut refresh = RefreshReport::default();
             refresh.refreshed = report
                 .relocated_paths
@@ -480,7 +483,9 @@ fn refresh_packs(
                 .collect();
             refresh.refreshed.sort();
             refresh.refreshed.dedup();
-            if let Ok(true) = crate::ensure_discipline_pack_gitignore_allow_list(project_root) {
+            if installed
+                && crate::ensure_discipline_pack_gitignore_allow_list(project_root).unwrap_or(false)
+            {
                 refresh.refreshed.push(PathBuf::from(".gitignore"));
             }
             packs.push(PackRefresh {

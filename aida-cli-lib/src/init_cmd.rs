@@ -2407,15 +2407,13 @@ fn complete_init_scaffolding(
     // on disk either way.
     // trace:BUG-19 | ai:claude
     if verbose {
-        if discipline_report.written > 0 {
+        // Replaced guides were named one by one. trace:BUG-3124 | ai:claude
+        let installed = discipline_report.written - discipline_report.replaced;
+        if installed > 0 {
             println!(
                 "  {} discipline guide{} scaffolded to {}",
-                discipline_report.written.to_string().green(),
-                if discipline_report.written == 1 {
-                    ""
-                } else {
-                    "s"
-                },
+                installed.to_string().green(),
+                if installed == 1 { "" } else { "s" },
                 ".aida/discipline/".dimmed(),
             );
         }
