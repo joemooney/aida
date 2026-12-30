@@ -1,0 +1,36 @@
+id: 01a2c8bc-0817-7d70-ae9d-d5f219e06997
+spec_id: STORY-04d931195d3a4224a6f4fe9bf7f1f9c1-014
+title: 'Review PR-6792: [AI:codex] refactor(mailbox): sending a mail is one function of the mail engine (Refs STORY-4656)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2c7d9`) for branch `story-4656-engine-send`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6792>
+  - Branch: `story-4656-engine-send` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-4656
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6792` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T20:54:55.767600096Z
+modified_at: 2026-12-30T20:54:55.767600096Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 7e3ffbfd66019c317e5d46ee9af2a03f717947c2
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 7e3ffbfd660
+  session: 01a2c7d9bc50
