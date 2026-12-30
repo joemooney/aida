@@ -31,15 +31,85 @@ description: |
   - [ ] A test with a store of a thousand files counts the parsed files through the real command.
   - [ ] The numbers above are measured again on the same copy, before and after.
 
-  DECISION (agent, 13:25): sketch first; no code before the advisor's look.
+  DECISION (agent, 13:16): sketch first; no code before the advisor's look.
   Why: four of the seven readings decide writes under the lock, so a wrongly shared one could overwrite somebody's change.
 status: Draft
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T20:14:51.449352105Z
-modified_at: 2026-12-30T20:14:51.449352105Z
+modified_at: 2026-12-30T20:17:19.460165450Z
 req_type: Bug
+history:
+- id: 01a2c899-9a64-7a01-9979-bb17f37046d8
+  author: joe
+  timestamp: 2026-12-30T20:17:19.460164518Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-30 11:45): measured on the developer computer while two real reviews started, and in a throwaway copy of the store without a forge. Found while looking for the cause of BUG-3142.
+
+      ## Problem
+      After a pull that brings something new, one program reads and parses all requirement files again and again. In the copy (11,535 files, 84 MB) `aida db sync --pull` read 660 MB and took 150 s wall time and 23 s of processor time. With 293 new commits the files were read about 16 times and it took 196 s; 84 s of that was waiting for a forge the copy does not have. A real review start spends 70 to 80 s here, reading 1.6 to 1.9 GB, before the reviewer begins.
+
+      Seven full readings were followed to their callers with a debugger:
+
+      | Nr. | Caller | Kind | Under the write lock |
+      |---|---|---|---|
+      | 1 | `scan_and_share` / `auto_bump_scan` (aida-cli-lib/src/db_reconcile.rs) | scan | no |
+      | 2 | `lane_recovery::reconcile_references_in`, atomic update | decision | yes |
+      | 3 | number check of that update (`admit_allocations`) | decision | yes |
+      | 4 | write of the completions | decision | yes |
+      | 5 | number check of that write | decision | yes |
+      | 6 | loading again after it | scan | no |
+      | 7 | `CachedGitBackend::ensure_cache_fresh`, rebuild | fills the cache | not looked at |
+
+      The other passes come through `list_objects` and `list_objects_strict` (aida-core/src/object_store.rs) and are not followed yet.
+
+      ## Acceptance
+      - [ ] The sketch names EVERY full reading of `aida db sync --pull` and `aida pull` with file, line, how often, and whether its result decides a write.
+      - [ ] Readings that only scan or fill the cache share one reading inside one command. A reading that decides a write under the lock sees the files as they are at that moment.
+      - [ ] A pull that brings N changed files parses in the order of N files more than a pull without news, not a multiple of the whole store.
+      - [ ] A file that another program writes between two steps is seen by the next step that decides something; a test shows it.
+      - [ ] Which specs are completed, which references are repaired and which numbers are refused is the same as before.
+      - [ ] A test with a store of a thousand files counts the parsed files through the real command.
+      - [ ] The numbers above are measured again on the same copy, before and after.
+
+      DECISION (agent, 13:25): sketch first; no code before the advisor's look.
+      Why: four of the seven readings decide writes under the lock, so a wrongly shared one could overwrite somebody's change.
+    new_value: |
+      ORIGIN (agent, 2026-12-30 11:45): measured on the developer computer while two real reviews started, and in a throwaway copy of the store without a forge. Found while looking for the cause of BUG-3142.
+
+      ## Problem
+      After a pull that brings something new, one program reads and parses all requirement files again and again. In the copy (11,535 files, 84 MB) `aida db sync --pull` read 660 MB and took 150 s wall time and 23 s of processor time. With 293 new commits the files were read about 16 times and it took 196 s; 84 s of that was waiting for a forge the copy does not have. A real review start spends 70 to 80 s here, reading 1.6 to 1.9 GB, before the reviewer begins.
+
+      Seven full readings were followed to their callers with a debugger:
+
+      | Nr. | Caller | Kind | Under the write lock |
+      |---|---|---|---|
+      | 1 | `scan_and_share` / `auto_bump_scan` (aida-cli-lib/src/db_reconcile.rs) | scan | no |
+      | 2 | `lane_recovery::reconcile_references_in`, atomic update | decision | yes |
+      | 3 | number check of that update (`admit_allocations`) | decision | yes |
+      | 4 | write of the completions | decision | yes |
+      | 5 | number check of that write | decision | yes |
+      | 6 | loading again after it | scan | no |
+      | 7 | `CachedGitBackend::ensure_cache_fresh`, rebuild | fills the cache | not looked at |
+
+      The other passes come through `list_objects` and `list_objects_strict` (aida-core/src/object_store.rs) and are not followed yet.
+
+      ## Acceptance
+      - [ ] The sketch names EVERY full reading of `aida db sync --pull` and `aida pull` with file, line, how often, and whether its result decides a write.
+      - [ ] Readings that only scan or fill the cache share one reading inside one command. A reading that decides a write under the lock sees the files as they are at that moment.
+      - [ ] A pull that brings N changed files parses in the order of N files more than a pull without news, not a multiple of the whole store.
+      - [ ] A file that another program writes between two steps is seen by the next step that decides something; a test shows it.
+      - [ ] Which specs are completed, which references are repaired and which numbers are refused is the same as before.
+      - [ ] A test with a store of a thousand files counts the parsed files through the real command.
+      - [ ] The numbers above are measured again on the same copy, before and after.
+
+      DECISION (agent, 13:16): sketch first; no code before the advisor's look.
+      Why: four of the seven readings decide writes under the lock, so a wrongly shared one could overwrite somebody's change.
 filed_at:
   code_sha: 2d53cceecc85bfbb273882c416d8426ca7b2c9cd
   branch: main
