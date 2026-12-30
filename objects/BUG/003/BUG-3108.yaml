@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-30T06:59:32.229512283Z
+modified_at: 2026-12-30T07:14:00.899443643Z
 req_type: Bug
 comments:
 - id: 01a2c38b-042e-7e30-a81e-4bde14273d7f
@@ -217,6 +217,23 @@ comments:
   created_at: 2026-12-30T06:59:32.229508970Z
   modified_at: 2026-12-30T06:59:32.229508970Z
   session_id: 01a2c52ab8f2
+- id: 01a2c5cc-774d-7861-ac72-f92a59cfe8b6
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on the second review of PR 6752 (ac5d63f9), round 3 of at most 4. The finding is true: two roots were mixed.
+    THE RULE: each reader keeps the root it has on main. Two of them exist: P = the AIDA project (mail, session handle, idle count) and C = the git checkout of the current folder (drain, orchestrator, drift, usage recording at the end). A list of worktrees belongs to the repository it was asked from and is handed only to readers of the same repository.
+    1. P and C are the same repository (the ordinary case, a linked worktree included): one list, as now.
+    2. C is another repository inside P (a vendor checkout, a submodule): two lists, one per repository, never one list for both. The budget of 500 ms holds for each of them alone.
+    3. No git at C or at P: as on main.
+    Before the change: write down for EVERY place in the status line that uses a root which of the two it uses on main (function, P or C); this table goes into the pull request, and each row has a test in the nested case. The two rounds were lost because this table was never made.
+    TESTS through the rendered line, compared with a build of main on the same made-up tree (text equal): nested repository without AIDA config, with an urgent mail that lies only in a sibling worktree of P, a live drain in P, a session handle, an idle count; the same inside a submodule; nested repository WITH its own AIDA config (then P = C). Number of lists: 1, 2, 2, 1.
+    MUST FAIL: the list of C given to the mail; the root of C for the session handle; the root of C for the idle count; two lists in the ordinary case.
+    Also out: the status question that is asked with main not known and thrown away.
+    At most 60 program lines and 150 lines of tests, added. All tests of rounds 1 and 2 stay as they are.
+  created_at: 2026-12-30T07:14:00.899443643Z
+  modified_at: 2026-12-30T07:14:00.899443643Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c387-f4ab-7670-aec5-4219cdd17e31
   author: joe
