@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-30T18:06:28.178708614Z
+last_run: 2026-12-30T19:05:14.240896409Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '11:07: main 10:25, 6780 in full CI (5 of 9 green), 6781 and 6786 approved behind it; iMac 478 GB, dell1 320, dell2 314 GB free'
-due_since: 2026-12-30T18:34:54.508955124Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-30T18:48:06.508868204Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: PRs wait their turn in the landing line or are in repair
