@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T03:56:36.489642348Z
-modified_at: 2026-12-30T16:56:16.097546778Z
+modified_at: 2026-12-30T16:58:17.777264335Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -75,6 +75,13 @@ comments:
   created_at: 2026-12-30T16:55:22.724851128Z
   modified_at: 2026-12-30T16:55:22.724851128Z
   session_id: 01a2c73523cb
+- id: 01a2c7e3-6432-7443-acda-cb79ceaa21d6
+  author: joe
+  content: 'Advisor 2026-12-30: PR 6784 (d712fd6b) read against the brief: the old and the new lookup ask the same question, only a failed one is told apart; no start is decided differently; no credentials in the text. Ready for review.'
+  created_at: 2026-12-30T16:58:17.777264335Z
+  modified_at: 2026-12-30T16:58:17.777264335Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c525-95bb-7db2-857b-2fa4e673db47
   author: joe
