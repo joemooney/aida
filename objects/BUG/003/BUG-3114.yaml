@@ -1,0 +1,38 @@
+id: 01a2c516-baec-7730-b7f1-0e96e865c277
+spec_id: BUG-3114
+agreed_id: BUG-3114
+title: dev-autopromote can skip in-flight forever beside another builder without any report
+description: |
+  ## Problem
+
+  The scheduled `dev-autopromote` job (`aida dev build --if-main-green`) treats `skip in-flight` (another build holds the checkout lock) as never stuck. Since BUG-3104 a skip with the same reason for more than 24 h is reported once, but `in-flight` and `unchanged` are excluded.
+
+  Seen on the developer host on 2026-12-29: the job runs every 2 h counted from its last run, and a host cron autobuild runs at `0 */2`. The job's run at 20:02 met the cron build and skipped `in-flight`. Its next run at about 22:02 meets the 22:00 cron build again, and so on: the two are locked in phase. The job never builds and never reports it, because in-flight never counts. That host's `~/.aida/dev-autopromote.log` already shows 192 `skip in-flight` among its last 400 outcomes, together with 193 `skip dirty` (fixed by BUG-3104).
+
+  ## Change
+
+  Several `skip in-flight` in a row, while live stays behind the newest green main, count as "not built": after more than 24 h without a build of the job's own, measured from the first skip of the streak, the job reports once through its failure route. The report says how many in-flight skips and how long, and that another builder (named by the lock holder if known) holds the lock at every run. `unchanged` (live is at the newest green main) still never counts, because then nothing is missing. A build of the job's own ends the streak.
+
+  ## Acceptance
+
+  - With an injected clock: in-flight at every run for 23 h is not reported; for 25 h it is reported once, non-zero, with the count and the age; the next in-flight run is quiet; a build ends the streak.
+  - An in-flight streak while live equals the newest green main is never reported.
+  - Existing BUG-3104 stuck-skip tests stay green.
+
+  Vendor: codex. Small.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T03:55:30.924520782Z
+modified_at: 2026-12-30T03:55:30.924520782Z
+req_type: Bug
+filed_at:
+  code_sha: 5b78e0090afd622e3ab1a077372d34a94cebd955
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 1c278712a1e
+  vendor: claude
+  session: 01a2a697-775e-7772-be6e-fe94cc341ffb
+  harness_version: 2.1.358 (Claude Code)
