@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '09:05: landing 08:50, 6777 in its full checks, two approved behind it; 6751, 6780, 6773 are drafts under repair with rulings'
+due_since: 2026-12-30T16:30:51.839282413Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-30T16:25:14.856555454Z
+  job: stalled-reviews
+  error: 'exit 1: '
