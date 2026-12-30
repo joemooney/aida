@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 import yaml
 
-from tests.test_gdma_ci import adapter
+from tests.test_gdma_ci import SELECTION, adapter
 
 ROOT = Path(__file__).resolve().parents[1]
 GUARD = runpy.run_path(ROOT / "scripts/check-docs-inputs.py")
@@ -137,6 +137,7 @@ class DocumentInputs(unittest.TestCase):
             ('ROOT = Path(__file__).resolve().parent.parent', 'ROOT / "docs" / "guide.md"', GUIDE),
             ('ROOT = Path(__file__).resolve().parents[1]', '(ROOT / "docs" / "guide.md").read_text()', GUIDE),
             ('REPO = pathlib.Path(__file__).parents[1]', '(REPO / "docs" / "sample.txt").read_text()', "docs/sample.txt"),
+            ('ROOT: Path = Path(__file__).resolve().parents[1]', '(ROOT / "docs" / "guide.md").read_text()', GUIDE),
             ('ROOT = Path(__file__).parents[1]', 'site = ROOT / "docs"\n(site / "guide.md").read_text()', GUIDE),
         ]:
             with self.subTest(expr=expr):
@@ -152,6 +153,7 @@ class DocumentInputs(unittest.TestCase):
             ("crate/lib.rs", 'let page = helper("guide.md");'),
             ("tests/read.py", 'helper("guide.md")'),
             ("tests/read.sh", 'cat "guide.md"'),
+            ("tests/read.sh", "cat guide.md"),
         ]:
             with self.subTest(name=name):
                 self.write(name, text)
@@ -177,6 +179,8 @@ class DocumentInputs(unittest.TestCase):
         for expr in (f'{root}.join("docs").join("guide.md")',
                      f'let base = {root};\nbase.join("docs")\n    .join("guide.md")',
                      'let base = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");\n'
+                     'base.join("docs").join("guide.md")',
+                     'let base: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");\n'
                      'base.join("docs").join("guide.md")'):
             with self.subTest(expr=expr):
                 self.write("crate/lib.rs", expr)
@@ -284,3 +288,35 @@ class Selection(unittest.TestCase):
                 self.assertEqual(output.read_text(), f"full_ci={str(expected).lower()}\n")
                 with patch.object(adapter, "ROOT", root):
                     self.assertEqual(adapter.full_ci(base, docs, skipped), expected)
+
+    def test_gitlab_job_selects_the_tier(self):
+        """The whole adapter on a real repository: which diffs reach a full-only step."""
+        template = "aida-core/templates/commands/aida-advise.md"
+        mark = {"if": "steps.changes.outputs.full_ci == 'true'", "run": "touch full-tier-ran"}
+        job = {"strategy": {"matrix": {"shard": ["gates"]}}, "steps": [*SELECTION, mark]}
+        for event in ("merge_request_event", "push"):
+            for name, expected in ((template, True), ("README.md", True), ((Path("docs") / "plain.md").as_posix(), False)):
+                with self.subTest(event=event, name=name), tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+
+                    def git(*args):
+                        return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+                    for path, text in ((WORKFLOW, yaml.safe_dump({"jobs": {"build": job}})), (name, "before")):
+                        (root / path).parent.mkdir(parents=True, exist_ok=True)
+                        (root / path).write_text(text)
+                    git("init", "-q")
+                    git("config", "user.name", "Document tests")
+                    git("config", "user.email", "docs@example.invalid")
+                    git("add", "-f", ".")
+                    git("commit", "-qm", "base")
+                    base = git("rev-parse", "HEAD")
+                    git("update-ref", "refs/remotes/origin/main", base)
+                    (root / name).write_text("after")
+                    git("commit", "-qam", "change")
+                    environ = {"CI_PIPELINE_SOURCE": event}
+                    if event == "push":
+                        environ["CI_COMMIT_BEFORE_SHA"] = base
+                    with patch.object(adapter, "ROOT", root):
+                        self.assertEqual(adapter.main(["--lane", "gates"], environ=environ), 0)
+                    self.assertEqual((root / "full-tier-ran").exists(), expected)

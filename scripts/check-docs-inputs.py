@@ -3,9 +3,9 @@
 
 FAILS for: a document in the repository's root (read or not); one named by its
 path from the root as one literal; an include; a path put together with `/` in
-Python from Path(__file__) or with .join() in Rust from CARGO_MANIFEST_DIR.
-Other forms, such as joinpath, os.path.join, format strings or a bare name, are
-listed as notes.
+Python from Path(__file__) or with .join() in Rust from CARGO_MANIFEST_DIR,
+directly or through a name. Paths built in any other way are not checked. The
+notes are a help for the reader and not complete.
 """
 # trace:BUG-3095 | ai:codex
 import ast
@@ -163,13 +163,14 @@ def python_reads(source, text, bare):
             if (node.value.startswith(("docs/", "../docs/", "./docs/")) or node.value in bare or
                     "/" in node.value and node.value.endswith(".md")):
                 yield node.lineno, node.value
-        elif isinstance(node, (ast.Assign, ast.BinOp)):
+        elif isinstance(node, (ast.Assign, ast.BinOp)) or isinstance(node, ast.AnnAssign) and node.value:
             try:
-                path = resolve(node.value if isinstance(node, ast.Assign) else node)
+                path = resolve(node if isinstance(node, ast.BinOp) else node.value)
             except (AttributeError, IndexError, TypeError):
                 path = None
-            if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
-                names[node.targets[0].id] = path
+            target = node.targets[0] if isinstance(node, ast.Assign) else getattr(node, "target", None)
+            if isinstance(target, ast.Name):
+                names[target.id] = path
             elif isinstance(node, ast.BinOp) and path:
                 consumed.update(ast.walk(node))
                 yield node.lineno, str(path)
@@ -180,7 +181,7 @@ def python_reads(source, text, bare):
 
 
 CHAIN = re.compile(
-    r'(?:let (?:mut )?(\w+)\s*=\s*)?(?:[\w:]+\(\s*env!\("CARGO_MANIFEST_DIR"\)\s*\)|(\w+)(?=\s*\.))'
+    r'(?:let (?:mut )?(\w+)(?:\s*:[^=;]+)?\s*=\s*)?(?:[\w:]+\(\s*env!\("CARGO_MANIFEST_DIR"\)\s*\)|(\w+)(?=\s*\.))'
     r'((?:\s*\.(?:join\(\s*"[^"]+"\s*\)|parent\(\)|unwrap\(\)))*)'
 )
 
@@ -253,14 +254,14 @@ def check(root, fixtures):
             value = match[2]
             start = match.start()
             shell = SHELL.fullmatch(value) if name.endswith(".sh") else None
-            if start in arguments or shell and shell[1] in files:
+            if start in arguments or shell and shell[1] in files | bare:
                 continue
             if "/" in value or value in bare:
                 reads.append((text.count(chr(10), 0, start) + 1, value))
         if name.endswith(".py"):
             reads = python_reads(source, text, bare)
         elif name.endswith(".sh"):
-            reads += [(text.count("\n", 0, m.start()) + 1, m[1]) for m in SHELL.finditer(text) if m[1] in files]
+            reads += [(text.count("\n", 0, m.start()) + 1, m[1]) for m in SHELL.finditer(text) if m[1] in files | bare]
         for line, value in reads:
             path = re.sub(r"^(?:\.\.?/)+", "", os.path.normpath(value))
             if value.startswith("../"):
