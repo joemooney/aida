@@ -35,7 +35,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T16:15:37.108051137Z
-modified_at: 2026-12-30T17:11:57.276833942Z
+modified_at: 2026-12-30T17:12:50.753558182Z
 req_type: Bug
 comments:
 - id: 01a2c7be-9983-7583-924c-360ec8f87535
@@ -43,6 +43,13 @@ comments:
   content: 'Advisor 2026-12-30: approved, low. The answer to the first question comes first, from the code, as a comment here; the brief follows it. No new dependency of a shipped program for the sake of a test.'
   created_at: 2026-12-30T16:18:06.559158960Z
   modified_at: 2026-12-30T16:18:06.559158960Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c7f0-b6e0-7e10-adc6-a6671f872795
+  author: joe
+  content: 'ADVISOR SIGN-OFF 2026-12-30: brief-BUG-3137.md 39f71b4414ae (the copy is made by cp; tests only).'
+  created_at: 2026-12-30T17:12:50.753558182Z
+  modified_at: 2026-12-30T17:12:50.753558182Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
