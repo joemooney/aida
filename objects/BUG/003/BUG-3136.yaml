@@ -35,12 +35,12 @@ description: |
   - The check stands inside the closure of `promotion_pass` and is mixed with its reading of verdicts. It has to become one function that both call.
   - The train runs with a time limit for each forge call. The reads of the check must stay within it.
   - The order: the pass goes by its own list, the train by its line. When the place is free the first of the two gets it. Whether the train's first PR should go before the pass is to be decided by the advisor.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T14:49:16.966282238Z
-modified_at: 2026-12-30T14:53:54.565285580Z
+modified_at: 2026-12-30T14:53:56.206234775Z
 req_type: Bug
 comments:
 - id: 01a2c771-8340-7d90-b2c7-7d2f2ffb0051
@@ -57,6 +57,16 @@ comments:
   modified_at: 2026-12-30T14:53:54.565285580Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+history:
+- id: 01a2c771-886e-7653-8885-06ccc4683f22
+  author: joe
+  timestamp: 2026-12-30T14:53:56.206226296Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
