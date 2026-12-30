@@ -327,6 +327,13 @@ comments:
   created_at: 2026-12-30T05:13:39.619802496Z
   modified_at: 2026-12-30T05:13:39.619802496Z
   session_id: 01a2c53d7d5a
+- id: 01a2c55e-9628-7df2-955a-d7df7fa9e0aa
+  author: joe
+  content: 'Advisor 2026-12-29 on 9a71f197, before its review: the five points of the ruling are met but for two gaps, repaired in one more commit: (1) shell tests that read a file behind a variable ("$ROOT/docs/...") are seen; docs/cli/glossary-anchors.py and docs/cli/12-glossary.md join the list; (2) a Python path with a part that can not be resolved is listed as a note. Measured: of 46 document-only commits since mid November 30 would still take the short run.'
+  created_at: 2026-12-30T05:13:59.697959366Z
+  modified_at: 2026-12-30T05:13:59.697959366Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c4e8-6e2f-7b22-b264-541d0a407855
   author: joe
