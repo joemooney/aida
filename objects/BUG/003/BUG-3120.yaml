@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T08:11:21.927010850Z
-modified_at: 2026-12-30T10:57:52.741633744Z
+modified_at: 2026-12-30T11:30:18.219453240Z
 req_type: Bug
 comments:
 - id: 01a2c60c-a5cd-7210-a170-e420a27c4961
@@ -78,6 +78,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: The 24-line tests-only patch passes all 12 BUG-2133 tests and 61 CI guards. The clean targeted run passed 134 of 135. run_init_adoption_precedes_local_choices now fails at adopted_init_route because the lane target is under an aida-seat-* ancestor. seat_clone_detect::seat_clone_root treats even the nested test repo as a private clone. Git refuses the plane lookup before the ordering assertion. The source is read-only and the alternate writable temporary roots are excluded by discovery. The local-choice probe met this refusal and the remaining controls could not establish acceptance. Publication blocked. Inventory and test evidence are in /tmp/bug3120.yY9r1SS0/handoff.md.. No triage reason was given.'
   created_at: 2026-12-30T10:56:03.084273149Z
   modified_at: 2026-12-30T10:56:03.084273149Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c6b7-1bf2-70a3-a721-85e8b34e603b
+  author: joe
+  content: 'Advisor 2026-12-30: PR 6776 (3da230fe) read: five changed lines of test code, every assertion as before, proven in a read-only source tree and with both faults; the other tests are listed. No objection; review. Lands third in the line because every lane meets this red.'
+  created_at: 2026-12-30T11:30:18.219453240Z
+  modified_at: 2026-12-30T11:30:18.219453240Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
