@@ -18,15 +18,59 @@ description: |
   - [ ] With news: same result as before, same output.
   - [ ] A test shows that a second writer does not wait behind a pull without news.
 
-  DECISION (agent, 13:25): sketch first.
+  DECISION (agent, 13:16): sketch first.
   Why: the lock also protects repairs that must not be skipped after a pull that was broken off.
 status: Draft
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T20:15:04.017876831Z
-modified_at: 2026-12-30T20:15:04.017876831Z
+modified_at: 2026-12-30T20:17:21.375904921Z
 req_type: Bug
+history:
+- id: 01a2c899-a1df-76a1-a6fa-08cff1726b80
+  author: joe
+  timestamp: 2026-12-30T20:17:21.375904277Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-30 11:45): measured in a throwaway copy of the store, found while looking for the cause of BUG-3142.
+
+      ## Problem
+      `aida pull --store-only` with nothing new to fetch ("no new commits") holds the store's write lock for 16.8 s in a store with 11,535 files, and reads 246 MB. During that time nobody else on the computer can add a spec, a comment or a status. The command itself says so: "store write lock held 16839 ms by aida pull". `aida db sync --pull` without news needs 6 s and 111 MB in the same copy.
+
+      Seats and lanes run this command many times an hour, so other writers wait behind it for no result.
+
+      ## Acceptance
+      - [ ] The sketch names what runs under the lock when the fetch brought nothing, with file and line, and why each part needs the lock.
+      - [ ] `aida pull --store-only` without news holds the write lock at most 1 s in a store of this size, measured in the same copy with three runs each before and after.
+      - [ ] "Nothing new" is decided from the commits: the fetched tip is already contained in the local one AND the last pull that finished had seen this local tip. When either is unknown the command does what it does today.
+      - [ ] Work that a broken-off earlier pull left behind is still done by the next pull, also without news.
+      - [ ] With news: same result as before, same output.
+      - [ ] A test shows that a second writer does not wait behind a pull without news.
+
+      DECISION (agent, 13:25): sketch first.
+      Why: the lock also protects repairs that must not be skipped after a pull that was broken off.
+    new_value: |
+      ORIGIN (agent, 2026-12-30 11:45): measured in a throwaway copy of the store, found while looking for the cause of BUG-3142.
+
+      ## Problem
+      `aida pull --store-only` with nothing new to fetch ("no new commits") holds the store's write lock for 16.8 s in a store with 11,535 files, and reads 246 MB. During that time nobody else on the computer can add a spec, a comment or a status. The command itself says so: "store write lock held 16839 ms by aida pull". `aida db sync --pull` without news needs 6 s and 111 MB in the same copy.
+
+      Seats and lanes run this command many times an hour, so other writers wait behind it for no result.
+
+      ## Acceptance
+      - [ ] The sketch names what runs under the lock when the fetch brought nothing, with file and line, and why each part needs the lock.
+      - [ ] `aida pull --store-only` without news holds the write lock at most 1 s in a store of this size, measured in the same copy with three runs each before and after.
+      - [ ] "Nothing new" is decided from the commits: the fetched tip is already contained in the local one AND the last pull that finished had seen this local tip. When either is unknown the command does what it does today.
+      - [ ] Work that a broken-off earlier pull left behind is still done by the next pull, also without news.
+      - [ ] With news: same result as before, same output.
+      - [ ] A test shows that a second writer does not wait behind a pull without news.
+
+      DECISION (agent, 13:16): sketch first.
+      Why: the lock also protects repairs that must not be skipped after a pull that was broken off.
 filed_at:
   code_sha: 2d53cceecc85bfbb273882c416d8426ca7b2c9cd
   branch: main
