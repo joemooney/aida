@@ -33,8 +33,23 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T18:19:59.047930627Z
-modified_at: 2026-12-30T18:26:49.589808034Z
+modified_at: 2026-12-30T18:26:50.816600192Z
 req_type: Bug
+comments:
+- id: 01a2c834-76a0-7560-9c1a-bf8149ff8e44
+  author: joe
+  content: |-
+    ADVISOR SIGN-OFF 2026-12-30: sketch-BUG-3145.md f4ea46eecf93, approved with these additions. Claude lane, strict, one slice, 110 / 260 lines.
+    a) `aida status` is a display: yes. The LISTING of `aida merge-hold` keeps the full read: it is the place where somebody asks exactly this question, and it is asked seldom. `lane_liveness` and the callers of `needs_attention_lens`: read who acts on the answer without asking the landing again (start, relaunch or skip a lane); such a caller is a decision and keeps the full read. Name each caller in the PR text.
+    b) `none` may be remembered only when the answer follows from this ONE file. If the folding also looks at something else (a grant, the head, another file, the time), the memory holds only the weaker fact "this file has no hold event", and the rest is folded each time.
+    c) A file whose change time lies less than two seconds before the read is not remembered (two writes in one tick of the clock leave the same time; git has the same rule for its index). The change time is ctime, not mtime. Test: a rewrite of the same length right after the read.
+    d) The memory belongs to the ledger folder that was read (a linked worktree reads the primary's). It names that folder; another one: full read. Two processes write at the same time: the last rename wins, both answers are right. A file that vanished and came back under the same name is read (inode).
+    Must fail in addition: the two-second rule left out; a memory of another folder used.
+    The measure after it: bytes and opened files of one `aida list --limit 1` before, first call, second call, on a copy of a large ledger, in the PR text.
+  created_at: 2026-12-30T18:26:50.816600192Z
+  modified_at: 2026-12-30T18:26:50.816600192Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c834-7075-7010-a5d0-91f00a28f9af
   author: joe
