@@ -37,6 +37,7 @@ pub(crate) fn add_aida_gitignore_entries(
     worktree_dir: &str,
 ) -> Result<bool> {
     use std::io::Write;
+    use std::os::unix::fs::OpenOptionsExt;
     let gitignore_path = cwd.join(".gitignore");
     let store_entry = format!(
         "\n# AIDA distributed store (orphan branch worktree)\n\
@@ -139,8 +140,7 @@ pub(crate) fn add_aida_gitignore_entries(
          .agents/hooks.json\n";
 
     if !gitignore_path.exists() {
-        std::fs::write(
-            &gitignore_path,
+        std::fs::File::create_new(&gitignore_path)?.write_all(
             format!(
                 "{}{}{}{}{}{}{}{}{}",
                 store_entry,
@@ -152,7 +152,8 @@ pub(crate) fn add_aida_gitignore_entries(
                 plans_draft_entry,
                 settings_local_entry,
                 agents_hooks_entry
-            ),
+            )
+            .as_bytes(),
         )?;
         return Ok(false);
     }
@@ -161,6 +162,7 @@ pub(crate) fn add_aida_gitignore_entries(
     let mut wrote = false;
     let mut file = std::fs::OpenOptions::new()
         .append(true)
+        .custom_flags(libc::O_NOFOLLOW)
         .open(&gitignore_path)?;
     if !content.contains(worktree_dir) {
         file.write_all(store_entry.as_bytes())?;
@@ -253,3 +255,34 @@ pub(crate) fn add_aida_gitignore_entries(
     }
     Ok(wrote)
 }
+
+// trace:BUG-3113 | ai:codex
+pub(crate) const PROBE: &str = ".aida/paused.json";
+
+pub(crate) fn project_git(root: &std::path::Path) -> Option<std::process::Command> {
+    if !root.join(".aida/config.toml").is_file() {
+        return None;
+    }
+    let mut git = aida_core::git_ops::host_fetch_git_command(root);
+    crate::worktree_gc::scrub_inherited_git_env(&mut git);
+    git.args(["--no-optional-locks", "-c", "core.fsmonitor=false"]);
+    (git.get_program() != "sh").then_some(git)
+}
+
+pub(crate) fn missing_rule(root: &std::path::Path) -> bool {
+    project_git(root).is_some_and(|mut git| {
+        git.args(["check-ignore", "-q", "--no-index", "--", PROBE])
+            .output()
+            .is_ok_and(|out| out.status.code() == Some(1))
+    })
+}
+
+pub(crate) fn hint_missing_rule(root: &std::path::Path) {
+    if missing_rule(root) {
+        eprintln!(".gitignore lacks the rule for .aida; add it with: aida scaffold apply");
+    }
+}
+
+#[cfg(test)]
+#[path = "tests/bug_3113.rs"]
+mod tests;

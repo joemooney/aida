@@ -37,6 +37,9 @@ mod lane_binaries;
 #[path = "doctor/mail_wake.rs"]
 mod mail_wake;
 
+// trace:BUG-3113 | ai:codex
+#[path = "doctor/local_files.rs"]
+mod local_files;
 #[path = "doctor/uncommitted_scaffold.rs"]
 mod scaffold;
 
@@ -354,7 +357,9 @@ pub(crate) fn handle_doctor_command(
                             *fail_on_findings,
                         );
                     }
-                    Some(category @ ("remote-drift" | scaffold::CATEGORY)) => {
+                    Some(
+                        category @ ("remote-drift" | scaffold::CATEGORY | local_files::CATEGORY),
+                    ) => {
                         return doctor_check_store_free_light(category, *json, *fail_on_findings);
                     }
                     _ => {}
@@ -891,6 +896,9 @@ pub(crate) fn doctor_multi_agent(opts: DoctorRunOptions) -> Result<()> {
         }
     }
 
+    if doctor_category_selected(opts.category.as_deref(), local_files::CATEGORY)? {
+        findings.extend(local_files::scan(&project_root));
+    }
     if doctor_category_selected(opts.category.as_deref(), scaffold::CATEGORY)? {
         findings.extend(scaffold::scan(&project_root)?);
     }
@@ -1642,9 +1650,18 @@ fn collect_github_core_budget(
 fn doctor_check_store_free_light(category: &str, json: bool, fail_on_findings: bool) -> Result<()> {
     // Keep the invoking seat for codegraph reachability; other scans use main.
     // trace:STORY-2630 | ai:codex
-    let invoking_root = find_project_root()?;
+    let invoking_root = match find_project_root() {
+        Err(_) if category == local_files::CATEGORY => {
+            let empty = DoctorReport::from_findings(Vec::new());
+            return emit_doctor_report(empty, None, doctor_render_mode(json), false, |_| {});
+        }
+        root => root?,
+    };
     let project_root = main_worktree_root_from(&invoking_root);
     let mut report = match category {
+        local_files::CATEGORY => {
+            DoctorReport::from_findings(local_files::scan(&project_root).into_iter().collect())
+        }
         scaffold::CATEGORY => DoctorReport::from_findings(scaffold::scan(&project_root)?),
         // trace:TASK-3899 | ai:codex
         crate::forge::CORE_BUDGET_CATEGORY => {

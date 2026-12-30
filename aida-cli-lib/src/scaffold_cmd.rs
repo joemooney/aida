@@ -369,6 +369,27 @@ pub(crate) fn handle_scaffold_command(
             // trace:TASK-1503 | ai:claude
             drop(skill_recorder);
 
+            // trace:BUG-3113 | ai:codex
+            if crate::gitignore_entries::missing_rule(&root) {
+                let path = root.join(".gitignore");
+                if path.is_symlink() {
+                    println!(
+                        "  {} .gitignore → {} (skipped — symlink; writing would corrupt the target; {})",
+                        crate::glyph(crate::glyphs::Glyph::Warning).yellow(),
+                        path.read_link()?.display(),
+                        aida_core::scaffolding::SYMLINK_SKIP_REMEDY
+                    );
+                    skipped += 1;
+                } else if *dry_run {
+                    println!("  ~ .gitignore (would add the missing rules for .aida)");
+                    would_update += 1;
+                } else {
+                    crate::add_aida_gitignore_entries(&root, ".aida-store")?;
+                    println!("  ~ .gitignore (added the missing rules for .aida)");
+                    updated += 1;
+                }
+            }
+
             println!();
             if *dry_run {
                 let total_changes = would_create + would_update;
