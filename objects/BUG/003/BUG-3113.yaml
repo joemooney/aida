@@ -37,9 +37,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-30T17:55:48.916614506Z
+modified_at: 2026-12-30T18:10:12.740578494Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:1ca7f958
 - deferred-comment:finding-hash:453460f2
 - deferred-comment:finding-hash:47370aa3
 - deferred-comment:finding-hash:8af2ba8a
@@ -47,6 +48,7 @@ tags:
 - deferred-comment:finding-hash:98ec6348
 - deferred-comment:finding-hash:9e1a207e
 - deferred-comment:finding-hash:abec5b9f
+- deferred-comment:finding-hash:d4534cc7
 - deferred-comment:finding-hash:e4bd850e
 relationships:
 - rel_type:
@@ -464,6 +466,30 @@ comments:
   created_at: 2026-12-30T17:55:48.916610867Z
   modified_at: 2026-12-30T17:55:48.916610867Z
   session_id: 01a2c74fe74b
+- id: 01a2c825-39de-7f91-9ea4-31cde5763a94
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1ca7f958
+
+    from-review:BUG-3113
+    Reviewed sha: 4322c6af231d8e8b651814da0bdb0bb111834421
+
+    BUG-3113 AC4 requires “A .gitignore that is a link, no regular file, or has a second hard link is not opened; one line says so.” Hard-link the old .aida/cache.db-only file to a second name outside the project. Expect the warning without opening it. gitignore_entries.rs:280–288 runs check-ignore first, so Git opens and reads the shared inode (Git 2.43.0 dir.c:1025–1055) before the nlink check at :308. The warning and unchanged bytes in tests/bug_3113.rs:210–242 establish write protection only. The base d2cc1d304efd790e09d00802524a8eaf3e810685 has no scaffold ignore probe. Check the link count before invoking Git on this path.
+  created_at: 2026-12-30T18:10:12.574994002Z
+  modified_at: 2026-12-30T18:10:12.574994002Z
+  session_id: 01a2c821b62d
+- id: 01a2c825-3a84-72e3-8bf0-0856da9d3a7a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d4534cc7
+
+    from-review:BUG-3113
+    Reviewed sha: 4322c6af231d8e8b651814da0bdb0bb111834421
+
+    BUG-3113 is still done from publication of 4322c6af231d. Ask the advisor to return it to in-progress before landing a partial change. BUG-2696 in aida-cli-lib/src/db_reconcile.rs allows a Refs commit to complete a done spec.
+  created_at: 2026-12-30T18:10:12.740574493Z
+  modified_at: 2026-12-30T18:10:12.740574493Z
+  session_id: 01a2c821b62d
 history:
 - id: 01a2c4d3-c2e6-76a1-a327-8737c4e5561e
   author: joe
