@@ -16,14 +16,17 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T01:06:01.479001379Z
-modified_at: 2026-12-30T07:07:23.857604216Z
+modified_at: 2026-12-30T07:15:13.037168654Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:35f8441b
+- deferred-comment:finding-hash:43ffda6a
 - deferred-comment:finding-hash:696add5c
 - deferred-comment:finding-hash:98b24cc4
+- deferred-comment:finding-hash:991672c2
 - deferred-comment:finding-hash:d59eed63
 - deferred-comment:finding-hash:e99063d0
+- deferred-comment:finding-hash:fa2fcf85
 relationships:
 - rel_type:
     custom: implemented-by
@@ -220,6 +223,42 @@ comments:
   created_at: 2026-12-30T07:07:23.857601032Z
   modified_at: 2026-12-30T07:07:23.857601032Z
   session_id: 01a2c54a9613
+- id: 01a2c5cd-8e85-7fe3-9e0e-2cd9cbc7ec28
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fa2fcf85
+
+    from-review:PR-6762
+    Reviewed sha: 0b481bef4f0faad9f12cd4618e9f1ae70ad9be68
+
+    BUG-3087 ac849165. The leased case in aida-cli-lib/src/tests/bug_3087_tests.rs:86–95 checks only presence of activity-write. Removing the session write timer in leases.rs:1828 still leaves the role timer in role.rs:629 to satisfy it. The held cases at lines 75–78 cover only reads. Removing either write step assignment also passes. Exercise a stalled session save and a stalled role save separately, asserting the corresponding skipped labels. Isolate the session write timer from the role save in a successful leased case.
+  created_at: 2026-12-30T07:15:12.645060588Z
+  modified_at: 2026-12-30T07:15:12.645060588Z
+  session_id: 01a2c5cb11ed
+- id: 01a2c5cd-8f6f-72b0-9169-c3975b0e2431
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:43ffda6a
+
+    from-review:PR-6762
+    Reviewed sha: 0b481bef4f0faad9f12cd4618e9f1ae70ad9be68
+
+    BUG-3087 acfe70be. The stalled children in aida-cli-lib/src/tests/bug_3087_tests.rs:121–150,188–194 have only a 60-second watchdog. Changing SHOW_ACTIVITY_LIMIT in role.rs:510 from 250 ms to 5 s still produces the expected bytes and labels. Check the configured budget and verify the held worker returns control within a bounded allowance for scheduling.
+  created_at: 2026-12-30T07:15:12.879707886Z
+  modified_at: 2026-12-30T07:15:12.879707886Z
+  session_id: 01a2c5cb11ed
+- id: 01a2c5cd-900d-76b3-b568-4725083acdd1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:991672c2
+
+    from-review:PR-6762
+    Reviewed sha: 0b481bef4f0faad9f12cd4618e9f1ae70ad9be68
+
+    BUG-3087 acfe70be. In aida-cli-lib/src/tests/bug_3087_tests.rs:165–169 the ordinary leased show and tree show use the same ID, with only one final recent-spec check. A missing ordinary session entry is masked by the tree entry. Moving the tree guard in requirements_cli.rs:6784 into a scope that ends before render_tree would also pass, since the held tests exercise only ordinary output. Check each saved entry independently and hold the tree note to verify output order.
+  created_at: 2026-12-30T07:15:13.037164690Z
+  modified_at: 2026-12-30T07:15:13.037164690Z
+  session_id: 01a2c5cb11ed
 history:
 - id: 01a2bf57-00a7-7a23-a5a0-1a9985283fa3
   author: joe
