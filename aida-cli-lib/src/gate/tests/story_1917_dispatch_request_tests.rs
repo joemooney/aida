@@ -231,6 +231,7 @@ fn mandate_start_scope_dispatch_is_explicit_and_not_default() {
         policy: &ship_policy,
         head: Some(ship_head.as_str()),
         carry_over: None,
+        rework_verdicts: &[],
         changed_paths: Some(&ship_paths),
         protected: crate::gate::mandate_gates::ProtectedPaths::floor_ref(),
         ship_gate: None,
