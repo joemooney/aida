@@ -1721,14 +1721,15 @@ impl Budget {
 
 // ── Git identity and inventory ───────────────────────────────────────────────
 
-fn read_small(path: &Path) -> Option<String> {
-    let mut s = String::new();
+// trace:BUG-3108 | ai:codex
+fn read_small(path: &Path) -> Option<std::ffi::OsString> {
+    let mut s = Vec::new();
     File::open(path)
         .ok()?
         .take(SMALL_FILE)
-        .read_to_string(&mut s)
+        .read_to_end(&mut s)
         .ok()?;
-    Some(s.trim().to_string())
+    Some(OsStr::from_bytes(s.trim_ascii()).to_owned())
 }
 
 /// The canonical common Git directory of worktree root `root`, verified from
@@ -1744,8 +1745,9 @@ fn common_git_of(root: &Path) -> Result<PathBuf, SourceErrorCode> {
     }
     let pointer = read_small(&dotgit).ok_or(SourceErrorCode::NotAGitCheckout)?;
     let admin = pointer
-        .strip_prefix("gitdir:")
-        .map(|p| root.join(p.trim()))
+        .as_bytes()
+        .strip_prefix(b"gitdir:")
+        .map(|p| root.join(OsStr::from_bytes(p.trim_ascii())))
         .ok_or(SourceErrorCode::NotAGitCheckout)?;
     let admin = std::fs::canonicalize(admin).map_err(|_| SourceErrorCode::CommonGitMismatch)?;
     // The admin directory must point back at this worktree, so a copied or
@@ -1841,6 +1843,7 @@ pub fn worktree_paths(checkout: &Path) -> Result<Vec<PathBuf>, SourceErrorCode> 
 // trace:BUG-3108 | ai:codex
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorktreeList {
+    checkout: PathBuf,
     common: Option<PathBuf>,
     bytes: Result<Vec<u8>, SourceErrorCode>,
 }
@@ -1849,7 +1852,11 @@ impl WorktreeList {
     pub fn read(checkout: &Path, limits: &ReadLimits) -> Self {
         let common = common_git_of(checkout).ok();
         let bytes = list_worktrees(checkout, &mut Budget::new(limits));
-        Self { common, bytes }
+        Self {
+            checkout: checkout.to_path_buf(),
+            common,
+            bytes,
+        }
     }
 
     fn for_mail(&self, repo: &Path, budget: &mut Budget) -> Result<Vec<u8>, SourceErrorCode> {
@@ -1864,7 +1871,7 @@ impl WorktreeList {
     }
 
     pub fn main(&self, checkout: &Path) -> Option<PathBuf> {
-        if self.common.as_ref()? != &common_git_of(checkout).ok()? {
+        if self.checkout != checkout {
             return None;
         }
         let first = self.bytes.as_ref().ok()?.split(|b| *b == 0).next()?;

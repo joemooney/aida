@@ -155,7 +155,7 @@ fn count_calls(size: usize, fail: bool) -> usize {
         fs::write(dir.path().join("fail"), "").unwrap();
         let wt = dir.path().join("wt0");
         std::env::set_current_dir(&wt).unwrap();
-        assert_eq!(render(&[]), Some(wt));
+        assert_eq!(render(&[]), None);
     } else {
         assert_eq!(render(&[]), Some(root));
     }
@@ -226,5 +226,164 @@ fn bug_3108_list_parity() {
     assert_eq!(
         crate::statusline_counts::urgent_count(&mail),
         crate::read_urgent_unread_count_for(&wt, &audience, &limits)
+    );
+}
+
+// trace:BUG-3108 | ai:codex
+fn limited_git(dir: &Path, fault: &str) -> EnvVarGuard {
+    use std::process::Command;
+    let real = Command::new("which").arg("git").output().unwrap();
+    let real = std::str::from_utf8(&real.stdout).unwrap().trim();
+    crate::test_exec::write_executable(
+        &dir.join("git"),
+        &format!(
+            r#"#!/bin/sh
+case "$*" in
+  *'worktree list'*) echo list >> '{}';;
+esac
+case "$*" in
+  *'worktree list --porcelain -z'*) {fault};;
+esac
+exec '{real}' "$@"
+"#,
+            dir.join("calls").display()
+        ),
+    );
+    EnvVarGuard::prepend_path(dir)
+}
+
+fn lists(dir: &Path) -> usize {
+    let calls = fs::read_to_string(dir.join("calls")).unwrap();
+    calls.lines().count()
+}
+
+fn live_drain(root: &Path) {
+    let state = root.join(".aida/drain-state.json");
+    fs::write(&state, r#"{"command":"drain","orchestrator_pid":1,"mode":"single","members":[{"spec":"BUG-7","state":"in-phase-1"}],"current":"BUG-7","started_at":"now","on_drain_complete":""}"#).unwrap();
+    let lock = serde_json::json!({
+        "pid": std::process::id(), "started_at_utc": "now", "command": "drain", "host": "test"
+    });
+    fs::write(root.join(".aida/drain.lock"), lock.to_string()).unwrap();
+    fs::write(root.join("dirty"), "").unwrap();
+}
+
+fn unknown_main(fault: &str) {
+    if let Some(out) = run_path_isolated_test_output() {
+        let line = String::from_utf8(out.stdout).unwrap();
+        assert!(
+            line.contains("wt0 · role:implementer (default)\n"),
+            "{line}"
+        );
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = fixture(dir.path(), 1);
+    live_drain(&root);
+    let config = root.join(".aida/config.toml");
+    fs::write(config, "[telemetry]\nenabled = false").unwrap();
+    let wt = dir.path().join("wt0");
+    fs::create_dir_all(wt.join(".aida")).unwrap();
+    let legacy = wt.join(".aida/cache.db");
+    fs::write(&legacy, "legacy").unwrap();
+    std::env::set_current_dir(&wt).unwrap();
+    let _git = limited_git(dir.path(), fault);
+    let log = crate::usage::log_path().unwrap();
+    let usage_root = render(&[]);
+    assert_eq!(lists(dir.path()), 1);
+    assert!(!crate::cli_entry::usage_enabled_at_exit(usage_root.clone()));
+    assert!(!log.exists());
+    assert_eq!(lists(dir.path()), 2);
+    assert_eq!(usage_root, None);
+    assert!(!wt.join(".aida/idle-eligible.json").exists());
+    assert!(legacy.exists());
+    assert!(!wt.join(".aida/cache-db").exists());
+}
+
+#[test]
+fn bug_3108_timeout() {
+    unknown_main("sleep 0.65");
+}
+
+#[test]
+fn bug_3108_oversize() {
+    unknown_main("head -c 1048577 /dev/zero; exit 0");
+}
+
+#[test]
+fn bug_3108_primary() {
+    if let Some(out) = run_path_isolated_test_output() {
+        let stdout = String::from_utf8(out.stdout).unwrap();
+        let lines: Vec<_> = stdout.lines().filter(|s| s.contains("αιδα")).collect();
+        assert_eq!(lines.len(), 2);
+        assert!(lines[0].contains("drain:1/1 BUG-7"));
+        assert!(lines[0].contains("⌂!"));
+        assert!(lines[0].ends_with(lines[1]));
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = fixture(dir.path(), 1);
+    live_drain(&root);
+    std::env::set_current_dir(&root).unwrap();
+    assert_eq!(render(&[]), Some(root.clone()));
+    let _git = limited_git(dir.path(), "exit 1");
+    assert_eq!(render(&[]), Some(root));
+    assert_eq!(lists(dir.path()), 1);
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn bug_3108_byte_paths() {
+    use aida_core::mailbox_logical::{MailboxContext, Query, SourceErrorCode};
+    use std::os::unix::ffi::OsStrExt;
+    if let Some(out) = run_path_isolated_test_output() {
+        let stdout = String::from_utf8(out.stdout).unwrap();
+        let lines: Vec<_> = stdout.lines().filter(|s| s.contains("αιδα")).collect();
+        assert_eq!(lines.len(), 2);
+        assert!(lines[0].contains("drain:1/1 BUG-7"));
+        assert!(lines[0].replace("wt0", "wt�").ends_with(lines[1]));
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = fixture(dir.path(), 1);
+    live_drain(&root);
+    let old = dir.path().join("wt0");
+    let wt = dir.path().join(std::ffi::OsStr::from_bytes(b"wt\xff"));
+    let _git = limited_git(dir.path(), ":");
+    std::env::set_current_dir(&old).unwrap();
+    assert_eq!(render(&[]), Some(root.clone()));
+    assert_eq!(lists(dir.path()), 1);
+    std::env::set_current_dir(&root).unwrap();
+    let moved = crate::test_git::git_command()
+        .args(["worktree", "move"])
+        .args([&old, &wt])
+        .output()
+        .unwrap();
+    assert!(moved.status.success(), "{moved:?}");
+    std::env::set_current_dir(&wt).unwrap();
+    assert_eq!(render(&[]), Some(root.clone()));
+    assert_eq!(lists(dir.path()), 2);
+    let limits = crate::mailbox_view::explicit_limits();
+    let list = WorktreeList::read(&wt, &limits);
+    assert_eq!(list.main(&wt), Some(root.clone()));
+    assert_eq!(list.main(&root), None);
+    let audience = crate::mailbox_view::own_audience();
+    let to = audience.keys().next().unwrap();
+    let msg = crate::mailbox_view::tests::mail("m1", to, 1, true);
+    crate::mailbox_store::write_message(&wt, &msg).unwrap();
+    let store = root.join(".aida-store");
+    let (snapshot, _) = crate::mailbox_view::snapshot_view_with_list(
+        &root,
+        &store,
+        &audience,
+        &Query::Inbox,
+        &limits,
+        Some(list),
+    );
+    assert_eq!(snapshot.unwrap().1.records.len(), 1);
+    let back = root.join(".git/worktrees/wt0/gitdir");
+    fs::write(back, root.join(".git").as_os_str().as_bytes()).unwrap();
+    assert_eq!(
+        MailboxContext::resolve(&wt, None),
+        Err(SourceErrorCode::CommonGitMismatch)
     );
 }

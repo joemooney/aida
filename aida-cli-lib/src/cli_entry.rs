@@ -314,8 +314,7 @@ pub fn main_entry() {
     // first; checking the project's `.aida/config.toml` requires a
     // project root, which not every invocation has, so fall back to
     // "no project context" gracefully.
-    let project_root = usage_root.or_else(|| find_main_worktree_root().ok());
-    if usage::is_enabled(project_root.as_deref()) {
+    if usage_enabled_at_exit(usage_root) {
         drop(exit_phase);
         let duration_ms = started.elapsed().as_millis() as u64;
         let ev = usage::UsageEvent {
@@ -349,6 +348,12 @@ pub fn main_entry() {
     if exit_code != 0 {
         std::process::exit(exit_code);
     }
+}
+
+// trace:BUG-3108 | ai:codex
+pub(crate) fn usage_enabled_at_exit(usage_root: Option<std::path::PathBuf>) -> bool {
+    let root = usage_root.or_else(|| find_main_worktree_root().ok());
+    usage::is_enabled(root.as_deref())
 }
 
 pub(crate) fn run(

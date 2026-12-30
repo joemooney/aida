@@ -1082,9 +1082,16 @@ pub(crate) fn main_worktree_root_with(
     start: &std::path::Path,
     first: impl FnOnce() -> Option<std::path::PathBuf>,
 ) -> std::path::PathBuf {
+    observed_main(start, first).unwrap_or_else(|| start.to_path_buf())
+}
+
+pub(crate) fn observed_main(
+    start: &std::path::Path,
+    first: impl FnOnce() -> Option<std::path::PathBuf>,
+) -> Option<std::path::PathBuf> {
     if let Some(main) = crate::landing_preflight::verified_main(start) {
         aida_core::seat_clone_detect::note_host_main(&main);
-        return main;
+        return Some(main);
     }
     // BUG-2169: a contained seat's private clone is its own first `worktree
     // list` record, and git must never run inside it from here (its config
@@ -1093,18 +1100,14 @@ pub(crate) fn main_worktree_root_with(
     // a path where every read, write and `git -C` fails, never at the clone.
     // trace:BUG-2169 | ai:claude
     match crate::seat_clone::main_for(start) {
-        crate::seat_clone::MainFor::Verified(main) => return main,
+        crate::seat_clone::MainFor::Verified(main) => return Some(main),
         crate::seat_clone::MainFor::Unverified(clone_root) => {
             eprintln!("{:#}", crate::seat_clone::unverified_refusal(&clone_root));
-            return std::path::PathBuf::from(crate::seat_clone::UNVERIFIED_MAIN_SENTINEL);
+            return Some(crate::seat_clone::UNVERIFIED_MAIN_SENTINEL.into());
         }
         crate::seat_clone::MainFor::NotAClone => {}
     }
-    let Some(main) = first() else {
-        return start.to_path_buf();
-    };
-    aida_core::seat_clone_detect::note_host_main(&main);
-    main
+    first().inspect(|main| aida_core::seat_clone_detect::note_host_main(main))
 }
 
 fn git_main_worktree_root(start: &std::path::Path) -> Option<std::path::PathBuf> {
