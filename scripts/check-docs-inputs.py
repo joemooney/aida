@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
 """Check literal repository inputs against the docs-only exception list."""
 # trace:BUG-3095 | ai:codex
+import ast
 import os
 from pathlib import Path
 import re
+import runpy
 import subprocess
 import sys
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[1]
-# Exact (source, document) exceptions for path examples that aren't file reads.
+adapter = runpy.run_path(ROOT / "ci/gdma/run-upstream.py")
+# (source, document) -> reason for one occurrence, or (count, reason) for several.
 FIXTURES = {
-    ("aida-cli-lib/src/gate/tests/story_2884_unset_mode_tests.rs", "docs/cli/02-specs.md"): "synthetic change paths",
+    ("aida-cli-lib/src/gate/tests/story_2884_unset_mode_tests.rs", "docs/cli/02-specs.md"): (3, "synthetic change paths"),
     ("aida-cli-lib/src/gate/train_generated.rs", "docs/showcase/search-data.js"): "generated output name",
     ("aida-cli-lib/src/init_cmd.rs", ".claude/skills/aida-capture/SKILL.md"): "scaffold output path",
     ("aida-cli-lib/src/init_cmd.rs", ".claude/skills/aida-learn/SKILL.md"): "scaffold output path",
@@ -21,16 +26,16 @@ FIXTURES = {
     ("aida-cli-lib/src/scaffold_refresh.rs", ".claude/commands/aida-status.md"): "scaffold output path",
     ("aida-cli-lib/src/scaffold_refresh.rs", ".claude/skills/aida-capture/SKILL.md"): "scaffold output path",
     ("aida-cli-lib/src/scaffold_refresh.rs", ".claude/skills/aida-commit/SKILL.md"): "scaffold output path",
-    ("aida-cli-lib/src/scaffold_refresh.rs", ".claude/skills/aida-learn/SKILL.md"): "scaffold output path",
-    ("aida-cli-lib/src/scaffold_refresh.rs", ".claude/skills/aida-req/SKILL.md"): "scaffold output path",
+    ("aida-cli-lib/src/scaffold_refresh.rs", ".claude/skills/aida-learn/SKILL.md"): (3, "scaffold output path"),
+    ("aida-cli-lib/src/scaffold_refresh.rs", ".claude/skills/aida-req/SKILL.md"): (3, "scaffold output path"),
     ("aida-cli-lib/src/seat_clone.rs", "docs/showcase/search-data.js"): "generated artifact inventory",
     ("aida-cli-lib/src/tests/bug_046_doctor_renumber_tests.rs", "docs/plans/2026-10-19-backlog-triage.tsv"): "rewrite input label",
     ("aida-cli-lib/src/tests/dev_build_tests.rs", "docs/cli/11-dev.md"): "mock changed paths",
     ("aida-cli-lib/src/tests/doctor_cmd_story_462_doctor_tests.rs", ".claude/skills/aida-capture/SKILL.md"): "temporary project fixture",
-    ("aida-cli-lib/src/tests/init_cmd_task_1503_memory_lane_manifest_tests_inline_tests.rs", ".claude/skills/aida-capture/SKILL.md"): "scaffold output path",
+    ("aida-cli-lib/src/tests/init_cmd_task_1503_memory_lane_manifest_tests_inline_tests.rs", ".claude/skills/aida-capture/SKILL.md"): (2, "scaffold output path"),
     ("aida-cli-lib/src/tests/init_cmd_task_1503_memory_lane_manifest_tests_inline_tests.rs", ".claude/skills/aida-learn/SKILL.md"): "scaffold output path",
-    ("aida-cli-lib/src/tests/init_cmd_task_631_init_self_commit_tests_inline_tests.rs", ".claude/skills/aida-capture/SKILL.md"): "scaffold output path",
-    ("aida-cli-lib/src/tests/init_cmd_task_631_init_self_commit_tests_inline_tests.rs", ".claude/skills/aida-learn/SKILL.md"): "scaffold output path",
+    ("aida-cli-lib/src/tests/init_cmd_task_631_init_self_commit_tests_inline_tests.rs", ".claude/skills/aida-capture/SKILL.md"): (4, "scaffold output path"),
+    ("aida-cli-lib/src/tests/init_cmd_task_631_init_self_commit_tests_inline_tests.rs", ".claude/skills/aida-learn/SKILL.md"): (3, "scaffold output path"),
     ("aida-cli-lib/src/tests/init_cmd_task_631_init_self_commit_tests_inline_tests.rs", "docs/extending-skills.md"): "temporary scaffold",
     ("aida-cli-lib/src/tests/statusline_tests.rs", "docs/plans/_TEMPLATE.md"): "expected extracted link",
     ("aida-cli-lib/src/tests/story_2220_docs_sweep_tests.rs", "aida-core/README.md"): "synthetic sweep inputs",
@@ -38,28 +43,28 @@ FIXTURES = {
     ("aida-cli-lib/src/tests/story_2220_docs_sweep_tests.rs", "docs/cli/12-glossary.md"): "synthetic sweep inputs",
     ("aida-cli-lib/src/tests/story_2220_docs_sweep_tests.rs", "docs/showcase/air-gapped.html"): "synthetic sweep inputs",
     ("aida-cli-lib/src/tests/story_2220_docs_sweep_tests.rs", "docs/showcase/trust.html"): "synthetic sweep inputs",
-    ("aida-cli-lib/src/tests/task_3963_train_generated_tests.rs", "docs/showcase/search-data.js"): "temporary train repository",
+    ("aida-cli-lib/src/tests/task_3963_train_generated_tests.rs", "docs/showcase/search-data.js"): (3, "temporary train repository"),
     ("aida-cli-lib/src/tests/task_492_brief_tests.rs", "docs/agents/codex-mcp-setup.md"): "expected link text",
     ("aida-cli/tests/task_3956_init_first_id.rs", "docs/getting-started.md"): "expected diagnostic",
     ("aida-core/build.rs", "docs/extending-skills.md"): "template key relative to templates",
     ("aida-core/src/db/redo/tests.rs", "docs/advanced/store-redo-recovery.md"): "expected recovery link",
-    ("aida-core/src/git_ops.rs", ".claude/skills/aida-commit/SKILL.md"): "temporary project fixture",
+    ("aida-core/src/git_ops.rs", ".claude/skills/aida-commit/SKILL.md"): (2, "temporary project fixture"),
     ("aida-core/src/scaffolding/codex_md.rs", "docs/agents/codex-mcp-setup.md"): "expected link text",
     ("aida-core/src/scaffolding/mod.rs", ".claude/commands/aida-commit.md"): "scaffold output path",
-    ("aida-core/src/scaffolding/mod.rs", ".claude/commands/aida-req.md"): "scaffold output path",
+    ("aida-core/src/scaffolding/mod.rs", ".claude/commands/aida-req.md"): (2, "scaffold output path"),
     ("aida-core/src/scaffolding/mod.rs", ".claude/commands/aida-techdebt.md"): "scaffold output path",
     ("aida-core/src/scaffolding/mod.rs", ".claude/skills/aida-digest/SKILL.md"): "scaffold output path",
-    ("aida-core/src/scaffolding/mod.rs", ".claude/skills/aida-orchestrate/SKILL.md"): "scaffold output path",
+    ("aida-core/src/scaffolding/mod.rs", ".claude/skills/aida-orchestrate/SKILL.md"): (2, "scaffold output path"),
     ("aida-core/src/scaffolding/mod.rs", ".claude/skills/aida-plan/SKILL.md"): "scaffold output path",
-    ("aida-core/src/scaffolding/mod.rs", ".claude/skills/aida-req/SKILL.md"): "scaffold output path",
+    ("aida-core/src/scaffolding/mod.rs", ".claude/skills/aida-req/SKILL.md"): (4, "scaffold output path"),
     ("aida-core/src/scaffolding/mod.rs", ".claude/skills/aida-techdebt/SKILL.md"): "scaffold output path",
-    ("aida-core/src/scaffolding/mod.rs", "docs/agents/aida-mcp-install-matrix.md"): "scaffold destinations and template keys",
-    ("aida-core/src/scaffolding/mod.rs", "docs/agents/antigravity-brief-pickup.md"): "scaffold destinations and template keys",
+    ("aida-core/src/scaffolding/mod.rs", "docs/agents/aida-mcp-install-matrix.md"): (2, "scaffold destinations and template keys"),
+    ("aida-core/src/scaffolding/mod.rs", "docs/agents/antigravity-brief-pickup.md"): (2, "scaffold destinations and template keys"),
     ("aida-core/src/scaffolding/mod.rs", "docs/agents/antigravity-mcp-setup.md"): "scaffold destinations and template keys",
-    ("aida-core/src/scaffolding/mod.rs", "docs/agents/codex-brief-pickup.md"): "scaffold destinations and template keys",
-    ("aida-core/src/scaffolding/mod.rs", "docs/agents/codex-mcp-setup.md"): "scaffold destinations and template keys",
-    ("aida-core/src/scaffolding/mod.rs", "docs/agents/per-agent-config.md"): "scaffold destinations and template keys",
-    ("aida-core/src/scaffolding/mod.rs", "docs/extending-skills.md"): "scaffold destinations and template keys",
+    ("aida-core/src/scaffolding/mod.rs", "docs/agents/codex-brief-pickup.md"): (2, "scaffold destinations and template keys"),
+    ("aida-core/src/scaffolding/mod.rs", "docs/agents/codex-mcp-setup.md"): (2, "scaffold destinations and template keys"),
+    ("aida-core/src/scaffolding/mod.rs", "docs/agents/per-agent-config.md"): (2, "scaffold destinations and template keys"),
+    ("aida-core/src/scaffolding/mod.rs", "docs/extending-skills.md"): (4, "scaffold destinations and template keys"),
     ("tests/test_analyze_code_growth.py", "aida-cli/README.md"): "synthetic history",
     ("tests/test_analyze_code_growth.py", "docs/internal/analytics/code-growth/README.md"): "synthetic history",
     ("tests/test_analyze_code_growth.py", "docs/internal/analytics/code-growth/code-growth.csv"): "synthetic history",
@@ -68,10 +73,10 @@ FIXTURES = {
     ("tests/test_doc_audiences.py", "docs/advanced/session-communication.md"): "audience classifier examples",
     ("tests/test_doc_audiences.py", "docs/agents/antigravity-brief-pickup.md"): "audience classifier examples",
     ("tests/test_doc_audiences.py", "docs/agents/codex-brief-pickup.md"): "audience classifier examples",
-    ("tests/test_doc_audiences.py", "docs/getting-started.md"): "audience classifier examples",
+    ("tests/test_doc_audiences.py", "docs/getting-started.md"): (6, "audience classifier examples"),
     ("tests/test_doc_audiences.py", "docs/internal/monitor-contract.md"): "audience classifier examples",
     ("tests/test_doc_audiences.py", "docs/spikes/2026-11-10-command-inventory.md"): "audience classifier examples",
-    ("tests/test_external_prose_classifiers.py", "docs/internal/architecture/external-tool-output-classifiers.md"): "temporary inventory",
+    ("tests/test_external_prose_classifiers.py", "docs/internal/architecture/external-tool-output-classifiers.md"): (2, "temporary inventory"),
     ("tests/test_repair_generated.py", ".claude/skills/aida-test/SKILL.md"): "temporary project fixture",
     ("tests/test_repair_generated.py", "docs/showcase/search-data.js"): "temporary repair tree",
     ("tests/test_showcase_publish.py", "docs/showcase/getting-started.html"): "mock site contents",
@@ -84,18 +89,13 @@ FIXTURES = {
 
 
 def patterns(workflow):
-    """Read the literal list in paths-filter's embedded YAML block."""
-    step = workflow.split("- name: Detect full-CI changes", 1)[-1].split("\n      - name:", 1)[0]
-    blocks = re.findall(r"(?m)^ *input_docs: *(?:#.*)?\n((?: +-[ ]+.*(?:\n|$))+)", step)
-    if len(blocks) != 1:
-        sys.exit("ci.yml: missing input_docs list or duplicate key")
-    result = set()
-    for line in blocks[0].splitlines():
-        item = re.fullmatch(r""" +-[ ]+(['"]?)([\w./-]+(?:/\*\*)?)\1 *(?:#.*)?""", line)
-        if not item:
-            sys.exit(f"ci.yml: unsupported input_docs entry {line}")
-        result.add(item[2])
-    return result
+    steps = yaml.safe_load(workflow)["jobs"]["build"]["steps"]
+    step, = (step for step in steps if step.get("id") == "paths")
+    filters = yaml.safe_load(step["with"]["filters"])
+    docs = filters.get("input_docs")
+    if not docs or not isinstance(docs, list):
+        sys.exit("ci.yml: missing input_docs list")
+    return set(docs), adapter["excludes"](filters)
 
 
 MACRO = re.compile(r'\binclude_(?P<kind>str|bytes|dir)\s*!\s*[(\[{]')
@@ -128,18 +128,74 @@ def include_path(source, text, start, files):
         return os.path.normpath(crate / suffix[1:])
 
 
+def python_reads(source, text):
+    names = {}
+
+    def resolve(node):
+        if isinstance(node, ast.Name):
+            return names.get(node.id)
+        if isinstance(node, ast.Call) and ast.unparse(node) in ("Path(__file__)", "pathlib.Path(__file__)"):
+            return source
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "resolve":
+            return resolve(node.func.value)
+        if isinstance(node, ast.Attribute) and node.attr == "parent":
+            return resolve(node.value).parent
+        if isinstance(node, ast.Subscript) and isinstance(node.value, ast.Attribute) and node.value.attr == "parents":
+            return resolve(node.value.value).parents[node.slice.value]
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div) and isinstance(node.right, ast.Constant):
+            return resolve(node.left) / node.right.value
+
+    consumed = set()
+    for node in sorted(ast.walk(ast.parse(text)), key=lambda n: getattr(n, "lineno", 0)):
+        if node in consumed:
+            continue
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            if node.value.startswith(("docs/", "../docs/", "./docs/")) or "/" in node.value and node.value.endswith(".md"):
+                yield node.lineno, node.value
+        elif isinstance(node, (ast.Assign, ast.BinOp)):
+            try:
+                path = resolve(node.value if isinstance(node, ast.Assign) else node)
+            except (AttributeError, IndexError, TypeError):
+                path = None
+            if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
+                names[node.targets[0].id] = path
+            elif isinstance(node, ast.BinOp) and path:
+                consumed.update(ast.walk(node))
+                yield node.lineno, str(path)
+
+
+CHAIN = re.compile(
+    r'(?:let (?:mut )?(\w+)\s*=\s*)?(?:[\w:]+\(\s*env!\("CARGO_MANIFEST_DIR"\)\s*\)|(\w+)(?=\s*\.))'
+    r'((?:\s*\.(?:join\(\s*"[^"]+"\s*\)|parent\(\)|unwrap\(\)))*)'
+)
+
+
+def rust_reads(source, text, files, arguments):
+    crate = next((p for p in source.parents if str(p / "Cargo.toml") in files), None)
+    names = {}
+    for match in CHAIN.finditer(text):
+        alias, base, chain = match.groups()
+        path = names.get(base) if base else crate
+        if path:
+            for part in re.findall(r'join\(\s*"([^"]+)"\s*\)|(parent)\(\)', chain):
+                path = path / part[0] if part[0] else path.parent
+            if ".join(" in chain:
+                arguments.update(m.start() for m in LITERAL.finditer(text, match.start(), match.end()))
+                yield text.count("\n", 0, match.start()) + 1, os.path.normpath(path)
+        if alias:
+            names[alias] = path
+
+
 def check(root, fixtures):
     files = set(subprocess.check_output(["git", "ls-files", "-z"], cwd=root).decode().split("\0"))
     files.discard("")
-    rules = patterns((root / ".github/workflows/ci.yml").read_text())
-    unused = set(fixtures)
+    rules, skipped = patterns((root / ".github/workflows/ci.yml").read_text())
+    places = {key: [] for key in fixtures}
     errors = []
     notes = []
 
     def require(path, location):
-        if not (path.endswith(".md") or path.startswith("docs/")):
-            return
-        if path in rules or any(r.endswith("/**") and path.startswith(r[:-2]) for r in rules):
+        if not adapter["matches"](path, skipped) or adapter["matches"](path, rules):
             return
         errors.append(f"{location}: uncovered {path}, add to input_docs: - '{path}'")
 
@@ -170,7 +226,8 @@ def check(root, fixtures):
             for target in targets:
                 require(target, location)
 
-        for match in LITERAL.finditer(text):
+        reads = list(rust_reads(source, text, files, arguments)) if rust and "CARGO_MANIFEST_DIR" in text else []
+        for match in LITERAL.finditer(text) if not name.endswith(".py") else ():
             value = match[2]
             start = match.start()
             if start in arguments:
@@ -184,21 +241,27 @@ def check(root, fixtures):
                     boundary = max(boundary, line)
                 if not ROOT_HINT.search(text, boundary + 1, start):
                     continue
+            reads.append((text.count(chr(10), 0, start) + 1, value))
+        if name.endswith(".py"):
+            reads = python_reads(source, text)
+        for line, value in reads:
             path = re.sub(r"^(?:\.\.?/)+", "", os.path.normpath(value))
             if value.startswith("../"):
                 relative = os.path.normpath(source.parent / value)
                 if relative in files:
                     path = relative
-            location = f"{name}:{text.count(chr(10), 0, start) + 1}"
+            location = f"{name}:{line}"
             if path not in files:
                 notes.append(f"{location}: unresolved read {value!r}")
-            elif (name, path) in fixtures and path not in rules:
-                unused.discard((name, path))
+            elif (name, path) in fixtures:
+                places[name, path].append(line)
             else:
                 require(path, location)
 
-    for entry in sorted(unused):
-        errors.append(f"unused fixture exception: {entry}")
+    for entry, lines in places.items():
+        expected, reason = fixtures[entry] if isinstance(fixtures[entry], tuple) else (1, fixtures[entry])
+        if len(lines) != expected:
+            errors.append(f"{entry[0]}: {entry[1]} lines {lines}, found {len(lines)}, expected {expected} ({reason})")
     for note in notes:
         print("note:", note)
     print(f"check-docs-inputs: {len(notes)} unresolved reads, {len(errors)} errors")

@@ -353,8 +353,11 @@ jobs:
             input_docs:
               - 'aida-core/templates/**'
               - '.aida/discipline/**'
+              - '.gitignore'
               - 'AGENTS.md'
               - 'CLAUDE.md'
+              - 'OVERVIEW.md'
+              - 'README.md'
               - 'docs/README.md'
               - 'docs/SUMMARY.md'
               - 'docs/advanced/autonomous-drain.md'
@@ -369,6 +372,8 @@ jobs:
               - 'docs/cli/07-project-setup.md'
               - 'docs/cli/SUMMARY.md'
               - 'docs/cli/verify-interface-changes.py'
+              - 'docs/cli/verify-manual.py'
+              - 'docs/getting-started.md'
               - 'docs/internal/agents/aida-repository-guide.md'
               - 'docs/internal/cli-format-json-audit.md'
               - 'docs/internal/monitor-contract-fixtures/verify.py'
@@ -379,8 +384,12 @@ jobs:
               - 'docs/showcase/README.md'
               - 'docs/showcase/app.js'
               - 'docs/showcase/build.py'
+              - 'docs/showcase/glossary.html'
+              - 'docs/showcase/index.html'
               - 'docs/showcase/library.js'
               - 'docs/showcase/publish.py'
+              - 'docs/showcase/search-data.js'
+              - 'docs/showcase/workflow.html'
               - 'tests/fixtures/task-1800-replay/README.md'
 
       # dell1's prepared source has one commit and no remote to diff against,

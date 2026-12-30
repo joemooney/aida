@@ -1,6 +1,7 @@
 """Exercise the document scanner and the actual CI selector."""
 # trace:BUG-3095 | ai:codex
 import contextlib
+import fnmatch
 import io
 from pathlib import Path
 import runpy
@@ -18,6 +19,8 @@ GUARD = runpy.run_path(ROOT / "scripts/check-docs-inputs.py")
 WORKFLOW = ".github/workflows/ci.yml"
 # Paths inside the temporary repository, independent of the real docs inventory.
 GUIDE = (Path("docs") / "guide.md").as_posix()
+FILTERS = yaml.safe_load((ROOT / WORKFLOW).read_text())["jobs"]["build"]["steps"]
+FILTERS = yaml.safe_load(next(step for step in FILTERS if step.get("id") == "paths")["with"]["filters"])
 
 
 class DocumentInputs(unittest.TestCase):
@@ -30,7 +33,12 @@ class DocumentInputs(unittest.TestCase):
         self.write(GUIDE)
         self.write("docs/sample.txt")
         self.write("CLAUDE.md")
-        self.write(WORKFLOW, "  input_docs:\n    - 'other/**'\n")
+        self.policy()
+
+    def policy(self, docs=("other/**",), full=None):
+        filters = {"input_docs": list(docs), "full_ci": FILTERS["full_ci"] if full is None else full}
+        step = {"id": "paths", "with": {"filters": yaml.safe_dump(filters)}}
+        self.write(WORKFLOW, yaml.safe_dump({"jobs": {"build": {"steps": [step]}}}))
 
     def write(self, name, body=""):
         path = self.root / name
@@ -50,7 +58,7 @@ class DocumentInputs(unittest.TestCase):
         output = self.scan(1)
         self.assertIn("crate/src/lib.rs:2", output)
         self.assertIn(f"- '{GUIDE}'", output)
-        self.write(WORKFLOW, f'  input_docs:\n    - "{GUIDE}"\n')
+        self.policy([GUIDE])
         self.scan(0)
 
     def test_manifest_and_directory(self):
@@ -96,7 +104,7 @@ class DocumentInputs(unittest.TestCase):
         self.write("lib.rs", f'write("{GUIDE}", "");')
         self.scan(0, exceptions)
         self.write("lib.rs")
-        self.assertIn("unused fixture", self.scan(1, exceptions))
+        self.assertIn("lines [], found 0, expected 1", self.scan(1, exceptions))
 
     def test_unknown_includes_fail(self):
         for arg in ('"missing.md"', 'path!()'):
@@ -104,9 +112,56 @@ class DocumentInputs(unittest.TestCase):
             self.assertIn("lib.rs:1: unresolved include", self.scan(1))
 
     def test_missing_filter(self):
-        self.write(WORKFLOW, "  full_ci:\n    - '**'\n")
+        self.policy([])
         with self.assertRaisesRegex(SystemExit, "input_docs"):
             self.scan(1)
+
+    def test_unreadable_excludes(self):
+        for rules in ([], ["**"], ["**", "!bad*"], ["**", None]):
+            with self.subTest(rules=rules), self.assertRaisesRegex(ValueError, "full_ci"):
+                self.policy(full=rules)
+                self.scan(1)
+
+    def test_metadata_includes(self):
+        for name in (".gitignore", "LICENSE"):
+            self.write(name)
+            self.write("lib.rs", f'include_str!("{name}");')
+            self.assertIn(f"lib.rs:1: uncovered {name}", self.scan(1))
+        self.policy(full=["**", "!other/**"])
+        self.scan(0)
+
+    def test_python_parts(self):
+        for base, expr, target in [
+            ('ROOT = Path(__file__).resolve().parent.parent', 'ROOT / "docs" / "guide.md"', GUIDE),
+            ('ROOT = Path(__file__).resolve().parents[1]', '(ROOT / "CLAUDE.md").read_text()', "CLAUDE.md"),
+            ('REPO = pathlib.Path(__file__).parents[1]', '(REPO / "docs" / "sample.txt").read_text()', "docs/sample.txt"),
+            ('ROOT = Path(__file__).parents[1]', 'site = ROOT / "docs"\n(site / "guide.md").read_text()', GUIDE),
+        ]:
+            with self.subTest(expr=expr):
+                self.write("tests/read.py", f"{base}\n{expr}")
+                self.assertIn(f"tests/read.py:{2 + expr.count(chr(10))}: uncovered {target}", self.scan(1))
+
+    def test_rust_parts(self):
+        root = 'Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap()'
+        for expr in (f'{root}.join("docs").join("guide.md")',
+                     f'let base = {root};\nbase.join("docs")\n    .join("guide.md")',
+                     'let base = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");\n'
+                     'base.join("docs").join("guide.md")'):
+            with self.subTest(expr=expr):
+                self.write("crate/lib.rs", expr)
+                line = 2 if expr.startswith("let") else 1
+                self.assertIn(f"crate/lib.rs:{line}: uncovered {GUIDE}", self.scan(1))
+
+    def test_fixture_count(self):
+        source = "review_blocking.rs"
+        exceptions = {(source, GUIDE): (1, "mock review paths")}
+        mock = f'at(class, Some("{GUIDE}"));'
+        self.write(source, mock)
+        self.scan(0, exceptions)
+        self.write(source, f'{mock}\nstd::fs::read_to_string("{GUIDE}");')
+        self.assertIn(f"{source}: {GUIDE} lines [1, 2], found 2, expected 1", self.scan(1, exceptions))
+        self.write(source)
+        self.assertIn(f"{source}: {GUIDE} lines [], found 0, expected 1", self.scan(1, exceptions))
 
 
 class Selection(unittest.TestCase):
@@ -140,7 +195,7 @@ class Selection(unittest.TestCase):
 
     def test_adapter_uses_same_filters(self):
         docs = adapter.input_docs(self.steps["paths"])
-        self.assertEqual(set(docs), GUARD["patterns"]((ROOT / WORKFLOW).read_text()))
+        self.assertEqual(set(docs), GUARD["patterns"]((ROOT / WORKFLOW).read_text())[0])
         for path, expected in [
             ((Path("docs") / "plain.md").as_posix(), False),
             ("aida-core/templates/example.md", True),
@@ -150,3 +205,51 @@ class Selection(unittest.TestCase):
             result = subprocess.CompletedProcess([], 0, stdout=path.encode() + b"\0")
             with self.subTest(path=path), patch.object(adapter.subprocess, "run", return_value=result):
                 self.assertEqual(adapter.full_ci("base", docs), expected)
+
+    def test_real_diffs(self):
+        docs = adapter.input_docs(self.steps["paths"])
+        skipped = adapter.excludes(FILTERS)
+        template = "aida-core/templates/commands/aida-advise.md"
+        plain = Path("docs") / "plain.md"
+        for paths, expected in [
+            ([".gitignore"], True),
+            (["docs/getting-started.md"], True),
+            ([template], True),
+            ([plain], False),
+            ([plain, template], True),
+        ]:
+            with self.subTest(paths=paths), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+
+                def git(*args):
+                    return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+                git("init", "-q")
+                git("config", "user.name", "Document tests")
+                git("config", "user.email", "docs@example.invalid")
+                for name in paths:
+                    target = root / name
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_text("before\n")
+                git("add", "-f", ".")
+                git("commit", "-qm", "base")
+                base = git("rev-parse", "HEAD")
+                for name in paths:
+                    (root / name).write_text("after\n")
+                git("commit", "-qam", "change")
+                changed = git("diff", "--name-only", f"{base}...HEAD").splitlines()
+                self.assertCountEqual(changed, map(str, paths))
+
+                def matches(path, rules):
+                    return any(fnmatch.fnmatchcase(path, rule) or
+                               fnmatch.fnmatchcase(path, rule.removeprefix("**/")) for rule in rules)
+
+                full = any(not matches(path, skipped) for path in changed)
+                inputs = any(matches(path, FILTERS["input_docs"]) for path in changed)
+                output = root / "output"
+                env = {"RUNNER": "github-hosted", "FULL_CI": str(full).lower(),
+                       "INPUT_DOCS": str(inputs).lower(), "GITHUB_OUTPUT": str(output)}
+                subprocess.run(["bash", "-ec", self.steps["changes"]["run"]], env=env, check=True)
+                self.assertEqual(output.read_text(), f"full_ci={str(expected).lower()}\n")
+                with patch.object(adapter, "ROOT", root):
+                    self.assertEqual(adapter.full_ci(base, docs, skipped), expected)

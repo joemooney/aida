@@ -186,21 +186,36 @@ def step_command(step):
     return command
 
 
+def excludes(filters):
+    rules = filters.get("full_ci")
+    if (not isinstance(rules, list) or len(rules) < 2 or rules[0] != "**" or
+            not all(isinstance(p, str) and re.fullmatch(r"!(?:\*\*/\*\.[\w-]+|[\w./-]+(?:/\*\*)?)", p)
+                    for p in rules[1:])):
+        raise ValueError("ci.yml: missing or unsupported full_ci excludes")
+    return [p[1:] for p in rules[1:]]
+
+
+def matches(path, rules):
+    return any(path == rule or rule.endswith("/**") and path.startswith(rule[:-2])
+               or rule.startswith("**/*.") and path.endswith(rule[4:]) for rule in rules)
+
+
 def input_docs(step):
     """Validate the two upstream filters before interpreting their path syntax."""
     settings = step.get("with", {})
     filters = yaml.safe_load(settings.get("filters", ""))
-    docs = filters.pop("input_docs", None) if isinstance(filters, dict) else None
+    docs = filters.get("input_docs") if isinstance(filters, dict) else None
     if (step.get("id") != "paths" or
             settings.get("predicate-quantifier") != "some-with-excludes" or
-            filters != {"full_ci": ["**", "!docs/**", "!**/*.md", "!LICENSE", "!.gitignore"]} or
+            set(filters) != {"full_ci", "input_docs"} or
             not isinstance(docs, list) or not docs or
             not all(isinstance(p, str) and re.fullmatch(r"[\w./-]+(?:/\*\*)?", p) for p in docs)):
         raise ValueError("Unmapped upstream path-filter policy")
+    excludes(filters)
     return docs
 
 
-def full_ci(base, docs=()):
+def full_ci(base, docs=(), skipped=None):
     try:
         result = subprocess.run(
             ["git", "diff", "--name-only", "-z", f"{base}...HEAD"],
@@ -211,13 +226,11 @@ def full_ci(base, docs=()):
         print("Baseline unavailable; selecting full CI", file=sys.stderr)
         return True
     paths = result.stdout.decode().split("\0")
-    prefixes = tuple(rule[:-2] for rule in docs if rule.endswith("/**"))
-    if any(path in docs or path.startswith(prefixes) for path in paths):
-        return True
-    return any(path and not (
-        path.startswith("docs/") or path.endswith(".md") or
-        path in {"LICENSE", ".gitignore"}
-    ) for path in paths)
+    if skipped is None:
+        workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
+        step, = (s for s in workflow["jobs"]["build"]["steps"] if s.get("id") == "paths")
+        skipped = excludes(yaml.safe_load(step["with"]["filters"]))
+    return any(path and (matches(path, docs) or not matches(path, skipped)) for path in paths)
 
 
 def event_name(environ):
@@ -479,15 +492,17 @@ def main(argv=None, environ=None):
             validate_job(job, context(args.lane, full, failed, environ))
     guard, profile, temp_parent = deployment_settings(environ)
     clean_artifacts()
-    docs = next((input_docs(s) for s in job["steps"] if s.get("id") == "paths"), ())
+    paths = next((s for s in job["steps"] if s.get("id") == "paths"), None)
+    docs = input_docs(paths) if paths else ()
+    skipped = excludes(yaml.safe_load(paths["with"]["filters"])) if paths else None
     full = True
     base_ref = environ.get("CI_MERGE_REQUEST_TARGET_BRANCH_NAME") or environ.get("CI_DEFAULT_BRANCH", "main")
     if environ.get("CI_PIPELINE_SOURCE") == "merge_request_event":
-        full = full_ci(f"origin/{base_ref}", docs)
+        full = full_ci(f"origin/{base_ref}", docs, skipped)
     else:
         before = environ.get("CI_COMMIT_BEFORE_SHA", "")
         if re.fullmatch(r"[0-9a-f]{40}", before) and before != "0" * 40:
-            full = full_ci(before, docs)
+            full = full_ci(before, docs, skipped)
     # First/new-branch pushes have no baseline: conservatively run the full suite.
     environment = environ.copy()
     environment["GDMA_LANE"] = args.lane
