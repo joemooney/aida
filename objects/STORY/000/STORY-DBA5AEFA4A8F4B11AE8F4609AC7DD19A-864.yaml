@@ -1,29 +1,39 @@
 id: 01a2c6e8-9bbc-7122-bfb6-deb3bb71c53e
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-864
 title: 'Review PR-6777: [AI:codex] refactor(mailbox): retract, delete, read and thread answer through the mail engine (Refs STORY-4656)'
-description: |
-  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2c63a`) for branch `story-4656-engine-retract-read`.
+description: 'Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2c63a`) for branch `story-4656-engine-retract-read`.
+
 
   - PR: <https://github.com/joemooney/aida/pull/6777>
+
   - Branch: `story-4656-engine-retract-read` → `main`
+
 
   ## Slice of (Refs only — not completed by this PR)
 
-  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec''s acceptance criteria.
+
 
   - STORY-4656
 
+
   ## Acceptance
 
-  - Generate a structured review prompt with `aida review prompt --pr 6777` and verify each spec's acceptance criteria.
+
+  - Generate a structured review prompt with `aida review prompt --pr 6777` and verify each spec''s acceptance criteria.
+
   - Approve and merge, or request changes by spec id.
+
   - Mark this story `completed` once the PR is merged.
+
+  '
 status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
-created_at: 2026-12-30T12:24:22.716690634Z
-modified_at: 2026-12-30T16:28:27.529121129Z
+created_at: 2026-12-30 12:24:22.716690+00:00
+modified_at: 2026-12-30 16:28:27.529121+00:00
 req_type: Story
 tags:
 - review-entry
@@ -31,23 +41,35 @@ relationships:
 - rel_type:
     custom: covers
   target_id: 01a2c323-a0af-79d2-b68a-afcb09748084
-  created_at: 2026-12-30T12:25:27.151551465Z
+  created_at: 2026-12-30 12:25:27.151551+00:00
   created_by: dirtlab
 comments:
+- id: 01a2c7c1-abdf-7d52-9cd8-0e1796c6721d
+  author: aida-auto-bump
+  content: 'Auto-completed: PR #6777 is merged on the forge (its merge commit was outside the local scan window).'
+  created_at: 2026-12-30 16:21:28.159412+00:00
+  modified_at: 2026-12-30 16:21:28.159412+00:00
 - id: 01a2c7c8-4136-7b61-a064-6a49451e953e
   author: aida-auto-bump
   content: 'Auto-completed: PR #6777 is merged on the forge (its merge commit was outside the local scan window).'
-  created_at: 2026-12-30T16:28:39.606460587Z
-  modified_at: 2026-12-30T16:28:39.606460587Z
+  created_at: 2026-12-30 16:28:39.606460+00:00
+  modified_at: 2026-12-30 16:28:39.606460+00:00
 history:
 - id: 01a2c6e9-b2d6-7a51-815f-ba71ef6ce56d
   author: dirtlab
-  timestamp: 2026-12-30T12:25:34.166440628Z
+  timestamp: 2026-12-30 12:25:34.166440+00:00
   session_id: 01a2c63a560e
   changes: []
+- id: 01a2c7c1-abdf-7d52-9cd8-0e2bd582e5ca
+  author: aida-auto-bump
+  timestamp: 2026-12-30 16:21:28.159420+00:00
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
 - id: 01a2c7c8-4136-7b61-a064-6a58ea279966
   author: aida-auto-bump
-  timestamp: 2026-12-30T16:28:39.606466909Z
+  timestamp: 2026-12-30 16:28:39.606466+00:00
   changes:
   - field_name: status
     old_value: Draft
@@ -61,4 +83,4 @@ filed_at:
   session: 01a2c63a560e
 implementation_info:
   implemented: false
-  completed_at: 2026-12-30T16:28:39.606458594Z
+  completed_at: 2026-12-30 16:28:39.606458+00:00
