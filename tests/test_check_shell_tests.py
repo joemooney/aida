@@ -51,6 +51,12 @@ class ShellTests(unittest.TestCase):
         for before, after in (
             ("cat <<'EOF'", "EOF"),
             ("cat <<-EOF | tee x", "EOF"),
+            ("echo start; if false; then echo skipped", "fi"),
+            ("true && echo ok", ""),
+            ("false || echo ok", ""),
+            ("echo x | cat", ""),
+            ("true & wait", ""),
+            ("failed=(); if false; then echo skipped", "fi"),
             ("if false; then", "fi"),
             ("for x in; do", "done"),
             ("while false; do", "done"),
@@ -73,6 +79,8 @@ class ShellTests(unittest.TestCase):
         names = self.schedule("""      - run: |
           failed=()
           export WHO="if CI"
+          echo ";" 2>&1
+          export MSG="one; two"
           if_ready --exit
           bash tests/test_one.sh || failed+=(test_one.sh)
 """)
