@@ -30,8 +30,16 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T16:15:37.108051137Z
-modified_at: 2026-12-30T16:17:41.989124865Z
+modified_at: 2026-12-30T16:18:06.559158960Z
 req_type: Bug
+comments:
+- id: 01a2c7be-9983-7583-924c-360ec8f87535
+  author: joe
+  content: 'Advisor 2026-12-30: approved, low. The answer to the first question comes first, from the code, as a comment here; the brief follows it. No new dependency of a shipped program for the sake of a test.'
+  created_at: 2026-12-30T16:18:06.559158960Z
+  modified_at: 2026-12-30T16:18:06.559158960Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c7be-3865-7e11-9434-3383825491e1
   author: joe
