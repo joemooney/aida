@@ -3106,17 +3106,20 @@ mod story_4658 {
         let tree = [(0, "bug-2451"), (1, held), (1, occupied)][index];
         let failed =
             "cannot establish open change evidence for `bug-2451`: CliFailed(\"unavailable\")";
-        // Main's forge counts in door order, then (exit, message or branch).
+        // How often main asks for open changes (`pr list`), in door order, then
+        // (exit, message or branch). Other questions do not count: the default
+        // branch is asked for only without a local origin/HEAD, and a fetch by
+        // git 2.48 or later writes that. trace:STORY-4658 | ai:claude
         let rows = [
-            ("empty", [2, 2, 7], (0, "bug-2451"), (45, "")),
-            ("one", [4, 4, 5], (0, "fix-a"), (0, "fix-a")),
+            ("empty", [2, 2, 6], (0, "bug-2451"), (45, "")),
+            ("one", [4, 4, 4], (0, "fix-a"), (0, "fix-a")),
             ("two", [2, 2, 2], (1, multiple), (1, multiple)),
             ("tree", [2, 3, 5], tree, tree),
             ("error", [2, 2, 2], (1, errors), (45, errors)),
-            ("unavailable", [3, 3, 10], (1, held), (45, ["", "", failed][index])),
-            ("network is unreachable", [0, 0, 10], (1, held), (45, "cannot establish open change evidence for `bug-2451`: Unreachable(\"network is unreachable\")")),
-            ("CliMissing", [0, 0, 3], (1, held), (45, "cannot establish open change evidence for `bug-2451`: CliMissing")),
-            ("chosen", [0, 0, 5], (0, "fix-a"), (0, "fix-a")),
+            ("unavailable", [3, 3, 9], (1, held), (45, ["", "", failed][index])),
+            ("network is unreachable", [0, 0, 9], (1, held), (45, "cannot establish open change evidence for `bug-2451`: Unreachable(\"network is unreachable\")")),
+            ("CliMissing", [0, 0, 2], (1, held), (45, "cannot establish open change evidence for `bug-2451`: CliMissing")),
+            ("chosen", [0, 0, 4], (0, "fix-a"), (0, "fix-a")),
         ];
         for (case, counts, running, paused) in rows.into_iter().filter(|r| r.1[index] != 0) {
             for pause in [None, Some(PAUSED), Some("broken")] {
@@ -3159,8 +3162,8 @@ mod story_4658 {
                 }
                 if pause.is_none() {
                     let calls = fs::read_to_string(&p.calls).unwrap();
-                    let count = calls.lines().count();
-                    assert_eq!(count, counts[index], "{door} {case}: {calls}");
+                    let asked = calls.lines().filter(|c| c.starts_with("pr list "));
+                    assert_eq!(asked.count(), counts[index], "{door} {case}: {calls}");
                 }
             }
         }
