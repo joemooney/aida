@@ -20,7 +20,7 @@ description: |
   - AC5: A result note on this story: working hours, defects, changed lines, CI and build time before and after. The operator and the advisor then decide whether and how to go on with other areas.
 
   NOT PART OF IT: other areas, a new crate, a separate repository, new mail features.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -778,6 +778,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2c7da-5f0a-7a20-b576-96773bbaade0
+  author: aida-session-start
+  timestamp: 2026-12-30T16:48:26.890937442Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: a8fd44301ff
