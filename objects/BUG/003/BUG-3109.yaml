@@ -235,6 +235,24 @@ comments:
   created_at: 2026-12-30T15:53:02.313137Z
   modified_at: 2026-12-30T15:53:02.313137Z
   session_id: 01a2c6e07fb3
+- id: 01a2c7ad-f210-77c2-af56-6a00573f731d
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on review 2 of PR 6773 (996ad1f3). Round 3 of 4.
+    Finding 1 is true and is a regression: `host_leftovers` asks for the default branch on origin AFTER the push. A host checkout with only a local `main` has none, the error goes up, and no request is opened, not even for a lane that did everything right. Finding 2 (title) goes away with finding 1.
+    THE CHANGE (one new commit on 996ad1f3)
+    1. `host_leftovers` needs no base. The newest commit that is no merge on the first-parent line of `tip` is enough: `git log --first-parent --no-merges -1 --format=%H <tip>`, then ask for its receipt. The call of `origin_default_branch_ref_with` goes out; no base is passed along instead. The one difference: a branch with nothing but merges now looks at a commit of main. A receipt there makes a draft, which is the harmless side; say so in the PR text.
+    2. Behind the push nothing NEW may keep the request from being opened. If the receipt can not be asked for (git fails, the folder can not be read, a file stands in its place), the request opens as a DRAFT and its text begins with a sentence of its own, not with the three sentences: that the host could not check whether the lane declared the work finished, the reason, and to check it before marking it ready. The terminal says the same. No home path in that sentence: name the folder as `.aida/lane-jobs/host-commits`.
+    3. Everything else stays: writing the receipt, `PostExitCommit::Failed`, `--draft` for GitLab, the declaration over all rounds.
+    4. If the entry in scripts/origin-main-baseline.json or the change in forge.rs was needed only for the call that goes out now, take it back. If it is needed anyway, say why.
+    TESTS: a to j stay. New: k) the host checkout has a local main equal to the forge's main, a working origin URL, and no origin/HEAD, origin/main or origin/master: a lane that committed everything gets an ordinary request with an unchanged text; the same with an undeclared leftover gets the draft. l) a file stands where the receipt folder belongs and the lane committed everything itself: a draft with the sentence of point 2, and the request is opened.
+    MUST FAIL, each alone: the old lookup with a base on origin (k red, both halves); the error goes up instead of making a draft (l red); an error counts as "no receipt" and opens an ordinary request in silence (l red). The six of round 2 once more.
+    SIZE against main as a whole: fewer program lines than the 88 of now plus about 10; stop above 105 / 500.
+    The title stays "(BUG-3109)": with this all criteria are met. PR text up to date, with who ran what on which commit.
+  created_at: 2026-12-30T15:59:55.153227369Z
+  modified_at: 2026-12-30T15:59:55.153227369Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c5ea-1d5c-7223-9790-675f3335d849
   author: aida-session-start
