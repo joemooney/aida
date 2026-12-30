@@ -17,7 +17,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T12:05:18.552467773Z
-modified_at: 2026-12-30T16:15:37.199623059Z
+modified_at: 2026-12-30T16:16:08.030207564Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -68,6 +68,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3132-copied-program` at head `e9de4ffbd1e7ca5a66098900baf8d148ec77bc6c`.'
   created_at: 2026-12-30T16:15:37.199615208Z
   modified_at: 2026-12-30T16:15:37.199615208Z
+  session_id: 01a2c746414d
+- id: 01a2c7bc-c95e-7f72-b2f1-27fcad2689d5
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3132-copied-program` at head `unavailable`.'
+  created_at: 2026-12-30T16:16:08.030204368Z
+  modified_at: 2026-12-30T16:16:08.030204368Z
   session_id: 01a2c746414d
 history:
 - id: 01a2c6de-3154-7930-ba11-8eda7643c0dc
