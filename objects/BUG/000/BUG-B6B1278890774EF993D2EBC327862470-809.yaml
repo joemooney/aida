@@ -14,14 +14,14 @@ description: |-
   Acceptance:
   1. Proof first, with two clones and a bare hub: one clone holds an unpublished claim and is offline, the other claims the same range and adds. The same number twice is shown on main.
   2. In that case the add gives the same answer as in single-hub mode: a node-local ID with the reason; under `blocks-only` a refusal with the next command. The check: the claim is not in `registry/blocks.yaml` on this clone's remote-tracking ref of the store.
-  3. A store without a remote, or without such a ref yet: as today. A published block: as today, also offline.
+  3. A store without a remote: as today. A remote that is set but of which this clone knows no store ref yet: as today, unless this clone's own push of the claim failed or was refused; then the claim is not spent until the remote has it. (Corrected 2026-12-30.) A published block: as today, also offline.
   4. The two covered cases above are held by one test each.
 status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:27:29.679779Z
-modified_at: 2026-12-30T20:34:15.740044407Z
+modified_at: 2026-12-30T20:36:39.982857449Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1bfde7e7
@@ -353,6 +353,41 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2c8ab-4fae-7bb2-8d6b-75bd0f12d208
+  author: joe
+  timestamp: 2026-12-30T20:36:39.982849201Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |-
+      ORIGIN (agent, 2026-12-28 16:35): found while reading for BUG-3085; split off by the advisor, because it is another rule (number allocation) and wrong on main without any rollback. Read in the code on main 0872b637, not reproduced.
+
+      A clone can hold a block claim that was never published: the push of the claim failed or was refused, and the commit stayed in the local store. May `aida add` hand out numbers from it?
+
+      - Online: no. `pull_store_before_id_allocation` commits what is pending and pulls, and the allocation claims check refuses ranges in conflict.
+      - Offline in single-hub mode: no. `unpushed_hub_claim` (allocation_authority.rs 772) finds that the claim is not on the hub, and the add gives a node-local ID and says why.
+      - Offline on an authoritative clone with a remote, but without hub and without a root record: nothing checks. `unpushed_hub_claim` returns "nothing to say" for a block without a hub pool. Another clone can claim the same range and give out the same numbers; it is found only at the next sync.
+
+      Acceptance:
+      1. Proof first, with two clones and a bare hub: one clone holds an unpublished claim and is offline, the other claims the same range and adds. The same number twice is shown on main.
+      2. In that case the add gives the same answer as in single-hub mode: a node-local ID with the reason; under `blocks-only` a refusal with the next command. The check: the claim is not in `registry/blocks.yaml` on this clone's remote-tracking ref of the store.
+      3. A store without a remote, or without such a ref yet: as today. A published block: as today, also offline.
+      4. The two covered cases above are held by one test each.
+    new_value: |-
+      ORIGIN (agent, 2026-12-28 16:35): found while reading for BUG-3085; split off by the advisor, because it is another rule (number allocation) and wrong on main without any rollback. Read in the code on main 0872b637, not reproduced.
+
+      A clone can hold a block claim that was never published: the push of the claim failed or was refused, and the commit stayed in the local store. May `aida add` hand out numbers from it?
+
+      - Online: no. `pull_store_before_id_allocation` commits what is pending and pulls, and the allocation claims check refuses ranges in conflict.
+      - Offline in single-hub mode: no. `unpushed_hub_claim` (allocation_authority.rs 772) finds that the claim is not on the hub, and the add gives a node-local ID and says why.
+      - Offline on an authoritative clone with a remote, but without hub and without a root record: nothing checks. `unpushed_hub_claim` returns "nothing to say" for a block without a hub pool. Another clone can claim the same range and give out the same numbers; it is found only at the next sync.
+
+      Acceptance:
+      1. Proof first, with two clones and a bare hub: one clone holds an unpublished claim and is offline, the other claims the same range and adds. The same number twice is shown on main.
+      2. In that case the add gives the same answer as in single-hub mode: a node-local ID with the reason; under `blocks-only` a refusal with the next command. The check: the claim is not in `registry/blocks.yaml` on this clone's remote-tracking ref of the store.
+      3. A store without a remote: as today. A remote that is set but of which this clone knows no store ref yet: as today, unless this clone's own push of the claim failed or was refused; then the claim is not spent until the remote has it. (Corrected 2026-12-30.) A published block: as today, also offline.
+      4. The two covered cases above are held by one test each.
 filed_at:
   code_sha: f883abcd11f7aa8f56c7f5fc946353c370cc01c6
   branch: main
