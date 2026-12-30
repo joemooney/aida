@@ -180,6 +180,12 @@ comments:
   created_at: 2026-12-30 16:49:22.639327+00:00
   modified_at: 2026-12-30 16:49:22.639327+00:00
   session_id: 01a2c72df486
+- id: 01a2c7db-b451-7a80-ac81-966cdf724249
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3118-newest-verdict-2` at head `unavailable`.'
+  created_at: 2026-12-30 16:49:54.257062+00:00
+  modified_at: 2026-12-30 16:49:54.257062+00:00
+  session_id: 01a2c72df486
 history:
 - id: 01a2c6f1-b555-73b3-9c59-25f2264ad0ec
   author: aida-session-start
