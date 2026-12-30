@@ -13,13 +13,24 @@ description: |
   - The test is red when the deletion ignores the age, and red when the number asked for ignores it.
 
   No program line changes. If the test is red without a fault, that is a defect of its own.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T08:32:21.672715223Z
-modified_at: 2026-12-30T08:32:21.672715223Z
+modified_at: 2026-12-30T08:41:19.500446129Z
 req_type: Task
+history:
+- id: 01a2c61c-658c-7a72-ac7f-a1e4f0618a76
+  author: joe
+  timestamp: 2026-12-30T08:41:19.500439947Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drain
 filed_at:
   code_sha: 1a506f864a070465ab6721ff2880f7751bb92123
   branch: main
