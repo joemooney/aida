@@ -1071,6 +1071,7 @@ fn assert_fresh_publication_veto(held: bool) {
                 contained: false,
                 child_grant: &child_grant,
                 host_main: None,
+                no_publish: false,
             })
         });
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);

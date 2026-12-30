@@ -100,6 +100,8 @@ remain untouched.
 <!-- trace:BUG-2517 | ai:codex -->
 
 **A standalone implementer reports one result line and an exit code.**
+
+Use `aida queue work <ID> --role implementer --no-human --no-publish` for a fresh single-spec lane. The host refuses publication while it runs, skips the fast gate and leaves the spec status alone. The `kept` result names the seat and counts pending files and local commits. You can publish by hand after exit. <!-- trace:BUG-3105 | ai:codex -->
 An orchestrator, relay or advisor session launches an implementer as a
 separate process with Bash, not an in-session subagent:
 `aida queue work <SPEC> --role implementer --no-human`. Outside an
