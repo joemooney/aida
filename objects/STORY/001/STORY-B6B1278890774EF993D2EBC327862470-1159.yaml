@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-30T00:34:20.398749600Z
+modified_at: 2026-12-30T00:34:22.049598914Z
 req_type: Story
 tags:
 - antigravity
@@ -292,6 +292,13 @@ comments:
   content: 'Advisor sign-off 2026-12-29: brief sha 369e48626eb5 replaces a57e6a4cd060 (one paragraph added: all faults in one build behind switches; nothing else changed, checked).'
   created_at: 2026-12-30T00:34:20.398749600Z
   modified_at: 2026-12-30T00:34:20.398749600Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c45e-9457-7c31-a8fe-d3d105ea3966
+  author: joe
+  content: 'Advisor sign-off 2026-12-29: brief sha 6aee0810483b replaces ddc4e7096a43 (one paragraph added: all faults in one build behind switches; nothing else changed, checked).'
+  created_at: 2026-12-30T00:34:22.049598914Z
+  modified_at: 2026-12-30T00:34:22.049598914Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
