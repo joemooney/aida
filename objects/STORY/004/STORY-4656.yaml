@@ -171,6 +171,21 @@ comments:
   modified_at: 2026-12-29T22:59:33.584450455Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c446-9358-71f0-aadd-f667929bcb92
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 315ccac37e8e299eca2dbbb2898d2c69989f7982 plus the pending native-seat tree. Local origin/main...HEAD and git diff HEAD are empty. Reviewed all 81 untracked additions. No production edits remain.
+
+    AC4: [evidence: behavioral-test] Slice 1 captures the baseline in aida-cli/tests/story_4656_mail_golden.rs lines 18–93 and 211–284 plus 80 golden files. Real subprocess cases use an isolated home, local Git worktree and store, fixed mail, UTC and cleared inherited environment (95–177). Help coverage (179–209), five normalization boundary tests (286–392), duplicate and orphan checks, and exact stream and exit comparisons passed. The other ACs and the later engine changes remain outside this slice.
+
+    Probes checked command spelling against help, JSON keys, fixed timestamps, whitespace and stream boundaries, missing and ambiguous prefixes, damaged input, empty stdin and a warning before refusal. Corrected the time rule to match the recorded value after the heading. A damaged local source hides good messages, so ordinary cases use intact mail and separate cases exercise damage. No authority or contract change. No actionable finding remains in the test diff.
+
+    Both clean runs passed 7 tests in 8.81s and 9.27s. A capture with the parent in Pacific/Auckland matched the UTC-pinned CLI comparisons. Four temporary changes failed individually with exit 101, then were removed. The changed word hit intent.golden line 4, moving the warning hit warning.golden line 4, success on refusal hit intent.golden line 2, and omitting urgent_ids hit list-json.golden line 4. Inbox has no JSON output, so that exact mutation was unavailable. Current unsupported flags have refusal fixtures. Empty stdin sends and purge prints “1 mails stay”. Preliminary checks, CLI build, all 61 CI guards and make check-ci-fast including cargo fmt passed. Native host still owns fresh remote conflict checks and publication. No exact published-head CI evidence yet.
+  created_at: 2026-12-30T00:08:09.145604251Z
+  modified_at: 2026-12-30T00:08:09.145604251Z
+  session_id: 01a2c40e9e62
+  harness_version: codex-cli 0.180.0
 - id: 01a2c45e-aad4-75d3-8393-b41448a662e5
   author: joe
   content: 'Advisor sign-off 2026-12-29: brief sha e00b66c29a1e replaces db4001786557 (one paragraph added: all faults in one build behind switches; nothing else changed, checked).'
@@ -178,6 +193,15 @@ comments:
   modified_at: 2026-12-30T00:34:27.619668121Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c464-2d7b-7fb1-9498-f2f5d028bafe
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b30df05e05da2640ea48d4c2608d05f291416859 plus the pending two-line repair. AC4: [evidence: behavioral-test] The host caught a portability finding in path_boundaries that the tracked-only scan missed before publication. Lines 381–382 now use relative sample paths while preserving the adjacent peer and parenthesized suffix checks. The tracked-file portability script, rustfmt --check and git diff --check passed. No production or golden changes. The integration rerun failed before testing with missing crates in aida-mcp. Both rebuild and fast gate then exited 125 on the unavailable lane target overlay. untested=true for the repaired Rust suite.
+  created_at: 2026-12-30T00:40:29.071129091Z
+  modified_at: 2026-12-30T00:40:29.071129091Z
+  session_id: 01a2c40e9e62
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2c323-e97c-78f0-a555-7ea4b6265709
   author: joe
