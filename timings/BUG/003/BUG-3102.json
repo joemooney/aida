@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3102",
+  "publishes": [
+    {
+      "at": "2026-12-30T00:46:51.037701021Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-29T19:01:20.009459140Z",
+      "spec": "BUG-3102",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-29T21:22:21.638295921Z",
+      "spec": "BUG-3102",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6745,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "2d67b5e517ddd420c11a7c860fbc755ed69e0679"
+      }
+    },
+    {
+      "ts": "2026-12-29T21:22:35.196641744Z",
+      "spec": "BUG-3102",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-3102 FAIL. Round 1 full sweep. CI pending at review time. Source review only. Pinned main 539a308fefc27a3fecc836342176240154648fec, landed tree 08051c7bfb4551b575be3b317553b9bf9e71856a, merge base a3bc318aae3743bc52fe789705d20ebe4c4f4a82. The head is five commits behind. The reviewed readers and their relevant callers are identical on the head and landed tree. No finding depends on intervening changes.\n\nBUG-3102 bug protocol, the PR touches at least one test file — met. The diff adds tests in aida-cli/tests/bug_1503_status_json_fast_path.rs and aida-cli-lib/src/tests/task_1544_light_doctor_tests.rs and isolates two existing doctor fixtures. BUG-3102 traces are present. CLI and MCP history reports retain read_events. Lineage, findings and audits use the same inclusive cutoff.\n\nWorksheet and supplied untraced criteria checked against the diff\nBUG-3102.ac2b8f4d — verified by the 20 MiB counting fixture in status_cmd.rs:1304 and the PR's reported 262,144 bytes with a final hit and zero on the recent-store shortcut. The assertion allows 512 KiB, twice the scanner's 256 KiB piece. Tighten it to catch a second read.\nBUG-3102.ac977b4b — unverified. usage.rs:996 exercises a malformed tail, a split UTF-8 row and a missing file through the shared window reader. status_cmd.rs:1339 exercises a deeper match. The required counted no-match case with unknown result is missing and fails by inspection.\nBUG-3102.ac7eee04 — unverified. The CLI fixture checks Last activity for one unscoped row. Both output paths regress on a small out-of-order log. The separate Welcome back line lacks a direct assertion.\nBUG-3102.ac9abe02 — verified by the four-row fixture in task_1544_light_doctor_tests.rs:845 comparing findings and audits against the full read across the 24-hour cutoff, including a two-second inversion and a forced fallback. The fixture misses longer inversions and oversized valid rows.\n\nThe title and sole PR commit both claim completion. BUG-3102 is done. If the rework stays partial, use Refs and have the advisor restore in-progress before landing under BUG-2696.",
+        "recovery_hint": "address the review findings, move BUG-3102 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-29T21:24:23.214841054Z",
+      "spec": "BUG-3102",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-29T21:24:23.229253585Z",
+      "spec": "BUG-3102",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-29T23:56:43.333460263Z",
+      "spec": "BUG-3102",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Done"
+      }
+    },
+    {
+      "ts": "2026-12-30T00:00:40.855664079Z",
+      "spec": "BUG-3102",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6745,
+        "verdict": "APPROVED",
+        "reviewed_sha": "0f6d5769580611c1af09036e8178d18b91abb10d"
+      }
+    },
+    {
+      "ts": "2026-12-30T00:46:50.749225661Z",
+      "spec": "BUG-3102",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Done",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-30T00:46:50.751287516Z",
+      "spec": "BUG-3102",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
