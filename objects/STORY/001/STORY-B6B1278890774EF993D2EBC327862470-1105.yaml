@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586Z
-modified_at: 2026-12-30T07:06:32.728616983Z
+modified_at: 2026-12-30T07:11:47.076457814Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -605,6 +605,13 @@ comments:
     Real grants: unchanged, nobody runs the command, not even --dry-run, before the operator has the page.
   created_at: 2026-12-30T07:06:23.455559275Z
   modified_at: 2026-12-30T07:06:23.455559275Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5ca-6dec-7ce3-8a66-3651b149f2b5
+  author: joe
+  content: 'Advisor sign-off 2026-12-30: brief 2a (evidence reader) sha 15e3afa96ee4, may start now; brief 2b (round 2 of the mover, from the branch of #6759) sha bd6d2676e1ba, starts only when 2a is on main. Counted on the busiest host: 18,373 records, 16,550 of them ended more than 7 days ago (15,705 children, 845 roots).'
+  created_at: 2026-12-30T07:11:47.076457814Z
+  modified_at: 2026-12-30T07:11:47.076457814Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
