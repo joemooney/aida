@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-30T12:29:58.094593142Z
+modified_at: 2026-12-30T13:11:06.085865471Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:01b09856
@@ -649,6 +649,13 @@ comments:
   created_at: 2026-12-30T12:29:58.094589237Z
   modified_at: 2026-12-30T12:29:58.094589237Z
   session_id: 01a2c6ea3cc3
+- id: 01a2c713-636d-7f51-96f1-4b1ddd2820eb
+  author: joe
+  content: 'Advisor 2026-12-30: brief slice-4 now has sha 5b0cbfd56953; only the known red of BUG-3120 (landed) was taken out. The older sha is void.'
+  created_at: 2026-12-30T13:11:06.085865471Z
+  modified_at: 2026-12-30T13:11:06.085865471Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c323-e97c-78f0-a555-7ea4b6265709
   author: joe
