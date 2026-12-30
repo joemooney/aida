@@ -12,13 +12,23 @@ description: |-
   - [ ] The test proves the cold start without a race against the short limit, for example by a limit that the test sets.
   - [ ] The limit of the real command does not change, and one test still shows that it gives up in time.
   - [ ] 50 runs in a row are green with two other copies running as load.
-status: Draft
+status: Approved
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T05:57:27.383548522Z
-modified_at: 2026-12-29T05:57:27.383548522Z
+modified_at: 2026-12-30T02:59:24.101053411Z
 req_type: Bug
+history:
+- id: 01a2c4e3-5b45-73e0-a33c-67f7d35071e8
+  author: joe
+  timestamp: 2026-12-30T02:59:24.101045313Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 32a035e5814dbb2abf4b8e85189ed0b1bcff6e1e
   branch: main
