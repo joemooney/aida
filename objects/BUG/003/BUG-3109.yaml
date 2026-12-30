@@ -2,28 +2,37 @@ id: 01a2c3b0-ae98-7971-8a21-a98d58820cbd
 spec_id: BUG-3109
 agreed_id: BUG-3109
 title: Work the host committed for a lane is published as if the lane had finished it
-description: |
-  ## Problem
+description: '## Problem
+
 
   When a lane ends and leaves uncommitted files, the host commits them and publishes the seat as an ordinary pull request with the title of the spec. The change then looks finished and written by the lane, also when the lane had stopped in the middle. The push sets the spec to Done.
 
+
   ## Change
+
 
   A commit the HOST made of leftovers is published as a draft, and the text of the pull request says that the host committed it and that the lane did not. The knowledge that the host made the commit is carried through the publication, on both ways: seat clone and native publication. A native lane that declared its work with `aida ship -m` is finished work and stays an ordinary pull request.
 
+
   ## Acceptance
 
+
   - [ ] A lane that leaves a file uncommitted and undeclared and ends with 0: the pull request is a draft and its text names the host commit.
+
   - [ ] A lane that committed everything itself, and a native lane with a declaration: as today.
+
   - [ ] A test for each, with a made-up vendor program and a made-up forge that records the request.
 
+
   Split from BUG-3105.
+
+  '
 status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-29T21:24:25.880084715Z
-modified_at: 2026-12-30T15:49:36.512949406Z
+created_at: 2026-12-29 21:24:25.880084+00:00
+modified_at: 2026-12-30 15:49:36.512949+00:00
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:41862a8c
@@ -33,187 +42,218 @@ relationships:
 - rel_type:
     custom: implemented-by
   target_id: 01a2c6b1-6d55-7b02-b9b7-2ee2d5c77f40
-  created_at: 2026-12-30T11:25:16.320225751Z
+  created_at: 2026-12-30 11:25:16.320225+00:00
   created_by: dirtlab
 comments:
 - id: 01a2c4f1-f579-7b20-9718-9b9109e3a72c
   author: joe
   content: 'Advisor sign-off 2026-12-29: brief BUG-3109, sha 98ee19367ccd (codex), starts when PR 6744 is on main. 6ca55f735f49 is void.'
-  created_at: 2026-12-30T03:15:20.337661787Z
-  modified_at: 2026-12-30T03:15:20.337661787Z
+  created_at: 2026-12-30 03:15:20.337661+00:00
+  modified_at: 2026-12-30 03:15:20.337661+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c6a6-81c4-7631-8143-8bf10cb84de6
   author: dirtlab
-  content: |-
-    ## Implementer self-review
+  content: '## Implementer self-review
+
 
     Reviewed HEAD: 1a506f864a070465ab6721ff2880f7751bb92123. The native seat starts at origin/main. I reviewed the pending diff against HEAD and checked for untracked additions after removing the fault files.
 
+
     AC1: [evidence: behavioral-test] PASS. ship_from_seat.rs:634, 3267 and 3316 record the trailer and open a draft with the requested notice. The seat and native tests at bug_2705_seat_clone_leftover_tests.rs:839 and 923 check the commit, title, exact body, punt and manual publication. The retry, merge, mention and existing-request checks at lines 944–1018 passed. The seat test also checks Done and the emitted line.
 
-    AC2: [evidence: behavioral-test] PASS. The vendor and declared native cases at lines 859 and 937 check the ordinary request body byte for byte. The repair at line 930 passed a real red-to-green fast gate after the declaration file was cleared. lane_fast_gate.rs:826 passes the launch's declaration to the commit step.
 
-    AC3: [evidence: behavioral-test] PASS. The fixture at line 751 runs a local vendor and records the forge arguments. GitLab's adapter forwards the draft option at forge.rs:4920. The nine tests passed after cleanup. All six independent faults failed their named tests in one binary. The no-fault run passed. The saved diff matched the restored diff and git grep found no switches.
+    AC2: [evidence: behavioral-test] PASS. The vendor and declared native cases at lines 859 and 937 check the ordinary request body byte for byte. The repair at line 930 passed a real red-to-green fast gate after the declaration file was cleared. lane_fast_gate.rs:826 passes the launch''s declaration to the commit step.
+
+
+    AC3: [evidence: behavioral-test] PASS. The fixture at line 751 runs a local vendor and records the forge arguments. GitLab''s adapter forwards the draft option at forge.rs:4920. The nine tests passed after cleanup. All six independent faults failed their named tests in one binary. The no-fault run passed. The saved diff matched the restored diff and git grep found no switches.
+
 
     Probes: Git parses only the selected trailer key, with values checked individually. The host writes a separate body paragraph, so the subject still carries the spec ID. Quoted and inline mentions stay in the body. A first-parent merge preserves the host decision, while a newer lane commit supersedes it. The draft query is confined to new requests after the push. Existing vetoes, ownership checks and the status path retain their original behavior. No existing tests were weakened. I corrected the expected seat directory and used the existing post-push forge lookup fixture. The fast gate caught a hard-coded branch fallback. I switched to the shared resolver and removed the stale auto_complete.rs entry in scripts/origin-main-baseline.json as directed by the guard. Residual risk is limited to live forge behavior and custom Git trailer configuration, which the local fixtures do not exercise.
 
-    Final checks passed. The source gates, CLI build, formatting, nine publication tests, 130 library tests, 61 CI-guard tests and all 51 fast gates passed. The fast gate ran in the native seat before host commit.
-  created_at: 2026-12-30T11:12:10.566811650Z
-  modified_at: 2026-12-30T11:12:10.566811650Z
+
+    Final checks passed. The source gates, CLI build, formatting, nine publication tests, 130 library tests, 61 CI-guard tests and all 51 fast gates passed. The fast gate ran in the native seat before host commit.'
+  created_at: 2026-12-30 11:12:10.566811+00:00
+  modified_at: 2026-12-30 11:12:10.566811+00:00
   session_id: 01a2c5e993f3
   harness_version: codex-cli 0.167.0
 - id: 01a2c6b1-0117-72b3-83d5-dc50aedb52ee
   author: aida-publication-done
   content: Implementer push 6b22fc7f6d43 declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-12-30T11:23:38.647802655Z
-  modified_at: 2026-12-30T11:23:38.647802655Z
+  created_at: 2026-12-30 11:23:38.647802+00:00
+  modified_at: 2026-12-30 11:23:38.647802+00:00
   session_id: 01a2c5e993f3
 - id: 01a2c6b1-cfcf-7552-b41e-0b66fd3dd7f4
   author: joe
   content: 'Advisor 2026-12-30: PR 6773 (6b22fc7f) read against the brief: the mark is a trailer in the host''s commit, read with git''s trailer rules from the newest commit that is no merge; a declaration counts for the whole launch; declared and hand-written messages stay as they are. No objection; review.'
-  created_at: 2026-12-30T11:24:31.009344217Z
-  modified_at: 2026-12-30T11:24:31.009344217Z
+  created_at: 2026-12-30 11:24:31.009344+00:00
+  modified_at: 2026-12-30 11:24:31.009344+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c6b4-a5bb-79c1-94fc-94d750931670
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3109-host-commit-draft` at head `6b22fc7f6d437ee1392262778447185ec94c5414`.'
-  created_at: 2026-12-30T11:27:37.403962316Z
-  modified_at: 2026-12-30T11:27:37.403962316Z
+  created_at: 2026-12-30 11:27:37.403962+00:00
+  modified_at: 2026-12-30 11:27:37.403962+00:00
   session_id: 01a2c5e993f3
 - id: 01a2c6b5-73ae-7ad1-a3f6-918e3a30cd83
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3109-host-commit-draft` at head `unavailable`.'
-  created_at: 2026-12-30T11:28:30.126555195Z
-  modified_at: 2026-12-30T11:28:30.126555195Z
+  created_at: 2026-12-30 11:28:30.126555+00:00
+  modified_at: 2026-12-30 11:28:30.126555+00:00
   session_id: 01a2c5e993f3
 - id: 01a2c6b9-1332-74b2-a1e8-d02e6e461bab
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:41862a8c
+  content: '## Deferred review finding — finding-hash:41862a8c
+
 
     from-review:BUG-3109
+
     Reviewed sha: 6b22fc7f6d437ee1392262778447185ec94c5414
 
-    BUG-3109.ac31145e — “A lane that leaves a file uncommitted and undeclared and ends with 0: the pull request is a draft and its text names the host commit.” Run the seat leftovers case with host repository config trailer.separators=#. Git's interpret-trailers documentation defines this setting as the recognized separator set. The new writer at ship_from_seat.rs:634–639 always writes a colon, while host_leftovers at 3267–3283 uses the host's configured Git parser. The lookup yields no value, so open_seat_pr sends an ordinary request with the raw marker and omits the host explanation. Main 2e7868f2b8b56ba136e9585590f2c462fb2711a7 also opened an ordinary request. Pin the parser to the writer's format and cover this configuration with the recording forge.
-  created_at: 2026-12-30T11:32:27.570613378Z
-  modified_at: 2026-12-30T11:32:27.570613378Z
+
+    BUG-3109.ac31145e — “A lane that leaves a file uncommitted and undeclared and ends with 0: the pull request is a draft and its text names the host commit.” Run the seat leftovers case with host repository config trailer.separators=#. Git''s interpret-trailers documentation defines this setting as the recognized separator set. The new writer at ship_from_seat.rs:634–639 always writes a colon, while host_leftovers at 3267–3283 uses the host''s configured Git parser. The lookup yields no value, so open_seat_pr sends an ordinary request with the raw marker and omits the host explanation. Main 2e7868f2b8b56ba136e9585590f2c462fb2711a7 also opened an ordinary request. Pin the parser to the writer''s format and cover this configuration with the recording forge.'
+  created_at: 2026-12-30 11:32:27.570613+00:00
+  modified_at: 2026-12-30 11:32:27.570613+00:00
   session_id: 01a2c6b43d94
 - id: 01a2c6b9-13ee-71d2-a47c-11ebfaeb327e
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:ab967fff
+  content: '## Deferred review finding — finding-hash:ab967fff
+
 
     from-review:BUG-3109
+
     Reviewed sha: 6b22fc7f6d437ee1392262778447185ec94c5414
 
-    BUG-3109 is Done from this push. If the incomplete slice proceeds with Refs, ask the advisor to restore in-progress before landing because BUG-2696 reconciliation can complete a Done spec even on a Refs merge.
-  created_at: 2026-12-30T11:32:27.758855626Z
-  modified_at: 2026-12-30T11:32:27.758855626Z
+
+    BUG-3109 is Done from this push. If the incomplete slice proceeds with Refs, ask the advisor to restore in-progress before landing because BUG-2696 reconciliation can complete a Done spec even on a Refs merge.'
+  created_at: 2026-12-30 11:32:27.758855+00:00
+  modified_at: 2026-12-30 11:32:27.758855+00:00
   session_id: 01a2c6b43d94
 - id: 01a2c6b9-14aa-7203-b289-7ecfbe63e693
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:c80aa989
+  content: '## Deferred review finding — finding-hash:c80aa989
+
 
     from-review:BUG-3109
+
     Reviewed sha: 6b22fc7f6d437ee1392262778447185ec94c5414
 
-    Follow-up for drive readiness — ship_from_seat.rs:3338–3351 opens a draft and tells the reader to check it. In a drive, phase_driver_trait.rs:1139–1150,1244–1250 immediately sends the resolved PR to undraft_reused_publication. phase_driver.rs:1020–1052 marks an open draft ready absent review:draft-only, even on the first lookup. Main 2e7868f2b8b56ba136e9585590f2c462fb2711a7 already sent this work to the drive ready. Preserve the host draft through phase 1 until an explicit readiness decision and exercise the transition with a recording forge.
-  created_at: 2026-12-30T11:32:27.946906320Z
-  modified_at: 2026-12-30T11:32:27.946906320Z
+
+    Follow-up for drive readiness — ship_from_seat.rs:3338–3351 opens a draft and tells the reader to check it. In a drive, phase_driver_trait.rs:1139–1150,1244–1250 immediately sends the resolved PR to undraft_reused_publication. phase_driver.rs:1020–1052 marks an open draft ready absent review:draft-only, even on the first lookup. Main 2e7868f2b8b56ba136e9585590f2c462fb2711a7 already sent this work to the drive ready. Preserve the host draft through phase 1 until an explicit readiness decision and exercise the transition with a recording forge.'
+  created_at: 2026-12-30 11:32:27.946906+00:00
+  modified_at: 2026-12-30 11:32:27.946906+00:00
   session_id: 01a2c6b43d94
 - id: 01a2c6b9-cf31-7471-9a11-e257a1f8c0a0
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-12-30T11:33:15.697475924Z
-  modified_at: 2026-12-30T11:33:15.697475924Z
+  created_at: 2026-12-30 11:33:15.697475+00:00
+  modified_at: 2026-12-30 11:33:15.697475+00:00
   session_id: 01a2c6b43d94
 - id: 01a2c6ba-44c2-7aa2-aaec-1c150775f45c
   author: joe
-  content: |-
-    ADVISOR RULING 2026-12-30 on the review of PR 6773 (6b22fc7f). Round 2 of 4.
-    Finding 1 is true and lies in the brief, not in the lane's work: a line in the commit text can be written by the lane too, so it is no evidence of what the HOST did. Finding 2 (separators) goes away with the same change, finding 3 (Refs) once the criteria are met.
+  content: 'ADVISOR RULING 2026-12-30 on the review of PR 6773 (6b22fc7f). Round 2 of 4.
+
+    Finding 1 is true and lies in the brief, not in the lane''s work: a line in the commit text can be written by the lane too, so it is no evidence of what the HOST did. Finding 2 (separators) goes away with the same change, finding 3 (Refs) once the criteria are met.
+
     THE CHANGE
+
     1. The trailer goes out completely: no line in the commit, no reading of trailers, no cutting of the message. The commit text is the one of main in every case.
-    2. In its place a receipt of the host, as `host-pending-commit` does it beside it: after `post_exit_commit_as` has committed WITHOUT a declaration of this launch, one small file per commit, named by the full commit id, in a folder of the host for all launches (the pattern: `results_dir(main, "published-notices")`), written with `write_atomic`. A folder per lease does not do: publication by hand comes hours later. Show in the PR text that a lane can not write there (which folders its sandbox gives it); if it can, take another place under the host's project folder and say which.
-    3. Can the receipt not be written: `PostExitCommit::Failed` with the reason and the commit's id. The commit stays, nothing is published. Never an ordinary request in silence.
+
+    2. In its place a receipt of the host, as `host-pending-commit` does it beside it: after `post_exit_commit_as` has committed WITHOUT a declaration of this launch, one small file per commit, named by the full commit id, in a folder of the host for all launches (the pattern: `results_dir(main, "published-notices")`), written with `write_atomic`. A folder per lease does not do: publication by hand comes hours later. Show in the PR text that a lane can not write there (which folders its sandbox gives it); if it can, take another place under the host''s project folder and say which.
+
+    3. Can the receipt not be written: `PostExitCommit::Failed` with the reason and the commit''s id. The commit stays, nothing is published. Never an ordinary request in silence.
+
     4. `open_seat_pr` asks for the receipt of the newest commit of the branch that is no merge (first parent, as now). Receipt there: draft, and the text begins with the three sentences. No receipt: byte for byte as main.
+
     5. `declared_once` in the native way, `--draft` for GitLab, the line on the terminal: they stay as they are.
-    TESTS: a to g stay, with the receipt in place of the trailer. New: h) the lane commits everything itself and its text ends with `Host-Commit: leftovers`, seat clone and declared native way: ordinary request, the text unchanged; i) the receipt can not be written (a file stands where the folder belongs): nothing published, the commit is there, the reason is named; j) a lane commits on top of the host's commit: ordinary (if e covers it already, name it).
+
+    TESTS: a to g stay, with the receipt in place of the trailer. New: h) the lane commits everything itself and its text ends with `Host-Commit: leftovers`, seat clone and declared native way: ordinary request, the text unchanged; i) the receipt can not be written (a file stands where the folder belongs): nothing published, the commit is there, the reason is named; j) a lane commits on top of the host''s commit: ordinary (if e covers it already, name it).
+
     MUST FAIL, each alone: no receipt written; the receipt written for declared work too; the receipt of ANY commit of the branch counts; a failed receipt is only a warning; merges not skipped; the declaration of the first round forgotten.
+
     SIZE of the change against main as a whole: aim at 70 program and 330 test lines, stop above 105 / 500.
+
     The title stays "(BUG-3109)": with this all three criteria are met.
-    NOT in it: a drive marks an open draft ready by itself (`undraft_reused_publication`). True and older than this change: a spec of its own, low. Name it in the PR text.
-  created_at: 2026-12-30T11:33:45.224056311Z
-  modified_at: 2026-12-30T11:33:45.224056311Z
+
+    NOT in it: a drive marks an open draft ready by itself (`undraft_reused_publication`). True and older than this change: a spec of its own, low. Name it in the PR text.'
+  created_at: 2026-12-30 11:33:45.224056+00:00
+  modified_at: 2026-12-30 11:33:45.224056+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c6ba-4c69-78f0-b649-130e9536476f
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 • BUG-3109 • FAIL. Reviewed the entire landed diff c6d55179ad5567493329de38e24c518e6e61e184 against main 2e7868f2b8b56ba136e9585590f2c462fb2711a7 and checked attribution at merge base 1a506f864a070465ab6721ff2880f7751bb92123. The head is seven commits behind. The relevant publication and drive code is identical across those base revisions.. No triage reason was given.'
-  created_at: 2026-12-30T11:33:47.753967136Z
-  modified_at: 2026-12-30T11:33:47.753967136Z
+  created_at: 2026-12-30 11:33:47.753967+00:00
+  modified_at: 2026-12-30 11:33:47.753967+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c6c3-93ca-7f30-9211-320394d0091c
   author: joe
   content: 'Advisor sign-off 2026-12-30: brief round 2, sha 635be1ce0d08. A receipt that can not be written stops the publication and says what a later request by hand must state: words are enough there, no second receipt.'
-  created_at: 2026-12-30T11:43:55.419722547Z
-  modified_at: 2026-12-30T11:43:55.419722547Z
+  created_at: 2026-12-30 11:43:55.419722+00:00
+  modified_at: 2026-12-30 11:43:55.419722+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c6c7-5d79-73a2-a83f-202894939411
   author: joe
   content: 'Advisor ruling: PR 6773: The trailer goes out. The host writes a receipt named by the commit id in a folder of its own; the request asks for it. A receipt that can not be written stops the publication. As in brief-BUG-3109-r2.md.'
-  created_at: 2026-12-30T11:48:04.089041570Z
-  modified_at: 2026-12-30T11:48:04.089041570Z
+  created_at: 2026-12-30 11:48:04.089041+00:00
+  modified_at: 2026-12-30 11:48:04.089041+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c6c7-79df-7e62-9af8-dad84cf9df2b
   author: joe
-  content: |-
-    REVIEW FINDINGS TO ADDRESS (BUG-3109):
+  content: 'REVIEW FINDINGS TO ADDRESS (BUG-3109):
+
     Verdict: CHANGES REQUESTED
+
     Reviewed commit: 6b22fc7f6d43
+
     Recorded: 2026-12-30T11:32:13.200281145+00:00
+
     Findings:
-    1. BUG-3109.ac43f7a6 — “A lane that committed everything itself, and a native lane with a declaration: as today.” Have the vendor commit every file with subject fix: lane work (BUG-1) and a separate final paragraph Host-Commit: leftovers, then exit 0. The same body is accepted in a native declaration by native_publication.rs:329–334,420–427. On main 2e7868f2b8b56ba136e9585590f2c462fb2711a7 open_seat_pr passes the original body and draft=false. At ship_from_seat.rs:3267–3283,3316–3322 the trailer alone selects draft=true, strips the author's text and falsely says the host committed the files without a declaration. A copied commit message suffices. Bind the decision to host evidence for the actual commit and preserve author-supplied bodies. Extend the vendor and declared cases to cover the exact trailer, since the two prose examples at lines 995–1013 never reach this branch.
-    2. BUG-3109.ac31145e — “A lane that leaves a file uncommitted and undeclared and ends with 0: the pull request is a draft and its text names the host commit.” Run the seat leftovers case with host repository config trailer.separators=#. Git's interpret-trailers documentation defines this setting as the recognized separator set. The new writer at ship_from_seat.rs:634–639 always writes a colon, while host_leftovers at 3267–3283 uses the host's configured Git parser. The lookup yields no value, so open_seat_pr sends an ordinary request with the raw marker and omits the host explanation. Main 2e7868f2b8b56ba136e9585590f2c462fb2711a7 also opened an ordinary request. Pin the parser to the writer's format and cover this configuration with the recording forge.
+
+    1. BUG-3109.ac43f7a6 — “A lane that committed everything itself, and a native lane with a declaration: as today.” Have the vendor commit every file with subject fix: lane work (BUG-1) and a separate final paragraph Host-Commit: leftovers, then exit 0. The same body is accepted in a native declaration by native_publication.rs:329–334,420–427. On main 2e7868f2b8b56ba136e9585590f2c462fb2711a7 open_seat_pr passes the original body and draft=false. At ship_from_seat.rs:3267–3283,3316–3322 the trailer alone selects draft=true, strips the author''s text and falsely says the host committed the files without a declaration. A copied commit message suffices. Bind the decision to host evidence for the actual commit and preserve author-supplied bodies. Extend the vendor and declared cases to cover the exact trailer, since the two prose examples at lines 995–1013 never reach this branch.
+
+    2. BUG-3109.ac31145e — “A lane that leaves a file uncommitted and undeclared and ends with 0: the pull request is a draft and its text names the host commit.” Run the seat leftovers case with host repository config trailer.separators=#. Git''s interpret-trailers documentation defines this setting as the recognized separator set. The new writer at ship_from_seat.rs:634–639 always writes a colon, while host_leftovers at 3267–3283 uses the host''s configured Git parser. The lookup yields no value, so open_seat_pr sends an ordinary request with the raw marker and omits the host explanation. Main 2e7868f2b8b56ba136e9585590f2c462fb2711a7 also opened an ordinary request. Pin the parser to the writer''s format and cover this configuration with the recording forge.
+
     3. BUG-3109 partial completion — the PR title and the only commit subject at 6b22fc7f6d437ee1392262778447185ec94c5414 both use (BUG-3109) despite the unmet scenarios. Resolve the criteria before completing the spec or use (Refs BUG-3109) in both the title and commit subject for a partial publication.
+
     4. BUG-3109 is Done from this push. If the incomplete slice proceeds with Refs, ask the advisor to restore in-progress before landing because BUG-2696 reconciliation can complete a Done spec even on a Refs merge.
+
     5. Follow-up for drive readiness — ship_from_seat.rs:3338–3351 opens a draft and tells the reader to check it. In a drive, phase_driver_trait.rs:1139–1150,1244–1250 immediately sends the resolved PR to undraft_reused_publication. phase_driver.rs:1020–1052 marks an open draft ready absent review:draft-only, even on the first lookup. Main 2e7868f2b8b56ba136e9585590f2c462fb2711a7 already sent this work to the drive ready. Preserve the host draft through phase 1 until an explicit readiness decision and exercise the transition with a recording forge.
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
-  created_at: 2026-12-30T11:48:11.359655323Z
-  modified_at: 2026-12-30T11:48:11.359655323Z
+
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
+  created_at: 2026-12-30 11:48:11.359655+00:00
+  modified_at: 2026-12-30 11:48:11.359655+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c6c7-809d-7ec3-a4fc-350d1f675c12
   author: joe
   content: 'PR 6773: review of 6b22fc7f: a line in the commit text can be written by the lane too, so it does not show what the host did'
-  created_at: 2026-12-30T11:48:13.085083115Z
-  modified_at: 2026-12-30T11:48:13.085083115Z
+  created_at: 2026-12-30 11:48:13.085083+00:00
+  modified_at: 2026-12-30 11:48:13.085083+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c7a4-8224-70f3-9a6f-b27a68e8aa0f
   author: joe
   content: 'Advisor 2026-12-30: round 2 (996ad1f3) read against the ruling: receipt of the host instead of the trailer, a failed write stops the publication, the text shows that no lane can write there. STRICT (publishing): clean independent approval. Ready for review round 2.'
-  created_at: 2026-12-30T15:49:36.512949406Z
-  modified_at: 2026-12-30T15:49:36.512949406Z
+  created_at: 2026-12-30 15:49:36.512949+00:00
+  modified_at: 2026-12-30 15:49:36.512949+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c5ea-1d5c-7223-9790-675f3335d849
   author: aida-session-start
-  timestamp: 2026-12-30T07:46:24.220700881Z
+  timestamp: 2026-12-30 07:46:24.220700+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2c6b1-0117-72b3-83d5-dc4d74395d46
   author: aida-publication-done
-  timestamp: 2026-12-30T11:23:38.647798756Z
+  timestamp: 2026-12-30 11:23:38.647798+00:00
   session_id: 01a2c5e993f3
   changes:
   - field_name: status
@@ -221,12 +261,12 @@ history:
     new_value: Done
 - id: 01a2c6b2-99ca-7a80-9131-3ebc3f81c104
   author: dirtlab
-  timestamp: 2026-12-30T11:25:23.274759354Z
+  timestamp: 2026-12-30 11:25:23.274759+00:00
   session_id: 01a2c5e993f3
   changes: []
 - id: 01a2c6b9-cf31-7471-9a11-e24e70099f3c
   author: aida-orchestrator
-  timestamp: 2026-12-30T11:33:15.697474441Z
+  timestamp: 2026-12-30 11:33:15.697474+00:00
   session_id: 01a2c6b43d94
   changes:
   - field_name: status
@@ -234,13 +274,20 @@ history:
     new_value: NeedsAttention
 - id: 01a2c6ba-4c69-78f0-b649-12f3dc5ac7fa
   author: joe
-  timestamp: 2026-12-30T11:33:47.753959504Z
+  timestamp: 2026-12-30 11:33:47.753959+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2c6e0-da7f-78e3-99de-1a74decfa41d
+  author: aida-session-start
+  timestamp: 2026-12-30 12:15:54.495564+00:00
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 539a308fefc27a3fecc836342176240154648fec
   branch: main
