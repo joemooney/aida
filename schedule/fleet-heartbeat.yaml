@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: '07:01: 6768 in its full checks, six approved behind it; the old rework marks are cleared by the landing script; hosts looked at'
+due_since: 2026-12-30T15:03:04.941423222Z
+due_reason: every 1h
