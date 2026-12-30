@@ -34,7 +34,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:49:24.870593Z
-modified_at: 2026-12-30T00:10:50.767391541Z
+modified_at: 2026-12-30T00:13:44.810133302Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:023f6e2d
@@ -1744,6 +1744,12 @@ comments:
   modified_at: 2026-12-30T00:10:50.767391541Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c44b-b1ea-78b0-bbef-5e8cd95c0c6d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-4595-in-place` at head `27f443fd917f17e053d70086139aa82efaecf9e0`.'
+  created_at: 2026-12-30T00:13:44.810127910Z
+  modified_at: 2026-12-30T00:13:44.810127910Z
+  session_id: 01a2c391c29d
 history:
 - id: 01a2b458-8d1f-7900-96cc-7545855231b0
   author: joe
