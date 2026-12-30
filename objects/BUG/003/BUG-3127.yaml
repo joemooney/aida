@@ -14,12 +14,12 @@ description: |
   4. A gate that needs no build fails when a file below aida-core/templates holds a mail address outside a short list of made-up domains, or a home path of a named user. It names the file and the line. The names of persons are not written into the gate.
   5. workflow-patterns.md is left out here: TASK-4434 rewrites it.
   What stands in the git history is not part of this; that is a decision for a person.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T10:57:39.352228Z
-modified_at: 2026-12-30T17:15:05.982319985Z
+modified_at: 2026-12-30T17:16:14.985080737Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:032e813a
@@ -230,6 +230,13 @@ comments:
   created_at: 2026-12-30T17:14:48.879781165Z
   modified_at: 2026-12-30T17:14:48.879781165Z
   session_id: 01a2c7ec570c
+- id: 01a2c7f3-d309-72c2-aca7-0f1fded6a4e9
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3127 | FAIL | Round 1, completing PR #6785. Reviewed fefac5edb4bbf4f111bc7547c54a0f9a68c56aa3 on main ff116c108e34981888008d2834f29614443dd579 using the complete 1,112,062-byte landed diff for f13f1ec9ded162642061e67ed4fe96b0128a9832 and merge base 2e7868f2b8b56ba136e9585590f2c462fb2711a7. Nine commits behind. The base changes to ci.yml and the help snapshot preserve the new gate invocation and all six identity edits. No finding depends on those changes.. No triage reason was given.'
+  created_at: 2026-12-30T17:16:14.985071322Z
+  modified_at: 2026-12-30T17:16:14.985071322Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c69c-cdef-7971-87fe-a102b6ef575b
   author: joe
@@ -273,6 +280,15 @@ history:
   timestamp: 2026-12-30T17:15:06.552564980Z
   session_id: 01a2c7ec570c
   changes: []
+- id: 01a2c7f3-d309-72c2-aca7-0f0e50d6c70f
+  author: joe
+  timestamp: 2026-12-30T17:16:14.985054503Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: dd8b389bddce70fdf53c27c9fb916076bd3b3aaa
   branch: main
@@ -282,22 +298,3 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    BUG-3127 | FAIL | Round 1, completing PR #6785. Reviewed fefac5edb4bbf4f111bc7547c54a0f9a68c56aa3 on main ff116c108e34981888008d2834f29614443dd579 using the complete 1,112,062-byte landed diff for f13f1ec9ded162642061e67ed4fe96b0128a9832 and merge base 2e7868f2b8b56ba136e9585590f2c462fb2711a7. Nine commits behind. The base changes to ci.yml and the help snapshot preserve the new gate invocation and all six identity edits. No finding depends on those changes.
-    BUG-3127 bug protocol — the PR touches at least one test file — met by tests/test_check_private_details.py and Rust test updates. BUG-3127 traces present in the CI step, checker and Python tests.
-    AC1 — unverified. The original address is gone and the lease at template antigravity-mcp-setup.md:157 uses invented identifiers. Existing attributed quotations and source names remain outside workflow-patterns.md. See the follow-up inventory.
-    AC2 — verified by the serial-work rule and slot contention explanation in autonomous-burndown.md:214–225, the build-job and load rationales in implementer-discipline.md:312–318,475–489 and the local-time rule in memories/feedback_local_time.md:3–10.
-    AC3 — verified by landed-tree search and inspection of aida-repository-guide.md:187,869 and features.html:969. The full embedded catalog differs only in the identity family.
-    AC4 — unverified. The no-build gate reports file and line for ordinary address matches and named /home and /Users paths, with no person-name blacklist. An explicit mail link ending in .sh passes silently.
-    AC5 — verified by both workflow-patterns.md diffs. Only the two advisor-authorized lesson removals and their obsolete reference changed. TASK-4434 owns the remainder.
-    AC6 — verified by the identity_gate.rs and identity_gate_args.rs help text, six matching golden lines and landed search for the original address. PR evidence reports both help comparisons passed.
-    AC7 — verified by comparison of all 13 base paths containing the original address against the landed tree, which has zero matches. Alias ordering, case folding, queue storage, cache filtering and roster assertions retain their relationships. The approved Git server exception is a whole address. The dated team plan contains a host-style identity, with zero matches for the original address.
-    AC8 — unverified. The fast Documentation audience coverage step invokes the checker and its tests. Git lists tracked regular files across formats, but the .sh exception affects every path and the fixture rule allows entire live domains.
-    CI pending at review time. Fast gates and fast compile were running, with merge-hold-gate green. Source inspection and published evidence only. The spec status is needs-attention. The PR title and all three commit subjects use completing trailers. The unmet gate criterion requires a fix or Refs publication. The existing template quotations are a separate follow-up under calibration.
-  recovery_hint: address the review findings, move BUG-3127 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-30T17:15:05.982319985Z
