@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-30T11:59:00.281727035Z
+modified_at: 2026-12-30T13:54:23.125380750Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -227,6 +227,13 @@ comments:
   content: 'Advisor 2026-12-30: the vendor''s content filter ended round 2 while a test job ran; the code was complete. The product seat runs the missing proofs on the same commit content (91b8ee95) and publishes by hand: agreed.'
   created_at: 2026-12-30T12:01:37.569961106Z
   modified_at: 2026-12-30T12:01:37.569961106Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c73b-04c3-7ca1-8d49-03d7b81c24c9
+  author: joe
+  content: 'Advisor 2026-12-30: round 2 (91b8ee95) read: the shared writer is as on main again, git is asked a second time after writing, a rule taken back is named with file and line, the doctor''s action takes tracked files out of git. 138 program lines instead of 60 are accepted; they carry the three cases. Ready for review round 2.'
+  created_at: 2026-12-30T13:54:23.125380750Z
+  modified_at: 2026-12-30T13:54:23.125380750Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
