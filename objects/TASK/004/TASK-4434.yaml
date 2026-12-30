@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T04:15:36.195448396Z
-modified_at: 2026-12-30T11:02:29.030032163Z
+modified_at: 2026-12-30T17:20:25.023788279Z
 req_type: Task
 comments:
 - id: 01a2c65b-2745-77d1-a058-d0ee21e74a26
@@ -92,6 +92,21 @@ comments:
   created_at: 2026-12-30T11:02:29.030032163Z
   modified_at: 2026-12-30T11:02:29.030032163Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c7f7-a4c1-7733-9232-78b89a014ef3
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-30 10:18): the older quotations and names in seven memory templates are removed under this task, not under a new spec.
+    Why: it is the same fault in the same kind of file, found by the review of PR 6785.
+
+    Places, below aida-core/templates/memories/: feedback_advocate_not_be_passive.md:12, feedback_capture_doc_seeds.md:10, feedback_capture_over_concentration.md:10,12, feedback_finish_checkpoint_clarity.md:17, feedback_no_unsolicited_stop_framing.md:10,14, feedback_one_master_advisor_until_subsystems.md:62, feedback_question_existing_form_not_just_existence.md:10.
+
+    The same review names eleven places in other discipline guides. The agreed table does not hold them (it covers workflow-patterns.md and the links to it), so they are proposed here for the same extra slice: implementer-discipline.md:366,571; autonomous-burndown.md:71,137,152,296; advisor-role.md:290,446; spec-authoring.md:43,124,160.
+
+    Each becomes the plain rule with its reason; no quotation, no name.
+  created_at: 2026-12-30T17:20:25.023788279Z
+  modified_at: 2026-12-30T17:20:25.023788279Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c649-7b46-7101-9085-fce96ee575ce
