@@ -30,10 +30,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T09:32:15.687136Z
-modified_at: 2026-12-30T23:17:29.456087603Z
+modified_at: 2026-12-30T23:35:36.519542406Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:08c58516
+- deferred-comment:finding-hash:98e76b67
 - deferred-comment:finding-hash:a544bc32
 - deferred-comment:finding-hash:c2e95a0a
 relationships:
@@ -296,6 +297,18 @@ comments:
   created_at: 2026-12-30T23:17:29.456084169Z
   modified_at: 2026-12-30T23:17:29.456084169Z
   session_id: 01a2c82e0bf4
+- id: 01a2c94f-2347-7113-8ca3-14a208091b29
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:98e76b67
+
+    from-review:BUG-3123
+    Reviewed sha: b2ebd81b9b55079ed5120df41e23a943fb72b67f
+
+    BUG-3123 AC1 “An approval is recorded, and counts at ship, only from a reviewer grant, an advisor grant, or a person who passed the terminal check” and AC4 “For a seat that is not on the list only a person's receipt that verifies gives credit, never the flag in the verdict file.” The new replay check at review_commands.rs:3424–3445 accepts a receipt for a different commit when the copied attestation names that commit too. Extend review_draft.rs:2467–2493 by taking person(&other) and also setting the copied recorder_attestation.sha to the same 40 zeroes used to issue other. Keep reviewed_sha at f.head and retain the original launch and grant IDs. The receipt key matches because review_authority.rs:1773 checks the receipt against att.sha. The new check never calls authorizes, which compares that SHA with reviewed_sha in review_verdict.rs:419–435. The completed record passes through restore_pending_handoff unchanged and reaches the write and claim clear at review_commands.rs:3553–3570. Ship refuses the mismatch later. The advisor's replay rule requires refusal before writing, with the claim intact. Check the copied attestation against the verdict and current reviewed head before accepting its proof, and cover this case in the existing fixture. Pinned main cddb4dc0acd143814307fb97d65893b5c52ac763 copied the attestation unconditionally, so this misses the claimed replay protection without regressing main.
+  created_at: 2026-12-30T23:35:36.519538525Z
+  modified_at: 2026-12-30T23:35:36.519538525Z
+  session_id: 01a2c94b7146
 history:
 - id: 01a2c650-15f2-7230-bc9d-f6d71c5bebb3
   author: joe
