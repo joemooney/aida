@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586Z
-modified_at: 2026-12-30T10:12:16.323160819Z
+modified_at: 2026-12-30T10:20:20.663829805Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -666,6 +666,22 @@ comments:
   content: 'Advisor 2026-12-30: round 2 of PR 6771 (1d324872) read against the ruling: an archived record counts only when it has ended at the time of reading; the three checks that ask for a right of now are tested with a parent put away in date, and the credit within its window comes back once it has ended. No objection. Strict: independent review of this head.'
   created_at: 2026-12-30T10:12:16.323160819Z
   modified_at: 2026-12-30T10:12:16.323160819Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c677-13d8-79d1-ad89-9af32a4c54ca
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on the first review of PR 6771 (1d324872), round 3 of at most 4. All three findings are true. The first one is a fault of my ruling r2: the lifetime question in the reader treats a symptom. It is replaced by the right cut.
+    1. NOW AND THEN ARE TWO QUESTIONS. `grant_authorized_at` stays what it is on main: grant and ancestors read live only. Its three callers that ask for now (dispatch_auth.rs ~358, dispatch_authority.rs ~2060, mandate_drive.rs ~1446) are not touched. The one caller that judges a recorded approval (review_authority.rs ~1805) gets a door of its own beside it, with a name that says so, which reads through `read_grant_evidence`. Both share ONE body that is given the reader; no comparison is copied.
+       The lifetime question in the reader stays as a second bolt, but no comment and no sentence of the pull request may build "valid now never passes" on it any more: that rests on the live-only door. A list of who uses which door in the text.
+       Tests, through both dispatch re-checks and `advisor_live`: a live child, its parent put away (a) with a revocation stamp ten minutes ahead, (b) ended, asked with an instant captured before its end: refused, as on main. The approval recorded within the window keeps its credit in (b), and in (a) for an instant before the stamp.
+    2. ONE REPORT READS A FILE ONCE (BUG-3035). `inventory_principal` takes the reading function again, as on main, and gets the report's remembered first answer, a failed one included. Only when that answer is a confirmed absence (the same test as in the reader: NotFound and no entry of that name) it asks the archive, for the name only. The second half of `read_grant_evidence` becomes the shared piece for that. The renewal's caller the same way.
+       Tests: `bug_3035::chain_and_cycle` and its neighbours unchanged and green; one more with AIDA_SESSION_GRANT on a live grant of the inventory: every live file is read exactly once, both ways of reading counted.
+    3. THE DANGLING LINK. Test: a link at the live place that leads nowhere, a good ended copy in the archive that would give credit: no credit, no look into the archive.
+    MUST FAIL, each alone: the evidence door used at one of the three callers of now (1a or 1b red); the remembered answer not used (2); the entry test left out (3).
+    SIZE: aim at 30 program and 110 test lines, stop at one and a half times that. By hand by the product seat or a Claude lane, as you see fit. STRICT as before: independent review of the new head; no landing on a ruling.
+  created_at: 2026-12-30T10:20:20.663829805Z
+  modified_at: 2026-12-30T10:20:20.663829805Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
