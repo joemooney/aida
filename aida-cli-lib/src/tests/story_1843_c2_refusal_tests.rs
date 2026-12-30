@@ -9,6 +9,7 @@
 //! trace:STORY-1843 | ai:claude
 
 use std::path::{Path, PathBuf};
+include!("publication_lock.rs");
 
 fn git(dir: &Path, args: &[&str]) -> String {
     let out = crate::test_git::git_command()
@@ -1205,6 +1206,7 @@ fn bug_3105_publication_lock_teardown() {
         let lock = crate::ship_from_seat::publication_lock(root, id, true).unwrap();
         assert!(path.exists());
         drop(lock);
+        wait_for_free_lock(&path, None);
         end_removing(id, false).unwrap();
         assert!(!lease.exists() && !path.exists());
     }
