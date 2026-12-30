@@ -18,6 +18,13 @@ feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
 modified_at: 2026-12-30T04:18:33.872001758Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:1100f37b
+- deferred-comment:finding-hash:1aac511d
+- deferred-comment:finding-hash:4bd8a305
+- deferred-comment:finding-hash:629aaf7d
+- deferred-comment:finding-hash:7647b779
+- deferred-comment:finding-hash:b2d9a65e
 relationships:
 - rel_type:
     custom: implemented-by
@@ -105,6 +112,78 @@ comments:
   created_at: 2026-12-30T04:18:33.871995929Z
   modified_at: 2026-12-30T04:18:33.871995929Z
   session_id: 01a2c4f85cb8
+- id: 01a2c52c-b8d5-78d1-88a7-9af4114af962
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1aac511d
+
+    from-review:BUG-3095
+    Reviewed sha: cc65e37b00187ecdd80355e65e21b0729603ffba
+
+    BUG-3095.ac6c52e0 “A change to a file that is embedded in the program or read by a test runs the tests that read it, before it lands”. Change only docs/getting-started.md, for example remove a doc-test:first-run marker. tests/test_getting_started_commands.py:24-32 reads that page and would fail. Neither filter matches at ci.yml:346-399, so the contracts step at 971-982 skips it. ci/gdma/run-upstream.py:203-221 also returns false. Include this input and exercise the real reader's path in a selection fixture.
+  created_at: 2026-12-30T04:19:32.181208127Z
+  modified_at: 2026-12-30T04:19:32.181208127Z
+  session_id: 01a2c528da56
+- id: 01a2c52c-b9f1-71c1-81ea-a91e0df6b7fb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7647b779
+
+    from-review:BUG-3095
+    Reviewed sha: cc65e37b00187ecdd80355e65e21b0729603ffba
+
+    BUG-3095.ac6c52e0 “A change to a file that is embedded in the program or read by a test runs the tests that read it, before it lands”. A .gitignore-only change skips the Rust suite even though aida-cli-lib/src/tests/task_492_brief_tests.rs:873 embeds the root file with include_str!. The new guard resolves it then drops it at scripts/check-docs-inputs.py:139-141. ci.yml:351 excludes it and input_docs omits it. Cover the actual shortcut exceptions in require(), add .gitignore to the shared filter and test this case.
+  created_at: 2026-12-30T04:19:32.465848749Z
+  modified_at: 2026-12-30T04:19:32.465848749Z
+  session_id: 01a2c528da56
+- id: 01a2c52c-bab6-7d53-af0c-0102489d952c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:629aaf7d
+
+    from-review:BUG-3095
+    Reviewed sha: cc65e37b00187ecdd80355e65e21b0729603ffba
+
+    BUG-3095.ac6dffb9 “A guard fails when a test or the program begins to read an .md file that the docs-only rule would skip (the list comes from the sources, not by hand).” Add a test using ROOT / "docs" / "getting-started.md" or (ROOT / "README.md").read_text() with ROOT defined from Path(__file__) above. These exact forms occur in tests/test_getting_started_commands.py:23-30 and tests/test_install_download_failure.py:145. scripts/check-docs-inputs.py:110-113,173-186 sees only a bare basename and silently continues without a same-statement root hint. Expected an uncovered input with source and line. Resolve literal components and repository-root aliases, including the split path, and add negative fixtures.
+  created_at: 2026-12-30T04:19:32.662954901Z
+  modified_at: 2026-12-30T04:19:32.662954901Z
+  session_id: 01a2c528da56
+- id: 01a2c52c-bb57-7d61-922e-d9d841e166b8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b2d9a65e
+
+    from-review:BUG-3095
+    Reviewed sha: cc65e37b00187ecdd80355e65e21b0729603ffba
+
+    BUG-3095.ac6dffb9 “A guard fails when a test or the program begins to read an .md file that the docs-only rule would skip (the list comes from the sources, not by hand).” Add std::fs::read_to_string("docs/getting-started.md") to a repository-root test in aida-cli-lib/src/review_blocking.rs alongside the mock path at line 559. The new read should fail the guard. scripts/check-docs-inputs.py:21,195-196 exempts every occurrence of that pair and unused.discard accepts the extra occurrence. Scope exceptions to the fixture occurrence or enforce occurrence counts and test an added real read alongside the mock.
+  created_at: 2026-12-30T04:19:32.823691014Z
+  modified_at: 2026-12-30T04:19:32.823691014Z
+  session_id: 01a2c528da56
+- id: 01a2c52c-bc18-71f2-8893-565e02ae379f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4bd8a305
+
+    from-review:BUG-3095
+    Reviewed sha: cc65e37b00187ecdd80355e65e21b0729603ffba
+
+    BUG-3095.ac5378c6 “A change of plain documents that nothing reads stays as short as today, shown by one run.” The author reports a selector fixture, with actual runs explicitly deferred. tests/test_docs_inputs.py:115-152 injects booleans and mocks git output. Supply the advisor's requested run evidence for a plain document retaining the shortcut and a template-only edit executing the reading tests. The current FAST run exercises neither scenario.
+  created_at: 2026-12-30T04:19:33.016761324Z
+  modified_at: 2026-12-30T04:19:33.016761324Z
+  session_id: 01a2c528da56
+- id: 01a2c52c-bccf-7e00-8269-2b4d6fda6b34
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1100f37b
+
+    from-review:BUG-3095
+    Reviewed sha: cc65e37b00187ecdd80355e65e21b0729603ffba
+
+    Advisor follow-up for partial landing. aida show BUG-3095 reports Done from the current publication. Set it back to In Progress before landing a Refs slice so BUG-2696 in aida-cli-lib/src/db_reconcile.rs cannot complete it prematurely.
+  created_at: 2026-12-30T04:19:33.199913511Z
+  modified_at: 2026-12-30T04:19:33.199913511Z
+  session_id: 01a2c528da56
 history:
 - id: 01a2c4e8-6e2f-7b22-b264-541d0a407855
   author: joe
