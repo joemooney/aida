@@ -25,8 +25,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T05:23:37.943747176Z
-modified_at: 2026-12-30T05:23:37.943747176Z
+modified_at: 2026-12-30T05:27:06.245961644Z
 req_type: Bug
+comments:
+- id: 01a2c56a-9777-74b0-8c6a-fbb18012e86a
+  author: joe
+  content: 'Advisor 2026-12-29: derive() in land.rs reads the same value, so an old request for changes can also start a repair lane for an approved change; this belongs to the bug. Ruling: (A) such a change gets no new state: it needs a review, with the words of the refusal; one test shows that no second review starts at a head that already has a final verdict, and that no pass tries it again without end. (B) with three or more content rounds it stays blocked for a ruling; the reason of the refusal comes first in the text.'
+  created_at: 2026-12-30T05:27:06.245961644Z
+  modified_at: 2026-12-30T05:27:06.245961644Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 filed_at:
   code_sha: d2d041c65e85c0d07a00a9198acce99c99951b10
   branch: main
