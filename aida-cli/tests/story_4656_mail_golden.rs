@@ -378,8 +378,8 @@ fn mark_path(s: &str, root: &str) -> String {
 #[test]
 fn path_boundaries() {
     assert_eq!(
-        mark_path("x /tmp/p/file /tmp/p (why) /tmp/peer", "/tmp/p"),
-        "x <PROJECT>/file <PROJECT> (why) /tmp/peer"
+        mark_path("x work/p/file work/p (why) work/peer", "work/p"),
+        "x <PROJECT>/file <PROJECT> (why) work/peer"
     );
 }
 fn mark_pid(s: &str, pid: u32) -> String {
