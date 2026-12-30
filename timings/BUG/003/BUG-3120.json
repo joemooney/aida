@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3120",
+  "publishes": [
+    {
+      "at": "2026-12-30T13:04:42.043497507Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-30T08:18:33.787460360Z",
+      "spec": "BUG-3120",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T08:18:33.789483888Z",
+      "spec": "BUG-3120",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drain"
+      }
+    },
+    {
+      "ts": "2026-12-30T10:56:04.461835372Z",
+      "spec": "BUG-3120",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T10:56:04.511084550Z",
+      "spec": "BUG-3120",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T11:37:31.920121428Z",
+      "spec": "BUG-3120",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6776,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "3da230fec2238c2a1165c94ffe97aa08c446d846"
+      }
+    },
+    {
+      "ts": "2026-12-30T11:37:33.920065397Z",
+      "spec": "BUG-3120",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-3120 PARTIAL. Round 1 full sweep of the two test files in landed tree 5213c68aa3acd998521b38eb8a1698dfceced220 against main 2e7868f2b8b56ba136e9585590f2c462fb2711a7. The merge-base diff from 0e6ed2251a3775f1d1a8ff1f47a75e7a47aa36d4 contains the same edits. The intervening commit changes mailbox purge code and tests. Neither finding depends on that change.\nBug protocol — the PR touches at least one test file — met. Both fixtures carry BUG-3120 traces. The PR title and sole commit subject both end in (BUG-3120). The spec is approved.\nBUG-3120.ac1fc75a verified by run_init_adoption_precedes_local_choices and source inspection. The isolated child gets its own TMPDIR in aida-testkit/src/test_env.rs:366. The test creates a child directory there and runs Git and init in it. discover_with_roots checks canonical equality in store_locate.rs:129, so the child repository is eligible. Both projected and unprojected assertions remain.\nBUG-3120.ac6b14d1 unverified. The PR reports 133/133 on a host and in a read-only copy, the original placements failing with EROFS, and the adoption-order mutation failing on the host. The invalid-agent and prompt checks remain. Actual lane execution and CI test execution are unconfirmed. CI pending at review time. The queued FAST tier compiles tests. The blocking finding follows from the mount sequence independently of CI.\nBUG-3120.ac476d2b unverified. The PR lists the six BUG-3128 cases, BUG-3004, TASK-2053 and the four opt-in markdown snapshot tests. The tempdir_in sweep also found two conditional source fallbacks listed below. Their ordinary /var/tmp path is writable in lane jobs.\nThe init fix is sound. The live drain test regresses when the build target is under /tmp. Keep the fake agent and outside probe in a writable location visible through the read-only root bind. Preserve the contained and uncontained controls. Source review and existing evidence only.",
+        "recovery_hint": "address the review findings, move BUG-3120 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-30T11:38:06.860241597Z",
+      "spec": "BUG-3120",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T12:17:37.146287583Z",
+      "spec": "BUG-3120",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6776,
+        "verdict": "APPROVED",
+        "reviewed_sha": "ae6b90d5db7e9392b205ba7d40c172ab8a7ce492"
+      }
+    },
+    {
+      "ts": "2026-12-30T13:04:41.795710119Z",
+      "spec": "BUG-3120",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-30T13:04:41.797740861Z",
+      "spec": "BUG-3120",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
