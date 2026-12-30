@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '10:08: landing 09:52, 6775 in its full checks, four approved behind it; disks looked at 09:05'
+due_since: 2026-12-30T17:21:58.841283495Z
+due_reason: on CronJobFailed:disk-headroom-guard
+due_failure:
+  trip_id: disk-headroom-guard@2026-12-30T17:18:38.506543348Z
+  job: disk-headroom-guard
+  error: 'exit 1: 24h disk growth is 46.4 GiB/day, above the 30 GiB/day threshold — 1 finding(s) in disk-headroom — failing because --fail-on-findings was requested'
