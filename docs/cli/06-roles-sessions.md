@@ -1749,7 +1749,7 @@ With `aida watch --emit-wakes --seat product`, every feed skips jobs due for oth
 
 For a harness woken by command completion, run `aida watch --until-wake --seat product --for 2h --only mail-received` in the background. Repeat `--only` to accept more verbs or omit it for every wake. The same seat filter applies. The command collects 20 seconds after the first match or reports no event after the timeout (default 2h). Follow its final line to restart unless another wait took over.
 
-The first wait starts at EOF. Later waits resume from the local `.aida/` mark for that seat (default `all`), including one rotated file. Only the newest 50 matches print. Filtered events are passed over, and an interruption before saving can replay lines.
+The first wait starts at EOF. Later waits resume from the local `.aida/` mark for that seat, including one rotated file. A wait without `--seat` has its own mark, separate from the seat named `all`. Only the newest 50 matches print. Filtered events are passed over, and an interruption before saving can replay lines.
 
 ### Review notices
 <!-- trace:TASK-1945 | ai:claude -->
