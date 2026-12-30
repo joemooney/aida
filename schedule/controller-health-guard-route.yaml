@@ -1,8 +1,8 @@
 job: controller-health-guard-route
-last_run: 2026-12-30T10:39:50.285967140Z
+last_run: 2026-12-30T10:40:41.601981787Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: both loops were restarted 03:37 after the deputy's heartbeat went stale under disk load; running again, 6772 landed through the deputy 03:38
+note: same event as 03:33; both loops run since 03:37
