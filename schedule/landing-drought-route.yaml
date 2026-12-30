@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: last landing 16:06; 6752 green, waits for its small run; seven approved behind it
+due_since: 2026-12-30T23:55:21.563974643Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-30T23:42:25.801268618Z
+  job: landing-drought
+  error: 'exit 1: '
