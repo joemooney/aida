@@ -1,0 +1,36 @@
+id: 01a2c466-77d2-72f1-bd36-6de7326dd9a8
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-850
+title: 'Review PR-6749: [AI:codex] feat(watch): aida watch can end at the first event that matters (Refs STORY-4551)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2c3aa`) for branch `story-4551-until-wake`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6749>
+  - Branch: `story-4551-until-wake` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-4551
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6749` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T00:42:59.410143578Z
+modified_at: 2026-12-30T00:42:59.410143578Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 315ccac37e8e299eca2dbbb2898d2c69989f7982
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 315ccac37e8
+  session: 01a2c3aaa7d0
