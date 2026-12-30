@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-30T06:03:49.159376474Z
+last_run: 2026-12-30T08:40:07.467915776Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 'Only PR 6757: draft on purpose, its slow golden test is being split; new head comes tonight'
-due_since: 2026-12-30T08:21:15.380286478Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-30T08:17:59.742210713Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: PR 6762 had landed 01:23
