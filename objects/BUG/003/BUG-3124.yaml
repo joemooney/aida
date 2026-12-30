@@ -25,12 +25,12 @@ description: |
 
   DECISION (agent, 2026-12-30 09:39): criteria 2, 3 and 7 say what was signed on TASK-4434 and in the ruling after review 1 of PR 6782.
   Why: a program can not tell an edited old text from a newer one, so it must not claim that a newer one is shipped; and a file system has no "replace only if equal".
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T09:54:44.223397Z
-modified_at: 2026-12-30T18:50:52.627501109Z
+modified_at: 2026-12-30T19:04:55.054469947Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:24a50ce1
@@ -267,6 +267,12 @@ comments:
   modified_at: 2026-12-30T18:50:52.627501109Z
   session_id: 01a2c7e6ebd6
   harness_version: codex-cli 0.167.0
+- id: 01a2c857-500e-7e60-984d-6c42fc74b650
+  author: aida-publication-done
+  content: Implementer push bef7055328b7 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-30T19:04:55.054469044Z
+  modified_at: 2026-12-30T19:04:55.054469044Z
+  session_id: 01a2c7e6ebd6
 history:
 - id: 01a2c663-7b76-7150-a83d-de6dc8c5bfaf
   author: joe
@@ -418,6 +424,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c857-500e-7e60-984d-6c3ee390ba7e
+  author: aida-publication-done
+  timestamp: 2026-12-30T19:04:55.054466636Z
+  session_id: 01a2c7e6ebd6
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 1a506f864a070465ab6721ff2880f7751bb92123
   branch: main
