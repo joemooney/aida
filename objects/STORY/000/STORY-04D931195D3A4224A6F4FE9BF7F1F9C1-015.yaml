@@ -1,0 +1,34 @@
+id: 01a2c906-89fc-7a00-991b-9b3aaf4ef6ab
+spec_id: STORY-04d931195d3a4224a6f4fe9bf7f1f9c1-015
+title: 'Review PR-6794: [AI:codex] feat(mandate): a short answer for programs says whether a mandate is active, ended, stopped or none (TASK-4437)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2c810`) for branch `task-4437-mandate-brief`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6794>
+  - Branch: `task-4437-mandate-brief` → `main`
+
+  ## Covers
+
+  - TASK-4437
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6794` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T22:16:18.684243649Z
+modified_at: 2026-12-30T22:16:18.684243649Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 72c9f92608fab725d90eaadc1c8271e957d04e41
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 72c9f92608f
+  session: 01a2c810e52f
