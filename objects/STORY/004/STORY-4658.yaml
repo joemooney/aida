@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-30T13:11:09.268945360Z
+modified_at: 2026-12-30T14:54:59.559082298Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2c083037
@@ -501,6 +501,13 @@ comments:
   content: 'Advisor 2026-12-30: brief slice-2 now has sha 309638652673; only the known red of BUG-3120 (landed) was taken out. The older sha is void.'
   created_at: 2026-12-30T13:11:09.268945360Z
   modified_at: 2026-12-30T13:11:09.268945360Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c772-8130-7c01-8c78-8be6a10a324a
+  author: joe
+  content: 'Advisor 2026-12-30: PR 6751 (18ce8520) approved, but its full CI is red: story_4658_table_queue, row empty, 6 forge queries instead of 7. Not a runner fault. Draft until the cause is known (main changed it, or it depends on time); then one small repair of the test table and a confirming review that is no round.'
+  created_at: 2026-12-30T14:54:59.559082298Z
+  modified_at: 2026-12-30T14:54:59.559082298Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
