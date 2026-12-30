@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T10:14:20.752080206Z
-modified_at: 2026-12-30T13:43:13.565915805Z
+modified_at: 2026-12-30T13:57:57.331848046Z
 req_type: Bug
 comments:
 - id: 01a2c6ad-542b-75f0-9e0b-a309e5fc1331
@@ -62,6 +62,13 @@ comments:
   created_at: 2026-12-30T13:43:13.565910485Z
   modified_at: 2026-12-30T13:43:13.565910485Z
   session_id: 01a2c6e133fa
+- id: 01a2c73e-4957-7f43-bd3a-d8e1f73ab4bb
+  author: joe
+  content: 'Advisor 2026-12-30: criterion 5 stays as written; it is not reworded to fit the result. The repair lands as (Refs BUG-3125) and the spec stays open for that one point. Next step for it: say how the named test can run without seeing foreign processes (a process view of its own, as the program is started in a real environment), without a switch in the program that weakens the scan. If that is not possible, write the reason here with the number of failures of this test in CI after the repair; then it is decided.'
+  created_at: 2026-12-30T13:57:57.331848046Z
+  modified_at: 2026-12-30T13:57:57.331848046Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c677-e8a5-7af2-b663-a783d53d7ce6
   author: joe
