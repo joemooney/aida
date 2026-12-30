@@ -5,7 +5,8 @@ export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=f
 set_fixture_approved() {
     local object
     object=$(find .aida-store/objects -iname "$1.yaml")
-    sed -i 's/^status: .*/status: Approved/' "$object"
+    sed 's/^status: .*/status: Approved/' "$object" >"$object.tmp" || return 1
+    mv "$object.tmp" "$object" || return 1
     git -C .aida-store commit -qm "Approve fixture $1" -- "${object#.aida-store/}"
 }
 
