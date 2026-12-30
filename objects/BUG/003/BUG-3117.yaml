@@ -15,13 +15,23 @@ description: |
   - [ ] A receipt that vanished during the run is not counted as staying, neither when the run stops nor at a normal end.
   - [ ] Can the folder not be read at the end, the text says that the number is not known, and gives none.
   - [ ] Which files are deleted, and when the run stops, does not change.
-status: Draft
+status: Approved
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T05:13:39.102075114Z
-modified_at: 2026-12-30T05:13:39.102075114Z
+modified_at: 2026-12-30T05:16:17.437039131Z
 req_type: Bug
+history:
+- id: 01a2c560-ae9d-7803-9492-5a079a0398d8
+  author: joe
+  timestamp: 2026-12-30T05:16:17.437031830Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: d2d041c65e85c0d07a00a9198acce99c99951b10
   branch: main
