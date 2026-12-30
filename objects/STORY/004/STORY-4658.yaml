@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-30T02:51:52.642831105Z
+modified_at: 2026-12-30T02:51:59.271239582Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:94605cd3
@@ -199,6 +199,24 @@ comments:
   content: 'Advisor ruling: PR 6751: Under way = at least one open change request, a lease of the scope whose folder exists, or a registered worktree on the branch this start would take; a bare folder is not a lane. All five findings and the two points of the seats are done as in brief-STORY-4658-s1-r2.md.'
   created_at: 2026-12-30T02:51:52.476634703Z
   modified_at: 2026-12-30T02:51:52.476634703Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c4dc-90c8-76b0-9f61-4d7621d04586
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6751):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 3eced728bcf6
+    Recorded: 2026-12-30T02:48:13.589855827+00:00
+    Findings:
+    1. STORY-4658 AC4 “Work under way goes on.” With two open PRs for BUG-2451, one on fix-a and one on fix-b, run aida session start --owns BUG-2451 --branch fix-a with fix-a available and no conflicting lease. Base 1c278712a1eb8a8a39cd83f514825b6b701237b1 passes the selected branch into session_start.rs:2408, which filters to one PR at :526. On a paused host the new agent_launch.rs:203 and :5526 calls reach project_pause.rs:131 with None. The lookup rejects multiple open changes before it can select fix-a, returning 45 without a tree or the ambiguity error with one. Pass the explicit branch through both direct start paths and reuse the selected observation at setup. Cover session start and Codex --bg --branch.
+    2. STORY-4658 AC4 “Work under way goes on.” With an approved BUG-2451, no PR or lease, and a registered linked worktree on bug-2451 at a custom path, run aida session start --owns BUG-2451 --branch bug-2451 --path <custom-tree> --force-claim. Base 1c278712a1eb8a8a39cd83f514825b6b701237b1 accepts the registered path at session_start.rs:2433–2450 and checks its branch at :3108. The new project_pause.rs:100–105 only checks a lease and the default slug path, so a paused start returns 45 before reaching that re-entry. Pass the selected path through admission and use the registered tree and branch checks. Add a positive test that actually acquires the lease in place.
+    3. STORY-4658 AC3 “paused true: no new implementer lane starts” and AC5 “nothing new starts”. Put an empty directory at the default BUG-2451 pickup path, with no lease, open PR or registered tree. Run aida session start --owns BUG-2451 --path <unused-sibling> during a pause or with malformed JSON. Expected 45 before setup. project_pause.rs:103–105 treats the unrelated directory as an existing lane. session_start.rs:2427 selects the unused sibling and can allocate a fresh worktree and bump the spec. Check actual lane identity, including registered worktree and scope/branch, before allowing continuation. The new test at bug_2451_pickup_entry_tests.rs:2696 creates an empty folder and passed() at :2656 accepts any later error. Replace this positive fixture with a real tree and assert refusal and unchanged state for the empty-folder case.
+    4. STORY-4658 AC1 “One check, asked at every door where an implementer lane starts” and AC3 “no new implementer lane starts”. For a fresh approved BUG-2451 with no open PR or tree, aida queue work BUG-2451 --role Implementer --no-launch --no-pull should give the same 45 as lowercase. queue_cmd/work.rs:2447 preserves the explicit spelling and :5533 compares it case-sensitively, selecting Running. gate/dispatch_deps.rs:44 leaves this role spelling intact. Queue routing and standalone_implementer.rs:82–85 recognize it case-insensitively. The no-launch path can still create a worktree and lease at work.rs:7024. The same comparison in project_pause.rs:120 skips the check on direct starts. Match the existing case-insensitive implementer predicate and test both spellings.
+    5. STORY-4658 AC6 “During a pause, if the forge cannot be read and no lane worktree exists: refused, with that reason.” For an explicit Done spec eligible for open-PR rework, with no local tree and an unavailable forge, queue work returns the lookup error from queue_cmd/work.rs:1443 via :5211 before :5529 reads the pause. It omits the pause and code 45. For an approved spec with only a retained canonical branch, let the open-spec lookup return empty and the merged-branch lookup fail. The same omission occurs at :5613 via canonical_resume_branch at :1016, before :5704. Preserve the forge diagnostic and include the pause reason on both early exits, with tests for the two routes.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-30T02:51:59.048120144Z
+  modified_at: 2026-12-30T02:51:59.048120144Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
