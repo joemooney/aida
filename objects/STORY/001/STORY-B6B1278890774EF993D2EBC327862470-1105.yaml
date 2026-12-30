@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586Z
-modified_at: 2026-12-30T11:22:11.703065127Z
+modified_at: 2026-12-30T12:05:24.335397163Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -710,6 +710,13 @@ comments:
   content: 'Advisor 2026-12-30: the product seat''s repair for round 4 (a flag beside the answer, set by the read; the report remembers both; the archive only with the flag and no live entry) is what the ruling r4 asks for: agreed. with_archive stays as it is.'
   created_at: 2026-12-30T11:22:11.703065127Z
   modified_at: 2026-12-30T11:22:11.703065127Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c6d7-3e79-7e23-887a-661377149809
+  author: joe
+  content: 'Advisor 2026-12-30: PR 6771 round 4 (a2b107ee) read against the ruling: the absence is decided at the read, the report and the renewal use the pair, every other caller is unchanged, the test takes the entry away after a failed read. No objection; independent review.'
+  created_at: 2026-12-30T12:05:24.335397163Z
+  modified_at: 2026-12-30T12:05:24.335397163Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
