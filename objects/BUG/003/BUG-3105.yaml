@@ -18,12 +18,12 @@ description: |-
 
   ## Not in it
   The draft for commits the host made of leftovers (a spec of its own). A publication by hand that is already running in the seconds in which the lane is being started. Which files a lane may leave; the salvage of a lane that crashed.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:09:34.833919577Z
-modified_at: 2026-12-30T04:46:46.779938185Z
+modified_at: 2026-12-30T04:59:50.531479650Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:069df0d6
@@ -552,6 +552,12 @@ comments:
   modified_at: 2026-12-30T04:46:46.779938185Z
   session_id: 01a2c504f887
   harness_version: codex-cli 0.167.0
+- id: 01a2c551-9f83-7093-8db6-b0a1be0ebda3
+  author: aida-publication-done
+  content: Implementer push b4638de13b00 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-30T04:59:50.531478683Z
+  modified_at: 2026-12-30T04:59:50.531478683Z
+  session_id: 01a2c504f887
 history:
 - id: 01a2c33a-14e7-7650-b82b-15da3aa317c3
   author: joe
@@ -700,6 +706,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c551-9f83-7093-8db6-b0941fbdc7f7
+  author: aida-publication-done
+  timestamp: 2026-12-30T04:59:50.531475913Z
+  session_id: 01a2c504f887
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: b20cd22fa6f83342cc9a660fbf96ec0a28ea5814
   branch: main
