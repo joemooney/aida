@@ -32,7 +32,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T17:45:16.139167678Z
-modified_at: 2026-12-30T22:04:50.706726411Z
+modified_at: 2026-12-30T22:12:03.527024241Z
 req_type: Bug
 comments:
 - id: 01a2c8d3-041a-73b0-872b-6f516d497698
@@ -98,6 +98,13 @@ comments:
     Size about 60 program and 130 test lines, codex, own branch, independent approval.
   created_at: 2026-12-30T22:04:50.706726411Z
   modified_at: 2026-12-30T22:04:50.706726411Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c902-a657-7281-9303-2bc13abdff5a
+  author: joe
+  content: 'ADVISOR 2026-12-30: brief signed, sha f7caf3ea63f5. The copy goes to .aida/review-left, not below the verdicts: right, this replaces the path in the second ruling.'
+  created_at: 2026-12-30T22:12:03.527024241Z
+  modified_at: 2026-12-30T22:12:03.527024241Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
