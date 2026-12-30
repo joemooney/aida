@@ -30,7 +30,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T09:32:15.687136718Z
-modified_at: 2026-12-30T11:06:32.014242585Z
+modified_at: 2026-12-30T11:09:17.023450825Z
 req_type: Bug
 comments:
 - id: 01a2c650-1a7e-78c1-a603-cd3e0acd8df2
@@ -78,6 +78,22 @@ comments:
   created_at: 2026-12-30T11:06:32.014239311Z
   modified_at: 2026-12-30T11:06:32.014239311Z
   session_id: 01a2c697b170
+- id: 01a2c6a3-dc7f-7391-b467-a6e0064618a9
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on the two questions of the first lane for BUG-3123.
+    1. LANDED CHANGES IN `review_actionability`: option A. When the ORIGINAL record is closed by a merge, the question of the seat is asked by the old rule; grant, receipt, author and time stay as they are. Conditions:
+     a. the value comes only from `v.is_closed()` in this function; no other caller can set it (a private function or a type of its own, not a bool in the general signature);
+     b. its answer serves displays and the reviewers' queue rows only, on main today: `review list`, `review verdict`, `review_gates.rs` ~526. The pull request says so, and a test shows that the same closed record gives no credit in the ship check and in the promotion check;
+     c. an OPEN approval by a seat off the list reads "needs review" there;
+     d. a closed REFUSAL stays as today.
+     Not B: other projects would get old rows back. Not C: it forgives by the answer.
+    2. PROMOTION FROM INTEGRATION: confirmed, these changes are OPEN; an approval by a seat off the list promotes nothing. The refusal names the seat and who may approve.
+    Added size: aim at 15 program and 50 test lines more; the stop moves by the same share.
+  created_at: 2026-12-30T11:09:17.023450825Z
+  modified_at: 2026-12-30T11:09:17.023450825Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c650-15f2-7230-bc9d-f6d71c5bebb3
   author: joe
