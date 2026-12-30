@@ -10,12 +10,12 @@ description: |
   ACCEPTANCE
   - [ ] A lookup that failed is told apart from a branch that is not there: the refusal names the failed connection and says that a second try may work.
   - [ ] A branch that really is not there is refused as today.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T03:56:36.489642348Z
-modified_at: 2026-12-30T17:11:29.764507746Z
+modified_at: 2026-12-30T17:15:55.729156266Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:303472d2
@@ -215,6 +215,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2c7f3-87d1-7042-ac19-f342f8268b1f
+  author: aida-session-start
+  timestamp: 2026-12-30T17:15:55.729155047Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 5b78e0090afd622e3ab1a077372d34a94cebd955
   branch: main
