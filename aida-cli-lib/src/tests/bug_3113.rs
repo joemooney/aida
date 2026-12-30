@@ -3,7 +3,7 @@ use std::{fs, path::Path, process::Command};
 use tempfile::TempDir;
 
 const OLD: &str = ".aida/cache.db\n# user  \r\nbuild/";
-const ADDED: &str = "  ~ .gitignore (added the missing rules for .aida)";
+const ADDED: &str = "  ~ .gitignore (added the rule for .aida)";
 const RULE: &str = ".aida/*\n!.aida/config.toml\n";
 
 fn cli(root: &Path, args: &str) -> (String, String) {
@@ -38,7 +38,7 @@ fn project() -> (TempDir, std::path::PathBuf) {
     (home, root)
 }
 
-fn git(root: &Path, args: &str, expected: i32) {
+fn git(root: &Path, args: &str, expected: i32) -> Vec<u8> {
     let out = crate::test_git::git_command()
         .current_dir(root)
         .env_clear()
@@ -47,6 +47,7 @@ fn git(root: &Path, args: &str, expected: i32) {
         .output()
         .unwrap();
     assert_eq!(out.status.code(), Some(expected), "{out:?}");
+    out.stdout
 }
 
 #[test]
@@ -91,30 +92,15 @@ fn bug_3113_dry_run() {
     let path = root.join(".gitignore");
     fs::write(&path, OLD).unwrap();
     let out = cli(&root, "scaffold apply --dry-run").0;
-    assert!(out.contains("  ~ .gitignore (would add the missing rules for .aida)"));
+    assert!(out.contains("  ~ .gitignore (would add the rule for .aida)"));
     assert_eq!(fs::read_to_string(path).unwrap(), OLD);
-}
-
-#[test]
-fn bug_3113_link() {
-    let (home, root) = project();
-    let path = root.join(".gitignore");
-    let target = home.path().join("outside");
-    fs::write(&target, OLD).unwrap();
-    fs::remove_file(&path).unwrap();
-    std::os::unix::fs::symlink(&target, &path).unwrap();
-    let out = cli(&root, "scaffold apply --force").0;
-    assert_eq!(fs::read_to_string(target).unwrap(), OLD);
-    assert!(out
-        .lines()
-        .any(|l| l.contains(".gitignore") && l.contains("skipped — symlink")));
 }
 
 #[test]
 fn bug_3113_reinit() {
     let (_home, root) = project();
     let path = root.join(".gitignore");
-    let hint = ".gitignore lacks the rule for .aida; add it with: aida scaffold apply";
+    let hint = ".gitignore lacks the rule for .aida. Run: aida scaffold apply";
     for content in [OLD, RULE] {
         fs::write(&path, content).unwrap();
         let err = cli(&root, "init").1;
@@ -135,25 +121,7 @@ fn bug_3113_doctor() {
     assert!(report.contains(summary), "{report}");
     assert!(report.contains("Run: aida scaffold apply"));
     fs::write(&path, RULE).unwrap();
-    git(&root, "add -f .aida/config.toml", 0);
     assert!(!scan().contains(summary));
-    git(&root, "add -f .aida/agents.toml", 0);
-    for content in [RULE, OLD] {
-        fs::write(&path, content).unwrap();
-        let report = scan();
-        assert!(report.contains(".aida/agents.toml"), "{report}");
-        assert!(!report.contains(".aida/config.toml"));
-    }
-    let cache = root.join(".aida/cache-db");
-    fs::create_dir_all(&cache).unwrap();
-    for n in 0..5 {
-        fs::write(cache.join(n.to_string()), "").unwrap();
-        git(&root, &format!("add -f .aida/cache-db/{n}"), 0);
-    }
-    let report = scan();
-    assert!(report.contains(".aida/cache-db/3"), "{report}");
-    assert!(!report.contains(".aida/cache-db/4"));
-    assert!(report.contains("1 more"));
     fs::rename(root.join(".git"), root.join("metadata")).unwrap();
     assert!(!scan().contains(summary));
 }
@@ -179,164 +147,124 @@ fn findings(root: &Path) -> serde_json::Value {
     serde_json::from_str::<serde_json::Value>(&report).unwrap()["findings"].take()
 }
 
-#[test]
-fn bug_3113_taken_back() {
-    let (_home, root) = project();
-    let path = root.join(".gitignore");
-    let content = ".aida/*\n!.aida/paused.json\n";
-    fs::write(&path, content).unwrap();
-    let reason = ".gitignore:2 takes the rule for .aida back; remove that line";
-    for args in [
-        "scaffold apply",
-        "scaffold apply",
-        "scaffold apply --dry-run",
-    ] {
-        let out = cli(&root, args).0;
-        assert_eq!(
-            out.matches(&format!("  .gitignore: {reason}")).count(),
-            1,
-            "{out}"
-        );
-        assert!(!out.contains(ADDED), "{out}");
-        assert!(!out.contains("would add the missing rules"), "{out}");
-        assert!(!out.contains(".gitignore changed"), "{out}");
-        assert_eq!(fs::read_to_string(&path).unwrap(), content);
+fn covered(root: &Path) {
+    for path in "paused.json agents.toml cache-db/x cache.db".split(' ') {
+        git(root, &format!("check-ignore --no-index .aida/{path}"), 0);
     }
-    let err = cli(&root, "init").1;
-    assert!(err.contains(&format!("  .gitignore: {reason}")), "{err}");
-    assert!(err.contains("To refresh just the scaffolding (CLAUDE.md, .claude/skills/, hooks),"));
-    assert!(err.contains("use `aida scaffold apply --force` instead — preserves your store."));
-    assert_eq!(err.matches("aida scaffold apply").count(), 1, "{err}");
-    let rows = findings(&root);
-    assert_eq!(rows[0]["action"], reason);
-    assert_eq!(fs::read_to_string(&path).unwrap(), content);
+}
+
+// Apply twice: one line about the file, then the same bytes and silence.
+fn twice(root: &Path, line: &str, repeat: bool) -> Vec<u8> {
+    let out = cli(root, "scaffold apply").0;
+    assert_eq!(out.matches(".gitignore").count(), 1, "{out}");
+    assert!(out.contains(line), "{out}");
+    let bytes = fs::read(root.join(".gitignore")).unwrap();
+    let again = cli(root, "scaffold apply").0;
+    assert_eq!(again.matches(".gitignore").count(), repeat as usize);
+    assert!(!repeat || again.contains(line), "{again}");
+    assert_eq!(fs::read(root.join(".gitignore")).unwrap(), bytes);
+    bytes
 }
 
 #[test]
-fn bug_3113_nested_override() {
+fn bug_3113_old_line() {
     let (_home, root) = project();
-    let path = root.join(".gitignore");
-    fs::write(&path, OLD).unwrap();
-    fs::write(root.join(".aida/.gitignore"), "!paused.json\n").unwrap();
-    let out = cli(&root, "scaffold apply").0;
-    assert!(!out.contains(ADDED), "{out}");
-    assert!(out.contains("  .gitignore: .aida/.gitignore:1 takes the rule for .aida back; remove that line (.gitignore changed)"), "{out}");
-    let bytes = fs::read(&path).unwrap();
-    assert!(bytes.starts_with(OLD.as_bytes()));
-    assert!(std::str::from_utf8(&bytes)
-        .unwrap()
-        .lines()
-        .any(|line| line == ".aida/*"));
-    let out = cli(&root, "scaffold apply").0;
-    assert!(!out.contains(ADDED), "{out}");
-    assert!(
-        out.contains(
-            "  .gitignore: .aida/.gitignore:1 takes the rule for .aida back; remove that line"
-        ),
-        "{out}"
-    );
-    assert!(!out.contains(".gitignore changed"), "{out}");
-    assert_eq!(fs::read(path).unwrap(), bytes);
-}
-
-fn track(root: &Path, name: &std::ffi::OsStr) {
-    let added = crate::test_git::git_command()
-        .current_dir(root)
-        .env_clear()
-        .env("HOME", root.parent().unwrap())
-        .args(["add", "-f", "--"])
-        .arg(name)
-        .status()
-        .unwrap();
-    assert!(added.success());
-}
-
-#[cfg(unix)]
-fn run_action<'a>(root: &Path, rows: &'a serde_json::Value) -> &'a str {
-    let action = rows[0]["action"].as_str().unwrap();
-    let command = action
-        .strip_prefix("Run: ")
-        .unwrap()
-        .strip_suffix(" (the file stays on disk)")
-        .unwrap();
-    let result = Command::new("sh")
-        .current_dir(root)
-        .env_clear()
-        .env("HOME", root.parent().unwrap())
-        .env("PATH", "/usr/bin:/bin")
-        .args(["-c", command])
-        .output()
-        .unwrap();
-    assert!(result.status.success(), "{result:?}");
-    command
+    fs::write(root.join(".gitignore"), ".aida/cache.db\n").unwrap();
+    git(&root, "add -f .gitignore .aida/config.toml", 0);
+    git(&root, "-c user.name=t -c user.email=t@e commit -qm old", 0);
+    let index = git(&root, "ls-files -s", 0);
+    assert!(twice(&root, ADDED, false).starts_with(b".aida/cache.db\n"));
+    covered(&root);
+    assert_eq!(git(&root, "ls-files -s", 0), index);
 }
 
 #[test]
-#[cfg(unix)]
-fn bug_3113_doctor_literal_path() {
-    let (_home, root) = project();
-    fs::write(root.join(".gitignore"), RULE).unwrap();
-    for name in [".aida/a*", ".aida/abc"] {
-        fs::write(root.join(name), "local").unwrap();
-        track(&root, name.as_ref());
+fn bug_3113_partial() {
+    for args in ["scaffold apply", "scaffold apply --force"] {
+        let (_home, root) = project();
+        let old = ".aida/cache.db\n.aida/paused.json\n";
+        fs::write(root.join(".gitignore"), old).unwrap();
+        assert!(cli(&root, args).0.contains(ADDED));
+        covered(&root);
     }
-    let rows = findings(&root);
-    assert_eq!(
-        run_action(&root, &rows),
-        "git rm --cached -- ':(literal).aida/a*'"
-    );
-    git(&root, "ls-files --error-unmatch .aida/abc", 0);
-    assert_eq!(
-        findings(&root)[0]["summary"],
-        "Git tracks AIDA's local files (tracked: .aida/abc)"
-    );
+    let (_home, root) = project();
+    fs::write(root.join(".gitignore"), " .aida/*\n").unwrap();
+    let bytes = String::from_utf8(twice(&root, ADDED, false)).unwrap();
+    assert_eq!(bytes.matches("\n.aida/*\n").count(), 1, "{bytes}");
 }
 
 #[test]
-#[cfg(unix)]
-fn bug_3113_doctor_untrack() {
+fn bug_3113_bytes() {
     let (_home, root) = project();
-    fs::write(root.join(".gitignore"), RULE).unwrap();
-    let path = root.join(".aida/a b");
-    fs::write(&path, "local").unwrap();
-    track(&root, ".aida/a b".as_ref());
-    let rows = findings(&root);
-    assert_eq!(
-        rows[0]["summary"],
-        "Git tracks AIDA's local files (tracked: .aida/a b)"
-    );
-    let command = run_action(&root, &rows);
-    assert_eq!(command, "git rm --cached -- '.aida/a b'");
-    assert_eq!(fs::read_to_string(path).unwrap(), "local");
+    let old = b"# caf\xe9\n.aida/cache.db\n";
+    fs::write(root.join(".gitignore"), old).unwrap();
+    let hint = ".gitignore lacks the rule for .aida. Run: aida scaffold apply";
+    assert!(cli(&root, "init").1.contains(hint));
+    assert_eq!(findings(&root)[0]["action"], "Run: aida scaffold apply");
+    assert!(twice(&root, ADDED, false).starts_with(old));
+    covered(&root);
+}
+
+#[test]
+fn bug_3113_links() {
+    use std::os::unix::fs::symlink;
+    let (home, root) = project();
+    let (path, outside) = (root.join(".gitignore"), home.path().join("outside"));
+    let fifo = home.path().join("fifo");
+    fs::write(&outside, OLD).unwrap();
+    let made = Command::new("mkfifo").arg(&fifo).status().unwrap();
+    assert!(made.success());
+    fs::write(root.join(".git/info/exclude"), "!.aida/paused.json\n").unwrap();
+    let cases = [("is a link", &outside), ("has a second name", &outside)];
+    for (what, target) in cases.into_iter().chain([("is a link", &fifo)]) {
+        fs::remove_file(&path).unwrap();
+        match what {
+            "is a link" => symlink(target, &path).unwrap(),
+            _ => fs::hard_link(target, &path).unwrap(),
+        }
+        let line = format!("  `.gitignore` {what} and is not written");
+        for (args, secs) in [
+            ("scaffold apply --dry-run", 10),
+            ("scaffold apply --force", 300),
+        ] {
+            let (tx, rx) = std::sync::mpsc::channel();
+            let root = root.clone();
+            std::thread::spawn(move || tx.send(cli(&root, args).0));
+            let out = rx
+                .recv_timeout(std::time::Duration::from_secs(secs))
+                .unwrap();
+            assert_eq!(out.matches(".gitignore").count(), 1, "{out}");
+            assert!(out.contains(&line), "{out}");
+        }
+        assert_eq!(fs::read_to_string(&outside).unwrap(), OLD);
+    }
+}
+
+#[test]
+fn bug_3113_exception() {
+    let (_home, root) = project();
+    let old = ".aida/cache.db\n!.aida/agents.toml\n";
+    fs::write(root.join(".gitignore"), old).unwrap();
+    let line = "add the lines .aida/* and !.aida/config.toml by hand above it";
+    assert!(cli(&root, "scaffold apply --dry-run").0.contains(line));
+    assert_eq!(twice(&root, line, true), old.as_bytes());
+    assert!(findings(&root).to_string().contains(line));
+    let complete = format!("{RULE}!.aida/agents.toml\n");
+    fs::write(root.join(".gitignore"), complete).unwrap();
+    assert!(!cli(&root, "scaffold apply").0.contains(".gitignore"));
+    assert!(!cli(&root, "init").1.contains("lacks the rule"));
     assert_eq!(findings(&root), serde_json::json!([]));
 }
 
 #[test]
-fn bug_3113_doctor_both() {
+fn bug_3113_doctor_inherited() {
     let (_home, root) = project();
     fs::write(root.join(".gitignore"), OLD).unwrap();
-    git(&root, "add -f .aida/agents.toml", 0);
-    let rows = findings(&root);
-    assert_eq!(
-        rows[0]["action"],
-        "Run: aida scaffold apply. Run: git rm --cached -- .aida/agents.toml (the file stays on disk)"
-    );
-    git(&root, "ls-files --error-unmatch .aida/agents.toml", 0);
-}
-
-#[test]
-fn bug_3113_doctor_unsafe_names() {
-    use std::os::unix::ffi::OsStrExt;
-
-    for bytes in [b".aida/a\nb".as_slice(), b".aida/a\xffb"] {
-        let (_home, root) = project();
-        fs::write(root.join(".gitignore"), RULE).unwrap();
-        let name = std::ffi::OsStr::from_bytes(bytes);
-        fs::write(root.join(name), "local").unwrap();
-        track(&root, name);
-        assert_eq!(
-            findings(&root)[0]["action"],
-            "Take the named files out of Git and keep them on disk"
-        );
-    }
+    fs::write(root.join(".git/info/exclude"), RULE).unwrap();
+    assert_eq!(findings(&root), serde_json::json!([]));
+    fs::write(root.join(".git/info/exclude"), "").unwrap();
+    assert_eq!(findings(&root)[0]["action"], "Run: aida scaffold apply");
+    // The ignore file of the folder that holds the four paths.
+    fs::write(root.join(".aida/.gitignore"), "*\n!config.toml\n").unwrap();
+    assert_eq!(findings(&root), serde_json::json!([]));
 }

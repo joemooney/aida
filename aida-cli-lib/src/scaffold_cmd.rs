@@ -369,39 +369,26 @@ pub(crate) fn handle_scaffold_command(
             // trace:TASK-1503 | ai:claude
             drop(skill_recorder);
 
-            // trace:BUG-3113 | ai:codex
-            use crate::gitignore_entries::{rule, Rule};
-            let before = rule(&root);
-            if let Some(Rule::TakenBack(reason)) = before {
-                println!("  .gitignore: {reason}");
-            } else if matches!(before, Some(Rule::Missing)) {
-                let path = root.join(".gitignore");
-                if path.is_symlink() {
-                    println!(
-                        "  {} .gitignore → {} (skipped — symlink; writing would corrupt the target; {})",
-                        crate::glyph(crate::glyphs::Glyph::Warning).yellow(),
-                        path.read_link()?.display(),
-                        aida_core::scaffolding::SYMLINK_SKIP_REMEDY
-                    );
-                    skipped += 1;
-                } else if *dry_run {
-                    println!("  ~ .gitignore (would add the missing rules for .aida)");
-                    would_update += 1;
-                } else {
-                    crate::add_aida_gitignore_entries(&root, ".aida-store")?;
-                    match rule(&root) {
-                        Some(Rule::Covered) => {
-                            println!("  ~ .gitignore (added the missing rules for .aida)")
-                        }
-                        Some(Rule::TakenBack(reason)) => {
-                            println!("  .gitignore: {reason} (.gitignore changed)")
-                        }
-                        Some(Rule::Missing) => {
-                            println!("  .gitignore: changed but still lacks the rule for .aida")
-                        }
-                        None => {}
+            // trace:BUG-3113 | ai:claude
+            use crate::gitignore_entries as ignore;
+            if let Some(before) = ignore::rule(&root).filter(|r| r.missing > 0) {
+                match ignore::plan(&root, &before) {
+                    Err(line) => {
+                        println!("  {line}");
+                        skipped += 1;
                     }
-                    updated += 1;
+                    Ok(_) if *dry_run => {
+                        println!("  ~ .gitignore (would add the rule for .aida)");
+                        would_update += 1;
+                    }
+                    Ok(create) => match ignore::append_rule(&root, create) {
+                        Err(e) => println!("  .gitignore: not written: {e}"),
+                        Ok(()) if ignore::rule(&root).is_some_and(|r| r != before) => {
+                            println!("  ~ .gitignore (added the rule for .aida)");
+                            updated += 1;
+                        }
+                        Ok(()) => {}
+                    },
                 }
             }
 
