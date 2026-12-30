@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:10:43.336454202Z
-modified_at: 2026-12-30T07:25:44.809095512Z
+modified_at: 2026-12-30T07:25:45.584227618Z
 req_type: Bug
 comments:
 - id: 01a2c451-3c89-7730-9b8e-34754ea004ae
@@ -96,6 +96,33 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3106 partial. Reviewed the full landed diff against main c2eafd3f8d4769c22771492b59d66da73009f45f (tree 5804ef49f2f3cc2d7547d4de4ab2e9c714dc0bc1). The three intervening commits do not change the reviewed paths. CI pending at review time. FAST gates and compile were running and the full shard was skipped. Source review and existing evidence only.. No triage reason was given.'
   created_at: 2026-12-30T07:25:44.586220948Z
   modified_at: 2026-12-30T07:25:44.586220948Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c5d7-37e9-7d51-a68b-86aaa29b852d
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on the first review of PR 6764 (b68f5cfb). The three approval findings are true, and they have one cause: my sketch condition asked to find the specs of a change from its title and its binding. That guesses from the outside what the files say themselves. It is replaced; round 2 of at most 4 throws that selection away.
+    THE FACT IT RESTS ON. The pass uses a spec approval only when its `reviewed_sha` EQUALS the head of an open change. Such an approval has that sha written in the file it is read from. So a byte search for the open heads finds every file that can matter, and a file without any of them can not.
+    Measured on the busiest host: 6,785 change ledgers and the old verdict files, 211 MB together, five heads: 0.55 s with a warm cache, 1.2 s cold, load 24. No title, commit, binding or index is needed for the choice.
+    THE CHANGE
+    1. The heads: those of the open changes the pass considers.
+    2. One search over the SHARED store (resolved as `recorded_keys` does, so a linked worktree sees the same): the change ledgers, the spec ledgers in by-spec (`*.jsonl`), and the old files of `review-verdicts` that `verdict_keys` lists today. Raw bytes, file by file, no parsing, never blocking on a pipe, no link followed that today's readers do not follow.
+    3. The spec keys to read: from a change ledger that holds a head, every spec its events are recorded for, by the SAME rule that the spec-keyed read uses to take an event (call it, do not copy it); from a spec ledger or an old file, its name.
+    4. Only for these keys `read_recorded_verdict` runs, unchanged, and everything after it is as on main. A newer refusal of that spec in another file is still seen, because the read itself is the old, complete one.
+    5. A file or folder that can not be read, or a ledger that holds a head but can not be parsed: today's full read for this pass, with one line that says why.
+    OUT again: `specs_by_change`, the title parsing, the fallback for a change without a spec.
+    CRITERION 1 of the spec is changed by me: "The pass parses only the ledgers that contain the head of an open change, and those that the reads of the specs named there need; shown by the set of files parsed. No timing assertion." The sketch conditions "trailer AND binding" and "specs can not be found" are void; "every spec approval that counts today still counts" stays and is the heart.
+    TESTS, each compared with the list of keys from the full read on the same tree (equal lines, equal promotions):
+     a) the four cases of the review: a linked worktree without a ledger folder of its own; an approval named only by a commit; a lost binding with the index left; title and binding naming different specs.
+     b) an approval recorded for a spec without a change; one in an old file; one recorded under another, closed change with the same head.
+     c) a spec approved at an open head and refused later at the same head in another file: not promoted.
+     d) many old specs and two open changes: the set of files parsed is exact.
+     e) an unreadable file: full read and one line.
+    MUST FAIL, each alone: the shared store not resolved; spec ledgers not searched; old files not searched; the events' specs taken from the title instead; the later refusal ignored; the fallback line out; the full read back.
+    LIMITS, lines added against main (not against b68f5cfb): 90 program, 300 tests. Normal formatting. "(BUG-3106)" stays, since both criteria are then met.
+    In the pull request: the time of one pass on a copy of a large store before and after, as a plain number, no test on time.
+  created_at: 2026-12-30T07:25:45.584227618Z
+  modified_at: 2026-12-30T07:25:45.584227618Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
