@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:22:28.146659Z
-modified_at: 2026-12-30T07:19:29.768888742Z
+modified_at: 2026-12-30T13:03:33.406491475Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2788c530
@@ -687,6 +687,13 @@ comments:
   content: 'Advisor sign-off 2026-12-30: brief slice 1, sha 7543cecd1c14 (with the carry-over test on GitLab); 88cad7efa984 is void.'
   created_at: 2026-12-30T07:19:29.768888742Z
   modified_at: 2026-12-30T07:19:29.768888742Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c70c-7b26-7350-92ac-f53a10df13e3
+  author: joe
+  content: 'Advisor sign-off 2026-12-30: brief slice-1, sha c6ddf6c36871; only one line was added to the signed one (files below gate/tests are mounted by a gate module, filter story_1888_gate_paths). The older sha is void.'
+  created_at: 2026-12-30T13:03:33.406491475Z
+  modified_at: 2026-12-30T13:03:33.406491475Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
