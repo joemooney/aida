@@ -43,9 +43,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-30T18:45:45.401200723Z
+modified_at: 2026-12-30T20:16:59.505306908Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:1670eb81
 - deferred-comment:finding-hash:1ca7f958
 - deferred-comment:finding-hash:453460f2
 - deferred-comment:finding-hash:47370aa3
@@ -536,6 +537,18 @@ comments:
   modified_at: 2026-12-30T18:34:03.024904954Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c899-4c71-7df2-87a3-48f512bd3da8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1670eb81
+
+    from-review:BUG-3113
+    Reviewed sha: 8d80298f4fe8d608abf6cd29f6fa1f0076c9f476
+
+    BUG-3113 follow-up for full doctor. In an initialized checkout with a writerless FIFO at .gitignore and ordinary untracked files, plain aida doctor can wait indefinitely when Git reads ignore rules. Bound the existing checkout drift and uncommitted scaffold status probes and add a command-level FIFO regression for plain doctor. doctor_cmd.rs:804–809 calls main_checkout_drift::scan before the new local-files check. main_checkout_drift.rs:169–175 uses synchronous git status. doctor_cmd.rs:902–903 also calls doctor/uncommitted_scaffold.rs:9–21,93–102 with another unbounded status. tests/bug_3113.rs:292,312 exercise doctor check local-files, which bypasses both.
+  created_at: 2026-12-30T20:16:59.505301507Z
+  modified_at: 2026-12-30T20:16:59.505301507Z
+  session_id: 01a2c896338f
 history:
 - id: 01a2c4d3-c2e6-76a1-a327-8737c4e5561e
   author: joe
