@@ -30,7 +30,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T09:32:15.687136718Z
-modified_at: 2026-12-30T16:42:17.742673032Z
+modified_at: 2026-12-30T17:51:11.658310067Z
 req_type: Bug
 comments:
 - id: 01a2c650-1a7e-78c1-a603-cd3e0acd8df2
@@ -108,6 +108,37 @@ comments:
   modified_at: 2026-12-30T11:11:45.892179843Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c813-d12a-7a23-9635-84a3212f5ccf
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 6a69152df78 (PR #6789).
+
+    Acceptance evidence:
+    - AC1, AC7: bug_3123_recording_takes_an_approval_only_from_the_list and bug_3123_an_earlier_approval_of_another_seat_does_not_ship cover every seat name in STARTER_ROLES, AGENT_ROLES, BASELINE_SEATS and HUMAN_ROUTE, plus auditor, the empty name, ' reviewer' and 'Reviewer'. An undecided name fails the test.
+    - AC2: approval_seat_allowed is the one list. Recording, ship, the hold release, publishing, PR state and the review marker all ask it.
+    - AC3: request-changes is judged as before (authorizes takes the kind). The author check is unchanged: bug_3123_the_author_with_an_advisor_grant_is_still_refused.
+    - AC4: when the seat is off the list, a person's receipt key comes first, and the flag alone gives nothing: bug_3123_a_person_approves_by_the_receipt_never_by_the_flag.
+    - AC5: bug_3123_a_publication_counts_only_by_its_receipt.
+    - AC6: the landed rule is used only in review_actionability, on closed records, and the promotion check treats changes as open: bug_3123_a_landed_change_is_not_judged_again.
+    - AC8: the spec title is now the release-note line (the changelog is generated from titles).
+
+    Probes:
+    - Fail-open: a copied attestation that does not parse is refused.
+    - Consistency: is_publication does not trim, which matches verified_authority_keys; it fails closed.
+    - At recording, the grant check refuses the empty name and ' reviewer' before the list does; at ship the list refuses them.
+    - No existing test was changed.
+
+    Must-fail: all 11 faults made their target tests fail; table in the PR.
+
+    Residual risks:
+    - 207 program and 591 test lines added; above the aim, below the stop.
+    - bug_2398_real_native_codex_core_delegated_roles_and_reviewer_recording stops at the sandbox's Codex preflight (ForeignNamespace) before any review code runs. It was not run on the base.
+    - Five load-flaky reds in the filter run passed on a second run, alone.
+  created_at: 2026-12-30T17:51:11.658310067Z
+  modified_at: 2026-12-30T17:51:11.658310067Z
+  session_id: 01a2c6ab447d
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2c650-15f2-7230-bc9d-f6d71c5bebb3
   author: joe
