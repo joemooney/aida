@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:22:28.146659Z
-modified_at: 2026-12-30T01:53:23.692669675Z
+modified_at: 2026-12-30T01:58:13.824559386Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2788c530
@@ -655,6 +655,12 @@ comments:
   modified_at: 2026-12-30T01:53:23.692669675Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c4ab-5a40-7393-887d-a766e6be1d96
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3101-hold-verdict` at head `d607f10896951cf3cbdfdb9b4cff4d3fec112c62`.'
+  created_at: 2026-12-30T01:58:13.824555810Z
+  modified_at: 2026-12-30T01:58:13.824555810Z
+  session_id: 01a2c3e8cc1a
 history:
 - id: 01a2c313-f608-7cd2-ab7a-c304f97c88a5
   author: aida-session-start
