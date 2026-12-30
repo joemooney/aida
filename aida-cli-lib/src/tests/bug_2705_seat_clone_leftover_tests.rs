@@ -814,13 +814,16 @@ esac
     }
 
     fn check(lane: &RefusedLaunch, draft: bool, body: &str) {
+        check_prefix(lane, draft, if draft { NOTICE } else { body });
+    }
+
+    fn check_prefix(lane: &RefusedLaunch, draft: bool, prefix: &str) {
         let root = &lane.fx.root;
         let title = fs::read_to_string(root.join("title")).unwrap();
         assert_eq!(title, git_ok(&lane.clone, &["log", "-1", "--format=%s"]));
         assert!(title.ends_with("(BUG-1)"), "{title}");
         assert_eq!(root.join("draft").is_file(), draft);
         let note = "Published from seat `aida-seat-aida-early-refusal` with `aida ship --from-seat`: bundled inside the seat sandbox, verified and pushed by the host; no seat hook ran.";
-        let prefix = if draft { NOTICE } else { body };
         let expected = if prefix.is_empty() {
             note.to_owned()
         } else {
@@ -1076,6 +1079,85 @@ esac
         assert_eq!(
             host_seat(&lane.fx.origin, &lane.clone, REFUSED_BRANCH).head_has_unpushed,
             Some(true)
+        );
+    }
+
+    fn local_main_only(extra: &str, draft: bool) {
+        let lane = lane(extra, false, "github");
+        let main = &lane.fx.main;
+        let pushed = crate::test_git::git_command()
+            .current_dir(main)
+            .args(["push", "origin", "main"])
+            .output()
+            .unwrap();
+        assert!(pushed.status.success(), "{pushed:?}");
+        assert_eq!(
+            git_ok(main, &["rev-parse", "main"]),
+            git_ok(&lane.fx.origin, &["rev-parse", "main"])
+        );
+        if draft {
+            host(&lane);
+        } else {
+            vendor(&lane);
+        }
+        // Keep incidental fetches from restoring a tracking ref for main.
+        git_ok(
+            main,
+            &[
+                "config",
+                "remote.origin.fetch",
+                &format!("+refs/heads/{REFUSED_BRANCH}:refs/remotes/origin/{REFUSED_BRANCH}"),
+            ],
+        );
+        for name in ["HEAD", "main", "master"] {
+            let reference = format!("refs/remotes/origin/{name}");
+            git_ok(main, &["update-ref", "--no-deref", "-d", &reference]);
+        }
+        assert!(git_ok(main, &["branch", "-r"]).is_empty());
+        publish(&lane).unwrap();
+        assert_eq!(
+            git_ok(main, &["branch", "-r"]),
+            format!("origin/{REFUSED_BRANCH}")
+        );
+        check(&lane, draft, "");
+    }
+
+    #[test]
+    fn bug_3109_k_local_main_vendor_committed() {
+        if !crate::test_env::run_path_isolated_test() {
+            local_main_only(VENDOR_COMMIT, false);
+        }
+    }
+
+    #[test]
+    fn bug_3109_k_local_main_leftovers() {
+        if !crate::test_env::run_path_isolated_test() {
+            local_main_only("", true);
+        }
+    }
+
+    #[test]
+    fn bug_3109_l_unreadable_receipts_open_draft() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let lane = lane(VENDOR_COMMIT, false, "github");
+        let dir = crate::lane_job::results_dir(&lane.fx.main, "host-commits");
+        fs::create_dir_all(dir.parent().unwrap()).unwrap();
+        fs::write(&dir, "blocked").unwrap();
+        let reason = dir.join("receipt").try_exists().unwrap_err();
+        let (result, lines) = with_pr_at_origin(&lane, 77, || run_lane(&lane));
+        assert!(
+            lane.fx.root.join("attempts").is_file(),
+            "{result:?} {lines:?}"
+        );
+        let notice = format!(
+            "The host could not check whether the lane declared the work finished because it could not check .aida/lane-jobs/host-commits ({reason}). Check it before you mark this ready."
+        );
+        check_prefix(&lane, true, &notice);
+        assert!(
+            lines.contains(&format!("PR-77 is a draft. {notice}")),
+            "{lines:?}"
         );
     }
 }

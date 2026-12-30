@@ -3273,10 +3273,6 @@ pub(crate) fn seat_pr_body(message: &str, seat_name: &str) -> String {
 const DRAFT_NOTICE: &str = "The lane ended without committing these files; the host committed them. The lane did not say that the work is finished. Check it before you mark this ready.";
 
 fn host_leftovers(main: &Path, tip: &str) -> Result<bool> {
-    let base =
-        crate::default_branch::origin_default_branch_ref_with(
-            |args| Ok(git_text(main, args).ok()),
-        )?;
     let id = git_text(
         main,
         &[
@@ -3285,13 +3281,15 @@ fn host_leftovers(main: &Path, tip: &str) -> Result<bool> {
             "--no-merges",
             "-1",
             "--format=%H",
-            &format!("{base}..{tip}"),
+            tip,
         ],
-    )?;
-    Ok(!id.is_empty()
-        && crate::lane_job::results_dir(main, "host-commits")
-            .join(id)
-            .try_exists()?)
+    )
+    .context("git log failed")?;
+    anyhow::ensure!(!id.is_empty(), "git log found no non-merge commit");
+    crate::lane_job::results_dir(main, "host-commits")
+        .join(id)
+        .try_exists()
+        .map_err(|e| anyhow::anyhow!("it could not check .aida/lane-jobs/host-commits ({e})"))
 }
 
 /// Open the PR for a published seat branch at `tip`: titled from the owning
@@ -3324,10 +3322,16 @@ fn open_seat_pr(
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
     let specs = crate::extract_spec_ids_from_commit(&message);
-    let draft = host_leftovers(main, tip)?;
+    let notice = match host_leftovers(main, tip) {
+        Ok(false) => None,
+        Ok(true) => Some(DRAFT_NOTICE.to_owned()),
+        Err(reason) => Some(format!(
+            "The host could not check whether the lane declared the work finished because {reason}. Check it before you mark this ready."
+        )),
+    };
     let mut body = seat_pr_body(&message, &seat_name);
-    if draft {
-        body = format!("{DRAFT_NOTICE}\n\n{body}");
+    if let Some(notice) = &notice {
+        body = format!("{notice}\n\n{body}");
     }
     let req = crate::forge::OpenChange {
         branch: branch.to_string(),
@@ -3338,7 +3342,7 @@ fn open_seat_pr(
         },
         title,
         body,
-        draft,
+        draft: notice.is_some(),
     };
     crate::review_prepare::pre_pr_review(main, &req.base, tip);
     // trace:BUG-2826 | ai:claude
@@ -3356,8 +3360,8 @@ fn open_seat_pr(
         crate::glyph(crate::glyphs::Glyph::Check).green(),
         change.id
     );
-    if draft {
-        crate::lane_result::emit_line(&format!("PR-{} is a draft. {DRAFT_NOTICE}", change.id));
+    if let Some(notice) = notice {
+        crate::lane_result::emit_line(&format!("PR-{} is a draft. {notice}", change.id));
     }
     Ok(change)
 }
