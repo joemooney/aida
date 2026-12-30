@@ -38,7 +38,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T20:14:51.449352105Z
-modified_at: 2026-12-30T22:12:01.665540548Z
+modified_at: 2026-12-30T22:12:02.398169689Z
 req_type: Bug
 comments:
 - id: 01a2c8fd-75d5-7361-85d6-e0911d9c3dc4
@@ -105,6 +105,20 @@ comments:
   created_at: 2026-12-30T22:06:22.934306814Z
   modified_at: 2026-12-30T22:06:22.934306814Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c902-a1e6-70f3-8de4-f76066146735
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30: sketch of BUG-3149 AGREED. No shared store; the memory of BUG-2936 for all three readers, each pass still reads the files, the parsed form is taken only for the same bytes.
+    1. The criterion is changed as proposed: "no file is parsed twice with the same text inside one command".
+    2. A parsed form taken from memory must be handed out as a copy or unchangeable, so that no step can change what a later step gets. A test shows it: a pass that changes its loaded object, then a second pass.
+    3. The memory is bounded by the scope; the scope is left on every way out, also on an error. The 190 MB more of main memory: name the measured peak of `aida db sync --pull` before and after in the PR text.
+    4. The duplicate check sum in `aida pull` belongs to it, but only if nothing between the two calls can change files; else both stay.
+    5. Measure before and after on a throwaway copy: parses, processor time, time under the write lock. Less than 4 s of processor time saved = tell me before the push.
+    One slice, 70/160, Claude or codex as free, after BUG-3139 and BUG-3150 s1. Brief when those are in.
+  created_at: 2026-12-30T22:12:02.398169689Z
+  modified_at: 2026-12-30T22:12:02.398169689Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c899-9a64-7a01-9979-bb17f37046d8
