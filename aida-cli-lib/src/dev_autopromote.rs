@@ -73,8 +73,10 @@ pub(crate) const PROVISIONAL_TTL_SECS: i64 = 24 * 60 * 60;
 /// Why a tick did not launch a build.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Skip {
-    /// The live pair was not built from this checkout (or does not say).
+    /// The live pair was built from another checkout.
     NotLiveSource(String),
+    // trace:BUG-3104 | ai:codex
+    NoSource(String),
     /// Another tick or a launched build holds the lock or is still running.
     InFlight(String),
     Worktree,
@@ -103,7 +105,7 @@ impl Skip {
     /// The stable reason token logged and printed.
     pub(crate) fn reason(&self) -> &'static str {
         match self {
-            Skip::NotLiveSource(_) => "not-live-source",
+            Skip::NotLiveSource(_) | Skip::NoSource(_) => "not-live-source",
             Skip::InFlight(_) => "in-flight",
             Skip::Worktree => "worktree",
             Skip::OffMain(_) => "off-main",
@@ -127,6 +129,7 @@ impl Skip {
             Skip::Worktree => "this is a linked worktree, not the primary checkout".into(),
             Skip::Unchanged => "the live binary is already at origin/main".into(),
             Skip::NotLiveSource(d)
+            | Skip::NoSource(d)
             | Skip::InFlight(d)
             | Skip::OffMain(d)
             | Skip::Dirty(d)
@@ -366,6 +369,12 @@ impl Paths {
 /// The side effects of a tick. [`RealAutopromoteSteps`] runs git, the
 /// forge and the spawn; tests substitute fakes.
 pub(crate) trait AutopromoteSteps {
+    // trace:BUG-3104 | ai:codex
+    fn before_lock(&mut self) {}
+    fn tick_time(&self) -> chrono::DateTime<chrono::Utc> {
+        now()
+    }
+
     fn probe(&mut self, repo: &Path) -> Result<CheckoutState>;
     /// `git fetch origin main`, bounded.
     fn fetch(&mut self, repo: &Path) -> Result<()>;
@@ -402,10 +411,11 @@ fn canonical(path: &Path) -> String {
 /// The not-live-source precondition: the live pair's record must name this
 /// checkout. Read before anything touches the network, so another clone of
 /// the repository never fetches or reads CI.
+// trace:BUG-3104 | ai:codex
 pub(crate) fn live_source_skip(layout: &DevLayout) -> Option<Skip> {
     let here = canonical(&layout.repo);
     match read_promotion_meta(&layout.live_dir) {
-        None => Some(Skip::NotLiveSource(format!(
+        None => Some(Skip::NoSource(format!(
             "{} has no promotion record",
             layout.live_dir.display()
         ))),
@@ -422,7 +432,7 @@ pub(crate) fn live_source_skip(layout: &DevLayout) -> Option<Skip> {
             Some(repo) => Some(Skip::NotLiveSource(format!(
                 "the live binary was built from {repo}, not {here}"
             ))),
-            None => Some(Skip::NotLiveSource(
+            None => Some(Skip::NoSource(
                 "the live binary's record does not name its checkout; run `aida dev build` \
                  once by hand from the primary checkout to record it"
                     .into(),
@@ -432,7 +442,8 @@ pub(crate) fn live_source_skip(layout: &DevLayout) -> Option<Skip> {
 }
 
 /// PURE: the checkout gate. Primary checkout, on `main`, and nothing
-/// modified or untracked (an untracked file is treated as dirty too).
+/// modified or untracked except untracked paths under top-level docs/.
+// trace:BUG-3104 | ai:codex
 pub(crate) fn checkout_skip(state: &CheckoutState) -> Option<Skip> {
     if state.is_linked_worktree {
         return Some(Skip::Worktree);
@@ -442,13 +453,13 @@ pub(crate) fn checkout_skip(state: &CheckoutState) -> Option<Skip> {
         Some(other) => return Some(Skip::OffMain(format!("on branch `{other}`"))),
         None => return Some(Skip::OffMain("HEAD is detached".into())),
     }
-    if !state.tracked_changes.is_empty() || state.untracked > 0 {
+    let outside_docs = state.untracked - state.untracked_docs;
+    if !state.tracked_changes.is_empty() || outside_docs > 0 {
         // trace:STORY-1689 | ai:claude
         return Some(Skip::Dirty(format!(
-            "{} modified and {} untracked path(s); untracked files count too, so remove or \
+            "{} modified and {outside_docs} untracked path(s) outside docs/; remove or \
              ignore them for the scheduled promote to run",
             state.tracked_changes.len(),
-            state.untracked
         )));
     }
     None
@@ -680,6 +691,83 @@ pub(crate) fn budget_skip(deadline: Instant, need: Duration, what: &str) -> Opti
     })
 }
 
+// trace:BUG-3104 | ai:codex
+const SKIP_FILE: &str = "autopromote-skip.json";
+
+#[derive(Serialize, Deserialize)]
+struct SkipStreak {
+    reason: String,
+    first: chrono::DateTime<chrono::Utc>,
+    reported: bool,
+}
+
+fn clear_skip(live: &Path) -> Result<()> {
+    match std::fs::remove_file(live.join(SKIP_FILE)) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
+        _ => Ok(()),
+    }
+}
+
+/// Called under the tick lock. A missing record or unnamed source counts
+/// because every checkout skips. Foreign checkouts return before recording
+/// anything. Busy ticks leave the streak alone.
+// trace:BUG-3104 | ai:codex
+fn record_skip(
+    live: &Path,
+    skip: Skip,
+    at: chrono::DateTime<chrono::Utc>,
+    err: &mut dyn Write,
+) -> Result<TickOutcome> {
+    match skip {
+        Skip::InFlight(_) => return Ok(TickOutcome::Skipped(skip)),
+        Skip::Unchanged => {
+            clear_skip(live)?;
+            return Ok(TickOutcome::Skipped(skip));
+        }
+        _ => {}
+    }
+    let path = live.join(SKIP_FILE);
+    let previous = match std::fs::read(&path) {
+        Ok(bytes) => match serde_json::from_slice::<SkipStreak>(&bytes) {
+            Ok(streak) => Some(streak),
+            Err(_) => {
+                let _ = writeln!(err, "invalid {SKIP_FILE}; restarting the skip clock");
+                None
+            }
+        },
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return Err(e.into()),
+    };
+    let streak = match previous {
+        Some(mut s) if s.reason == skip.reason() => {
+            if s.reported || at - s.first <= chrono::Duration::hours(24) {
+                return Ok(TickOutcome::Skipped(skip));
+            }
+            s.reported = true;
+            s
+        }
+        _ => SkipStreak {
+            reason: skip.reason().into(),
+            first: at,
+            reported: false,
+        },
+    };
+    aida_core::fs_atomic::write_atomic(&path, serde_json::to_vec(&streak)?)?;
+    if streak.reported {
+        // CronJobFailed carries only the last stderr line.
+        let age = at - streak.first;
+        let detail = skip.detail().replace(['\r', '\n'], " ");
+        let message = format!(
+            "dev-autopromote skipped {} for {}h ({}s): {detail}",
+            streak.reason,
+            age.num_hours(),
+            age.num_seconds()
+        );
+        return Err(report_failure(&message, err));
+    }
+    Ok(TickOutcome::Skipped(skip))
+}
+
 /// One scheduled tick. Never builds: it decides, fast-forwards and
 /// launches the detached child. `deadline` ends the tick's budget; the
 /// fast-forward starts only with [`FF_RESERVE`] of it left.
@@ -691,20 +779,31 @@ pub(crate) fn run_tick(
 ) -> Result<TickOutcome> {
     let repo = &layout.repo;
     let live = &layout.live_dir;
-    if let Some(skip) = live_source_skip(layout) {
+    // trace:BUG-3104 | ai:codex
+    let first = live_source_skip(layout);
+    if let Some(skip @ Skip::NotLiveSource(_)) = first {
         return Ok(TickOutcome::Skipped(skip));
     }
-    // The lock is held for every check, the fast-forward and the launch.
-    let Some(lock) = try_lock(live, Duration::ZERO)? else {
+    steps.before_lock();
+    let lock = match (try_lock(live, Duration::ZERO), first) {
+        (Err(_), Some(skip)) => return Ok(TickOutcome::Skipped(skip)),
+        (result, _) => result?,
+    };
+    let Some(lock) = lock else {
         return Ok(TickOutcome::Skipped(Skip::InFlight(
             "another tick or build holds the autopromote lock".into(),
         )));
     };
-    let at = now();
+    let at = steps.tick_time();
+    let skipped = |s| record_skip(live, s, at, &mut std::io::stderr());
+    match live_source_skip(layout) {
+        Some(skip @ Skip::NotLiveSource(_)) => return Ok(TickOutcome::Skipped(skip)),
+        Some(skip) => return skipped(skip),
+        None => {}
+    }
     if let Some(outcome) = settle_previous(live, steps, at)? {
         return Ok(outcome);
     }
-    let skipped = |s: Skip| Ok(TickOutcome::Skipped(s));
     let build_lock = if repo.join(".git").is_dir() {
         let Some(lock) = crate::dev_build::try_checkout_build_lock(repo)? else {
             return skipped(Skip::InFlight("build in progress in this checkout".into()));
@@ -880,6 +979,8 @@ pub(crate) fn run_tick(
                     write_state(live, &state)?;
                 }
             }
+            // trace:BUG-3104 | ai:codex
+            clear_skip(live)?;
             // The child takes the state lock before the checkout lock.
             drop(build_lock);
             drop(lock);
@@ -1049,9 +1150,10 @@ pub(crate) fn is_refusal(e: &anyhow::Error) -> bool {
 /// never are.
 pub(crate) fn log_outcome(log: &Path, outcome: &TickOutcome) -> Result<()> {
     let (token, line) = match outcome {
-        // Neither is about the live binary: `not-live-source` comes from
-        // every other clone of the repo. trace:STORY-1689 | ai:claude
-        TickOutcome::Skipped(Skip::Unchanged | Skip::NotLiveSource(_)) => return Ok(()),
+        // Keep both forms of not-live-source out of the log.
+        TickOutcome::Skipped(Skip::Unchanged | Skip::NotLiveSource(_) | Skip::NoSource(_)) => {
+            return Ok(())
+        }
         TickOutcome::Skipped(skip) => (
             format!("skip {}", skip.reason()),
             format!("skip {}: {}", skip.reason(), skip.detail()),
