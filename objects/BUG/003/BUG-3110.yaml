@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:20:51.015337864Z
-modified_at: 2026-12-30T03:35:10.341341007Z
+modified_at: 2026-12-30T03:37:38.615983736Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -74,6 +74,12 @@ comments:
   content: Implementer push 48a7916ffeef declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-30T03:33:25.034015583Z
   modified_at: 2026-12-30T03:33:25.034015583Z
+  session_id: 01a2c4ba8e92
+- id: 01a2c506-5e37-7640-b8f5-21652fc056bc
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3110-timing-test` at head `48a7916ffeef0b4c11c26f1e4880d9a735553fac`.'
+  created_at: 2026-12-30T03:37:38.615977485Z
+  modified_at: 2026-12-30T03:37:38.615977485Z
   session_id: 01a2c4ba8e92
 history:
 - id: 01a2c41c-a6c3-79c0-9770-296982d9b67f
