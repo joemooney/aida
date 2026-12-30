@@ -15,12 +15,12 @@ description: |
   - [x] A receipt that vanished during the run is not counted as staying, neither when the run stops nor at a normal end.
   - [x] Can the folder not be read at the end, the text says that the number is not known, and gives none.
   - [x] Which files are deleted, and when the run stops, does not change.
-status: Approved
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T05:13:39.102075114Z
-modified_at: 2026-12-30T11:26:42.959655567Z
+modified_at: 2026-12-30T11:26:45.262010132Z
 req_type: Bug
 comments:
 - id: 01a2c560-b34c-7b82-ad67-9f5079ba75a5
@@ -137,6 +137,15 @@ history:
       - [x] A receipt that vanished during the run is not counted as staying, neither when the run stops nor at a normal end.
       - [x] Can the folder not be read at the end, the text says that the number is not known, and gives none.
       - [x] Which files are deleted, and when the run stops, does not change.
+- id: 01a2c6b3-da0d-7b62-9330-17a31b51727a
+  author: joe
+  timestamp: 2026-12-30T11:26:45.262004724Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 filed_at:
   code_sha: d2d041c65e85c0d07a00a9198acce99c99951b10
   branch: main
@@ -146,3 +155,6 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-30T11:26:44.951068060Z
