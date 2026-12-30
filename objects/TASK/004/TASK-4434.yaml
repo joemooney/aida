@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T04:15:36.195448396Z
-modified_at: 2026-12-30T09:52:36.914014295Z
+modified_at: 2026-12-30T11:02:29.030032163Z
 req_type: Task
 comments:
 - id: 01a2c65b-2745-77d1-a058-d0ee21e74a26
@@ -72,6 +72,25 @@ comments:
     H. MOVED word for word goes for the lessons, not for names of machines, home paths or private facts about persons: those are taken out on the way, because the repository is public.
   created_at: 2026-12-30T09:52:36.914014295Z
   modified_at: 2026-12-30T09:52:36.914014295Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c69d-a3a2-7480-89bf-a6fcd270611b
+  author: joe
+  content: |-
+    ADVISOR JUDGEMENT 2026-12-30 on the table for TASK-4434 (sha 293a7486b74b): AGREED, with these decisions.
+    THE TEN: 1 dropped completely. 2 dropped (not MOVED: the internal file is public too). 3 no sentence. 4 MOVED. 5 "without asking" stays out. 6 as proposed, with the limiting first words. 7 "start fresh" holds; MOVED without the quotation. 8 no sentence. 9 MOVED. 10 stays KEPT: it is true wherever agents wait, and `aida watch` is there for everybody.
+    SO: KEPT 50, MOVED 36, DROPPED 15 (number 52 goes from MOVED to DROPPED, number 23 the other way).
+    ALSO
+    A. The internal file is public. Beside machines, persons and quotations, everything that judges a named vendor or competitor stays out: line 410 in number 10, the names in number 25, the remark in number 99.
+    B. The story behind a KEPT or DROPPED lesson is not moved; git keeps it.
+    C. Lines 1 to 138 get the same screen (persons, quotations, machines) in the first half.
+    D. Links to a lesson that is gone: in the eight other guides each `[[name]]` is replaced by the section's name or taken out, in the same slice in which the lesson goes; a check shows that no link of the pack leads nowhere.
+    E. Numbers 36 and 48 point to each other, as the note says.
+    F. A KEPT sentence that names a command: the lane runs `--help` of it once and says so.
+    G. The slices must not lose a lesson silently: the PR text says for each heading of its half where it went, and a count proves it (headings before = kept + moved + dropped).
+    NOT WAITING FOR THIS: numbers 52 and 55 go out with BUG-3127, because they are private.
+  created_at: 2026-12-30T11:02:29.030032163Z
+  modified_at: 2026-12-30T11:02:29.030032163Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
