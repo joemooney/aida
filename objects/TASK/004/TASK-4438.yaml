@@ -12,15 +12,47 @@ description: |
   - [ ] Both checks also run in the small guard crate, which every lane and the fast tier of CI run already.
   - [ ] They look at the same folders as today and find the same places; the count of files read is checked, so that an empty look can not pass.
   - [ ] Each check is red there for one inserted offence, and names file and line.
-  - [ ] The text scanner exists once.
+  - [ ] The scanner is moved, not copied: no further copy of it exists afterwards (the smaller one in aida-core stays as it is).
   - [ ] The guard crate gets no new dependency, and its test run takes at most 5 seconds longer.
 status: Draft
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T21:33:52.684681384Z
-modified_at: 2026-12-30T21:33:52.684681384Z
+modified_at: 2026-12-30T21:34:39.386389678Z
 req_type: Task
+history:
+- id: 01a2c8e0-671a-78c0-b780-4395ba06e857
+  author: joe
+  timestamp: 2026-12-30T21:34:39.386388975Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-30 14:35): one red in full CI on pull request 6752, found only after 25 minutes; idea of the advisor, the code read by product on main 9113063a.
+
+      ## Problem
+      Two tests read the source text of all test code and refuse a change of the working folder without isolation, and a raw change of an environment variable. They need nothing of the program, but they live in the largest test program, whose build takes 8 to 25 minutes. So a mistake is seen only by a full CI run or a wide local run, not by the fast checks before a push.
+
+      ## Acceptance
+      - [ ] Both checks also run in the small guard crate, which every lane and the fast tier of CI run already.
+      - [ ] They look at the same folders as today and find the same places; the count of files read is checked, so that an empty look can not pass.
+      - [ ] Each check is red there for one inserted offence, and names file and line.
+      - [ ] The text scanner exists once.
+      - [ ] The guard crate gets no new dependency, and its test run takes at most 5 seconds longer.
+    new_value: |
+      ORIGIN (agent, 2026-12-30 14:35): one red in full CI on pull request 6752, found only after 25 minutes; idea of the advisor, the code read by product on main 9113063a.
+
+      ## Problem
+      Two tests read the source text of all test code and refuse a change of the working folder without isolation, and a raw change of an environment variable. They need nothing of the program, but they live in the largest test program, whose build takes 8 to 25 minutes. So a mistake is seen only by a full CI run or a wide local run, not by the fast checks before a push.
+
+      ## Acceptance
+      - [ ] Both checks also run in the small guard crate, which every lane and the fast tier of CI run already.
+      - [ ] They look at the same folders as today and find the same places; the count of files read is checked, so that an empty look can not pass.
+      - [ ] Each check is red there for one inserted offence, and names file and line.
+      - [ ] The scanner is moved, not copied: no further copy of it exists afterwards (the smaller one in aida-core stays as it is).
+      - [ ] The guard crate gets no new dependency, and its test run takes at most 5 seconds longer.
 filed_at:
   code_sha: 9113063ab7879df11478807a2365b59c5d32d79c
   branch: main
