@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T01:06:01.479001379Z
-modified_at: 2026-12-30T08:44:35.478531313Z
+modified_at: 2026-12-30T08:58:50.687965592Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:35f8441b
@@ -283,6 +283,13 @@ comments:
   content: 'Advisor sign-off 2026-12-30: brief slice 2 (tests), sha 26cb56d3953c. The day of counting names activity-write (role) and activity-session-write apart from the build on that has this slice.'
   created_at: 2026-12-30T08:44:35.478531313Z
   modified_at: 2026-12-30T08:44:35.478531313Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c62c-710d-7980-a128-ec4f9493ca9c
+  author: joe
+  content: 'Advisor sign-off 2026-12-30: brief with one added sentence on publishing (the PR text goes in by a file), rest unchanged, sha ccfde566058c (slice 2).'
+  created_at: 2026-12-30T08:58:50.687965592Z
+  modified_at: 2026-12-30T08:58:50.687965592Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
