@@ -30,12 +30,12 @@ description: |
 
   ## Not in it
   Taking tracked files out of git; the store branch.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-30T09:04:17.221066126Z
+modified_at: 2026-12-30T09:11:26.095553548Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -246,6 +246,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2c637-f68f-7950-9460-456e725d25ab
+  author: aida-session-start
+  timestamp: 2026-12-30T09:11:26.095548375Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 42e04ef442f8522e349ba98d30fbdfd881d7079f
   branch: main
