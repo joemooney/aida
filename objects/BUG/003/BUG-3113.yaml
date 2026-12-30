@@ -37,7 +37,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-30T14:09:23.317777457Z
+modified_at: 2026-12-30T14:11:01.531586849Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:453460f2
@@ -372,6 +372,13 @@ comments:
     Vendor Claude. LIMITS: the program lines of the whole PR get FEWER than at 91b8ee95; new tests at most 110 lines, tests of what is taken out go with it, named in the PR text.
   created_at: 2026-12-30T14:06:29.749159214Z
   modified_at: 2026-12-30T14:06:29.749159214Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c74a-406b-7f61-9780-1786b0d6fda7
+  author: joe
+  content: 'Advisor sign-off 2026-12-30: brief round 3, sha 457f221a21bc.'
+  created_at: 2026-12-30T14:11:01.531586849Z
+  modified_at: 2026-12-30T14:11:01.531586849Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
