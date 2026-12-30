@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-30T05:07:09.281416242Z
+last_run: 2026-12-30T06:34:44.596525326Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '22:07: 6 lanes (dell1 4 of 6, dell2 2 of 2); in line 6748 (approved, full CI), 6744 (review), 6751 (last tests); 6757 back for its test time; old blocked relays of October unchanged; two free places on dell1 -> product; next 23:03'
-due_since: 2026-12-30T06:10:44.375645305Z
-due_reason: every 1h
+note: 8 lanes alive (dell1 6, dell2 2), all compiling or testing; 6757 merging, 6755 in review, 3 drafts in repair
