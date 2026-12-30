@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '08:05: 6774 in its full checks (since 07:57), 6751 red by a counted query, product looks; eight lanes run; dell1 disk 154 GB looked at'
+due_since: 2026-12-30T15:18:31.981246224Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-30T15:12:19.996292338Z
+  job: landing-drought
+  error: 'exit 1: '
