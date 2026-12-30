@@ -1,7 +1,7 @@
 id: 01a2c64b-07c7-74c1-b194-a60165374e0f
 spec_id: BUG-3123
 agreed_id: BUG-3123
-title: An approval counts from every seat except the implementer
+title: An approval counts only from a reviewer grant, an advisor grant or a person at the terminal; other seats can still request changes
 description: |
   ORIGIN (agent, 2026-12-30 02:15): found by the lane of STORY-4551 slice 2 while it read the code; checked by product and the advisor on main 78d95093448.
 
@@ -30,7 +30,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T09:32:15.687136718Z
-modified_at: 2026-12-30T11:17:57.481638784Z
+modified_at: 2026-12-30T16:42:17.742673032Z
 req_type: Bug
 comments:
 - id: 01a2c650-1a7e-78c1-a603-cd3e0acd8df2
@@ -150,6 +150,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c7d4-bd0e-7393-838d-02262a6cd291
+  author: dirtlab
+  timestamp: 2026-12-30T16:42:17.742670085Z
+  session_id: 01a2c6ab447d
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: title
+    old_value: An approval counts from every seat except the implementer
+    new_value: An approval counts only from a reviewer grant, an advisor grant or a person at the terminal; other seats can still request changes
 filed_at:
   code_sha: 1a506f864a070465ab6721ff2880f7751bb92123
   branch: main

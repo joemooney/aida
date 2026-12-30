@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T03:56:36.489642348Z
-modified_at: 2026-12-30T13:48:23.680306415Z
+modified_at: 2026-12-30T16:41:28.249826861Z
 req_type: Bug
 comments:
 - id: 01a2c526-012a-76b1-912a-e664b834e2a8
@@ -46,6 +46,23 @@ comments:
   modified_at: 2026-12-30T08:59:33.583984116Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c7d3-fc3f-7932-9242-e200edd6f4ea
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 5e787c038ad03b0dbe8f7fe5444e617036fd8a61 and the four pending native-lane edits. The branch matched origin/main at pickup. The merge-base diff was empty, and I reviewed the full pending diff and checked for untracked files. A scratch fetch and merge-tree check passed against 9908a631e8f3ef4a7abb7751602370c0b794b2a1. The final patch applied cleanly there.
+
+    AC1: [evidence: behavioral-test] PASS. session_start.rs:2942 and tests/bug_2451_pickup_entry_tests.rs:9. Parsed queue work with --no-launch refused the missing origin path, gave safe retry advice and redacted the password in a Git diagnostic. Exit code 1, no lease or claim, one original worktree.
+    AC2: [evidence: behavioral-test] PASS. The same test checked the exact old refusal when origin answered without the head.
+    Clone: [evidence: behavioral-test] PASS. seat_clone.rs:577 and :590, tests/bug_2169_seat_clone_tests.rs:20 and :38. Explicit clone timeout and default fallback both carried the cause and command. The explicit refusal had the cleanup assurance and code 1. The default linked worktree succeeded. The ordinary error stayed exact. Existing cleanup tests covered retained paths and pins.
+
+    Reviewed local ref spelling, remote error versus absence, URL userinfo, first-line extraction, shell quoting, repeated pickup, timeout versus other errors, and the order of directory retirement and pin release. No new grant or bypass. The accessor contract at seat_clone.rs:962 is outside these paths. The timeout message shows a possible cause, not a diagnosis. A malformed remote reply can also reach the lookup error. No existing refusal tests were weakened.
+
+    Fixed the test sync stub, nested PATH guard, environment lifetime and Unix shell guard. All four preliminary gates, the build, formatting, 61 CI guards, 136 targeted tests and 52 fast gates passed. Six independent faults failed the expected tests in one build. The switch-free control and clean rerun passed. The restored diff matched the saved copy, and the only later change was the Unix test guard requested by the fast gate. No switch files remain.
+  created_at: 2026-12-30T16:41:28.249826861Z
+  modified_at: 2026-12-30T16:41:28.249826861Z
+  session_id: 01a2c73523cb
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c525-95bb-7db2-857b-2fa4e673db47
   author: joe
