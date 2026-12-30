@@ -1,0 +1,36 @@
+id: 01a2c845-caf6-7921-b45a-39f2a069b169
+spec_id: BUG-3146
+agreed_id: BUG-3146
+title: aida init waits for ever when .gitignore is a pipe
+description: |
+  ORIGIN (agent, 2026-12-30 11:47): found by product with a test for BUG-3113.
+
+  ## What is wrong
+  A second `aida init` in a set-up project whose `.gitignore` is a pipe without a writer never returns. It prints "already initialized" and then asks `git -c core.fsmonitor=false ls-files -o --exclude-standard -- .aida/config.toml`; git opens the ignore file and waits. The first `init` in such a folder reads the file itself and waits as well.
+
+  ## How to see it
+  In a throwaway project: `aida init`, remove `.gitignore`, `mkfifo .gitignore`, `aida init` with a time limit: ended by the limit.
+
+  ## Acceptance
+  1. A second `init` returns within 20 seconds, exit 0, and one line says that the question about untracked files could not be answered.
+  2. A first `init` returns within 20 seconds and names the file that it can not use.
+  3. With an ordinary `.gitignore` nothing changes in text or files.
+  Tests through the real command with a time limit.
+
+  Rare: every plain git command in such a folder waits too.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T18:45:46.870504910Z
+modified_at: 2026-12-30T18:45:46.870504910Z
+req_type: Bug
+filed_at:
+  code_sha: d2cc1d304efd790e09d00802524a8eaf3e810685
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d2cc1d304ef
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
