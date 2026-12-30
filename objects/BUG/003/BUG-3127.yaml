@@ -14,12 +14,12 @@ description: |
   4. A gate that needs no build fails when a file below aida-core/templates holds a mail address outside a short list of made-up domains, or a home path of a named user. It names the file and the line. The names of persons are not written into the gate.
   5. workflow-patterns.md is left out here: TASK-4434 rewrites it.
   What stands in the git history is not part of this; that is a decision for a person.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T10:57:39.352228175Z
-modified_at: 2026-12-30T13:16:45.294456801Z
+modified_at: 2026-12-30T13:35:19.191588956Z
 req_type: Bug
 comments:
 - id: 01a2c69e-cf4e-7fc2-b36b-ccc1169dafac
@@ -58,6 +58,113 @@ comments:
   modified_at: 2026-12-30T13:16:45.294456801Z
   session_id: 01a2c6c5a4ed
   harness_version: codex-cli 0.167.0
+- id: 01a2c729-8e97-7621-9961-85a9d22096a9
+  author: fast-gate
+  content: |-
+    Publication refused: fast gate failed after the one repair round.
+    note: tests/test_showcase_publish.py:28: unresolved read 'docs/showcase/assets/x.svg'
+    note: tests/test_showcase_publish.py:32: unresolved read 'docs/showcase/untracked.html'
+    note: tests/test_showcase_publish.py:67: unresolved read 'blob/main/docs/cli/02-specs.md'
+    note: tests/test_skill_discovery.py:45: unresolved read '.agents/skills/demo/SKILL.md'
+    note: tests/test_skill_discovery.py:46: unresolved read '.agents/skills/demo/SKILL.local.md'
+    note: tests/test_skill_discovery.py:47: unresolved read '.agents/skills/demo/examples/helper.md'
+    note: tests/test_skill_discovery.py:47: unresolved read 'docs/plans/helper-missing.md'
+    note: tests/test_skill_discovery.py:55: unresolved read '.agents/skills/demo/SKILL.md'
+    note: tests/test_skill_discovery.py:55: unresolved read 'docs/plans/missing.md\n'
+    note: tests/test_skill_discovery.py:59: unresolved read '.agents/skills/demo/SKILL.md'
+    note: tests/test_skill_discovery.py:62: unresolved read '.claude/skills/demo/SKILL.md'
+    note: tests/test_skill_discovery.py:63: unresolved read '.claude/skills/demo.md'
+    note: tests/test_skill_discovery.py:64: unresolved read '.claude/skills/demo.local.md'
+    note: tests/test_skill_discovery.py:70: unresolved read '.agents/skills/demo/SKILL.md'
+    note: tests/test_skill_discovery.py:72: unresolved read '.claude/skills/demo/SKILL.md'
+    note: tests/test_store_mutation.py:22: unresolved read 'aida-cli-lib/src'
+    note: tests/test_store_mutation.py:26: unresolved read 'SOURCE / name'
+    note: tests/test_store_mutation.py:1010: unresolved read 'SOURCE / name'
+    note: tests/test_store_writer_inventory.py:380: unresolved read 'repo / path'
+    note: tests/test_story_1853_test_speed.py:23: unresolved read 'REPO / rel'
+    note: tests/test_terminal_glyph_padding.py:39: unresolved read 'ROOT / crate'
+    note: tests/test_test_touched.py:49: unresolved read 'aida-core/templates/skills/x.md'
+    note: tests/test_test_touched.py:72: unresolved read 'docs/a.md'
+    note: tests/test_test_touched.py:113: unresolved read 'docs/a.md'
+    note: tests/test_test_touched.py:150: unresolved read 'aida-core/templates/skills/x.md'
+    note: tests/test_test_touched.py:233: unresolved read 'aida-core/templates/skills/x.md'
+    note: tests/test_test_touched.py:241: unresolved read 'aida-core/templates/skills/x.md'
+    note: tests/test_test_touched.py:369: unresolved read 'aida-cli-lib/src'
+    note: tests/test_verify_manual.py:33: unresolved read 'docs/cli'
+    note: tests/test_verify_manual.py:423: unresolved read 'docs/cli'
+    note: tests/test_work_ci_relay.py:22: unresolved read 'target/debug/aida'
+    note: tests/test_work_ci_relay.py:187: unresolved read 'ROOT / include'
+    note: tests/test_work_ci_relay.py:215: unresolved read 'ROOT / include'
+    note: tests/test_work_ci_relay.py:221: unresolved read 'ROOT / path'
+    check-docs-inputs: 1245 unresolved reads, 1 errors
+    FAIL  Check document inputs to CI  (10.1s)
+            this is CI's own `Check document inputs to CI` step, run locally.
+    make: *** [Makefile:461: check-ci-fast] Error 1
+    lane sccache: final job statistics
+    Compile requests                      3
+    Compile requests executed             0
+    Cache hits                            0
+    Cache misses                          0
+    Cache hits rate                       -
+    Cache timeouts                        0
+    Cache read errors                     0
+    Forced recaches                       0
+    Cache write errors                    0
+    Cache errors                          0
+    Compilations                          0
+    Compilation failures                  0
+    Non-cacheable compilations            0
+    Non-cacheable calls                   3
+    Non-compilation calls                 0
+    Unsupported compiler calls            0
+    Average cache write               0.000 s
+    Average compiler                  0.000 s
+    Average cache read hit            0.000 s
+    Failed distributed compilations       0
+
+    Non-cacheable reasons:
+    missing input                         3
+
+    Cache location                  Local disk: "/home/dirtlab/.cache/aida/lane-sccache"
+    Base directories                (none)
+    Use direct/preprocessor mode?   yes
+    Version (client)                0.19.0
+    Max cache size                       10 GiB
+    Stopping sccache server...
+    Compile requests                      3
+    Compile requests executed             0
+    Cache hits                            0
+    Cache misses                          0
+    Cache hits rate                       -
+    Cache timeouts                        0
+    Cache read errors                     0
+    Forced recaches                       0
+    Cache write errors                    0
+    Cache errors                          0
+    Compilations                          0
+    Compilation failures                  0
+    Non-cacheable compilations            0
+    Non-cacheable calls                   3
+    Non-compilation calls                 0
+    Unsupported compiler calls            0
+    Average cache write               0.000 s
+    Average compiler                  0.000 s
+    Average cache read hit            0.000 s
+    Failed distributed compilations       0
+
+    Non-cacheable reasons:
+    missing input                         3
+
+    Cache location                  Local disk: "/home/dirtlab/.cache/aida/lane-sccache"
+    Base directories                (none)
+    Use direct/preprocessor mode?   yes
+    Version (client)                0.19.0
+    Max cache size                       10 GiB
+    lane sccache: server exited before sandbox teardown
+    lane job: seed: overlay-stale (the primary rewrote a file of generation agent-00da67fe1162e098 in place; only this seat's build is affected)
+  created_at: 2026-12-30T13:35:19.191587944Z
+  modified_at: 2026-12-30T13:35:19.191587944Z
+  session_id: 01a2c6c5a4ed
 history:
 - id: 01a2c69c-cdef-7971-87fe-a102b6ef575b
   author: joe
@@ -84,6 +191,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c729-8e97-7621-9961-8594fd15a818
+  author: fast-gate
+  timestamp: 2026-12-30T13:35:19.191498133Z
+  session_id: 01a2c6c5a4ed
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: dd8b389bddce70fdf53c27c9fb916076bd3b3aaa
   branch: main
