@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T11:48:55.693994413Z
-modified_at: 2026-12-30T10:06:11.954488863Z
+modified_at: 2026-12-30T10:18:19.993900155Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1100f37b
@@ -36,6 +36,7 @@ tags:
 - deferred-comment:finding-hash:aa68ea04
 - deferred-comment:finding-hash:b2d9a65e
 - deferred-comment:finding-hash:b66b8ff4
+- deferred-comment:finding-hash:c8b169dc
 - deferred-comment:finding-hash:ccf8097e
 - deferred-comment:finding-hash:de65451f
 relationships:
@@ -630,6 +631,18 @@ comments:
   modified_at: 2026-12-30T10:06:11.954488863Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c675-35d9-76b3-bf22-f0851e4f9800
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c8b169dc
+
+    from-review:PR-6772
+    Reviewed sha: e3bf47fca0e6181159b49c50d1fb7fd2f1c706ab
+
+    BUG-3095 bug protocol test-file change is missing. Add docs/plans/_TEMPLATE.md as a full-CI case in tests/test_docs_inputs.py::test_real_diffs to exercise this exact input through both selectors.
+  created_at: 2026-12-30T10:18:19.993895915Z
+  modified_at: 2026-12-30T10:18:19.993895915Z
+  session_id: 01a2c672d530
 history:
 - id: 01a2c4e8-6e2f-7b22-b264-541d0a407855
   author: joe
