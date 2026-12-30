@@ -248,6 +248,53 @@ fn story_4595_delete_then_restore_brings_back_every_byte() {
     }
 }
 
+// trace:TASK-4436 | ai:claude
+#[test]
+fn story_4595_delete_with_an_age_takes_only_the_older_mail() {
+    let tmp = fixture();
+    let root = tmp.path();
+    let dir = mailbox_dir(root);
+    fs::create_dir_all(dir.join(".deliveries/handover")).unwrap();
+    for (id, days) in [("d100", 100), ("d80", 80), ("d40", 40), ("d1", 1)] {
+        let time = Utc::now() - chrono::Duration::days(days);
+        quiet(root, id, json!({"timestamp": time.timestamp_millis()}));
+        record_seen(root, "seat:a", &[id]).unwrap();
+        let uuid = "01a2ba9c-c816-79c1-adf4-255aae9bdcc0";
+        fs::write(dir.join(format!(".deliveries/{id}.json")), "{}").unwrap();
+        let handover = format!(".deliveries/handover/{id}.{uuid}.json");
+        fs::write(dir.join(handover), "{}").unwrap();
+    }
+    let older = |p: &str| p.contains("d100") || p.contains("d80");
+    let before = files_in(&dir, true);
+    let mut stays = before.clone();
+    stays.retain(|p, _| !older(p));
+    assert_eq!((before.len(), stays.len()), (16, 8));
+    // Without an age three mails are old, with this one two.
+    assert_eq!(output(root, &["--json"])["mails"], 3);
+    let age = ["--older-than", "60d"];
+    let report = output(root, &["--older-than", "60d", "--json"]);
+    assert_eq!(report["mails"], 2);
+    // The number without the age deletes nothing.
+    let ran = person_runs(root, &age, "3\n");
+    let question = "Type the number of mails to delete them (2): ";
+    assert_eq!(ran.err, question);
+    assert!(failed(ran).starts_with("Nothing was changed. Archive: "));
+    assert_eq!(files_in(&dir, true), before);
+    let ran = person_runs(root, &age, "2\n");
+    assert_eq!(ran.err, question);
+    let shown = "2 old mails would be archived (8 files";
+    assert!(ran.out.contains(shown), "{}", ran.out);
+    let out = ran.result.unwrap();
+    assert!(out.starts_with("2 mails deleted (8 files). "), "{out}");
+    assert_eq!(files_in(&dir, true), stays, "every byte, mode and time");
+    let rows = rows_of(&named(&out));
+    assert_eq!(rows[0]["mails"], 2);
+    let kept = rows.iter().filter_map(|r| r["path"].as_str());
+    let mut kept: Vec<_> = kept.filter(|p| !p.contains('/')).collect();
+    kept.sort();
+    assert_eq!(kept, ["d100.json", "d80.json"]);
+}
+
 #[test]
 fn story_4595_delete_every_cause_of_the_person_check_at_both_places() {
     let tmp = fixture();
