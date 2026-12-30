@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T04:04:07.823621982Z
-modified_at: 2026-12-30T08:28:13.168854634Z
+modified_at: 2026-12-30T08:28:13.991249797Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0891baed
@@ -319,6 +319,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: TASK-4433 round 2. Reviewed the complete 516,296-byte diff from protected main 39744f74a0d0d3eb5648cdf900e800efbe54f246 to landed tree 223c0c4db8f513df1e0bbed08ca62630c8d18fb9 and attributed changes against merge base c2eafd3f. The head is two commits behind. Main changed CI routing in ci.yml. The landed workflow retains both new commands under Documentation audience coverage, classified fast. Neither finding depends on the routing change. CI pending at review time. Fast gates passed and fast compile was running. Source and existing evidence only.. No triage reason was given.'
   created_at: 2026-12-30T08:28:12.940636973Z
   modified_at: 2026-12-30T08:28:12.940636973Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c610-6a21-7590-8e5e-e6f5fc0513b7
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on the second review of PR 6758 (fae9bedc). The texts are accepted; two points about the checker, both true and small. Round 3 of at most 4, by hand by the product seat.
+    1. LINK TEXT: the label may go over a line break (not over an empty line) and may hold one pair of square brackets inside, as the destination already may. Tests: `[read the` / `note](missing.md)`, `[see [note]](missing.md)`, and a control with an empty line between, which is no link.
+    2. EVERY DELIVERED TEXT FILE is searched for machine details, not only *.md: toml, sh, json, yaml, files without an ending; a file that is not UTF-8 text is left out and COUNTED in the output. Links are read in *.md only. Test: a home path in a made-up agents.toml and in a hook script; a neutral name (`/home/user`) in the same place is fine. Seen by the advisor on this head: no other `/home/<name>` or `/mnt` in any template file; if the host list finds something in a non-Markdown file, it is cleaned like the rest and named.
+    Must fail, each alone: the line break in the label out; the inner brackets out; back to *.md only.
+    SCOPE, to be written at the top of the checker and in the pull request, as for the other two checks of today: it reads the usual forms of Markdown links, inline and by reference; it is no full Markdown reader. Not seen: more than one pair of inner brackets, HTML links, a destination made by a template variable. A form beyond this list goes on a list in the spec, not into another round.
+    CRITERION ac4e9168 gets this sentence from me; the title "(TASK-4433)" then is right.
+    LIMITS, lines added: 20 script, 40 tests.
+  created_at: 2026-12-30T08:28:13.991249797Z
+  modified_at: 2026-12-30T08:28:13.991249797Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
