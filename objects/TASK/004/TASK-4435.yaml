@@ -15,14 +15,50 @@ description: |
   - [ ] The time this adds to CI is in the text; more than two minutes: split it over the shards.
 
   ## Limits
-  No test is changed to make it green. No test touches a real mailbox, store or home folder.
+  No assertion of a test is changed or weakened to make it green. What a test needs around itself (the path of the program, the form of a listing, a git folder) may be brought up to date, each change named. No test touches a real mailbox, store or home folder.
 status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T06:46:30.962409908Z
-modified_at: 2026-12-30T06:46:30.962409908Z
+modified_at: 2026-12-30T07:43:12.851822572Z
 req_type: Task
+history:
+- id: 01a2c5e7-31d3-7a01-b407-f979fca7e22f
+  author: joe
+  timestamp: 2026-12-30T07:43:12.851821653Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      16 of the 44 shell tests in tests/ are run by nobody: no workflow, no script and no other test names them. Python tests have a collector (scripts/discover-python-tests.py runs every tests/test_*.py without a step of its own); shell tests have none, so a new one is forgotten without a sign.
+
+      Found 2026-12-29 on main c2eafd3f: test_aida_worker, test_bug238_edit_followups, test_bug_1786_interactive_claim_phase, test_bug_1802_unauthorized_review, test_bug_1809_is_ancestor_timeout, test_bug_1810_store_trailer, test_ci_store_refresh, test_docs_gate, test_hook_safe_allows, test_multi_agent_commit_tag, test_portability_growth, test_release_dep_discovery, test_restore_git_mtimes, test_role_wrapper_boundary, test_sweep_blob_tags, test_task_1514_read_tolerant (.sh each).
+
+      ## Acceptance
+      - [ ] Each of the 16 was read and run once in a scratch copy with a made-up home; the pull request lists the result: green, red because the test is old, or red because the program is wrong.
+      - [ ] A test that still says something useful runs in CI. One whose subject is gone or is covered by another test is removed, and the text names that other test.
+      - [ ] A test that finds a real fault gets a bug of its own; it is listed as known red with that ID, not silently left out.
+      - [ ] A check in CI fails when a tests/test_*.sh is run by no step and is not on a list with a reason. Must-fail: a new shell test that nobody names.
+      - [ ] The time this adds to CI is in the text; more than two minutes: split it over the shards.
+
+      ## Limits
+      No test is changed to make it green. No test touches a real mailbox, store or home folder.
+    new_value: |
+      16 of the 44 shell tests in tests/ are run by nobody: no workflow, no script and no other test names them. Python tests have a collector (scripts/discover-python-tests.py runs every tests/test_*.py without a step of its own); shell tests have none, so a new one is forgotten without a sign.
+
+      Found 2026-12-29 on main c2eafd3f: test_aida_worker, test_bug238_edit_followups, test_bug_1786_interactive_claim_phase, test_bug_1802_unauthorized_review, test_bug_1809_is_ancestor_timeout, test_bug_1810_store_trailer, test_ci_store_refresh, test_docs_gate, test_hook_safe_allows, test_multi_agent_commit_tag, test_portability_growth, test_release_dep_discovery, test_restore_git_mtimes, test_role_wrapper_boundary, test_sweep_blob_tags, test_task_1514_read_tolerant (.sh each).
+
+      ## Acceptance
+      - [ ] Each of the 16 was read and run once in a scratch copy with a made-up home; the pull request lists the result: green, red because the test is old, or red because the program is wrong.
+      - [ ] A test that still says something useful runs in CI. One whose subject is gone or is covered by another test is removed, and the text names that other test.
+      - [ ] A test that finds a real fault gets a bug of its own; it is listed as known red with that ID, not silently left out.
+      - [ ] A check in CI fails when a tests/test_*.sh is run by no step and is not on a list with a reason. Must-fail: a new shell test that nobody names.
+      - [ ] The time this adds to CI is in the text; more than two minutes: split it over the shards.
+
+      ## Limits
+      No assertion of a test is changed or weakened to make it green. What a test needs around itself (the path of the program, the form of a listing, a git folder) may be brought up to date, each change named. No test touches a real mailbox, store or home folder.
 filed_at:
   code_sha: b47362e4f1585d787bcf994c855ff668070a1334
   branch: main
