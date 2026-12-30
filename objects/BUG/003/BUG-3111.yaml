@@ -22,12 +22,12 @@ description: |
   - The test passes 20 of 20 on a loaded host.
   - It turns red when the check opens the log of another vendor.
   - It turns red when the check of the right vendor never opens the log.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:44:15.293340012Z
-modified_at: 2026-12-30T06:44:36.714109173Z
+modified_at: 2026-12-30T07:05:26.194244670Z
 req_type: Bug
 comments:
 - id: 01a2c431-2f10-7183-b4bb-bf43bdb6b787
@@ -58,6 +58,12 @@ comments:
   modified_at: 2026-12-30T06:44:36.714109173Z
   session_id: 01a2c530d8e4
   harness_version: codex-cli 0.180.0
+- id: 01a2c5c4-9bb2-7883-814f-5ce8006f300d
+  author: aida-publication-done
+  content: Implementer push f304bf07336b declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-30T07:05:26.194242416Z
+  modified_at: 2026-12-30T07:05:26.194242416Z
+  session_id: 01a2c530d8e4
 history:
 - id: 01a2c431-2a1e-7011-bd9c-acd4436243d5
   author: joe
@@ -75,6 +81,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c5c4-9bb2-7883-814f-5cd8c14bc4e3
+  author: aida-publication-done
+  timestamp: 2026-12-30T07:05:26.194239639Z
+  session_id: 01a2c530d8e4
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 8f229cc2473f9291bf82f041bb8d3e54594ea2f1
   branch: main
