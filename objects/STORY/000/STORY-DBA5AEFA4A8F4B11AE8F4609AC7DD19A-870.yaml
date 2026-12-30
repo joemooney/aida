@@ -1,0 +1,34 @@
+id: 01a2c7e1-3378-73b1-a8e6-1441779824a3
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-870
+title: 'Review PR-6784: [AI:codex] fix(lanes): a failed connection at a lane''s start is called what it is (BUG-3115)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2c735`) for branch `bug-3115-lookup-failed`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6784>
+  - Branch: `bug-3115-lookup-failed` → `main`
+
+  ## Covers
+
+  - BUG-3115
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6784` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T16:55:54.488524444Z
+modified_at: 2026-12-30T16:55:54.488524444Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 71fddfd60dabd719336c56e1206ac25d164bb3bf
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 71fddfd60da
+  session: 01a2c73523cb
