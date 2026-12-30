@@ -1522,3 +1522,64 @@ fn bug_3086_claim_not_taken_back_keeps_its_record() {
         assert_eq!(listed(), head, "{text}");
     }
 }
+
+/// A clone whose remote was never fetched from and never pushed to, and can
+/// not be reached now: it knows no store ref of that remote.
+// trace:BUG-3086 | ai:claude
+#[cfg(target_os = "linux")]
+fn bug_3086_remote_never_seen(auto_claim: bool) -> Fixture {
+    let f = bug_3086_clone("blocks-only", "FAQ", &[], auto_claim);
+    fs::remove_dir_all(f._dir.path().join("hub.git")).unwrap();
+    f.git(&["update-ref", "-d", "refs/remotes/origin/aida-store"]);
+    assert_eq!(f.git(&["for-each-ref", "refs/remotes/"]), "");
+    f
+}
+
+/// Round 3: this clone's own push of the claim failed, so the claim is not
+/// spent until the remote has it, also when no store ref is known.
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3086_remote_never_seen_failed_push_is_not_spent() {
+    let f = bug_3086_remote_never_seen(false);
+    let out = f.aida(&["db", "block", "claim", "--type", "FAQ", "--size", "50"]);
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    assert!(format!("{out:?}").contains("Push failed"), "{out:?}");
+    let block = ("FAQ-1..50".to_string(), 1, 1);
+    assert_eq!(bug_3086_last_block(&f), block, "{out:?}");
+    let (ok, text) = bug_3085_add_outcome(&f, "Refused");
+    assert!(!ok, "{text}");
+    bug_3086_says_unpublished(&text, &block.0);
+    assert!(f.objects().is_empty(), "{text}");
+    assert_eq!(bug_3086_last_block(&f), block, "{text}");
+    let hub = f._dir.path().join("hub.git");
+    f.git(&[
+        "init",
+        "--bare",
+        "-q",
+        "-b",
+        "aida-store",
+        hub.to_str().unwrap(),
+    ]);
+    let out = f.aida(&["push"]);
+    assert!(out.status.success(), "{out:?}");
+    let (ok, text) = bug_3085_add_outcome(&f, "Published");
+    assert!(ok, "{text}");
+    let id = bug_3086_agreed(&f, "Published");
+    assert_eq!(id.as_deref(), Some("FAQ-1"), "{text}");
+}
+
+/// The same clone, but the claim was only left to the host and no push was
+/// tried: it is spent as before.
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_3086_remote_never_seen_claim_left_to_the_host_is_spent() {
+    use std::os::unix::fs::PermissionsExt;
+    let f = bug_3086_remote_never_seen(true);
+    let git_objects = f.root.join(".git/objects");
+    fs::set_permissions(&git_objects, fs::Permissions::from_mode(0o555)).unwrap();
+    let (ok, text) = bug_3085_add_outcome(&f, "Left to the host");
+    fs::set_permissions(&git_objects, fs::Permissions::from_mode(0o755)).unwrap();
+    assert!(ok, "{text}");
+    let id = bug_3086_agreed(&f, "Left to the host");
+    assert_eq!(id.as_deref(), Some("FAQ-1"), "{text}");
+}
