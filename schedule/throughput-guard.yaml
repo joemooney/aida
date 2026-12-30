@@ -1,9 +1,9 @@
 job: throughput-guard
-last_run: 2026-12-30T22:22:16.216461981Z
+last_run: 2026-12-30T22:46:36.562858186Z
 last_by:
   seat: substrate
   vendor: tick
-result: failed:1
+result: ok
 failure_trips:
 - trip_id: throughput-guard@2026-11-25T08:25:19.928429801Z
   at: 2026-11-25T08:25:19.928429801Z
