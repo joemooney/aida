@@ -26,7 +26,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T16:58:38.546892033Z
-modified_at: 2026-12-30T20:34:29.910683651Z
+modified_at: 2026-12-30T20:35:00.946937200Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1bfde7e7
@@ -133,6 +133,11 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2c8a9-cfbb-74c3-b873-74a6c3d60a1b
+  author: joe
+  timestamp: 2026-12-30T20:35:01.691156299Z
+  session_id: 01a2c8a4a93d
+  changes: []
 filed_at:
   code_sha: a8022bec3b6cb5818a22641e270ff75062e4a2df
   branch: main
@@ -142,3 +147,16 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 2. BUG-3086 PARTIAL. BUG-3098 PASS. Reviewed the full landed diff against protected main 9113063ab7879df11478807a2365b59c5d32d79c, tree cf013010fb824460502cc91ef0dc7eb6e0711256, and checked attribution from merge base 0e6ed2251a3. The head is 16 commits behind. The intervening changes leave the relevant allocation paths intact. CI pending at review time. Fast gates passed, compile and hold gate pending. Source review and author-reported runs only.
+
+    BUG-3086 acd9a30a PASS. The two-clone bare-hub proof reports FAQ-2 twice on main, including shared scope. ac75a57c PASS under the December 29 advisor ruling. The four failure paths record retained claims and the guard compares the claim against tracking refs. The CLI tests exercise fallback, blocks-only refusal with aida push, and publication without a cursor gap. The December 30 rollback cases now pass by inspection. Verified removal requires ancestry exit 1 and compare-delete by SHA. The held-index fixture keeps the record. Explicit no-remote claims preserve the error and remain spendable. ac0ca53b FAIL for a configured origin with no tracking ref after a failed push. The later ruling covers failed pushes and changes acceptance 2 explicitly. Acceptance 3 still promises unchanged behavior without a tracking ref. The distinction matters because the safe refusal changes the previous short-ID result. BUG-3086 is in-progress. accfe8d7 PARTIAL for the missing-ref fixture.
+
+    BUG-3098 PASS on all four rows. The loop reselects through spendable_block after exhaustion. The CLI fixtures skip occupied FAQ-5, retain the refused cursor at 6 under both policies and issue FAQ-6 when published. The shared-counter and pass-over cases cover alternate selection. The author reports the boundary-check mutation fails the three refusal tests in cargo test -p aida-cli --test bug_2017_allocation_policy.
+  recovery_hint: address the review findings, move BUG-3098 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-30T20:35:00.946937200Z
