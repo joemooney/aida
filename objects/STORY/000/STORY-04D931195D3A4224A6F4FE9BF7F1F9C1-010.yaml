@@ -1,0 +1,36 @@
+id: 01a2c6b6-2de6-7913-b271-3a5f9c2ffa5d
+spec_id: STORY-04d931195d3a4224a6f4fe9bf7f1f9c1-010
+title: 'Review PR-6774: [AI:codex] test(show): each step of the note after a spec is tested alone (Refs BUG-3087)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2c643`) for branch `bug-3087-note-tests`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6774>
+  - Branch: `bug-3087-note-tests` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-3087
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6774` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-30T11:29:17.798093495Z
+modified_at: 2026-12-30T11:29:17.798093495Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 0e6ed2251a3775f1d1a8ff1f47a75e7a47aa36d4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0e6ed2251a3
+  session: 01a2c643f05a
