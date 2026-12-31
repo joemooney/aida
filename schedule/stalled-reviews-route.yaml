@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 6826 approved; 6764 and 6825 in rework
+due_since: 2026-12-31T13:49:13.922282673Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-31T13:46:27.158966839Z
+  job: stalled-reviews
+  error: 'exit 1: '
