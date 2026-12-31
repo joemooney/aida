@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:16.139167678Z
-modified_at: 2026-12-31T06:57:40.117316617Z
+modified_at: 2026-12-31T06:58:10.644364631Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:09aec7b9
@@ -242,6 +242,29 @@ comments:
   content: 'Advisor ruling: PR 6807: advisor ruling 2026-12-30 (ruling-3143-r2), brief 78c60ba104c2 signed'
   created_at: 2026-12-31T06:57:23.804644847Z
   modified_at: 2026-12-31T06:57:23.804644847Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cae4-1ea8-7c50-bbb6-9bf508933eb3
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3143):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 2a501b27e716
+    Recorded: 2026-12-31T04:36:51.437066948+00:00
+    Findings:
+    1. BUG-3143.ac9805fa “A finished review draft whose starting program is gone is noticed within ten minutes”. With a valid current-head draft and both processes dead, leave the watcher running with a long interval or a capped attempt. No notice arrives by ten minutes. The only new detection is save_left in review_draft.rs:317, called during retirement in queue_cmd/work.rs:4371,4575. review_watch.rs:4321-4350 settles during idle without inspecting drafts. Main had no detection either. Observe eligible drafts independently of successful pickup and persist per-launch notice state.
+    2. BUG-3143.ac045b8a “nothing the dead program left (lease, claim, retry count) keeps it from that.” Let the third same-head attempt leave a valid draft and exit. The watch should start a fresh review. review_watch.rs:2027,2337 stops before pickup and gate/review_publication/admission.rs:211-243 also caps signed terminal attempts. The new retirement code is unreachable. The added bug_3143_retry in task_1993_review_watch_tests.rs:3803-3850 takes the pickup closure once and explicitly expects the third stop. Main had the same cap. Reconcile the proven abandoned launch with both admission paths while preserving ordinary no-verdict limits.
+    3. BUG-3143.acd24d7f “While the starting program still runs, or when that can not be told, nothing is reported and no second review starts.” Pause the launcher after the reviewer exits and before LaunchDraft::collect, then attempt a second pickup from the main checkout. The dead reviewer can satisfy review_lease_ended via its worker witness, and the launcher outside the tree is not a worktree holder. With no lease there is no identity check at all. queue_cmd/work.rs:4243-4250,4362-4388 can now announce and retire the draft before reviewer_pickup_claim at 6776 checks the live marker. Main refused the draft at the old 4320 guard. This newly permits retirement of the live launch's sole handoff, so the parent can see a missing draft instead of collecting it. Require positive launcher-exit evidence before copying, announcing or removing the tree, including the retained-tree path. Keep unknown cases intact.
+    4. BUG-3143.acbc1a9d “A draft for a commit that is no longer the head is not reported.” Advance PR-2457 from H1 to H2 before pickup. The old draft should be preserved silently. queue_cmd/work.rs:4371 passes branch_tip and :4575 passes tree_head even after :4524 excludes the current head. review_draft.rs:356-363 emits unconditionally for a fresh copy. The new next and retained cases in bug_2457_review_repickup_tests.rs:439-493 assert the H1 notice. Main kept the old draft silently. Compare the launch head with the current forge head and suppress stale notices.
+    5. BUG-3143.acc6fa09 “Each case has a test through the real command.” The supplied untraced cases need command coverage. bug_2457_review_repickup_tests.rs:22-49,339-528 uses no_launch, a fake forge failure, manual lease deletion, a fake session-end script and direct helper calls. task_1993_review_watch_tests.rs:3792-3850 uses a separate runtime fixture, edits the retry deadline and substitutes a closure for the child. Exercise watch and real pickup with a controlled reviewer and launcher, including a killed starter with lease and claim, repeated ticks through ten minutes, a capped retry, living and indeterminate starters, a moved head and a valid approval that never gains verdict credit. Test the actual notice count and launch count. Main lacked this command suite. The new helper fixture leaves these cases untested.
+    6. queue_cmd/work.rs:9342-9351 and tests/bug_2993_kept_draft_tests.rs still tell operators they must delete the only copy before retrying. On main that was the manual escape from the retention guard. With the new save_left path a refused draft can survive the next pickup automatically. Update the diagnostic and its assertions so operators do not discard findings unnecessarily.
+    7. review_draft.rs:335-363 treats every draft-* basename as a launch and interpolates it into the notice. A directory name containing a newline produces multiple stderr lines. A malformed or refused file also gets the same finished-review wording, and a checkout advanced to a published descendant is labeled with its branch tip rather than the reviewed SHA. Keep archival of refused bytes separate from reporting, validate or escape launch names and bind the notice to the actual launch identity. Main emitted no such notice. The second ruling allows copying refused files.
+    8. The rewritten BUG-2684 test in bug_2457_review_repickup_tests.rs:300-495 removes the previous recorded.json consumption and subsequent pickup assertions. Preserve a separate consumed-draft case that proves normal retirement produces no copy or ReviewLeft event. Also exercise an identical existing copy and a conflicting filename on repeated retirement, which the single successful pickup does not cover. Main exercised the consumed case.
+    9. BUG-3143 partial completion. The PR title ends in (BUG-3143) despite unmet criteria. Change it to (Refs BUG-3143) if landing a partial slice, or satisfy the full worksheet before claiming completion.
+    10. BUG-3143 partial completion. The sole commit 2a501b27e716a3bb53cb4bc813bf52f68253e17d also ends in (BUG-3143). Use (Refs BUG-3143) for a partial publication and verify the resulting head and title together, or complete the outstanding criteria. The spec is Approved, so the Done-status reset does not apply.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-31T06:57:57.416710603Z
+  modified_at: 2026-12-31T06:57:57.416710603Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
