@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-31T12:57:29.514270845Z
+modified_at: 2026-12-31T13:48:41.347289631Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18382c08
@@ -1348,6 +1348,11 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2cc5c-29e9-73c1-854e-f54ac3edece1
+  author: joe
+  timestamp: 2026-12-31T13:48:41.833215029Z
+  session_id: 01a2cc56b175
+  changes: []
 filed_at:
   code_sha: 8f229cc2473f9291bf82f041bb8d3e54594ea2f1
   branch: main
@@ -1357,3 +1362,14 @@ filed_at:
   vendor: claude
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    STORY-4658 round 4. Reviewed all 120,925 bytes from protected main ae207d172123b9abfc82d0a0de1da2e308a94df3 to landed tree f19463af4fe55c606b9b2923b3a04ccc32a9d45a against merge base 8d2fde47ffbc0bfb63f7f4b6f3d63660300df097. The head is three commits behind. The intervening agent_launch.rs vendor and wake edits do not affect either finding. CI pending at review time. Fast gates passed and fast compile was running. Source inspection and reported tests only.
+    PASS drain and dispatch. The personal queue check still precedes the role upsert. The writer lock covers both snapshots and the add. Late refusal compares the whole row before restoring or removing it and publishes after unlocking. Paused members are excluded from subsequent selection and failure counts. The tick and runner check impl, the deferred path retains Pending, and take continues. The reported four-door, replacement, publication and exit controls cover these paths.
+    PASS queue and agent admission, pause-file handling and review routing. PARTIAL direct session admission. A UUID beginning with a letter and ending in twelve digits can hide an open MR. Main checks the resolved ID first. The PR reuses the UUID lookup's negative for the display ID. The previous reviewed head b14dc955ce7c96fff882cb1631e599b149b23a41 already failed both checks. Its session_start.rs:2470 and project_pause.rs:193–194 use the same negative and its three substantive subjects already declared completion. The title still declares completion. STORY-4658 is Approved.
+  recovery_hint: address the review findings, move STORY-4658 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-31T13:48:41.347289631Z
