@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T07:39:52.708451941Z
-modified_at: 2026-12-31T08:38:26.546492845Z
+modified_at: 2026-12-31T08:38:37.990317171Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:017a6026
@@ -191,6 +191,28 @@ comments:
   content: 'Advisor ruling: PR 6818: advisor ruling 6818-r2 (on BUG-3048 and STORY-4652), brief 95a8033a5f39'
   created_at: 2026-12-31T08:38:26.418036971Z
   modified_at: 2026-12-31T08:38:26.418036971Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb40-49cf-77d3-a43e-52d1606261c4
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (STORY-4652):
+    Verdict: CHANGES REQUESTED
+    Recorded: 2026-12-31T08:12:27.932411048+00:00
+    Work target: STORY-4652's own branch and pull request. These findings come from a combined review of several specs; that change is not yours to edit or push.
+    Findings:
+    1. STORY-4652. “One success of the watched job resets the pauses; the next failure is due at once.” After done starts a 1h pause, run the watched command successfully at +10m and unsuccessfully at +20m using schedule run, then tick at +21m. record_outcome_local retains last_success_at, but maintenance_schedule.rs:1858–1872 checks only the latest ledger result, now failed:1. Lines 1914–1916 consume the +20m failure without a due mark or mail. Pinned main 09cf9debca routes that event at the next tick. Preserve intervening success evidence and test two runs before the route scans.
+    2. STORY-4652. “Each done for the same lasting state moves on to the next pause; the last value repeats.” A valid named job such as “disk + cache” matches CronJobFailed:disk + cache and becomes due. maintenance_schedule.rs:2512–2515 splits the entire reason on “ + ” before matching the full label, so done never starts step one. EventTrigger::parse permits this name and valid_due_mark explicitly accounts for this separator. Match the bound name without splitting it.
+    3. STORY-4652. “An invalid value is refused by name when the config is read, and the job then behaves as without the setting.” Give a project route repeat_after = ["0h"] and a same-name personal extension. build_task creates the warning at maintenance_schedule.rs:1063 but merge_registries:1209 replaces the note with the extension-shadow message. Neither status format names the ignored setting. Preserve both warnings and test the merged registry.
+    4. STORY-4652. “aida schedule due or aida schedule list shows that a job is paused and until when”. With repeat_after = ["5s"] and done at 12:00:10, both commands show 12:00 for a deadline of 12:00:15. maintenance_schedule.rs:511 truncates seconds even though parse_duration accepts seconds. Show the actual deadline, including seconds, and assert it in the clocked fixture.
+    5. STORY-4652 limit. “A failure with a different cause inside the pause is held back too; the listing shows its newest evidence.” After done clears due_failure, a different trip during the pause is consumed at maintenance_schedule.rs:1914–1916 without retaining its evidence. scheduled_due:3330–3334 reads only valid due marks and status_row has no trip field. The paused listing omits the new trip and error. Keep latest suppressed evidence separate from actionable marks and mail.
+    6. STORY-4652. The PR promises the first later failure supplies its evidence. Deliver trip A after the deadline, then trip B on a separate tick before done. maintenance_schedule.rs:1955–1962 overwrites due_failure before the already_due check at 2016. The listing now shows B while mail names A. Main 09cf9debca already replaces pending evidence, but the new first-failure selection at 1918–1923 only holds within one scan. Preserve the opening trip for opted-in routes across ticks or clarify the contract.
+    7. STORY-4652. Change the route binding from CronJobFailed:check-a to CronJobFailed:check-b during a pause, keeping its name and repeat_after. Repeat in schedule_ledger.rs:171–175 has no watched identity. maintenance_schedule.rs:1859–1872 applies A’s deadline to B, consuming B’s first failure at 1914–1916. Main 09cf9debca routes B immediately. Bind pause state to the watched job and reset it on a binding change.
+    8. STORY-4652 partial completion. The title grants completion despite the unresolved pause cases. The sole subject at 5a69771be6aa already says (Refs STORY-4652). If those cases remain, use (Refs STORY-4652) in the title too.
+    Withheld: 2 finding(s) of the combined review that name another spec or a pull request. They are not instructions for STORY-4652's lane.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-31T08:38:37.775297976Z
+  modified_at: 2026-12-31T08:38:37.775297976Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
