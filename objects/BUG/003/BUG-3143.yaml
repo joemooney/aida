@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:16.139167678Z
-modified_at: 2026-12-31T06:58:10.644364631Z
+modified_at: 2026-12-31T06:58:13.216122042Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:09aec7b9
@@ -265,6 +265,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-31T06:57:57.416710603Z
   modified_at: 2026-12-31T06:57:57.416710603Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cae4-598f-7410-b3b8-eb5e688b415b
+  author: joe
+  content: 'PR 6807: first review: a left draft may be put aside only when its starting program is proven gone; no line for an older head; the old advice to delete goes'
+  created_at: 2026-12-31T06:58:12.495915792Z
+  modified_at: 2026-12-31T06:58:12.495915792Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
