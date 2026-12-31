@@ -16,12 +16,12 @@ description: |
   - AC3: `--no-hold-release` never releases a hold, even under mandate cover; a held member is left out with a reason.
   - AC4: `--expect-repo OWNER/NAME` refuses if the train's resolved repository differs.
   - AC5: Defaults unchanged; each option has a test, and `--help` names them.
-status: Draft
+status: Rejected
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-23T14:21:10.270917248Z
-modified_at: 2026-12-31T04:58:09.589052255Z
+modified_at: 2026-12-31T04:58:12.149181723Z
 req_type: Story
 comments:
 - id: 01a2a352-7593-7851-a01d-7e336d1be86e
@@ -45,6 +45,15 @@ history:
   session_id: 01a29fa3-d49a-7550-8887-2cffb38cb8b8
   harness_version: 2.1.356 (Claude Code)
   changes: []
+- id: 01a2ca76-7b35-78a0-a794-54f5c142b8ef
+  author: joe
+  timestamp: 2026-12-31T04:58:12.149173640Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: bcb46fcdec5627612d46c4789220fbd3673438da
   branch: main
