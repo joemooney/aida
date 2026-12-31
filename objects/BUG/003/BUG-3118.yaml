@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T05:23:37.943747Z
-modified_at: 2026-12-31T19:15:35.281999644Z
+modified_at: 2026-12-31T20:58:28.326800980Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -232,6 +232,45 @@ comments:
   modified_at: 2026-12-31T19:11:53.119363851Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cde5-a266-7212-b6ab-0572c819ec03
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: d2b4cac4968a4669c54eab548faddeb37a2a34ac. That is one commit on 4548ce879d8b, with no merge of main: `git merge-tree --write-tree origin/main HEAD` shows no conflict.
+
+    Acceptance (round 2 brief):
+
+    1. Older form [evidence: behavioral-test]: `land.rs` `rounds` takes the attribution from `parse_recorded_verdict`, which applies `RECORDER_KEYS`. Records without a name stand alone. `r2_a_older_form` covers four cases:
+       - one reviewer with two requests: one round and STUCK-REWORK;
+       - two reviewers: the request stands;
+       - an unnamed approval after a named request: the request stands;
+       - an unnamed approval after an unnamed request: the request stands.
+    2. Finished delivery [evidence: behavioral-test]: every final record removes its waiting copy. `r2_b_finished_delivery` writes the records with `record_collected_verdict`. First a waiting copy alone, while the store is missing: it stands. Then the full delivery and an approval: one round, no standing request, the TASK-1 refusal named, not STUCK-REWORK.
+    3. Ended without a verdict [evidence: behavioral-test]: `Book::ended` (in memory only), `judge_ended`, and the shared `excused` and `recorded_since`. The run counts through the `live_pass_judged` hook before the rows are derived, and in the wait loop. The page counts nothing.
+       - `r2_c`: two starts, then BLOCKED with the text over three passes, then a new head starts at zero.
+       - `r2_d`: after an admission, an end without a verdict gives one more start and then BLOCKED. A verdict after the admission gives no further start and no count.
+       - `r2_e`: not counted for an earlier run's reviewer; counted once when `supervise` already counted it; two page readings leave the file on disk unchanged; a verdict before the start does not excuse the end and one since does; unreadable verdicts give no count and one note.
+
+    Must-fail: seven faults in one build, each switched alone, and each turned its named test red at the expected assertion. Switches off: the 11 bug_3118 tests passed. The switches are gone, the diff matched the saved one, and `git grep` finds no switch.
+
+    Probes:
+    - Attribution keys: names are trimmed the same way as the gate's reader.
+    - Waiting copy: its identity is taken before the attribution is written in.
+    - Multiplicity: N ended reviewers count N times, each once.
+    - Failure paths:
+      - a pass that fails after judging loses only its in-memory count, and the next pass counts once;
+      - an unsaved record blocks the next pass until it is written;
+      - an unknown liveness counts as alive and is not judged.
+    - `owns` now uses every identity the run started, because reaping drops the handle of an exited child.
+
+    Residual risk: a record in the older form that carries its own retained `rounds` without `recorded_by` still fails the gate's read, as on main.
+
+    The working tree also holds a modification to `aida-core/templates/hooks/aida-capture-prompt.sh` that I did not make. It comes from the launcher's merge of main, and the sandbox denies writing that file. It is not in the commit.
+  created_at: 2026-12-31T20:58:28.326800980Z
+  modified_at: 2026-12-31T20:58:28.326800980Z
+  session_id: 01a2cd86f6b8
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2c6f1-b555-73b3-9c59-25f2264ad0ec
   author: aida-session-start
