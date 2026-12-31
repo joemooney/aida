@@ -23,7 +23,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:09:24.070360744Z
-modified_at: 2026-12-31T18:32:26.134252095Z
+modified_at: 2026-12-31T18:33:12.703359196Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:89fd4960
@@ -244,6 +244,20 @@ comments:
   created_at: 2026-12-31T18:32:26.444089573Z
   modified_at: 2026-12-31T18:32:26.444089573Z
   session_id: 01a2cd5c0fc6
+- id: 01a2cd60-a61a-7a41-b4c1-02787099f891
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-31 on the first review of PR 6837 (5ea8658d, BUG-3134). Round 2 of at most 4, one new commit on that head, by the product seat. Findings 1 to 3 are true; I had not seen them when reading.
+    1. DEEP FOLDERS: `scan` walks up itself from the current folder to the nearest initialized project and stops at the checkout Doctor found. `statusline_project_root` and its other callers stay. Tests at eight and at twelve levels, and one with a nested project between the folder and the checkout (the nearest one counts).
+    2. ODD NAMES. (a) A name with a control character or invalid UTF-8 no longer takes the command from the other names of its row: the row gives the command for the ordinary names and names the odd ones beside it, escaped. (b) No command for an odd name itself. EXCEPTION in the spec: "A name with a control character or invalid UTF-8 is shown escaped, for removal by hand; the other names of the row keep their command." Reason: the line would print control characters or need shell syntax that not every sh knows. When the checkout's own path is odd, no command, as now.
+    3. OTHER STAGED CONTENT: no detection. The action gets one fixed sentence: "If Git refuses because a file has other staged content, commit or unstage that file, then run aida doctor again." Not "run the command again": a file that was staged and never committed is gone from the index after unstaging, and the old command then fails for the whole row because that name matches nothing. The spec says: "When Git refuses because of other staged content, the row says what to do first; nothing is lost." Tests: (i) A in HEAD, B staged, C on disk: refused, index unchanged; after the commit and after unstaging the new row's command works, C is on the disk; (ii) never committed, B staged, C on disk, with an ordinary name in the same row: refused, unstaged, doctor again, its command removes the ordinary one.
+    4. THE TITLE stays "(BUG-3134)": with 1 to 3 and the two sentences in the spec every criterion is met.
+    MUST FAIL, each alone: the walk bounded at eight; the ordinary names without a command; the odd name missing beside it; the sentence missing.
+    SIZE: aim at 20 program and 90 test lines; name the count, stop above 80 or 220. Spec text first, then the code.
+  created_at: 2026-12-31T18:33:12.703359196Z
+  modified_at: 2026-12-31T18:33:12.703359196Z
+  session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c74a-4fc9-7ff2-a9d0-66b09d6b51e8
   author: joe
