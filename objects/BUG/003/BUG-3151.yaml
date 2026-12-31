@@ -24,12 +24,18 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T20:20:53.347987163Z
-modified_at: 2026-12-31T14:42:30.392019651Z
+modified_at: 2026-12-31T16:35:58.393241133Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:0d82fbb3
+- deferred-comment:finding-hash:29f80076
 - deferred-comment:finding-hash:331edd0d
 - deferred-comment:finding-hash:40f3bee8
+- deferred-comment:finding-hash:7f1d7d4e
+- deferred-comment:finding-hash:be52b6d1
+- deferred-comment:finding-hash:cb17603d
 - deferred-comment:finding-hash:d8c9da99
+- deferred-comment:finding-hash:dd9302cc
 - deferred-comment:finding-hash:ed8c3d25
 relationships:
 - rel_type:
@@ -371,6 +377,78 @@ comments:
   modified_at: 2026-12-31T14:42:30.392019651Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2ccf5-4c2f-79a2-ab62-1963e63b49f6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dd9302cc
+
+    from-review:PR-6832
+    Reviewed sha: 659ab45309328dbca89adf50dda11bd0ee48bf1f
+
+    BUG-3151 AC1 “The text goes into ONE new comment”. On both providers, a declared body consisting of `(Refs now resolve locally)` is prose. ship_from_seat.rs:3318–3323 discards the entire line and prints the no-text diagnostic. The expected comment contains the sentence. Restrict removal to recognized AIDA reference groups and cover prose beginning with `(Refs `.
+  created_at: 2026-12-31T16:35:57.615052731Z
+  modified_at: 2026-12-31T16:35:57.615052731Z
+  session_id: 01a2ccf03db1
+- id: 01a2ccf5-4cca-7522-a538-94db49b87bdc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:29f80076
+
+    from-review:PR-6832
+    Reviewed sha: 659ab45309328dbca89adf50dda11bd0ee48bf1f
+
+    BUG-3151 AC1 “The text goes into ONE new comment”. For a final block of three lines `Signed-off-by: Jane <j@example.org>`, `Key: x`, `K ey: x`, Git recognizes the sign-off and Key and rejects the internal space in K ey. The last line should survive. ship_from_seat.rs:3339–3352 strips all whitespace and matches from the end, so it deletes K ey and posts Key instead on both providers. Match actual trailer keys and their continuations, retaining non-trailer lines. Git parser evidence https://github.com/git/git/blob/v2.43.0/trailer.c#L589-L604 and https://github.com/git/git/blob/v2.43.0/trailer.c#L807-L859.
+  created_at: 2026-12-31T16:35:57.770583509Z
+  modified_at: 2026-12-31T16:35:57.770583509Z
+  session_id: 01a2ccf03db1
+- id: 01a2ccf5-4d65-76f0-9ba5-273ca5d100e9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cb17603d
+
+    from-review:PR-6832
+    Reviewed sha: 659ab45309328dbca89adf50dda11bd0ee48bf1f
+
+    BUG-3151 AC3 “only trailers in any form git accepts”. Configure trailer.sign.key=Signed-off-by on the host and use the sole body line `Sign: Jane <j@example.org>`. Git expands the alias during --parse. The comparison at ship_from_seat.rs:3339–3352 cannot match the expanded key against the original and posts the trailer instead of printing the no-text diagnostic. Preserve the source span of each parsed trailer. Cover the configured alias on both providers. Git source https://github.com/git/git/blob/v2.43.0/trailer.c#L613-L644.
+  created_at: 2026-12-31T16:35:57.925512565Z
+  modified_at: 2026-12-31T16:35:57.925512565Z
+  session_id: 01a2ccf03db1
+- id: 01a2ccf5-4e03-7fb1-9c40-75d4b70d52b8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:be52b6d1
+
+    from-review:PR-6832
+    Reviewed sha: 659ab45309328dbca89adf50dda11bd0ee48bf1f
+
+    BUG-3151 AC4 “A failed post is one warning with the reason”. When glab exits 1 with `authentication failed` on stderr and no HTTP headers, forge.rs:4506–4510 replaces the diagnostic with `no confirmation of the GitLab note`. The publication succeeds but the warning loses the reason. Preserve the failure diagnostic with the uncertain outcome. The current fake emits HTTP 200 before its failing exit, so add the no-headers case.
+  created_at: 2026-12-31T16:35:58.083250062Z
+  modified_at: 2026-12-31T16:35:58.083250062Z
+  session_id: 01a2ccf03db1
+- id: 01a2ccf5-4e9d-7650-b02b-40cdd9e7a64a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7f1d7d4e
+
+    from-review:PR-6832
+    Reviewed sha: 659ab45309328dbca89adf50dda11bd0ee48bf1f
+
+    BUG-3151 AC5 “The first text of a new pull request ends with the line” naming the repair comments. When the drive opens a request for committed lane work with no open request, orchestrator_leases.rs:1439–1447, 1522–1534 and 1866–1878 send the host note and body without the footer. The same omission occurs in pr_service.rs:843 and pr_cmd/shipping.rs:65–114 for recovered and directly shipped commits. Only seat_pr_body appends the line. Main lacked it too. Apply the footer at the end of each applicable first publication after any protocol section and test the final bodies.
+  created_at: 2026-12-31T16:35:58.237103993Z
+  modified_at: 2026-12-31T16:35:58.237103993Z
+  session_id: 01a2ccf03db1
+- id: 01a2ccf5-4f39-7342-888f-a4b9b28da8b5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0d82fbb3
+
+    from-review:PR-6832
+    Reviewed sha: 659ab45309328dbca89adf50dda11bd0ee48bf1f
+
+    BUG-3151 review display follow-up. review_launch.rs:131 calls latest_repair with None before launch_context pins the reviewed SHA. If the request advances from A to B between those reads, the comment for A gets no older-commit indication while the final prompt attests B. The final movement check only compares B with B. Bind the age label to the reviewed SHA, as review_prepare.rs:1032 does, and exercise a head change between reads.
+  created_at: 2026-12-31T16:35:58.393237486Z
+  modified_at: 2026-12-31T16:35:58.393237486Z
+  session_id: 01a2ccf03db1
 history:
 - id: 01a2c8a0-a499-7e40-89ed-5ef8433f7e46
   author: joe
