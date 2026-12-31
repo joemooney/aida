@@ -9,6 +9,6 @@ note: 6794 landed 21:39; 6792 8 of 9 green; batch 6809 approved, next
 due_since: 2026-12-31T05:10:52.370637423Z
 due_reason: on CronJobFailed:landing-drought
 due_failure:
-  trip_id: landing-drought@2026-12-31T05:01:06.324942030Z
+  trip_id: landing-drought@2026-12-31T05:16:24.285565509Z
   job: landing-drought
   error: 'exit 1: '
