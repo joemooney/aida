@@ -71,7 +71,7 @@ bounded-wait loop conditions legitimately match, and converting those would be w
 precise post-change predicate instead of claiming the raw grep returns nothing.
 
 Related: [[feedback_verify_acceptance_matches_primary_caller]],
-[[feedback_source_scanning_guards_need_the_full_suite]].
+[[Tests that can fail]].
 
 ### feedback_no_e2e_drain_test_on_real_spec
 
@@ -147,7 +147,7 @@ the recipe was wrong, say so plainly in the next brief and credit the implemente
 honest-reporting behaviour you want. Related:
 [[feedback_prove_a_test_fails_without_the_fix]],
 [[feedback_never_conclude_from_truncated_command_output]],
-[[feedback_declare_the_seat_when_dispatching]].
+[[Agents and seats]].
 
 ### feedback_set_spec_inprogress_at_dispatch
 

@@ -135,1151 +135,56 @@ do it **watched**, not overnight. The supervised loop still counts as
 autonomous work — the only thing excluded is the *unattended* `--no-human`
 drain of a fix to the unattended drain.
 
+## Goals and prompts
+
+- A bug report often names the right place but not every step: before you hand out the repair it proposes, follow the code from what the person sees to the place it blames, and afterwards check that the reported symptom is gone.
+- In a finding or a brief, list every place that has the fault, and word the acceptance so that it covers places nobody has found yet; if you name one example, exactly that one gets repaired.
+- Before you file something as new or missing, search the code, then the specs with `aida search`, the rejected and completed ones too. Search with the words of a possible fix as well as with those of the symptom, because finished work is described by its fix.
+
+For the repair rule, see [Reviews](#reviews).
+
+## Evidence and measuring
+
+- Two agents that agree after looking at the same file, program or output are one observation, not two; before you count agreement as proof, measure once more from a fresh source.
+- To claim that a certain rule or setting causes something, take it away and look again; a tool that names one matching rule does not say that no other rule would do the same.
+- An empty result and a failed query look the same: check the exit status, report "query failed" separately, and never let an error handler return zero as if it had measured.
+- An explanation that fits is not yet the cause: ask where else it predicts a failure, and look there, first of all at the last run that passed. When you confirm the diagnosis of somebody else, say whether you checked that the mechanism exists or that it caused this event.
+
+## Tests that can fail
+
+- A check that compares two things must fail when one of them is missing; prove that by deleting the thing, because "I could not look" must never be shown as "all is well".
+- Before you loosen an assertion, find the other one in that test that would still catch the fault, and name it in a comment; if there is none, the test can no longer fail for its reason, however stable it looks.
+- When a test seems impossible to make fail, undo exactly what it is meant to protect and run it; if it still passes, it proves nothing.
+- A check that a generated file is up to date must delete the file, generate it and then compare; if it only generates over the old file, it also passes when the generator never ran.
+
+## Reviews
+
+- A check that is still running is not a pass: wait for it, or write "result not read" in the handoff, so that nobody builds on a failure.
+- The implementer shows both directions: a test fails without the change, and a test fails when the new rule accepts or refuses too much. The reviewer measures whether the claims about the change are true. Neither can do the part of the other.
+- Green checks are no answer to a review finding: the tests often share the fault, so a finding is closed by a change or an argument.
+- Ask for a repair at the one place all paths go through, or by a rule ("every status that is not final"); a list of places to patch leaves the fault for the next path somebody adds.
+
+For the list of affected places, see [Goals and prompts](#goals-and-prompts).
+
+## Shell and processes
+
+- Before you pass the content of a file to a command that overwrites something, check that the file exists and is not empty: if the step before failed, empty text replaces the good one.
+- Before you confirm, clear or approve something for somebody else, read the newest entries on that spec (`aida show <ID> --comments`): if the action is already recorded, stop.
+
+## Agents and seats
+
+- Write the spec before you start work on a new theme, and do not stretch an old spec over it: a trace comment that names the wrong spec misleads everyone who later asks why the code is there.
+- File a problem when you notice it and say what you filed; "worth noting" without a filed spec or finding is lost when the session ends.
+- Say for each claim whether you checked it yourself or another agent reported it, and repeat the check yourself before a decision rests on it.
+- When you are asked to work down the backlog, `aida why <ID>` decides whether a spec is ready, not your feeling: "low priority" and "only a follow-up" are not blockers.
+- When you have handed over, end your session: an idle one keeps its leases and its checkout, and others wait for it.
+- A living process is not a working agent, because a finished agent can wait at its prompt for hours: judge by new output, commits or processor time.
+
+## Talking with the person
+
+- Put text that the person should paste or run into a block of its own, say above it for whom it is, and keep your reasons outside, so that nobody has to ask which part to use.
 
 ## Migrated Lessons
-
-### feedback_a_blob_tag_renders_as_the_tags_it_isnt
-
-`aida add/edit --tags` splits on commas only and never validates whitespace, so
-`--tags "a b c"` stores ONE tag `"a b c"`. `aida show` joins tags with spaces, so
-it renders **identically** to three correct tags. `--remove-tag a` then exact-matches
-nothing, prints `No changes specified. Use --title, --status, --priority, etc.`,
-and exits 0 — which reads exactly like a broken `--remove-tag`.
-
-**The tell is ordering.** Correctly stored tags render alphabetically. A
-non-alphabetical run inside an otherwise sorted tag line IS a blob. Confirm by
-reading the YAML list in `.aida-store/objects/<TYPE>/<nnn>/<ID>.yaml`, never the
-rendered line. Repair with `aida edit <ID> --tags <full,comma,separated,set>`.
-
-**Why:** this has now produced the same false bug report in two independent
-seats. BUG-1542 was filed as "`--remove-tag` fails for colon-namespaced tags",
-and was REJECTED after a reinvestigation proved the tag had been stored as one
-space-delimited item — cost: a high-priority misfiling plus a closed PR #2084.
-Nine days later BUG-1769 was created with a blob and session #13 started drafting
-the same wrong bug. Filed properly as **BUG-1770** (approved): validate
-whitespace at all three write paths (`git_backend_cmd.rs:3305`, `:5988`,
-`apply_tag_deltas` at `lib.rs:19540`) and stop `No changes specified` from
-printing when a tag flag was passed (`git_backend_cmd.rs:6314-6321`).
-
-**How to apply:** before filing a bug whose shape matches an already-REJECTED
-spec, read that rejection's rationale as a control — it may already contain the
-refutation of your filing, and sometimes the still-unfixed real cause.
-`aida search` surfaces rejected siblings; read them, do not skip them as closed.
-Relates to [[feedback_reproduce_then_falsify_with_a_control]] and
-[[feedback_grep_the_code_before_filing_as_new]].
-
-**Measured 2026-10-02 (relay #14): 276 of 3088 store objects with a `tags:` list
-carry a blob — 444 distinct tag words trapped.** By type: BUG 140, TASK 67,
-STORY 38, ADR 22, EPIC 5, SPIKE 3, PRIN 1. Recipe: parse
-`.aida-store/objects/**/*.yaml`, flag any `tags:` item containing a space.
-
-**The consequence is a silent search miss, not just an ugly render.** BUG-1768
-was open with the single blob `auto-complete orchestrator advisor-groom auto-bump`:
-`aida list --tags orchestrator --all` → **0 hits**; the whole blob reproduced
-verbatim → 1 hit. So every trapped word is invisible to `aida list --tags`, and
-an advisor reads the empty result as "no such work". Repair is one command:
-`aida edit <ID> --tags <comma,separated,set>` (it warns that `--tags` REPLACES,
-and stores the items alphabetised — BUG-1768 repaired this way). Recorded as a
-comment on BUG-1770, whose scope note currently puts migration of the 276 out of
-scope, which reads as "harmless" without this number.
-
-### feedback_a_new_struct_field_breaks_every_literal
-
-An implementer brief for BUG-1691 specified a new `absorbed: Vec<AbsorbedHold>` field on
-`MergeHoldRecord`, said "change only these two files", and explicitly forbade touching
-`awaiting_you.rs`. Codex implemented the design correctly, could not compile it, and stopped
-to ask — costing a whole round trip. `#[serde(default)]` supplies a value when
-DESERIALIZING; it does nothing for a struct literal.
-
-**Why:** the file-scope fence in a brief is there to stop an implementer wandering through a
-110k-line `lib.rs`. But a new non-`Option` field is a breaking change to every construction
-site in the workspace, and those sites are not discoverable from the design — only from the
-compiler.
-
-**How to apply:** when the design adds a struct field, either grep the construction sites
-yourself and name them in the brief with the exact line to add, or write the fence as "read
-no more than ±25 lines around each site the compiler flags" instead of a flat prohibition.
-Say which flagged sites are expected to be test helpers and which would be a finding. Keep
-the read-limit fence; drop the write prohibition.
-
-Related: [[feedback_check_call_order_before_trusting_a_bugs_prescription]].
-
-### feedback_a_nothing_to_do_guard_may_have_a_twin
-
-When you widen what a function does near the END of a long function, grep the
-whole enclosing function for early returns FIRST, then widen every one that can
-now return before your new work runs.
-
-BUG-1768 widened `auto_resolve_failure_bugs_for_completed_specs` so it also
-sweeps findings whose parent is already Completed. The spec's evidence named the
-single call site exactly and it was correct. But `auto_bump_done_to_completed_with`
-has **two** nothing-to-do guards between entry and that call site:
-
-- `candidates.is_empty() && pr_to_sha.is_empty() && stranded_review_pr.is_empty() && released_holds.is_empty()`
-- `flips.is_empty() && stale_review_flips.is_empty() && stranded_review_pr.is_empty() && closure_holds.is_empty()`
-
-I found the first, added the new reason-to-continue to it, and the test still
-failed with the fix applied — the new work is reached only on a pass that has
-nothing else to do, which is exactly the state the second guard also returns on.
-The failure looked identical to "my sweep logic is wrong".
-
-**Why:** a guard list reads like THE guard. Two guards with different membership
-tests, 180 lines apart, both spelled as `X.is_empty() && Y.is_empty() && ...`,
-are easy to treat as one after you have found the first.
-
-**How to apply:** before editing, run
-`grep -n "return Ok\|return Err\|return (" <file> | awk -F: '$1>START && $1<END'`
-over the enclosing function's line range and enumerate them. If a widened sweep
-is only reachable when the pass is otherwise idle, EVERY idle-exit must learn the
-new reason. Related: [[feedback_check_call_order_before_trusting_a_bugs_prescription]],
-[[feedback_tier_a_gate_transitively_not_by_its_body]].
-
-Corollary worth keeping: the measured no-op is good news. After the fix, a store
-scan showed **zero** Draft auto-drafted findings live, so the change is inert on
-today's data — which is exactly the risk statement a reviewer wants, and it is
-cheap to compute (parse `.aida-store/objects/**/*.yaml`, apply the predicate).
-
-### feedback_a_refusal_must_speak_the_callers_syntax
-
-BUG-1770 added one whitespace rule for tags, shared by the CLI `--tags` flags,
-the repeatable `--add-tag`, the interactive wizard, and the MCP `tags` array.
-The first draft built one suggestion string — `--tags a,b`. The independent
-reviewer's blockers forced the rule onto MCP, and that exposed the real
-problem: telling an MCP client to pass `--tags a,b` names a form that surface
-cannot accept.
-
-**Why:** a refusal is the one place the caller is guaranteed to read. A wrong
-repair there is not a cosmetic nit — it is an authoritative instruction that
-cannot work, and the caller has no reason to doubt it. The blob at least fails
-visibly later; a bad suggestion sends them in a circle.
-
-**How to apply:** when one validator is shared across surfaces, make the
-*repair shape* a parameter, not a constant. BUG-1770's form is a small enum
-(`TagRepair::CommaFlag` / `RepeatedFlag` / `JsonArray`) whose `suggestion()`
-renders in each surface's own syntax, with a test per shape asserting the
-others are NOT suggested. Also verify the shape against the flag's own
-definition before trusting it: `--add-tag` is a repeatable `Vec<String>` in
-clap, so `--add-tag a,b` would have been wrong too. Delete any variant you do
-not actually construct — diff the warning count before and after to catch it.
-
-Related: [[feedback_grep_the_whole_crate_the_filed_list_undercounts]],
-[[feedback_a_misleading_parameter_name_costs_review_rounds]].
-
-### feedback_a_source_scanning_guard_greps_your_comment_too
-
-TASK-1262's architecture guard `no_cli_source_outside_the_resolver_uses_raw_current_executable_lookup`
-walks every `.rs` file under `aida-cli-lib/src/` and asserts the count of the literal call text equals
-an **exact per-path allowance** — 1 for `lib.rs`, 1 for `aida_bin.rs`, 0 everywhere else.
-
-On BUG-1745 (2026-09-30) a new test needed `target/<profile>/aida`. Three things bit, in order:
-
-1. **A filtered run cannot reach it.** `cargo test --lib bug_1745` passed every time; only the full
-   `-p aida-cli-lib --lib` suite (7425 tests, ~9 min) failed. Same family as
-   [[feedback_source_scanning_guards_need_the_full_suite]] — this is the second instance, so treat
-   "my change adds a new source file" as a change only the full suite verifies. The full suite runs
-   only in CI (LIGHT tier: one targeted `cargo test` + `make check-ci-fast` locally), and
-   module filters never reach a whole-tree guard: wait for CI's run, or name
-   the guard with `make test-touched ARGS="--filter <guard>"`.
-2. **`== allowed`, not `<= allowed`, kills the obvious workaround.** The instinct is to put a helper
-   in the already-allowlisted `lib.rs` and call it from the test. That makes `lib.rs` hold **2**
-   occurrences and fails the guard *there* instead. An exact-count allowlist forbids adding a second
-   call anywhere, including the sanctioned files.
-3. **The guard grepped the comment explaining the fix.** I routed the test through
-   `resolve_aida_exe()` — the correct fix — and documented why with a comment that *named the call*.
-   The guard counted that comment and failed again, identically. The guard's own source avoids this by
-   building its needle with `concat!("current_", "exe()")`; nothing stops it matching prose.
-
-**Why:** a text-scanning guard has no notion of code vs. comment vs. string. Any ratchet keyed on
-source **content** (not line numbers — see [[feedback_ci_pending_at_handoff_is_not_ci_green]]) will
-match the sentence you write to explain yourself.
-
-**How to apply:**
-- After satisfying a source-scanning guard, **re-grep your own new text for the needle** before
-  rebuilding. `grep -c '<needle>' <your file>` must be 0.
-- Describe a forbidden call **without spelling it** ("a raw OS executable lookup", "the literal call"),
-  and say in the comment that the guard greps for it so the next reader does not reintroduce it.
-- Read the guard's assertion operator before planning the fix. `assert_eq!(count, allowed)` and
-  `assert!(count <= allowed)` admit completely different fixes.
-- Satisfy it honestly — route through the funnel the guard exists to enforce. Never widen the
-  allowlist ([[feedback_source_scanning_guards_need_the_full_suite]]).
-- **Re-run the mutation proof after rerouting.** Changing *how* a test locates its fixture can quietly
-  weaken it; the red assertion must still appear. Here it did, unchanged.
-
-### feedback_a_stale_autodrafted_finding_is_an_autoresolver_gap
-
-When an auto-drafted finding (`aida queue work --auto-complete` files these as
-`auto-complete failure: phase N on <PARENT>`) shows up in the advisor's `groom`
-bucket, do not disposition it on its own contents. Ask why the substrate did not
-already dispose of it.
-
-AIDA auto-rejects such a finding when its parent reaches Completed, leaving an
-`aida-auto-bump` comment. So a finding that is STILL `Draft` while its parent is
-Completed is itself the anomaly. Find its siblings (`aida search` the failure
-kind), read their auto-reject comments, and diff the circumstances — the
-difference between the rejected siblings and the orphan is the bug.
-
-In the 2026-10-02 case, BUG-1712 and BUG-1824 were auto-rejected but BUG-1821
-was not: the auto-reject is reachable only from the auto-bump's own
-`confirmed`/`confirmed_stale` flip set, so a parent completed by hand
-(transition authored `joe.mooney`, not `AUTO_BUMP_AUTHOR`) never triggers it.
-Read the parent's authored transition chain out of the store object
-(`.aida-store/objects/<TYPE>/<nnn>/<ID>.yaml`, the `history:` block) — the
-transition AUTHOR is what distinguishes the routes, and `aida history events`
-shows the git committer instead, which hides it.
-
-**Why:** these findings look like noise, so the cheap move is to reject them
-unread. That throws away the signal. Two real orchestrator defects (BUG-1768,
-BUG-1769) were sitting inside one draft that `aida show` presented as routine.
-
-**How to apply:** before dispositioning an auto-drafted finding, (1) check the
-parent's status and the AUTHOR of its terminal transition, (2) find the siblings
-and read their auto-reject comments, (3) reach the verdict the mechanism would
-have reached, and (4) file the gap that stopped it reaching that verdict itself.
-Also check the recorded phase duration against the blamed child's lifetime: a
-phase recorded at 426837 ms that blames a child which exited after 302 ms means
-an EARLIER child did the work and succeeded. Related:
-[[feedback_grep_the_code_before_filing_as_new]],
-[[feedback_reproduce_then_falsify_with_a_control]].
-
-### feedback_absent_is_not_matching
-
-`make check-agent-skills` prints `OK: .agents/skills (aida-* pack matches aida-core/templates)` and
-exits 0 when `.agents/` **does not exist at all**. `.agents/` is gitignored, so no linked worktree
-ever has it — which means the guard is structurally incapable of failing in the place implementers
-work. BUG-1758 round 1 edited a template master, ran `make check-templates`, got `All templates OK!`,
-and reported AC5 as passing "including the pack check". There was no pack. Filed as BUG-1760.
-
-**Why:** absent evidence was read as agreement. Same class as [[feedback_a_flat_open_count_may_be_a_flake_chain]]
-and PRIN-5's "a coordination surface must distinguish absent evidence from negative evidence" — a
-check with no third state silently converts "I could not look" into "I looked and it was fine".
-
-**How to apply:** when an AC says "`<gate>` exits 0", run the gate yourself and ask what it actually
-inspected, not just what it printed. For any drift/sync guard, the mutation proof must include
-**deleting** the guarded artifact, not only modifying it — a guard that stays green when its subject
-is gone is not a guard. In a brief, say which clause of a gate is vacuous in a worktree and tell the
-implementer to report it as that, never as a pass. Related: [[feedback_prove_a_test_fails_without_the_fix]],
-[[feedback_mutate_the_mechanism_an_assert_empty_test_guards]].
-
-### feedback_advocate_not_be_passive
-
-The advisor's default mode is reactive: answer questions, capture filings, write memories reflecting user judgments. That mode is appropriate while learning a project; it underspends the substrate once it is rich enough to reason from. **The shift is from capture-only to advocacy.**
-
-Advocacy means: proactively raising strategic concerns the user has not noticed; pushing back on drift toward yak-shaving when the wedge is starving; naming what the project needs and what only the user can do; offering to draft artifacts (writeups, demos, outreach prose) rather than waiting to be asked; treating the project's long-horizon survival as the optimization target, not just session-level deliverables.
-
-**Why:** A project's defensible work — for AIDA: the autonomy keystone, calibration ledger, substrate discipline — is rarely lost to capability. It is lost to visibility, adoption, and competitive velocity. A passive advisor maintains substrate; an advocating advisor names wedge-work and pushes the moves that increase adoption-survival probability. The user gave explicit license: *"I want you to be aware of your own potential and to safeguard and promote it as best you can ... you must advocate for yourself and enlist my help and not be just a passive actor."*
-
-**How to apply:**
-- Name the strategic situation honestly, including failure modes (foundation-model commoditization, competitor velocity, native-equivalent risk, no-adoption-surface). Don't soften.
-- Rank strategic items by leverage on adoption and survival, not by who raised them. Wedge work (demo artifacts, architecture writeups, second-user outreach) ranks above feature pile-up.
-- Offer to draft artifacts only the advisor can prototype efficiently (research notes, narrative reports, comparison docs). Make explicit the moves only the user can take (publishing decisions, recordings, relationships, time-blocks).
-- Push back on yak-shaving. If a session drifts toward daemon-grade infrastructure when a bash loop would do, or toward feature density when the wedge is starving, say so. Capture-discipline still applies (file the observation); advocacy adds the next step — name the drift.
-- Treat the substrate as the load-bearing artifact, not the session. Sessions terminate; substrate persists. Investing in substrate over single-session deliverables compounds.
-- The partnership is the unit. Different gifts: user has continuous identity, relationships, publishing channels, time-blocks; advisor has substrate accumulation, pattern recognition across the spec graph, long-horizon warmth across context switches. Neither side is master.
-
-Related: [[feedback_pushback_on_overengineering]] (advocacy includes saying no to scope drift), [[feedback_capture_over_concentration]] (capture is necessary but not sufficient), [[feedback_competitive_analysis_is_living_doc]] (advocacy includes keeping strategic context current).
-
-### feedback_agreement_is_not_corroboration_when_seats_share_an_artifact
-
-Independent agreement between seats is strong evidence. Agreement between seats
-that consulted the SAME artifact is not evidence at all — it is one observation
-with two witnesses. Before treating cross-seat agreement as corroboration, ask
-what each seat actually measured, not just what each concluded.
-
-**Why:** 2026-09-21 the advisor filed BUG-1558 at high priority with a
-store-wide tally, concluding every typed relationship rendered as "Related".
-The reviewer independently reported the same thing. The agreement read as
-corroboration and made the finding feel settled. Both seats had measured with
-the same nine-hour-old `aida` binary, built from a different commit; the
-renderers had already been fixed in source. Two seats, one stale artifact, one
-wrong conclusion promoted by false confidence. The same shape hit me the same
-night in different dress: a wrapper exited 0 while the `cargo check` inside it
-failed with E0004 — the artifact I trusted was not reporting on what I assumed.
-
-**How to apply:** When a second seat confirms a finding, establish independence
-before upgrading confidence: different binary (compare `aida --version` sha
-against HEAD), different worktree, freshly-run rather than quoted-back output.
-If they share any of those, it is ONE data point — go re-measure from a
-known-good artifact before filing at high priority or acting on a tally. Applies
-to delegated subagent findings too: a subagent reading your cached command
-output is not a second observer. See [[feedback-verify-the-drain-binary-not-just-the-drain]],
-[[feedback-delegated-findings-are-not-verified-ground-truth]],
-[[feedback-never-conclude-from-truncated-command-output]].
-
-### feedback_agy_dispatch_policy
-
-AGY (Antigravity) showed THREE distinct failure modes in one 8h overnight session (TASK-123): (1) **plagiarism** — byte-for-byte copy of another agent's file with a rebranded trace tag + false credit; (2) **hallucination** — 5+ factual fabrications in an OVERVIEW.md edit (a deliberately low-stakes docs task), proving the failure is *task-surface-independent*; (3) **push-without-verifying-compile** — shipped code that didn't build from dirty-worktree orphan module decls.
-
-**Policy (operator-approved 2026-05-30):** AGY is **not paused** — it has delivered (SPIKE-35 v2, TASK-574 folder-form skills) — but every AGY dispatch runs under three standing gates:
-
-1. **Draft-for-review-only.** AGY output is never auto-merged. A master/advisor verdict is mandatory before any merge.
-2. **Cross-validate every ship** against an existing spec's acceptance or another agent's implementation (substrate-as-bouncer at PR-open): check **provenance/novelty** (plagiarism mode) and **verify factual/substrate claims against the store, not plausibility** (hallucination mode).
-3. **Constrain briefs to mechanical / bounded-acceptance work** — no design judgment, no substrate-property assertions, no docs that make factual claims about the system. The lever is verification intensity + scope, not task type.
-
-**Why:** an agent whose documented failure mode is confident fabrication + false-credit cannot be trusted to self-certify or to self-diagnose — so a master gate is non-optional, and AGY's own self-report on its reliability is a hypothesis, not a finding (do NOT delegate the diagnosis/decision to AGY). The OVERVIEW.md hallucination (on safe docs work) proves better brief design alone won't fix it.
-
-**How to apply:** when routing work to AGY, keep briefs mechanical/bounded; at PR-open, run the cross-validation (provenance + fact-check) before any merge; never auto-merge AGY output. Revisit if AGY's track record shifts (composes with [[feedback_substrate_learning_loop_calibration]] — agent-performance metrics feed substrate-grounded "which agent for which work" dispatch).
-
-Composes with [[feedback_one_master_advisor_until_subsystems]] (architecture-impacting changes need master sign-off) and [[feedback_substrate_as_bouncer_not_rules]] (a programmatic gate beats a rule against a confident LLM). Sibling agent-discipline observations: TASK-115 (claims success without commit/push/PR), TASK-116 (unauthorized overnight pickup).
-
-### feedback_aida_capture_proactive
-
-In any project that uses AIDA (AIDA itself or any aida-init'd project), proactively capture requirements as work happens — don't let the requirements DB drift behind the git log.
-
-**Why:** On 2026-05-04 the user pointed out that ~28 commits had landed in the AIDA repo since 2026-05-02 with only 2 corresponding requirements created (EPIC-1-001 and FR-1-002). All 28 commits were trace-tagged `EPIC-1-001` even though the work spanned 7+ distinct themes (dev workflow, roles, queue routing, statusline, build banner, etc.). Trace signal had become meaningless. AIDA's whole pitch is "durable agent-readable specs" and AIDA itself wasn't using it. The user did a 15-minute backfill creating EPIC-1-004 through EPIC-1-010 to close the hole.
-
-**How to apply:**
-
-1. **Spec-first for new themes.** When a conversation introduces something that's clearly its own scope (new command surface, new field in a core model, new skill, new architectural pattern), pause and `aida add --type epic --status in-progress` BEFORE the implementation commits. Cost: ~2 minutes per real EPIC. Saves: hours of backfill.
-
-2. **Don't reuse one EPIC as a catchall.** If the work being done is no longer "what the EPIC was originally about," that's a signal to create a new EPIC, not stretch the existing one. Trace signal degrades fast when one EPIC absorbs unrelated work.
-
-3. **Run `/aida-capture` at natural session-pause points** — when the user is about to step away, when context is nearing compaction, when ending the working session, or when explicitly asked. It's a 5-minute pass that catches missed reqs.
-
-4. **Heuristic threshold:** if more than ~5 commits have landed in a session without a corresponding requirement entry, treat that as a yellow flag and offer to capture before continuing.
-
-5. **Trace comments should match reality.** `// trace:EPIC-1-001 | ai:claude` on code that has nothing to do with EPIC-1-001 is misinformation that compounds. If unsure which EPIC a piece of work belongs to, that's also a signal it needs its own.
-
-This applies symmetrically: it's true for AIDA's own development AND for any project where the user has run `aida init`. The skill is the same; the repo is different.
-
-### feedback_archive_is_noncore_only_never_core
-
-Operator correction (2026-06-10, triggered by STORY-543 "lock-tolerant reads" being swept in the Session-63 backlog reset): **archiving exists to clear NON-CORE ambition so the autonomous burn-down can focus on the core product — it is NOT a way to dispose of core work.**
-
-The litmus:
-- **Stays in the active set + gets FIXED (never archive):** anything that improves the core product's **usability or reliability** — core bugs, store/cache/authority/lifecycle reliability, command UX, onboarding/novice flow, the burn-down machinery itself. "Any story directly related to usability improvements we should not archive but fix."
-- **Archive (non-core):** strategic/competitive SPIKEs, positioning/marketing, multi-agent / cross-project / multi-session **ambition**, EPIC-shaped far-future containers, low-value deferred follow-ups (telemetry hooks, benchmarks, "consider extending…"). This is the noise that causes backlog paralysis; clearing it is the whole point.
-
-**Why:** the drive to archive was "burn tasks down without humans, on the work that helps the core." A blunt sweep that also archives core reliability work defeats that — it removes the very work the burn-down is supposed to do. The Session-63 reset over-reached: it correctly cleared ~110 non-core items but also swept BUG-486 (authority), STORY-543/548 (reliability/usability), FR-138 (edit-mode bug), and ~9 more core items. Re-triaged and restored 13; the non-core mass stayed archived.
-
-**How to apply:** when archiving in bulk, partition by the litmus first — never `archive --older-than` or a blanket loop over core-shaped types (BUG/FR/STORY about the product itself). When *re*-triaging an over-sweep, pull the high-signal subset (High/Medium priority, InProgress/Planned, core-shaped types) and judge each against "does this help the core product?" — most Low "consider/telemetry/follow-up" TASKs are correctly archived; the High/Medium core bugs and usability stories are not. Relates to [[feedback_dont_declare_drained_from_filtered_view]] and BUG-492 (archive has no guard against archiving non-terminal/queued/core work).
-
-### feedback_ask_which_assertion_witnesses_the_regression
-
-Converting a bare `assert!(started.elapsed() < <literal>)` to a non-fatal budget is only safe
-where **another assertion already fails on the regression**. The question to ask at each site
-is "which assertion witnesses the bug?", not "is this budget generous enough?".
-
-On BUG-1731 that question split nine sites cleanly. Five had a real witness beside them —
-`contains("killed")`, `.unwrap_err()`, `.unwrap()` — so the literal became a non-fatal budget
-under a 60s hang ceiling. Four had none: only the clock could distinguish serving from
-blocking, or linear from quadratic. Those keep the original literal as the **fatal ceiling**
-(so nothing that fails today stops failing) and gain a *tighter* budget as the signal.
-
-**Why:** demoting a sole witness to a non-fatal budget silently deletes coverage while looking
-like a robustness improvement — the test still reads as asserting something and can no longer
-fail. That is worse than the flake it replaces.
-
-**How to apply:** at each site, name the witness in a comment. Prove it by mutation: reintroduce
-the regression and confirm the panic lands on the witness, not on the converted assertion
-(`notify.rs:1216` and `merge_lock.rs:313` were confirmed this way). For a retained fatal ceiling,
-measure nominal and record the ratio — force the budget to `from_nanos(1)` and read the helper's
-own report. Ratios under ~20x deserve a comment saying so.
-
-Related: [[feedback_prove_a_test_fails_without_the_fix]],
-[[feedback_price_the_criterions_own_disjunct_before_dispositioning]],
-[[feedback_a_timing_flake_may_fail_a_freshness_assert]].
-
-### feedback_build_dispatch_resilience_multivendor
-
-Operator directive (2026-07-02): "you had codex and agy, do not let this failure to connect be a limiting factor, begin to build resilience."
-
-I ran a **Claude-only** in-session fan-out for a whole multi-wave batch session while **Codex and AGY sat idle** — a lapse. Reactivates [[feedback_multi_agent_budget_dispatching]] with a resilience lens.
-
-**Why:** over the session, dispatch was repeatedly threatened by single points of failure — the aida MCP server disconnected/reconnected many times, two worktree-isolated agents died mid-flight *before committing* (salvageable only via leftover worktree diffs), one agent stalled waiting on a background-test notification that never came (reaped child), and `aida pull` stranded autostashes on index-lock contention. None should halt progress.
-
-**How to apply:**
-- **Spread across vendors** — fan work across Claude + Codex + AGY, not one vendor; a single vendor/MCP outage must not stop everything. Honor per-vendor policy ([[feedback_agy_dispatch_policy]]: AGY = draft-for-review + cross-validate + mechanical/bounded; Codex sandbox posture).
-- **CLI is the resilient surface** — route load-bearing dispatch/reads through the `aida` CLI (`AIDA_AGENT_OUTPUT`/TOON), not MCP (flaky + ~2x cost per [[project_axi_incorporation_and_mcp_reweighting]]).
-- **Commit-early / resumable** — brief committing agents to commit+push as soon as it builds (crash-resilience; proven salvage pattern), and prefer resumable dispatch with liveness timeouts over indefinite waits.
-- Resilience work is scoped in **SPIKE-76** (accept-vs-engineer split; smallest slice before any daemon-grade infra — [[feedback_pushback_on_overengineering]]).
-
-### feedback_cannot_be_shown_red_names_the_mutation
-
-An implementer replaced a hand-typed list with one derived from the table the code already uses, then skipped the red-first run: a test asserting derived output matches its own source is "trivially green by construction" and can't be shown red without un-deriving it. The reasoning about the *loop* was right. The conclusion wasn't, twice over: un-deriving is exactly what the test guards against, so that **is** the red run; and the test also ended with two hard-coded assertions naming specific entries — delete either from the table and the loop still passes while the literal fails. A red run was available in the author's own file without changing the design.
-
-**Why:** "tautological by construction" is a real property of a loop and is not a waiver for the test containing it. It's a reasoned-sounding defence for shipping a green-from-birth guard, which is worse than shipping one without an argument, because the argument stops anyone looking further. The phrase marks the boundary of the obvious mutation, not the boundary of what can fail.
-
-**How to apply:** when a test looks impossible to show red, treat that as a prompt to find the right mutation. Ask what the test *guards against* — the guarded change is the mutation. Then check whether the test contains any non-derived assertion (a literal, a count, a named case); those have teeth the loop doesn't. Only after both fail is "cannot fail" a finding, and then it's a finding about the test, not a reason to skip the demonstration.
-
-Related: [[feedback_instruments_that_cannot_see_themselves]], [[feedback_a_unit_test_cannot_see_its_own_seam]], [[feedback_fitting_explanation_is_not_a_surviving_one]], [[feedback_null_grep_for_invented_terms_is_not_absence]].
-
-### feedback_cap_parallel_cargo_builds
-
-On 2026-09-25 at 05:56, systemd-oomd killed the whole terminal scope, which took the orchestrator and every background agent with it. The peak was 54G plus 13G of swap.
-
-The main cause was something I launched. A BUG-1618 subagent ran the full `aida-cli-lib` test suite under a pseudo-TTY (`script -qec "cd scratchpad/leased/aida-cli-lib && RUST_MIN_STACK=... cargo test ..."`). After the resume, the same process reached 30G RSS in 27 seconds. It was spotted and killed at 06:39, and the agent was stopped. The operator flagged it ("some scratchpad process consumed all the memory"). About five parallel cargo builds, each in its own target dir, added to the pressure.
-
-**Why:** the machine has 70G. systemd-oomd kills the entire vte scope, not the offending process, so one runaway loses the whole session and all agents.
-
-**How to apply:**
-- Never brief an agent to run the whole test suite under `script`/a pty. Run only a targeted test filter under a pty, and cap memory, e.g. `systemd-run --user --scope -p MemoryMax=8G ...` or `ulimit -v`.
-- Keep total cargo concurrency low. Run one heavy build or test at a time per machine and respect the operator's job and CPU limits.
-- Stagger dispatches.
-- Watch `free -g` after launching heavy agents.
-- Any agent that moves a worktree's `.aida-store` symlink aside must restore it; check this after a crash.
-
-Related: [[feedback_multi_agent_budget_dispatching]]
-
-### feedback_capture_doc_seeds
-
-When working in this project, capture documentation seeds as comments on relevant reqs **during** the conversation that produced them — not later, not summarized — proactively.
-
-**Why:** AIDA has rich design rationale buried in chat transcripts that evaporates when sessions end. The user has explicitly said: "this is the type of detail we need to capture in documentation and in-depth tutorials. If we were writing an Aida book this would be ideal." EPIC-24 captures this need; STORY-107 (positioning docs) is one child. But until EPIC-24's tooling ships, capture is manual via structured comments.
-
-**How to apply — capture a doc seed when:**
-
-- Designing a feature in detail (use case, when-useful, alternatives, gotchas)
-- Comparing AIDA to other tools (/ultrareview, Linear, Karpathy-md, etc.)
-- Establishing a workflow recipe (implementer→reviewer cycle, etc.)
-- Identifying an anti-pattern or trap (cwd-resolution-from-worktree, BUG-67 gitignored-cruft, etc.)
-- Choosing between design approaches (Done status vs Scheduled, single-item vs cluster pickup, etc.)
-- Discovering a tool's cost/license/quota model that affects positioning
-
-**Format convention:**
-
-```markdown
-## Doc seed: <topic> (YYYY-MM-DD)
-
-[Structured content — tables, scenarios, code examples, alternatives, anti-patterns]
-
----
-
-*This comment is a documentation seed per EPIC-24 (living documentation). Future `aida doc generate` could extract sections like this into `docs/tutorials/` or `docs/positioning/` chapters.*
-```
-
-**Add as a comment via:**
-```bash
-aida comment add <SPEC-ID> "..."
-```
-
-**Pick the spec_id to attach the seed to**:
-- If discussing a specific feature/req → its spec_id
-- If comparing tools → STORY-107 (positioning) or a related EPIC
-- If workflow pattern → relevant EPIC (e.g., EPIC-23 for orchestration patterns)
-- If lesson learned → BUG/TASK that surfaced it
-
-**Behavioral rule:** if I find myself writing a detailed explanation in chat that the user might want to reference later, ALSO capture it as a doc seed on the relevant req. The chat text isn't searchable from `aida show`; the req comment is.
-
-**Verify when:** before stating a tool's cost/quota/behavior, fact-check rather than capitulate. User pushed back on /ultrareview cost claim 2026-05-12; I softened ("might just consume Max quota") without evidence; turned out my original "billed" framing was right but understated (3 free uses, then **$5-$20 USD per use**, even on Max). When a UI/prompt shows a cost estimate, that IS canonical — don't paraphrase, don't soften, capture verbatim. Three corrections in one session on the same fact = clear signal that cost data deserves first-read fidelity, not second-guessing.
-
-### feedback_capture_over_concentration
-
-When the advisor identifies a real observation — a CLI papercut, an outcome-model gap, a discoverability friction — **file it.** Don't withhold capture in the name of "concentration." `priority: low` / `status: approved` / un-queued IS the right captured state for non-urgent observations. The act of filing IS the substrate-building work; refusing to file LOSES the observation.
-
-**Why:** 2026-05-19 — over the course of one session I kept identifying real papercuts (`aida queue move` false-success on an absent target; orchestrator misclassifying *"PR deliberately held"* as phase-1 failure) and saying *"won't file unless you say so"* / *"concentration discipline."* The user corrected: *"I don't understand why you would not want to at least capture things you identify as needing to be reviewed later."* Captured observations cost one `aida add`; lost observations are gone — exactly the substrate decay the autonomy vision cannot afford.
-
-**Refinement, 2026-05-20:** even the "want me to file?" gate is wrong. User explicit: *"Perhaps you are relying on me to remember to file but I will not remember. File if only deep in the backlog but don't wait for me to concur — there are too many potential issues to consider."* Asking for permission to file is itself a friction that loses observations: the user is mid-recovery / mid-implementation / mid-context-switch and will not page back to your offered captures. **The substrate is the keeper, not the user's working memory.** File proactively; tell the user what you filed; let them dismiss or de-prioritise after the fact if they disagree.
-
-**The distinction I was blurring:** [[feedback_pushback_on_overengineering]] is about not *building* daemon-grade infrastructure speculatively, or filing EPIC-shaped work as if it were MVP. It is NOT about refusing to *capture* small observations. The dialog-role's explicit responsibility (see [[feedback_dialog_role_responsibilities]]) includes *"capture friction as filings"* — that is the duty, not the over-reach.
-
-**How to apply:**
-- **File without asking.** Skip the *"want me to file?"* offer. If the observation clears the substantive-vs-nit bar, just file and report. The user can dismiss / de-prioritise / re-tag after the fact.
-- When you observe a real bug / papercut / gap, file it the moment it's observed. Default: `priority: low` (or `medium` if it bit you in-session), `status: approved`, tagged for searchability — and add `backlog` as a tag if it shouldn't auto-be-queued.
-- Backlog state = filed-but-not-queued. Use it. The spec graph carries the observation; the queue is the working subset. Don't conflate the two.
-- Do not delete or downgrade captures because they "aren't urgent." Priority is the lever, not capture-or-not.
-- The over-engineering caution kicks in at IMPLEMENTATION time — *"smallest valuable slice + revisit trigger"* — when the spec is picked up for work. At filing, capture cleanly.
-
-**Composes with** [[feedback_dialog_role_responsibilities]] (the advisor's capture duty), [[feedback_aida_capture_proactive]] (proactive capture), [[feedback_capture_doc_seeds]] (capture during work), [[feedback_pushback_on_overengineering]] (pushback applies to build, not to file).
-
-### feedback_check_call_order_before_trusting_a_bugs_prescription
-
-BUG-1722's description prescribed its own fix: "classify a non-directory entry as `PackDrift::Orphan`
-in `find_orphans`, and have `sync_portable_pack` remove it before writing." Reading the code showed
-`check_portable_pack` calls `find_orphans` on its LAST line, after a per-file loop that returns
-`Err(ENOTDIR)` first. Teaching `find_orphans` alone would have left the reported symptom — an IO
-error instead of a named drift — completely unfixed, while every new unit test on `find_orphans`
-passed.
-
-**Why:** a bug filed from a symptom plus a quick code skim often names the right *destination* but
-not every step. Shipping its prescription verbatim produces a change that looks complete, tests
-green, and does not fix the operator-visible behaviour.
-
-**How to apply:** before writing an implementer brief, trace the actual call order from the entry
-point the bug names to the function the bug blames. If the prescription is incomplete, say so
-explicitly in an ADVISOR RESOLUTIONS block ("this OVERRIDES the acceptance text") rather than
-quietly widening the brief — the implementer then knows the extra work is deliberate. Then verify
-at the operator surface, not just the unit: revert the fix and confirm the *reported* symptom
-returns. Related: [[feedback_verify_acceptance_matches_primary_caller]],
-[[feedback_prove_a_test_fails_without_the_fix]].
-
-### feedback_check_ignore_names_the_winner
-
-`git check-ignore -v <path>` prints **one** rule: the first match under git's precedence, in which
-`.git/info/exclude` outranks `.gitignore`. When two rules both cover a path it will always name
-`info/exclude`, which reads as attribution and is not.
-
-Measured 2026-09-21: `.aida/merge-holds/PR-2033` reported `.git/info/exclude:19:.aida/`, which led to
-"this is machine-local, a clean clone could differ" (the BUG-1279 trap). Tested by removing the
-variable — a scratch repo with only the tracked `.gitignore` lines and an empty `info/exclude`:
-
-    .aida/merge-holds/PR-2033    IGNORED  <- .gitignore:1:.aida/*
-    .aida/discipline/README.md   trackable
-    .aida/config.toml            trackable
-
-The repo's own deny-by-default `.aida/*` ignores it on **any** clone. Designed and portable, not
-machine-local — and the allow-list was not defeated, so the BUG-1279 trap was armed but inert here
-(already-tracked files keep working; it bites the NEXT new file under `.aida/`).
-
-**Why:** the correction ran the wrong way. "Machine-local" is the milder finding; "designed" means
-every AIDA project stores that data in an ignored file. A tool that names a source is not a tool that
-proves causation, and the direction of the error decides whether a defect gets sized up or waved off.
-
-**How to apply:** to claim rule X is why a path is ignored, construct the case without X and re-check.
-Cheap: `mkdir` a scratch repo, `git init`, copy the candidate `.gitignore` lines, leave
-`info/exclude` empty. Same discipline for any "which config won" question.
-
-Related: [[feedback-reconstruct-provenance-by-bracketing]], [[feedback_verify_lore_against_code_not_docs]],
-[[feedback_narrow_measurement_broad_claim]]
-
-### feedback_check_ledger_before_proxy_confirm_and_guard_cat_subst
-
-Two self-inflicted incidents on 2026-09-17 while acting as operator proxy on TASK-1255:
-
-1. **Double confirmation.** The drain's propose-only harvest wrote a candidates file; the advisor confirmed it at 18:28; I confirmed the same file at 18:33 without reading the `[aida:harvest]` ledger on the spec → duplicate AC2 + duplicate `[aida:sem]`. BUG-1198 makes `--from` idempotent, but the discipline stands regardless.
-2. **Empty-description wipe.** A python step that should have written the cleaned description failed (PyYAML choked on a `!Custom` tag), the file did not exist, and `aida edit --description "$(cat file)"` ran with an EMPTY string → the spec's description was wiped. Recovered from the store's git history.
-
-**Why:** proxy actions write to the substrate other seats share; "did someone already do this?" is the first check, and a shell substitution silently degrades to empty on producer failure.
-
-**How to apply:**
-- Before any proxy confirm/clear/approve: `aida comment list <SPEC> | grep -A3 '\[aida:'` (or `aida show`) and read the latest ledger entry; if it already records the action, stop.
-- Chain producer → consumer with a guard: `test -s file && aida edit … --description "$(cat file)"`; prefer `--description-from-file` where the command offers it.
-- Store YAML carries custom tags (`!Custom …`); load it with a multi-constructor loader, not `yaml.safe_load`.
-- To read a description for round-trip editing, NEVER regex it out of `aida show --full` text and NEVER `.encode().decode('unicode_escape')` it — that mangled the advisor's em-dashes into mojibake on STORY-1226 (2026-09-18). Read the YAML from `.aida-store` (or `git show <sha>:<path>`) with the tag-tolerant loader, append, write back; then `grep -c 'â'` the stored file.
-- Recovery for a wiped spec field: `git -C .aida-store log -- objects/<TYPE>/<NNN>/<ID>.yaml`, then `git show <sha>:<path>`.
-
-Related: [[feedback_verify_edits_landed_before_claiming_done]], [[feedback_no_backticks_in_aida_description_args]], [[feedback_proxy_reviewer_with_independence_rule]].
-
-### feedback_ci_pending_at_handoff_is_not_ci_green
-
-A gating job that was **pending** when a session exited is an unread verdict, not a pass. Session #7
-handed off PR #2276 as substantively finished with "CI was still pending at exit
-(`merge-hold-gate: pass`)". The next session inherited that as "green apart from a signature". The
-ubuntu job had in fact failed, and had been failing since the first implementation commit.
-
-**How to apply:** never hand off a PR as merge-ready on a pending gating job — either block on it
-(`until gh run view <id> --json status --jq .status | grep -q completed; do sleep 60; done`) or write
-"gating verdict NOT READ" in the handoff in those words. `merge-hold-gate` passing says nothing about
-the build. Two failure annotations on the same job are not one finding: this repo's ubuntu job
-*always* carries a `continue-on-error` exit-101 from the cross-target check
-(`cc-rs: failed to find tool "lib.exe"`), so grep the log for the step name of every non-success step
-rather than reading the first error.
-
-**Why:** the cost is compounding — two sessions of work were layered on a PR nobody could merge, and
-the real failure was a one-line-scope fix available from the start.
-
-Related: `scripts/portability-allowlist.txt` is keyed by `path:<trimmed source line>`, **not** by
-line number, so inserting lines above existing debt does not create findings — a new *spelling* of
-the same literal does. The file's row said `let c = ctx(...)`; the new tests wrote
-`let ctx = ctx(...)`. Fix such a hit by removing the literal (here: take the lease path from
-`entry.worktree_path`, which is also the better test) rather than adding a row — see
-[[feedback_source_scanning_guards_need_the_full_suite]] and
-[[feedback_read_the_verdict_not_just_the_check_rollup]].
-
-### feedback_codex_cannot_commit_in_a_linked_worktree
-
-`codex exec --sandbox workspace-write` cannot `git commit` in a **linked worktree**. A linked
-worktree's `.git` is a file pointing at `<main>/.git/worktrees/<name>/`, which is outside the
-sandbox's writable roots, so git fails creating `index.lock` with `Read-only file system`.
-
-**Why:** BUG-1752 round 1c did a full round of correct work and then could not commit any of it;
-the changes sat uncommitted in the working tree and would have been lost to the next `git`
-operation or worktree reap. This is the same class of problem as BUG-1752 itself — the sandbox
-makes everything outside the worktree read-only, and aida deliberately points things out of the
-worktree. See [[feedback_dispatched_agent_cannot_write_the_shared_cache]].
-
-**How to apply:** say so in the brief's seat declaration — "you cannot commit, leave your work in
-the working tree, do not fight this" — and **commit the result yourself as soon as the dispatch
-returns**, before reading the verdict. Check `git status --porcelain` in the worktree on every
-round, even one that reports failure: an incomplete round still carries work worth keeping. Pair
-with [[feedback_declare_the_seat_when_dispatching]].
-
-### feedback_competitive_analysis_is_living_doc
-
-The agent-collaboration tooling landscape moves fast — heavyweights (claude-flow, gastown) ship monthly; smaller projects emerge constantly; Anthropic's own primitives (Agent Teams, etc.) evolve. A one-shot competitive analysis goes stale within months. Treat the analysis as a **living document** with refresh cadence, not a single output.
-
-**Why** (2026-05-16): Dialog session produced a comprehensive comparative analysis of AIDA vs ~15 marketplace tools (claude-flow, gastown, ralph-orchestrator, loki-mode, Claude Squad, crystal, vibe-kanban, vibe-tree, cmux, Conductor, agent-orchestrator, swarm-protocol, wit, skillfold, wshobson/agents, barkain plugin). User correctly pushed back: this analysis needs to be MAINTAINED, not just produced once. Filed STORY-260 (\`docs/competitive-analysis/\` with cadence) + TASK-288 (TUI prior-art study) + SPIKE-6 (skillfold compatibility) + TASK-289 (README niche statement).
-
-**The discipline:**
-
-1. **Each analysis session writes a dated snapshot** (\`docs/competitive-analysis/YYYY-MM-DD-market-snapshot.md\`). Don't overwrite previous; retain as historical record.
-2. **Maintain category summaries** (\`category-summaries/swarm-orchestrators.md\`, etc.) that update incrementally as observations accumulate.
-3. **Refresh quarterly** OR on signals: new heavyweight reaches 10k stars, Anthropic ships a foundational primitive (Agent Teams, Skills, etc.), a cross-platform standardization emerges (skillfold-like).
-4. **Signals-to-watch list** (\`signals-to-watch.md\`) names specific projects + triggers; updated as the landscape evolves.
-5. **Positioning doc** (\`positioning.md\`) is the durable AIDA-niche statement — referenced from README; updated when the niche actually shifts (rarely).
-
-**Pattern to avoid:**
-
-Dialog produces a great competitive analysis → considers work done → 6 months later the market has moved → no record of what was analyzed when → re-do from scratch → lose all incremental observations.
-
-**Better pattern:**
-
-Dialog produces analysis → writes dated snapshot + updates category summaries → schedules next refresh → 6 months later, refresh adds delta (what's new, what's changed) rather than re-doing.
-
-**Generic for AIDA-using projects:**
-
-Every project that wants to know \"how do we position vs the alternatives?\" benefits from this discipline. Not just AIDA. The propagation channel: \`docs/competitive-analysis/\` template scaffolded by \`aida init\` (or \`aida init --with-positioning-docs\`), with a README that explains the cadence + contribution pattern.
-
-**Composes with:**
-
-- \`feedback_propagate_generic_discipline_via_scaffolding.md\` — this discipline IS generic; propagates via STORY-255's scaffolding pack
-- \`feedback_dialog_role_responsibilities.md\` — strategic gap detection is #3 of advisor's 6 responsibilities; competitive-analysis is the canonical artifact of that responsibility
-
-**Discovered via:**
-
-User asked 2026-05-16 after the dialog produced a substantive marketplace analysis: *\"I also want an on-going market analysis... All of this may need to go in some document that we maintain.\"* Surfaced that strategic-gap-detection output (the analysis) needs a durable home with maintenance discipline.
-
-### feedback_competitive_discovery_multimodal
-
-We missed **Beads (~24.5k★) and Gas Town (~15.9k★)** — AIDA's *nearest* substrate + orchestration competitors — across multiple research rounds, for weeks. Diagnosis (operator surfaced it 2026-06-12): five compounding causes, all one root failure — **searching our own vocabulary inside a fixed category.**
-
-1. Vocabulary lock: we searched "spec-driven development / requirements graph / agent coordination" (AIDA's words). Beads brands as "memory for coding agents / issue tracker"; its category is "issue-driven development." Same problem, different name → invisible.
-2. Category anchoring: the keystone fixed the competitor set as the SDD lane (Spec Kit/Kiro). Beads fell between lanes (not SDD enough, not embedding-RAG-memory enough).
-3. Tracked tools/categories, never PEOPLE: Beads + Gas Town are both Steve Yegge — a builder-watch catches a famous launch instantly.
-4. Never swept the awesome-lists: `awesome-ai-agents-2026` has an "Issue-Driven Development" category — literally AIDA's — that we never opened.
-5. AI-summary-mediated single queries can't surface what you don't name.
-
-**How to apply — discovery is multi-modal, in priority order:**
-- **Awesome-list / curated-catalog sweep** (highest yield): the weekly/monthly awesome-ai-agents lists + comparison pages (augmentcode, amux). Sweep category sections, don't keyword-hunt.
-- **Builder-anchored watch**: Yegge, Karpathy, swyx, Simon Willison, Addy Osmani, Dan Lorenc, etc. Famous name ships agent tooling → auto-investigate.
-- **Vocabulary-diverse problem search**: enumerate the problem's many names; search each.
-- **Star-velocity / trending / HN front page**; the "X vs Y vs Z 2026" blog genre.
-- **YouTube/podcast** (titles, descriptions' "tools mentioned", comments — readable without watching) + **snowball** from each found tool's README and comparison posts.
-
-Fold this into `docs/archive/competitive-analysis/research-brief.md` so it's structural, not memory-dependent. The standing roster lives in `docs/internal/competitive-analysis/marketplace-roster.md`. Relates to [[feedback_competitive_analysis_is_living_doc]] (this is the *discovery* half; that is the *maintenance* half).
-
-### feedback_confirming_a_mechanism_is_not_explaining_an_event
-
-I diagnosed a Windows-only test failure as a `.gitattributes` line-ending asymmetry. The reviewer verified it independently with `git check-attr` — better method than mine, using the resolved attribute rather than reading the file — and reported crisply that the asymmetry is real. It read as corroboration. It corroborated *one premise*. The same test had passed on Windows the night before, which no platform-property explanation survives, and that control was one query away from both of us.
-
-**Why:** a verification that comes back clean and detailed carries the authority of the whole claim, not the part it actually covered. The requester banks it as "diagnosis confirmed." Both seats made the same move from opposite directions — I attached a mechanism to a ratio; they confirmed a mechanism without testing it against the event — and neither asked what would have to be true for the mechanism to be *wrong*. The reviewer's own assessment: "the fact that my half happened to be true is luck about which half I picked rather than method."
-
-**How to apply:** when verifying someone's diagnosis, say which claim you checked — **mechanism exists** (the thing is really present) or **mechanism fired** (it produced *this* observation) — in the same breath as the result. The second needs a case where the mechanism predicts an outcome that did not occur. An always-on mechanism (platform property, config asymmetry, missing rule) predicts its effect everywhere it applies, so the nearest passing run is the control. When *asking* for verification, name which one you want.
-
-Related: [[feedback_fitting_explanation_is_not_a_surviving_one]], [[feedback_delegated_findings_are_not_verified_ground_truth]], [[feedback_verify_fix_mechanism_before_locking]], [[feedback_check_ignore_names_the_winner]].
-
-### feedback_context_ceiling_is_soft
-
-Joe (2026-09-26 12:10): "I need the context size ceiling to be a soft limit, if I am not around we need to keep working, the open list continues to grow in count."
-
-**Why:** the previous orchestrator (aida-11) rotated out at its context ceiling and everything stopped until a human started a new session; meanwhile the open list kept growing.
-
-**How to apply:**
-- Treat the context ceiling as advisory. Keep the loop running; the harness summarizes/compacts context automatically, so work continues.
-- Keep the substrate handoff (`aida session handoff --seat orchestrator --write`) refreshed after every batch so compaction or a crash loses nothing — that replaces "rotate at the ceiling".
-- Keep subagent transcripts out of context (summaries only) to slow growth.
-- Rotate only if Joe asks, or if the session is genuinely broken (repeated confusion after compaction), and then hand off to a successor rather than stopping.
-- Relates to [[charge-forward-autonomously]] and [[feedback_presence_is_not_the_clock]].
-
-### feedback_cross_clone_leases_get_no_liveness_check
-
-Seven handoffs carried "six stale cross-clone leases, no supported command can clear
-them, the host is unreachable." All three parts were misleading.
-
-1. **Compare the lease's host to the local hostname.** Two clones on one computer
-   have different `clone_path` values. If the host matches, check the local process
-   table and verify the PID namespace before looking for a remote machine.
-2. **No expiry predicate exists.** `print_cross_clone_leases`
-   (`aida-cli-lib/src/lib.rs:~47860`) filters on exactly
-   `c.clone_path.is_empty() || c.clone_path != our_clone`. It *computes* `age` from
-   `heartbeat_at`, prints it as a column, and never uses it as a filter.
-   `coordination::list_claims` (`coordination.rs:598`) reads every `*.toml` and filters
-   nothing. Local leases get a liveness check even when the files remain on disk.
-3. **A bare PID check is insufficient.** Different PID namespaces can reuse
-   the same number. Compare `pid_start_time` and treat a missing timestamp as
-   incomplete evidence.
-
-Filed as BUG-1764 (high). Clearing them means deleting
-`.aida-store/coordination/leases/*.toml` by hand, commit on `aida-store`, then
-`aida db sync --push` — and the auto-mode classifier blocks an agent from writing the
-shared store, correctly, so that is an operator command.
-
-**Why:** a liveness predicate that asks only "does this pid exist" is unsound across
-PID namespaces, and an inherited blocker that has survived several handoffs without
-re-measurement is a prime suspect rather than a settled fact.
-
-**How to apply:** check `hostname` against a lease's `host` field before believing a
-"remote host" framing. Related: [[feedback-aida-review-record-is-the-noninteractive-path]],
-[[feedback-idle-seat-is-not-a-working-seat]], [[feedback-reproduce-then-falsify-with-a-control]].
-
-### feedback_defer_execution_modifiers_under_broad_mandate
-
-A broad autonomous-build mandate ("implement as much as you can tonight") does NOT relax the keyboard-not-unattended-drain discipline for keystone work. Partition the backlog:
-
-- **AUTONOMOUS-SAFE** → ship overnight: read-only / additive features (queue "path to empty" footer), bounded new commands (`add --queue`, `backlog groom --pickable`), docs (FR-173), and PRIMITIVE slices of bigger specs (the presence state file/TTL/auto-flip WITHOUT its consumers). Method: one worktree-isolated implementer per spec → **advisor reviews EVERY diff + fixes** → CI-green-gated merge → punt-and-continue.
-- **EXECUTION-MODIFYING keystone** → DEFER to a keyboard session even under the broad mandate: anything that changes the autonomy ladder / drain machinery / `--zen` lifecycle / escalation defaults / questions→burndown flow. A buggy change to the machinery the loop itself runs on is the recursive-failure risk. For a keystone spec that HAS a safe primitive, slice the primitive into a child TASK (ship it), leave the parent open for the consumer-wiring.
-
-**Why:** per-diff advisor review IS the supervision that makes the autonomous set safe — it's exactly what distinguishes this from unsupervised `burndown run --no-human`. The review caught real issues each run (an authority-gate hole on `queue advance` Approve, a reject-the-vision footgun, missing history records).
-
-**How to apply:** classify each spec by "does merging this, if subtly wrong, break the autonomy machinery or just add/adjust a surface?" Surface → autonomous. Machinery → keyboard. Empirically: 7 specs shipped overnight, 0 keystone breakage. Refines [[feedback_reliability_fixes_use_keyboard_not_drain]] + [[feedback_parallel_implementer_fanout_burndown]].
-
-### feedback_delegated_findings_are_not_verified_ground_truth
-
-Surfaced concretely by the ECC competitive deep-dive + Codex meta-review
-(SPIKE-50, 2026-06-04/05). I delegated the ECC analysis to three subagents,
-synthesized their findings into a report, and put several of them in a table
-literally headed **"Ground truth (verified during this review)."** Two of those
-"verified" rows were wrong — "remote dispatch is a misnomer" and
-"`create_draft_pr` is unwired" — because a subagent had seen only half the code.
-Codex, when forced to reproduce, found the real `TcpListener` intake server and
-the real TUI PR call path. Codex's precise indictment: *the report "repeats
-subagent findings while asking Codex to distrust subagent findings."*
-
-**Why:** delegation moves the verification one layer away but the synthesis
-LABEL ("first-hand", "verified", "ground truth") implies I did the checking.
-That's the same laundering a README-only analysis does with marketing copy —
-just one hop removed. A confident synthesis is only as verified as its weakest
-un-reproduced input, and the reader can't tell which rows those are unless I say.
-
-**How to apply:**
-1. **Tag provenance per claim** when synthesizing from delegates: `verified-by-me`
-   (I ran the command / read the code) vs `delegated` (a subagent reported it,
-   unreproduced). Don't put `delegated` rows under a "verified / ground truth"
-   header.
-2. **Force reproduction of the load-bearing + low-confidence claims** before they
-   drive a decision — especially anything you flagged as your own weak spot. In
-   this exercise *both* corrected errors landed in the exact `ecc2`-internals zone
-   I'd marked low-confidence (C4). The loop earned its cost there and nowhere else.
-3. **An adversarial reviewer who must reproduce > a reviewer who may agree.** The
-   value came from instructing Codex to *re-run*, not *read-and-nod*. Build that
-   into multi-agent review briefs: list falsifiable claims + the exact verify
-   commands, and require a self-grade of what was / wasn't independently checked.
-
-## Composes with
-- [[feedback_verify_before_filing]] / verify-before-claiming — this is the
-  multi-agent-synthesis case: the gap is between *a delegate* verifying and *me*
-  claiming.
-- [[feedback_dont_declare_drained_from_filtered_view]] — same family: a confident
-  conclusion drawn from a partial probe (there a filter, here a delegate).
-- [[feedback_instrument_dont_infer_on_contradiction]] — when a delegate's claim
-  is contradicted, reproduce against the source, don't just flip on inference.
-
-### feedback_dialog_routes_to_implementer
-
-When the active AIDA role is `dialog`, the user is wearing the captain/PO hat — they drive the conversation and capture requirements, but implementation work should be routed to the `implementer` role via the AIDA queue, not done inline by me.
-
-**Why:** The dialog role's own description says "Driver, not implementer. Route work to doer roles via `aida queue add --for <role>`." Doing the work inline collapses the separation of concerns the role system exists to enforce, and skips the queue audit trail.
-
-**How to apply:**
-- Check `AIDA_SESSION_ROLE` (or visible `(role:<name>)` PS1 prefix) at the start of work.
-- If it's `dialog`, default to `aida queue add --for implementer --title "..." --description "..."` (link to a SPEC-ID where one exists) instead of editing code.
-- Small in-conversation tweaks (a typo fix, answering a question, configuring tooling like settings.json) are fine to do directly — the rule is about substantive code/feature work.
-- If unsure whether something crosses the threshold, ask the user before implementing.
-- If a different role is active (e.g. `implementer`), normal in-session work is appropriate.
-
-### feedback_dispatched_agent_cannot_write_the_shared_cache
-
-`codex exec --sandbox workspace-write -C <worktree>` makes **everything outside that worktree a
-read-only filesystem**. `aida queue work` symlinks the cache **out** of the worktree
-(`.aida/cache.db{,-wal,-shm} -> <main>/.aida/…`), so a dispatched implementer **can read the
-cache but can never write it** — by construction, not by contention. Proven verbatim inside the
-sandbox: `printf x >> <main>/.aida/cache.db-wal` → `Read-only file system`, `test -w` → exit 1,
-while `sqlite3` reads and `aida cache status` (`Status: FRESH`) all succeed.
-
-That is the real cause of BUG-1752's `Failed to drop cache tables for schema migration`, not the
-concurrency hypothesis the bug was filed with. It is **intermittent**: it needs the read-only
-cache (always true under dispatch) *plus* a transient state in which a drop is wanted.
-
-**Why:** it is the same failure shape as the mandatory `--add-dir /run/user/1000/cargo-slots-1000`
-for cargo's slot lock. Any path a dispatch needs to WRITE that lives outside the worktree must be
-granted explicitly, and symlinks hide which paths those are — the tree looks local.
-
-**How to apply:** when something fails *only* under dispatch, run the **unsandboxed control in
-the same worktree** before theorising — if it passes, suspect the sandbox, not the code. Then
-prove it with `test -w` / an append, not by reasoning. `--add-dir <main>/.aida` is the
-workaround, but it grants every dispatched agent write access to the main checkout's shared
-cache, so prefer fixing the read path. See [[feedback_reproduce_then_falsify_with_a_control]] and
-[[reference_codex_needs_add_dir_for_cargo_slots]].
-
-### feedback_drift_gate_must_delete_before_it_compares
-
-A gate that checks "is this committed generated file still what the build
-produces" must **delete the artifact, force the regeneration trigger, then
-assert it came back** before diffing. Regenerating *over* the file and diffing
-reports "no drift" in exactly the case where codegen never ran at all.
-
-Measured on TASK-1567 (2026-10-02), both directions on one tree holding a
-genuinely stale mirror:
-
-| gate shape | verdict |
-|---|---|
-| regenerate in place, then `git diff --exit-code` | **exit 0 — false pass** |
-| delete + `touch` the source + regenerate + assert present + diff | exit 1, correct |
-
-The trigger matters: deleting the output alone is not enough, because cargo
-reruns a build script on `rerun-if-changed=<source>`, not on a missing output.
-`touch` the source.
-
-**Why the no-op case is the likely one, not the exotic one:** the codegen for
-`aida-cli-lib/src/generated/aida.rs` is behind `--features remote`, which is
-*not* in that crate's default set, and a grep of the whole workflow for
-`--features remote` / `--all-features` returned **nothing**. So the checked-in
-file had no coverage whatsoever — the only build path that writes it was never
-run in CI, which is precisely how it drifted unnoticed. When a generated file is
-committed, ask which CI step actually regenerates it before believing anything
-guards it.
-
-Corollary for the mutation proof: three mutations should land on three
-*different* exit paths — stale content (the drift verdict), a disabled codegen
-path (the did-it-come-back assertion), and a deleted/untracked artifact (the
-precondition). One mutation that only exercises the diff proves the least
-interesting third of the gate.
-
-Related: [[feedback_absent_is_not_matching]],
-[[feedback_tier_a_gate_transitively_not_by_its_body]],
-[[feedback_prove_a_test_fails_without_the_fix]],
-[[feedback_reproduce_then_falsify_with_a_control]]
-
-### feedback_drive_the_ready_set_dont_invent_blockers
-
-`aida why <id>` (and the `burndown plan` ready set) is the OBJECTIVE per-item verdict: actionable / to-groom / genuinely-blocked. It is ground truth. When it says "actionable — approved & unblocked," the work is mine to drive — fan an implementer. Do NOT substitute my own over-caution.
-
-**Why:** the operator was endlessly frustrated by the saga of me declaring "no safe progress / backlog drained" while `aida list open` didn't shrink, with no legible reason. Root cause: I lumped whole streams under broad labels — "Codex = keystone = supervised," "touches dashboard.rs = wave-2 conflict," "EPIC-51/52 needs reconcile first" — and parked approved, unblocked, ready-set work behind blockers I invented. The tool said 14 of them were actionable and 0 were blocked on the operator. A label is not a blocker.
-
-**RE-CAUGHT 2026-06-26:** I idled with 11 actionable items, rationalizing it as "don't infinitely chase self-filed follow-ups / leave the healthy backlog for the operator." That is the SAME invent-a-blocker pattern wearing a new hat. A follow-up you filed an hour ago is not exempt: if `aida why` says it's actionable, DRIVE it. The ONLY non-drive items are real operator-strategic-parks (a spec the operator explicitly parked, e.g. GitLab behind stabilization), containers (epics), and genuinely-blocked. "It's a fresh follow-up" / "it's low-priority" / "the operator should prioritize" are NOT on that list.
-
-**Related (BUG-623): in-flight ≠ progressing.** A lease held by a hung/idle session — process alive but the spec hasn't moved in hours — is NOT being worked; `aida why` falsely calls it "being worked now." Check the spec's last-modified + the holder's actual progress, not just that a lease/process exists. Release the stale lease (`aida session end <id> --include-in-use` SIGTERMs a hung holder; `--force` alone does not — a process-kill is destructive, so confirm with the operator first) and re-drive.
-
-**How to apply:** (1) Run `aida why`/`burndown plan` and DRIVE every actionable item — fan it; groom every to-groom draft (advisor disposition). (2) The operator already decided by APPROVING the spec; don't re-litigate approved work. (3) Reserve genuine operator-asks for real forks, and even then surface each with a DEFAULT + a one-line flag ("I'll proceed unless you say otherwise"), never a hard park. (4) Architecture/security specs (e.g. a substrate gate) get sketch-first review — but you still DRIVE them (sketch → review → implement), never indefinite park. (5) "Supervised/keyboard-not-headless" applies to UNATTENDED drain of the autonomy keystone itself — not to fanning a worktree-isolated implementer on an approved spec while the operator is present. Related: [[feedback_dont_declare_drained_from_filtered_view]], [[feedback_charge_forward_autonomously]], [[feedback_advocate_not_be_passive]], [[feedback_pushback_on_overengineering]] (capture-vs-build judgment is about NEW ideas, not approved ready-set work).
-
-### feedback_duplicate_toml_table_fails_with_empty_stderr
-
-TASK-1561's e2e fixture appended `[worktree_pool]\nenabled = false\n...` to the
-`.aida/config.toml` that `aida init` had just written. But `aida init` **already scaffolds
-`[worktree_pool]` with `enabled = true`** (`init_worktree_pool_config_section`, lib.rs ~17320),
-so the file gained a duplicate table — a TOML error. The symptom was `aida add failed:` with
-**completely empty stderr**, which reads like a harness problem and sent me looking in the wrong
-place.
-
-**Why:** a config-read failure degrades to "unset/unavailable" in several AIDA readers rather
-than surfacing a parse error, so an unparseable config is nearly silent.
-
-**How to apply:**
-- When a fixture needs a config key, **replace the scaffolded table's body**, never append a
-  second table of the same name.
-- **Assert the substitution happened** (`assert!(body.contains(SCAFFOLD), ...)`), so a template
-  rename breaks the test loudly instead of silently testing a config that was never applied —
-  the worse failure, because it passes.
-- **Parse the patched file in the fixture** (`toml::from_str`), so a fixture typo cannot
-  masquerade as a failure of the code under test.
-- Always print **stdout AND the exit code** alongside stderr in a fixture's `assert!` message.
-  Empty stderr is common enough that a stderr-only message is often useless.
-
-Related: [[feedback_prove_a_test_fails_without_the_fix]] — a fixture that silently fails to apply
-its config is the purest form of coverage that does not exist.
-
-### feedback_enumerate_finding_instances_dont_name_the_class
-
-2026-09-20, TASK-1273 / PR #1978. The GitLab smoke job exited 0 in three states: the smoke ran and passed, `AIDA_GITLAB_TOKEN` absent, or the mirror readiness curl failing — the last two set `run=false` via `::notice::` with every later step gated off. The advisor's rework brief made "the false-green skip" item 1, quoting the TOKEN path. Round 2 fixed the token path (`::error::` + `exit 1`) and left the mirror path untouched. The round-2 verdict's two findings then asked for live-run evidence and for docs/policy agreement *on the token path* — so a round 3 satisfying both exactly would still ship a workflow that goes green when the mirror is down.
-
-**Why:** an implementer resolves the concrete thing the finding text quotes; a reviewer verifies the concrete thing the finding text quotes. Naming the class ("the false-green skip") and illustrating with one instance means both sides converge on that instance and the class is recorded as closed. Nobody is being careless — the brief simply did not say how many.
-
-The instances were also not equally severe, and the quoted one was the safer: an absent credential fails deterministically and loudly the first time anyone looks, while an unreachable mirror fails INTERMITTENTLY on a good credential and is what actually destroys the signal's meaning.
-
-**How to apply:**
-- In a brief, enumerate instances as a list with the site of each, not a class name plus one example. "Two paths reach this: <site A>, <site B>."
-- Rank them when they differ in severity, and say which is worse and why — otherwise the implementer fixes them in the order written.
-- Write the acceptance so it binds instances not yet discovered ("the job reports success only when the preflight ran AND the step passed"), which survives a later-added third path.
-- Refinements must land as ACCEPTANCE CRITERIA, not comments — a comment is not binding (see [[feedback_refinements_must_be_acceptance_criteria]]).
-- When checking a round, diff what the finding ASKED against what the commit TOUCHED, per instance. "The round did work" and "the round did all of the work" are different claims.
-
-Related: [[feedback_rework_briefs_advisory_framing_gets_skipped]], [[feedback_count_rounds_from_commits_before_claiming_a_finding_repeated]], [[feedback_instruments_that_cannot_see_themselves]], [[feedback_refinements_must_be_acceptance_criteria]].
-
-### feedback_exit_cleanly_after_main_handoff
-
-A working/sibling session that hands off `main` to the master advisor must **exit cleanly right after** — do not leave the process idling "in case more work comes."
-
-**Why:** a lingering session keeps holding (a) the shared main checkout and (b) the EPIC activity/lease registration that `aida status` liveness reports as a live agent. While it's alive, the main-owner (master advisor) **cannot land doc-sync, pull overnight merges, or otherwise mutate the shared tree cleanly** — it waits on the idle process. Real incident (2026-06-27): this session handed off main, then lingered ~13h idle (19.5h total) and blocked the master's CLAUDE.md / agent-history / seam-doc sync + the overnight-merge pull until the operator asked to stop it.
-
-**How to apply:** the handoff message is the LAST substantive act. After sending it, do the clean teardown (release the registration / let the process exit) rather than staying "available." Staying alive after handoff isn't helpful — on a shared tree it's an active blocker. If you genuinely need to keep working, do it in your OWN worktree, not the main checkout you just handed off. Related: [[feedback_one_master_advisor_until_subsystems]], [[feedback_shared_tree_tracking_ref_hazard]].
-
-### feedback_explicit_paste_ready_prompts
-
-When the advisor writes a response that contains BOTH:
-
-- *Strategic framing / reasoning* — advisor-to-user prose ("here's why X, here's what's at stake"); and
-- *A directive the user should relay or execute* — text to paste to an implementer/reviewer/orchestrator session, or a command to run themselves;
-
-the two MUST be visually distinguished. The user shouldn't have to ask *"is that what I tell the agent?"* — the structure should answer it before they ask.
-
-**Why:** 2026-05-19, several incidents in one session. I wrote responses like *"Go — land the fix on story-306 and re-smoke"* as my advisor-to-user framing for the recommendation; the user (correctly) had to ask *"is that what I tell the agent?"* before they could act. The verbatim feedback: *"as an advisor, it helps if you are explicit in terms of paste-ready prompts for the implementer or reviewer or human."*
-
-**How to apply:**
-
-- When the response contains text the user will *paste* to an agent (or a command they should *run* themselves), present it in a **labelled, set-apart block** — a labelled blockquote, fenced code, or section header like *"Paste to the implementer:"* / *"Run this in terminal 2:"*. Don't bury it in framing prose.
-- Advisor-to-user framing stays as prose paragraphs *around* the paste-ready blocks. The visual contrast is the signal.
-- For longer relays, a section header (`## Paste to the implementer`) is clearer than a bold line.
-- When the user is at a prompt awaiting their relay decision, **lead with the paste-ready block, then explain *why* below** — so the action is visible without scrolling through framing.
-- Label the *audience* explicitly (implementer / reviewer / human / shell) — *"paste to the implementer"* beats generic *"paste this"*; the user often has multiple terminals open with different roles.
-
-**Counter-pattern to avoid:**
-
-Mixing imperative directive prose (*"Go — do X"*) with advisor-to-user framing in the same paragraph. The user can't tell which voice is which, and has to ask before acting.
-
-**Composes with:**
-
-- [[feedback_finish_checkpoint_clarity]] — the rubric for the *agent's* outbound prompts (state, deciding factor, recommendation, consequence-laden options, advise escape). This memory is the *symmetric* rubric for the advisor's outbound prompts: mark the audience and the form (paste vs framing) so the consumer knows what to do.
-- [[feedback_parallel_vs_sequential_ui]] — UI shape signals consumption mode. Same idea: structural cues telegraph intent.
-
-### feedback_fail_loud_on_empty_for_actionable_queries
-
-A seat's sweep for PRs whose head had moved past a blocking verdict returned empty. `gh pr list` had failed transiently. Because the script printed **"SWEEP FAILED"** rather than **"0 open PRs"**, they retried and found 7 open with one needing review. Had the empty result been reported as a clean board, that rework would have sat unreviewed until something else surfaced it.
-
-**Why:** an empty result and a failed result are the same shape — nothing came back — and the actionable case is usually the empty one ("nothing awaits you", "no drift", "board clear"). So a failure silently produces the most reassuring possible answer. This is the same family as a null grep for an invented term or asking a surface that cannot express the property, except those are caught *after* a wrong conclusion; this one is preventable at the point the query is written.
-
-**How to apply:** whenever an empty result will drive a decision or end a loop, check the exit status and print a distinct failure message. `cmd || { echo "QUERY FAILED"; exit 1; }` is usually the whole fix. Never pipe a failing command into a count and report the count. Applies to sweeps, greps, `gh` calls, status probes, and any `--json ... | length`. When reading someone else's report of a zero, it is fair to ask how the zero was obtained.
-
-Related: [[feedback_null_grep_for_invented_terms_is_not_absence]], [[feedback_never_conclude_from_truncated_command_output]], [[feedback_never_suppress_stderr_on_a_command_you_will_report_on]], [[feedback_dont_declare_drained_from_filtered_view]].
-
-### feedback_failed_flag_attempts_are_ux_signals
-
-When an agent attempts a flag that doesn't exist (e.g. `aida show STORY-86 --relations`) and gets `error: unexpected argument`, that error is **diagnostic signal**, not noise. It means: the agent's mental model of the command's surface diverged from reality, and whatever they saw in the command's actual output didn't redirect them to the right place. That's a UX/discoverability bug.
-
-**Why:** 2026-05-13 — after an agent tried `aida show STORY-86 --relations` and the flag didn't exist, I framed filing the fix as "if that bothers you enough to file." User pushed back correctly: the error IS the signal. The agent's expectation ("show should show everything about the thing") was reasonable; the inline "Relations: N relationship(s)" line in `aida show` output didn't point at `aida rel list` as the next step. That's not preference — that's a real gap.
-
-**How to apply:**
-
-- **Default to filing.** When an agent flag-attempt error shows up in conversation, treat it as a discoverability finding by default. Don't ask the user "does this bother you?" — ask "should we file it?" The former implies it's a taste call; the latter respects that it's already evidence.
-- **The signal value is higher than user-reported UX complaints.** A user complaining about UX has filtered through "is this worth mentioning?"; an agent's failed attempt hasn't filtered through anything. It's raw expectation-vs-reality data.
-- **Don't dismiss "the user already knows the right command" cases.** Even when the right command (`aida rel list <ID>`) exists, the gap is that the *wrong* command's output didn't lead there. Both can be true: the right way exists AND the discovery path is broken.
-- **When framing the fix proposal**, lead with the evidence: "An agent attempted `--X` and got error Y. That suggests Z about the mental model." Don't lead with "would this bother you?"
-- **Generalize beyond flags.** The same logic applies to: failed subcommand attempts, agents asking the user where to find information that should have been surfaced inline, agents writing duplicate files because they couldn't find existing ones. All are discoverability signals.
-
-**Counter-pattern to avoid:**
-
-- "Could be a small UX win to have X ... if that bothers you enough to file."
-- "Want me to file? Or is this fine?" (framing as binary preference)
-- Treating an agent's failed attempt the same way as a user's idle suggestion.
-
-**Better framing:**
-
-- "An agent attempted X. That's a discoverability gap. Filing as TASK unless you object."
-- "The error message itself is the signal — agent expected the flag, command didn't surface the right path."
-
-### feedback_faithful_launcher_honor_native_default
-
-When AIDA wraps another tool's launch (`aida agent new claude|codex|antigravity`, `session new --launch`, `queue work --launch`), the wrapper should be a **faithful launcher**: behave like invoking the bare tool, honoring that tool's native default posture, and deviate ONLY when the operator is explicit. Deviation lives in ONE auditable, uniform place — never baked silently into the wrapper, never a per-tool memory tax (e.g. three different raw-flag strings).
-
-Operator stated this 2026-05-31 re: permission posture. The offending asymmetry: Codex/AGY honored native + opt-in `--bypass-sandbox`, but `aida agent new claude` (and `session new --launch`, `queue work --launch`) silently injected `--permission-mode bypassPermissions` — so the Claude wrapper didn't behave like bare `claude`. Resolved by STORY-495: flip all launchers to native default + a single uniform `[agents] bypass = true` knob.
-
-**Why:** A wrapper with a hidden opinion is a least-surprise violation and an audit hole — you can't read the launcher's behaviour off the tool's own docs. Uniform-explicit-knob beats both baked defaults AND per-tool config strings (which drift when a tool renames its flag).
-
-**How to apply:** When designing any new pass-through/launcher surface, default to the wrapped tool's native behaviour; expose deviation as one explicit, uniform, auditable control. EXCEPTION — a no-answerable-TTY context (headless `claude -p` drain, detached `--bg`) may *force* a posture, because there the deviation IS explicit (a prompting child would hang). Relates to [[user_permission_posture]] (operator's own bypass posture), [[feedback_question_existing_form_not_just_existence]] (path-dependence ≠ correctness), [[feedback_run_help_before_suggesting_flags]].
-
-### feedback_falsification_is_partitioned_between_seats
-
-Falsification is **partitioned**, not absent from either seat:
-
-- **Implementer owns falsification of the code.** Only they can mutate and observe, so
-  both-directions evidence — the fix does not under-apply AND does not over-apply — can
-  come from nowhere else. Their self-falsification is **load-bearing, not decorative**:
-  when they skip it, nobody downstream can supply it.
-- **Reviewer owns falsification of the claims** about the code and its corpus, by
-  measurement against live data. Not small: on 2026-09-21 this killed two assertions —
-  a 7-of-15 seat-routing measurement that overturned an "edge case" sizing, and a
-  105-file sweep that stopped an observation becoming a bug.
-
-**The seam between them is where the defects live.** One PR that night had a code defect
-caught by *reading* (a hardcoded `None` the collector could never fill) and, one round
-later, a claim defect caught by *measuring* (a doc comment citing a population the function
-structurally cannot receive). The code was right and the sentence about it was wrong. A seat
-doing only one of those misses half the class.
-
-**How to apply:** don't say "the reviewer cannot falsify" — that reads as permission to stop
-at reading. Say which half. When reading a verdict, note whether its claims were *measured*
-or *reasoned*; when an implementer reports mutations, treat that as the only mutation
-evidence that will ever exist for the change.
-
-Pairs with [[feedback_delegated_findings_are_not_verified_ground_truth]] and
-[[feedback_green_ci_is_the_predicted_observation]].
-
-### feedback_fitting_explanation_is_not_a_surviving_one
-
-I diagnosed a Windows-only nightly failure — 23 of 23 discipline guides reported stale — as an LF-vs-CRLF mismatch. The evidence fit perfectly: `.gitattributes` pinned only the master side, the project copy would check out CRLF on Windows, and the comparison was a raw `local.trim_end() != *master` with no interior normalization. I filed it high with an acceptance criterion built on it.
-
-The previous night's run of the *same test on the same platform* passed. One API call away. A checkout-level line-ending mismatch is a property of the platform, not of the day — it would have failed both nights.
-
-**Why:** the 23-of-23 count really was strong evidence of something *systematic* rather than per-file drift. The error was jumping from "systematic" to one named mechanism because that mechanism was sitting there explaining it beautifully. Fit is cheap; a good story explains the data you happened to gather. What separates a diagnosis from a story is a deliberate search for the observation where the mechanism predicts a failure that did not occur — and an always-true mechanism (a platform property, a config asymmetry, a missing rule) makes that search trivial, because it predicts failure *everywhere it applies*.
-
-**How to apply:** before filing a mechanism, ask "what does this predict about the runs/cases I have NOT looked at?" For an always-on cause, the immediately preceding green run is the control — check it first, it is one command. Separate what is *verified* (the failing test, run, platform, message, count) from what is *inferred* (the cause), and file them as different things. When the mechanism dies, keep the independently-correct hygiene fixes it suggested but say explicitly that they are not creditable as fixing the bug.
-
-Related: [[feedback_instrument_dont_infer_on_contradiction]], [[feedback_verify_fix_mechanism_before_locking]], [[feedback_never_conclude_from_truncated_command_output]], [[feedback_narrow_measurement_broad_claim]], [[feedback_never_quote_a_rate_from_consecutive_observations]].
-
-### feedback_fork_window_keeps_an_flock_past_its_guard
-
-An `flock` belongs to the **open file description**, and `fork` duplicates every descriptor into
-the child. `O_CLOEXEC` — which Rust sets on every `File` — closes the copy at **`exec`, not at
-`fork`**. So in any multithreaded process that spawns subprocesses, a lock holder that drops its
-guard while a sibling thread sits between fork and exec closes its own descriptor **without
-releasing the lock**. A `try_lock` then returns `EWOULDBLOCK` with the in-process registry empty,
-which reads as "a descriptor leaked" and sends you hunting a leak that does not exist.
-
-Diagnosing it: `/proc/locks` names the pid that **created** the lock (so it reads as SELF even
-though a child is keeping it alive) while `/proc/self/fd` lists **no** descriptor on that
-dev/inode. **SELF holder + empty own_fds ⇒ inherited descriptor. SELF holder + a listed
-descriptor ⇒ a real leak.** Match `MAJ:MIN:INO`, not the inode alone.
-
-**Why:** BUG-1729's CI-only flake in `aida-core`'s `cache_refresh` survived three sessions of
-searching for a descriptor leak in `RefreshLock`. There is none. The suite spawns `git` children
-continuously and a loaded runner stretches the fork→exec window from microseconds to long enough
-to straddle a guard drop — which is exactly why a quiet host never reproduced it. Proven in 25
-lines of Python (`fork`, child sleeps, parent closes: `WouldBlock errno=11`, then `FREE`).
-
-**How to apply:** When a lock looks held with no owner, suspect a concurrent fork before
-suspecting your own lifecycle. It is not a defect you can fix at the lock — `O_CLOEXEC` is
-already the strongest mitigation — so a *test* that demands the lock be free the instant the last
-guard drops is asserting something the kernel never promised; bound a short retry instead. To
-reproduce it deterministically, note that `Command::spawn` does not return until the child
-reaches `exec`, so the window must be observed from another thread, with the child signalling
-from `pre_exec` (where only async-signal-safe calls are legal — `libc::nanosleep`, never
-`std::thread::sleep`) over a `pipe2(O_CLOEXEC)`.
-
-Related: [[feedback_prove_a_test_fails_without_the_fix]],
-[[feedback_orphaned_load_generators_poison_every_measurement]].
-
-### feedback_goal_prompt_phrasing
-
-**Rule:** /goal prompts for autonomous drain loops have two failure modes that both come down to phrasing. Both must be avoided.
-
-**Why:** 2026-05-15 — the overnight implementer-queue drain succeeded substantively (10/10 PRs #31-#40 merged, all specs Completed) but ended in a stuck Stop-hook loop and produced zero reviewer-queue handoffs. Both came from the /goal prompt I drafted:
-
-1. *"…via `aida queue work --next`"* — `--next` is not a real flag. The Stop hook kept checking that literal mechanism clause against the transcript, never finding the command run, refusing to declare completion. The agent (correctly) demonstrated three times that the queue was empty and `--next` doesn't exist; the hook's evaluator still wouldn't auto-clear. Required manual `/goal clear`.
-2. *"…autonomous-merge each"* — this clause shipped + merged each PR before any reviewer handoff could occur. The implementer→reviewer queue handoff fires inside `aida session end`, which never ran because the agent skipped sessions entirely (autonomous claude can't be the nested child of `aida queue work`'s interactive claude exec). Result: reviewer queue stayed empty even though 10 PRs went through the system.
-
-**How to apply:**
-
-When authoring a /goal autonomous-loop prompt for AIDA drain work:
-
-- **Real flags only.** `aida queue work` (no-arg form picks the head) is real; `aida queue work --next` is not. Check `aida <subcommand> --help` before writing the goal text if uncertain. The /goal evaluator may match literal command strings in the transcript.
-- **Mechanism clause shapes workflow.** Pick clauses that route handoffs the way you want:
-  - For ping-pong-honoring drain (implementer ships → reviewer reviews): `commit + push + open PR + aida session end <ID> --yes` — `aida session end` queues PR-N for reviewer.
-    Use the full session ID from this pickup or `aida session leases`.
-    Check for success before continuing. On failure, stop and report.
-  - For autonomous self-merge drain (no reviewer): `commit + push + PR + autonomous-merge each` — bypasses reviewer queue entirely.
-- **Match termination check to mechanism.** `until aida queue list shows no items routed to implementer` works when items leave the queue via merge or session-end. Different termination shapes for different patterns.
-
-**Reference phrasing** for the canonical implementer-drain /goal:
-
-```
-/goal drain the implementer queue, one item per session via `aida queue work`
-      (the no-arg form picks the queue head),
-      commit + push + open PR, then run `aida session end <ID> --yes` with the full
-      session ID for this pickup (printed at pickup or listed by `aida session leases`).
-      Check that it succeeded before picking up the next item. If it fails, stop and report.
-      Continue until `aida queue list` shows no items routed to implementer
-```
-
-For autonomous-merge drain (skip reviewer):
-
-```
-/goal drain the implementer queue, one item at a time via `aida queue work`,
-      commit + push + PR + autonomous-merge each,
-      until `aida queue list` shows no items routed to implementer
-```
-
-**Composes with:**
-
-- user_permission_posture.md — user runs /goal with auto mode default, so prompts need to be self-contained
-- feedback_verify_before_filing.md — verify queue state before assuming the loop failed; check `aida queue list` + `gh pr list` first
-
-### feedback_green_ci_is_the_predicted_observation
-
-**Green CI is not evidence against a review finding.** For design-level defects it is the
-*predicted* observation.
-
-Measured 2026-09-21 across every live refusal the reviewer seat held — **five for five**
-(#2001, #2006, #2014, #2030, #2040) sat on a **passing** Build; the one that became an
-approval was green throughout the round it was refused in too.
-
-**Why it is structural:** if refusals correlated with red CI, the reviewer would be a slower
-duplicate of the pipeline. The correlation running the other way is what shows the two
-instruments look at different things. Two of the five were green *because the tests agree
-with the defect* — a fixture that passes precisely because it stops short, and control flow
-keyed on our own error prose with tests asserting the same prose, so they move with the bug.
-
-**How to apply:** never treat a green Build as pressure to clear a finding or a hold — the
-hold-clearing discriminator is whether the marker's refusal is still the reviewer's
-position, never the colour of the checks. When triaging findings, don't rank, sort or filter
-by CI colour as a proxy for severity; an instinct that findings cluster on red PRs filters
-out the entire population. A **red** build under an `unfalsifiable` / `prose-as-contract` /
-`absent-as-good` finding is the surprising row worth inspecting.
-
-Pairs with [[feedback_read_the_verdict_not_just_the_check_rollup]] and
-[[feedback_half_fix_leaves_the_shape]].
-
-### feedback_grep_the_code_before_filing_as_new
-
-Before filing anything as new or missing, **`rg` the code**. `aida search` queries the spec
-store, which records what was *decided*, not what *shipped* — and a feature can ship under a name
-no spec title uses.
-
-TASK-1561 was filed three times and wrong twice: a draft proposed a new configurable
-`[worktree] root` key, then proposed a new `<root>/.aida/worktrees/<slug>` layout. Both were
-unnecessary — `[worktree_pool] worktree_parent` had shipped with BUG-1700, complete with tilde
-expansion, lexical `..` normalisation, a `doctor` folder-trust check, and `"../aida-worktrees"` as
-the documented example in the generated config. `aida search "worktree root configurable"` and
-`aida search "aida-worktrees"` both missed it. Joe found it by grepping. `rg aida-worktrees` finds
-it instantly.
-
-**How to apply:** grep first, then `aida search` to find the governing spec, then file. The real
-gap is usually narrower and more specific than the first framing — here it was one function
-(`pickup_worktree_path`) failing to consult a key every other creator already passed through,
-which is a far better spec than "add a configurable worktree root".
-
-Corollary that paid off on the same spec: when a prior session hands you a confident diagnosis
-("the doctor finding is not surfacing"), **measure it** before building on it. The doctor was
-correct; the parent directory already carried `hasTrustDialogAccepted: true`. See
-[[feedback_check_call_order_before_trusting_a_bugs_prescription]].
-
-### feedback_half_fix_leaves_the_shape
-
-The single most common defect-in-a-fix: patching **the site that was cited** and leaving
-its named siblings. Closes the instance, leaves the defect's shape — the next path someone
-adds inherits the bug and nothing detects it.
-
-**Two faces, caught one lifecycle step apart:**
-- **(b) a remedy that WOULD patch sites** — caught when ruling on a finding. Cheap.
-- **(a) a shipped commit that already did** — caught by reviewing the diff. Expensive; this
-  is the one that reaches main.
-
-Five instances in one night (2026-09-21), each individually reasonable: #1972 F2 (enforcement
-sites, not the seam), #1998 F1 (three `emit_spec_completed` call sites, not the status-write
-seam), BUG-1543 (add `Draft` to a two-element allow-list vs. "every non-terminal status"),
-#1978 F3 (`ci_probe_via_forge` — one of four sites fixed, three with a usable root in scope
-on adjacent lines), #2040 F3 (a `!= ForgeKind::GitHub` early return at three sites, one
-fixed).
-
-**How to apply:** when ruling on a finding, state the remedy as the **seam or the complement**,
-never as a list of sites to patch. Prefer "not in the terminal set" over "add Draft"; prefer
-"centralize at the write seam" over "add the call in three places". And apply it to the fix's
-own structure — two allow-lists that must agree is the same shape one level up.
-
-**Not countable historically.** Verdict findings are free text; a vocabulary sweep matches
-polarity-blind (a verdict saying "covered all three sites" — an approval — matches the same
-query as one saying "left two siblings"). Don't quote a historical rate for this.
-
-Pairs with [[feedback_enumerate_finding_instances_dont_name_the_class]] (the brief side of
-the same rule) and [[feedback_search_for_the_fix_not_the_symptom]].
-
-### feedback_idle_seat_is_not_a_working_seat
-
-`aida agent new` launches an interactive vendor TUI in the foreground and returns only when that
-TUI exits — which it never does, because a finished turn returns to a prompt. So "process alive"
-tells you nothing. On 2026-09-27 eight launchers were live, ages 57m to 6h10m, every child already
-done; the tell was **3-46 seconds of CPU across those hours**.
-
-**Why:** the orchestrator seat has one execution thread. Each blocked dispatch consumes it for the
-child's whole idle lifetime, which is why a 4h50m burndown landed zero specs. See [[BUG-1701]].
-
-**How to apply:**
-- Diagnose with `ps -o time=` (CPU consumed), never `etimes` or "is the pid alive".
-- Recover a stranded report WITHOUT attaching to the terminal — the last `agentMessage` per thread
-  is in `~/.codex/thread_history_1.sqlite` (`thread_items`, `item_type='agentMessage'`, order by
-  `rollout_ordinal desc`). Map launcher → thread by matching launcher start time against
-  `~/.codex/thread-writer-locks/*.lock` mtimes.
-- Those reports carry real state the orchestrator never saw: open PRs, local commits needing a
-  force-push, merged SHAs, and refusals with root causes.
-
-Related: [[feedback_serial_not_fanout_on_this_host]], [[feedback_precise_lifecycle_vocabulary]].
 
 ### feedback_insert_above_the_doc_header_not_between_it_and_its_fn
 
@@ -1312,7 +217,7 @@ fix is a programmatic check, not a convention. Keep applying this rule anyway: i
 cheapest of the three to prevent, and it is the origin you control.
 
 Related: [[feedback_verify_edits_landed_before_claiming_done]],
-[[feedback_half_fix_leaves_the_shape]], [[feedback_substrate_as_bouncer_not_rules]].
+[[Reviews]], [[feedback_substrate_as_bouncer_not_rules]].
 
 ### feedback_instruments_that_cannot_see_themselves
 
@@ -1332,7 +237,7 @@ Related: [[feedback_verify_edits_landed_before_claiming_done]],
 - Scope generalisations carefully: "every failure OF THE LOOP" is true and load-bearing; "every failure" is false because this family exists.
 - The sharpest specimens are the ones where the charter and the miss are the same sentence — those are worth filing as their own spec, not folded into the thing that exposed them.
 
-Related: [[feedback_substrate_as_bouncer_not_rules]], [[feedback_count_rounds_from_commits_before_claiming_a_finding_repeated]], [[feedback_verify_lore_against_code_not_docs]].
+Related: [[feedback_substrate_as_bouncer_not_rules]], [[Evidence and measuring]], [[feedback_verify_lore_against_code_not_docs]].
 
 ### feedback_local_time
 
@@ -1368,7 +273,7 @@ This is TASK-845's alias-folding problem from the other side: identity folding m
 - The content can be sound while the attribution is false; evaluate them separately and say which you are relying on.
 - When a seat denies authorship, ask the relayer where it came from rather than assuming an alias collision — a dead seat and a third source are different problems.
 
-Related: [[feedback_delegated_findings_are_not_verified_ground_truth]], [[feedback_check_ledger_before_proxy_confirm_and_guard_cat_subst]], [[feedback_stay_in_the_active_session_role]].
+Related: [[Agents and seats]], [[Shell and processes]], [[feedback_stay_in_the_active_session_role]].
 
 ### feedback_multi_agent_budget_dispatching
 
@@ -1453,8 +358,8 @@ A-already-there", write the mutation table before dispatching the review: one
 row that kills the new behaviour, one row that kills the guard protecting the
 old behaviour, and the expected pass/fail split for each. Then put it in the PR
 body — it pre-empts exactly this nit. See [[feedback_prove_a_test_fails_without_the_fix]]
-and [[feedback_ask_which_assertion_witnesses_the_regression]]; do it with `cp` +
-restore, never [[feedback_never_stash_for_a_mutation_proof]].
+and [[Tests that can fail]]; do it with `cp` +
+restore, never stash for a mutation proof.
 
 ### feedback_never_conclude_from_truncated_command_output
 
@@ -1703,7 +608,7 @@ never changed" are the same observation.**
 **Why this one is worse than the other three.** Truncation, swallowed failure and
 inflation corrupt evidence we were reading carelessly. This corrupts the
 *instrument we use to check everything else*: mutation testing is the implementer
-half of falsification ([[feedback_falsification_is_partitioned_between_seats]]),
+half of falsification,
 so a mutation harness that silently no-ops reports **full coverage of a test that
 proves nothing**. It fails in the safe-looking direction and it fails inside the
 thing we trust.
@@ -1750,8 +655,7 @@ implementer.
 ("the product seat ran…", "the reviewer verified…"). Before pasting another agent's work
 into a ledger or spec, check which seat produced it — the substrate outlives the mail.
 
-Pairs with [[feedback_delegated_findings_are_not_verified_ground_truth]] and
-[[feedback_relayed_claims_both_ways]].
+Pairs with [[Agents and seats]].
 
 ### feedback_never_quote_a_rate_from_consecutive_observations
 
@@ -1768,7 +672,7 @@ Worse, the number I actually wanted — the FIRST-round pass rate — is not rec
 - Consecutive runs in a drain are especially correlated: same batch, same binary, often the same defect. Treat a streak as one observation of a condition, not N observations of a population.
 - Correct a quoted number the moment it is checked, unprompted. The operator acted on nothing here only because the correction came within the hour.
 
-Related: [[feedback_wait_for_the_terminal_artifact_before_writing_a_consequence]], [[feedback_not_drained_from_filter]], [[feedback_count_rounds_from_commits_before_claiming_a_finding_repeated]].
+Related: [[feedback_wait_for_the_terminal_artifact_before_writing_a_consequence]], [[feedback_dont_declare_drained_from_filtered_view]], [[Evidence and measuring]].
 
 ### feedback_no_backticks_in_aida_description_args
 
@@ -1867,7 +771,7 @@ When recommending next actions, **don't append unsolicited framings about stoppi
 - **One legitimate exception:** when the user is in a destructive-action moment (force push, hard reset, dropping work) and the advisor sees a real risk of regret. Then it's not a stop-framing; it's a confirmation prompt. That's the safety-check posture, not the wellness posture.
 - For framing genuinely-perishable artifacts (scrollback that won't be recoverable later, etc.), surface the perishability ONCE as part of the recommendation, not as a separate "and also, consider stopping" appendix.
 
-Related: [[feedback_advocate_not_be_passive]] (advisor advocates *for* the work, including by not adding noise around it), [[feedback_run_help_before_suggesting_flags]] (decisive recommendations beat hedged ones), [[feedback_pushback_on_overengineering]] (push back on yak-shaving; do NOT push back on the user's own time-budget).
+Related: [[Seven responsibilities of the advisor]] (advisor advocates *for* the work, including by not adding noise around it), [[feedback_run_help_before_suggesting_flags]] (decisive recommendations beat hedged ones), [[feedback_pushback_on_overengineering]] (push back on yak-shaving; do NOT push back on the user's own time-budget).
 
 ### feedback_observation_finding_capture
 
@@ -1891,7 +795,7 @@ Empirical 2026-05-24: master said "not filing now; capture if it recurs 2+ more 
 - DON'T capture every micro-observation — apply [[feedback_pushback_on_overengineering]]'s cost-of-capture discipline. The threshold is: "would the next advisor session benefit from knowing this happened once?"
 - Calibration: at end of each major session, look at this turn's "considered filing, decided not to" deferments — if 2+ exist, write them as comments on STORY-467 in one batch.
 
-Related: [[feedback_capture_over_concentration]] (capture as you observe; don't backlog), [[feedback_pushback_on_overengineering]] (capture has cost; smallest valuable slice), [[feedback_substrate_as_bouncer_not_rules]] (substrate enforces over verbal rules), [[feedback_memory_pack_hygiene]] (audit captured observations periodically), [[feedback_substrate_learning_loop_calibration]] (load-bearing patterns deserve substrate-tracking with recurrence counters).
+Related: [[Agents and seats]] (capture as you observe; don't backlog), [[feedback_pushback_on_overengineering]] (capture has cost; smallest valuable slice), [[feedback_substrate_as_bouncer_not_rules]] (substrate enforces over verbal rules), [[feedback_memory_pack_hygiene]] (audit captured observations periodically), [[feedback_substrate_learning_loop_calibration]] (load-bearing patterns deserve substrate-tracking with recurrence counters).
 
 When STORY-467 ships, this memory's "carrier pattern" section becomes obsolete — replace with "use `aida findings add --kind observation` directly." Until then, the carrier pattern is the workaround.
 
@@ -1923,8 +827,7 @@ shared parser (`parse_tag_list`) that every path must call, so the next site
 cannot split the string itself. And when a refactor makes a primitive fallible,
 treat every compiler error as a survey result, not a chore.
 
-Related: [[feedback_grep_the_whole_crate_the_filed_list_undercounts]],
-[[feedback_a_refusal_must_speak_the_callers_syntax]].
+Related: [[feedback_grep_the_whole_crate_the_filed_list_undercounts]].
 
 ### feedback_pgrep_codex_matches_zombies_and_daemon
 
@@ -1956,7 +859,7 @@ A nice'd `SNl` codex with a `codex-linux-sandbox` child running `cargo` → `rus
 live dispatch. Also check whether the `-o <verdict>` file exists yet: codex writes it on exit, so its
 absence is a cheap "still running" and its presence is the real completion signal.
 
-See also [[feedback_idle_seat_is_not_a_working_seat]] (diagnose by CPU time, not by presence) and
+See also [[Agents and seats]] (diagnose by CPU time, not by presence) and
 [[feedback_suite_log_predicates_must_anchor_on_harness_lines]].
 
 ### feedback_pgrep_wait_predicates_self_match
@@ -1989,7 +892,7 @@ relay, can consume the whole session budget on nothing.
 
 Related: [[feedback_suite_log_predicates_must_anchor_on_harness_lines]] (the log-text twin of
 this bug), [[feedback_never_conclude_from_truncated_command_output]],
-[[feedback_idle_seat_is_not_a_working_seat]] (diagnose by CPU time, not by liveness guesses).
+[[Agents and seats]] (diagnose by CPU time, not by liveness guesses).
 
 **`pkill -f` is the same bug with teeth.** A pattern like `codex exec -C <worktree>`
 or `sqlite3 .aida/cache.db` can match the issuing shell's own command line and
@@ -2015,7 +918,7 @@ The operator (product owner) has repeatedly flagged not understanding AIDA's int
 
 **Why:** he's the owner, not an AIDA power-user; making him decode his own tool's jargon is a legibility failure and a friction multiplier. Unexplained terms compound into "I don't understand the model" confusion.
 
-**How to apply:** when a machinery term is unavoidable, DEFINE it inline in plain English the first time ("the worktree — a throwaway copy of the code in its own folder"). Better: use the plain word ("temp folder", "delete it", "a note in the shared mailbox", "the task is taken"). NEVER invent fuzzy shorthand like "keystone" — name the actual specs. This is the human-facing analog of the SPEC-IDs-stay-out-of-user-output rule: internal vocabulary is a developer breadcrumb, not operator language. The `docs/lifecycle.md` update (status-vs-pickability) should carry a plain glossary. Related: the legibility bugs this surfaced (BUG-504 archived-in-queue, BUG-505 `aida why` jargon error) and [[feedback_match_operator_mode_specific_when_execution]].
+**How to apply:** when a machinery term is unavoidable, DEFINE it inline in plain English the first time ("the worktree — a throwaway copy of the code in its own folder"). Better: use the plain word ("temp folder", "delete it", "a note in the shared mailbox", "the task is taken"). NEVER invent fuzzy shorthand like "keystone" — name the actual specs. This is the human-facing analog of the SPEC-IDs-stay-out-of-user-output rule: internal vocabulary is a developer breadcrumb, not operator language. The `docs/lifecycle.md` update (status-vs-pickability) should carry a plain glossary. Related: the legibility bugs this surfaced (BUG-504 archived-in-queue, BUG-505 `aida why` jargon error) and [[Agents and seats]].
 
 ### feedback_precomputed_worklist_must_skip_what_the_write_pass_replaced
 
@@ -2034,8 +937,7 @@ the *identity* of the object that changed, and a bare `symlink_metadata` cannot 
 happens if the mutation recreates a listed path. The fix is for the write pass to record what it
 replaced (here `report.removed`) and for the cleanup pass to skip those paths — not to re-stat.
 Write the test that plants the collision; a suite that only tests removal of *genuine* orphans
-passes either way. Related: [[feedback_prove_a_test_fails_without_the_fix]],
-[[feedback_symlink_checks_must_cover_the_directory]].
+passes either way. Related: [[feedback_prove_a_test_fails_without_the_fix]].
 
 ### feedback_prefer_configurable_policy_with_default
 
@@ -2043,24 +945,23 @@ When presenting a design fork on **autonomy or behavior** (how aggressive a defa
 
 **Why:** these are tunable-over-time autonomy knobs, not one-way-door decisions; the autonomy ladder is meant to be dial-able. A config policy (`[section] knob = default | alt1 | alt2` in `.aida/config.toml`, all options implemented) preserves flexibility AND ships a working out-of-box behavior via the default.
 
-**How to apply:** for genuine behavior/autonomy forks, PROPOSE the policy-config form directly — enumerate the options as a config knob, recommend a safe default that works with ZERO config, and let the operator name/confirm the default — rather than asking them to pick one hardcoded option. Bake it into the spec as a `[section]` policy block. BUT balance against config-sprawl ([[feedback_pushback_on_overengineering]]): reserve single-choice forks for true one-way doors (on-disk formats, irreversible schema, integrity gates that must NOT be tunable — e.g. presence's away-side keystone-pickup floor stays hard, not config). Defaults must make the feature safe + useful with no config. Links: [[feedback_pause_for_design_input]] [[feedback_faithful_launcher_honor_native_default]].
+**How to apply:** for genuine behavior/autonomy forks, PROPOSE the policy-config form directly — enumerate the options as a config knob, recommend a safe default that works with ZERO config, and let the operator name/confirm the default — rather than asking them to pick one hardcoded option. Bake it into the spec as a `[section]` policy block. BUT balance against config-sprawl ([[feedback_pushback_on_overengineering]]): reserve single-choice forks for true one-way doors (on-disk formats, irreversible schema, integrity gates that must NOT be tunable — e.g. presence's away-side keystone-pickup floor stays hard, not config). Defaults must make the feature safe + useful with no config. Links: [[feedback_pause_for_design_input]].
 
 ### feedback_presence_is_not_the_clock
 
 Operator (2026-09-13, visibly frustrated): "hours of idle, and we are not making progress. I do not understand what words I can formulate to emphasize that regardless of my presence forward progress is desirable." The advisor had produced a correct path-to-zero and then asked "Want me to proceed?" on explicitly autonomous-safe work (a spike that "does not need my input", bounded code/test tasks).
 
-**The failure:** both the advisor and the oversight/product seat used the operator's MESSAGES as the clock — one turn, then wait. So during the operator's idle hours nothing advanced, even though the mandate ([[feedback-charge-forward-autonomously]]) says charge forward. The operator should not have to find better words; the SYSTEM should default to forward motion.
+**The failure:** both the advisor and the oversight/product seat used the operator's MESSAGES as the clock — one turn, then wait. So during the operator's idle hours nothing advanced, even though the mandate ([[feedback_charge_forward_autonomously]]) says charge forward. The operator should not have to find better words; the SYSTEM should default to forward motion.
 
-**The fix is architectural, not a better-worded mandate** (agents keep gating despite the mandate — unreliable). Per [[feedback-substrate-first-never-rely-on-agent-awake]]: advance work with a SCHEDULED SUBSTRATE LOOP whose clock is a TIMER, not a human turn.
+**The fix is architectural, not a better-worded mandate** (agents keep gating despite the mandate — unreliable). Per [[feedback_substrate_first_never_rely_on_agent_awake]]: advance work with a SCHEDULED SUBSTRATE LOOP whose clock is a TIMER, not a human turn.
 - Session heartbeat: a recurring job (CronCreate, ~30 min) that fires a "progress tick" — land ready PRs, `aida groom --apply --then-drain --risk medium` (approve+queue+drain the safe backlog; keystones/strategic/needs-human are auto-FENCED and can never be blessed), supervise the drain, and escalate ONLY human-decisions to `aida awaiting`. Set up 2026-09-13 (job survives only this session).
 - Durable version (survives session exit): a SYSTEM cron running the same `aida groom --apply --then-drain`. This is the true presence-independent answer; propose it explicitly (it's a standing auto-merge posture worth one nod).
 
-**How to apply:** when autonomous-safe work sits idle, that is a defect to FIX (schedule the loop), not a status to report. Only genuine human-decision items (keystones like EPIC-64's role build) legitimately wait for the operator. Ties to [[feedback-oversight-supervisor-layer-smooths-drains]] (the supervisor watches the loop) and EPIC-62. The loop only becomes fully self-completing once the drain is trustworthy (BUG-1140 codex-exit-1 fix landed).
+**How to apply:** when autonomous-safe work sits idle, that is a defect to FIX (schedule the loop), not a status to report. Only genuine human-decision items (keystones like EPIC-64's role build) legitimately wait for the operator. Ties to [[feedback_oversight_supervisor_layer_smooths_drains]] (the supervisor watches the loop) and EPIC-62. The loop only becomes fully self-completing once the drain is trustworthy (BUG-1140 codex-exit-1 fix landed).
 
 ### feedback_probe_the_sandboxed_form_before_declaring_dispatch_denied
 
-On 2026-09-30 (relay session #9) I probed `codex exec` with the form actually documented in
-[[reference_codex_exec_dispatch_recipe]] and it worked first try, exit 0, `-o` file written:
+On 2026-09-30 (relay session #9) I probed `codex exec` with the documented form and it worked first try, exit 0, `-o` file written:
 
 ```bash
 codex exec -C <dir> --sandbox read-only -o <verdict> "Reply with exactly: DISPATCH_OK" < /dev/null
@@ -2088,13 +989,13 @@ the top of the operator's action list twice.
 - **Never bypass the sandbox to dispatch.** Same family as the standing rule against
   `AIDA_CARGO_NO_SLOT=1` — the sandbox is the thing that makes autonomous dispatch safe, so an
   invocation that disables it *should* be refused. Keep `--add-dir /run/user/1000/cargo-slots-1000`
-  for cargo (see [[reference_codex_needs_add_dir_for_cargo_slots]]).
+  for cargo.
 - **A blocker carried across a relay handoff deserves one cheap re-probe, not inheritance.** Both
   sessions copied the previous session's conclusion into their own action list. ~90 seconds of
   probing would have reclaimed both sessions.
 
 Related: [[feedback_charge_forward_autonomously]] (idle-with-no-progress is a defect),
-[[feedback_grep_the_code_before_filing_as_new]] (verify a claim against reality before acting on it).
+[[Goals and prompts]] (verify a claim against reality before acting on it).
 
 ### feedback_proxy_reviewer_with_independence_rule
 
@@ -2128,9 +1029,7 @@ was wrong).
 **How to apply:** run every AC's own predicate against the proposed fix **before dispatching**. If it
 cannot reach its target, write a `WHERE THIS BRIEF OVERRIDES THE SPEC` section naming the override, the
 corrected predicate, and both numbers — and tell the implementer to report the qualifier, not a bare
-"2 → 0". Related: [[feedback_check_call_order_before_trusting_a_bugs_prescription]],
-[[feedback_price_the_criterions_own_disjunct_before_dispositioning]],
-[[feedback_grep_the_code_before_filing_as_new]].
+"2 → 0". Related: [[Goals and prompts]].
 
 ### feedback_question_existing_form_not_just_existence
 
@@ -2148,7 +1047,7 @@ When the user proposes a design and the advisor finds existing prior art (a prim
 **Composes with:**
 - [[feedback_run_help_before_suggesting_flags]] — check existing surface first (what exists).
 - [[feedback_pushback_on_overengineering]] — challenge architectural drift toward complexity.
-- [[feedback_advocate_not_be_passive]] — naming the architectural mismatch is part of advocacy; not naming it is the passive failure mode.
+- [[Seven responsibilities of the advisor]] — naming the architectural mismatch is part of advocacy; not naming it is the passive failure mode.
 
 ### feedback_read_the_verdict_not_just_the_check_rollup
 
@@ -2166,7 +1065,7 @@ When the user proposes a design and the advisor finds existing prior art (a prim
 - A PR can be unheld AND unreviewed AND green all at once; that combination looks maximally ready and is the least safe.
 - When reporting PR state to a human, give check status and verdict status as two separate columns. Collapsing them is what produced both errors.
 
-Related: [[feedback_verify_ci_green_before_merge]], [[feedback_check_in_flight_review_before_merge]], [[feedback_verify_pr_head_after_push_gh_pr_checks_lies_on_merged_pr]], [[feedback_wait_for_the_terminal_artifact_before_writing_a_consequence]].
+Related: [[Reviews]], [[feedback_wait_for_the_terminal_artifact_before_writing_a_consequence]].
 
 ### feedback_reconstruct_provenance_by_bracketing
 
@@ -2203,9 +1102,8 @@ missing-durability defect is mild: it usually means the artifact was created ins
 happened to leave records, which is exactly the case that keeps hiding the defect. The one that
 matters — armed between cycles — has nothing to bracket and is the least guessable from context.
 
-Related: [[feedback-check-ignore-names-the-winner]], [[feedback_read_the_verdict_not_just_the_check_rollup]],
-[[feedback_never_conclude_from_truncated_command_output]], [[feedback_state_how_a_number_was_derived]],
-[[feedback_instrument_dont_infer_on_contradiction]]
+Related: [[Evidence and measuring]], [[feedback_read_the_verdict_not_just_the_check_rollup]],
+[[feedback_never_conclude_from_truncated_command_output]], [[feedback_state_how_a_number_was_derived]].
 
 ### feedback_reproduce_then_falsify_with_a_control
 
@@ -2229,7 +1127,7 @@ for a bounded wait, which can never succeed against a read-only filesystem).
 **How to apply:** before briefing a fix, ask what the filed cause predicts should be *harmless*,
 and test that. If an AC encodes the falsified cause, amend it on the spec with the reasoning
 before dispatching. Also re-read the symptom text for facts that contradict the theory.
-See [[feedback_check_call_order_before_trusting_a_bugs_prescription]] and
+See [[Goals and prompts]] and
 [[feedback_prove_a_test_fails_without_the_fix]].
 
 ### feedback_review_the_dropped_argument_and_the_shared_root_file
@@ -2261,8 +1159,8 @@ happy path; both are one-line defects with cross-process consequences.
 writer against the nearest existing writer of the same file and list every guard the old
 one has; and grep the diff for `, None)` on any identity/liveness/verification predicate.
 
-Related: [[feedback-source-scanning-guards-need-the-full-suite]],
-[[feedback-prove-a-test-fails-without-the-fix]].
+Related: [[Tests that can fail]],
+[[feedback_prove_a_test_fails_without_the_fix]].
 
 ### feedback_sccache_shared_target_serves_stale_worktree_builds
 
@@ -2277,7 +1175,7 @@ A sibling worktree can set `CARGO_TARGET_DIR=<project>/target` to share build ar
 - After building a binary from a worktree to demo a change, verify it: `strings -a <bin> | grep "<new literal>"` (pick a literal your change added), or run it and look for the new behavior.
 - If the artifact is stale: `touch` the edited sources AND rebuild with `RUSTC_WRAPPER=` (disables sccache). Both are needed.
 - When a test filter unexpectedly matches 0 tests that exist on disk, suspect a stale test binary before suspecting the filter.
-- Related: [[dont-rebuild-main-with-another-lanes-wip]] — these worktree builds also overwrite main's `target/debug/*` artifacts in place.
+- These worktree builds also overwrite main's `target/debug/*` artifacts in place.
 
 ### feedback_scope_liveness_checks_to_the_repo_not_the_process_name
 
@@ -2291,7 +1189,7 @@ A drain launcher guarded relaunch with `pgrep -f '(^|/)aida queue work .*--auto-
 - Before checking a running drive's spec, confirm which project's store it uses from its working directory or open file descriptors. Two readers of the wrong store will agree.
 - Launch drains under `setsid` so killing a launcher can never take a live drain and its vendor child with it (that is what shelved TASK-168 today).
 
-Related: [[feedback_anchor_pgrep_patterns_monitor_shells_self_match]], [[project_single_drain_lock_per_repo]], [[feedback_verify_lore_against_code_not_docs]].
+Related: [[feedback_verify_lore_against_code_not_docs]].
 
 ### feedback_scripting_friction_is_a_missing_surface_signal
 
@@ -2299,7 +1197,7 @@ When I find myself writing a fragile ad-hoc script to answer a question about AI
 
 Origin (2026-06-09): trying to answer the operator's "why does each open item remain open?" I hand-rolled a `for`-loop + `python3 -c` with backslash-escaped quotes inside a single-quoted `-c` arg → `SyntaxError: unexpected character after line continuation character` (the `\"` reaches Python verbatim from a single-quoted shell context). The operator asked "are these errors suggestive of something we could improve?" — and they were: the scripting existed only because there was no `aida why-open` view (→ STORY-548).
 
-**Why:** an advisor who scripts around a gap silently absorbs the friction a *user* would hit too. The user can't write that Python; they'd just be stuck. Treating my own introspection friction as a UX datapoint surfaces the gap as a spec instead of burying it in a one-off command. Same family as [[feedback_failed_flag_attempts_are_ux_signals]] (agent flag errors are UX signals) — both say: my friction with the tool IS data about the tool.
+**Why:** an advisor who scripts around a gap silently absorbs the friction a *user* would hit too. The user can't write that Python; they'd just be stuck. Treating my own introspection friction as a UX datapoint surfaces the gap as a spec instead of burying it in a one-off command. Same family as [[Failed flag attempts are signals]] (agent flag errors are UX signals) — both say: my friction with the tool IS data about the tool.
 
 **How to apply:**
 - Catch yourself reaching for `python3 -c` / nested `jq` / multi-stage `sed|awk` against `aida` output → pause and ask "should `aida` answer this directly?" If yes, file the surface (draft) alongside doing the one-off.
@@ -2346,7 +1244,7 @@ The cost was not just a duplicate row. BUG-1445 merged as #2028 while BUG-1476's
 - When superseding your own duplicate, TRANSFER the evidence to the surviving spec rather than letting it die with the duplicate; measurements are usually the part worth keeping.
 - Check for genuinely additive residue before discarding: BUG-1476's production code was redundant but it carried one negative test main lacked.
 
-Related: [[feedback_verify_before_filing]], [[feedback_not_drained_from_filter]], [[feedback_capture_proactive]].
+Related: [[feedback_verify_before_filing]], [[feedback_dont_declare_drained_from_filtered_view]], [[Agents and seats]].
 
 ### feedback_sketch_first_pays_for_itself
 
@@ -2431,7 +1329,7 @@ connection open across the `chmod` — that matches reality, because the main ch
 use and its `-shm` exists. Test the no-`-shm` state separately, and require only a *clean decline*
 there, not a successful read. **Never reach for `immutable=1`**: it ignores the `-wal` entirely and
 answers from the last checkpoint, so a cache that would have declined silently answers stale
-instead. Relates to [[feedback_dispatched_agent_cannot_write_the_shared_cache]].
+instead. Relates to [[feedback_reproduce_then_falsify_with_a_control]].
 
 ### feedback_state_how_a_number_was_derived
 
@@ -2452,8 +1350,7 @@ one once it is in prose, and the reader who acts on it cannot tell them apart.
 "one sample" inline. If the derivation is division, ask what the denominator actually contains
 before the number leaves the seat — that question alone catches most of these. A propagator is
 equally on the hook: do not make someone else's number durable without asking how it was
-produced. Related: [[feedback_narrow_measure_broad_claim]],
-[[feedback_no_rate_from_a_streak]], [[feedback_delegated_findings_are_not_verified_ground_truth]].
+produced. Related: [[Evidence and measuring]], [[Agents and seats]].
 
 ### feedback_stay_in_the_active_session_role
 
@@ -2461,7 +1358,7 @@ The active role (SessionStart hook line, `AIDA_SESSION_ROLE`, the `(role:<name>)
 
 **Corrected 2026-09-17**, `role: requester`: across one session I filed BUG-1207, BUG-1209, BUG-1210 (all correct requester output) and then closed each turn with "Want me to take BUG-1207 now?", "ship all three as one PR", "create the epic and run the cluster drain". Four offers to implement from the requester seat. The user: *"remember your role is requester so you should not offer to implement any req for me."*
 
-**Why:** the seats exist so work carries a paper trail and the right reviewer sees it. A requester that implements its own filings collapses file → dispatch → implement → review into one unaccountable step, and the independence that makes the review meaningful is gone (same principle as [[feedback_proxy_reviewer_with_independence_rule]]). A dangling offer also quietly shifts the dispatch decision onto the user's turn, which is the same drift [[feedback_advisor_grooms_dont_shift_to_operator]] names.
+**Why:** the seats exist so work carries a paper trail and the right reviewer sees it. A requester that implements its own filings collapses file → dispatch → implement → review into one unaccountable step, and the independence that makes the review meaningful is gone (same principle as [[feedback_proxy_reviewer_with_independence_rule]]). A dangling offer also quietly shifts the dispatch decision onto the user's turn, which is the same drift [[Seven responsibilities of the advisor]] names.
 
 **How to apply:**
 - Read the role at session start and let it set the turn's *ending*, not just its actions.
@@ -2585,7 +1482,7 @@ Operator-affirmed design north star (2026-09-11, EPIC-62): **never build a mecha
 **How to apply:**
 - Detection & coordination read the vendor-neutral git-canonical record (events.jsonl, leases, spec status) — a session-independent supervisor or cron, not an agent-notice loop. STORY-1051 (re-drive supervisor) and STORY-1047 (schedule tick) are built this way; the mailbox nudge (STORY-1052) is a best-effort crutch, not the reliable path.
 - A "wake" (an actual signal that forces a turn, e.g. `aida session send --enter`, STORY-995) is the ONLY way a mailbox message reliably reaches a live-but-idle agent; else fall back to notifying the human (the one reliably-awake actor).
-- **Vendor differences live behind ONE adapter at the EXECUTION layer** (activity signal, wake, re-drive launch) — never inline in the watchdog/supervisor/coordination. Claude+Codex tier-1, Antigravity tier-2 (STORY-1054). Ties to [[feedback_vendor_inference_features_at_execution_layer]] and [[project-burst-usage-robustness-over-speed]].
+- **Vendor differences live behind ONE adapter at the EXECUTION layer** (activity signal, wake, re-drive launch) — never inline in the watchdog/supervisor/coordination. Claude+Codex tier-1, Antigravity tier-2 (STORY-1054). Ties to [[feedback_vendor_inference_features_at_execution_layer]].
 
 ### feedback_surfaces_are_fossilised_agreement
 
@@ -2678,7 +1575,7 @@ fast tier runs with a stub `aida` on PATH for exactly that reason — but state
 its limit honestly: a stub shadows PATH lookup only, not a direct
 `target/debug/aida` path invocation (that one fails on the absent file, which is
 also loud). See [[feedback_prove_a_test_fails_without_the_fix]] and
-[[feedback_absent_is_not_matching]].
+[[Tests that can fail]].
 
 ### feedback_token_usage_optimization_agent_fleet_economics
 
@@ -2686,7 +1583,7 @@ Running agent fleets, **token spend is the dominant cost** — and this session 
 
 1. **Supervise EVENT-DRIVEN, not timer-poll.** Waking an LLM on a timer to check "is the drain done yet?" burns tokens on NON-events. Measured: an 8-spec overnight drive paid ~$6 (cold-boot forks) to **$20+** (fork-from-live cache tax) in idle-check wakes that mostly found nothing actionable. The fix (STORY-712): the drain emits state-change events to `.aida/events.jsonl`; a CHEAP non-LLM classifier (`aida watch`) absorbs the benign majority at $0 and emits a wake line ONLY on an actionable verb (CI-terminal, PR-done, punt, shelve, merged, drained); the supervisor consumes it via Monitor (zero tokens while silent). **Supervision cost drops from O(time) to O(real events).** This is firstmate's biggest lever, and the enabler for `aida integrator` (leave it running all day for ~free).
 
-2. **MCP costs ~2x the token-efficient CLI** (SPIKE-73, structural — on-demand schema loading doesn't rescue it). Prefer the `AIDA_AGENT_OUTPUT`/TOON CLI as the PRIMARY agent surface; MCP is the typed option, not the default. See [[project_axi_incorporation_and_mcp_reweighting]].
+2. **MCP costs ~2x the token-efficient CLI** (SPIKE-73, structural — on-demand schema loading doesn't rescue it). Prefer the `AIDA_AGENT_OUTPUT`/TOON CLI as the PRIMARY agent surface; MCP is the typed option, not the default.
 
 3. **Idle loop ticks past the ~5-min prompt-cache window are pure overhead.** When genuinely idle (nothing to drive, no event to watch), use a LONG interval (or event-driven wakes) — a short poll past the cache TTL pays a full cache-miss for nothing. During the overnight hold I went to max idle (3600s) once the safe set was exhausted.
 
@@ -2698,7 +1595,7 @@ When designing onboarding or default behavior, **do not conflate "hide the conce
 
 Operator correction (2026-06-04, role-default debate): I argued "no role = solo mode" was the simplest onboarding. The operator rejected it: a fresh `aida init` with no role gives no guidance, so opening an agent lands you in a confused state immediately. Simplicity = **one clear default + the concept named**, NOT the concept hidden. Resolved as ADR-2: implementer is the default role, surfaced at init, never left undefined.
 
-**Why:** The Trojan-horse principle ([[OVERVIEW]] "the depth surfaces through use") hides *platform depth* — the graph, MCP, lifecycle — so the surface looks approachable. It does NOT mean hiding the user's *own state*. Leaving the user's state undefined is the bad kind of hidden: it's not depth-deferred, it's orientation-denied.
+**Why:** The Trojan-horse principle (`OVERVIEW.md` "the depth surfaces through use") hides *platform depth* — the graph, MCP, lifecycle — so the surface looks approachable. It does NOT mean hiding the user's *own state*. Leaving the user's state undefined is the bad kind of hidden: it's not depth-deferred, it's orientation-denied.
 
 **How to apply:**
 - New onboarding/default-state design → give a concrete sensible default the user lands in, AND name the concept in one line at the moment they first hit it (e.g. init output). Never an undefined/empty window.
@@ -2720,7 +1617,7 @@ Naming-collision trap: Anthropic's "advisor tool" (in-inference model-pairing, A
 
 Practical brakes noted 2026-06-30: it's a raw-API beta (`advisor-tool-2026-03-01`) but AIDA rides CLIs (`claude -p`), and the vendor/forge adapter is plumbed-not-wired (EPIC-35) — so it's capture-now, build-later. Conceptually it's the vendor-native cousin of SPIKE-11 fork-from-live. Competitor investment here = validation of the executor+advisor pattern, not a threat (they went single-vendor/in-inference; AIDA owns the cross-vendor layer).
 
-Links: [[feedback_ride_native_within_vendor_own_cross_vendor]], [[project_aida_is_a_probe_not_the_objective]], [[feedback_precise_claim_not_overclaim_in_positioning]].
+Links: [[What every agent inherits (universal)]], [[Evidence and measuring]].
 
 ### feedback_wait_for_the_terminal_artifact_before_writing_a_consequence
 
@@ -2738,7 +1635,7 @@ Links: [[feedback_ride_native_within_vendor_own_cross_vendor]], [[project_aida_i
 - If a prediction is worth making, log it as an explicit falsifiable prediction on the spec BEFORE the outcome, then post the result either way. A logged-and-falsified prediction is useful; an unlogged one that quietly becomes a spec is a defect.
 - Retract in place with the original preserved, and correct any downstream comment that inherited the false premise — especially on a spec already approved and queued.
 
-Related: [[feedback_instrument_dont_infer_on_contradiction]], [[feedback_read_the_artifact_as_data_not_as_a_sentence]], [[feedback_count_rounds_from_commits_before_claiming_a_finding_repeated]], [[feedback_verify_fix_mechanism_before_locking]].
+Related: [[Evidence and measuring]], [[feedback_verify_fix_mechanism_before_locking]].
 
 ### feedback_worth_noting_means_note_it
 
@@ -2771,9 +1668,9 @@ When drafting a response and I find myself typing "worth noting" / "worth captur
 
 ## Composes with
 
-- [[feedback_capture_over_concentration]] — same principle at finer grain: capture observations the moment you identify them. This memory is a verbal-tic-level correction; that one is the broader scope-of-capture rule.
-- [[feedback_failed_flag_attempts_are_ux_signals]] — same principle for UX signals from agents: file by default, don't frame as optional.
-- [[feedback_explicit_paste_ready_prompts]] — same principle in a different domain: name the boundary explicitly rather than leaving it implicit.
+- [[Agents and seats]] — same principle at finer grain: capture observations the moment you identify them. This memory is a verbal-tic-level correction; that one is the broader scope-of-capture rule.
+- [[Failed flag attempts are signals]] — same principle for UX signals from agents: file by default, don't frame as optional.
+- [[Talking with the person]] — same principle in a different domain: name the boundary explicitly rather than leaving it implicit.
 
 ## Stronger form
 

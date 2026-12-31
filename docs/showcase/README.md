@@ -20,7 +20,6 @@ The initial version was published as an owner-private preview through Sites. The
 
 ## Public GitHub Pages site
 
-Open **[joemooney.github.io/aida](https://joemooney.github.io/aida/)** for the live website.
 The operator requested public Pages hosting on 30 October 2026. The initial
 publication is a snapshot of reviewed merged main `79ed6f56`; it does not
 publish unmerged follow-up changes. Pages deploys from the separate `gh-pages`

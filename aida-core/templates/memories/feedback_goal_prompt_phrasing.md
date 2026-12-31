@@ -32,4 +32,4 @@ Reference phrasing for a reviewer-honoring implementer drain:
       Continue until `aida queue list` shows no items routed to implementer
 ```
 
-Composes with [[verify-before-filing]] (check queue state before assuming the loop failed) and [[run-help-before-suggesting-flags]].
+Composes with [[feedback_verify_before_filing]] (check queue state before assuming the loop failed) and [[feedback_run_help_before_suggesting_flags]].
