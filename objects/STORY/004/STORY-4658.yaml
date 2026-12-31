@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-31T12:56:44.926834058Z
+modified_at: 2026-12-31T12:57:29.514270845Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18382c08
@@ -990,6 +990,27 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: STORY-4658 round 3. Reviewed the complete diff from protected main 59a1d0433e10e3ea44877034d9848f18f7ecb4ce to landed tree 65362a29a3cbbfa56b8a77a8c6427c20913eee7e, attributed against merge base 8d2fde47ffbc0bfb63f7f4b6f3d63660300df097. The head is two commits behind. The intervening agent_launch.rs changes concern vendor seats and wake guidance. Neither blocker depends on them. CI pending at review time. Source inspection and reported test evidence only. No local builds or tests.. No triage reason was given.'
   created_at: 2026-12-31T12:56:44.926828585Z
   modified_at: 2026-12-31T12:56:44.926828585Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc2d-49c6-7ae0-bf05-561af4f26f25
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-31 on review 3 of PR 6799 (b14dc955, STORY-4658 slice 2). Round 4 of 4, the LAST: only the point below, one commit on that head, by hand by the product seat. The finding is true, I read both versions.
+    THE FAULT: on main `ensure_queued_for_implementer` (phase_gates.rs) looks only into the person's own queue; is the change not there, `queue add --for implementer --no-scope` runs ALWAYS and replaces an entry that stands in the role's queue already (another scope, another place). The branch looks into the role's queue first and leaves such an entry as it is. Without any pause a drain then takes a scope that main would have taken away.
+    THE CHANGE
+    1. Under the same writer lock: read the entry that is there (`before`, may be none), then run the queue command ALWAYS, as main does, then read the entry again (`added`). `Phase1Admission` keeps both.
+    2. Publishing hangs on "the command ran and ended well", no longer on `added`: main publishes after every such command.
+    3. Taking back (`undo_add`, drain_gate.rs), under the writer lock and only while the entry is still exactly `added`: was there a `before`, write exactly it back with `queue_add` (it replaces, one write); was there none, remove as now. Then publish once, as now. Is the entry another one by now, nothing is touched.
+    4. Nothing else. Write into the PR text a table: every step of main's version of this function, and what this version does WITHOUT a pause; the two columns have to say the same, or the line says why not.
+    TESTS through the drain's own way in (as in round 3):
+     a) no pause, the role's queue holds the change with the scope of another change, that other change has a live lease, `--auto-complete --with-plan`: the plan child gets THIS change without that scope (the reviewer's case, red today).
+     b) the same entry (scope, note, place, who added it), and the pause comes after the entry was replaced: the whole entry is equal to the one before, here and on the remote; the order of the queue is as before.
+     c) somebody changes the entry between adding and taking back: it stays as that person left it.
+     d) no pause, the change in the person's own queue: no command, no push, as on main.
+    MUST FAIL, each alone: the command skipped when an entry exists (a); only removed, `before` not written back (b); the comparison taken out (c).
+    Aim at 20 program and 90 test lines, stop above 60 or 270.
+  created_at: 2026-12-31T12:57:29.514270845Z
+  modified_at: 2026-12-31T12:57:29.514270845Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
