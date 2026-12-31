@@ -23,8 +23,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:56.150216752Z
-modified_at: 2026-12-31T04:40:52.296864192Z
+modified_at: 2026-12-31T04:45:31.796886922Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:440cb8c6
+- deferred-comment:finding-hash:d4a6daa9
 relationships:
 - rel_type:
     custom: implemented-by
@@ -65,6 +68,30 @@ comments:
   created_at: 2026-12-31T04:40:52.296856361Z
   modified_at: 2026-12-31T04:40:52.296856361Z
   session_id: 01a2c9a75eb9
+- id: 01a2ca6a-e020-7443-866e-47346033d324
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:440cb8c6
+
+    from-review:BUG-3144
+    Reviewed sha: a136d0e17034e21879205fc6fed2e8dee4a89d79
+
+    BUG-3144.ac8c9649 says “The fetch of main at the start of a tick is repeated once in the same way”. With one second of setup and a 40-second fetch timeout, 49 seconds remain of the 90-second tick. The five-second wait and full 40-second retry fit. dev_autopromote.rs:917–924 excludes TimedOut unconditionally, so a recovered network gets no second request. bug_3144_fetch currently asserts this single attempt. Pinned main also made one attempt. Use the budget check for timed-out fetches and test both sides of the 45-second boundary.
+  created_at: 2026-12-31T04:45:31.552256497Z
+  modified_at: 2026-12-31T04:45:31.552256497Z
+  session_id: 01a2ca673b41
+- id: 01a2ca6a-e114-7041-be53-a36bda1160e4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d4a6daa9
+
+    from-review:BUG-3144
+    Reviewed sha: a136d0e17034e21879205fc6fed2e8dee4a89d79
+
+    BUG-3144 is Done per aida show BUG-3144 --full --comments. If the partial change proceeds under Refs, the advisor should return it to in-progress before landing because BUG-2696 reconciliation can still complete a Done spec.
+  created_at: 2026-12-31T04:45:31.796882182Z
+  modified_at: 2026-12-31T04:45:31.796882182Z
+  session_id: 01a2ca673b41
 history:
 - id: 01a2c810-4820-71d1-8ecc-a88c18ff7de4
   author: joe
