@@ -18,8 +18,14 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:08:59.047575671Z
-modified_at: 2026-12-31T05:25:38.139823917Z
+modified_at: 2026-12-31T07:08:53.756022945Z
 req_type: Bug
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a2caec-573e-7393-b583-6ae846c19c90
+  created_at: 2026-12-31T07:08:53.139257139Z
+  created_by: joe
 comments:
 - id: 01a2ca68-c659-77a1-98f5-3a54ae96d1db
   author: lane-recovery
@@ -63,6 +69,12 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2caee-32ba-7420-b006-f6bd57bf16f4
+  author: joe
+  timestamp: 2026-12-31T07:08:57.914118680Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
