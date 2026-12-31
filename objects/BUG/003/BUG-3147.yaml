@@ -33,7 +33,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T18:51:23.623908825Z
-modified_at: 2026-12-31T17:31:22.197641462Z
+modified_at: 2026-12-31T19:24:56.872861364Z
 req_type: Bug
 comments:
 - id: 01a2c84c-5219-7bb1-8e1b-aa9ac027e100
@@ -55,6 +55,22 @@ comments:
   modified_at: 2026-12-31T07:21:42.019918194Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cd90-05f8-7893-8f4e-1f4e346d164e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD 3cd1810ed54e9fc80eafc972f1c04084743400da and the pending native worktree diff.
+    AC1 [evidence: behavioral-test] ledger/tests.rs line 3750 counts 300 verdict opens for each drive command. The repeated-read fault produced 6000.
+    AC2 [evidence: behavioral-test] ledger/tests.rs line 3836 compares each answer with an individual lookup. The first-match fault lost both verdicts for a full SHA.
+    AC3 [evidence: behavioral-test] review_verdict.rs line 3068 owns the batch locally. Preview and tick each read all 300 files.
+    AC4 [evidence: behavioral-test] mandate_drive.rs line 1160 checks the record and placement after path lookup. The test at ledger/tests.rs line 3907 rejected a changed head, a replacement and a new hold.
+    AC5 [evidence: behavioral-test] ledger/tests.rs line 3725 preserved the approval and refusal around a broken file. Both damage faults failed.
+    AC6 [evidence: behavioral-test] status_awaiting.rs line 824 and ledger/tests.rs line 3781 showed zero opens without held requests and three with them.
+    The shared matcher preserves case and prefix handling. The key and archive readers retain their previous refusal rules. Duplicate heads, empty inputs and a closed approval were checked. The comparison protects the handoff to planning. Later landing checks remain responsible for changes after that point. No existing test was weakened. The restored diff matched the saved version. The reviewer-worktree cleanup failure reproduced on all three base runs when the mail writer scan could not read an executable.
+  created_at: 2026-12-31T19:24:56.872861364Z
+  modified_at: 2026-12-31T19:24:56.872861364Z
+  session_id: 01a2cd2786ad
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c84c-48bf-7ac0-9ff0-9a4964644e4f
   author: joe
