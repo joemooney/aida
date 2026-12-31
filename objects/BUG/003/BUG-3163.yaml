@@ -1,0 +1,47 @@
+id: 01a2cbeb-d7e1-7d30-8c3a-0717a381eb93
+spec_id: BUG-3163
+agreed_id: BUG-3163
+title: A review can end approved and record nothing, because title and commits name different specs
+description: |
+  ORIGIN (agent, 2026-12-31 04:55): found on PR 6818; the advisor asked for the cause.
+
+  ## What happens
+  A review can end with "approved" and nothing is recorded: "`TASK-4424` resolves to ..., which this PR does not cover (it claims STORY-...)". On PR 6818 this happened twice, each time after a full review. The title named three specs. The commit subjects on the branch still named a fourth one, which had left the request. A request with a clean commit had to replace it.
+
+  ## Cause
+  Two places answer "which specs does this request cover" from different sources.
+  - The review is started for the specs of the title.
+  - An approval is recorded only for the specs in the COMMIT SUBJECTS (`gate::trailer_coverage::review_record_refusal`, called from review_commands.rs near 3328). The branch name counts when no subject names a spec. The title is not asked.
+  The rule itself is right: the title can be changed at any time, the commits belong to the reviewed head. But the difference is known BEFORE the review starts and shows only after it.
+
+  ## Wanted
+  1. Before the review watch starts a reviewer for a request, it asks the same rule (the same function, same head, same commit subjects) whether an approval for the spec it is about to name could be recorded. If not, no review starts.
+  2. The watch's line for this request then says both sides and the way out, for example: "PR-6818: not reviewed: the title names TASK-4424, the commits name STORY-4652; name the same specs in both". One line per head, not one per pass.
+  3. A new head or a changed title is judged again at the next pass.
+  4. A review that is started by hand says the same before it starts.
+  5. What an approval may be recorded for does not change.
+
+  ## To check first (sketch, no code)
+  - Which specs the watch names to the reviewer when a title holds several.
+  - What stays behind after such a refusal (the draft, the exited attempt) and whether it stops a new review of the same head. If it does: how it is taken away by the normal retry.
+  - A question to the forge that is already asked in the pass must not be asked again.
+
+  ## Tests
+  Through the real pass of the watch with a made-up forge: title and commits differ, no reviewer starts and the line is there once; they agree, the reviewer starts; the title is corrected, the next pass starts it; commits without a spec ID fall back to the branch name as today.
+  Must fail: the question before the start taken out.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T11:46:00.801874825Z
+modified_at: 2026-12-31T11:46:00.801874825Z
+req_type: Bug
+filed_at:
+  code_sha: 32e144763cd6699c39f7f4b6584f95fab242ebc5
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 32e144763cd
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
