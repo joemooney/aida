@@ -68,8 +68,10 @@ pub(super) fn scan(root: &Path) -> Result<Vec<DoctorFinding>> {
 
 fn managed_lines_changed(root: &Path, path: &str, untracked: bool) -> Result<bool> {
     // Match init's ignore rules, plus the header used with custom store paths.
+    // trace:BUG-3141 | ai:codex
     const RULES: &str = concat!(
-        r"^(/?\.aida(/\*|-store/?)|!/?\.aida/(config\.toml|project\.toml|aliases\.toml|discipline/(\*\*)?)",
+        r"^(/?\.aida(/\*|-store/?)|!/?\.aida/(config\.toml|project\.toml|aliases\.toml",
+        r"|reserved-paths\.toml|review-rules\.toml|regen-check-map\.toml|discipline/(\*\*)?)",
         r"|# AIDA distributed store \(orphan branch worktree\)|/?CLAUDE\.local\.md",
         r"|/?\.claude/(rules/aida-specs/|settings\.local\.json)|/?docs/plans/_draft/",
         r"|/?\.agents/hooks(\.json|/))[[:space:]]*$",

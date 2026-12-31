@@ -32,6 +32,7 @@ fn change(head: u64) -> forge::Change {
         conflict: None,
         behind: Some(0),
         head_branch: None,
+        title: None,
     }
 }
 

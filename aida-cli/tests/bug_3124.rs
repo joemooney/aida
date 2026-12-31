@@ -208,6 +208,16 @@ fn bug_3124_links() {
     }
 }
 
+/// What `init` adds below a hand-written `.aida/*`, and nothing of the pack.
+// trace:BUG-3141 | ai:claude
+const SHARED: &str = "
+# Share project reservations, review rules and regeneration checks.
+# Review and regeneration read these settings from committed revisions.
+!.aida/reserved-paths.toml
+!.aida/review-rules.toml
+!.aida/regen-check-map.toml
+";
+
 // Only a newly installed guide may add the pack's lines to `.gitignore`.
 // trace:BUG-3124 | ai:claude
 fn gitignore(root: &Path, outside: Option<&Path>, missing: bool) {
@@ -230,11 +240,16 @@ fn gitignore(root: &Path, outside: Option<&Path>, missing: bool) {
             assert!(after.starts_with(own), "{cmd}: {after}");
             assert!(after.contains("!.aida/discipline/**"), "{cmd}: {text}");
         } else {
-            assert_eq!(after, own, "{cmd}: {text}");
+            // `init` shares the project's settings; `scaffold` writes nothing here.
+            // trace:BUG-3141 | ai:claude
+            let shared = cmd == "init --refresh" && outside.is_none();
+            let lines = if shared { SHARED } else { "" };
+            assert_eq!(after, format!("{own}{lines}"), "{cmd}: {text}");
             let words: Vec<_> = text.lines().filter(|l| l.contains(".gitignore")).collect();
             // Git does not read a linked file: init says once that the rule is missing.
             // trace:BUG-3113 | ai:claude
             let said: &[&str] = match outside {
+                _ if shared => &["  Done updated .gitignore"],
                 Some(_) if cmd == "init --refresh" => &[".gitignore lacks the rule for .aida. `.gitignore` is a link and is not written; add the line .aida/* to it by hand"],
                 _ => &[],
             };

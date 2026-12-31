@@ -48,14 +48,16 @@ it, everyone else reads it.
 <project root>/.aida/project.toml
 ```
 
-`.aida/` is otherwise gitignored deny-by-default — everything under it is
-per-clone runtime state. The manifest is an explicit tracked exception,
-allow-listed in `.gitignore`:
+Git ignores `.aida/` contents by default. The manifest is one of the tracked
+exceptions in `.gitignore`, alongside aliases, discipline guides and these files:
 
 ```gitignore
 .aida/*
 !.aida/config.toml
 !.aida/project.toml
+!.aida/reserved-paths.toml
+!.aida/review-rules.toml
+!.aida/regen-check-map.toml
 ```
 
 `aida init` adds that allow-line, including to projects initialized before the
@@ -65,8 +67,8 @@ reaches anyone.
 
 In AIDA's [memory lane](positioning/memory-lane.md), this is the intentionally
 visible part of the footprint: `.aida/config.toml` explains where the store is,
-`.aida/project.toml` explains what the project is, and the rest of `.aida/`
-stays quiet as ignored per-clone runtime state. <!-- trace:TASK-1216 | ai:codex -->
+`.aida/project.toml` explains what the project is, and the remaining per-clone runtime state
+stays ignored. <!-- trace:TASK-1216 | ai:codex -->
 
 ---
 

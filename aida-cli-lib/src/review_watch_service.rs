@@ -237,6 +237,7 @@ mod tests {
             conflict: None,
             behind: Some(0),
             head_branch: None,
+            title: None,
         }
     }
 
@@ -1630,6 +1631,7 @@ mod tests {
             conflict: None,
             behind: Some(0),
             head_branch: None,
+            title: None,
         };
         assert!(matches!(
             select(&store, &change, None, 2).unwrap(),
@@ -1770,6 +1772,7 @@ mod tests {
             conflict: None,
             behind: Some(0),
             head_branch: None,
+            title: None,
         };
         let mut handled = Vec::new();
         for _ in 0..2 {

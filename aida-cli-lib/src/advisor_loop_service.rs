@@ -2518,6 +2518,7 @@ mod loop_tests {
                     conflict: None,
                     behind: Some(0),
                     head_branch: None,
+                    title: None,
                 };
                 super::super::watch_changes(&store, vec![change], |change| {
                     let result =
@@ -2866,6 +2867,7 @@ mod loop_tests {
             conflict: None,
             behind: Some(0),
             head_branch: None,
+            title: None,
         };
         let mut admitted = Vec::new();
         let changes = vec![change(1), change(3), change(2)];
@@ -3228,6 +3230,7 @@ mod loop_tests {
             conflict: None,
             behind: Some(0),
             head_branch: None,
+            title: None,
         };
         let super::super::Action::Dispatch(attempt) =
             super::super::select(&store, &change, None, 2).unwrap()
@@ -3366,6 +3369,7 @@ mod loop_tests {
             conflict: None,
             behind: Some(0),
             head_branch: None,
+            title: None,
         };
         let error = super::super::watch_changes(&store, vec![change], |_| {
             Err(anyhow::anyhow!("advisor loop controller binding superseded").context(GlobalState))
@@ -3439,6 +3443,7 @@ mod loop_tests {
                 conflict: None,
                 behind: Some(0),
                 head_branch: None,
+                title: None,
             })
             .collect();
         let mut observed = 0;
@@ -4356,15 +4361,24 @@ fn pass_log_line(report: &PassReport) -> String {
             report.at.to_rfc3339_opts(chrono::SecondsFormat::Secs, true)
         );
     }
+    // trace:BUG-3162 | ai:codex
+    let stop = report.stopped.as_ref().filter(|_| !TRAIN);
+    if let Some(reason) = stop.filter(|_| report.changes == 0) {
+        return format!(
+            "{} {NAME} pass: discovery refused: {reason}",
+            report.at.to_rfc3339_opts(chrono::SecondsFormat::Secs, true)
+        );
+    }
     format!(
-        "{} {NAME} pass: {} open change(s), {} dispatched, {} not admitted, {} busy, {} refused{}",
+        "{} {NAME} pass: {} open change(s), {} dispatched, {} not admitted, {} busy, {} refused{}{}",
         report.at.to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
         report.changes,
         report.dispatched,
         report.unadmitted,
         report.busy,
         report.refused,
-        skipped_summary(report)
+        skipped_summary(report),
+        stop.map(|reason| format!("; stopped: {reason}")).unwrap_or_default()
     )
 }
 
@@ -4377,7 +4391,7 @@ pub(super) fn controller_pass_report(
     counts: &PassCounts,
     errors: &[String],
 ) -> Result<Option<String>> {
-    if CONTROLLER.with(|id| id.borrow().is_none()) {
+    if !reporting() {
         return Ok(None);
     }
     let dir = directory(root, true)?.context("service directory missing")?;
@@ -4408,6 +4422,15 @@ pub(super) fn admission_pass(
 }
 
 /// A report is diagnostics: failing to write it must not stop dispatch.
+// trace:BUG-3162 | ai:codex
+pub(super) fn reporting() -> bool {
+    #[cfg(test)]
+    if !TRAIN && crate::review_watch::TEST_IDLE.get() {
+        return true;
+    }
+    CONTROLLER.with(|id| id.borrow().is_some())
+}
+
 // trace:BUG-2674 | ai:claude
 pub(super) fn record_pass(root: &Path, counts: &PassCounts, errors: &[String]) {
     if let Err(error) = controller_pass_report(root, counts, errors) {

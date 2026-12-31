@@ -773,6 +773,7 @@ mod bug2769_idle_admission_tests {
             behind: None,
             conflict: None,
             head_branch: Some(format!("feature-{id}")),
+            title: None,
         }
     }
 
