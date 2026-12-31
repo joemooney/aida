@@ -435,6 +435,20 @@ comments:
   created_at: 2026-12-31T14:20:19.049582764Z
   modified_at: 2026-12-31T14:20:19.049582764Z
   session_id: 01a2cc724ce1
+- id: 01a2cc7a-5f36-7083-b729-6d781b9002ae
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-31 on the second review of PR 6807 (5723b6d2, BUG-3143). Round 3 of at most 4.
+    A. NOW, a part that stands on its own: a new branch from origin/main, ONE commit = the tree of 5723b6d2 plus points 1 and 2, subject and title "(Refs BUG-3143)", no force push; #6807 is closed as replaced; it counts as round 3.
+     1. AN AMBIGUOUS MARKER PROVES NOTHING. `starter_gone` says "gone" only when each of the fields it uses (process number, its start, computer) stands in the marker exactly once. Twice, also with the same value, or a line it can not read: "not told", so kept. Take the check the review watch has already for its admission (review_watch.rs ~2466 to 2490) as ONE shared function, do not write a second one. Test: the living starter's marker with a second `pid=` line of a dead process: nothing copied, no line, checkout there, on both ways. MUST FAIL: the last line wins.
+     2. THE LIMIT NAMES THE LAST DRAFT TOO: at the third attempt the message also names a draft that still lies in the change's review checkout (`unconsumed_drafts`), without copying it. Test: the third reviewer hands in, its starter is killed, the limit names the place. MUST FAIL: only the copies named.
+     The first lines of the PR text say what is open: B.
+     Aim at 20 program and 60 test lines, stop above 60 or 180.
+    B. LATER, part 2, first a SKETCH, no code: a lease that a dead starter left (review started directly, not by the watch) still keeps the change from a new review, because nobody can tell whether the reviewer itself has ended. Wanted: a proof of the reviewer's end that is bound to this launch (its process number and start, written by the starter before it waits, or the end of its session group), so that "starter gone AND reviewer gone" frees the lease; one of them unknown: kept as today. With it the tests through the real command: the real starter killed after the hand-in, and a living one, the number of started reviews counted, the real lease in place. The rule for a holder without witnesses (`Unknown`) is not weakened.
+  created_at: 2026-12-31T14:21:41.261588318Z
+  modified_at: 2026-12-31T14:21:41.261588318Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c810-3e08-7720-8ff1-edfc15e65703
   author: joe
