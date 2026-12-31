@@ -1007,6 +1007,7 @@ pub(crate) enum ImplementerOutcome {
     /// "why"; `branch` is the pushed branch the PR will be opened from.
     /// trace:BUG-250 | ai:claude
     Held {
+        draft: Option<u64>,
         reason: Option<String>,
         branch: String,
     },
@@ -3161,9 +3162,10 @@ fn finish_held(
     reason: Option<&str>,
     branch: &str,
     forge: crate::forge::ForgeKind,
+    draft: Option<u64>,
 ) -> OrchestrationResult {
     let elapsed = start.elapsed().as_millis();
-    let summary = match reason {
+    let mut summary = match reason {
         Some(r) => format!("PR held on `{branch}` — {r}"),
         None => format!("PR held on `{branch}`"),
     };
@@ -3173,9 +3175,16 @@ fn finish_held(
     let create = forge
         .create_cmd()
         .unwrap_or_else(|| "open a change request".to_string());
-    let hint_line = format!(
+    let mut hint_line = format!(
         "ready for review when you are — run your gate, then `{create}` and `aida queue work {noun}-N --role reviewer`"
     );
+    // trace:BUG-3130 | ai:codex
+    if let Some(n) = draft {
+        let ready = forge.ready_cmd(n);
+        summary = format!("PR-{n} stays a draft: the lane did not declare its work finished.");
+        hint_line =
+            format!("Read it, then `{ready}` and `aida queue work PR-{n} --role reviewer`.");
+    }
     if json {
         println!(
             "{}",
@@ -3199,6 +3208,8 @@ fn finish_held(
                 &[("reason", summary.as_str())],
             )
         );
+    } else if draft.is_some() {
+        eprintln!("{summary} {hint_line}");
     } else {
         eprintln!();
         eprintln!(
@@ -3846,8 +3857,12 @@ fn resume_after_advisor(
         // BUG-250: the resumed implementer deliberately held the PR — a clean
         // terminal stop, same as the first-pass hold (the advisor's fork is
         // resolved, the work is on a branch, the PR awaits a manual gate).
-        Ok(ImplementerOutcome::Held { reason, branch }) => {
-            PuntFlow::Terminal(Box::new(finish_held(
+        Ok(ImplementerOutcome::Held {
+            reason,
+            branch,
+            draft,
+        }) => {
+            let result = finish_held(
                 spec,
                 json,
                 start,
@@ -3855,7 +3870,9 @@ fn resume_after_advisor(
                 reason.as_deref(),
                 &branch,
                 driver.hint_context().forge,
-            )))
+                draft,
+            );
+            PuntFlow::Terminal(Box::new(result))
         }
     }
 }
@@ -4418,10 +4435,16 @@ pub(crate) fn orchestrate_with_resume(
                 // design-fork) and a failure (nothing broke). The drain halts at phase
                 // 1 with the correct "open the PR when your gate passes" hint.
                 // trace:BUG-250
-                Ok(ImplementerOutcome::Held { reason, branch }) => {
+                Ok(ImplementerOutcome::Held {
+                    reason,
+                    branch,
+                    draft,
+                }) => {
                     driver.capture_phase_done_pr();
                     durations.push((Phase::Implementer, phase_start.elapsed().as_millis()));
-                    fail_on_rework_no_op!();
+                    if draft.is_none() {
+                        fail_on_rework_no_op!();
+                    }
                     return finish_held(
                         spec,
                         json,
@@ -4430,6 +4453,7 @@ pub(crate) fn orchestrate_with_resume(
                         reason.as_deref(),
                         &branch,
                         driver.hint_context().forge,
+                        draft,
                     );
                 }
             }
@@ -5451,6 +5475,10 @@ fn apply_batch_result(
         });
     }
     if result.held_reason.is_some() || result.no_change {
+        if let Some(reason) = result.held_reason.as_ref().filter(|r| r.starts_with("PR-")) {
+            skipped.push((head, reason.clone()));
+            return None;
+        }
         return Some(BatchDrainResult {
             shipped: shipped.clone(),
             punted: punted.clone(),
@@ -6120,6 +6148,10 @@ fn drain_batch_with_caps_streak(
         // would falsely claim it shipped). The operator opens the PR and
         // re-runs the drain to continue. trace:BUG-250 | ai:claude
         if result.held_reason.is_some() || result.no_change {
+            if let Some(reason) = result.held_reason.as_ref().filter(|r| r.starts_with("PR-")) {
+                skipped.push((head, reason.clone()));
+                continue;
+            }
             return BatchDrainResult {
                 shipped,
                 punted,

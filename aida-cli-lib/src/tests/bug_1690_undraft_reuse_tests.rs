@@ -232,3 +232,157 @@ fn resumed_implementer_adoption_leaves_ready_and_draft_only_prs_unchanged() {
         assert!(forge.readied().is_empty());
     }
 }
+
+// trace:BUG-3130 | ai:codex
+use super::bug_1629_phase1_recovery_tests::{driver, git_project, lease_stub};
+use crate::auto_complete::{FailureKind, ImplementerOutcome, PhaseFailure};
+use std::fs;
+use std::path::Path;
+
+fn head(root: &Path) -> String {
+    crate::ship_from_seat::git_text(root, &["rev-parse", "HEAD"]).unwrap()
+}
+
+fn receipt(root: &Path, head: &str) {
+    let dir = crate::lane_job::results_dir(root, "host-commits");
+    fs::create_dir_all(&dir).unwrap();
+    aida_core::fs_atomic::write_atomic(&dir.join(head), b"leftovers\n").unwrap();
+}
+
+fn draft(head: &str) -> RecordingForge {
+    let mut forge = RecordingForge::new();
+    forge.open_for_branch = ChangeLookup::Found(change(77, "main"));
+    forge.open_for_spec = forge.open_for_branch.clone();
+    forge.metadata_head = head.into();
+    forge.is_draft = true;
+    forge
+}
+
+fn held(outcome: ImplementerOutcome) {
+    let ImplementerOutcome::Held { draft, .. } = outcome else {
+        panic!("{outcome:?}");
+    };
+    assert_eq!(draft, Some(77));
+}
+
+fn ready(d: &mut RealPhaseDriver, forge: &RecordingForge) {
+    assert_eq!(
+        d.adopt_resumed_pr(open_pr(77, "main")),
+        ImplementerOutcome::PrOpened
+    );
+    assert_eq!(forge.readied(), [77]);
+}
+
+#[test]
+fn bug_3130_a_callers() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = git_project(&tmp);
+    let head = head(&root);
+    let forge = draft(&head);
+    let mut d = driver(&root, "BUG-3130", lease_stub(&root));
+    d.forge_factory = Some(forge.factory());
+    d.lifecycle_skip.no_preflight = true;
+    receipt(&root, &head);
+    held(d.run_implementer().unwrap());
+    let outcome = d.resolve_phase1_finished_without_lease("finished", None);
+    held(outcome.unwrap());
+    held(d.adopt_resumed_pr(open_pr(77, "main")));
+    let failure = PhaseFailure::of(FailureKind::NoPr, "phase 1 failed");
+    assert!(d.recover_phase1_failure_with_open_pr(&failure).is_none());
+    assert!(forge.readied().is_empty());
+}
+
+#[test]
+fn bug_3130_b_earlier_receipt() {
+    use crate::seat_clone::seat_publish_tests::{seat_with_publication_pending, test_commit};
+    let fx = crate::seat_clone::publication_fixture();
+    let tree = seat_with_publication_pending(&fx, "lane", "lease", "lane");
+    let result = crate::ship_from_seat::post_exit_commit(
+        &fx.main,
+        &tree,
+        "BUG-1",
+        "lease",
+        true,
+        &test_commit,
+    );
+    let crate::ship_from_seat::PostExitCommit::Committed(head) = result else {
+        panic!("{result:?}");
+    };
+    crate::test_git::submodule::git(&fx.main, &["fetch", tree.to_str().unwrap(), "lane"]);
+    let path = crate::lane_job::results_dir(&fx.main, "host-commits").join(&head);
+    let old = std::time::SystemTime::now() - std::time::Duration::from_secs(10);
+    fs::File::open(path).unwrap().set_modified(old).unwrap();
+    let forge = draft(&head);
+    let mut d = driver_with(&fx.main, "BUG-3130", &forge);
+    ready(&mut d, &forge);
+}
+
+#[test]
+fn bug_3130_c_first_parent() {
+    let tmp = crate::test_git::submodule::repo();
+    let root = tmp.path();
+    crate::test_git::submodule::git(root, &["checkout", "-qb", "lane"]);
+    crate::test_git::submodule::git(root, &["commit", "--allow-empty", "-qm", "host"]);
+    let host = head(root);
+    crate::test_git::add_filler_commits(root, 1);
+    crate::test_git::submodule::git(root, &["merge", "--no-ff", "-qm", "merge main", "main"]);
+    let merge = head(root);
+    crate::test_git::submodule::git(root, &["commit", "--allow-empty", "-qm", "lane"]);
+    let lane = head(root);
+    let forge = draft(&merge);
+    let mut d = driver_with(root, "BUG-3130", &forge);
+    receipt(root, &host);
+    held(d.adopt_resumed_pr(open_pr(77, "lane")));
+    assert!(forge.readied().is_empty());
+    let forge = draft(&lane);
+    d.forge_factory = Some(forge.factory());
+    ready(&mut d, &forge);
+}
+
+#[test]
+fn bug_3130_d_missing() {
+    let tmp = tempfile::tempdir().unwrap();
+    let head = crate::test_git::commit_fixture(tmp.path());
+    for tip in [head, "0".repeat(40)] {
+        let forge = draft(&tip);
+        let mut d = driver_with(tmp.path(), "BUG-3130", &forge);
+        assert!(d.undraft_reused_publication(&open_pr(77, "main")).is_none());
+        assert_eq!(forge.readied(), [77]);
+    }
+}
+
+#[test]
+fn bug_3130_e_bad_folder() {
+    if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+        assert!(String::from_utf8_lossy(&out.stderr).contains("Cannot check host-commits"));
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let head = crate::test_git::commit_fixture(tmp.path());
+    let forge = draft(&head);
+    let mut d = driver_with(tmp.path(), "BUG-3130", &forge);
+    let dir = crate::lane_job::results_dir(tmp.path(), "host-commits");
+    fs::create_dir_all(dir.parent().unwrap()).unwrap();
+    fs::write(dir, b"file").unwrap();
+    held(d.adopt_resumed_pr(open_pr(77, "main")));
+    assert!(forge.readied().is_empty());
+}
+
+#[test]
+fn bug_3130_f_draft_only() {
+    let tmp = tempfile::tempdir().unwrap();
+    let head = crate::test_git::commit_fixture(tmp.path());
+    tag_draft_only(tmp.path(), "BUG-3130");
+    let forge = draft(&head);
+    let mut d = driver_with(tmp.path(), "BUG-3130", &forge);
+    for with_receipt in [false, true] {
+        if with_receipt {
+            receipt(tmp.path(), &head);
+        }
+        assert_eq!(
+            d.adopt_resumed_pr(open_pr(77, "main")),
+            ImplementerOutcome::PrOpened
+        );
+        assert!(forge.readied().is_empty());
+    }
+}

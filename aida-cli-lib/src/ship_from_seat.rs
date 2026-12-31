@@ -3272,7 +3272,8 @@ pub(crate) fn seat_pr_body(message: &str, seat_name: &str) -> String {
 // trace:BUG-3109 | ai:codex
 const DRAFT_NOTICE: &str = "The lane ended without committing these files; the host committed them. The lane did not say that the work is finished. Check it before you mark this ready.";
 
-fn host_leftovers(main: &Path, tip: &str) -> Result<bool> {
+// trace:BUG-3130 | ai:codex
+pub(crate) fn host_leftovers(main: &Path, tip: &str) -> Result<PathBuf> {
     let id = git_text(
         main,
         &[
@@ -3282,14 +3283,12 @@ fn host_leftovers(main: &Path, tip: &str) -> Result<bool> {
             "-1",
             "--format=%H",
             tip,
+            "--",
         ],
     )
     .context("git log failed")?;
     anyhow::ensure!(!id.is_empty(), "git log found no non-merge commit");
-    crate::lane_job::results_dir(main, "host-commits")
-        .join(id)
-        .try_exists()
-        .map_err(|e| anyhow::anyhow!("it could not check .aida/lane-jobs/host-commits ({e})"))
+    Ok(crate::lane_job::results_dir(main, "host-commits").join(id))
 }
 
 /// Open the PR for a published seat branch at `tip`: titled from the owning
@@ -3322,7 +3321,11 @@ fn open_seat_pr(
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
     let specs = crate::extract_spec_ids_from_commit(&message);
-    let notice = match host_leftovers(main, tip) {
+    let receipt = host_leftovers(main, tip).and_then(|path| {
+        path.try_exists()
+            .map_err(|e| anyhow::anyhow!("it could not check .aida/lane-jobs/host-commits ({e})"))
+    });
+    let notice = match receipt {
         Ok(false) => None,
         Ok(true) => Some(DRAFT_NOTICE.to_owned()),
         Err(reason) => Some(format!(

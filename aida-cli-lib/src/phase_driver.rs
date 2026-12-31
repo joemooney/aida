@@ -149,6 +149,8 @@ pub(crate) fn parse_duration_seconds(raw: &str) -> Option<u64> {
 
 pub(crate) struct RealPhaseDriver {
     pub(crate) project_root: std::path::PathBuf,
+    // trace:BUG-3130 | ai:codex
+    drive_started: std::time::SystemTime,
     pub(crate) merge_request_possible: bool,
     /// The landing policy (and floor authority) the CI phase decided under;
     /// the merge phase merges under the same snapshot, so a mode change in
@@ -696,6 +698,7 @@ impl RealPhaseDriver {
         let contained = session::drain_contained(&project_root).unwrap_or(true);
         Self {
             project_root,
+            drive_started: std::time::SystemTime::now(),
             lifecycle_forge,
             forge_factory: None,
             spec,
@@ -1017,17 +1020,15 @@ impl RealPhaseDriver {
     /// and the drive proceeds — the merge then fails with the forge's own
     /// draft refusal instead of silently stalling.
     // trace:BUG-1690 | ai:claude
-    pub(crate) fn undraft_reused_publication(&mut self, pr: &OpenPrInfo) {
+    pub(crate) fn undraft_reused_publication(
+        &mut self,
+        pr: &OpenPrInfo,
+    ) -> Option<auto_complete::ImplementerOutcome> {
         let forge = self.project_forge();
         let mut sink = crate::network_retry::NoopSink;
-        let Ok(meta) = forge.change_metadata(pr.number, &mut sink) else {
-            // Nothing claims the PR is a draft; a wrong guess here would
-            // un-draft someone else's deliberate draft. The merge's own
-            // refusal remains the backstop.
-            return;
-        };
+        let meta = forge.change_metadata(pr.number, &mut sink).ok()?;
         if meta.state != crate::forge::ChangeState::Open || !meta.is_draft {
-            return;
+            return None;
         }
         if self.spec_is_draft_only_tagged() {
             if !self.json {
@@ -1040,7 +1041,26 @@ impl RealPhaseDriver {
                     crate::gate::ship::DRAFT_ONLY_TAG,
                 );
             }
-            return;
+            return None;
+        }
+        // trace:BUG-3130 | ai:codex
+        let main = crate::main_worktree_root_from(&self.project_root);
+        if let Ok(path) = crate::ship_from_seat::host_leftovers(&main, &meta.head_sha) {
+            let keep = match path.metadata().and_then(|file| file.modified()) {
+                Ok(time) => time >= self.drive_started - std::time::Duration::from_secs(2),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => false,
+                Err(e) => {
+                    eprintln!("Cannot check host-commits ({e})");
+                    true
+                }
+            };
+            if keep {
+                return Some(auto_complete::ImplementerOutcome::Held {
+                    reason: None,
+                    branch: pr.head_branch.clone().unwrap_or_default(),
+                    draft: Some(pr.number),
+                });
+            }
         }
         let change = crate::forge::ChangeRef {
             id: pr.number,
@@ -1062,15 +1082,7 @@ impl RealPhaseDriver {
             Err(e) => {
                 if !self.json {
                     // The repair hint speaks the resolved forge's own syntax.
-                    let repair = match forge.kind() {
-                        crate::forge::ForgeKind::GitHub => format!("gh pr ready {}", pr.number),
-                        crate::forge::ForgeKind::GitLab => {
-                            format!("glab mr update {} --ready", pr.number)
-                        }
-                        crate::forge::ForgeKind::None => {
-                            format!("mark change {} ready on the forge", pr.number)
-                        }
-                    };
+                    let repair = forge.kind().ready_cmd(pr.number);
                     eprintln!(
                         "  {} PR-{} is a DRAFT and could not be marked ready — the forge \
                          will refuse the merge until `{repair}` un-drafts it: {e}",
@@ -1080,6 +1092,7 @@ impl RealPhaseDriver {
                 }
             }
         }
+        None
     }
 
     /// Whether this drive's spec carries the STORY-529 `review:draft-only`
@@ -1800,7 +1813,9 @@ impl RealPhaseDriver {
                 // Same adoption point as the main phase-1 verify: a reused
                 // draft PR must be un-drafted or the merge is refused.
                 // trace:BUG-1690 | ai:claude
-                self.undraft_reused_publication(&pr);
+                if let Some(held) = self.undraft_reused_publication(&pr) {
+                    return Ok(held);
+                }
                 if !self.json {
                     eprintln!(
                         "  {} PR-{} found on `{}` — continuing into CI + review",
@@ -3065,7 +3080,9 @@ impl RealPhaseDriver {
     /// draft PR just like phase 1 does.
     // trace:BUG-1791 | ai:codex
     pub(crate) fn adopt_resumed_pr(&mut self, pr: OpenPrInfo) -> auto_complete::ImplementerOutcome {
-        self.undraft_reused_publication(&pr);
+        if let Some(held) = self.undraft_reused_publication(&pr) {
+            return held;
+        }
         self.set_pr_number(pr.number as u32);
         if let Some(head) = pr_head_branch(&self.project_root, pr.number) {
             self.branch = Some(head);

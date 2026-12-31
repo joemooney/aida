@@ -501,6 +501,8 @@ struct MockPhaseDriver {
     /// PR (branch pushed, PR withheld for a manual gate). The drain reports
     /// a clean `Held` outcome, not a phase-1 failure.
     held: Option<String>,
+    draft: Option<u64>,
+    forge: crate::forge::ForgeKind,
     /// TASK-358: how many times `mark_implementer_lease_escalated` was
     /// called. The `--escalate-blocks` path stamps it once before
     /// `finish_escalated`; the `--escalate-defaults` resume path and
@@ -640,6 +642,8 @@ impl MockPhaseDriver {
             inconclusive: None,
             inconclusive_retry_hint: None,
             held: None,
+            draft: None,
+            forge: crate::forge::ForgeKind::GitHub,
             mark_escalated_calls: 0,
             shelve_succeeds: false,
             handoff_calls: Vec::new(),
@@ -1004,6 +1008,7 @@ impl PhaseDriver for MockPhaseDriver {
         }
         if let Some(reason) = &self.held {
             return Ok(ImplementerOutcome::Held {
+                draft: self.draft,
                 reason: Some(reason.clone()),
                 branch: "held-branch".to_string(),
             });
@@ -1135,7 +1140,7 @@ impl PhaseDriver for MockPhaseDriver {
             pr_number: self.pr_number,
             implementer_session: Some("019e2f423e7c".to_string()),
             ci_run_id: Some("9988776655".to_string()),
-            forge: crate::forge::ForgeKind::GitHub,
+            forge: self.forge,
         }
     }
     fn reconcile_failure(&mut self, _phase: Phase, _failure: &PhaseFailure) -> PhaseReconcile {
@@ -7947,6 +7952,7 @@ fn impl_outcome(step: ImplStep) -> Result<ImplementerOutcome, PhaseFailure> {
             retry_hint: None,
         }),
         ImplStep::Held(reason) => Ok(ImplementerOutcome::Held {
+            draft: None,
             reason: Some(reason),
             branch: "held-branch".to_string(),
         }),
@@ -8734,4 +8740,44 @@ fn task_3749_single_branch_no_change_pauses_without_commit_or_cluster() {
     assert!(result.committed.is_empty());
     assert!(driver.branch_commits.is_empty());
     assert_eq!(driver.cluster_finishes, 0);
+}
+
+// trace:BUG-3130 | ai:codex
+#[test]
+fn bug_3130_g_h_orchestration() {
+    use crate::forge::ForgeKind::{GitHub, GitLab};
+    if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+        let text = String::from_utf8(out.stderr).unwrap();
+        for ready in ["gh pr ready 77", "glab mr update 77 --ready"] {
+            let line = format!("PR-77 stays a draft: the lane did not declare its work finished. Read it, then `{ready}` and `aida queue work PR-77 --role reviewer`.");
+            assert!(text.lines().any(|s| s == line), "{text}");
+        }
+        assert_eq!(text.matches("create").count(), 1, "{text}");
+        assert!(text.contains("ready for review when you are — run your gate, then `gh pr create` and `aida queue work PR-N --role reviewer`"));
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    crate::test_git::commit_fixture(tmp.path());
+    for (forge, draft) in [(GitHub, Some(77)), (GitLab, Some(77)), (GitHub, None)] {
+        let mut driver = MockPhaseDriver::holding_at_implementer("smoke");
+        driver.forge = forge;
+        driver.draft = draft;
+        driver.rework_no_op = draft.is_some();
+        let result = orchestrate(
+            &mut driver,
+            "BUG-3130",
+            AutoCompleteVariant::Full,
+            false,
+            EscalateMode::Blocks,
+        );
+        assert_eq!(result.exit_code, 0);
+        assert!(result.failed_phase.is_none() && result.failure.is_none());
+        assert_eq!(driver.calls, [Phase::Implementer]);
+        if draft.is_none() {
+            assert_eq!(
+                result.held_reason.as_deref(),
+                Some("PR held on `held-branch` — smoke")
+            );
+        }
+    }
 }

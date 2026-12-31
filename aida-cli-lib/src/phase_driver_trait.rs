@@ -929,6 +929,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
             self.branch = Some(held_branch.clone());
             return Ok(auto_complete::ImplementerOutcome::Held {
                 reason: signal.reason,
+                draft: None,
                 branch: held_branch,
             });
         }
@@ -1247,7 +1248,9 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
                 // A reused PR may be sitting in draft state (a drafted
                 // retraction, the ship gate, an operator) — un-draft it now
                 // or the phase-4 merge is refused. trace:BUG-1690 | ai:claude
-                self.undraft_reused_publication(&pr);
+                if let Some(held) = self.undraft_reused_publication(&pr) {
+                    return Ok(held);
+                }
                 // BUG-1527: the PR just resolved may be on a branch the
                 // implementer swapped to mid-phase — prefer the PR's own
                 // head branch (ground truth for what it actually contains)
@@ -1426,7 +1429,10 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
             url: pr.url.clone(),
             head_branch: (!pr.branch.is_empty()).then_some(pr.branch.clone()),
         };
-        self.undraft_reused_publication(&adopted_pr);
+        if self.undraft_reused_publication(&adopted_pr).is_some() {
+            eprintln!("PR-{} stays a draft for manual review.", pr.id);
+            return None;
+        }
         self.set_pr_number(pr.id as u32);
         if !pr.branch.is_empty() {
             self.branch = Some(pr.branch.clone());
@@ -3792,6 +3798,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
         if let Some(signal) = punt::read_hold_signal(&hold_path) {
             return Ok(ImplementerOutcome::Held {
                 reason: signal.reason,
+                draft: None,
                 branch: self.branch.clone().unwrap_or_default(),
             });
         }
