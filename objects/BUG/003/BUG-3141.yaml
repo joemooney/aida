@@ -33,7 +33,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:24:45.729008235Z
-modified_at: 2026-12-31T06:55:20.725761165Z
+modified_at: 2026-12-31T06:56:04.291544681Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -85,6 +85,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3141-shared-aida-files` at head `28788e05b670d0873816463d290e971dc11769a6`.'
   created_at: 2026-12-31T06:55:20.725755912Z
   modified_at: 2026-12-31T06:55:20.725755912Z
+  session_id: 01a2ca46cf6c
+- id: 01a2cae2-64c3-75f0-a480-3c436a1f9f8b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3141-shared-aida-files` at head `unavailable`.'
+  created_at: 2026-12-31T06:56:04.291538318Z
+  modified_at: 2026-12-31T06:56:04.291538318Z
   session_id: 01a2ca46cf6c
 history:
 - id: 01a2c7ff-35c9-70e3-ab0c-7d6f4093f6b9
