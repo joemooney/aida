@@ -36,7 +36,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:24:45.729008235Z
-modified_at: 2026-12-31T09:54:11.981325274Z
+modified_at: 2026-12-31T09:54:13.694331611Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:56b7a3fd
@@ -297,6 +297,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 2, BUG-3141. Request changes for a P1 scaffold repair regression and a completing trailer with AC3 outstanding. Reviewed the full supplied diff for main 0024db7e97e48abeea7322b4478ebe773293a6d9 and landing tree 71882a448b2d1ef0ed4751c3ac123847bb73d1d2. The four intervening commits leave the affected repair path intact. The changes to the writer inventory and setup documentation do not affect these findings. CI pending at review time. Source review and existing evidence only.. No triage reason was given.'
   created_at: 2026-12-31T09:54:11.981316212Z
   modified_at: 2026-12-31T09:54:11.981316212Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb85-8198-79a3-b3a4-078f0fe70ac4
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-31 on review 2 of PR 6814 (880b04b4, BUG-3141). Round 3 of 4, one commit on that head. Both findings are true; my sentence "both ways in use this one function already" was wrong, there is a third way: `aida scaffold apply` (`append_rule`, gitignore_entries.rs ~385) builds the block for an EMPTY folder and appends it, so a user's bare line `review-rules.toml` loses against the later "!" line.
+    1. THE THIRD WAY. `append_rule` reads the destination it has open (it stays a plain file with one link, checked as now; at most the size the reading in `reinit_gitignore` accepts) and leaves out the "!" line of each of the three shared files that a line there names, by the SAME question as `shared_entries` (one small function for "does this text name this file", used by both). Everything else in the block and the bytes for a file that names none of them stay as on main. `--dry-run` keeps its text.
+       Search now for every other place that writes these lines or copies the block (`rg` over all crates, scripts and templates for `add_aida_gitignore_entries`, `shared_entries`, `append_rule`, `!.aida/`), and list them in the PR text with "filtered" or "not concerned, because": there must be no fourth.
+       Tests through the real command `aida scaffold apply`, answers from `git check-ignore`: the destination holds only the bare line of one file: this one stays ignored, the other two are not; the same with `**/` and with the full name; a file without any such line: the block byte for byte as on main.
+    2. CRITERION 3 AS IT IS WRITTEN. The test runs a REAL first `aida init` in a temporary project and asks git about EVERY file it finds below `.aida/` afterwards (walk, not the preview's list): ignored files must stand on the short list with a word why they belong to this computer (folders may stand there as a whole), all others must not be ignored. The preview test may go when this one covers it.
+    MUST FAIL, each alone: the block for the empty folder appended unfiltered (1); `!.aida/project.toml` left out of a new project's block (2).
+    Nothing else. Aim at 25 program and 80 test lines, stop above 75 or 240. The title stays "(BUG-3141)" when both are met; the PR text brought up to date.
+  created_at: 2026-12-31T09:54:13.694331611Z
+  modified_at: 2026-12-31T09:54:13.694331611Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
