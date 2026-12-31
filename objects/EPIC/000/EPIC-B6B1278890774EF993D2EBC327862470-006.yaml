@@ -39,7 +39,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T20:30:33.110562680Z
-modified_at: 2026-12-24T23:58:46.875851274Z
+modified_at: 2026-12-31T04:54:48.839186425Z
 req_type: Epic
 tags:
 - agent
@@ -88,6 +88,14 @@ comments:
   created_at: 2026-12-24T23:58:46.875851274Z
   modified_at: 2026-12-24T23:58:46.875851274Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2ca73-62be-73a0-8936-9808ec2bac3e
+  author: joe
+  content: |
+    Joined here (the hook half of STORY-4418, 2026-12-30): Antigravity has no guard before and after a tool call yet (commit check, git guard, activity). The `aida hooks` diagnostic commands of that story belong in an extension, not in the core.
+  created_at: 2026-12-31T04:54:48.839186425Z
+  modified_at: 2026-12-31T04:54:48.839186425Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a29001-54a1-7902-9dd5-eb14c3933622
   author: joe
