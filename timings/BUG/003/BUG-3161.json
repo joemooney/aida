@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3161",
+  "publishes": [
+    {
+      "at": "2026-12-31T17:11:11.313497919Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-31T08:21:15.319949669Z",
+      "spec": "BUG-3161",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T16:42:34.507575945Z",
+      "spec": "BUG-3161",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6833,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "3dee3ec5b27be735998f226a743bb1e9ff3f5325"
+      }
+    },
+    {
+      "ts": "2026-12-31T16:42:47.018712472Z",
+      "spec": "BUG-3161",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 — BUG-3161 PARTIAL. Reviewed all five files against main 92c5ab8a12d1333ca27b316c4518d8ae05a13cf1 and landed tree d76a96aa65eb408a7fba0c0a1d96b2bf54beaa44, with changes attributed to the diff from b232ba2551cecc50d275cf16090f35293ab59d50. The four intervening commits changed separate schedule documentation in docs/cli/03-work-autonomy.md. No finding depends on that change. CI pending at review time. Source review and implementer evidence only. No local builds or tests run.\n\nBug protocol — PR touches at least one test file: met by aida-cli-lib/src/tests/golden/cli_help_snapshot.txt and new inline tests in human.rs. The supplied untraced list is mapped below. Runnable evidence includes cargo test -p aida-cli-lib bug_3161 and cargo test -p aida-cli-lib help_surface_matches_golden_snapshot. The implementer reported targeted tests and mutation checks in BUG-3161 comment 4.\n\nBUG-3161.ace8e4c0 — unverified. Both aliases reach the same return before pending-decision partitioning, review linkage, forge probes and the triage count. The byte-exact BUG-1 then BUG-2 fixture covers derived and routed IDs. The earlier findings index and reason formatting remain and the counter misses them.\nBUG-3161.acf1f45f — verified by the unchanged human_stores error propagation and bug_3161_store_errors covering denied directory access, failed project lookup with a readable secondary backend and a missing store. Individual skipped YAML objects retain the separate warning behavior described in follow-ups.\nBUG-3161.ac834374 — verified by human_stores and bug_3161_short_and_full using parsed -p other with an empty second backend for both aliases. Both still print the project store IDs. The existing BUG-3006 test checks store identity.\nBUG-3161.ac78feb0 — verified by both --short declarations and the golden help and catalog snapshot comparison. Both warn about omitted reviews and pending decisions and the meaning of empty output.\nBUG-3161.acf313ae — verified by comparing full-view code with pinned main and the full dispatch assertions for all four IDs and all three section entries. The production change only moves the short return.\n\nBoth the PR title and the sole commit use a completing trailer. The spec is done. A partial publication needs Refs and an advisor status correction before landing.",
+        "recovery_hint": "address the review findings, move BUG-3161 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-31T16:43:25.199995587Z",
+      "spec": "BUG-3161",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-31T16:43:25.221955394Z",
+      "spec": "BUG-3161",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-31T16:47:31.774309691Z",
+      "spec": "BUG-3161",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6833,
+        "verdict": "APPROVED",
+        "reviewed_sha": "3dee3ec5b27be735998f226a743bb1e9ff3f5325"
+      }
+    },
+    {
+      "ts": "2026-12-31T17:11:11.031327841Z",
+      "spec": "BUG-3161",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-31T17:11:11.037267025Z",
+      "spec": "BUG-3161",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
