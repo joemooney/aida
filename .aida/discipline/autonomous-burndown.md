@@ -61,10 +61,10 @@ See also: [`workflow-patterns.md`](workflow-patterns.md) (when a fix must ship a
 - Every time you start or restart a batch launcher, diff the two sets first:
   `comm -23 <(aida list --status approved --fields id | grep -oE '(BUG|TASK|STORY)-[0-9]+' | sort -u) <(aida list --tags batch:NAME --fields id | grep -oE '(BUG|TASK|STORY)-[0-9]+' | sort)`
 - Re-run that diff after every advisor grooming pass — a new wave gets a new `batch:` tag and the launcher does not follow it.
-- Join in-flight work to the new wave with `--add-tag`, never `--tags` (see [[feedback_aida_edit_tags_replaces_use_add_tag]]).
+- Join in-flight work to the new wave with `--add-tag`, never `--tags` (see [[Run `--help` before suggesting flags]]).
 - `shipped:0` on a wave with a deep queue is the fingerprint. So is a launcher log line whose "N queued" count never changes.
 
-Related: [[feedback_dont_declare_drained_from_filtered_view]], [[project_burst_usage_robustness_over_speed]], [[feedback_substrate_first_never_rely_on_agent_awake]].
+Related: [[feedback_dont_declare_drained_from_filtered_view]], [[Agents and seats]].
 
 ### feedback_charge_forward_autonomously
 
@@ -77,9 +77,9 @@ Use your best judgment and keep work moving under standing approval. Waiting for
 - **Keep the quality gates** — verify-before-fixing (many specs turn out stale; cheap to check), build + `cargo fmt --check` + tests green, proven-fail-without-fix on regressions, the `aida pr ship` arc. Speed ≠ recklessness; the gates are what make autonomous shipping safe.
 - **Report in batches, not per-item** — surface progress periodically (what shipped, what's next), not a "shall I proceed?" before each step.
 - **Reserve genuine check-ins** for: irreversible/destructive actions, architecture-class decisions with real forks the operator owns, or when verification reveals the work is materially different from the ask. Everything else: best judgment, charge forward.
-- Stay on-phase ([[project_bugs_before_marketing_phase]]: bugs → stability → marketing). Defer off-phase work rather than stopping to ask.
+- Stay on-phase (bugs → stability → marketing). Defer off-phase work rather than stopping to ask.
 
-Refines the advocacy stance in [[feedback_advocate_not_be_passive]] — and supersedes the cautious per-item-confirm habit. The license is standing until the user says otherwise.
+Refines the advocacy stance in [[Seven responsibilities of the advisor]] — and supersedes the cautious per-item-confirm habit. The license is standing until the user says otherwise.
 
 ### feedback_dont_declare_drained_from_filtered_view
 
@@ -149,7 +149,7 @@ Keep supervising automated drains until a better formal process exists. Active o
 3. Clear layering: operator DECIDES · oversight COORDINATES/triages · advisor DRIVES · implementer EXECUTES.
 4. Proactive alignment + triage (catch-and-fix, not wait-for-the-operator).
 
-**How to apply / where it goes:** this is beyond the product seat's propose-only remit and is a candidate for a FORMALIZED oversight seat or a spawned supervisor process. STORY-1051 (auto re-drive supervisor) + STORY-1052 (nudge loop) are the AUTOMATED slivers; the LIVE version is judgment-driven oversight. Ties to [[feedback-substrate-first-never-rely-on-agent-awake]], EPIC-62. Do NOT let this bleed into the EPIC-63 entry lane (which is deliberately NO-machinery).
+**How to apply / where it goes:** this is beyond the product seat's propose-only remit and is a candidate for a FORMALIZED oversight seat or a spawned supervisor process. STORY-1051 (auto re-drive supervisor) + STORY-1052 (nudge loop) are the AUTOMATED slivers; the LIVE version is judgment-driven oversight. Ties to [[Agents and seats]], EPIC-62. Do NOT let this bleed into the EPIC-63 entry lane (which is deliberately NO-machinery).
 
 ### feedback_queue_autonomous_ready_filings_at_filing
 
@@ -157,7 +157,7 @@ When the advisor files a spec it has ALREADY judged straightforward + autonomous
 
 **Why:** Filing `--status approved` but NOT queuing drops the spec into "backlog limbo" (`aida backlog list` = Approved-but-not-queued). It then needs a SECOND touch to reach burndown, and `aida backlog groom` re-derives a risk chip (low/med/high heuristic) that is NOT the advisor's recorded judgment and can diverge from it (e.g. a keyboard-supervised spec chips `high`; an autonomous-fine one chips `med`). The analysis the advisor already did at filing gets thrown away and redone.
 
-**How to apply:** Autonomous-ready filing → `aida add … --status approved` then immediately groom/queue it. NOT-autonomous → file WITH the right parking tag and leave it parked (the parking tag is the discriminator; queue membership is the positive clear). Don't auto-queue keystone-adjacent/meta work — leave it `awaiting sign-off` for a keyboard call. Atomic file+approve+queue is tracked as TASK-754 (`aida add --queue`). Generic AIDA-advisor discipline (any project with burndown). Links: [[feedback_dont_declare_drained_from_filtered_view]] [[feedback_capture_over_concentration]] [[feedback_reliability_fixes_use_keyboard_not_drain]].
+**How to apply:** Autonomous-ready filing → `aida add … --status approved` then immediately groom/queue it. NOT-autonomous → file WITH the right parking tag and leave it parked (the parking tag is the discriminator; queue membership is the positive clear). Don't auto-queue keystone-adjacent/meta work — leave it `awaiting sign-off` for a keyboard call. Atomic file+approve+queue is tracked as TASK-754 (`aida add --queue`). Generic AIDA-advisor discipline (any project with burndown). Links: [[feedback_dont_declare_drained_from_filtered_view]] [[Agents and seats]] [[feedback_reliability_fixes_use_keyboard_not_drain]].
 
 ### feedback_reliability_fixes_use_keyboard_not_drain
 
@@ -207,7 +207,7 @@ Recursive-failure-risk fixes ship slower (~1 hour at-keyboard vs ~30 min headles
 
 - [[feedback_self_test_via_dogfood_merge]] — the broader principle this refines for the recursive case
 - [[feedback_three_mode_autonomy_taxonomy]] — `--zen` mode is the correct surface for at-keyboard, advisor-on-standby work
-- [[feedback_advocate_not_be_passive]] — naming this refinement is advocacy; not naming it lets reliability fixes keep stalling
+- [[Seven responsibilities of the advisor]] — naming this refinement is advocacy; not naming it lets reliability fixes keep stalling
 
 ### feedback_serial_not_fanout_on_this_host
 
@@ -239,7 +239,7 @@ turn cost ~450k input. That dwarfed the subagents. Past roughly 150k the seat is
 command (`aida merge-hold clear 2224 && aida pr ship 2224`) closing three more. Serial, verified,
 cheap.
 
-Supersedes the fan-out enthusiasm in [[feedback_fan_out_implementers_in_parallel]] for this host, and
+Supersedes the fan-out enthusiasm in [[The non-negotiable rules]] for this host, and
 refines [[feedback_charge_forward_autonomously]]: charging forward means finishing one thing, not
 starting twelve.
 
@@ -284,10 +284,10 @@ A cheap heuristic for "is this load-bearing": **does the operator's day go diffe
 ## Composes with
 
 - [[feedback_substrate_as_bouncer_not_rules]] — calibration is itself a substrate-as-bouncer pattern: the substrate enforces the "record-and-compare" discipline, not the operator's memory
-- [[feedback_capture_over_concentration]] — record the prediction immediately, even if you're not sure; it's data you can't recover later
+- [[Agents and seats]] — record the prediction immediately, even if you're not sure; it's data you can't recover later
 - [[feedback_memory_pack_hygiene]] — calibration data ages; rolling-window queries (`--since 30d`) keep the trend signal fresh while history accumulates
 - [[feedback_pushback_on_overengineering]] — calibration scope creeps easily; the MVP is "record + compare + show delta" — auto-tuning is a deferred follow-on
-- [[feedback_advocate_not_be_passive]] — surfacing the deltas as the substrate notices them (not waiting for operator query) is the advisor advocacy version of this principle
+- [[Seven responsibilities of the advisor]] — surfacing the deltas as the substrate notices them (not waiting for operator query) is the advisor advocacy version of this principle
 
 ### feedback_unbounded_goal_loops_the_stop_hook
 
@@ -298,5 +298,5 @@ A session-scoped Stop-hook `/goal` whose condition is **unsatisfiable or asympto
 **How to apply:**
 - When setting a standing goal for a long-horizon loop, prefer a BOUNDED, checkable condition (a batch merged, a PR count, a spec reaching Completed) over an open-ended "close everything."
 - When the goal is retired mid-session, tell the operator plainly that the mechanical goal needs `/goal clear` (this IS the sanctioned early-clear path — distinct from the "don't mention /goal clear after success" rule, which is about a MET goal). Say it ONCE, then hold minimally — do not repeat the full explanation each time the hook re-fires, and do not invent work just to satisfy it.
-- The operator's explicit halt supersedes the mechanical goal: correct behavior is to STOP autonomous work and wait, even while the hook keeps firing. Relates to [[feedback_charge_forward_autonomously]] (charge-forward has an off-switch) and [[project-burst-usage-robustness-over-speed]].
+- The operator's explicit halt supersedes the mechanical goal: correct behavior is to STOP autonomous work and wait, even while the hook keeps firing. Relates to [[feedback_charge_forward_autonomously]] (charge-forward has an off-switch).
 

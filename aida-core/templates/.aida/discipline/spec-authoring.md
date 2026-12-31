@@ -71,7 +71,7 @@ bounded-wait loop conditions legitimately match, and converting those would be w
 precise post-change predicate instead of claiming the raw grep returns nothing.
 
 Related: [[feedback_verify_acceptance_matches_primary_caller]],
-[[feedback_source_scanning_guards_need_the_full_suite]].
+[[Tests that can fail]].
 
 ### feedback_no_e2e_drain_test_on_real_spec
 
@@ -146,8 +146,8 @@ in the advisor seat before the verdict; it is one command. (4) When the number i
 the recipe was wrong, say so plainly in the next brief and credit the implementer — it keeps the
 honest-reporting behaviour you want. Related:
 [[feedback_prove_a_test_fails_without_the_fix]],
-[[feedback_never_conclude_from_truncated_command_output]],
-[[feedback_declare_the_seat_when_dispatching]].
+[[Evidence and measuring]],
+[[Agents and seats]].
 
 ### feedback_set_spec_inprogress_at_dispatch
 
@@ -155,5 +155,5 @@ When you dispatch an implementer (a standalone `aida queue work <SPEC> --role im
 
 **Why:** Work on BUG-1135 had already started in a separate worktree, but `aida list` still showed `Draft` because the status never changed at dispatch.
 
-**How to apply:** the moment you launch delegated work on a spec: `aida edit <ID> --status approved` (if needed) then `--status in-progress`, plus a one-line `aida comment add` noting who/what is working it. On merge, the `(SPEC-ID)` trailer + `aida pull` auto-completes it. Ties to [[feedback_substrate_first_never_rely_on_agent_awake]] — reliable coordination reads the substrate, so keep the substrate true.
+**How to apply:** the moment you launch delegated work on a spec: `aida edit <ID> --status approved` (if needed) then `--status in-progress`, plus a one-line `aida comment add` noting who/what is working it. On merge, the `(SPEC-ID)` trailer + `aida pull` auto-completes it. Ties to [[Agents and seats]] — reliable coordination reads the substrate, so keep the substrate true.
 

@@ -17,4 +17,4 @@ Before rejecting a spec or pivoting its architecture mid-stream, check whether a
 3. If either signals active work, pause the rejection and ask the user how to coordinate: finish the work first, interrupt with a scope change, or reject after the current commit lands.
 4. If no active work, reject freely; document the supersedes / replaces relationship.
 
-Composes with [[verify-before-filing]] (verify state before acting on it) and [[advisor-role-responsibilities]] (queue gardening includes coordinating with in-flight work).
+Composes with [[feedback_verify_before_filing]] (verify state before acting on it) and [[Seven responsibilities of the advisor]] (queue gardening includes coordinating with in-flight work).

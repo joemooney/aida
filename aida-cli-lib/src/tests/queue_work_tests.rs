@@ -1173,6 +1173,7 @@ fn story_2690_explicit_done_pickup_reuses_the_open_pr_branch() {
             false,
             Some("implementer"),
             (branch, None),
+            false,
         )
     };
     assert!(resolve_branch(None)
@@ -1425,6 +1426,7 @@ fn pickup_prompt_leads_with_due_jobs_for_role() {
         last_run: None,
         last_by: None,
         due_since: None,
+        paused: None, // trace:STORY-4652 | ai:codex
         failure: None,
         report: None,
     }];

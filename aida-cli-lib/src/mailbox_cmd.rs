@@ -477,7 +477,19 @@ pub(crate) fn handle_mailbox_command<'a>(
                 }),
             };
             let sent = engine::send(&place(), req).map_err(mail_refusal)?;
+            // A seat without a live wake says whether it waits now.
+            // trace:STORY-4551 | ai:claude
+            let waits = match &sent.to {
+                aida_core::mailbox::Recipient::Agent(address) => {
+                    let main = crate::main_worktree_root_from(project_root);
+                    crate::mail_wake::seat_send_notes(&main, address)
+                }
+                aida_core::mailbox::Recipient::Broadcast => Vec::new(),
+            };
             print_sent(sent, &home);
+            for line in waits {
+                eprintln!("  {line}");
+            }
             Ok(())
         }
         MailboxCommand::Inbox {
