@@ -1813,7 +1813,7 @@ fn story_1650_history_status_flow_counts_lookups_per_query() {
 }
 
 // trace:BUG-3048 | ai:codex
-fn bug_3048_fixture(count: usize, deleted: bool) -> tempfile::TempDir {
+fn bug_3048_fixture(labels: &[usize], deleted: bool) -> tempfile::TempDir {
     use aida_core::CachedGitBackend;
     let dir = tempfile::tempdir().unwrap();
     let store = dir.path();
@@ -1830,9 +1830,9 @@ fn bug_3048_fixture(count: usize, deleted: bool) -> tempfile::TempDir {
     };
     let cache = CachedGitBackend::default_cache_path(store);
     let backend = CachedGitBackend::open(store, &cache).unwrap();
-    for n in 1..=count {
+    for (index, label) in labels.iter().enumerate() {
+        let n = index + 1;
         let file = store.join(format!("objects/BUG/000/BUG-{n}.yaml"));
-        let label = if deleted { 1 } else { 34 };
         std::fs::write(
             file,
             format!(
@@ -1852,7 +1852,7 @@ fn bug_3048_fixture(count: usize, deleted: bool) -> tempfile::TempDir {
     if deleted {
         git(&["rm", "objects/BUG/000/BUG-1.yaml"]);
         git(&["commit", "-qm", "delete BUG-1"]);
-        assert_eq!(backend.rebuild_cache().unwrap(), count - 1);
+        assert_eq!(backend.rebuild_cache().unwrap(), labels.len() - 1);
     }
     assert!(CachedGitBackend::snapshot_id_collisions(store)
         .unwrap()
@@ -1860,8 +1860,9 @@ fn bug_3048_fixture(count: usize, deleted: bool) -> tempfile::TempDir {
     dir
 }
 
-fn bug_3048_check(count: usize, deleted: bool) {
-    let dir = bug_3048_fixture(count, deleted);
+fn bug_3048_check(labels: &[usize], deleted: bool) {
+    let dir = bug_3048_fixture(labels, deleted);
+    let count = labels.len();
     let store = dir.path();
     let opts = base_opts();
     CURRENT_READS.with(|n| n.set(0));
@@ -1891,17 +1892,23 @@ fn bug_3048_check(count: usize, deleted: bool) {
 
 #[test]
 fn bug_3048_older_cache() {
-    bug_3048_check(2, false);
+    bug_3048_check(&[34, 34], false);
 }
 
 #[test]
 fn bug_3048_deleted_holder() {
-    bug_3048_check(2, true);
+    bug_3048_check(&[1, 1], true);
 }
 
 #[test]
 fn bug_3048_three_specs() {
-    bug_3048_check(3, false);
+    bug_3048_check(&[34, 34, 34], false);
+}
+
+#[test]
+fn bug_3048_fallback_chain() {
+    bug_3048_check(&[34, 34, 1], false);
+    bug_3048_check(&[34, 34, 1, 3], false);
 }
 
 #[test]
@@ -1909,9 +1916,9 @@ fn bug_3048_repeated_spec() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    bug_3048_check(1, false);
+    bug_3048_check(&[34], false);
     aida_core::node_alias::set_canonical_ids(true);
-    let dir = bug_3048_fixture(1, false);
+    let dir = bug_3048_fixture(&[34], false);
     let records = collect_event_records(dir.path(), &base_opts()).unwrap();
     assert!(records.events.iter().all(|r| r.short_id == "BUG-1"));
 }

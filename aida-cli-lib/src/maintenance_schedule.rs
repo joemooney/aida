@@ -40,7 +40,7 @@
 
 use aida_core::{CachedGitBackend, DatabaseBackend};
 use anyhow::{Context, Result};
-use chrono::{DateTime, Duration, Local, NaiveTime, Utc};
+use chrono::{DateTime, Duration, Local, NaiveTime, Timelike, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::OpenOptions;
@@ -502,15 +502,37 @@ fn valid_due_mark(task: &Task, ledger: &JobLedger) -> bool {
 }
 
 // trace:STORY-4652 | ai:codex
-fn pause(task: &Task, ledger: Option<&JobLedger>, now: DateTime<Utc>) -> Option<String> {
-    let repeat = ledger?.repeat.as_ref()?;
+fn repeat_for<'a>(task: &Task, ledger: &'a JobLedger) -> Option<&'a schedule_ledger::Repeat> {
+    let repeat = ledger.repeat.as_ref()?;
+    (!task.repeat_after.is_empty() && task.on[0].job.as_ref() == Some(&repeat.watched))
+        .then_some(repeat)
+}
+
+fn pause(task: &Task, ledgers: &BTreeMap<String, JobLedger>, now: DateTime<Utc>) -> Option<String> {
+    let repeat = repeat_for(task, ledgers.get(&task.name)?)?;
     let count = task.repeat_after.len();
-    (count > 0 && now < repeat.until).then(|| {
-        format!(
+    (now < repeat.until).then(|| {
+        let end = repeat.until.with_timezone(&Local);
+        let format = if end.second() == 0 {
+            "%Y-%m-%d %H:%M"
+        } else {
+            "%Y-%m-%d %H:%M:%S"
+        };
+        let mut line = format!(
             "paused until {} (step {} of {count})",
-            repeat.until.with_timezone(&Local).format("%Y-%m-%d %H:%M"),
+            end.format(format),
             repeat.step.min(count - 1) + 1
-        )
+        );
+        if let Some(watched) = ledgers.get(&repeat.watched) {
+            if let (Some(result), Some(at)) = (&watched.result, watched.last_run) {
+                line.push_str(&format!(
+                    "; {} last: {result} at {}",
+                    repeat.watched,
+                    at.with_timezone(&Local).format("%H:%M")
+                ));
+            }
+        }
+        line
     })
 }
 
@@ -1206,10 +1228,15 @@ fn merge_registries(
                     // A project job can switch a personal extension job off,
                     // never start it. trace:STORY-4615 | ai:claude
                     for project in tasks.iter_mut().filter(|t| t.name == global.name) {
-                        project.note = Some(
+                        // trace:STORY-4652 | ai:codex
+                        let hidden =
                             "hides the extension job of this name in ~/.aida/schedule.toml; \
-                             that program does not start here"
-                                .to_string(),
+                                      that program does not start here";
+                        project.note = Some(
+                            project
+                                .note
+                                .take()
+                                .map_or_else(|| hidden.into(), |n| format!("{n}; {hidden}")),
                         );
                     }
                 }
@@ -1855,24 +1882,26 @@ where
         if !task.on.is_empty() {
             // trace:STORY-4652 | ai:codex
             let mut until = None;
-            if !task.repeat_after.is_empty() {
-                let watched = task.on[0].job.as_deref().unwrap();
+            let mut newest = None;
+            let cursor = local.and_then(|s| s.last_seen_event_ts).or(last_run);
+            if let Some(pause) = staged_ledgers
+                .get(&task.name)
+                .and_then(|l| repeat_for(task, l))
+            {
+                let watched = &pause.watched;
                 let success = staged_ledgers
                     .get(watched)
                     .filter(|l| l.result.as_deref() == Some("ok"))
-                    .and_then(|l| l.last_run);
-                if let Some(staged) = staged_ledgers.get_mut(&task.name) {
-                    let reset = staged
-                        .repeat
-                        .as_ref()
-                        .is_some_and(|p| success > Some(p.since));
-                    if reset {
-                        staged.repeat = None;
-                    }
-                    until = staged.repeat.as_ref().map(|p| p.until);
+                    .and_then(|l| l.last_run)
+                    .max(state.tasks.get(watched).and_then(|s| s.last_success_at));
+                if success > Some(pause.since) {
+                    staged_ledgers.get_mut(&task.name).unwrap().repeat = None;
+                    until = success;
+                    newest = cursor.max(success);
+                } else {
+                    until = Some(pause.until);
                 }
             }
-            let cursor = local.and_then(|s| s.last_seen_event_ts).or(last_run);
             // Advisor review round 1 (#1946): a job seen for the first time
             // (no cursor, no last_run) must not replay every historical
             // matching event — initialise the cursor to now and fire only on
@@ -1886,7 +1915,7 @@ where
                 touched = true;
                 continue_on = true;
             }
-            let mut newest: Option<DateTime<Utc>> = None;
+            let opening = until.is_some() && !already_due;
             let mut kind_hit: Option<String> = None;
             let mut selected = None;
             let mut due_failure: Option<schedule_ledger::RoutedFailure> = None;
@@ -1918,8 +1947,7 @@ where
                 // Keep the first failure after a pause, otherwise the newest.
                 let earlier = selected.is_some_and(|t| ev.ts < t);
                 let later = selected.is_some_and(|t| ev.ts > t);
-                if selected.is_none() || (earlier && until.is_some()) || (later && until.is_none())
-                {
+                if selected.is_none() || (earlier && opening) || (later && !opening) {
                     selected = Some(ev.ts);
                     kind_hit = Some(trigger.to_string());
                     due_failure = match &ev.kind {
@@ -2509,16 +2537,25 @@ fn done_as(
         l.result = Some("done".to_string());
         l.note = note.map(str::to_string);
         if !found.repeat_after.is_empty() && l.due_since.is_some() {
+            // trace:STORY-4652 | ai:codex
+            let watched = found.on[0].job.as_ref().unwrap();
             let event = Trigger::Event(found.on[0].to_string()).label();
-            if l.due_reason
-                .as_deref()
-                .is_some_and(|r| r.split(Trigger::JOIN).any(|part| part == event))
+            let source = l.due_failure.as_ref().and_then(|f| f.job.as_ref());
+            if source.is_none_or(|job| job == watched)
+                && l.due_reason.as_deref().is_some_and(|r| {
+                    r.match_indices(&event).any(|(i, _)| {
+                        (i == 0 || r[..i].ends_with(Trigger::JOIN))
+                            && (i + event.len() == r.len()
+                                || r[i + event.len()..].starts_with(Trigger::JOIN))
+                    })
+                })
             {
-                let step = l.repeat.as_ref().map_or(0, |p| p.step.saturating_add(1));
+                let step = repeat_for(&found, l).map_or(0, |p| p.step.saturating_add(1));
                 let step = step.min(found.repeat_after.len() - 1);
                 l.repeat = now
                     .checked_add_signed(found.repeat_after[step])
                     .map(|until| schedule_ledger::Repeat {
+                        watched: watched.clone(),
                         step,
                         since: now,
                         until,
@@ -2690,11 +2727,12 @@ fn due_reason(
 fn status_row(
     project_root: &Path,
     task: &Task,
-    ledger: Option<&JobLedger>,
+    ledgers: &BTreeMap<String, JobLedger>,
     local: Option<&TaskState>,
     now: DateTime<Utc>,
     gate: &impl Fn(&Expr) -> Result<bool>,
 ) -> StatusRow {
+    let ledger = ledgers.get(&task.name);
     // The same check as before a start. trace:STORY-4615 | ai:claude
     let refused = task
         .extension
@@ -2766,7 +2804,7 @@ fn status_row(
             }
         }),
         due_reason: reason,
-        paused: pause(task, ledger, now),
+        paused: pause(task, ledgers, now),
         source: task.source.as_str(),
         problem,
         detail: None,
@@ -2814,7 +2852,7 @@ fn status_rows(
                 status_row(
                     project_root,
                     t,
-                    ledgers.get(&t.name),
+                    &ledgers,
                     state.tasks.get(&t.name),
                     now,
                     &gate,
@@ -3317,7 +3355,7 @@ fn scheduled_due(
         }
         let ledger = ledgers.get(&task.name);
         let local = state.tasks.get(&task.name);
-        let paused = pause(task, ledger, now);
+        let paused = pause(task, &ledgers, now);
         let reason = due_reason(task, ledger, local, now, |expr| {
             gate.as_ref().map_or(Ok(false), |evaluate| evaluate(expr))
         })

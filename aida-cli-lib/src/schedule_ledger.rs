@@ -169,6 +169,8 @@ pub(crate) struct JobLedger {
 // trace:STORY-4652 | ai:codex
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Repeat {
+    #[serde(default)]
+    pub watched: String,
     pub step: usize,
     pub since: DateTime<Utc>,
     pub until: DateTime<Utc>,
