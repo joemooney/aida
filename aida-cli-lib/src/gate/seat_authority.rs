@@ -2198,15 +2198,13 @@ fn foreground_session_leader() -> Option<u32> {
 // trace:TASK-4292 | ai:codex
 pub(crate) fn terminal_operator(confirm: Option<&str>) -> Result<String> {
     use super::kernel_deps::observe_parent;
-    use super::review_authority::{
-        origin_pid_ns, plain_terminal_ancestry_why, INITIAL_PID_NAMESPACE_INODE,
-    };
+    use super::review_authority::{in_initial_pid_namespace, plain_terminal_ancestry_why};
     let env = aida_core::exec_context::Environment::capture();
     let refusal = "operator consent requires a plain terminal";
     let operator = super::kernel_deps::operator_principal_from(&env);
     anyhow::ensure!(
         interactive_operator_context(&env).is_ok()
-            && origin_pid_ns().as_deref() == Some(INITIAL_PID_NAMESPACE_INODE)
+            && in_initial_pid_namespace()
             && !operator.is_empty(),
         "{refusal}"
     );

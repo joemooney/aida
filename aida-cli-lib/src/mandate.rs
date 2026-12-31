@@ -1596,7 +1596,7 @@ pub(crate) fn operator_status_report(
         crate::gate::seat_authority::operator_grant_inventory(root, &policy_root, now);
     let cap = crate::gate::mandate::max_ttl();
     // trace:STORY-4458 | ai:claude — counted by name; no archived record is opened.
-    let archived = crate::gate::seat_authority::retire::archived_count();
+    let (archived, complete) = crate::gate::seat_authority::retire::archived_count();
     let report = status_report(state, now, audit_root, json);
     if json {
         let mut out: serde_json::Value = serde_json::from_str(&report)?;
@@ -1606,6 +1606,7 @@ pub(crate) fn operator_status_report(
         out["grant_inventory"] = serde_json::to_value(&inventory)?;
         out["grant_inventory"]["older_omitted"] = older_omitted.into();
         out["grant_inventory"]["archived_count"] = archived.into();
+        out["grant_inventory"]["archived_count_complete"] = complete.into();
         out["mandate_diagnostics"] = serde_json::json!({
             "effective_cap_hours": cap.hours,
             "config_origin": cap.origin(crate::gate::seat_authority::MANDATE_MAX_TTL_KEY),
@@ -1614,8 +1615,9 @@ pub(crate) fn operator_status_report(
         Ok(format!("{out}\n"))
     } else {
         let mut out = format!(
-            "{report}{}{archived} put away in {}\nMandate cap: {}h ({})\n",
+            "{report}{}{}{archived} put away in {}\nMandate cap: {}h ({})\n",
             inventory.text(),
+            if complete { "" } else { "at least " },
             crate::gate::seat_authority::grant_archive_dir()?.display(),
             cap.hours,
             cap.origin(crate::gate::seat_authority::MANDATE_MAX_TTL_KEY)

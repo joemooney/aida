@@ -28,6 +28,15 @@ const LIVE_CHILD: &str = "live child";
 const LIVE_PROCESS: &str = "live process";
 const IN_BOTH_PLACES: &str = "in both places";
 const NAMES_NO_PROCESS: &str = "names no process, younger than 30 days";
+const GONE: &str = "gone since the listing";
+const NOT_READABLE: &str = "not readable";
+const BROKEN: &str = "broken when read under the lock";
+const LOCK_ERROR: &str = "lock error";
+const YOUNGER_NOW: &str = "ended again since the listing";
+/// The waits for record locks of one run together; then the rest is left
+/// for the next run.
+// trace:STORY-4458 | ai:claude
+const LOCK_WAITS: std::time::Duration = std::time::Duration::from_secs(60);
 
 // trace:STORY-4458 | ai:claude
 #[derive(Debug, Clone, Copy)]
@@ -37,8 +46,9 @@ pub(crate) struct RetireOptions {
     pub dry_run: bool,
 }
 
-/// What one run did. `skipped`: the records old by their end that stay, by
-/// reason; `left`: the old ones `--max` left for the next run.
+/// What one run did. `skipped`: the records that stay, by reason, each one
+/// named; `left`: the old ones `--max` or the lock waits left for the next
+/// run.
 // trace:STORY-4458 | ai:claude
 #[derive(Debug, Default, Serialize)]
 pub(crate) struct RetireReport {
@@ -46,7 +56,6 @@ pub(crate) struct RetireReport {
     pub dry_run: bool,
     pub another_run_active: bool,
     pub files_read: usize,
-    pub vanished: usize,
     pub moved: Vec<String>,
     pub would_put_away: Vec<String>,
     pub skipped: BTreeMap<&'static str, Vec<String>>,
@@ -64,29 +73,35 @@ impl RetireReport {
         if self.another_run_active {
             return "another retire-grants run is active; 0 moved\n".into();
         }
-        let (n, verb) = match self.dry_run {
-            true => (self.would_put_away.len(), "would put away"),
-            false => (self.moved.len(), "moved"),
+        let (ids, verb) = match self.dry_run {
+            true => (&self.would_put_away, "would put away"),
+            false => (&self.moved, "moved"),
         };
         let mut out = format!(
-            "{n} {verb} to {}; {} grant files read, {} gone while reading\n",
+            "{} {verb} to {}; {} grant files read\n",
+            ids.len(),
             self.folder.display(),
             self.files_read,
-            self.vanished
         );
+        // One id per line, as `--json` names them.
+        let list = |ids: &[String]| ids.iter().map(|id| format!("  {id}\n")).collect::<String>();
+        out += &list(ids);
         for (reason, ids) in &self.skipped {
-            out += &format!("skipped {} ({reason}): {}\n", ids.len(), ids.join(", "));
+            out += &format!("skipped {} ({reason}):\n{}", ids.len(), list(ids));
         }
         out + &format!("{} left for the next run\n", self.left)
     }
 }
 
 /// The floor of the other operator commands of `aida mandate`, with their
-/// refusal; also refused in a contained lane and off the host.
+/// refusal; also refused in a contained lane, and unless this process runs
+/// in the initial pid namespace (positive evidence, the check of the
+/// operator terminal).
 // trace:STORY-4458 | ai:claude
 pub(crate) fn retire_grants_as_operator(opts: RetireOptions) -> Result<RetireReport> {
     if crate::gate::mandate::require_mandate_human().is_err()
         || crate::gate::ledger::contained()
+        || !crate::gate::review_authority::in_initial_pid_namespace()
         || super::in_foreign_pid_namespace()
         || crate::gate::mandate::operator_principal().trim().is_empty()
     {
@@ -112,8 +127,7 @@ enum Own {
 // trace:STORY-4458 | ai:claude
 fn own_rule(g: &SeatGrant, now: DateTime<Utc>, days: u32) -> Own {
     let age = now - g.revoked_at.map_or(g.expires_at, |r| r.max(g.expires_at));
-    let canonical = uuid::Uuid::parse_str(&g.id).is_ok_and(|u| u.hyphenated().to_string() == g.id);
-    if !canonical || age <= Duration::days(days.into()) {
+    if !canonical(&g.id) || age <= Duration::days(days.into()) {
         return Own::NotOld;
     }
     let here = crate::gate::review_authority::non_host_pid_ns();
@@ -139,6 +153,10 @@ fn own_rule(g: &SeatGrant, now: DateTime<Utc>, days: u32) -> Own {
         true => Own::Stays(LIVE_PROCESS),
         false => Own::Old,
     }
+}
+
+fn canonical(id: &str) -> bool {
+    uuid::Uuid::parse_str(id).is_ok_and(|u| u.hyphenated().to_string() == id)
 }
 
 fn open_dir(path: &Path) -> std::io::Result<File> {
@@ -226,14 +244,25 @@ fn open_archive(path: &Path, live: &File) -> Result<Option<(File, File)>> {
             path.display()
         );
     }
+    // Not blocking (a named pipe there must not hang the run), no link
+    // followed, and judged by its open handle.
     let lock = std::fs::OpenOptions::new()
         .write(true)
         .create(true)
         .truncate(false)
         .mode(0o600)
-        .custom_flags(libc::O_NOFOLLOW)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
         .open(path.join(".run.lock"))
-        .context("cannot open the retire-grants run lock")?;
+        .context("cannot open the retire-grants run lock; nothing was moved")?;
+    let meta = lock.metadata()?;
+    // SAFETY: geteuid only reads this process's effective user id.
+    let me = unsafe { libc::geteuid() };
+    if !meta.is_file() || meta.uid() != me || meta.permissions().mode() & 0o777 != 0o600 {
+        bail!(
+            "the retire-grants run lock {} must be a regular file of this user with mode 600; nothing was moved",
+            path.join(".run.lock").display()
+        );
+    }
     match lock.try_lock_exclusive() {
         Ok(()) => Ok(Some((dir, lock))),
         Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => Ok(None),
@@ -283,7 +312,7 @@ fn retire_grants(opts: RetireOptions, now: DateTime<Utc>) -> Result<RetireReport
     for id in names {
         match read_record(&live_path, &id) {
             Ok(Some(g)) => drop(records.insert(id, g)),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => report.vanished += 1,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => report.skip(&id, GONE),
             Ok(None) => {
                 bail!("the grant file {id}.json does not parse as its grant; nothing was moved")
             }
@@ -334,7 +363,9 @@ fn retire_grants(opts: RetireOptions, now: DateTime<Utc>) -> Result<RetireReport
     // one ended), and the next run that finds the live copy old names it
     // "in both places" and replaces nothing.
     let (mut moved, mut touched) = (HashSet::new(), HashMap::<&str, File>::new());
-    let (mut failure, mut taken) = (None, 0);
+    // Each record is tried once. `--max` counts the moved ones only: one in
+    // both places, busy or not judged uses none of it.
+    let (mut failure, mut waited) = (None, std::time::Duration::ZERO);
     for id in old {
         if children
             .get(id)
@@ -343,23 +374,54 @@ fn retire_grants(opts: RetireOptions, now: DateTime<Utc>) -> Result<RetireReport
             report.skip(id, LIVE_CHILD);
             continue;
         }
-        if taken == opts.max {
+        let done = report.moved.len() + report.would_put_away.len();
+        if done >= opts.max || waited >= test_seam::lock_waits(LOCK_WAITS) {
             report.left += 1;
             continue;
         }
-        taken += 1;
+        let sub = &id[..2];
         if archive.is_none() {
-            moved.insert(id);
-            report.would_put_away.push(id.to_string());
+            // Read only: the target the run's rename would find.
+            match std::fs::symlink_metadata(archive_path.join(sub).join(format!("{id}.json"))) {
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                    moved.insert(id);
+                    report.would_put_away.push(id.to_string());
+                }
+                Ok(_) => report.skip(id, IN_BOTH_PLACES),
+                Err(_) => report.skip(id, NOT_READABLE),
+            }
             continue;
         }
         test_seam::before_lock(id);
-        let Ok(_lock) = lock_grant_record_bounded(id) else {
-            report.skip(id, BUSY);
-            continue;
+        let started = std::time::Instant::now();
+        let lock = lock_grant_record_bounded(id);
+        waited += started.elapsed();
+        let busy = |e: &std::io::Error| e.kind() == std::io::ErrorKind::WouldBlock;
+        let _lock = match lock {
+            Ok(lock) => lock,
+            Err(e) if e.downcast_ref().is_some_and(busy) => {
+                report.skip(id, BUSY);
+                continue;
+            }
+            Err(_) => {
+                report.skip(id, LOCK_ERROR);
+                continue;
+            }
         };
-        let Ok(Some(current)) = read_record(&live_path, id) else {
-            continue;
+        let current = match read_record(&live_path, id) {
+            Ok(Some(g)) => g,
+            Ok(None) => {
+                report.skip(id, BROKEN);
+                continue;
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                report.skip(id, GONE);
+                continue;
+            }
+            Err(_) => {
+                report.skip(id, NOT_READABLE);
+                continue;
+            }
         };
         match own_rule(&current, Utc::now(), opts.days) {
             Own::Old => {}
@@ -367,9 +429,11 @@ fn retire_grants(opts: RetireOptions, now: DateTime<Utc>) -> Result<RetireReport
                 report.skip(id, why);
                 continue;
             }
-            Own::NotOld => continue,
+            Own::NotOld => {
+                report.skip(id, YOUNGER_NOW);
+                continue;
+            }
         }
-        let sub = &id[..2];
         if !touched.contains_key(sub) {
             match private_dir(&archive_path.join(sub)) {
                 Ok(dir) => drop(touched.insert(sub, dir)),
@@ -407,21 +471,58 @@ fn retire_grants(opts: RetireOptions, now: DateTime<Utc>) -> Result<RetireReport
     }
 }
 
-/// The names in the archive's subfolders, counted by `readdir` alone: no
-/// archived record is opened. Status prints it.
+/// The put-away records, counted by name alone: a file `<id>.json` with a
+/// canonical id, in the shard of its first two characters; no archived
+/// record is opened, and no link followed (the kind comes from the
+/// listing). Status prints it. `false`: a listing failed, so there are at
+/// least that many.
 // trace:STORY-4458 | ai:claude
-pub(crate) fn archived_count() -> usize {
+pub(crate) fn archived_count() -> (usize, bool) {
     let Ok(dir) = grant_archive_dir() else {
-        return 0;
+        return (0, false);
     };
-    std::fs::read_dir(dir)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
-        .flat_map(|e| std::fs::read_dir(e.path()).into_iter().flatten().flatten())
-        .filter(|e| e.file_name().to_str().is_some_and(|n| n.ends_with(".json")))
-        .count()
+    let shards = match std::fs::read_dir(dir) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return (0, true),
+        Err(_) => return (0, false),
+        Ok(shards) => shards,
+    };
+    let (mut n, mut complete) = (0, true);
+    for shard in shards {
+        let Ok(shard) = shard else {
+            complete = false;
+            continue;
+        };
+        let Some(name) = shard.file_name().to_str().map(str::to_owned) else {
+            continue;
+        };
+        let hex = |b: u8| b.is_ascii_digit() || (b'a'..=b'f').contains(&b);
+        if name.len() != 2 || !name.bytes().all(hex) {
+            continue;
+        }
+        match shard.file_type() {
+            Ok(t) if t.is_dir() => {}
+            Ok(_) => continue,
+            Err(_) => {
+                complete = false;
+                continue;
+            }
+        }
+        let Ok(records) = std::fs::read_dir(shard.path()) else {
+            complete = false;
+            continue;
+        };
+        for record in records {
+            let Ok(record) = record else {
+                complete = false;
+                continue;
+            };
+            let file = record.file_name();
+            let id = file.to_str().and_then(|f| f.strip_suffix(".json"));
+            let named = id.is_some_and(|id| canonical(id) && id.starts_with(&name));
+            n += usize::from(named && record.file_type().is_ok_and(|t| t.is_file()));
+        }
+    }
+    (n, complete)
 }
 
 /// Test seams: where the race tests land a concurrent writer, and an
@@ -435,11 +536,14 @@ mod test_seam {
     pub(super) fn after_listing() {}
     pub(super) fn before_lock(_id: &str) {}
     pub(super) fn before_rename(_id: &str) {}
+    pub(super) fn lock_waits(waits: std::time::Duration) -> std::time::Duration {
+        waits
+    }
 }
 
 #[cfg(test)]
 #[path = "tests/story_4458_retire_grants_tests.rs"]
-mod tests;
+pub(crate) mod tests;
 
 #[cfg(test)]
 #[path = "tests/story_4458_retire_seam.rs"]

@@ -232,6 +232,14 @@ pub(crate) fn origin_pid_ns() -> Option<String> {
     }
 }
 
+/// Positive evidence that this process runs in the initial (host) pid
+/// namespace: its own namespace inode is the one the kernel reserves for
+/// it. No familiar init, session id or environment variable stands in.
+// trace:TASK-4292 trace:STORY-4458 | ai:claude
+pub(crate) fn in_initial_pid_namespace() -> bool {
+    origin_pid_ns().as_deref() == Some(INITIAL_PID_NAMESPACE_INODE)
+}
+
 /// BUG-2419: this process's pid namespace inode when it is NOT the host's.
 // trace:BUG-2419 | ai:claude
 pub(crate) fn non_host_pid_ns() -> Option<String> {

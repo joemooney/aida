@@ -213,8 +213,8 @@ hermetic audit. `JSON not honoured` means unsupported and explicitly rejected.
 | `aida mandate start` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida mandate renew` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida mandate stop` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
-| `aida mandate status` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service. Fields: `protected_paths`: the effective protected set, `[{path, source}]` (source `built-in`, `origin/main:.aida/config.toml` or `~/.aida/config.toml`), or `{error, floor}` when the gate config is unreadable |
-| `aida mandate retire-grants` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service. Fields: `folder`, `dry_run`, `another_run_active`, `files_read`, `vanished`, `moved` and `would_put_away` (grant ids), `skipped` (grant ids by reason), `left` |
+| `aida mandate status` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service. Fields: `protected_paths`: the effective protected set, `[{path, source}]` (source `built-in`, `origin/main:.aida/config.toml` or `~/.aida/config.toml`), or `{error, floor}` when the gate config is unreadable; `grant_inventory.archived_count`: the grants put away, counted by name, and `archived_count_complete`: `false` when a listing failed, so there are at least that many |
+| `aida mandate retire-grants` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service. Fields: `folder`, `dry_run`, `another_run_active`, `files_read`, `moved` and `would_put_away` (grant ids), `skipped` (grant ids by reason), `left` |
 | `aida tail` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
 | `aida integrate` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
 | `aida integration` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |

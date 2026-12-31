@@ -1387,14 +1387,33 @@ mod tests {
     // trace:STORY-4458 | ai:claude
     #[test]
     fn story_4458_rebind_reads_a_put_away_binding() {
+        rebind_reads_a_put_away_binding(false);
+    }
+
+    /// STORY-4458: the same, with `aida mandate retire-grants` from argv
+    /// putting the old binding and its sub-advisor away, both ended ten days
+    /// ago and bound to a dead process.
+    // trace:STORY-4458 | ai:claude
+    #[test]
+    fn story_4458_rebind_reads_a_binding_the_command_put_away() {
+        rebind_reads_a_put_away_binding(true);
+    }
+
+    fn rebind_reads_a_put_away_binding(by_command: bool) {
         for explicit in [true, false] {
             let temp = tempfile::tempdir().unwrap();
-            let _guard = crate::test_env::AmbientGuard::hermetic_with_seat(
-                temp.path(),
+            let root = temp.path();
+            // A home of its own: the command must see only these grants.
+            let home = [("AIDA_HOME", root.to_str())];
+            let mut guard =
+                crate::test_env::AmbientGuard::hermetic_and(root, Some("advisor"), &home);
+            let seat = seat_authority::test_support::mint_grant_for(
+                root,
+                crate::gate::test_support::HERMETIC_TEST_USER,
                 "advisor",
                 &["advisor", "reviewer", "implementer"],
             );
-            let root = temp.path();
+            guard.set_key(seat_authority::GRANT_ENV, &seat);
             let operator = seat_authority::grant_check(root).into_valid().unwrap();
             rebind(root, "default", &operator).unwrap();
             let old = seat_authority::issue_child_from(operator.clone(), "advisor", "old", false)
@@ -1416,10 +1435,24 @@ mod tests {
                 write(&dir, &bound).unwrap();
                 (sub, rotated.map_err(|e| format!("{e:#}")))
             };
+            let ago = |days| Utc::now() - chrono::Duration::days(days);
+            for id in [&old.id, &sub.id].into_iter().filter(|_| by_command) {
+                seat_authority::test_support::rewrite_grant(id, |g| {
+                    (g.issued_at, g.expires_at) = (ago(11), ago(10));
+                    g.binding = vec![seat_authority::retire::tests::DEAD.into()];
+                });
+            }
             let before = answers();
             assert_eq!(before, (true, Ok(next.id.clone())), "explicit={explicit}");
-            seat_authority::revoke_by_id(&old.id).unwrap();
-            put_away(&old.id);
+            if by_command {
+                guard.set_terminal(true);
+                let out = seat_authority::retire::tests::retire_from_argv(&["--json"]);
+                let moved: serde_json::Value = serde_json::from_str(&out).unwrap();
+                assert_eq!(moved["moved"], serde_json::json!([sub.id, old.id]), "{out}");
+            } else {
+                seat_authority::revoke_by_id(&old.id).unwrap();
+                put_away(&old.id);
+            }
             assert_eq!(answers(), before, "explicit={explicit}");
             let live = seat_authority::grant_dir()
                 .unwrap()

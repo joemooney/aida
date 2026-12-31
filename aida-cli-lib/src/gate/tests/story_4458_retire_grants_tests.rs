@@ -12,7 +12,7 @@ use super::*;
 use crate::gate::test_support::{AmbientGuard, HERMETIC_TEST_USER as USER};
 use std::os::unix::ffi::OsStrExt;
 
-const DEAD: &str = "proc:3999999@111";
+pub(crate) const DEAD: &str = "proc:3999999@111";
 
 struct Fx {
     root: PathBuf,
@@ -366,13 +366,13 @@ fn story_4458_d_one_broken_file_stops_the_run() {
             "{err}"
         );
         assert!(old.iter().all(|id| live(id)));
-        assert_eq!(archived_count(), 0);
+        assert_eq!(archived_count(), (0, true));
         let _ = std::fs::remove_file(&bad);
     }
 }
 
-/// (d) A file gone between the listing and its read is skipped; the run
-/// goes on.
+/// (d) A file gone between the listing and its read is skipped and named;
+/// the run goes on.
 #[test]
 fn story_4458_d_a_vanished_file_is_skipped() {
     let fx = fixture();
@@ -380,13 +380,15 @@ fn story_4458_d_a_vanished_file_is_skipped() {
         .map(|n| fx.put(n, |g| g.expires_at = ended(10)))
         .collect();
     let gone = old[0].clone();
+    let named = gone.clone();
     AFTER_LISTING.with(|h| {
         *h.borrow_mut() = Some(Box::new(move |_| {
             std::fs::remove_file(grant_path(&gone).unwrap()).unwrap();
         }))
     });
     let report = run(7, 500).unwrap();
-    assert_eq!((report.vanished, report.files_read), (1, 4));
+    assert_eq!(report.files_read, 4);
+    assert_eq!(skipped(&report, GONE), vec![named]);
     assert_eq!(report.moved, old[1..].to_vec());
 }
 
@@ -536,6 +538,7 @@ fn story_4458_e_a_record_revoked_anew_after_the_scan_stays() {
     });
     let report = run(7, 500).unwrap();
     assert_eq!(report.moved, vec![other]);
+    assert_eq!(skipped(&report, YOUNGER_NOW), vec![target.clone()]);
     assert!(live(&target) && !archived_path(&target).exists());
 }
 
@@ -595,7 +598,7 @@ fn story_4458_f_a_copy_in_the_archive_is_never_replaced() {
     assert_eq!(skipped(&report, IN_BOTH_PLACES), vec![copy.clone()]);
     assert!(report
         .text()
-        .contains(&format!("skipped 1 (in both places): {copy}")));
+        .contains(&format!("skipped 1 (in both places):\n  {copy}\n")));
     assert_eq!(
         std::fs::read(grant_path(&copy).unwrap()).unwrap(),
         live_bytes
@@ -750,7 +753,12 @@ fn mandate_action(argv: &[&str]) -> crate::cli::MandateAction {
 }
 
 /// `aida mandate retire-grants <args>` as the operator runs it, its output.
-fn retire_from_argv(args: &[&str]) -> String {
+pub(crate) fn retire_from_argv(args: &[&str]) -> String {
+    try_retire_from_argv(args).unwrap()
+}
+
+/// [`retire_from_argv`], its refusal too.
+fn try_retire_from_argv(args: &[&str]) -> Result<String> {
     let mut argv = vec!["retire-grants"];
     argv.extend_from_slice(args);
     let crate::cli::MandateAction::RetireGrants {
@@ -763,8 +771,8 @@ fn retire_from_argv(args: &[&str]) -> String {
         panic!("{argv:?}");
     };
     let mut out = Vec::new();
-    crate::mandate::retire_grants_command(days, max, dry_run, json, &mut out).unwrap();
-    String::from_utf8(out).unwrap()
+    crate::mandate::retire_grants_command(days, max, dry_run, json, &mut out)?;
+    Ok(String::from_utf8(out).unwrap())
 }
 
 /// (i) From argv: `--max 2 --json` moves two and says so in its fields.
@@ -787,7 +795,7 @@ fn story_4458_i_max_2_json_from_argv() {
         json["folder"],
         grant_archive_dir().unwrap().to_str().unwrap()
     );
-    assert_eq!(archived_count(), 2);
+    assert_eq!(archived_count(), (2, true));
 }
 
 /// Counts what is opened inside the watched folders, by inotify: every
@@ -945,7 +953,7 @@ fn archive_records(fx: &Fx, n: u64) -> Vec<PathBuf> {
 fn story_4458_i_status_from_argv_opens_no_archived_record() {
     let fx = fixture();
     let archive = archive_records(&fx, 2_000);
-    assert_eq!(archived_count(), 2_000);
+    assert_eq!(archived_count(), (2_000, true));
     let opens = Opens::watch(&archive);
     status_from_argv(false);
     status_from_argv(true);
@@ -964,6 +972,7 @@ fn story_4458_i_status_from_argv_opens_no_archived_record() {
     assert!(report(false).contains(&line), "{}", report(false));
     let json: serde_json::Value = serde_json::from_str(&report(true)).unwrap();
     assert_eq!(json["grant_inventory"]["archived_count"], 2_000);
+    assert_eq!(json["grant_inventory"]["archived_count_complete"], true);
 }
 
 /// (j) Status counts its openings, no time measured: 40 active and 2,000
@@ -1017,4 +1026,320 @@ fn story_4458_j_status_opens_only_the_active_records() {
         archive.push(sub);
     }
     count(&archive, &valid, 12);
+}
+
+/// A copy of live record `id` in the archive, its folders of mode 700.
+fn archive_copy(id: &str) {
+    let path = archived_path(id);
+    let mut dirs = std::fs::DirBuilder::new();
+    dirs.recursive(true).mode(0o700);
+    dirs.create(path.parent().unwrap()).unwrap();
+    std::fs::copy(grant_path(id).unwrap(), path).unwrap();
+}
+
+fn json_from_argv(args: &[&str]) -> serde_json::Value {
+    let mut args = args.to_vec();
+    args.push("--json");
+    serde_json::from_str(&retire_from_argv(&args)).unwrap()
+}
+
+fn ended_10(g: &mut SeatGrant) {
+    g.expires_at = ended(10);
+}
+
+/// (1) In another pid namespace the command is refused from argv and
+/// creates nothing, though the familiar init and a session id other than
+/// zero say "host"; in the initial one the same argv runs.
+#[test]
+fn story_4458_k_only_the_initial_pid_namespace_runs_it() {
+    let mut fx = fixture();
+    fx.as_operator();
+    let old = fx.put(1, ended_10);
+    for init in ["systemd", "init", "launchd"] {
+        let foreign = super::super::foreign_namespace_from(4458, init);
+        assert!(!foreign, "{init} with session 4458 looks like the host");
+        super::super::test_support::FOREIGN_NAMESPACE.with(|f| f.set(Some(foreign)));
+        let refused = crate::gate::review_authority::with_pid_namespace(Some("4026532458"), || {
+            try_retire_from_argv(&["--json"])
+        });
+        let err = refused.unwrap_err().to_string();
+        assert_eq!(err, crate::gate::mandate::MANDATE_HUMAN_REFUSAL);
+        assert!(!grant_archive_dir().unwrap().exists() && !grant_lock_dir().unwrap().exists());
+        assert!(live(&old));
+    }
+    assert_eq!(json_from_argv(&[])["moved"], serde_json::json!([old]));
+}
+
+/// (2, 3) A child already in both places and its old parent: the preview
+/// looks at the archive and names what the run then does, each id on its
+/// own line in text, and the same in JSON.
+#[test]
+fn story_4458_l_the_preview_names_what_the_run_does() {
+    let mut fx = fixture();
+    fx.as_operator();
+    let parent = fx.put(1, ended_10);
+    let child = fx.put(2, |g| {
+        ended_10(g);
+        g.parent_grant_id = Some(parent.clone());
+    });
+    let other = fx.put(3, ended_10);
+    archive_copy(&child);
+    let preview = json_from_argv(&["--dry-run"]);
+    assert_eq!(preview["would_put_away"], serde_json::json!([other]));
+    let skipped = serde_json::json!({"in both places": [child], "live child": [parent]});
+    assert_eq!(preview["skipped"], skipped);
+    let text = retire_from_argv(&["--dry-run"]);
+    let folder = grant_archive_dir().unwrap();
+    let want = format!(
+        "1 would put away to {}; 3 grant files read\n  {other}\n\
+         skipped 1 (in both places):\n  {child}\n\
+         skipped 1 (live child):\n  {parent}\n0 left for the next run\n",
+        folder.display()
+    );
+    assert_eq!(text, want);
+    assert_eq!(
+        retire_from_argv(&[]),
+        want.replace("would put away", "moved")
+    );
+    assert!(away(&other) && live(&parent) && live(&child));
+}
+
+/// (4) `--max 2` counts moved records only: three in both places and a busy
+/// one before two movable ones, all worked through in one run. Once the
+/// lock waits are spent, the rest is left for the next run.
+#[test]
+fn story_4458_m_max_counts_only_what_was_moved() {
+    use fs2::FileExt;
+    let mut fx = fixture();
+    fx.as_operator();
+    let both: Vec<String> = (1..=3)
+        .map(|n| {
+            let id = fx.put(n, ended_10);
+            archive_copy(&id);
+            id
+        })
+        .collect();
+    let busy = fx.put(4, ended_10);
+    // Held from a file of its own; taken again after a run, whose sweep
+    // removes the lock files of ended grants.
+    let hold = || {
+        std::fs::create_dir_all(grant_lock_dir().unwrap()).unwrap();
+        let held = std::fs::File::create(grant_lock_dir().unwrap().join(format!("{busy}.lock")));
+        held.as_ref().unwrap().try_lock_exclusive().unwrap();
+        held
+    };
+    let held = hold();
+    let movable = [fx.put(5, ended_10), fx.put(6, ended_10)];
+    let out = json_from_argv(&["--max", "2"]);
+    assert_eq!(out["moved"], serde_json::json!(movable));
+    assert_eq!(out["skipped"]["in both places"], serde_json::json!(both));
+    assert_eq!(out["skipped"]["busy"], serde_json::json!([busy]));
+    assert_eq!(out["left"], 0);
+    let later = [fx.put(7, ended_10), fx.put(8, ended_10)];
+    drop(held);
+    let _held = hold();
+    super::test_seam::LOCK_WAITS.with(|w| w.set(Some(std::time::Duration::from_secs(1))));
+    let out = json_from_argv(&[]);
+    assert_eq!(out["skipped"]["busy"], serde_json::json!([busy]));
+    assert_eq!(
+        (out["moved"].clone(), out["left"].clone()),
+        (serde_json::json!([]), 2.into())
+    );
+    assert!(live(&later[0]) && live(&later[1]));
+}
+
+/// (5) Under the lock a record is gone, broken or not readable, or its lock
+/// fails other than busy: each stays where it is and is counted and named,
+/// in text and in JSON.
+#[test]
+fn story_4458_n_nothing_is_silent() {
+    for json in [false, true] {
+        let mut fx = fixture();
+        fx.as_operator();
+        let ids: Vec<String> = (1..=5).map(|n| fx.put(n, ended_10)).collect();
+        let lock_dir = grant_lock_dir().unwrap();
+        std::fs::create_dir_all(lock_dir.join(format!("{}.lock", ids[3]))).unwrap();
+        BEFORE_LOCK.with(|h| {
+            *h.borrow_mut() = Some(Box::new(|id| {
+                let path = grant_path(id).unwrap();
+                match id.chars().last() {
+                    Some('1') => std::fs::remove_file(path).unwrap(),
+                    Some('2') => std::fs::write(path, "{").unwrap(),
+                    Some('3') => {
+                        std::fs::remove_file(&path).unwrap();
+                        std::fs::create_dir(path).unwrap();
+                    }
+                    _ => {}
+                }
+            }))
+        });
+        let reasons = [GONE, BROKEN, NOT_READABLE, LOCK_ERROR];
+        match json {
+            true => {
+                let out = json_from_argv(&[]);
+                for (id, reason) in ids.iter().zip(reasons) {
+                    assert_eq!(out["skipped"][reason], serde_json::json!([id]), "{out}");
+                }
+                assert_eq!(out["moved"], serde_json::json!([ids[4]]));
+            }
+            false => {
+                let text = retire_from_argv(&[]);
+                for (id, reason) in ids.iter().zip(reasons) {
+                    let line = format!("skipped 1 ({reason}):\n  {id}\n");
+                    assert!(text.contains(&line), "{text}");
+                }
+            }
+        }
+        assert!(ids[..4].iter().all(|id| !archived_path(id).exists()));
+        assert!(live(&ids[1]) && live(&ids[3]));
+    }
+}
+
+/// (6) A named pipe, a link or a file of mode 644 at `.run.lock`: refused
+/// before the first move, and the pipe does not hang the run.
+#[test]
+fn story_4458_o_the_run_lock_must_be_a_private_file() {
+    for kind in ["pipe", "link", "mode 644"] {
+        let mut fx = fixture();
+        fx.as_operator();
+        let old = fx.put(1, ended_10);
+        let archive = grant_archive_dir().unwrap();
+        std::fs::DirBuilder::new()
+            .mode(0o700)
+            .create(&archive)
+            .unwrap();
+        let lock = archive.join(".run.lock");
+        let elsewhere = fx.root.join("elsewhere.lock");
+        std::fs::write(&elsewhere, "").unwrap();
+        std::fs::set_permissions(&elsewhere, std::fs::Permissions::from_mode(0o600)).unwrap();
+        match kind {
+            "pipe" => {
+                let path = std::ffi::CString::new(lock.as_os_str().as_bytes()).unwrap();
+                // SAFETY: makes a named pipe at a NUL-terminated path.
+                assert_eq!(unsafe { libc::mkfifo(path.as_ptr(), 0o600) }, 0);
+            }
+            "link" => std::os::unix::fs::symlink(&elsewhere, &lock).unwrap(),
+            _ => {
+                std::fs::write(&lock, "").unwrap();
+                std::fs::set_permissions(&lock, std::fs::Permissions::from_mode(0o644)).unwrap();
+            }
+        }
+        // A reader opened late frees a writer that waits on the pipe.
+        let (pipe, started) = (lock.clone(), std::time::Instant::now());
+        let unblock = (kind == "pipe").then(|| {
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_secs(3));
+                let mut reader = std::fs::OpenOptions::new();
+                let _ = reader.read(true).custom_flags(libc::O_NONBLOCK).open(pipe);
+            })
+        });
+        let err = format!("{:#}", try_retire_from_argv(&[]).unwrap_err());
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(3),
+            "{kind}: it waited"
+        );
+        assert!(
+            err.contains("run lock") && err.contains("nothing was moved"),
+            "{kind}: {err}"
+        );
+        assert!(live(&old) && !archived_path(&old).exists(), "{kind}");
+        unblock.map(|t| t.join().unwrap());
+    }
+}
+
+/// (7) The archive is counted by name: a canonical id in its own shard
+/// counts; another name, a wrong shard, a folder or a file at the top do
+/// not, nor does a folder with a record's name. A listing that failed says
+/// "at least", never a silent zero.
+#[test]
+fn story_4458_p_the_archive_counts_canonical_ids_in_their_shard() {
+    let fx = fixture();
+    archive_records(&fx, 3);
+    let archive = grant_archive_dir().unwrap();
+    std::fs::create_dir_all(archive.join("notes/backup.json")).unwrap();
+    std::fs::write(archive.join("notes/backup.json/x.json"), "").unwrap();
+    std::fs::create_dir(archive.join("00").join(format!("{}.json", id(70)))).unwrap();
+    std::fs::write(archive.join("01").join(format!("{}.json", id(71))), "").unwrap();
+    let upper = format!("{}.json", id(0xab).to_uppercase());
+    std::fs::write(archive.join("00").join(upper), "").unwrap();
+    std::fs::write(archive.join(format!("{}.json", id(72))), "").unwrap();
+    assert_eq!(archived_count(), (3, true));
+    std::fs::rename(&archive, fx.root.join("moved-archive")).unwrap();
+    std::fs::write(&archive, "not a folder").unwrap();
+    assert_eq!(archived_count(), (0, false));
+    let state = crate::gate::mandate::MandateState::None;
+    let report = |json| {
+        let opts = (json, false);
+        crate::mandate::operator_status_report(&state, Utc::now(), None, &fx.root, opts, &[])
+            .unwrap()
+    };
+    assert!(
+        report(false).contains("at least 0 put away in"),
+        "{}",
+        report(false)
+    );
+    let json: serde_json::Value = serde_json::from_str(&report(true)).unwrap();
+    assert_eq!(json["grant_inventory"]["archived_count_complete"], false);
+}
+
+/// (8) PR 2a's evidence with the real command doing the move: a recorded
+/// approval keeps its credit, also of a delegated reviewer whose parent was
+/// put away in the same run.
+#[test]
+fn story_4458_q_the_command_keeps_a_recorded_approval() {
+    use super::super::story_4458_evidence_tests::{allow, approval, credited};
+    let mut fx = fixture();
+    fx.as_operator();
+    allow(&fx.root, USER, &["advisor", "reviewer"]);
+    let old = |g: &mut SeatGrant| {
+        g.issued_at = ended(12);
+        ended_10(g);
+    };
+    let own = fx.put(1, old);
+    let parent = fx.put(2, |g| {
+        old(g);
+        g.delegable_seats = vec!["reviewer".into()];
+    });
+    let child = fx.put(3, |g| {
+        old(g);
+        g.seat = "reviewer".into();
+        g.parent_grant_id = Some(parent.clone());
+    });
+    let approve = |id: &str, seat| {
+        let mut v = approval(id, seat, ended(11));
+        v.attestation.as_mut().unwrap().grant_binding = vec![DEAD.into()];
+        v
+    };
+    let (mine, theirs) = (approve(&own, "advisor"), approve(&child, "reviewer"));
+    assert!(
+        credited(&fx.root, &mine) && credited(&fx.root, &theirs),
+        "live"
+    );
+    let out = json_from_argv(&[]);
+    assert_eq!(out["moved"], serde_json::json!([child, own, parent]));
+    assert!(credited(&fx.root, &mine), "its grant put away");
+    assert!(credited(&fx.root, &theirs), "with its parent");
+}
+
+/// (8) Two principals, the session's grant put away by the command: the
+/// principal chosen, the status and the renewal's set stay the same.
+#[test]
+fn story_4458_r_the_command_keeps_the_sessions_principal() {
+    use super::super::story_4458_evidence_tests::{allow, operator_answers, OTHER};
+    let mut fx = fixture();
+    fx.as_operator();
+    allow(&fx.root, OTHER, &["advisor"]);
+    let theirs = |g: &mut SeatGrant| g.principal = OTHER.into();
+    let session = fx.put(1, |g| {
+        theirs(g);
+        ended_10(g);
+    });
+    fx.put(2, theirs);
+    fx.put(3, theirs);
+    fx.put(4, |_| {});
+    fx.env.set_key(GRANT_ENV, &session);
+    let before = operator_answers(&fx.root, &session);
+    assert_eq!(before.0, OTHER);
+    assert_eq!(json_from_argv(&[])["moved"], serde_json::json!([session]));
+    assert_eq!(operator_answers(&fx.root, &session), before);
 }
