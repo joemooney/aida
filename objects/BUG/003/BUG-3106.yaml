@@ -31,10 +31,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:10:43.336454202Z
-modified_at: 2026-12-31T19:13:47.335147953Z
+modified_at: 2026-12-31T20:39:35.700883802Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:240beda7
+- deferred-comment:finding-hash:8bc3f85f
 - deferred-comment:finding-hash:9d69bb1d
+- deferred-comment:finding-hash:d6196ccb
 - deferred-comment:finding-hash:dc0d33ce
 - deferred-comment:finding-hash:dc41da2f
 relationships:
@@ -382,6 +385,45 @@ comments:
   created_at: 2026-12-31T19:21:40.812109744Z
   modified_at: 2026-12-31T19:21:40.812109744Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cdd4-584e-76f0-8ed4-a1ccc7eed769
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d6196ccb
+
+    from-review:BUG-3106
+    Reviewed sha: 36652107a8be31db027bc19f13ad607c35b2e07e
+
+    BUG-3106 — review_watch.rs:6073 does not test what its comment and the PR text claim. It parses the plain JSON string "a", not the escape \u0061, so the decode assertion is vacuous. The rest of bug3106_escaped_heads_are_found does exercise decoding through the pass. Write the escape in the literal.
+  created_at: 2026-12-31T20:39:35.246049490Z
+  modified_at: 2026-12-31T20:39:35.246049490Z
+  session_id: 01a2cdd091c7
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cdd4-591d-7040-bf82-60987e14e220
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:240beda7
+
+    from-review:BUG-3106
+    Reviewed sha: 36652107a8be31db027bc19f13ad607c35b2e07e
+
+    BUG-3106 — The PARSED record (gate/ledger/store.rs) leaves out the strict reader in gate/ledger/checked.rs. In the 40-spec fixture STORY-9 has a lost binding, so its read runs checked::full_read over every change ledger, while the test asserts four files. Those reads are needed by the unchanged spec read and the PR text discloses this, so the criterion holds, but the test comment at `bug3106_only_specs_found_at_open_heads_are_read` should say it.
+  created_at: 2026-12-31T20:39:35.453357594Z
+  modified_at: 2026-12-31T20:39:35.453357594Z
+  session_id: 01a2cdd091c7
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cdd4-5a14-7da1-8347-a215ff6e6c10
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8bc3f85f
+
+    from-review:BUG-3106
+    Reviewed sha: 36652107a8be31db027bc19f13ad607c35b2e07e
+
+    BUG-3106 — The two 40-spec tests take up to 45 s each on a loaded host by the PR's own account, over the 15 s limit of the brief. Build the old specs more cheaply or use fewer.
+  created_at: 2026-12-31T20:39:35.700879484Z
+  modified_at: 2026-12-31T20:39:35.700879484Z
+  session_id: 01a2cdd091c7
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c33a-2434-7d82-859c-5f2193cbb83c
