@@ -186,6 +186,21 @@ mod tests {
         serde_json::to_value(snapshot(root, store, audience).unwrap()).unwrap()
     }
 
+    // trace:BUG-3032 | ai:codex
+    #[test]
+    fn bug_3032_wake_ignores_unchecked_ids() {
+        let r = mail_repo();
+        put_canonical(&r.store, &mail("hidden", "advisor", 10, false));
+        let view = crate::mailbox_view::tests::bug_3032_exhausted(&r);
+        let partial = envelope(&view).unwrap();
+        assert!(partial.partial && partial.messages.is_empty());
+        assert!(partial.acknowledged_ids.is_empty() && partial.role_ids.is_empty());
+        assert_eq!(partial.pending, 0);
+        let full = wake(&r.main, &r.store, &advisor());
+        assert_eq!(full["partial"], false);
+        assert_eq!(unread(&full), ["hidden"]);
+    }
+
     #[test]
     fn bug2892_wake_reads_keep_the_lower_limits() {
         let check_deadline = |profile: fn() -> ReadLimits, seconds| {

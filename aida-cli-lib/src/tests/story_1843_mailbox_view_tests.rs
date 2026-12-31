@@ -2434,3 +2434,81 @@ fn bug_2921_refused_line_warns_of_another_owner_and_prints_no_unsafe_command() {
         assert!(!text.contains(['\n', '\u{202e}']), "{text}");
     }
 }
+
+// trace:BUG-3032 | ai:codex
+pub(crate) fn bug_3032_exhausted(r: &MailRepo) -> OwnMail {
+    let retained = r.main.join(".git/aida/mail-lifecycle/retained/k");
+    std::fs::create_dir_all(retained).unwrap();
+    let mut limits = explicit_limits();
+    limits.max_retained_entries = Some(0);
+    limits.max_retained_probes = 0;
+    read_own_mail(&r.main, &r.store, &operator(), &limits)
+}
+
+#[test]
+fn bug_3032_three_copies() {
+    let r = mail_repo();
+    let msg = mail("triple", "advisor", 10, false);
+    put_canonical(&r.store, &msg);
+    for root in [&r.main, &r.sib] {
+        crate::mailbox_store::write_message(root, &msg).unwrap();
+    }
+    let view = bug_3032_exhausted(&r);
+    let note = view.partial_note().unwrap();
+    assert!(
+        note.contains("1 mail(s) to your role could not be checked"),
+        "{note}"
+    );
+    assert_eq!(
+        view.inbox_partial_note().unwrap().matches("triple").count(),
+        1
+    );
+}
+
+#[test]
+fn bug_3032_seat_warning() {
+    let r = mail_repo();
+    put_canonical(&r.store, &mail("seated", "seat:advisor", 10, false));
+    let view = bug_3032_exhausted(&r);
+    let warning = view.missing_sidecar_note().unwrap();
+    assert!(
+        warning.contains("UNEXAMINED") && warning.contains("seated"),
+        "{warning}"
+    );
+    let note = view.inbox_partial_note().unwrap();
+    assert!(
+        !note.contains("to your role") && !note.contains("seated"),
+        "{note}"
+    );
+}
+
+#[test]
+fn bug_3032_no_record_or_ack() {
+    fn tree(root: &Path) -> std::collections::BTreeMap<PathBuf, Vec<u8>> {
+        let mut files = std::collections::BTreeMap::new();
+        for entry in std::fs::read_dir(root).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                files.extend(tree(&path));
+                files.insert(path, vec![]);
+            } else {
+                files.insert(path.clone(), std::fs::read(path).unwrap());
+            }
+        }
+        files
+    }
+    let r = mail_repo();
+    put_canonical(&r.store, &mail("hidden", "advisor", 10, false));
+    put_canonical(&r.store, &mail("personal", "operator", 11, false));
+    std::fs::create_dir_all(r.main.join(".git/aida/mail-lifecycle/retained/k")).unwrap();
+    let before = tree(r._dir.path());
+    let view = bug_3032_exhausted(&r);
+    let raw = &view.ack_basis.as_ref().unwrap().1;
+    assert_eq!(raw.unchecked_role_ids, ["hidden"]);
+    assert_eq!(raw.records.len(), 1);
+    assert_eq!(view.unread()[0].id, "personal");
+    assert!(view.unchecked_receipt_mail().is_empty());
+    let rows: Vec<_> = view.records().iter().collect();
+    assert!(matches!(plan_ack(&view, &rows), Err(AckError::Partial)));
+    assert_eq!(tree(r._dir.path()), before);
+}

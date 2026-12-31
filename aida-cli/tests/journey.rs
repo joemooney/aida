@@ -1015,3 +1015,98 @@ fn doctor_watch_host_advisory() {
         }
     }
 }
+
+// trace:BUG-3032 | ai:codex
+fn bug_3032_role_mail(repo: &Path, n: usize) {
+    let dir = repo.join(".aida-store/mailbox");
+    std::fs::create_dir_all(&dir).unwrap();
+    let id = format!("unchecked-{n:04}");
+    let msg = serde_json::json!({
+        "id": id, "thread_id": id, "timestamp": 100 + n,
+        "to": {"kind": "agent", "agent": "advisor"},
+        "from": "confidential-sender", "subject": "confidential subject",
+        "body": "confidential body"
+    });
+    std::fs::write(dir.join(format!("{id}.json")), msg.to_string()).unwrap();
+}
+
+// trace:BUG-3032 | ai:codex
+#[test]
+fn bug_3032_awaiting_and_notice() {
+    let (base, repo, home) = init_repo();
+    bug_3032_role_mail(&repo, 1);
+    // Cross the passive 512-root cap without relying on elapsed time.
+    let head = std::fs::read(repo.join(".git/HEAD")).unwrap();
+    for n in 0..512 {
+        let admin = repo.join(format!(".git/worktrees/extra{n}"));
+        let root = base.path().join(format!("extra{n}"));
+        std::fs::create_dir_all(&admin).unwrap();
+        std::fs::create_dir(&root).unwrap();
+        let pointer = root.join(".git");
+        std::fs::write(&pointer, format!("gitdir: {}", admin.display())).unwrap();
+        std::fs::write(admin.join("gitdir"), pointer.as_os_str().as_encoded_bytes()).unwrap();
+        std::fs::write(admin.join("commondir"), "../..").unwrap();
+        std::fs::write(admin.join("HEAD"), &head).unwrap();
+    }
+    let run = |flag| {
+        let out = aida(&repo, &home)
+            .env("AIDA_SESSION_ROLE", "advisor")
+            .args(["awaiting", "--no-ci", flag])
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let json: serde_json::Value = serde_json::from_str(&run("--json")).unwrap();
+    assert_eq!(json["mail"]["partial"], false, "{json}");
+    assert_eq!(json["mail"]["role_unread"], 1, "{json}");
+    let notice = run("--notice");
+    assert!(
+        notice.contains("mail view partial") && notice.contains("aida awaiting"),
+        "{notice}"
+    );
+}
+
+// trace:BUG-3032 | ai:codex
+#[test]
+fn bug_3032_inbox_ids_only() {
+    let (_base, repo, home) = init_repo();
+    // Exhaust the explicit retained listing on its first directory.
+    let dir = repo.join(".git/aida/mail-lifecycle/retained");
+    std::fs::create_dir_all(&dir).unwrap();
+    for n in 0..=32_768 {
+        std::fs::write(dir.join(n.to_string()), []).unwrap();
+    }
+    let mut start = 0;
+    for count in [0, 2, 1000] {
+        for n in start..count {
+            bug_3032_role_mail(&repo, n);
+        }
+        start = count;
+        let out = aida(&repo, &home)
+            .env("AIDA_SESSION_ROLE", "advisor")
+            .env("AIDA_AGENT_OUTPUT", "0")
+            .args(["mailbox", "inbox", "--peek", "--unread"])
+            .output()
+            .unwrap();
+        let text = String::from_utf8([out.stdout, out.stderr].concat()).unwrap();
+        assert!(out.status.success(), "{text}");
+        assert!(!text.contains("confidential"), "{text}");
+        let suffix = "mail(s) to your role could not be checked";
+        if count == 0 {
+            assert!(!text.contains(suffix), "{text}");
+        } else {
+            assert!(text.contains(&format!("{count} {suffix}")), "{text}");
+        }
+        let ids: Vec<_> = text
+            .lines()
+            .map(str::trim)
+            .filter(|s| s.starts_with("unchecked-"))
+            .collect();
+        let expected: Vec<_> = (0..count.min(20))
+            .map(|n| format!("unchecked-{n:04}"))
+            .collect();
+        assert_eq!(ids, expected);
+        assert_eq!(text.contains("and 980 more"), count == 1000);
+    }
+}

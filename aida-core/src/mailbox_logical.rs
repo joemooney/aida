@@ -989,6 +989,9 @@ pub struct LogicalSnapshot {
     pub retained_open_error: Option<SourceErrorCode>,
     /// Queued role deliveries this reader may bind (slice D1).
     pub pending_deliveries: Vec<PendingDelivery>,
+    // Display only. A delivery lookup ran out of budget before ownership was known.
+    // trace:BUG-3032 | ai:codex
+    pub unchecked_role_ids: Vec<String>,
     /// Observed seat messages with missing or unverified sidecars.
     // trace:TASK-3846 | ai:codex
     pub missing_seat_sidecars: Vec<SeatSidecarIssue>,
@@ -1237,6 +1240,7 @@ fn snapshot_for_policy(
         pending_deliveries,
         delivery_conflicts,
         mut unknown_ids,
+        unchecked_role_ids,
         missing_seat_sidecars,
         retained_inventory_incomplete,
         retained_open_error,
@@ -1348,6 +1352,7 @@ fn snapshot_for_policy(
         anchor_error: anchor.error,
         retained_inventory_incomplete,
         retained_open_error,
+        unchecked_role_ids,
         missing_seat_sidecars,
         inspection_unknown_ids: unknown_ids.clone(),
         pending_deliveries: pending_deliveries
@@ -2768,6 +2773,7 @@ fn delivery_gates(
     Vec<PendingDelivery>,
     Conflicts,
     Vec<String>,
+    Vec<String>,
     Vec<SeatSidecarIssue>,
     bool,
     Option<SourceErrorCode>,
@@ -2893,7 +2899,13 @@ fn delivery_gates(
     }
     let retained_limit = budget.limit.take();
     let mut missing_seat_sidecars = Vec::new();
+    // wanted is already sorted and unique across replicas.
+    // trace:BUG-3032 | ai:codex
+    let mut unchecked_role_ids = Vec::new();
     for id in wanted {
+        if unexamined.contains(id) && !seat_addressed.contains_key(id) && !deleted.contains(id) {
+            unchecked_role_ids.push(id.to_owned());
+        }
         if (unsighted || seat_addressed.contains_key(id)) && !sidecars.contains_key(id) {
             // Retained lookup failures and unread sources are unknown, not confirmed absences.
             // trace:TASK-3846 | ai:codex
@@ -2974,6 +2986,7 @@ fn delivery_gates(
         pending,
         conflicts,
         unknown_ids.into_iter().collect(),
+        unchecked_role_ids,
         missing_seat_sidecars,
         retained_inventory_incomplete,
         retained_open_error,

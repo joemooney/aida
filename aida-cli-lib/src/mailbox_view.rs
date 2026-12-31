@@ -288,6 +288,16 @@ impl OwnMail {
         let mut note = self.format_partial_note(places.filter(|text| !text.is_empty()))?;
         // trace:BUG-2921 | ai:claude
         let basis = self.ack_basis.as_ref();
+        // trace:BUG-3032 | ai:codex
+        if let Some((_, snapshot)) = basis {
+            let ids = &snapshot.unchecked_role_ids;
+            for id in ids.iter().take(20) {
+                note.push_str(&format!("\n  {id}"));
+            }
+            if ids.len() > 20 {
+                note.push_str(&format!("\n  and {} more", ids.len() - 20));
+            }
+        }
         let found = basis.map(|(_, s)| refused_entries(s, &self.audience, limits));
         let found = found.unwrap_or_default();
         for entry in &found.first {
@@ -309,7 +319,11 @@ impl OwnMail {
         // History projection is partial even though every unread candidate
         // and replica was discovered. Do not call that a failed source read.
         // trace:BUG-2641 | ai:codex
-        if places.is_none() && self.truncated_history().is_some() {
+        if places.is_none()
+            && self
+                .truncated_history()
+                .is_some_and(|s| s.unchecked_role_ids.is_empty())
+        {
             return Some("mail history partial (OverBudget): older read/archived bodies omitted; unread discovery complete; run `aida mailbox inbox --unread` to read and acknowledge unread mail".into());
         }
         let mut names: Vec<String> = codes.iter().map(|c| format!("{c:?}")).collect();
@@ -326,6 +340,13 @@ impl OwnMail {
                 codes.len(),
                 names.join(", ")
             ));
+        }
+        // trace:BUG-3032 | ai:codex
+        if let Some((_, snapshot)) = &self.ack_basis {
+            let count = snapshot.unchecked_role_ids.len();
+            if count > 0 {
+                parts.push(format!("{count} mail(s) to your role could not be checked"));
+            }
         }
         if *conflicts > 0 {
             parts.push(format!("{conflicts} message(s) with conflicting copies"));
