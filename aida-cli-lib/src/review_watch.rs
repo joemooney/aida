@@ -2037,10 +2037,25 @@ fn no_verdict_blocker(dir: Option<&Directory>, key: &str, attempt: &Attempt) -> 
     (attempt.no_verdict_attempts >= 3
         && attempt.no_verdict_retry_at.is_some()
         && matches!(attempt.phase, Phase::Completed | Phase::Exited))
-    .then(|| format!(
-        "head {} blocked: three review attempts ended without a conclusive verdict ({}); inspect logs and release to retry",
-        attempt.head, attempt.diagnostic.as_deref().unwrap_or("no diagnostic")
-    ))
+    .then(|| {
+        // trace:BUG-3143 | ai:claude
+        let left = dir.and_then(|d| std::fs::read_link(d.path()).ok());
+        let left = left.and_then(|w| std::fs::read_dir(w.with_file_name("review-left")).ok());
+        let prefix = format!("{key}-{}", attempt.head.get(..12).unwrap_or(&attempt.head));
+        let mut places: Vec<String> = left
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter(|e| e.file_name().to_string_lossy().starts_with(&prefix))
+            .map(|e| format!("; findings nobody recorded, unproven: {}", e.path().display()))
+            .collect();
+        places.sort();
+        let left = places.concat();
+        format!(
+            "head {} blocked: three review attempts ended without a conclusive verdict ({}); inspect logs and release to retry{left}",
+            attempt.head, attempt.diagnostic.as_deref().unwrap_or("no diagnostic")
+        )
+    })
 }
 
 pub(crate) fn valid_sha(sha: &str) -> bool {

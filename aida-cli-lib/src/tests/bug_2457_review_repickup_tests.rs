@@ -336,6 +336,27 @@ fn bug_3143_other_holds() {
     left_review("commit");
 }
 
+// trace:BUG-3143 | ai:claude
+#[test]
+fn bug_3143_a_killed_starter_is_put_aside_and_one_review_starts() {
+    left_review("killed");
+}
+
+#[test]
+fn bug_3143_a_living_starter_keeps_its_draft() {
+    left_review("alive");
+}
+
+#[test]
+fn bug_3143_a_retained_tree_of_a_living_starter_is_kept() {
+    left_review("retained-alive");
+}
+
+#[test]
+fn bug_3143_a_recorded_draft_retires_without_a_copy() {
+    left_review("recorded");
+}
+
 fn left_review(case: &str) {
     use crate::events::EventKind;
     use crate::queue_cmd::{reclaim_retained_review_tree, RetainedReview};
@@ -411,7 +432,7 @@ fn left_review(case: &str) {
     };
     let lease_id = lease.id.clone();
     let lease_file = crate::lease_path(&fx.main, &lease.id);
-    if case != "live" && case != "retained" {
+    if case != "live" && !case.starts_with("retained") {
         fs::remove_file(&lease_file).unwrap();
     }
     let mut expected = body;
@@ -432,6 +453,7 @@ fn left_review(case: &str) {
             rustix::fs::mkfifoat(rustix::fs::CWD, &draft, rustix::fs::Mode::RUSR).unwrap();
         }
         "large" => fs::File::create(&draft).unwrap().set_len(1048577).unwrap(),
+        "recorded" => fs::rename(&draft, draft.with_file_name("recorded.json")).unwrap(),
         "dirty" | "commit" => {
             fs::write(tree.join("notes"), "keep").unwrap();
             if case == "commit" {
@@ -441,7 +463,7 @@ fn left_review(case: &str) {
         }
         _ => {}
     }
-    if matches!(case, "next" | "retained") {
+    if case == "next" || case.starts_with("retained") {
         fs::write(fx.main.join("README.md"), "second head\n").unwrap();
         git_ok(&fx.main, &["commit", "-qam", "second head"]);
         git_ok(
@@ -449,8 +471,39 @@ fn left_review(case: &str) {
             &["push", "-q", "origin", "HEAD:refs/pull/2457/head"],
         );
     }
+    // trace:BUG-3143 | ai:claude
+    // The starter holds the pickup marker, out of the tree, until the test
+    // writes to its pipe; its reviewer has ended and nothing is collected.
+    let go = fx.root.join("starter-go");
+    let mut starter = None;
+    if matches!(case, "killed" | "alive" | "retained-alive") {
+        use rustix::fs::Mode;
+        rustix::fs::mkfifoat(rustix::fs::CWD, &go, Mode::RUSR | Mode::WUSR).unwrap();
+        let mut child = waiting_starter(&go, &fx.root);
+        let mut marker = crate::gate::review_marker::Marker::for_this_process(
+            2457,
+            Some(&head),
+            None,
+            "reviewer pickup",
+        );
+        marker.pid = child.id();
+        marker.pid_start = aida_core::liveness::process_start_identity(child.id());
+        crate::gate::review_marker::write(&fx.main, &marker).unwrap();
+        if case == "killed" {
+            child.kill().unwrap();
+            child.wait().unwrap();
+        } else {
+            starter = Some(child);
+        }
+    }
+    let release = |starter: Option<std::process::Child>| {
+        if let Some(mut child) = starter {
+            fs::write(&go, "\n").unwrap();
+            assert!(child.wait().unwrap().success());
+        }
+    };
     status(aida_core::RequirementStatus::Approved);
-    if case == "retained" {
+    if case.starts_with("retained") {
         let mut lease = lease;
         lease.pr_head_sha = Some(head.clone());
         lease.active_pid = Some(u32::MAX);
@@ -469,32 +522,77 @@ fn left_review(case: &str) {
         crate::test_exec::write_executable(&aida, &script);
         let _aida = crate::kernel::test_aida_exe::set(aida);
         let moved = git_ok(&fx.main, &["rev-parse", "HEAD"]);
-        assert_eq!(
-            reclaim_retained_review_tree(&fx.main, ReviewForge::GitHub, 2457, &moved),
-            RetainedReview::Reclaimed
-        );
+        let reclaimed = reclaim_retained_review_tree(&fx.main, ReviewForge::GitHub, 2457, &moved);
+        if case == "retained-alive" {
+            let RetainedReview::Kept(why) = reclaimed else {
+                panic!("{reclaimed:?}");
+            };
+            assert!(why.contains("unrecorded reviewer draft"), "{why}");
+            assert_eq!(fs::read_to_string(&draft).unwrap(), expected);
+            assert!(!copy.exists() && notices().is_empty());
+            return release(starter);
+        }
+        assert_eq!(reclaimed, RetainedReview::Reclaimed);
         fs::remove_file(lease_file).unwrap();
     }
     if case == "same" {
         crate::review_watch::bug_3143_retry(&head, || queue_work(&storage));
-    } else if matches!(case, "next" | "refused" | "retained") {
+    } else if matches!(
+        case,
+        "next" | "refused" | "retained" | "killed" | "recorded"
+    ) {
         queue_work(&storage).unwrap();
     } else {
         let error = queue_work(&storage).unwrap_err().to_string();
-        if matches!(case, "blocked" | "link" | "pipe" | "large") {
+        if matches!(case, "blocked" | "link" | "pipe" | "large" | "alive") {
             assert!(error.contains("unrecorded reviewer draft"), "{error}");
         }
         assert!(draft.symlink_metadata().is_ok());
         assert!(!copy.exists() && notices().is_empty());
+        if case == "alive" {
+            // No second reviewer, and the starter still finds its draft whole.
+            assert!(crate::list_leases(&fx.main).is_empty());
+            assert_eq!(fs::read_to_string(&draft).unwrap(), expected);
+            release(starter);
+        }
+        return;
+    }
+    if case == "recorded" {
+        assert!(!dir.exists() && notices().is_empty());
+        assert!(!tree.join(".aida/review-verdicts").exists());
         return;
     }
     assert_eq!(fs::read_to_string(&copy).unwrap(), expected);
     let mode = |p: &std::path::Path| fs::metadata(p).unwrap().permissions().mode() & 0o777;
     assert_eq!((mode(&dir), mode(&copy)), (0o700, 0o600));
-    assert_eq!(notices(), [format!("A review of PR 2457 at {head} ended without being recorded. Its unproven findings, not a verdict: {}. A new review starts.", copy.display())]);
+    // trace:BUG-3143 | ai:claude
+    let left = match case {
+        "same" | "killed" => ". Its unproven findings",
+        "refused" => " and left an unreadable draft",
+        _ => "",
+    };
+    let line = format!("A review of PR 2457 at {head} ended without being recorded{left}, not a verdict: {}. A new review starts.", copy.display());
+    assert_eq!(
+        notices(),
+        [line]
+            .into_iter()
+            .filter(|_| !left.is_empty())
+            .collect::<Vec<_>>()
+    );
     assert!(!draft.exists());
     let new = crate::list_leases(&fx.main).remove(0);
     assert_ne!(new.id, lease_id);
+}
+
+/// A process that lives until `go`, a pipe, is written.
+// trace:BUG-3143 | ai:claude
+#[cfg(unix)]
+fn waiting_starter(go: &std::path::Path, cwd: &std::path::Path) -> std::process::Child {
+    std::process::Command::new("sh")
+        .args(["-c", "read _ < \"$0\"", go.to_str().unwrap()])
+        .current_dir(cwd)
+        .spawn()
+        .unwrap()
 }
 
 #[test]

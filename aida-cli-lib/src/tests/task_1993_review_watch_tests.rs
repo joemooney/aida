@@ -3797,6 +3797,14 @@ pub(crate) fn bug_3143_retry(head: &str, pickup: impl FnOnce() -> Result<()>) {
         let mut c = change(2457, 1, false);
         c.head = head.to_string();
         let key = &c.key();
+        // trace:BUG-3143 | ai:claude
+        let left = store.root.join(".aida/review-left");
+        std::fs::create_dir_all(&left).unwrap();
+        let short = head.get(..12).unwrap_or(head);
+        let copy = format!("{key}-{short}-draft-one.json");
+        for name in [copy.as_str(), "PR-2457-ffffffffffff-draft-two.json"] {
+            std::fs::write(left.join(name), "{}").unwrap();
+        }
         let mut attempt = dispatch(select(&store, &c, None, 2).unwrap());
         let (dead, input, exited) = bug2703_review_process();
         drop(input);
@@ -3816,6 +3824,14 @@ pub(crate) fn bug_3143_retry(head: &str, pickup: impl FnOnce() -> Result<()>) {
             };
             if count == 3 {
                 assert!(reason.contains("three review attempts"), "{reason}");
+                assert!(
+                    reason.contains("findings nobody recorded, unproven"),
+                    "{reason}"
+                );
+                assert!(
+                    reason.contains(&copy) && !reason.contains("draft-two"),
+                    "{reason}"
+                );
                 let blockers = service::retry_blockers(&store.root, &store.dir).unwrap();
                 assert_eq!(blockers.len(), 1);
                 assert!(blockers[0].contains("PR-2457:") && blockers[0].contains("reviewer ended"));

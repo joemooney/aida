@@ -314,8 +314,30 @@ pub(crate) fn unconsumed_drafts(worktree: &Path) -> Result<Vec<PathBuf>> {
     Ok(drafts)
 }
 
+/// No marker, or one of this computer whose process has ended.
+// trace:BUG-3143 | ai:claude
+pub(crate) fn starter_gone(root: &Path, n: u64) -> bool {
+    match crate::gate::review_marker::read_snapshot(root, n) {
+        Ok(Some((_, m))) => m.pid_start.as_deref().is_some_and(|start| {
+            // A marker carries no namespace: same computer, same process table.
+            let namespace = aida_core::pid_observer::current_pid_namespace();
+            m.pid != 0
+                && m.host == crate::coordination::hostname()
+                && matches!(
+                    aida_core::proc_identity::observe_legacy_registry(
+                        m.pid,
+                        Some(start),
+                        namespace
+                    ),
+                    aida_core::proc_identity::Verdict::Dead(_)
+                )
+        }),
+        other => matches!(other, Ok(None)),
+    }
+}
+
 // trace:BUG-3143 | ai:codex
-pub(crate) fn save_left(root: &Path, tree: &Path, label: &str, head: &str) -> Result<()> {
+pub(crate) fn save_left(root: &Path, tree: &Path, label: &str, current: &str) -> Result<()> {
     use crate::events::{Event, EventKind};
     use std::io::Write;
     use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
@@ -331,12 +353,25 @@ pub(crate) fn save_left(root: &Path, tree: &Path, label: &str, head: &str) -> Re
     output.set_permissions(std::fs::Permissions::from_mode(0o700))?;
     for draft in drafts {
         let parent = draft.parent().unwrap();
-        let launch = parent.file_name().unwrap();
-        let launch = launch.to_str().context("invalid launch")?;
+        // trace:BUG-3143 | ai:claude
+        let launch = parent.file_name().and_then(|n| n.to_str()).filter(|n| {
+            let plain = |r: &str| {
+                r.bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
+            };
+            n.strip_prefix("draft-").is_some_and(plain)
+        });
         let input = rv::open_verdict_directory(parent)?;
+        let record = rv::open_verdict_entry(&input, LAUNCH_FILE.as_ref(), 0).map(read_bounded);
+        let record: Option<serde_json::Value> = record
+            .ok()
+            .and_then(|r| serde_json::from_str(&r.ok()?.0).ok());
+        let launched = record.as_ref().and_then(|r| r["head"].as_str());
         let file = rv::open_verdict_entry(&input, DRAFT_FILE.as_ref(), 0)?;
         let (bytes, _) = read_bytes(file)?;
-        let name = format!("{label}-{}-{launch}", head.get(..12).context("short head")?);
+        let head = launched.filter(|h| full_sha(h)).unwrap_or(current);
+        let name = format!("{label}-{}", head.get(..12).context("short head")?);
+        let name = launch.map_or(name.clone(), |launch| format!("{name}-{launch}"));
         let mut temp = tempfile::NamedTempFile::new_in(&dir)?;
         temp.write_all(&bytes)?;
         let mut path = dir.join(format!("{name}.json"));
@@ -354,13 +389,18 @@ pub(crate) fn save_left(root: &Path, tree: &Path, label: &str, head: &str) -> Re
             }
             ensure!(saved == bytes, "draft copy verification failed");
             copy.set_permissions(std::fs::Permissions::from_mode(0o600))?;
-            if fresh {
+            if fresh && launched == Some(current) {
+                let left = match std::str::from_utf8(&bytes).map(parse_draft) {
+                    Ok(Ok(_)) => ". Its unproven findings",
+                    _ => " and left an unreadable draft",
+                };
                 let text = format!(
-                    "A review of {} at {head} ended without being recorded. Its unproven findings, not a verdict: {}. A new review starts.",
+                    "A review of {} at {head} ended without being recorded{left}, not a verdict: {}. A new review starts.",
                     label.replace('-', " "), path.display()
                 );
                 eprintln!("{text}");
-                let event = Event::new(None, launch, EventKind::ReviewLeft { text });
+                let run = launch.unwrap_or("review-left");
+                let event = Event::new(None, run, EventKind::ReviewLeft { text });
                 crate::events::emit(root, &event);
             }
             break;
@@ -2638,3 +2678,8 @@ mod standalone_review_verdict_parent_tests {
         out
     }
 }
+
+// trace:BUG-3143 | ai:claude
+#[cfg(test)]
+#[path = "tests/bug_3143_left_review_tests.rs"]
+mod bug_3143_left_review_tests;
