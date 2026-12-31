@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-31T20:34:43.584482290Z
+modified_at: 2026-12-31T21:09:59.015734221Z
 req_type: Story
 tags:
 - antigravity
@@ -925,6 +925,13 @@ comments:
   created_at: 2026-12-31T20:34:43.584482290Z
   modified_at: 2026-12-31T20:34:43.584482290Z
   session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cdf0-2bf4-70f0-b921-41e45ef9b390
+  author: joe
+  content: 'Advisor ruling: PR 6841: As in brief-STORY-4551-s4-r2.md: the command reads and checks standard input itself.'
+  created_at: 2026-12-31T21:09:58.900776938Z
+  modified_at: 2026-12-31T21:09:58.900776938Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
