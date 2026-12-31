@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: heartbeat 05:03 done
+due_since: 2026-12-31T13:25:01.442958535Z
+due_reason: every 1h
