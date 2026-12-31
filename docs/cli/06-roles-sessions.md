@@ -267,10 +267,19 @@ and leaves those disks alone. Set `[doctor.disk_headroom] other_min_free_gib`
 to a fixed floor in GiB or use 0 to skip these additional checks.
 <!-- trace:BUG-3148 | ai:codex -->
 
-The guard also measures disk growth over 24 hours. A rate above
-`[doctor.disk_headroom] growth_warn_gib_per_day` (default 30 GiB per day) is a
-finding; 0 turns that finding off. The rate stays unknown until there is a
-sample about 24 hours old, and while two guard runs in that window overlapped.
+The guard measures 24-hour growth on each filesystem, accounting for space
+the guard reclaimed there. One warning lists the disks above
+`[doctor.disk_headroom] growth_warn_gib_per_day` (default 30 GiB per day),
+fastest first, with their folders. Set it to 0 to disable the warning.
+Two disks growing by 20 GiB per day each do not trigger the default warning.
+
+Each filesystem row shows its rate (`growth_gib_per_day` in JSON). A missing
+sample for that disk, a capacity change or overlapping reclaims on it can
+make its rate unknown (`null`). The separate overall rate still combines
+the project and build cache, counting a shared disk once. While no disk has
+a rate, the warning uses that combined rate so older history still works
+during the first day after an upgrade.
+<!-- trace:BUG-3148 | ai:codex -->
 
 Fast-gate failures with explicit ENOSPC diagnostics are reported as
 `skipped(disk-full)` without consuming a source repair. Old failure receipts with

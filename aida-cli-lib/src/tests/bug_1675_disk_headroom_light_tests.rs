@@ -237,6 +237,7 @@ fn story_1916_manual_light_check_makes_no_gh_call_and_no_cache_walk() {
         tmp.path(),
         cfg.as_ref(),
         false,
+        DiskInputs::default(),
         || panic!("a manual check must not run the emergency tier"),
         || disk_headroom_light_report_with(tmp.path(), |_| Some(0), None),
         Vec::new,
@@ -264,6 +265,7 @@ fn story_1916_substrate_run_scans_and_marks_a_stuck_floor() {
         tmp.path(),
         cfg.as_ref(),
         true,
+        DiskInputs::default(),
         || {
             ran.set(true);
             0
@@ -359,6 +361,7 @@ fn story_1916_toon_report_carries_the_disk_status() {
         tmp.path(),
         cfg.as_ref(),
         false,
+        DiskInputs::default(),
         || 0,
         || disk_headroom_light_report_with(tmp.path(), |_| Some(100 * GIB), None),
         Vec::new,
@@ -393,6 +396,7 @@ fn story_2351_guard_reclaims_before_routing_a_floor_breach() {
         tmp.path(),
         cfg.as_ref(),
         true,
+        DiskInputs::default(),
         || 0,
         || disk_headroom_light_report_with(tmp.path(), |_| Some(free.get()), None),
         Vec::new,
@@ -413,6 +417,7 @@ fn story_2351_guard_reclaims_before_routing_a_floor_breach() {
         tmp.path(),
         cfg.as_ref(),
         true,
+        DiskInputs::default(),
         || 0,
         || disk_headroom_light_report_with(tmp.path(), |_| Some(GIB), None),
         Vec::new,
@@ -451,6 +456,7 @@ fn bug_2681_scheduled_floor_breach_reclaims_lane_overlay() {
         root,
         crate::read_project_config_value(root).as_ref(),
         true,
+        DiskInputs::default(),
         || 0,
         || {
             disk_headroom_light_report_probing(
@@ -485,6 +491,7 @@ fn story_2351_manual_check_never_reclaims() {
         tmp.path(),
         cfg.as_ref(),
         false,
+        DiskInputs::default(),
         || 0,
         || disk_headroom_light_report_with(tmp.path(), |_| Some(GIB), None),
         Vec::new,
@@ -523,6 +530,7 @@ fn disk_growth_guard_warns_above_floor_and_honors_threshold() {
         de::append_growth_sample(
             root,
             de::GrowthSample {
+                disks: vec![],
                 at: chrono::Utc::now() - chrono::Duration::days(1),
                 host: sysinfo::System::host_name().unwrap(),
                 free_bytes: 160 * GIB,
@@ -551,6 +559,7 @@ fn disk_growth_guard_warns_above_floor_and_honors_threshold() {
             root,
             Some(&cfg),
             true,
+            DiskInputs::default(),
             || {
                 free.set(free.get() + if consumed == 40 { 15 * GIB } else { 0 });
                 15 * GIB
@@ -616,6 +625,7 @@ fn task_4375_a_lost_growth_sample_changes_only_the_warning() {
             root,
             None,
             true,
+            DiskInputs::default(),
             || 0,
             || disk_headroom_light_report_with(root, |_| Some(GIB), None),
             Vec::new,
@@ -647,6 +657,7 @@ fn task_4331_disk_growth_guard_ignores_disappeared_build_cache() {
     de::append_growth_sample(
         root,
         de::GrowthSample {
+            disks: vec![],
             at: chrono::Utc::now() - chrono::Duration::days(1),
             host: sysinfo::System::host_name().unwrap(),
             free_bytes: 160 * GIB,
@@ -660,6 +671,7 @@ fn task_4331_disk_growth_guard_ignores_disappeared_build_cache() {
         root,
         None,
         true,
+        DiskInputs::default(),
         || 0,
         || disk_headroom_light_report_with(root, |_| Some(90 * GIB), None),
         Vec::new,
