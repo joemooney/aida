@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T19:00:58.955241393Z
-modified_at: 2026-12-31T19:40:06.906121566Z
+modified_at: 2026-12-31T20:34:07.097935669Z
 req_type: Bug
 comments:
 - id: 01a2cd9d-e674-7da2-bb11-52f12ce77ffd
@@ -39,6 +39,13 @@ comments:
   created_at: 2026-12-31T19:40:06.906121566Z
   modified_at: 2026-12-31T19:40:06.906121566Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cdcf-57e1-77c3-9a98-86dbe0a13315
+  author: joe
+  content: 'ADVISOR RULING 2026-12-31: form A. The inbox and the list use one rule for unread, so the badge falls to what the present holder can read. Mail bound to an earlier holder that nobody read is not hidden: both commands say in one extra line how many there are, and one command lists their IDs. IDs only, no sender, subject or text: opening one stays with the rule for reading single mails. No receipt is written, no mail gets a new owner. Criterion 2 is read this way: equal numbers for what the caller owns, and the extra line equal in both. Handing such mail to the next holder (form B) is not built; it would need its own spec and a strict review. After BUG-3032, same reader.'
+  created_at: 2026-12-31T20:34:07.097935669Z
+  modified_at: 2026-12-31T20:34:07.097935669Z
+  session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
   harness_version: 2.1.358 (Claude Code)
 filed_at:
   code_sha: 0269fa4a3e4ddb86f7a14b2d6de127b9bae98ef0
