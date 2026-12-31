@@ -18,12 +18,12 @@ description: |
   - [ ] A failed post is one warning with the reason; the publication counts as done.
   - [ ] The first text of a new pull request ends with the line "Later rounds: see the comments headed 'Repair round'."; nothing else in it changes. Requests that are open already stay without it.
   - [ ] The preparation of a review hands the reviewer the newest such comment beside the text of the request, as a text by the lane and not as proof. A failed read is said, never silent.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T20:20:53.347987163Z
-modified_at: 2026-12-31T09:06:58.770639459Z
+modified_at: 2026-12-31T09:11:20.921631417Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:40f3bee8
@@ -190,6 +190,23 @@ comments:
   modified_at: 2026-12-31T09:03:45.714367988Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb5d-a18c-7523-9561-69193cd6c77f
+  author: dirtlab
+  content: |
+    Round 2 size check before coding. I estimate 110 added program lines against origin/main, above the 90-line limit. This is a planning estimate, with the first round's mark and body-edit code removed.
+
+    - 12 lines to keep the first-parent commit selection, connect the Found arm, report one warning and add the new-request footer.
+    - 25 lines to run Git's trailer parser with checked input and output, remove the trailing metadata and the verified host summary, and report empty text.
+    - 12 lines for the branch and head checks and bounded stale-head retry.
+    - 15 lines to share the account, comment kind, first-line and commit checks between publication and review.
+    - 12 lines to suppress duplicates, indent headings, cut at a complete line and post once.
+    - 34 lines to read and display the newest comment, identify an older commit, report read errors and connect the review paths.
+
+    The existing host receipt distinguishes a failed-test note from lane prose. The worksheet uses the request body for slice scope, pickup uses it for calibration IDs, and review prepare currently carries only the title and branch. The repair text needs a separate display path. I stopped before editing under the signed brief's size rule. No publication was declared.
+  created_at: 2026-12-31T09:10:40.597393942Z
+  modified_at: 2026-12-31T09:10:40.597393942Z
+  session_id: 01a2cb59d4bc
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c8a0-a499-7e40-89ed-5ef8433f7e46
   author: joe
@@ -285,6 +302,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2cb5e-3f90-7820-9388-dc8fa14dd564
+  author: dirtlab
+  timestamp: 2026-12-31T09:11:21.232551017Z
+  session_id: 01a2cb59d4bc
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 2d53cceecc85bfbb273882c416d8426ca7b2c9cd
   branch: main
@@ -294,3 +319,7 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+attention_reason:
+  category: other
+  detail: the lane ended without declaring its work for publication; the work is committed in /home/dirtlab/ai/aida-worktrees/aida-seat-aida-bug-3151; the lane's last message is in the newest log named bug-3151-repair-text-01a2cb59-66b1-7321-ab16-0482c0bbee23*.jsonl on the machine that ran the lane
+  raised_at: 2026-12-31T09:11:20.921631417Z
