@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:10:43.336454202Z
-modified_at: 2026-12-31T07:54:23.707365343Z
+modified_at: 2026-12-31T07:54:25.126684825Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -185,6 +185,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-31T07:54:23.374857660Z
   modified_at: 2026-12-31T07:54:23.374857660Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb17-ce7a-7b81-9a64-bb26a1d180c5
+  author: joe
+  content: 'PR 6764: review of b68f5cfb: approvals that neither title nor binding names are lost; a linked worktree looks at the wrong store'
+  created_at: 2026-12-31T07:54:24.762642293Z
+  modified_at: 2026-12-31T07:54:24.762642293Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
