@@ -23,11 +23,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T20:20:53.347987163Z
-modified_at: 2026-12-31T13:48:31.668544994Z
+modified_at: 2026-12-31T13:53:29.295368367Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:40f3bee8
 - deferred-comment:finding-hash:d8c9da99
+- deferred-comment:finding-hash:ed8c3d25
 relationships:
 - rel_type:
     custom: implemented-by
@@ -312,6 +313,18 @@ comments:
   created_at: 2026-12-31T13:48:31.668539011Z
   modified_at: 2026-12-31T13:48:31.668539011Z
   session_id: 01a2cb82c660
+- id: 01a2cc60-8ccf-7b90-8a09-373b7dc281f8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ed8c3d25
+
+    from-review:BUG-3151
+    Reviewed sha: 7bab7c230922ffb28a4f6744c9374610e85c3ad5
+
+    BUG-3151 AC6 requires the reviewer to receive "the newest such comment beside the text of the request". With the new fixture's description "original" and newest comment "newest (BUG-900)", the worksheet should show both. review_prompt.rs:102–142 emits only the repair string. append_spec_checklist uses the description for slice parsing and prints the spec acceptance instead. review_prepare.rs:1032–1038 and review_launch.rs:131 also append only the repair. The fixture at bug_home_038_seat_publish_tests.rs:9052 checks the returned description separately, so it misses the rendered omission. Main b232ba2551ce also omitted the description. The new paired presentation is the claimed change. Check both strings in the actual review output.
+  created_at: 2026-12-31T13:53:29.295364057Z
+  modified_at: 2026-12-31T13:53:29.295364057Z
+  session_id: 01a2cc5c52eb
 history:
 - id: 01a2c8a0-a499-7e40-89ed-5ef8433f7e46
   author: joe
