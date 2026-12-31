@@ -25,8 +25,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T20:20:53.347987163Z
-modified_at: 2026-12-31T02:56:41.799322997Z
+modified_at: 2026-12-31T04:11:05.073933034Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:40f3bee8
+- deferred-comment:finding-hash:d8c9da99
 relationships:
 - rel_type:
     custom: implemented-by
@@ -73,6 +76,30 @@ comments:
   created_at: 2026-12-31T02:56:41.799318042Z
   modified_at: 2026-12-31T02:56:41.799318042Z
   session_id: 01a2c8ed25da
+- id: 01a2ca4b-571b-7113-94a7-d54adc8d5396
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d8c9da99
+
+    from-review:BUG-3151
+    Reviewed sha: e6a4cb314b3fe8b7954f79400c380aacbb6bfeea
+
+    BUG-3151 point 3 specifies “Round N” for a legacy or edited body. lane_text.rs:70 always writes ## Repair round, including for successive edited rounds. Number appended rounds and preserve the number across retries. The advisor also requires duplicate marks to count as absent. At lines 62–65, two copies of the valid abc fixture with ## Repair round before the second cause that second copy to be overwritten when publishing next. The suffix check alone does not establish ownership of the second pair. Preserve ambiguous bodies and distinguish a retry of a generated round from a duplicate pair.
+  created_at: 2026-12-31T04:11:04.859577594Z
+  modified_at: 2026-12-31T04:11:04.859577594Z
+  session_id: 01a2ca4666a7
+- id: 01a2ca4b-57f1-7552-82f3-a6465393f7a1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:40f3bee8
+
+    from-review:BUG-3151
+    Reviewed sha: e6a4cb314b3fe8b7954f79400c380aacbb6bfeea
+
+    Advisor follow-up for BUG-3151. aida show reports Done from the earlier publication a81f18ae5ba. Set it back to in-progress before landing an incomplete slice because BUG-2696 in db_reconcile.rs can complete a Done spec even with a Refs commit.
+  created_at: 2026-12-31T04:11:05.073928863Z
+  modified_at: 2026-12-31T04:11:05.073928863Z
+  session_id: 01a2ca4666a7
 history:
 - id: 01a2c8a0-a499-7e40-89ed-5ef8433f7e46
   author: joe
