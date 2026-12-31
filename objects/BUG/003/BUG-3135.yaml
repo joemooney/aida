@@ -24,7 +24,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:20:24.589075959Z
-modified_at: 2026-12-30T20:54:27.483394918Z
+modified_at: 2026-12-31T00:21:48.836690521Z
 req_type: Bug
 comments:
 - id: 01a2c896-c54e-7871-acde-2a31d20fefc6
@@ -34,6 +34,21 @@ comments:
   modified_at: 2026-12-30T20:14:13.186747865Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c979-72f9-72b1-bd0b-1a4d2b6aa386
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 9113063ab7879df11478807a2365b59c5d32d79c. The merge-base diff is empty in the native seat. I reviewed the pending diff against HEAD and checked for untracked files.
+    AC1: [evidence: behavioral-test] PASS. bug_3135_two_specs and bug_3135_preview exercise command argv, the two links, the review lease, repeated pickup and read-only paths. The typed ambiguity in pr_lookup.rs:2927 reaches queue_cmd/work.rs:1805 before claim. The planner reloads with filing disabled.
+    AC2: [evidence: behavioral-test] PASS. bug_3135_watch covers backoff, the reason, three retries and a held story. review_watch.rs:1534 retains the first diagnostic for pickup_retry and review_watch.rs:1978 preserves the existing delay.
+    AC3: [evidence: behavioral-test] PASS. bug_3135_failed checks the real branch with parentheses, quoted command and absence of a placeholder. The maker also quotes its own hint in pr_service.rs:1524. bug_3135_closed checks the name and status.
+    AC4: [evidence: behavioral-test] PASS. bug_3135_single starts a standalone lease without an add. The second pickup in bug_3135_two_specs reuses the queued story. The existing queue and lookup tests passed.
+    Probe findings. The existing title matcher and role routing agree across the initial read and reload. The typed error preserves the old diagnostic. The forge metadata check requires an open change. A missing head stops before filing. The existing terminal filter excludes completed stories, so pickup checks for those before the maker. I corrected the first backoff line to carry the diagnostic and changed both held-story messages to friendly IDs after the display ratchet caught a canonical print. No authority gate or existing test was weakened. Simultaneous callers can both pass the inventory read in review_gates.rs:1431 before the add at line 1576.
+    Validation. Six new tests passed on clean code. All five switched faults failed their named tests. The longest passing test took 4.015 seconds. The saved diff matched after removing the switches. The CLI build, portability, environment and fixture tests, writer inventory, 61 CI guards and 53 fast gates passed. The lane refused standalone cargo fmt. Direct rustfmt and the fast formatting gate passed. The wider run passed 775 tests. alias_answers_the_cross_cutting_gates_as_queue_work_does failed at task_1715_pr_review_alias_tests.rs:113 on the implementation and on all three base runs with the same policy mismatch.
+  created_at: 2026-12-31T00:21:48.836690521Z
+  modified_at: 2026-12-31T00:21:48.836690521Z
+  session_id: 01a2c8ba436b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c754-2be4-75f1-b37e-124bf8c4f169
   author: joe
