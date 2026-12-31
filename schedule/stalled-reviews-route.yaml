@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-31T01:32:45.578148309Z
+last_run: 2026-12-31T02:03:16.537274919Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: no review stalled; line one at a time
-due_since: 2026-12-31T02:03:04.259560945Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-31T01:55:40.106482701Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 'no stalled review: 6767 waits for its confirming review'
