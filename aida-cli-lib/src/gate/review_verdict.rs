@@ -3059,7 +3059,21 @@ pub fn archived_verdict_file_for_sha(path: &Path, sha: &str) -> Option<PathBuf> 
 // trace:BUG-1539 | ai:claude
 // trace:STORY-b6b1278890774ef993d2ebc327862470-080 | ai:claude
 pub fn verdicts_for_sha(project_root: &Path, sha: &str) -> Vec<RecordedVerdict> {
-    let mut ledger: std::collections::BTreeMap<String, RecordedVerdict> = Default::default();
+    verdicts_for_shas(project_root, [sha])
+        .remove(sha)
+        .unwrap_or_default()
+}
+
+// trace:BUG-3147 | ai:codex
+pub(crate) fn verdicts_for_shas<'a>(
+    project_root: &Path,
+    commits: impl IntoIterator<Item = &'a str>,
+) -> std::collections::BTreeMap<&'a str, Vec<RecordedVerdict>> {
+    let mut answers: std::collections::BTreeMap<_, _> =
+        commits.into_iter().map(|sha| (sha, Vec::new())).collect();
+    if answers.is_empty() {
+        return answers;
+    }
     // A key keeps its newest event in the ledger's own order (append time,
     // then seq), not the order the ledger files are walked in: one spec's
     // records can sit on several changes' files.
@@ -3070,6 +3084,19 @@ pub fn verdicts_for_sha(project_root: &Path, sha: &str) -> Vec<RecordedVerdict> 
             .cmp(&rfc3339(Some(&b.at)))
             .then(a.seq.cmp(&b.seq))
     });
+    for (sha, answer) in &mut answers {
+        *answer = verdicts_at_commit(project_root, sha, &events);
+    }
+    answers
+}
+
+// trace:BUG-3147 | ai:codex
+fn verdicts_at_commit(
+    project_root: &Path,
+    sha: &str,
+    events: &[crate::gate::ledger::GateEvent],
+) -> Vec<RecordedVerdict> {
+    let mut ledger: std::collections::BTreeMap<String, RecordedVerdict> = Default::default();
     for event in events {
         if !event
             .head

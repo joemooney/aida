@@ -1121,15 +1121,32 @@ pub(crate) fn collect_held_prs_with(
 ) -> Vec<HeldPr> {
     use crate::gate::merge_hold_core::HoldReasonKind as K;
     let hold_root = crate::pr_cmd::pr_ship_hold_root(main_root);
-    crate::gate::merge_hold_core::list_holds(&hold_root)
+    // trace:BUG-3147 | ai:codex
+    use crate::gate::ledger::hold;
+    let holds: Vec<_> = hold::candidate_prs(&hold_root)
         .into_iter()
-        .filter_map(|(pr, _)| {
-            let record = crate::gate::merge_hold_core::read_hold_record(&hold_root, pr)?;
+        .filter_map(|pr| {
+            let state = hold::state(&hold_root, pr);
+            state.open.as_ref()?;
+            Some((pr, state))
+        })
+        .collect();
+    let verdicts = crate::gate::review_verdict::verdicts_for_shas(
+        main_root,
+        holds
+            .iter()
+            .filter_map(|(_, state)| state.open.as_ref()?.target_head_sha.as_deref()),
+    );
+    holds
+        .iter()
+        .filter_map(|(pr, state)| {
+            let pr = *pr;
+            let record = state.open.as_ref()?;
             let releasable = !record.legacy
                 && matches!(record.reason_kind, K::Supervision | K::Decision | K::Rework);
             let head = record.target_head_sha.clone();
             let approved_at_head = head.as_deref().is_some_and(|sha| {
-                crate::gate::review_verdict::verdicts_for_sha(main_root, sha)
+                verdicts[sha]
                     .iter()
                     .any(|v| v.kind.approves() && !v.is_closed())
             });
@@ -1137,6 +1154,17 @@ pub(crate) fn collect_held_prs_with(
                 (Some(sha), true) => changed_paths_fn(main_root, sha),
                 _ => None,
             };
+            // trace:BUG-3147 | ai:codex — recheck after the path probe, before routing a ship.
+            if approved_at_head {
+                let current = hold::state(&hold_root, pr);
+                if current.open != state.open
+                    || current.placed_at != state.placed_at
+                    || current.written_at != state.written_at
+                    || current.open_source != state.open_source
+                {
+                    return None;
+                }
+            }
             Some(HeldPr {
                 pr,
                 releasable,

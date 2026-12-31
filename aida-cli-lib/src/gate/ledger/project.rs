@@ -36,6 +36,9 @@ pub(super) struct SpecIndex {
 // trace:TASK-3688 | ai:codex
 #[cfg(test)]
 thread_local! {
+    // trace:BUG-3147 | ai:codex
+    pub(super) static LOSSY_OPENS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    pub(super) static VERDICT_OPENS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     pub(crate) static KEY_DIRECTORY_SCANS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
@@ -99,6 +102,9 @@ pub(crate) fn all_verdict_events(start: &Path) -> Vec<GateEvent> {
     let Ok(root) = store_root(start) else {
         return Vec::new();
     };
+    // trace:BUG-3147 | ai:codex
+    #[cfg(test)]
+    let before = LOSSY_OPENS.get();
     let mut events: Vec<_> = recorded_keys(&root)
         .into_iter()
         .flat_map(|k| match ChangeKey::parse(&k) {
@@ -108,6 +114,8 @@ pub(crate) fn all_verdict_events(start: &Path) -> Vec<GateEvent> {
         .filter(|e| e.verdict_record().is_some())
         .collect();
     // trace:BUG-2517 | ai:codex
+    #[cfg(test)]
+    VERDICT_OPENS.set(VERDICT_OPENS.get() + LOSSY_OPENS.get() - before);
     // Corpus scans already have all witnesses: avoid rediscovering the full
     // ledger separately for every change.
     let owners = MiskeyOwners::new(events.iter());
