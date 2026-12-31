@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '02:0x: landed 01:21 and 01:49; 6816 in full CI; 6805 6798 and batch 4 approved behind it, one landing at a time'
+due_since: 2026-12-31T09:33:47.858214950Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-31T09:23:00.457793917Z
+  job: stalled-reviews
+  error: 'exit 1: '
