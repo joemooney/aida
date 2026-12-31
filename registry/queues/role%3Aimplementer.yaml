@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2c336-4488-7123-87ce-35c3f1c03c25
+  position: -2699000
+  added_by: role:implementer
+  note: 'PR 6764: second review: the search reads old files past the guard, misses escaped heads, hides listing errors, and its proof counts keys, not files'
+  added_at: 2026-12-31T14:22:31.790409072Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2cbba-5afe-75c3-adf1-c2fb594ec36d
   position: -2698000
   added_by: role:implementer
@@ -53,13 +60,6 @@
   added_by: role:implementer
   note: 'PR 6814: first review: a user''s own line is overruled, a comment counts as a rule, a hand-written rule gets no lines, a write-protected complete file makes init fail'
   added_at: 2026-12-31T07:58:50.432547274Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2c336-4488-7123-87ce-35c3f1c03c25
-  position: -2687000
-  added_by: role:implementer
-  note: 'PR 6764: review of b68f5cfb: approvals that neither title nor binding names are lost; a linked worktree looks at the wrong store'
-  added_at: 2026-12-31T07:54:27.674640630Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2c752-d68d-7941-92ab-1b143a0a6a4f
