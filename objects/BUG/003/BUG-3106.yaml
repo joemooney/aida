@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:10:43.336454202Z
-modified_at: 2026-12-31T14:20:52.252481932Z
+modified_at: 2026-12-31T14:22:21.442665880Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:9d69bb1d
@@ -305,6 +305,13 @@ comments:
     MEASURED (agent, 2026-12-31), on a copy of the reviewers' record folder of a busy project (6,941 files), on a build machine, one program, three rounds one after the other: reading everything opens 1,762 specs and takes 2.0, 0.9 and 0.9 seconds; looking for the five open heads first opens 2 specs and takes 0.7, 0.3 and 0.3 seconds. Both ways give the same answer for all five heads. So the pass is about three times as fast there, and what is left is the search through the files, not the reading of specs. The first round reads from a cold cache. On a slow or busy disk the difference should be larger; that is not measured.
   created_at: 2026-12-31T14:20:52.252481932Z
   modified_at: 2026-12-31T14:20:52.252481932Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc7a-fa79-7a70-8cb1-718ae54e3574
+  author: joe
+  content: 'Advisor ruling: PR 6764: advisor ruling 3106-r3 (on the spec), brief 2491968eaf35'
+  created_at: 2026-12-31T14:22:21.305993238Z
+  modified_at: 2026-12-31T14:22:21.305993238Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
