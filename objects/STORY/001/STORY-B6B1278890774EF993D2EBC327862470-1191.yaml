@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T07:39:52.708451941Z
-modified_at: 2026-12-31T14:14:36.460875774Z
+modified_at: 2026-12-31T14:16:01.608596647Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:017a6026
@@ -459,6 +459,13 @@ comments:
      8. the test for the label without a job name (single and joined with " + ").
   created_at: 2026-12-31T14:14:36.460875774Z
   modified_at: 2026-12-31T14:14:36.460875774Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc75-3209-7c71-8099-c204b551ce89
+  author: joe
+  content: 'ADVISOR 2026-12-31: point B 6 of the ruling (pause in quiet hours) may be a sentence in the docs instead of code.'
+  created_at: 2026-12-31T14:16:01.608596647Z
+  modified_at: 2026-12-31T14:16:01.608596647Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
