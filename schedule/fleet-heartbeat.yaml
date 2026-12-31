@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 6 lanes run (dell1 4, dell2 2), 6827 approved in full CI, 6835 in repair, 3134 before its request, no blocked relay of today
+due_since: 2026-12-31T19:18:23.587253829Z
+due_reason: every 1h
