@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-31T08:28:41.324687787Z
+modified_at: 2026-12-31T08:28:42.583517741Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18382c08
@@ -921,6 +921,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-31T08:28:41.033048222Z
   modified_at: 2026-12-31T08:28:41.033048222Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb37-33e0-7631-bd89-ec4b12a5a0b4
+  author: joe
+  content: 'PR 6799: second review of slice 2: the added queue row is no longer published, and a start by UUID takes a skipped look for no open request'
+  created_at: 2026-12-31T08:28:42.336515219Z
+  modified_at: 2026-12-31T08:28:42.336515219Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
