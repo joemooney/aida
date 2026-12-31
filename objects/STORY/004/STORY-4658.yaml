@@ -41,12 +41,12 @@ description: |
   ## Not part of it
 
   No new command, no writing of the file by aida, no stop of running lanes.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-31T00:58:39.971836149Z
+modified_at: 2026-12-31T01:01:47.881018119Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18382c08
@@ -713,6 +713,12 @@ comments:
   created_at: 2026-12-31T01:01:11.970528455Z
   modified_at: 2026-12-31T01:01:11.970528455Z
   session_id: 01a2c9944b56
+- id: 01a2c99e-0d90-7891-8148-1139c358ec0a
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-31T01:01:48.304367143Z
+  modified_at: 2026-12-31T01:01:48.304367143Z
+  session_id: 01a2c9944b56
 history:
 - id: 01a2c43c-6ca7-72e0-91c3-1bd987892a1a
   author: joe
@@ -967,6 +973,14 @@ history:
   timestamp: 2026-12-31T00:52:37.183303660Z
   session_id: 01a2c8e1996d
   changes: []
+- id: 01a2c99e-0d90-7891-8148-112fcf0488d6
+  author: aida-orchestrator
+  timestamp: 2026-12-31T01:01:48.304360319Z
+  session_id: 01a2c9944b56
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 8f229cc2473f9291bf82f041bb8d3e54594ea2f1
   branch: main
@@ -976,3 +990,30 @@ filed_at:
   vendor: claude
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    STORY-4658 — FAIL. Round 1, full landed diff from protected main 27c000cd60767d86abbdc5860b2a5310bf72e121 to cd8d1e2c4920bd16f9ee725cd6f9415b58ea448a. Attributed against merge base 72c9f92608fab725d90eaadc1c8271e957d04e41. The head is five commits behind. The overlapping scripts/store-writers.toml edits inventory both new rollback writes and the renamed end_run wrapper. No finding depends on the intervening base changes. CI pending at review time (fast gates and compile). Source inspection only, no local tests or builds.
+
+    Slice 1
+    1. All implementer doors — verified by queue_cmd/work.rs:5550, agent_launch.rs:212 and :5542, phase_gates.rs:106 and dispatch.rs:1258 and :2905 using project_pause admission.
+    2. Missing file or false, unchanged behavior and forge calls — unverified. Findings 1–2.
+    3. Pause blocks new work, explains local scope and preserves status and queue — unverified. Findings 3–4 and 7.
+    4. Reviews, landings and work under way continue — unverified. Review bypass and take are present, but see findings 2 and 6.
+    5. Invalid, unreadable or unknown-version file refuses new work and names the file — unverified. project_pause.rs:34–66 and the read/unreadable fixtures cover file errors, but finding 7 also applies to unreadable state.
+    6. Forge unavailable without a worktree, refusal gives reason — unverified. Finding 4.
+    7. Main checkout from worktree or verified seat clone — verified by project_pause.rs:68–84 and linked_checkout and clone_binding fixtures in tests/bug_2451_pickup_entry_tests.rs.
+    8. Git ignore in new and existing projects — verified by init scaffold .aida/*, init_cmd_init_roster_tests_inline_tests.rs:57 and aida-core/src/git_ops.rs:1348 runtime exclude.
+
+    Slice 2
+    1. Per-change drain admission, skip and continue, untouched queue and status, no failure, count and exit 0 — unverified. Findings 1, 3, 5 and 8. The serial mixed and lift fixtures cover the normal path.
+    2. Pending dispatch refusal, take continues, impl checks all vendors — unverified. Both vendor branches share the precheck and defer_running returns Pending, but findings 6–7 show incorrect lane identification.
+    3. Four-door refusal test — verified by source of story_4658_four_doors at tests/bug_2451_pickup_entry_tests.rs:2675, the dispatch fixture and the dispatch-tick schedule in init_cmd.rs:2963. Runnable filter for the suite is cargo test -p aida-cli-lib story_4658. Finding 9 covers missing production-path evidence.
+
+    Desk rollout prerequisite — unverified. This repository contains the reader. Desk installation order is external to this PR.
+    The title and commit both claim completion. STORY-4658 is done, so the advisor should restore in-progress before a partial landing under BUG-2696.
+  recovery_hint: address the review findings, move STORY-4658 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-31T01:01:47.881018119Z
