@@ -371,6 +371,18 @@ comments:
   created_at: 2026-12-31T19:13:47.335139989Z
   modified_at: 2026-12-31T19:13:47.335139989Z
   session_id: 01a2cc7f3dcf
+- id: 01a2cd8d-068d-75f3-aad7-02417627d031
+  author: joe
+  content: |
+    MEASURED (agent, 2026-12-31), round 3 (36652107), on a copy of the record folder of a busy project (6,941 entries at the top, 15,082 files in all), on a build machine, one program, three rounds one after the other:
+    - reading everything: 1,762 specs, 2.76, 0.97 and 0.96 seconds;
+    - looking for the five open heads first: 2 specs, 0.81, 0.35 and 0.37 seconds.
+    Both ways give the same answer for all five heads. The first round reads from a cold cache.
+    ESCAPED DIGITS: the three patterns occur in 0 of 11,250 record files and 0 of 3,832 old verdict files; this project's store holds no published reviews. So today no file is read because of them.
+  created_at: 2026-12-31T19:21:40.812109744Z
+  modified_at: 2026-12-31T19:21:40.812109744Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c33a-2434-7d82-859c-5f2193cbb83c
   author: joe
