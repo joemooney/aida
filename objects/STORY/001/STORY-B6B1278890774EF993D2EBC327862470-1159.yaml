@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-31T22:16:25.828477196Z
+modified_at: 2026-12-31T22:26:24.878997987Z
 req_type: Story
 tags:
 - antigravity
@@ -955,6 +955,12 @@ comments:
   modified_at: 2026-12-31T22:16:25.828477196Z
   session_id: 01a2cdf2669a
   harness_version: codex-cli 0.167.0
+- id: 01a2ce36-25ee-7071-b910-8241c1503c46
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-4551-wait-reminder-points` at head `d68d0b90ca76f0b1cf98086076ae8a50b1420ffc`.'
+  created_at: 2026-12-31T22:26:24.878995332Z
+  modified_at: 2026-12-31T22:26:24.878995332Z
+  session_id: 01a2cdf2669a
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
   author: joe
