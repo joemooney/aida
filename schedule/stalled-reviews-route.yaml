@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: heads read; all CRs routed, 6798 landing
+due_since: 2026-12-31T10:18:49.106567554Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-31T10:13:35.141192787Z
+  job: stalled-reviews
+  error: 'exit 1: '
