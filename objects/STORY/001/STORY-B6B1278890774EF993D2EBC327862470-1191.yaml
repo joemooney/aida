@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T07:39:52.708451941Z
-modified_at: 2026-12-31T14:13:47.029391384Z
+modified_at: 2026-12-31T14:14:36.460875774Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:017a6026
@@ -443,6 +443,24 @@ comments:
   created_at: 2026-12-31T14:13:00.270184962Z
   modified_at: 2026-12-31T14:13:00.270184962Z
   session_id: 01a2cc6d4dd1
+- id: 01a2cc73-e4cd-75d3-b5df-a23b97d40125
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-31 on the review of PR 6828 (e3101fa5, STORY-4652). The one blocking point is the title: it says the story is complete, and two criteria are not fully met. All code points are marked as not blocking, and without `repeat_after` nothing changes for anybody. So:
+    A. THIS PART LANDS AS A PART. A new branch from origin/main with ONE commit, the same tree as e3101fa5 (compare the patch), subject and title end in "(Refs STORY-4652)", no force push; #6828 is closed as replaced. The PR text says in its first lines what is still open (B) and that nobody should switch `repeat_after` on in a real project before part 2. The commented example in the init text says nothing of the kind on main today; leave it as it is, commented. This is the 4th review of this piece: an objection to the code then means park and ask, no 5th.
+    B. PART 2, a branch of its own after A is on main, title "(STORY-4652)", codex, small, one brief with these points, each with a test and its own must-fail:
+     1. a success of the watched job AFTER the acknowledged failure and before `done`: no pause begins, the next failure wakes at once;
+     2. a pause whose end can not be a date is refused by name when the config is read, and the job behaves as without the setting;
+     3. `done` for a mark that a guard set directly (CronJobFired with the same category) leaves the step alone, tested with the real throughput guard;
+     4. two writers: the reset of a pause counts only for the pause the tick has seen;
+     5. list, status and due show no pause any more after a success, also before the next tick;
+     6. due shows the pause in quiet hours too; the delivery stays quiet;
+     7. the result in the pause line is printed through `printable`;
+     8. the test for the label without a job name (single and joined with " + ").
+  created_at: 2026-12-31T14:14:36.460875774Z
+  modified_at: 2026-12-31T14:14:36.460875774Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ca62-4918-7413-977a-dc830e98b7eb
   author: joe
