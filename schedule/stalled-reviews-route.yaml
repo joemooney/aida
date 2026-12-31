@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-31T13:29:40.875150186Z
+last_run: 2026-12-31T14:04:56.070537140Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 6826 approved; 6764 and 6825 in rework
-due_since: 2026-12-31T13:49:13.922282673Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-31T13:46:27.158966839Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 4 in rework, 6828 in review, 6799 waits for a person
