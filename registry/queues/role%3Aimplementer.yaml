@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2c752-d68d-7941-92ab-1b143a0a6a4f
+  position: -2679000
+  added_by: role:implementer
+  note: 'PR 6798: review 1 of 13652cd3: the watch keeps only the last line of the log, so the reason and the three later tries are lost; reasons thrown away; wrapper for authors; number not compared'
+  added_at: 2026-12-31T00:54:22.521566970Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2befa-fd8f-7b23-9a50-434ef3845963
   position: -2678000
   added_by: role:implementer
