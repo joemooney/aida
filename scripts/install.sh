@@ -10,7 +10,7 @@
 #   ./scripts/install.sh                          # latest release, install to ~/.local/bin
 #   ./scripts/install.sh --version v0.4.0         # pin a specific release
 #   ./scripts/install.sh --archive aida-linux-x86_64.tar.gz  # offline: a tarball you copied here
-#   ./scripts/install.sh --host gitlab            # fetch from gitlab.joemooney.com
+#   AIDA_GITLAB_BASE_URL=https://gitlab.example.test ./scripts/install.sh --host gitlab
 #   ./scripts/install.sh --prefix /usr/local/bin  # install to a different directory (may need sudo)
 #
 # Auto-detects platform via `uname -sm`. Supported targets (Linux only):
@@ -31,7 +31,8 @@ PREFIX="$HOME/.local/bin"
 REPO="joemooney/aida"
 HOST="${AIDA_RELEASE_HOST:-github}"
 GITLAB_PROJECT_ID="${AIDA_GITLAB_PROJECT_ID:-ai%2Faida}" # trace:STORY-3856 | ai:codex
-GITLAB_BASE_URL="${AIDA_GITLAB_BASE_URL:-https://gitlab.joemooney.com}"
+GITLAB_BASE_URL="${AIDA_GITLAB_BASE_URL:-}" # trace:BUG-3129 | ai:codex
+GITLAB_BASE_URL="${GITLAB_BASE_URL%/}"
 ARCHIVE=""
 
 # ---- Arg parsing -----------------------------------------------------------
@@ -109,7 +110,7 @@ case "$HOST" in
     github|GitHub)
         host=github
         ;;
-    gitlab|GitLab|gitlab.joemooney.com)
+    gitlab|GitLab)
         host=gitlab
         ;;
     *)
@@ -117,6 +118,12 @@ case "$HOST" in
         exit 1
         ;;
 esac
+
+# trace:BUG-3129 | ai:codex
+if [ "$host" = gitlab ] && [ -z "$ARCHIVE" ] && [ -z "$GITLAB_BASE_URL" ]; then
+    echo "error: --host gitlab needs the address of your GitLab server: set AIDA_GITLAB_BASE_URL, for example AIDA_GITLAB_BASE_URL=https://gitlab.example.test" >&2
+    exit 1
+fi
 
 if [ -n "$ARCHIVE" ]; then
     # Offline install: no network lookup at all. trace:TASK-3954 | ai:claude

@@ -109,6 +109,7 @@ a design fork, run `aida punt`; to push the branch but hold the PR for a manual 
 /// pickup shipping unit without weakening the live-owner check.
 // trace:TASK-2879 trace:BUG-2493 | ai:codex
 // trace:TASK-3876 | ai:codex
+// trace:BUG-3122 | ai:codex
 pub(crate) const NATIVE_STOP_CONTRACT: &str = "\n\nStandalone native implementer launch: \
 Git metadata is read-only. Finish the edits and targeted tests, leave the edits uncommitted, \
 and write a final handoff listing changed files, validation results and blockers, then exit. \
@@ -119,10 +120,9 @@ run `aida punt`; existing punt or hold signals remain publication vetoes. \
 The first declaration covers repairs. Declare with \
 `aida ship -m \"[AI:codex] type(scope): subject (SPEC-ID)\" --commit-body-file <file>`. \
 The host derives the PR title from this declaration and checks for outstanding child slices. \
-Omit `--commit-body-file <file>` when no body trailers are needed. \
-For required commit-body trailers such as `Help-Golden: unchanged`, write a UTF-8 file \
-outside the checkout (for example under `/tmp`) and add `--commit-body-file <file>` \
-to the declaration. Avoid body lines ending in `(ID)` groups, which can supply completion credit.";
+Write what changed, how it was tested and what is left open into a UTF-8 file outside the checkout and pass it with `--commit-body-file <file>`. \
+It becomes the text of the pull request. Put required trailers such as `Help-Golden: unchanged` \
+in the same file (for example under `/tmp`). Avoid body lines ending in `(ID)` groups, which can supply completion credit.";
 
 /// BUG-2383: how a standalone implementer runs its local tests. Appended to
 /// its prompt when the launcher's lane job runner is up.
