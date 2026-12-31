@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-30T21:36:54.671384818Z
+modified_at: 2026-12-31T00:02:27.883610704Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18382c08
@@ -589,6 +589,28 @@ comments:
     A reference merge (commit 9113063ab787, `(Refs STORY-4658)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-30T21:14:11.974338933Z
   modified_at: 2026-12-30T21:14:11.974338933Z
+- id: 01a2c967-bcca-7651-a468-54a310c3a184
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 72c9f92608fab725d90eaadc1c8271e957d04e41 and the uncommitted native lane diff. The merge-base diff is empty and there are no untracked additions. Scope is slice 2 and its three pickup corrections.
+
+    AC1: [evidence: behavioral-test] phase_gates.rs:107,190 checks before admission even on resume. auto_complete.rs:725 and drain_gate.rs:1808 handle passing over a change and rolling back a late refusal. tests/bug_2451_pickup_entry_tests.rs:2807–2930 covers three waiting changes, resume, both mixed orders, lifting the pause, child exit 45 and continuing. The bounded fake detected repeated visits.
+
+    AC2: [evidence: behavioral-test] dispatch.rs:1251,2904 covers both the pass and runner. gate/tests/story_1917_dispatch_exec_tests.rs:4793–4870 exercises pending Codex and Claude requests, take, no pause read for take alone and deferral after a claim. The scheduled path uses dispatch tick.
+
+    AC3: [evidence: behavioral-test] tests/bug_2451_pickup_entry_tests.rs:2674 and gate/tests/story_1917_dispatch_exec_tests.rs:4759 share pause inputs across queue, drain, tick and direct dispatch. Pickup regressions at lines 2569–2620 cover mixed spelling, planning and dated branches.
+
+    Probes checked case and padding against each start, invalid pause JSON, registered versus bare folders, zero/one/many requests, both mixed orders and pause races. Queue matching uses the existing ID comparator. Direct starts keep their own case-insensitive comparison. No grant or override was added. No contract weakened. Fixed a private-module guard failure by re-exporting only the test helper. All 13 isolated fault switches produced the expected failures including both tests for failure counting. Switches removed and patch equality checked.
+
+    Limits include an access-time observation for the no-read test and an existing queue row in the late-child test. Cleanup reports storage errors. A concurrent replacement of an implicit queue row with identical owner, role and requirement cannot be distinguished by those keys.
+
+    Validation on the uncommitted diff passed all 53 fast gates including formatting, the three standalone source checks and 61 CI guard tests. The 700-test CLI selection passed 692 including all 12 additions, with two ignored. Each of the six failures occurred on all three base runs. These were reviewer hold preservation and cleanup (mail retention), the PR review alias policy, and story_4658_table_agent_1, story_4658_table_agent_2 and story_4658_typed_agent (missing file). No post-commit CI is available from this seat.
+  created_at: 2026-12-31T00:02:27.883610704Z
+  modified_at: 2026-12-31T00:02:27.883610704Z
+  session_id: 01a2c8e1996d
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2c43c-6ca7-72e0-91c3-1bd987892a1a
   author: joe

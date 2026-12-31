@@ -19,7 +19,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T21:33:52.684681384Z
-modified_at: 2026-12-30T22:31:03.566084253Z
+modified_at: 2026-12-31T00:32:15.135425929Z
 req_type: Task
 comments:
 - id: 01a2c8fc-370f-7aa1-97a3-788d1e962f11
@@ -29,6 +29,28 @@ comments:
   modified_at: 2026-12-30T22:05:01.545700892Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c983-019b-7df3-9228-75903b6114e2
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 317585decfb8e109ded44236519923cec3704ff2 (native base). The merge-base diff was empty. Reviewed the pending diff and both new files.
+
+    AC1: [evidence: behavioral-test] aida-ci-guards/lib.rs:44-47 mounts both modules. Both task_4438 tests ran and passed in the guard suite. scripts/ratchet-set.json:887 lists both.
+    AC2: [evidence: behavioral-test] aida-ci-guards/source_scan_tests.rs:5-29 checks the three current roots and scans testkit/tests when present. Misspelled and empty roots failed. A temporary four-root tree reported both violations in each integration directory.
+    AC3: [evidence: behavioral-test] source_scan_tests.rs:34,45 failed separately for a CLI helper at task_4438_probe.rs:2 and a testkit cfg(test) write at task_4438_probe.rs:4. Both passed after restoration.
+    AC4: [evidence: manual-inspection] aida-testkit/src/source_scan.rs:4-405 compared equal to the original block after normalizing one helper visibility. test_env.rs:29 preserves the exports. No CLI or core edits.
+    AC5: [evidence: behavioral-test] 61 passed in 6.40s before, 63 in 5.62s after. No dependency changes.
+
+    Checked matching names, JSON selection, directory multiplicity, missing inputs and unchanged scanner exclusions. No authority or contract changes. No actionable findings. Existing literal matching and skipped unreadable files remain limitations. The new count checks top-level Rust files in each scanned root.
+
+    The initial gates, workspace formatting, 25 inventory and structural tests, filtered CLI suite (69 passed, 1 scheduled stress test ignored) and make check-ci-fast passed. Testkit had 48 passes and two failures in test_env/bwrap_scratch_tests.rs, both with "tmpfs parent" on the edited tree and in all three base runs at 317585decfb8. The lane used the same target but recompiled testkit for each run.
+
+    - task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers at line 57
+    - task_3838_scratch_skips_shared_tmpfs at line 87
+  created_at: 2026-12-31T00:32:15.135425929Z
+  modified_at: 2026-12-31T00:32:15.135425929Z
+  session_id: 01a2c91332b9
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2c8e0-671a-78c0-b780-4395ba06e857
   author: joe
