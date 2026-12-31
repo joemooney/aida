@@ -3657,6 +3657,61 @@ exec '{}' story_4658_sender --nocapture
         }
     }
 
+    /// The first of these UUIDs has the form of a spec ID, the second has not.
+    /// The request is found by the spec ID only.
+    // trace:STORY-4658 | ai:claude
+    #[test]
+    fn story_4658_uuid_like_an_id() {
+        if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+            return;
+        }
+        for (id, like) in [
+            ("a1234567-1234-4123-8123-123456789012", true),
+            ("a1234567-1234-4123-8123-12345678901f", false),
+        ] {
+            assert_eq!(
+                aida_core::id_identity::IdKey::parse(id).is_some(),
+                like,
+                "{id}"
+            );
+            for door in ["session", "agent"] {
+                for open in [true, false] {
+                    let p = Project::new(Some(PAUSED));
+                    let mut store = p.storage.load().unwrap();
+                    store.requirements[0].id = id.parse().unwrap();
+                    p.storage.save(&store).unwrap();
+                    let found = p.storage.load().unwrap();
+                    assert_eq!(found.requirements.len(), 1, "{id}");
+                    let row =
+                        "42\\twork (BUG-2451)\\thttps://example.invalid/42\\tcustom\\tmain\\n";
+                    let reply = if open {
+                        format!("printf '{row}'")
+                    } else {
+                        ":".into()
+                    };
+                    p.forge(&format!(
+                        "case \"$*\" in *'--search BUG-2451 '*) {reply};; esac; exit 0"
+                    ));
+                    let flags = ["--bg", "--branch", "custom"];
+                    let flags = &flags[usize::from(door != "agent")..];
+                    let result = p.run(door, id, flags);
+                    let calls = fs::read_to_string(&p.calls).unwrap_or_default();
+                    assert!(calls.contains("--search BUG-2451 "), "{door} {id}: {calls}");
+                    if open {
+                        result.unwrap_or_else(|e| panic!("{door} {id}: {e:#}"));
+                        p.leased("custom");
+                    } else {
+                        let text = refused(result);
+                        assert!(
+                            text.contains("paused on this computer"),
+                            "{door} {id}: {text}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
     #[test]
     fn story_4658_uuid_refused() {
         if aida_testkit::test_env::run_path_isolated_test_in_scratch() {

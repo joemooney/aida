@@ -190,7 +190,9 @@ pub(crate) fn check_start(
     if spec != id && local((&*root, spec, branch, path), str::eq_ignore_ascii_case) {
         return Ok(());
     }
-    if let Some(open) = observed {
+    // trace:STORY-4658 | ai:claude — "no" to another text than the ID is no answer.
+    let asked = spec.eq_ignore_ascii_case(&id);
+    if let Some(open) = observed.filter(|open| asked || !matches!(open, Ok(false))) {
         return state.admit_scope(target, open, str::eq_ignore_ascii_case);
     }
     state.check_impl(target)
