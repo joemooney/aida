@@ -31,12 +31,12 @@ description: |-
 
   DECISION (agent, 2026-12-31 00:15): a line of the user counts when it names the file; wildcards of the user are not recognised. A rule written by hand is treated like ours.
   Why: the review of round 1 showed a user's line overruled, a comment taken for a rule, and a project left without the lines although it has the rule. Asking git twice for three lines was too much machinery; AIDA itself tells people to write that rule by hand.
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:24:45.729008235Z
-modified_at: 2026-12-31T15:26:54.557589127Z
+modified_at: 2026-12-31T15:26:55.763466663Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0f85b458
@@ -878,6 +878,15 @@ history:
 
       DECISION (agent, 2026-12-31 00:15): a line of the user counts when it names the file; wildcards of the user are not recognised. A rule written by hand is treated like ours.
       Why: the review of round 1 showed a user's line overruled, a comment taken for a rule, and a project left without the lines although it has the rule. Asking git twice for three lines was too much machinery; AIDA itself tells people to write that rule by hand.
+- id: 01a2ccb6-1913-7843-915b-164f71807be0
+  author: joe
+  timestamp: 2026-12-31T15:26:55.763462909Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
@@ -887,6 +896,9 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-31T15:26:55.544239959Z
 failure_reason:
   phase: reviewer
   phase_index: 3
