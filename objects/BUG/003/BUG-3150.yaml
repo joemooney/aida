@@ -200,6 +200,36 @@ comments:
   modified_at: 2026-12-31T14:29:43.202559729Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cd6d-b812-7443-aace-0116f2bc0f5c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d05052011f1 (PR 6806, whole change origin/main...HEAD).
+
+    Reviewed the whole change `origin/main...HEAD` (both parts) against the brief, point by point.
+
+    - (i) The window loop (`pull_store_leg_staged`): a window gives `Ok(false)` only for `Step::Commit` or when the prepared helper reports "moved". After the second `Ok(false)` the step is `Step::Fetch`, which never reports "moved", so at most: an optional first window, two prepared windows, and one plain window under the lock. A pending change seen in a window is committed there, and that commit moves HEAD; this costs one more preparation, never a fourth window. Lines: "Committed pending orphan changes before pull" is printed at the first commit only (`leg.pending`). The mail count and the start line are printed once (`leg.started`). Everything after the pull runs only in the window that finished. Tests c and g show it.
+    - (ii) `StoreLeg.mailbox` is `take()`n in the first window after the status check. If the status check fails, the window ends before the take, and the leg ends as on main: nothing is published. If the lock can not be taken, the mail stays in the leg and the leg ends with the error, as on main. A failure after publishing ends the leg too, so nothing is published twice. A later window finds `None`.
+    - Fix: `prepare_store_pull` fetched the branch the caller named, then read HEAD's branch on its own. A branch switch between the two reads would have rebased the new branch onto the other branch's tip. Now a HEAD whose branch is not the fetched one never matches under the lock (core test d2).
+    - Fix: rows f compare whole texts and the exit code with main's run. The claims order was wrong once; main sorts the claims by commit.
+    - Fix: h did not catch the unlocked first commit, because publishing even empty mail takes the lock by itself. Added a pass with mail copying off.
+    - Gate fixes: the new test file now runs git through `crate::test_git` (git maintenance ratchet). `scripts/store-writers.toml` was regenerated after writing the moved calls with explicit `self::` paths, so the `aida pull` and `aida db sync` routes stay in the inventory.
+    - Probes: the branch compare is exact `refs/heads/<branch>` against `git symbolic-ref` output, which is trimmed. Tests a and g show that an unmoved second window matches. 0/1/N: one preparation, two, then the lock. Detached HEAD: the store lock refuses it before any compare.
+    - Residual risks, named in the PR: `head_state` turns a failing git read into `None`, so two failing reads compare equal. Under the lock, the tracked-changes check runs first and fails on an unreadable repository. With `AIDA_PULL_TIMING=1`, the "store fetch/merge" pair prints once per window. Another program's commit made during a pull appears in that pull's summary.
+
+
+    Acceptance evidence for this slice: tests a to h, c2 and d2 green on clean code; must-fail table complete (6 of 6 red, each alone), measurement main vs branch (3 runs each, no news and 5 changed files), all gates of the brief rc=0. Details and numbers are in the PR text.
+  created_at: 2026-12-31T18:47:29.554460335Z
+  modified_at: 2026-12-31T18:47:29.554460335Z
+  session_id: 01a2cc85cea3
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2cd6d-f8d6-7162-a14b-d991a140c2bf
+  author: dirtlab
+  content: 'Slice 1, second part pushed on PR 6806 at d05052011f1 (one new commit). Done: review fixes (a HEAD on another branch than the fetched one counts as moved, core test d2; rows f compare main''s whole text and exit code; h got a pass with mail copying off), e passed 3 of 3, the must-fail table (6 of 6 red, each alone, one build), the measurement (no news: lock held about 1.0 s on main, 0.28 to 0.45 s here; 5 changed files: 1.7 to 2.5 s on main, about 0.62 s here), and all gates rc=0. Gate files changed as their messages prescribe: scripts/store-writers.toml regenerated. aida db sync is unchanged, so a lock commit an earlier pull left out is still not made up for by aida db sync --pull. Left for slice 2: no lock at all without news.'
+  created_at: 2026-12-31T18:47:46.134635315Z
+  modified_at: 2026-12-31T18:47:46.134635315Z
+  session_id: 01a2cc85cea3
+  harness_version: 2.1.337 (Claude Code)
 - id: 01a2cd74-f83e-7992-8311-e77ff429649b
   author: joe
   content: |-
