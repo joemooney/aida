@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T10:51:57.566003826Z
-modified_at: 2026-12-31T20:34:08.550910088Z
+modified_at: 2026-12-31T20:43:06.371958052Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1a7c8aae
@@ -315,6 +315,13 @@ comments:
   created_at: 2026-12-31T20:34:08.550910088Z
   modified_at: 2026-12-31T20:34:08.550910088Z
   session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cdd7-905e-77d0-9478-ebfdf78fbd77
+  author: joe
+  content: 'Advisor ruling: PR 6839: As in brief-BUG-3162-s2-r2.md: a check that can record something lays the memory aside and asks afresh; criterion 7 of the spec is corrected.'
+  created_at: 2026-12-31T20:43:06.206717105Z
+  modified_at: 2026-12-31T20:43:06.206717105Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2cbbb-2b8b-7923-aa5c-8d98beeac0c5
