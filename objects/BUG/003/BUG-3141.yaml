@@ -36,7 +36,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:24:45.729008235Z
-modified_at: 2026-12-31T08:08:21.388531858Z
+modified_at: 2026-12-31T09:32:55.065403546Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:56b7a3fd
@@ -231,6 +231,24 @@ comments:
   modified_at: 2026-12-31T07:58:39.287415434Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb71-fec9-7e22-80f8-07b031cdc551
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c8b3b6a8363dc2d906232ddeb1150b9ebb9c5a8d plus pending changes and the untracked repository test. Compared the merge-base diff with origin/main and the working tree with HEAD. The host will create the commit.
+
+    AC1: [evidence: behavioral-test] gitignore_entries.rs:18,179 and tests/bug_3141.rs:35 verify ordinary staging of the three shared files and exclusion of local files.
+    AC2: [evidence: behavioral-test] gitignore_entries.rs:216,413 and tests/bug_3141.rs:58,84,121–219 cover Git decisions on first and repeat init, prefix and byte preservation, history, doctor, comments, the hand-written pair and the directory alone. Both 0444 checks ran under enforced permissions. The BUG-3113 RULE expectation changed as directed. OLD retains its hint. Both init callers still share the same helper.
+    AC3: [evidence: behavioral-test] tests/bug_3141.rs:100 compares preview artifacts with Git, allowing two machine-local paths. Round one confirmed a synthetic ignored artifact fails.
+    AC4: [evidence: behavioral-test] .gitignore:100–102 and tests/test_shared_aida_files.py:20–32 check actual Git decisions and the absence of the database in the index. Removing the review exception in a disposable repository exposed the ignored path.
+
+    Probes covered exact case-sensitive comparisons after single prefix removal, comments, unrelated directories, no final newline, mixed and zero missing entries, and file replacement. The reader stays open during device, inode and link comparison. In-place concurrent changes can still race. Other wildcard matches are outside scope. No new authority or contract changes. Each of six isolated faults failed its intended assertion after 11 clean controls passed. Switch removal restored the saved bytes.
+
+    Clean validation passed including 53 Python tests, 63 guards, 248 targeted library tests and all 53 fast gates. CI for the upcoming host commit remains pending.
+  created_at: 2026-12-31T09:32:55.065403546Z
+  modified_at: 2026-12-31T09:32:55.065403546Z
+  session_id: 01a2cb23ed97
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2c7ff-35c9-70e3-ab0c-7d6f4093f6b9
   author: joe

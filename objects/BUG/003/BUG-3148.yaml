@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T19:42:01.425858611Z
-modified_at: 2026-12-31T04:48:52.523593045Z
+modified_at: 2026-12-31T09:26:59.743604513Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4087b618
@@ -121,6 +121,25 @@ comments:
     A reference merge (commit a6004b06efd7, `(Refs BUG-3148)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-31T04:30:59.689088867Z
   modified_at: 2026-12-31T04:30:59.689088867Z
+- id: 01a2cb6c-935e-7542-870c-9112f8c30080
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: ca3524d6f467b8d19d1c741cf6d06a173de78e95 plus the native pending diff (SHA-256 631bef16c8bd3a0e405949d6fd058bf04ef4a168fd6caccdfd0694c26fc85f5f). Empty origin/main...HEAD. Inspected git diff HEAD and all untracked paths. No temporary files remain. Refs-only slice 2.
+
+    AC1: [evidence: behavioral-test] vendors/host_diagnostics.rs:212 and disk_emergency.rs:1394 follow configured transcript links with existing stats, preserving every alias. bug_3148_command_temp_disk ran both links on a distinct device. bug_3148_all_folders checks JSON, text, TOON and shared project aliases.
+    AC2: [evidence: behavioral-test] doctor/disk.rs:57 and maintenance_schedule.rs:6007. bug_3148_floors, bug_3148_off and bug_3148_reason cover threshold edges, sole rows, added-only and mixed reasons. The CLI allows independent host floor IDs disk-headroom and disk-headroom-cache. Names in added summaries come only from fixed role labels.
+    AC3: [evidence: behavioral-test] doctor/disk.rs:48 appends after reclaim and mail. bug_3148_report_and_reclaim and bug_3148_stuck_mail verify reclaim calls and captured notify stdin.
+    AC4: [evidence: manual-inspection] No change to the available-block calculation. Slice 1 retained.
+    AC5: N/A. Per-disk growth deferred to slice 3.
+    AC6: [evidence: manual-inspection] The two extra paths use metadata and filesystem counters only. No new directory walk.
+
+    Checked the repository for readers, IDs, serialization, missing paths, one and many folders, suffix ordering and STUCK-like path text. All five independent fault injections failed their named tests. Control and clean runs passed. No contract changes or new authority. The broader gate caught an empty working folder in task_2631_containment_tests.rs:390. Three isolated and three grouped base runs passed. Pinned the fixture cwd at line 356 without changing assertions. Final group passed 756 tests and CI guards passed 63. Configured route guidance remains in .aida/config.toml:339 and the init template. Existing STUCK cache-consumer paths are unaffected. No PR-head CI available before host publication.
+    Final make check-ci-fast passed 53 gates on the pending diff. The initial CLI build timeout was followed by a successful retry.
+  created_at: 2026-12-31T09:26:59.743604513Z
+  modified_at: 2026-12-31T09:26:59.743604513Z
+  session_id: 01a2ca6d52f4
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2c882-3232-73e3-875c-3d8f95c24086
   author: joe
