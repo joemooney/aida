@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:22:28.146659Z
-modified_at: 2026-12-30T13:03:33.406491475Z
+modified_at: 2026-12-31T09:16:08.383879419Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2788c530
@@ -694,6 +694,13 @@ comments:
   content: 'Advisor sign-off 2026-12-30: brief slice-1, sha c6ddf6c36871; only one line was added to the signed one (files below gate/tests are mounted by a gate module, filter story_1888_gate_paths). The older sha is void.'
   created_at: 2026-12-30T13:03:33.406491475Z
   modified_at: 2026-12-30T13:03:33.406491475Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb62-a28a-7f51-930d-d259ffedc1f7
+  author: joe
+  content: 'ADVISOR 2026-12-31: brief signed anew, sha a1d0e07a6d26; only the size limits were raised (stop at three times the aim), the content is unchanged. The older sha is void.'
+  created_at: 2026-12-31T09:16:08.383879419Z
+  modified_at: 2026-12-31T09:16:08.383879419Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
