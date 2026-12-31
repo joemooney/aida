@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: six lanes writing, none hung
+due_since: 2026-12-31T12:04:02.844996440Z
+due_reason: every 1h
