@@ -1796,6 +1796,89 @@ mod bug_3162 {
         });
     }
 
+    // trace:BUG-3162 | ai:codex
+    #[test]
+    fn bug_3162_restore_look() {
+        fixture(|f, mut state| {
+            use crate::forge_lookup::LookScope;
+            let root = f.root();
+            let repo = crate::review_watch::forge::Repository::load(root).unwrap();
+            let _look = LookScope::enter();
+            let original = repo.change(root, 11).unwrap();
+            state["prs"]["11"]["baseRefName"] = json!("x");
+            save(root, &state);
+            assert_eq!(calls(root).len(), 1);
+            for fail in [false, true] {
+                let guarded = || -> anyhow::Result<()> {
+                    let _fresh = LookScope::suspend();
+                    repo.change(root, 11)?;
+                    repo.change(root, 11)?;
+                    anyhow::ensure!(!fail, "guarded failure");
+                    Ok(())
+                };
+                assert_eq!(guarded().is_err(), fail);
+                assert_eq!(calls(root).len(), 2);
+                assert_eq!(repo.change(root, 11).unwrap().base, original.base);
+                assert!(calls(root).is_empty());
+            }
+        });
+    }
+
+    #[test]
+    fn bug_3162_retarget() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        fixture(|f, mut state| {
+            let root = f.root();
+            std::env::set_current_dir(root).unwrap();
+            fs::write(root.join("moved"), "main moved").unwrap();
+            commit(root, "main moves");
+            g(root, &["push", "-q", "origin", "main"]);
+            let branch = state["prs"]["11"]["headRefName"].as_str().unwrap();
+            g(root, &["checkout", "-q", branch]);
+            g(
+                root,
+                &["merge", "-q", "--no-ff", "-m", "Merge main", "main"],
+            );
+            let head = g(root, &["rev-parse", "HEAD"]);
+            g(root, &["push", "-q", "origin", branch]);
+            g(root, &["checkout", "-q", "main"]);
+            g(
+                f._origin.path(),
+                &["update-ref", "refs/pull/11/head", &head],
+            );
+            state["prs"]["11"]["headRefOid"] = json!(head);
+            save(root, &state);
+            let activity = root.join(".aida/advisor-activity.jsonl");
+            let ledger = ledger::store::ledger_file(root, ledger::ChangeKey::pr(11));
+            assert!(train_wanted(root, &mut Refusals::default()).unwrap());
+            let applied = fs::read_to_string(&activity).unwrap();
+            assert!(applied.contains("pr-merge-approval-carried-over"));
+            let proof = fs::read_to_string(&ledger).unwrap();
+            assert!(proof.contains("carried-over"));
+            calls(root);
+
+            state["retarget_after_proof_base"] = json!(true);
+            save(root, &state);
+            let start = Instant::now();
+            assert!(!train_wanted(root, &mut Refusals::default()).unwrap());
+            assert!(start.elapsed() < Duration::from_secs(60));
+            assert_eq!(transport_state(f)["prs"]["11"]["baseRefName"], "x");
+            let log = calls(root);
+            let base = log
+                .iter()
+                .position(|s| s.ends_with("-q .baseRefName"))
+                .unwrap();
+            assert!(log[..base].iter().any(|s| s.contains("state,title,author")));
+            assert!(log[base + 1..]
+                .iter()
+                .any(|s| s.contains("state,title,author")));
+            assert_eq!(fs::read_to_string(activity).unwrap(), applied);
+            assert_eq!(fs::read_to_string(ledger).unwrap(), proof);
+        });
+    }
+
     #[test]
     fn bug_3162_idle_and_monitor() {
         fixture(|f, mut state| {
@@ -1826,27 +1909,38 @@ mod bug_3162 {
                 || {
                     assert!(!train_wanted(root, &mut refused)?);
                     let log = calls(root);
-                    eprintln!("tick {tick}: {log:?}");
                     let monitor = log
                         .iter()
                         .filter(|s| s.starts_with("api rate_limit"))
                         .count();
-                    assert_eq!(monitor, [1, 0, 0, 1, 1][tick]);
+                    assert_eq!(monitor, [1, 0, 0, 1, 1, 0][tick]);
                     assert_eq!(
                         log.iter()
                             .filter(|s| s.contains("/actions/workflows/"))
                             .count(),
-                        [7, 0, 0, 0, 7][tick]
+                        [7, 0, 0, 0, 7, 0][tick]
                     );
-                    if tick == 1 {
-                        assert!(log.len() <= 3 && !log.iter().any(|s| s.starts_with("pr view")));
+                    match tick {
+                        0 => assert_eq!(log.len(), 26, "{log:?}"), // startup
+                        1 | 2 => {
+                            assert!(log.len() <= 3);
+                            assert_eq!(log.len(), 1, "{log:?}");
+                            assert!(log[0].starts_with("pr list"));
+                        }
+                        3 => assert_eq!(log.len(), 3, "{log:?}"), // exhausted
+                        4 => {
+                            assert_eq!(log.len(), 25, "{log:?}"); // retry
+                            refused.expire_one();
+                        }
+                        5 => assert_eq!(log.len(), 2, "{log:?}"), // rejudge
+                        _ => unreachable!(),
                     }
                     TEST_EXHAUSTED.set(tick == 2);
                     tick += 1;
                     TEST_CLOCK.set(Some(
-                        start + Duration::from_secs([0, 1, 599, 600, 601, 602][tick]),
+                        start + Duration::from_secs([0, 1, 599, 600, 601, 602, 603][tick]),
                     ));
-                    if tick == 5 {
+                    if tick == 6 {
                         crate::review_watch::stop_test_loops(root);
                     }
                     Ok(false)
@@ -1900,11 +1994,14 @@ mod bug_3162 {
     fn bug_3162_one_answer() {
         fixture(|f, _| {
             run_look(f, |log| {
-                assert_eq!(log.len(), 14, "{log:?}");
                 let mut unique = std::collections::HashSet::new();
                 for line in log {
-                    assert!(unique.insert(line), "duplicate {line}");
+                    if !unique.insert(line) {
+                        assert!(line.contains("state,title,author"), "duplicate {line}");
+                    }
                 }
+                assert_eq!(unique.len(), 14);
+                assert_eq!(log.len(), 17, "{log:?}");
                 assert_eq!(
                     log.iter().filter(|s| s.contains("/actions/runs/")).count(),
                     6

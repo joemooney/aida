@@ -118,7 +118,12 @@ if a[:2]==['pr','view']:
     if '-q' in a or '--jq' in a:
         q=a[a.index('-q')+1] if '-q' in a else a[a.index('--jq')+1]
         if q=='.headRefOid': print(v['headRefOid']); sys.exit(0)
-        if q=='.baseRefName': print(v['baseRefName']); sys.exit(0)
+        if q=='.baseRefName':
+            print(v['baseRefName'])
+            if s.get('retarget_after_proof_base'):
+                v['baseRefName']='x'
+                (r/'transport.json').write_text(json.dumps(s))
+            sys.exit(0)
         if q=='.body': print(v['body']); sys.exit(0)
         if '@tsv' in q:
             if '.state' in q: print('OPEN\tMERGEABLE\tAPPROVED\t'+v['headRefOid']); sys.exit(0)

@@ -27,6 +27,12 @@ impl LookScope {
     pub(crate) fn enter() -> Self {
         Self(LOOK.replace(Some(Look::default())))
     }
+
+    // trace:BUG-3162 | ai:codex
+    // Recording checks must neither consume nor populate discovery answers.
+    pub(crate) fn suspend() -> Self {
+        Self(LOOK.take())
+    }
 }
 
 impl Drop for LookScope {

@@ -208,6 +208,14 @@ const REJUDGE: std::time::Duration = std::time::Duration::from_secs(600);
 #[derive(Default)]
 pub(crate) struct Refusals(std::collections::HashMap<u64, (String, std::time::Instant)>);
 
+// trace:BUG-3162 | ai:codex
+#[cfg(test)]
+impl Refusals {
+    pub(crate) fn expire_one(&mut self) {
+        self.0.values_mut().next().unwrap().1 -= REJUDGE;
+    }
+}
+
 /// Whether `judge` admits any change (or cannot read its evidence), asking
 /// only about changes with no refusal at their head within `window`.
 // trace:TASK-3917 | ai:claude
