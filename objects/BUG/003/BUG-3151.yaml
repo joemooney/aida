@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T20:20:53.347987163Z
-modified_at: 2026-12-31T16:37:15.594680136Z
+modified_at: 2026-12-31T16:37:16.673883482Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0d82fbb3
@@ -449,6 +449,13 @@ comments:
   created_at: 2026-12-31T16:35:58.393237486Z
   modified_at: 2026-12-31T16:35:58.393237486Z
   session_id: 01a2ccf03db1
+- id: 01a2ccf6-81fd-7f30-ae7a-7a3306294b4f
+  author: joe
+  content: 'Fourth and last review of the full form: changes requested at 659ab4530932. The change is parked. The blocking point (a long text can exceed the limit of one program argument when the reviewer starts) is accepted. No further round for this form; whether a smaller form is built is an open question to the operator.'
+  created_at: 2026-12-31T16:37:16.673883482Z
+  modified_at: 2026-12-31T16:37:16.673883482Z
+  session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c8a0-a499-7e40-89ed-5ef8433f7e46
   author: joe
