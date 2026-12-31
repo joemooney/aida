@@ -19,8 +19,11 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T21:33:52.684681384Z
-modified_at: 2026-12-31T00:52:58.121286608Z
+modified_at: 2026-12-31T00:56:17.097979300Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:752a6e0d
+- deferred-comment:finding-hash:f1d69dcf
 relationships:
 - rel_type:
     custom: implemented-by
@@ -63,6 +66,30 @@ comments:
   created_at: 2026-12-31T00:50:55.290195185Z
   modified_at: 2026-12-31T00:50:55.290195185Z
   session_id: 01a2c91332b9
+- id: 01a2c998-feec-7f02-8bae-32f35d13b774
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f1d69dcf
+
+    from-review:TASK-4438
+    Reviewed sha: 6e9ef21a98770c5b1aabab06b05837777cf3ba70
+
+    TASK-4438.ac161d14 requires that “the count of files read is checked, so that an empty look can not pass.” aida-ci-guards/source_scan_tests.rs:19-27 counts top-level .rs paths before calling the scanner. With aida-testkit/tests present and containing only test_env.rs, both guards count one file, then source_scan.rs:28-34 and 211-217 skip it before reading. With clean other roots both tests pass despite zero reads in that root. A sole non-UTF-8 .rs file also passes when read_to_string fails. Conversely a root containing only nested readable Rust tests fails before the recursive scan. Count successful reads within each recursive scan and assert a positive count per visited root. Cover skipped-only, failed-read and nested-only roots for both checks. The reported empty-directory probe covers zero filenames only. The base CLI scanner already skips these inputs, but the new guard's read-count requirement is unmet.
+  created_at: 2026-12-31T00:56:16.876950825Z
+  modified_at: 2026-12-31T00:56:16.876950825Z
+  session_id: 01a2c9967174
+- id: 01a2c998-ffc9-7c73-a739-497af3580c7c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:752a6e0d
+
+    from-review:TASK-4438
+    Reviewed sha: 6e9ef21a98770c5b1aabab06b05837777cf3ba70
+
+    Advisor follow-up for TASK-4438. aida show reports Done. If this lands as a partial Refs publication, restore In Progress before landing so BUG-2696 does not complete it from the earlier Done state.
+  created_at: 2026-12-31T00:56:17.097964058Z
+  modified_at: 2026-12-31T00:56:17.097964058Z
+  session_id: 01a2c9967174
 history:
 - id: 01a2c8e0-671a-78c0-b780-4395ba06e857
   author: joe
