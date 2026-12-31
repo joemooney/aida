@@ -21,7 +21,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T04:46:38.204595868Z
-modified_at: 2026-12-31T02:27:29.785474668Z
+modified_at: 2026-12-31T02:29:18.275323635Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0edfcae4
@@ -364,6 +364,12 @@ comments:
   modified_at: 2026-12-31T01:33:07.613659718Z
   session_id: 01a2c8c40f4c
   harness_version: codex-cli 0.167.0
+- id: 01a2c9ee-2943-75f3-8b9a-af8dc52af447
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4417-test-only` at head `26b52136eecf875b35d71d2b0f9c3552aa98d4fa`.'
+  created_at: 2026-12-31T02:29:18.275315996Z
+  modified_at: 2026-12-31T02:29:18.275315996Z
+  session_id: 01a2c8c40f4c
 history:
 - id: 01a2bafb-68ed-71c2-9a10-36c8b8b51e0d
   author: joe
