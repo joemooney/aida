@@ -25,7 +25,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T18:41:06.535804615Z
-modified_at: 2026-12-31T04:57:50.383277057Z
+modified_at: 2026-12-31T04:58:29.743806501Z
 req_type: Bug
 comments:
 - id: 01a2ca76-1726-7562-9f7e-48f626c36c7c
@@ -33,6 +33,13 @@ comments:
   content: 'ADVISOR 2026-12-30, disposition: rejected. Nothing is lost, the refusal holds; one line goes to BUG-2684.'
   created_at: 2026-12-31T04:57:46.198507134Z
   modified_at: 2026-12-31T04:57:46.198507134Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ca76-c177-7ff2-8f8f-0e9f6c473321
+  author: joe
+  content: 'ADVISOR 2026-12-30: correction: the receiving spec is BUG-2606, not BUG-2684.'
+  created_at: 2026-12-31T04:58:29.743806501Z
+  modified_at: 2026-12-31T04:58:29.743806501Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
