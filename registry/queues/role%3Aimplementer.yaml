@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2c752-d68d-7941-92ab-1b143a0a6a4f
+  position: -2682000
+  added_by: role:implementer
+  note: 'PR 6798: second review: the test changes the folder without the guard; the specs must come from the request''s own head commit; the reason on one line; no status change by the branch name'
+  added_at: 2026-12-31T04:47:50.251044206Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c6c2-77c9-7471-85f6-fe55eb263d46
   position: -2681000
   added_by: role:implementer
@@ -11,13 +18,6 @@
   added_by: role:implementer
   note: 'PR 6799: review 1 of bcc405c2: exit code 45 alone taken for a refusal; date branch worked out too early; queue row and status taken back without comparing; forge error lost; planning child; dispatch lane''s folder; a mere claim counts as a lane'
   added_at: 2026-12-31T01:12:11.460473716Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2c752-d68d-7941-92ab-1b143a0a6a4f
-  position: -2679000
-  added_by: role:implementer
-  note: 'PR 6798: review 1 of 13652cd3: the watch keeps only the last line of the log, so the reason and the three later tries are lost; reasons thrown away; wrapper for authors; number not compared'
-  added_at: 2026-12-31T00:54:22.521566970Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2befa-fd8f-7b23-9a50-434ef3845963
