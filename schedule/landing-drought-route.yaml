@@ -9,6 +9,6 @@ note: 6792 landed 22:09, batch 6809 landing now
 due_since: 2026-12-31T05:38:55.372396086Z
 due_reason: on CronJobFailed:landing-drought
 due_failure:
-  trip_id: landing-drought@2026-12-31T05:42:14.272120386Z
+  trip_id: landing-drought@2026-12-31T05:54:21.761105597Z
   job: landing-drought
   error: 'exit 1: '

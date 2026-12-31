@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'approved heads land in order: 6803 in full CI, 6779, 6789, 6802'
+due_since: 2026-12-31T05:58:40.041153664Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-31T05:54:21.761105597Z
+  job: stalled-reviews
+  error: 'exit 1: '
