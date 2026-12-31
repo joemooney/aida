@@ -19,12 +19,12 @@ description: |
 
   ## Not in it
   Refusing such a declaration; making up a text.
-status: InProgress
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T09:04:26.704649026Z
-modified_at: 2026-12-31T05:39:12.203930275Z
+modified_at: 2026-12-31T05:39:21.515941480Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:071d4de8
@@ -378,6 +378,15 @@ history:
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2ca9c-292b-7642-826c-310e5e463221
+  author: joe
+  timestamp: 2026-12-31T05:39:21.515932936Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 execution_mode: drain
 filed_at:
   code_sha: 1a506f864a070465ab6721ff2880f7751bb92123
@@ -388,3 +397,6 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-31T05:39:21.325118376Z
