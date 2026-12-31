@@ -1,0 +1,33 @@
+id: 01a2cd3d-8931-7e41-886e-fc3ba51e5ea7
+spec_id: BUG-3166
+agreed_id: BUG-3166
+title: An HTTP origin whose host has no dot is taken for an SSH alias
+description: |-
+  ORIGIN (agent, 2026-12-31): deferred finding of the first review of PR 6835 (BUG-3164). Present on main before that change.
+
+  ## Problem
+  `PinnedRepo::host_is_alias` calls every host without a dot an SSH alias. An origin such as `https://gitlab/group/project.git` names a real server, but the calls to `gh` and `glab` leave the host out, so the program picks its default server. The rule is used in nine places (`forge.rs`, `merge_hold.rs`).
+
+  ## Change wanted
+  A host without a dot is an alias only when the origin is an SSH address. In an HTTP or HTTPS address it is a host and is named in every call.
+
+  ## Acceptance
+  - [ ] With an HTTPS origin whose host has no dot, reads, notes and merge-hold calls name that host. A stand-in that writes down every call without the host has nothing to write down.
+  - [ ] With an SSH alias as host, the calls stay as they are, byte for byte.
+  - [ ] The answer's address is compared with that host too, as for a host with a dot.
+status: Approved
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T17:54:51.825468170Z
+modified_at: 2026-12-31T17:54:51.825468170Z
+req_type: Bug
+filed_at:
+  code_sha: 5762d344babe502671913bcde9612d7d3aeed186
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 5762d344bab
+  vendor: claude
+  session: 01a2ccec-ae85-70d2-a914-49b512a6785f
+  harness_version: 2.1.358 (Claude Code)
