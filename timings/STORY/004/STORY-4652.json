@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-4652",
+  "publishes": [
+    {
+      "at": "2026-12-31T19:31:55.096949149Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-31T08:14:22.996940211Z",
+      "spec": "STORY-4652",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6818,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "5a69771be6aae9effe641cc87dff3ab2c2a03275"
+      }
+    },
+    {
+      "ts": "2026-12-31T08:14:46.221240055Z",
+      "spec": "STORY-4652",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1, PR 6818 at 5a69771be6aa. Request changes for history label collisions, lost schedule wakes and premature completion. Reviewed the full 4ccd839d8a23 landed diff against main 09cf9debca463686ca5a7dccdf09e909a44a0f8b and attributed changes against 9ce4d4bfae57. The head is three commits behind. No finding depends on intervening base edits. CI pending at review time. Fast gates and compile were running, merge-hold-gate passed. Source review and author evidence only. All four specs are in-progress.\n\nPASS TASK-4424\nac51dfb3 plain and restricted unknown declarations — verified by cargo test -p aida-cli-lib task_4424_unknown_modules_in_lib fixture assertions for file, line and name.\nacdec372 real lib.rs — verified by the five declarations at lines 159–171, shared DEV list and reported cargo test -p aida-cli-lib story_3962_d3 result.\nMust-fail removal — verified by the author's skip-lib.rs fault report and the fixture's exact error vector. The worksheet says “goes green” but the named must-fail check requires red and the PR reports red.\nac4eb16b make check-ci-fast — verified by the PR's 53 fast source gates and head-bound fast_gate=pass report. Hosted checks pending.\n\nPASS BUG-3159\nGitHub and GitLab independent of caller directory — verified by cargo test -p aida-cli-lib alias_answers_the_cross_cutting_gates_as_queue_work_does using isolated children and temporary Git origins.\nPlain write without forge — verified by cargo test -p aida-cli-lib bug_3159_without_a_forge_the_policy_is_that_of_a_plain_write and pr_cmd/mod.rs:3505–3510.\nPolicy divergence is red — verified by whole CmdPolicy equality and both reported pr state policy fault checks.\nProgram unchanged — verified by the alias-only test diff and unchanged pr_cli_policy and queue_cli_policy.\n\nPARTIAL BUG-3048\nUnique labels including old cache and deletion — unverified. The supplied cargo test -p aida-cli-lib bug_3048 fixtures cover single collisions. A third holder can collide with a fallback.\nNo cache build or refresh — verified by history.rs:2214–2234 using snapshot_id_collisions and open_existing_snapshot.\nNo additional lookup per row — verified by in-memory ownership checks, one current object read per ID and one collision scan in the fixture counters.\n\nPARTIAL STORY-4652\nDefault behavior — verified by cargo test -p aida-cli-lib story_4652_without_setting and the empty-setting path retaining newest-event selection.\nSuppression and first later wake — unverified. cargo test -p aida-cli-lib story_4652_suppressed_failure covers the fixed binding and boundary. A new binding can inherit the previous pause. Suppressed evidence is missing and a later tick can replace the opening trip.\nStep advancement and final repeat — unverified. cargo test -p aida-cli-lib story_4652_steps covers simple names. A name containing the trigger separator prevents advancement.\nSuccess resets and next failure wakes — unverified. cargo test -p aida-cli-lib story_4652_success_resets observes success before another run. Two manual runs can hide success and consume the next failure.\nVisible pause and deadline — unverified. cargo test -p aida-cli-lib story_4652_listings checks the text and step, but a seconds-long pause displays an earlier deadline.\nInvalid value named and ordinary behavior retained — unverified. cargo test -p aida-cli-lib story_4652_bad_values checks standalone settings. A same-name extension hides the warning after merge.\n\nThe PR title completes all four specs. The only commit references STORY-4652. Keep BUG-3048 and STORY-4652 open with Refs trailers if the claimed gaps remain.",
+        "recovery_hint": "address the review findings, move STORY-4652 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-31T10:55:45.047137518Z",
+      "spec": "STORY-4652",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6818,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "8da7f94f953a89a2316c902b1e7eddc66728e05d"
+      }
+    },
+    {
+      "ts": "2026-12-31T10:56:16.788740241Z",
+      "spec": "STORY-4652",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2, PR 6818 at 8da7f94f953a89a2316c902b1e7eddc66728e05d. Request changes for STORY-4652 and its completion markers. Reviewed the full landed diff for 3d32f24be5bd79875091131a3e21f580192ee2d1 against main 407d772fd8afcfc9ed2cec9a910d9ca7bbee6e62 and checked attribution against merge base a079b43f41f7021cad6d96264f5271043afa86e3. The head is five commits behind. Neither finding depends on the intervening history or queue test edits. CI pending at review time. Fast gates and compile were running and merge-hold-gate awaited clearance. Source review and author test evidence only.\nPASS TASK-4424. The shared DEV list drives both checks. The scan_dir fixture requires file, line and name for both requested forms, and the five landed declarations match the allow-list. The author reports both fault checks and fast gates passed.\nPASS BUG-3159. Exact child processes isolate the two forge origins and local-path control. Numeric and explicit aliases use the registered queue policy comparison, and the local case pins all four plain-write fields. The author reports both forge mutations failed. This fix changes tests only.\nPASS BUG-3048. The ownership loop resolves the fallback chain across event JSON, digest and flow. Repeated rows for one ID keep their label. The older-cache and deleted-holder fixtures check one current read per distinct ID and one collision scan. The loop uses in-memory rows and performs no cache refresh.\nPARTIAL STORY-4652. The ordinary route, standalone failure suppression, step cap, intervening local success, watched-name change, separator, combined warnings and paused listings match the reviewed fixtures and advisor ruling. A failure attached to an existing interval mark is acknowledged without starting a pause. The title and head subject claim completion. STORY-4652 is Done, so the advisor should return it to In Progress before any partial Refs landing under BUG-2696.",
+        "recovery_hint": "address the review findings, move STORY-4652 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-31T14:13:04.854886435Z",
+      "spec": "STORY-4652",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6828,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "e3101fa555a6774e6f6f99203370fa75df35042b"
+      }
+    },
+    {
+      "ts": "2026-12-31T14:14:16.446874156Z",
+      "spec": "STORY-4652",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1, PR 6828, STORY-4652 (STORY-b6b1278890774ef993d2ebc327862470-1191). Request changes. I read the entire 48,101-byte seven-file landed diff against main b232ba2551cecc50d275cf16090f35293ab59d50 (tree c4907c76d72ed0aabe0ef1fbd510ee69a02dbad2) and checked attribution at merge base c5a78e1014f05119c695677ee5c823ceab0d46a7. The three intervening main commits changed none of the seven paths. The verdict covers the original PR head. CI pending at review time. Source review and the author's reported 595-test rerun and fault checks supply the evidence. I ran no local builds or tests.\n\nAll six supplied untraced criteria have corresponding tests in the diff. The following worksheet rows use the suffixes of the origin ID above. Test names below are filters for cargo test -p aida-cli-lib story_4652_ in maintenance_schedule_tests.rs.\n\nacd66ef8 Without repeat_after a job behaves as today — verified by story_4652_without_setting at 6598, the optional YAML field and the unchanged newest-event selection when no pause applies.\nac1d7867 Failure inside the pause stays quiet and the first later failure wakes the seat — verified by story_4652_suppressed_failure at 6627 and story_4652_interval_watched at 6969. The fixtures check cursor, fired events, mail count, the attached trip and the later due mark. Reader::Full and Notice exclude pause-only rows.\naca1ff29 Each done for the same lasting state advances the pause and the last repeats — verified by story_4652_steps at 6612 (1, 2, 4, 8, 24, 24 hours), the three interval cases at 6923–6981 and the watched-name check at 6804. The direct guard name collision below is a separate case.\nac023df1 One success resets the pauses and the next failure is due at once — unverified. story_4652_success_resets and story_4652_between_ticks cover success after done. A success between the open failure and done is lost.\nacf0f833 Due or list shows the pause and deadline — verified by story_4652_listings at 6697 and story_4652_pause_line at 6720 for plain and JSON displays, seconds, step and latest watched result. List also covers quiet hours.\nac102d6b Invalid values are named and ordinary behavior continues — unverified. story_4652_bad_values and story_4652_warnings cover bad types, empty, zero, unknown units and merged warnings. A duration outside the representable deadline range silently disables the pause.\n\nThe interval repair accepts a matching attached trip even with an interval reason. The ordinary interval and different-job controls leave the step alone. The optional ledger field, commented init example and CLI documentation agree on the opt-in. Both the PR title and sole commit subject end in (STORY-4652). The spec is Approved according to aida show. The completion claim requires repair or a Refs title and subject.",
+        "recovery_hint": "address the review findings, move STORY-4652 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-31T18:21:38.527526244Z",
+      "spec": "STORY-4652",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6836,
+        "verdict": "APPROVED",
+        "reviewed_sha": "aa441271e8bbf5a9d97ac3746dbd2e978c415170"
+      }
+    },
+    {
+      "ts": "2026-12-31T19:31:54.674049266Z",
+      "spec": "STORY-4652",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "7d8f9a692947be8be0ab6b3d0587cc77daecc833",
+        "pr": 6829,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
