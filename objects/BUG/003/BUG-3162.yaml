@@ -178,6 +178,27 @@ comments:
   modified_at: 2026-12-31T13:36:58.424561293Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc98-7190-7623-bc5d-c8613e2f06ce
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD d5a0a341be2f9f4a07fe3e77a4304a547d06e3e2, origin/main...HEAD and the pending native diff. Slice 1 round 2. The reviewed head incorporates 60309e29 through the existing merge of main.
+
+    AC1 [evidence: behavioral-test] Partial. bug_3162_one_list at task_1993_review_watch_tests.rs:7763 counts two calls for 13 running reviews. Recorded approvals still use fresh carry-over reads at review_watch.rs:2737 and gate/merge_hold_core.rs:1149. Criterion 1 is met for running reviews only.
+    AC2 [evidence: behavioral-test] bug_3162_land, bug_3162_scope and bug_3162_readiness exercise live landing reads, subject guard cleanup and readiness outcomes. review_commands.rs:4123 checks change identity and usable refs. The guard in review_watch.rs covers reporting only. Fresh approval, hold and CI checks remain in place.
+    AC3 [evidence: behavioral-test] bug_3162_one_list counts the same two calls with two additional drafts.
+    AC4 [evidence: behavioral-test] bug_3162_update_retry, bug_3162_unreadable_hold, bug_3162_notice_receipts, bug_3162_conflict_receipts, bug_3162_stopped_counts, bug_3162_refusal_text and bug_3162_rate_limit exercise the pass, including idle 60, two updates and one escalation, the ps projection, receipt persistence and both stopped summaries. The extra subject warning at pr_service.rs:470 remains deferred. The unchanged quiet-pass test passed for both services.
+    AC5 [evidence: behavioral-test] bug_3162_allowance checks both low budgets and the core-only caller.
+    AC6 [evidence: behavioral-test] bug_3162_unshipped at status_prs.rs:3538 checks unknown, no event or marker, and one subsequent detection. Unusable branch rows at status_prs.rs:1955 remain deferred.
+    AC7 is outside this slice.
+
+    Checked the 13 rate boundaries, case and HTTP forms, missing branch fallback, zero and multiple changes, stored wake identity, duplicate routing, and a corrupt state file on the second change. The local Git fixture now answers the protected-base lookup and uses guarded Git commands. The two conflict passes establish one rework dispatch and a retained receipt. No authority check was relaxed. The earlier zero-count assertion now distinguishes failure before listing from failure during processing. Four independent faults failed their named tests, then the clean run passed. The switches are gone.
+
+    Final validation passed portability, 51 ratchet tests, the store-writer check, formatting, the CLI build, 547 filtered tests, 63 guards and 53 fast gates. The fast portability step reported read-only FETCH_HEAD and returned success. The native host owns the commit and publication.
+  created_at: 2026-12-31T14:54:32.158660336Z
+  modified_at: 2026-12-31T14:54:32.158660336Z
+  session_id: 01a2cc5383cf
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2cbbb-2b8b-7923-aa5c-8d98beeac0c5
   author: joe
