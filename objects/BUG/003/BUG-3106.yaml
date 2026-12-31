@@ -26,12 +26,12 @@ description: |
   - (void since the ruling of 2026-12-30) A change whose specs cannot be found falls back to today's full read for that pass, and prints one line saying so.
 
   Vendor: claude.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:10:43.336454202Z
-modified_at: 2026-12-31T12:58:56.667975211Z
+modified_at: 2026-12-31T13:11:07.108846827Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -212,6 +212,12 @@ comments:
   modified_at: 2026-12-31T12:58:56.667975211Z
   session_id: 01a2cb1a06cd
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2cc39-c264-7303-9369-5f72cf3f20fa
+  author: aida-publication-done
+  content: Implementer push e0a018d3ffdb declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-31T13:11:07.108845853Z
+  modified_at: 2026-12-31T13:11:07.108845853Z
+  session_id: 01a2cb1a06cd
 history:
 - id: 01a2c33a-2434-7d82-859c-5f2193cbb83c
   author: joe
@@ -330,6 +336,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2cc39-c264-7303-9369-5f664064775d
+  author: aida-publication-done
+  timestamp: 2026-12-31T13:11:07.108842747Z
+  session_id: 01a2cb1a06cd
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: b20cd22fa6f83342cc9a660fbf96ec0a28ea5814
   branch: main
