@@ -677,7 +677,8 @@ mod bug_3070 {
     }
 
     fn forge(fx: &Fixture, title: &str, branch: &str, list: &str) {
-        git(&fx.repo, &["update-ref", "refs/pull/42/head", "feat"]);
+        let head = crate::resolve_commit_sha(&fx.repo, "feat").unwrap();
+        git(&fx.repo, &["update-ref", "refs/pull/42/head", &head]);
         git(
             &fx.repo,
             &[
@@ -697,8 +698,7 @@ mod bug_3070 {
             "pr view state,"*) echo '{{"state":"OPEN","title":"thing","headRefName":"{branch}","headRefOid":"{head}","baseRefName":"main"}}'; exit 0 ;;
             "pr list "*) {list} ;;
         esac
-        "#,
-            head = "a".repeat(40)
+        "#
         );
         crate::test_exec::write_executable(
             &gh,
@@ -708,10 +708,30 @@ mod bug_3070 {
 
     const TWO: &str = "change (TASK-77)	change (BUG-8)";
 
+    fn add_task_91(fx: &Fixture) {
+        let db = crate::test_env::home_fixture_backend(&fx.repo.join(".aida-store")).unwrap();
+        let mut req = Requirement::new("unrelated".into(), String::new());
+        req.status = Approved;
+        req.spec_id = Some("TASK-91".into());
+        db.add_requirement(req).unwrap();
+    }
+
     #[test]
     fn bug_3135_two_specs() {
         let Some(fx) = project(false) else { return };
+        add_task_91(&fx);
+        git(&fx.repo, &["branch", "-f", "feat", "feat^"]);
         forge(&fx, TWO, "feat", "");
+        git(
+            &fx.repo,
+            &["update-ref", "refs/remotes/origin/feat", "feat"],
+        );
+        git(&fx.repo, &["checkout", "-q", "-B", "feat", "main"]);
+        git(
+            &fx.repo,
+            &["commit", "-q", "--allow-empty", "-m", "old (TASK-91)"],
+        );
+        git(&fx.repo, &["checkout", "-q", "main"]);
         let root = fx.repo.join(".aida-store");
         let staged = fx._dir.path().join("staged");
         let story = object_store::read_object(&staged, LOCAL).unwrap();
@@ -753,14 +773,68 @@ mod bug_3070 {
         pickup(&fx, &["--no-launch", "--no-pull"]).unwrap();
         assert_eq!(crate::list_leases(&fx.repo).len(), 1);
         assert_eq!(fx.calls().with_prefix(&["queue", "add"]).len(), 1);
-        check_review(&fx, false);
         let calls = fx.calls();
+        assert_eq!(calls.with_prefix(&["rel", "add", LOCAL]).len(), 2);
+        assert!(calls.mentions("covers 2 specs"));
         for id in [SPEC, SECOND] {
             assert!(calls.has(&["rel", "add", LOCAL, id, "--type", "implements"]));
         }
     }
 
     // trace:BUG-3135 | ai:codex
+    #[test]
+    fn bug_3135_branch_status() {
+        let Some(fx) = project(false) else { return };
+        add_task_91(&fx);
+        git(&fx.repo, &["branch", "-f", "feat", "feat^"]);
+        git(&fx.repo, &["branch", "task-91-fix", "feat"]);
+        forge(&fx, TWO, "task-91-fix", "");
+        pickup(&fx, &[]).unwrap_err();
+        assert_eq!(fx.calls().adds().len(), 1);
+        assert_eq!(status(&fx, "TASK-91"), Approved);
+    }
+
+    #[test]
+    fn bug_3135_fetch() {
+        let Some(fx) = project(false) else { return };
+        let remote = fx._dir.path().join("remote");
+        let path = remote.to_str().unwrap();
+        git(&fx.repo, &["clone", "-q", ".", path]);
+        git(&remote, &["checkout", "-q", "origin/feat~2"]);
+        git(
+            &remote,
+            &["commit", "-q", "--allow-empty", "-m", "new (BUG-8)"],
+        );
+        let head = crate::resolve_commit_sha(&remote, "HEAD").unwrap();
+        forge(&fx, TWO, "feat", "");
+        let gh = fx._dir.path().join("gh");
+        let script = std::fs::read_to_string(&gh).unwrap();
+        let old = crate::resolve_commit_sha(&fx.repo, "feat").unwrap();
+        crate::test_exec::write_executable(&gh, script.replace(&old, &head));
+        git(&fx.repo, &["remote", "set-url", "origin", path]);
+        let log = fx._dir.path().join("fetches");
+        let upload = format!("echo fetch >> '{}'; git upload-pack", log.display());
+        git(&fx.repo, &["config", "remote.origin.uploadpack", &upload]);
+        let err = pickup(&fx, &[]).unwrap_err().to_string();
+        assert!(
+            err.contains("review story handoff failed:")
+                && err.contains("missing request head")
+                && err.contains(&head),
+            "{err}"
+        );
+        assert!(fx.calls().adds().is_empty());
+        assert_eq!(std::fs::read_to_string(&log).unwrap(), "fetch\n");
+        git(&remote, &["update-ref", "refs/pull/42/head", "HEAD"]);
+        pickup(&fx, &[]).unwrap_err();
+        assert_eq!(std::fs::read_to_string(&log).unwrap(), "fetch\nfetch\n");
+        let calls = fx.calls();
+        assert_eq!(calls.adds().len(), 1);
+        assert_eq!(calls.with_prefix(&["rel", "add", LOCAL]).len(), 2);
+        for id in [SPEC, SECOND] {
+            assert!(calls.has(&["rel", "add", LOCAL, id, "--type", "implements"]));
+        }
+    }
+
     #[test]
     fn bug_3135_metadata() {
         let Some(fx) = project(false) else { return };
@@ -832,14 +906,13 @@ mod bug_3070 {
 
     #[test]
     fn bug_3135_caller() {
+        if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+            return;
+        }
         let Some(fx) = project(false) else { return };
         forge(&fx, TWO, "feat", "");
-        let db = crate::test_env::home_fixture_backend(&fx.repo.join(".aida-store")).unwrap();
         let lease = register(&fx, "TASK-91");
-        let mut req = Requirement::new("unrelated".into(), String::new());
-        req.status = Approved;
-        req.spec_id = Some("TASK-91".into());
-        db.add_requirement(req).unwrap();
+        add_task_91(&fx);
         let path = crate::leases::lease_path(&fx.repo, &lease.id);
         let hold = crate::punt::hold_signal_path(&fx.repo, &lease.scope);
         std::fs::create_dir_all(hold.parent().unwrap()).unwrap();
@@ -866,14 +939,23 @@ mod bug_3070 {
     #[test]
     fn bug_3135_failed() {
         let Some(fx) = project(false) else { return };
-        forge(&fx, TWO, "fix/v(2)", "echo unavailable >&2; exit 1");
-        let err = pickup(&fx, &[]).unwrap_err().to_string();
-        assert!(
-            err.contains("lookup failed")
-                && err.contains("aida pr auto-queue-review --branch 'fix/v(2)'")
-                && !err.contains("<branch>"),
-            "{err}"
-        );
+        let list = "printf 'permission denied\ncheck access\n' >&2; exit 1";
+        forge(&fx, TWO, "fix/v(2)", list);
+        let error = pickup(&fx, &[]).unwrap_err();
+        let terminal = error.to_string();
+        let (summary, help) = crate::agent_error_summary_help(&terminal);
+        let command = "aida pr auto-queue-review --branch 'fix/v(2)'";
+        assert_eq!(help.as_deref(), Some(command));
+        for line in [terminal.as_str(), summary] {
+            assert!(
+                line.contains("permission denied") && line.contains("check access"),
+                "{line}"
+            );
+            assert!(
+                line.contains(command) && !line.contains("<branch>"),
+                "{line}"
+            );
+        }
     }
 
     #[test]

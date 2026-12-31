@@ -1818,15 +1818,15 @@ pub(crate) fn resolve_queue_work_plan_for_branch(
                         }) {
                             anyhow::bail!("{REVIEW_STORY_HELD} {} ({})", r.friendly_id(), r.status);
                         }
-                        let outcome = crate::try_auto_queue_pr_review(
+                        let outcome = crate::try_auto_queue_pr_review_unbumped(
                             project_root,
                             &meta.head_ref,
                             "(no-sess)",
-                            crate::AutoQueueOrigin::Pickup(n),
+                            crate::AutoQueueOrigin::Pickup(n, &meta.base_ref, &meta.head_sha),
                         );
                         crate::render_auto_queue_outcome(&outcome);
                         let retry = |reason: &str| {
-                            anyhow::anyhow!("{REVIEW_STORY_RETRY} {}; no queued story for PR-{n}; run `aida pr auto-queue-review --branch {}`", reason.replace("<branch>", &shell_quote(&meta.head_ref)), shell_quote(&meta.head_ref))
+                            anyhow::anyhow!("{REVIEW_STORY_RETRY} {}; no queued story for PR-{n}; run `aida pr auto-queue-review --branch {}`", reason.replace(['\n', '\r'], " ").replace("<branch>", &shell_quote(&meta.head_ref)), shell_quote(&meta.head_ref))
                         };
                         match outcome.status {
                             AutoQueueStatus::SkippedByDesign => {
