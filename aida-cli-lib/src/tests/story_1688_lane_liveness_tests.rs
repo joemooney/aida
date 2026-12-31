@@ -1664,13 +1664,23 @@ fn bug2492_readiness_skips_pending_status_context_only_for_a_hold() {
 // trace:TASK-3749 | ai:codex
 #[test]
 fn task_3749_no_change_drain_member_is_finished_work() {
+    assert_finished_work(crate::drain_state::STATE_NO_CHANGE);
+}
+
+// trace:BUG-3130 | ai:codex
+#[test]
+fn bug_3130_g_held_is_finished_work() {
+    assert_finished_work(crate::drain_state::STATE_HELD);
+}
+
+fn assert_finished_work(state: &str) {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
     let dead = dead_pid();
     let mut drain = crate::drain_state::DrainState::new_batch("night", &["TASK-20".into()]);
     drain.orchestrator_pid = dead.0;
     drain.orchestrator_pid_start = dead.1;
-    drain.members[0].state = crate::drain_state::STATE_NO_CHANGE.into();
+    drain.members[0].state = state.into();
     drain.write(root).unwrap();
     assert!(findings_at(root, Utc::now(), &no_prs).is_empty());
 }
