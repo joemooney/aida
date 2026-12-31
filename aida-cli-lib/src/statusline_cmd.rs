@@ -11,6 +11,9 @@
 
 use anyhow::{Context, Result};
 use colored::Colorize;
+// trace:BUG-3108 | ai:codex
+#[path = "statusline_kept.rs"]
+mod kept;
 
 // trace:STORY-1728 | ai:claude
 #[path = "statusline_cmd_args.rs"]
@@ -38,15 +41,24 @@ fn own_main(start: &std::path::Path) -> Option<std::path::PathBuf> {
 // trace:BUG-3108 | ai:codex
 fn observe_checkout(
     start: &std::path::Path,
+    project: Option<&std::path::Path>,
+    kept: &mut kept::Kept,
 ) -> (
     Option<std::path::PathBuf>,
     Option<aida_core::mailbox_logical::WorktreeList>,
 ) {
     let mut list = None;
     let main = crate::worktree_gc::observed_main(start, || {
+        *kept = kept::Kept::open(start, project).unwrap_or_default();
+        if kept.listing.is_some() {
+            return Some(kept.root.clone());
+        }
         let limits = crate::mailbox_view::passive_limits();
         let found = aida_core::mailbox_logical::WorktreeList::read(start, &limits);
         let list = list.insert(found);
+        if list.main(start).as_ref() == Some(&kept.root) && list.complete() {
+            kept.listing = Some(kept.stamp(()).0);
+        }
         own_main(start).or_else(|| list.main(start))
     });
     (main, list)
@@ -108,11 +120,13 @@ pub(crate) fn handle_statusline_command(
     // trace:BUG-3108 | ai:codex
     let checkout = crate::find_project_root().ok();
     let start = checkout.as_deref().unwrap_or(&project_root);
-    let (checkout_main, list) = observe_checkout(start);
     let project_checkout = crate::find_project_root_from(&project_root).ok();
+    let mut kept = kept::Kept::default();
+    let project = (project_checkout.as_deref() == Some(start)).then_some(project_root.as_path());
+    let (checkout_main, list) = observe_checkout(start, project, &mut kept);
     let (main, list) = match project_checkout.as_deref() {
         Some(root) if root != start && !list.as_ref().is_some_and(|l| l.covers(root)) => {
-            observe_checkout(root)
+            observe_checkout(root, None, &mut kept)
         }
         // The one list failed: the project is looked at itself.
         Some(root) if root != start && checkout_main.is_none() => {
@@ -422,15 +436,25 @@ pub(crate) fn handle_statusline_command(
         Some(root) if root != project_root => crate::collect_mail_identity_facts_in(Some(root)),
         root => crate::mailbox_root::mail_identity_at(root.and(main.as_deref())),
     };
-    let (_, mail) = crate::mailbox_view::snapshot_view_with_list(
-        &project_root,
-        &project_root.join(".aida-store"),
-        &aida_core::mailbox_logical::ResolvedAudience::from_facts(&facts),
-        &aida_core::mailbox_logical::Query::Inbox,
-        &crate::mailbox_view::passive_limits(),
-        list,
-    );
-    if let Some(urgent) = crate::statusline_counts::urgent_count(&mail) {
+    use sha2::{Digest, Sha256};
+    let key = format!("{:x}", Sha256::digest(format!("{facts:?}")));
+    let urgent = kept.mail.get(&key).map(|v| v.1).or_else(|| {
+        let (_, mail) = crate::mailbox_view::snapshot_view_with_list(
+            &project_root,
+            &project_root.join(".aida-store"),
+            &aida_core::mailbox_logical::ResolvedAudience::from_facts(&facts),
+            &aida_core::mailbox_logical::Query::Inbox,
+            &crate::mailbox_view::passive_limits(),
+            list,
+        );
+        let count = crate::statusline_counts::urgent_count(&mail);
+        if !mail.is_partial() {
+            let stamped = kept.stamp(count.unwrap_or(0));
+            kept.mail.insert(key, stamped);
+        }
+        count
+    });
+    if let Some(urgent) = urgent {
         if urgent > 0 {
             parts.push(
                 format!(
@@ -495,9 +519,14 @@ pub(crate) fn handle_statusline_command(
     // consults or toggles the process-wide override itself.
     // trace:TASK-1727 | ai:claude
     let drift_color = colored::control::SHOULD_COLORIZE.should_colorize();
-    let status = drain_root.and_then(crate::main_checkout_drift::probe);
-    if let Some(marker) = drift_statusline_segment(status.as_ref(), drift_color) {
-        parts.push(marker);
+    let probe = drain_root.filter(|_| kept.drift.is_none());
+    if let Some(d) = probe.and_then(crate::main_checkout_drift::probe) {
+        let marker = d.is_drifted();
+        let counts = (d.tracked.len(), d.untracked.len());
+        kept.drift = Some(kept.stamp((d.branch, d.ahead, d.behind, counts, marker)));
+    }
+    if drain_root.is_some() && kept.drift.as_ref().is_some_and(|(_, d)| d.4) {
+        parts.push(format_drift(drift_color));
     }
     // sess:<scope> segment — emitted when cwd resolves into an active
     // session lease's worktree. TASK-282: this standalone segment now
@@ -562,9 +591,11 @@ pub(crate) fn handle_statusline_command(
         parts.push(marker.magenta().bold().to_string());
     }
     // trace:STORY-2336 | ai:codex — local cache only, no forge probe.
-    let idle = main.as_ref().map_or(0, |root| {
-        crate::idle_eligible::collect_at(root, None, chrono::Utc::now()).len()
-    });
+    if let Some(root) = main.as_deref().filter(|_| kept.idle.is_none()) {
+        kept.idle = crate::idle_eligible::statusline_count(root).map(|n| kept.stamp(n));
+    }
+    let idle = main.and(kept.idle).map_or(0, |v| v.1);
+    kept.save(&project_root);
     if idle > 0 {
         parts.push(format!("idle eligible:{idle}"));
     }
@@ -677,17 +708,21 @@ pub(crate) fn primary_checkout_drift_statusline_segment(
 /// bytes `colored` emits for `.red().bold()`) so rendering never depends on
 /// the process-wide `colored` override.
 // trace:TASK-1727 | ai:claude
+#[cfg(test)]
 pub(crate) fn drift_statusline_segment(
     drift: Option<&crate::main_checkout_drift::CheckoutDrift>,
     color: bool,
 ) -> Option<String> {
-    crate::main_checkout_drift::statusline_marker(drift).map(|marker| {
-        if color {
-            format!("\u{1b}[1;31m{marker}\u{1b}[0m")
-        } else {
-            marker.to_string()
-        }
-    })
+    crate::main_checkout_drift::statusline_marker(drift).map(|_| format_drift(color))
+}
+
+fn format_drift(color: bool) -> String {
+    let marker = crate::main_checkout_drift::STATUSLINE_MARKER;
+    if color {
+        format!("\u{1b}[1;31m{marker}\u{1b}[0m")
+    } else {
+        marker.to_string()
+    }
 }
 
 /// Wrap a status line in an OSC 2 set-window-title escape sequence

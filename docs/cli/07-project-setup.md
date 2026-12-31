@@ -373,6 +373,9 @@ ID counters and other remotes are untouched by the transport.
 
 ### `aida statusline`
 
+<!-- trace:BUG-3108 | ai:codex -->
+Set `keep_seconds` under `[statusline]` in `.aida/config.toml` to control reuse of the main checkout lookup, drift, idle count and urgent unread count for each audience. The default is five seconds. Integers from one to five set the lifetime, zero disables the file, and other values use five. The main checkout holds the file at `.aida/cache/statusline-parts.json`. Each render reads the role, grant, mandate, queue and session state again.
+
 **One line** — the sub-50ms one-line project+role summary for shell prompts and Claude Code's `statusLine.command`.
 
 **Mental model.** `aida statusline` prints a compact segment — `aida · <project> · role:<name> · @SPEC · q:N · cache:fresh|stale` — cheap enough (reads the cache + the queue YAML) to run on every prompt render. `statusline setup` is the *installer*: it prints (or, with `--install`, writes) the right `settings.json` entry so the segment shows up in Claude Code.
