@@ -5,4 +5,20 @@ last_by:
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 6803 waits for its turn, one landing at a time
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 6792.
+
+  land #6779 (the reconciler shows STALE-CI-BASE: update branch from base) (#6779 is approved at c65f5b8c and has not landed for 89 min (approved at c65f5b8c361c))
+due_since: 2026-12-31T05:04:41.761736797Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-31T05:04:41Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 6792.
+
+    land #6779 (the reconciler shows STALE-CI-BASE: update branch from base) (#6779 is approved at c65f5b8c and has not landed for 89 min (approved at c65f5b8c361c))
