@@ -32,8 +32,16 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:16.139167678Z
-modified_at: 2026-12-31T01:01:46.872281252Z
+modified_at: 2026-12-31T04:37:12.059616599Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:09aec7b9
+- deferred-comment:finding-hash:5873029f
+- deferred-comment:finding-hash:6ba6fe4c
+- deferred-comment:finding-hash:bed8905d
+- deferred-comment:finding-hash:c2bfa81a
+- deferred-comment:finding-hash:e046daca
+- deferred-comment:finding-hash:e79707fe
 comments:
 - id: 01a2c8d3-041a-73b0-872b-6f516d497698
   author: joe
@@ -119,6 +127,90 @@ comments:
   created_at: 2026-12-31T00:49:30.624086324Z
   modified_at: 2026-12-31T00:49:30.624086324Z
   session_id: 01a2c95b74a2
+- id: 01a2ca63-3c1f-7943-9ded-c04a6c4bb510
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:09aec7b9
+
+    from-review:BUG-3143
+    Reviewed sha: 2a501b27e716a3bb53cb4bc813bf52f68253e17d
+
+    BUG-3143.ac9805fa “A finished review draft whose starting program is gone is noticed within ten minutes”. With a valid current-head draft and both processes dead, leave the watcher running with a long interval or a capped attempt. No notice arrives by ten minutes. The only new detection is save_left in review_draft.rs:317, called during retirement in queue_cmd/work.rs:4371,4575. review_watch.rs:4321-4350 settles during idle without inspecting drafts. Main had no detection either. Observe eligible drafts independently of successful pickup and persist per-launch notice state.
+  created_at: 2026-12-31T04:37:10.815800090Z
+  modified_at: 2026-12-31T04:37:10.815800090Z
+  session_id: 01a2ca5c574f
+- id: 01a2ca63-3d03-7bb2-ab45-009aefd256cd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c2bfa81a
+
+    from-review:BUG-3143
+    Reviewed sha: 2a501b27e716a3bb53cb4bc813bf52f68253e17d
+
+    BUG-3143.ac045b8a “nothing the dead program left (lease, claim, retry count) keeps it from that.” Let the third same-head attempt leave a valid draft and exit. The watch should start a fresh review. review_watch.rs:2027,2337 stops before pickup and gate/review_publication/admission.rs:211-243 also caps signed terminal attempts. The new retirement code is unreachable. The added bug_3143_retry in task_1993_review_watch_tests.rs:3803-3850 takes the pickup closure once and explicitly expects the third stop. Main had the same cap. Reconcile the proven abandoned launch with both admission paths while preserving ordinary no-verdict limits.
+  created_at: 2026-12-31T04:37:11.043749053Z
+  modified_at: 2026-12-31T04:37:11.043749053Z
+  session_id: 01a2ca5c574f
+- id: 01a2ca63-3dcb-7d92-94ee-d6038f36265d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6ba6fe4c
+
+    from-review:BUG-3143
+    Reviewed sha: 2a501b27e716a3bb53cb4bc813bf52f68253e17d
+
+    BUG-3143.acbc1a9d “A draft for a commit that is no longer the head is not reported.” Advance PR-2457 from H1 to H2 before pickup. The old draft should be preserved silently. queue_cmd/work.rs:4371 passes branch_tip and :4575 passes tree_head even after :4524 excludes the current head. review_draft.rs:356-363 emits unconditionally for a fresh copy. The new next and retained cases in bug_2457_review_repickup_tests.rs:439-493 assert the H1 notice. Main kept the old draft silently. Compare the launch head with the current forge head and suppress stale notices.
+  created_at: 2026-12-31T04:37:11.243620576Z
+  modified_at: 2026-12-31T04:37:11.243620576Z
+  session_id: 01a2ca5c574f
+- id: 01a2ca63-3e7d-7160-9317-6c3c7176c46e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5873029f
+
+    from-review:BUG-3143
+    Reviewed sha: 2a501b27e716a3bb53cb4bc813bf52f68253e17d
+
+    BUG-3143.acc6fa09 “Each case has a test through the real command.” The supplied untraced cases need command coverage. bug_2457_review_repickup_tests.rs:22-49,339-528 uses no_launch, a fake forge failure, manual lease deletion, a fake session-end script and direct helper calls. task_1993_review_watch_tests.rs:3792-3850 uses a separate runtime fixture, edits the retry deadline and substitutes a closure for the child. Exercise watch and real pickup with a controlled reviewer and launcher, including a killed starter with lease and claim, repeated ticks through ten minutes, a capped retry, living and indeterminate starters, a moved head and a valid approval that never gains verdict credit. Test the actual notice count and launch count. Main lacked this command suite. The new helper fixture leaves these cases untested.
+  created_at: 2026-12-31T04:37:11.421925329Z
+  modified_at: 2026-12-31T04:37:11.421925329Z
+  session_id: 01a2ca5c574f
+- id: 01a2ca63-3f5a-70c3-9d01-f329aca47c42
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bed8905d
+
+    from-review:BUG-3143
+    Reviewed sha: 2a501b27e716a3bb53cb4bc813bf52f68253e17d
+
+    queue_cmd/work.rs:9342-9351 and tests/bug_2993_kept_draft_tests.rs still tell operators they must delete the only copy before retrying. On main that was the manual escape from the retention guard. With the new save_left path a refused draft can survive the next pickup automatically. Update the diagnostic and its assertions so operators do not discard findings unnecessarily.
+  created_at: 2026-12-31T04:37:11.642243043Z
+  modified_at: 2026-12-31T04:37:11.642243043Z
+  session_id: 01a2ca5c574f
+- id: 01a2ca63-4027-7592-a3ca-fa04bfe39b65
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e79707fe
+
+    from-review:BUG-3143
+    Reviewed sha: 2a501b27e716a3bb53cb4bc813bf52f68253e17d
+
+    review_draft.rs:335-363 treats every draft-* basename as a launch and interpolates it into the notice. A directory name containing a newline produces multiple stderr lines. A malformed or refused file also gets the same finished-review wording, and a checkout advanced to a published descendant is labeled with its branch tip rather than the reviewed SHA. Keep archival of refused bytes separate from reporting, validate or escape launch names and bind the notice to the actual launch identity. Main emitted no such notice. The second ruling allows copying refused files.
+  created_at: 2026-12-31T04:37:11.847755279Z
+  modified_at: 2026-12-31T04:37:11.847755279Z
+  session_id: 01a2ca5c574f
+- id: 01a2ca63-40fb-7650-9b75-4f23569e797a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e046daca
+
+    from-review:BUG-3143
+    Reviewed sha: 2a501b27e716a3bb53cb4bc813bf52f68253e17d
+
+    The rewritten BUG-2684 test in bug_2457_review_repickup_tests.rs:300-495 removes the previous recorded.json consumption and subsequent pickup assertions. Preserve a separate consumed-draft case that proves normal retirement produces no copy or ReviewLeft event. Also exercise an identical existing copy and a conflicting filename on repeated retirement, which the single successful pickup does not cover. Main exercised the consumed case.
+  created_at: 2026-12-31T04:37:12.059612692Z
+  modified_at: 2026-12-31T04:37:12.059612692Z
+  session_id: 01a2ca5c574f
 history:
 - id: 01a2c810-3e08-7720-8ff1-edfc15e65703
   author: joe
