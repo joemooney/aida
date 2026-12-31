@@ -20,17 +20,43 @@ use std::io::IsTerminal;
 // Child-process batch pipelining preserves the existing per-spec engine while
 // passing the in-process outcome back to the parent scheduler.
 // trace:STORY-1091 trace:ADR-28 | ai:codex
-pub(crate) fn write_pipelined_child_result_sidecar(result: &auto_complete::OrchestrationResult) {
+// trace:BUG-3155 | ai:codex
+pub(crate) fn write_pipelined_child_result_sidecar(
+    result: &auto_complete::OrchestrationResult,
+) -> Result<()> {
     let Some(path) = std::env::var_os("AIDA_PIPELINED_RESULT_PATH") else {
-        return;
+        return Ok(());
     };
     let path = std::path::PathBuf::from(path);
+    let context = || format!("cannot write pipelined result {}", path.display());
     if let Some(parent) = path.parent() {
-        let _ = std::fs::create_dir_all(parent);
+        std::fs::create_dir_all(parent).with_context(context)?;
     }
     let value = pipelined_child_result_sidecar_json(result);
-    if let Ok(bytes) = serde_json::to_vec_pretty(&value) {
-        let _ = std::fs::write(path, bytes);
+    let bytes = serde_json::to_vec_pretty(&value).with_context(context)?;
+    std::fs::write(&path, bytes).with_context(context)
+}
+
+// trace:BUG-3155 | ai:codex
+pub(crate) type PipelinedChild =
+    Result<std::process::Child, Box<auto_complete::OrchestrationResult>>;
+
+pub(crate) fn clear_pipelined_result(
+    path: &std::path::Path,
+) -> Result<(), Box<auto_complete::OrchestrationResult>> {
+    match read_pipelined_child_result_sidecar(path, SidecarAction::Discard) {
+        Ok(_) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => {
+            let reason = format!("cannot remove old pipelined result {}: {e}", path.display());
+            eprintln!("{reason}");
+            let mut result = auto_complete::OrchestrationResult::failed(auto_complete::Phase::Ci);
+            result.failure = Some(auto_complete::PhaseFailure::of(
+                auto_complete::FailureKind::Internal,
+                reason,
+            ));
+            Err(Box::new(result))
+        }
     }
 }
 
@@ -75,13 +101,36 @@ pub(crate) fn pipelined_child_result_sidecar_json(
 }
 
 // trace:STORY-1091 trace:ADR-28 | ai:codex
-pub(crate) fn read_pipelined_child_result_sidecar(
+pub(crate) fn consume_pipelined_child_result(
     path: &std::path::Path,
 ) -> Option<auto_complete::OrchestrationResult> {
-    let bytes = std::fs::read(path).ok()?;
-    let _ = std::fs::remove_file(path);
-    let value: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
-    parse_pipelined_child_result_sidecar(&value)
+    read_pipelined_child_result_sidecar(path, SidecarAction::Consume)
+        .ok()
+        .flatten()
+}
+
+enum SidecarAction {
+    Consume,
+    Discard,
+}
+
+// Never open stale contents. Cleanup after reading a current result stays best effort.
+// trace:BUG-3155 | ai:codex
+fn read_pipelined_child_result_sidecar(
+    path: &std::path::Path,
+    action: SidecarAction,
+) -> std::io::Result<Option<auto_complete::OrchestrationResult>> {
+    let bytes = match action {
+        SidecarAction::Consume => Some(std::fs::read(path)?),
+        SidecarAction::Discard => None,
+    };
+    let removed = std::fs::remove_file(path);
+    let Some(bytes) = bytes else {
+        return removed.map(|()| None);
+    };
+    Ok(serde_json::from_slice(&bytes)
+        .ok()
+        .and_then(|value| parse_pipelined_child_result_sidecar(&value)))
 }
 
 /// Rebuild a child's result from [`pipelined_child_result_sidecar_json`].
@@ -601,7 +650,7 @@ pub(crate) struct RealBatchDriver<'a> {
     /// STORY-1091: child `aida queue work <spec> --auto-complete=through-ci`
     /// processes keyed by opaque scheduler handles.
     // trace:STORY-1091 trace:ADR-28 | ai:codex
-    pub(crate) pipelined_children: std::collections::HashMap<usize, std::process::Child>,
+    pub(crate) pipelined_children: std::collections::HashMap<usize, crate::PipelinedChild>,
     // trace:STORY-1091 trace:ADR-28 | ai:codex
     pub(crate) pipelined_result_paths: std::collections::HashMap<usize, std::path::PathBuf>,
     // trace:STORY-1091 trace:ADR-28 | ai:codex
@@ -734,7 +783,7 @@ pub(crate) fn pipelined_child_reported_nothing(
     result.failure = Some(auto_complete::PhaseFailure::of(
         auto_complete::FailureKind::Internal,
         format!(
-            "the pipelined child for {spec} ended with {exit} without reporting a drive \
+            "the pipelined child for {spec} ended with {exit} (no result) without reporting a drive \
              outcome, so it may never have started {spec} at all — a refused drain lock, a \
              failed spawn and a missing binary are indistinguishable here. This is an \
              orchestrator-layer fault, NOT a phase failure of {spec}; read the child's own \
@@ -765,7 +814,8 @@ pub(crate) fn classify_pipelined_child_outcome(
     sidecar: impl FnOnce() -> Option<auto_complete::OrchestrationResult>,
 ) -> auto_complete::OrchestrationResult {
     if success {
-        return sidecar().unwrap_or_else(auto_complete::OrchestrationResult::ok);
+        // trace:BUG-3155 | ai:codex
+        return sidecar().unwrap_or_else(|| pipelined_child_reported_nothing(spec, exit_code));
     }
     if exit_code == Some(auto_complete::DRIVE_EXIT_SHELVED) {
         return sidecar().unwrap_or_else(|| {
@@ -898,6 +948,11 @@ impl auto_complete::PipelinedBatchDriver for RealBatchDriver<'_> {
             .join(".aida")
             .join("pipelined-results")
             .join(format!("{}-{}.json", spec, handle.0));
+        // trace:BUG-3155 | ai:codex
+        if let Err(fault) = crate::clear_pipelined_result(&result_path) {
+            self.pipelined_children.insert(handle.0, Err(fault));
+            return handle;
+        }
         let mut cmd = std::process::Command::new(exe);
         // BUG-1568: the child takes the drain lock at its top while the parent
         // batch drive still holds it, so it must BORROW. Without that it is
@@ -917,7 +972,7 @@ impl auto_complete::PipelinedBatchDriver for RealBatchDriver<'_> {
         }
         match cmd.spawn_retrying_etxtbsy() {
             Ok(child) => {
-                self.pipelined_children.insert(handle.0, child);
+                self.pipelined_children.insert(handle.0, Ok(child));
                 self.pipelined_result_paths.insert(handle.0, result_path);
                 handle
             }
@@ -937,8 +992,14 @@ impl auto_complete::PipelinedBatchDriver for RealBatchDriver<'_> {
         &mut self,
         handle: auto_complete::PipelinedHandle,
     ) -> auto_complete::OrchestrationResult {
-        let Some(mut child) = self.pipelined_children.remove(&handle.0) else {
-            return auto_complete::OrchestrationResult::failed(auto_complete::Phase::Implementer);
+        let mut child = match self.pipelined_children.remove(&handle.0) {
+            Some(Ok(child)) => child,
+            Some(Err(fault)) => return *fault,
+            None => {
+                return auto_complete::OrchestrationResult::failed(
+                    auto_complete::Phase::Implementer,
+                )
+            }
         };
         let result_path = self.pipelined_result_paths.remove(&handle.0);
         // The sidecar is named `<spec>-<handle>.json`, and the handle is
@@ -954,7 +1015,7 @@ impl auto_complete::PipelinedBatchDriver for RealBatchDriver<'_> {
         let read_sidecar = || {
             result_path
                 .as_deref()
-                .and_then(read_pipelined_child_result_sidecar)
+                .and_then(consume_pipelined_child_result)
         };
         match child.wait() {
             Ok(status) => classify_pipelined_child_outcome(

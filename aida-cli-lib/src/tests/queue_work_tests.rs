@@ -3603,7 +3603,7 @@ fn a_child_that_reported_a_real_ci_failure_still_travels_the_shelvable_path() {
         "BUG-1462",
         Some(crate::auto_complete::DRIVE_EXIT_SHELVED),
         false,
-        || crate::read_pipelined_child_result_sidecar(&sidecar_path),
+        || crate::consume_pipelined_child_result(&sidecar_path),
     );
 
     // The load-bearing assertion, and the exact inverse of the test above: this
@@ -4526,7 +4526,7 @@ fn pipelined_sidecar_round_trips_a_permission_denied_failure() {
     )
     .expect("write sidecar");
 
-    let read = crate::read_pipelined_child_result_sidecar(&sidecar_path).expect("sidecar parses");
+    let read = crate::consume_pipelined_child_result(&sidecar_path).expect("sidecar parses");
     let failure = read.failure.as_ref().expect("failure survives the sidecar");
     assert_eq!(failure.kind, FailureKind::PermissionDenied);
     assert_eq!(failure.reason, reason);
@@ -5601,4 +5601,160 @@ fn story_2768_pipelined_drain_child_preserves_over_wip() {
         );
         assert_eq!(args.iter().any(|arg| arg == "--over-wip"), over_wip);
     }
+}
+
+// trace:BUG-3155 | ai:codex
+fn bug_3155_internal(result: auto_complete::OrchestrationResult, cause: &str) {
+    assert!(result.shelved_reason.is_none());
+    assert_ne!(result.exit_code, 0);
+    let failure = result.failure.unwrap();
+    assert_eq!(failure.kind, auto_complete::FailureKind::Internal);
+    assert!(failure.reason.contains(cause), "{}", failure.reason);
+}
+
+#[test]
+fn bug_3155_writer_errors() {
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        for (path, cause) in [
+            ("file/dir/result", "Not a directory"),
+            ("folder", "Is a directory"),
+        ] {
+            assert!(
+                stderr
+                    .lines()
+                    .any(|line| line.contains(path) && line.contains(cause)),
+                "{stderr}"
+            );
+        }
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("file"), "").unwrap();
+    std::fs::create_dir(dir.path().join("folder")).unwrap();
+    let result = auto_complete::OrchestrationResult::ok();
+    assert_eq!(crate::pipelined_process_exit_code(&result), 0);
+    for path in ["file/dir/result", "folder", "good"] {
+        let path = dir.path().join(path);
+        let _env = crate::test_env::EnvVarsGuard::set(&[(
+            "AIDA_PIPELINED_RESULT_PATH",
+            path.to_str().unwrap(),
+        )]);
+        let code = crate::pipelined_process_exit_code(&result);
+        let read = crate::consume_pipelined_child_result(&path);
+        if path.ends_with("good") {
+            assert_eq!(code, 0);
+            assert_eq!(read.unwrap().exit_code, 0);
+        } else {
+            assert_ne!(code, 0);
+            assert!(read.is_none());
+            bug_3155_internal(
+                crate::classify_pipelined_child_outcome("BUG-1", Some(code), false, || read),
+                "no result",
+            );
+        }
+    }
+}
+
+#[test]
+fn bug_3155_batch_and_next_wait() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    use auto_complete::PipelinedBatchDriver;
+    use std::fs;
+    let storage = Storage::new("requirements.yaml");
+    let mut batch = crate::RealBatchDriver {
+        storage: &storage,
+        user_id: "u".into(),
+        batch_name: "pair".into(),
+        role: None,
+        variant: auto_complete::AutoCompleteVariant::Full,
+        json: true,
+        permission_mode: None,
+        no_human: None,
+        escalate_mode: auto_complete::EscalateMode::Blocks,
+        steal: false,
+        force_claim: false,
+        over_wip: false,
+        allow_stale_base: false,
+        no_auto_rebase: false,
+        token_meter: None,
+        pipeline_depth: 2,
+        pipelined_children: Default::default(),
+        pipelined_result_paths: Default::default(),
+        next_pipelined_handle: 1,
+    };
+    let mut next = bug_1608_real_driver(&storage);
+    let exe = std::env::current_dir().unwrap().join("child");
+    crate::test_exec::write_executable(
+        &exe,
+        r#"#!/bin/sh
+set -e
+echo "$3" >> starts
+if test -f payload; then cat payload > "$AIDA_PIPELINED_RESULT_PATH"; fi
+"#,
+    );
+    let _guard = crate::kernel::test_aida_exe::set(exe);
+    let root = std::path::Path::new(".aida/pipelined-results");
+    fs::create_dir_all(root).unwrap();
+    let good = r#"{"exit_code":0,"no_change":true}"#;
+    for driver in [&mut batch as &mut dyn PipelinedBatchDriver, &mut next] {
+        for (i, case) in ["missing", "empty", "partial", "good", "stale", "blocked"]
+            .iter()
+            .enumerate()
+        {
+            let path = root.join(format!("BUG-1-{}.json", i + 1));
+            match *case {
+                "empty" => fs::write("payload", "").unwrap(),
+                "partial" => fs::write("payload", r#"{"exit_code":0"#).unwrap(),
+                "good" => fs::write("payload", good).unwrap(),
+                "stale" => fs::write(&path, good).unwrap(),
+                "blocked" => fs::create_dir(&path).unwrap(),
+                _ => {}
+            }
+            let handle = driver.start_spec_through_ci("BUG-1");
+            let result = driver.wait_spec_through_ci(handle);
+            if *case == "blocked" {
+                assert!(!std::path::Path::new("starts").exists());
+                bug_3155_internal(result, "Is a directory");
+                fs::remove_dir(path).unwrap();
+                continue;
+            }
+            assert_eq!(fs::read_to_string("starts").unwrap(), "BUG-1\n");
+            fs::remove_file("starts").unwrap();
+            let _ = fs::remove_file("payload");
+            if *case == "good" {
+                assert!(result.no_change);
+            } else {
+                bug_3155_internal(result, "no result");
+            }
+        }
+    }
+
+    // One outstanding child at a time so the second launch depends on the first result.
+    struct Pair<'a> {
+        heads: std::vec::IntoIter<String>,
+        driver: &'a mut dyn PipelinedBatchDriver,
+    }
+    impl auto_complete::BatchDriver for Pair<'_> {
+        fn next_head(&mut self) -> Option<String> {
+            self.heads.next()
+        }
+        fn stop_requested(&mut self) -> bool {
+            false
+        }
+        fn run_spec(&mut self, spec: &str) -> auto_complete::OrchestrationResult {
+            let handle = self.driver.start_spec_through_ci(spec);
+            self.driver.wait_spec_through_ci(handle)
+        }
+    }
+    let mut pair = Pair {
+        heads: vec!["BUG-1".into(), "BUG-2".into()].into_iter(),
+        driver: &mut batch,
+    };
+    let result = auto_complete::drain_batch(&mut pair, None, None);
+    assert_eq!(result.stopped_at.as_deref(), Some("BUG-1"));
+    assert!(result.shipped.is_empty() && result.shelved.is_empty());
+    assert_eq!(fs::read_to_string("starts").unwrap(), "BUG-1\n");
 }

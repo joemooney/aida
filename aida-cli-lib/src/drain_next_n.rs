@@ -1,9 +1,9 @@
 //! next-N drain driver: RealNextNDriver, next-keyword parsing, drain summary and cap stop, auto-complete run records and failure-bug drafting (STORY-1488 slice 1)
 // trace:STORY-1488 | ai:claude
 
+use crate::consume_pipelined_child_result;
 use crate::current_branch_head_sha;
 use crate::process_retry::RetryEtxtbsy;
-use crate::read_pipelined_child_result_sidecar;
 use crate::{
     aida_exe_path, auto_complete, auto_complete_head_candidates_with_blocked,
     auto_complete_head_candidates_with_roles, auto_complete_head_drivable, auto_complete_telemetry,
@@ -590,7 +590,7 @@ pub(crate) struct RealNextNDriver<'a> {
     // trace:STORY-1091 trace:ADR-28 | ai:codex
     pub(crate) pipeline_depth: usize,
     // trace:STORY-1091 trace:ADR-28 | ai:codex
-    pub(crate) pipelined_children: std::collections::HashMap<usize, std::process::Child>,
+    pub(crate) pipelined_children: std::collections::HashMap<usize, crate::PipelinedChild>,
     // trace:STORY-1091 trace:ADR-28 | ai:codex
     pub(crate) pipelined_result_paths: std::collections::HashMap<usize, std::path::PathBuf>,
     // trace:STORY-1091 trace:ADR-28 | ai:codex
@@ -736,6 +736,11 @@ impl auto_complete::PipelinedBatchDriver for RealNextNDriver<'_> {
             .join(".aida")
             .join("pipelined-results")
             .join(format!("{}-{}.json", spec, handle.0));
+        // trace:BUG-3155 | ai:codex
+        if let Err(fault) = crate::clear_pipelined_result(&result_path) {
+            self.pipelined_children.insert(handle.0, Err(fault));
+            return handle;
+        }
         let mut cmd = std::process::Command::new(exe);
         // BUG-1568: the child takes the drain lock at its top while the parent
         // batch drive still holds it, so it must BORROW. Without that it is
@@ -755,7 +760,7 @@ impl auto_complete::PipelinedBatchDriver for RealNextNDriver<'_> {
         }
         match cmd.spawn_retrying_etxtbsy() {
             Ok(child) => {
-                self.pipelined_children.insert(handle.0, child);
+                self.pipelined_children.insert(handle.0, Ok(child));
                 self.pipelined_result_paths.insert(handle.0, result_path);
                 handle
             }
@@ -775,8 +780,14 @@ impl auto_complete::PipelinedBatchDriver for RealNextNDriver<'_> {
         &mut self,
         handle: auto_complete::PipelinedHandle,
     ) -> auto_complete::OrchestrationResult {
-        let Some(mut child) = self.pipelined_children.remove(&handle.0) else {
-            return auto_complete::OrchestrationResult::failed(auto_complete::Phase::Implementer);
+        let mut child = match self.pipelined_children.remove(&handle.0) {
+            Some(Ok(child)) => child,
+            Some(Err(fault)) => return *fault,
+            None => {
+                return auto_complete::OrchestrationResult::failed(
+                    auto_complete::Phase::Implementer,
+                )
+            }
         };
         let result_path = self.pipelined_result_paths.remove(&handle.0);
         // The sidecar is named `<spec>-<handle>.json`, and the handle is
@@ -792,7 +803,7 @@ impl auto_complete::PipelinedBatchDriver for RealNextNDriver<'_> {
         let read_sidecar = || {
             result_path
                 .as_deref()
-                .and_then(read_pipelined_child_result_sidecar)
+                .and_then(consume_pipelined_child_result)
         };
         match child.wait() {
             Ok(status) => classify_pipelined_child_outcome(
