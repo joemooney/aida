@@ -1520,6 +1520,8 @@ pub(crate) fn queue_review_for_open_pr(
     // the user instead of having them spelunk for the right invocation.
     // Filed and AlreadyExists are the only "no action needed" cases.
     // trace:BUG-86 | ai:claude
+    // trace:BUG-3135 | ai:codex
+    let branch = aida_core::work_binding::shell_quote(branch);
     match outcome.status {
         AutoQueueStatus::SkippedByDesign => {
             eprintln!(

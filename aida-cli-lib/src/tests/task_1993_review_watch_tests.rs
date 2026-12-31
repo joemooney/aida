@@ -7452,3 +7452,62 @@ mod task3883_capped_pickup {
 // trace:BUG-3078 | ai:claude
 #[path = "bug_3078_s2a_filter_held_tests.rs"]
 mod bug_3078_s2a;
+
+// trace:BUG-3135 | ai:codex
+#[test]
+fn bug_3135_watch() {
+    let (_temp, store) = fixture();
+    let c = change(1, 1, false);
+    let mut gone = Command::new("true").spawn().unwrap();
+    let dead = Identity::child(&gone).unwrap();
+    gone.wait().unwrap();
+    let mut attempt = dispatch(select(&store, &c, None, 1).unwrap());
+    for retry in 0..=3 {
+        assert_eq!(attempt.pickup.pickup_retries, retry);
+        execute_reservation(
+            &store,
+            "PR-1",
+            &attempt.token,
+            |_| Ok(()),
+            |_| anyhow::bail!("queue work exited exit status: 1: {REVIEW_STORY_RETRY} forge down"),
+        )
+        .unwrap_err();
+        let receipt = |due| {
+            store
+                .transaction("PR-1", |state| {
+                    let a = &mut state.entries.get_mut("PR-1").unwrap().attempts[0];
+                    a.identity = Some(dead.clone());
+                    if due {
+                        a.pickup.pickup_retry_at = Some(chrono::Utc::now());
+                    }
+                    Ok(())
+                })
+                .unwrap()
+        };
+        receipt(false);
+        let (action, admission) = select_with_coverage(&store, &c, None, 1, || None).unwrap();
+        if retry == 3 {
+            assert!(matches!(action, Action::Skip(reason) if reason.contains("retry cap")));
+            break;
+        }
+        assert!(
+            matches!(&admission, Admission::Held { why, .. } if why.contains("backoff") && why.contains("forge down")),
+            "{admission:?}"
+        );
+        receipt(true);
+        attempt = dispatch(select(&store, &c, None, 1).unwrap());
+    }
+    let c = change(2, 1, false);
+    let a = dispatch(select(&store, &c, None, 1).unwrap());
+    execute_reservation(
+        &store,
+        "PR-2",
+        &a.token,
+        |_| Ok(()),
+        |_| anyhow::bail!("{REVIEW_STORY_HELD} STORY-1 (Completed)"),
+    )
+    .unwrap_err();
+    assert!(
+        matches!(select(&store, &c, None, 1).unwrap(), Action::Skip(reason) if reason.contains("STORY-1"))
+    );
+}

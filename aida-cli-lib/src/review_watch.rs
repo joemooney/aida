@@ -1531,6 +1531,10 @@ impl Store {
             // attempt. Retry this head at most once for a transient lease/setup blocker.
             // An ambiguous or still-live child retains the terminal refusal.
             // trace:BUG-2450 | ai:codex
+            // trace:BUG-3135 | ai:codex
+            attempt.setup_retry |= diagnostic
+                .as_deref()
+                .is_some_and(|d| d.contains(REVIEW_STORY_RETRY) || d.contains(REVIEW_STORY_HELD));
             let setup_failed = setup_conversion
                 && phase == Phase::Exited
                 && (!attempt.setup_retry || attempt.retryable_fetch)
@@ -1909,6 +1913,8 @@ fn held_why(reason: &str) -> String {
         .to_string()
 }
 
+pub(crate) const REVIEW_STORY_RETRY: &str = "review story handoff failed:";
+pub(crate) const REVIEW_STORY_HELD: &str = "review story unavailable:";
 /// The pickup-retry refusal at the cap; a capped held tree is surfaced on the
 /// retained-checkout doctor finding at once. trace:TASK-3921 | ai:claude
 pub(crate) const PICKUP_RETRY_CAP: &str = "pickup retry cap reached";
@@ -1922,8 +1928,9 @@ fn waits_on_pickup(a: &Attempt, key: &str) -> bool {
     let branch = key.to_ascii_lowercase();
     a.phase == Phase::Exited
         && !(a.reviewer_spawning || a.retryable_fetch || a.identity.is_none())
-        && (a.diagnostic.as_deref())
-            .is_some_and(|d| held_tree(d, &branch) || d.contains("lock busy"))
+        && a.diagnostic.as_deref().is_some_and(|d| {
+            held_tree(d, &branch) || d.contains("lock busy") || d.contains(REVIEW_STORY_RETRY)
+        })
 }
 
 fn held_tree(diagnostic: &str, branch: &str) -> bool {
@@ -1943,20 +1950,12 @@ fn pickup_retry(
     conclusive: bool,
     tree_probe: Option<&(String, Result<WorktreeProbe>)>,
 ) -> Option<std::result::Result<(), String>> {
-    if attempt.phase != Phase::Exited
-        || attempt.reviewer_spawning
-        || attempt.identity.is_none()
-        || attempt.retryable_fetch
-        || conclusive
-    {
+    if conclusive || !waits_on_pickup(attempt, key) {
         return None;
     }
     let diagnostic = attempt.diagnostic.as_deref()?;
     let branch = key.to_ascii_lowercase();
     let held_tree = held_tree(diagnostic, &branch);
-    if !held_tree && !diagnostic.contains("lock busy") {
-        return None;
-    }
     if attempt.unrecorded_descendant()
         || attempt.reviewer.is_some()
         || attempt
@@ -1976,11 +1975,14 @@ fn pickup_retry(
     let delay = chrono::Duration::seconds(60 << attempt.pickup.pickup_retries);
     let deadline = *attempt.pickup.pickup_retry_at.get_or_insert(now + delay);
     if now < deadline {
-        return Some(Err(format!("pickup backoff until {deadline}")));
+        let reason = format!("pickup backoff until {deadline} {diagnostic}");
+        return Some(Err(reason));
     }
     // The receipt retains the producer's lock name. Only probe known locks
     // relative to this project, never a path supplied by diagnostic text.
-    let available = if held_tree {
+    let available = if diagnostic.contains(REVIEW_STORY_RETRY) {
+        Ok(())
+    } else if held_tree {
         match tree_probe {
             Some((token, result)) if token == &attempt.token => result
                 .as_ref()
