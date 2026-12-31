@@ -22,12 +22,12 @@ description: |
 
   DECISION (agent, 22:28): the kept values of the status line stand in `aida-cache` in the common git folder, not below `.aida/`.
   Why: git never lists that folder, so the file can not make a checkout look changed in a project without our ignore rule.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-31T09:12:56.692709991Z
+modified_at: 2026-12-31T09:17:20.901886305Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5f1daa90
@@ -723,6 +723,13 @@ history:
 
       DECISION (agent, 22:28): the kept values of the status line stand in `aida-cache` in the common git folder, not below `.aida/`.
       Why: git never lists that folder, so the file can not make a checkout look changed in a project without our ignore rule.
+- id: 01a2cb63-bc85-7c43-8da2-466df065864d
+  author: aida-session-start
+  timestamp: 2026-12-31T09:17:20.901884423Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: b20cd22fa6f
