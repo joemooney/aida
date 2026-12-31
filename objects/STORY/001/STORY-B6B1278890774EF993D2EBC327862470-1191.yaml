@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T07:39:52.708451941Z
-modified_at: 2026-12-31T14:59:41.866620489Z
+modified_at: 2026-12-31T14:59:50.337782949Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:017a6026
@@ -579,6 +579,13 @@ comments:
   created_at: 2026-12-31T14:36:34.371796016Z
   modified_at: 2026-12-31T14:36:34.371796016Z
   session_id: 01a2cc83669b
+- id: 01a2cc9d-4d8a-7bb3-b851-1f05907b35bb
+  author: joe
+  content: 'ADVISOR 2026-12-31: part 1 is on main as 7d8f9a69294 (PR 6829). Part 2 (brief 1b5abb87d4fc) may start.'
+  created_at: 2026-12-31T14:59:50.337782949Z
+  modified_at: 2026-12-31T14:59:50.337782949Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ca62-4918-7413-977a-dc830e98b7eb
   author: joe
