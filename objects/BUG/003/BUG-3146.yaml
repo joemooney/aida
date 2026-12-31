@@ -26,9 +26,11 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T18:45:46.870504910Z
-modified_at: 2026-12-31T04:48:48.917715911Z
+modified_at: 2026-12-31T04:55:34.297705115Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:089f9ab1
+- deferred-comment:finding-hash:18660994
 - deferred-comment:finding-hash:84159eb2
 - deferred-comment:finding-hash:d4b23039
 - deferred-comment:finding-hash:eaa88d1c
@@ -99,6 +101,32 @@ comments:
   created_at: 2026-12-30T22:52:51.235145596Z
   modified_at: 2026-12-30T22:52:51.235145596Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ca74-11ae-7c91-b3da-988d97efad49
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:18660994
+
+    from-review:BUG-3146
+    Reviewed sha: 4e2ffcc75186553ae1ff08b87e065f5faa7345dc
+
+    Deferred follow-up for BUG-3122.acfdb67f. The skill now tells lanes what to write, but story_1662_standalone_implementer_tests.rs:1230-1254 pins that sentence only for the launch and command. Removing the instruction at skills/aida-pickup.md:60-61 leaves the host example, flag, /tmp and trailer strings intact. The drain test below checks other wording. Assert the new guidance in the skill and expanded pickup prompt as well.
+  created_at: 2026-12-31T04:55:34.062949292Z
+  modified_at: 2026-12-31T04:55:34.062949292Z
+  session_id: 01a2ca70389c
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ca74-1299-77c3-93d5-c492c65c144f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:089f9ab1
+
+    from-review:BUG-3146
+    Reviewed sha: 4e2ffcc75186553ae1ff08b87e065f5faa7345dc
+
+    Deferred follow-up for BUG-3129. The getting-started comment at line 31 still offers setting AIDA_RELEASE_HOST=gitlab alone. That worked at ca3524d6f467b8d19d1c741cf6d06a173de78e95. With the required validation in scripts/install.sh:123, that selector alone now exits 1. Say that both selectors require AIDA_GITLAB_BASE_URL and tell readers to replace the example address. Refresh the showcase HTML and search text too.
+  created_at: 2026-12-31T04:55:34.297700304Z
+  modified_at: 2026-12-31T04:55:34.297700304Z
+  session_id: 01a2ca70389c
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c84c-99f6-7c61-b59e-2832e7a88587
