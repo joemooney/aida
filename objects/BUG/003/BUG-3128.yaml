@@ -20,8 +20,17 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T10:57:45.069928321Z
-modified_at: 2026-12-30T11:01:36.556917489Z
+modified_at: 2026-12-31T00:37:28.581374380Z
 req_type: Bug
+comments:
+- id: 01a2c987-cab3-7591-96e2-97ae1b25afd4
+  author: joe
+  content: |
+    One more test that only lanes make red: `alias_answers_the_cross_cutting_gates_as_queue_work_does` (aida-cli-lib, `task_1715_pr_review_alias_tests.rs`, about line 113; a difference between the policy of `pr review` and of `queue work`). In the lane of BUG-3135 it was red three times out of three on the base 9113063ab787 as well; main's full CI of 2026-12-30 16:42 has it green. It belongs into the list of this spec: seven tests now. The cause is not looked at yet.
+  created_at: 2026-12-31T00:37:28.581374380Z
+  modified_at: 2026-12-31T00:37:28.581374380Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c69c-d4ac-7b60-8ce9-db031766e51b
   author: joe
