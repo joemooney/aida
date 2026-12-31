@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-04T17:54:51.353376Z
-modified_at: 2026-12-27T13:04:51.956848253Z
+modified_at: 2026-12-31T04:58:23.246735636Z
 req_type: Task
 tags:
 - area:containment
@@ -927,6 +927,13 @@ comments:
   created_at: 2026-12-27T13:04:47.278001867Z
   modified_at: 2026-12-27T13:04:47.278001867Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2ca76-a7ea-7d20-a354-7eb59b49c865
+  author: joe
+  content: 'ADVISOR 2026-12-30, disposition: joined into STORY-2460. Its evidence stands on the story too.'
+  created_at: 2026-12-31T04:58:23.246735636Z
+  modified_at: 2026-12-31T04:58:23.246735636Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a1a7b3-3699-7713-8ae7-69568c287956
   author: joe
