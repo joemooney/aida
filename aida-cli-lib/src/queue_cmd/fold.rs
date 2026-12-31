@@ -59,7 +59,7 @@ pub(crate) fn require_fold_grant(check: GrantCheck) -> Result<(String, String)> 
         }
     };
     let seat = crate::gate::dispatch_deps::canonical_role_name(&grant.seat);
-    if seat != "advisor" && seat != "dispatch" {
+    if !crate::gate::seat_authority::FOLD_SEATS.contains(&seat.as_str()) {
         bail!("--fold needs an advisor or dispatch grant; this session holds a {seat} grant");
     }
     Ok((grant.id, seat))
