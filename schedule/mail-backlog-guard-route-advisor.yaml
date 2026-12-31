@@ -5,4 +5,10 @@ last_by:
   session: 01a2ccec-ae85-70d2-a914-49b512a6785f
   vendor: claude
 result: done
-note: all three addresses read 13:36
+note: 'advisor: unread [request] from review-watch, 2h14m old: PR-6842: ready to ship; advisor: unread [request] from schedule, 2h02m old: Scheduled check failed: landing-drought; advisor: unread [request] from schedule, 2h02m old: Scheduled check failed: session-hygiene; claude-advisor-169: unread [request] from aida-desk, 111m old: WRITTEN: PAUSE: finish what you have started, up to its merge or until it waits …; advisor: unread [request] from schedule, 109m old: Scheduled check failed: stalled-reviews'
+due_since: 2026-12-31T23:02:20.551354805Z
+due_reason: on CronJobFired:mail-backlog-guard-route-advisor
+due_failure:
+  trip_id: mail-backlog-guard-route-advisor@2026-12-31T23:02:20Z
+  job: mail-backlog
+  error: 'advisor: unread [request] from review-watch, 2h14m old: PR-6842: ready to ship; advisor: unread [request] from schedule, 2h02m old: Scheduled check failed: landing-drought; advisor: unread [request] from schedule, 2h02m old: Scheduled check failed: session-hygiene; claude-advisor-169: unread [request] from aida-desk, 111m old: WRITTEN: PAUSE: finish what you have started, up to its merge or until it waits …; advisor: unread [request] from schedule, 109m old: Scheduled check failed: stalled-reviews'
