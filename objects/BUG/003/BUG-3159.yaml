@@ -15,12 +15,12 @@ description: |
   - [x] A second case holds what happens without a forge: the policy of a plain write, as today.
   - [x] It is red when `aida pr review` gets another policy than `aida queue work`.
   - [x] The program does not change.
-status: Approved
+status: Completed
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T04:26:10.893209713Z
-modified_at: 2026-12-31T12:47:10.704601612Z
+modified_at: 2026-12-31T12:47:11.629661199Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:017a6026
@@ -339,6 +339,15 @@ history:
       - [x] A second case holds what happens without a forge: the policy of a plain write, as today.
       - [x] It is red when `aida pr review` gets another policy than `aida queue work`.
       - [x] The program does not change.
+- id: 01a2cc23-db0d-7ae3-9630-1bffdcbdcb73
+  author: joe
+  timestamp: 2026-12-31T12:47:11.629658319Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 filed_at:
   code_sha: 1a1bdf02942b6e1a7b6cabbae86f9b07e87bcde9
   branch: main
@@ -348,3 +357,6 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-31T12:47:11.471544519Z
