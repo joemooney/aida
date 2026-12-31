@@ -7,7 +7,7 @@ description: |
 
   The step deepens the shallow checkout once (`git fetch --deepen=200`) and then runs `scripts/check-help-golden-cochange.sh`, which needs the merge base with the base branch. In run 52910322516 the fetch ended without an error, the merge base was not there, and the script ended with 2: "cannot resolve a merge base with 'origin/main'; fetch it first". The branch had one commit and its merge base was ten commits behind main, so 200 commits were enough. The step "Test time budget" in the same workflow already knows this ("a deepening fetch can return 0 without bringing the parent") and tries a second way; this step does not. The later steps of the job do not run, so the whole job has to be repeated.
 
-  What is not known: why the fetch brings nothing. The step prints nothing about it.
+  Cause, shown against GitHub on 2026-12-30: while the run went on, the forge made a new merge commit for the same pull request, and no ref held the tested one any more. For such a commit the server answers the deepening of the base branch with success and brings no parent. A repeat of the job takes the old commit again and stays red; only a new run helps. Fetching the tested commit by its name with a depth of 200 brings the base in one second.
 
   ## Acceptance Criteria
   - [ ] After the fetch the step looks for the merge base; if it is missing it tries once more in another way, and only then fails.
@@ -20,7 +20,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T06:04:28.614084370Z
-modified_at: 2026-12-31T06:06:36.115448515Z
+modified_at: 2026-12-31T06:36:18.529300656Z
 req_type: Bug
 comments:
 - id: 01a2cab5-1b4a-74b1-864f-136834e4fd49
@@ -49,6 +49,39 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2cad0-4ce1-7aa2-9e13-7a93db94e9f7
+  author: joe
+  timestamp: 2026-12-31T06:36:18.529299610Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-30 23:08): a full CI run of an approved change went red in the step "Help golden snapshot co-change guard" and held up a landing.
+
+      The step deepens the shallow checkout once (`git fetch --deepen=200`) and then runs `scripts/check-help-golden-cochange.sh`, which needs the merge base with the base branch. In run 52910322516 the fetch ended without an error, the merge base was not there, and the script ended with 2: "cannot resolve a merge base with 'origin/main'; fetch it first". The branch had one commit and its merge base was ten commits behind main, so 200 commits were enough. The step "Test time budget" in the same workflow already knows this ("a deepening fetch can return 0 without bringing the parent") and tries a second way; this step does not. The later steps of the job do not run, so the whole job has to be repeated.
+
+      What is not known: why the fetch brings nothing. The step prints nothing about it.
+
+      ## Acceptance Criteria
+      - [ ] After the fetch the step looks for the merge base; if it is missing it tries once more in another way, and only then fails.
+      - [ ] When it still fails, the log shows the output of both fetches and whether the checkout is still shallow.
+      - [ ] A missing merge base is never taken as "nothing changed": the step stays red.
+      - [ ] A test shows all three: base there at once, there only after the second try, never there.
+      - [ ] Every other step of ci.yml that needs the merge base after a fetch is named in the change's text, with the reason why it needs this or not.
+    new_value: |
+      ORIGIN (agent, 2026-12-30 23:08): a full CI run of an approved change went red in the step "Help golden snapshot co-change guard" and held up a landing.
+
+      The step deepens the shallow checkout once (`git fetch --deepen=200`) and then runs `scripts/check-help-golden-cochange.sh`, which needs the merge base with the base branch. In run 52910322516 the fetch ended without an error, the merge base was not there, and the script ended with 2: "cannot resolve a merge base with 'origin/main'; fetch it first". The branch had one commit and its merge base was ten commits behind main, so 200 commits were enough. The step "Test time budget" in the same workflow already knows this ("a deepening fetch can return 0 without bringing the parent") and tries a second way; this step does not. The later steps of the job do not run, so the whole job has to be repeated.
+
+      Cause, shown against GitHub on 2026-12-30: while the run went on, the forge made a new merge commit for the same pull request, and no ref held the tested one any more. For such a commit the server answers the deepening of the base branch with success and brings no parent. A repeat of the job takes the old commit again and stays red; only a new run helps. Fetching the tested commit by its name with a depth of 200 brings the base in one second.
+
+      ## Acceptance Criteria
+      - [ ] After the fetch the step looks for the merge base; if it is missing it tries once more in another way, and only then fails.
+      - [ ] When it still fails, the log shows the output of both fetches and whether the checkout is still shallow.
+      - [ ] A missing merge base is never taken as "nothing changed": the step stays red.
+      - [ ] A test shows all three: base there at once, there only after the second try, never there.
+      - [ ] Every other step of ci.yml that needs the merge base after a fetch is named in the change's text, with the reason why it needs this or not.
 filed_at:
   code_sha: ca3524d6f467b8d19d1c741cf6d06a173de78e95
   branch: main
