@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:10:43.336454202Z
-modified_at: 2026-12-30T13:03:34.554182787Z
+modified_at: 2026-12-31T07:54:14.745737739Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -162,6 +162,13 @@ comments:
   created_at: 2026-12-30T13:03:34.554182787Z
   modified_at: 2026-12-30T13:03:34.554182787Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb17-a6ba-7cc3-9fed-1d7d4ca72bb4
+  author: joe
+  content: 'Advisor ruling: PR 6764: Search the files for the open heads, read only the specs of the events found there; as in brief-BUG-3106-r2.md.'
+  created_at: 2026-12-31T07:54:14.586498715Z
+  modified_at: 2026-12-31T07:54:14.586498715Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c33a-2434-7d82-859c-5f2193cbb83c
