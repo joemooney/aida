@@ -338,6 +338,7 @@ pub(crate) fn batch_outcome_label(outcome: &auto_complete::BatchDrainOutcome) ->
         BatchDrainOutcome::Drained => "drained",
         BatchDrainOutcome::MaxReached => "max-reached",
         BatchDrainOutcome::Failed(_) => "failed",
+        BatchDrainOutcome::NoResult(_) => "no-result", // trace:BUG-3155 | ai:codex
         BatchDrainOutcome::Stalled => "stalled",
         BatchDrainOutcome::Mismatched { .. } => "mismatched",
         BatchDrainOutcome::Inconclusive => "inconclusive",
@@ -349,15 +350,25 @@ pub(crate) fn batch_outcome_label(outcome: &auto_complete::BatchDrainOutcome) ->
 }
 
 /// BUG-1930: the machine `halt_reason` of a drain summary: the environmental
-/// cause slug when the drain halted on a blocked environment, else `null`.
+/// cause slug for a blocked environment, the reason for a missing child
+/// result, or `null` for other outcomes.
 // trace:BUG-1930 | ai:claude
 pub(crate) fn batch_halt_reason(outcome: &auto_complete::BatchDrainOutcome) -> serde_json::Value {
     match outcome {
+        auto_complete::BatchDrainOutcome::NoResult(reason) => reason.clone().into(),
         auto_complete::BatchDrainOutcome::EnvironmentBlocked { cause } => {
             serde_json::Value::String((*cause).to_string())
         }
         _ => serde_json::Value::Null,
     }
+}
+
+// trace:BUG-3155 | ai:codex
+pub(crate) fn emit_no_result(reason: &str, stopped: &Option<String>, shipped: &str) {
+    let spec = stopped.as_deref().unwrap_or("<spec>");
+    eprintln!("{reason}");
+    eprintln!("  Already shipped: {shipped}");
+    eprintln!("  Read the child's log, then run `aida show {spec}`, then start the drain again.");
 }
 
 /// BUG-1930: the human summary lines for an environment-blocked drain,
@@ -1234,6 +1245,9 @@ pub(crate) fn emit_next_n_drain_summary(
                 "  {} more items remain queued — re-run `aida queue work next{n} --auto-complete` to continue",
                 "→".dimmed()
             );
+        }
+        BatchDrainOutcome::NoResult(reason) => {
+            emit_no_result(reason, &result.stopped_at, &shipped_list);
         }
         BatchDrainOutcome::Failed(phase) => {
             let stopped = result.stopped_at.as_deref().unwrap_or("<spec>");

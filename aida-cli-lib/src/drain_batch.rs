@@ -780,16 +780,17 @@ pub(crate) fn pipelined_child_reported_nothing(
         .map(|c| format!("exit code {c}"))
         .unwrap_or_else(|| "a signal".to_string());
     let mut result = auto_complete::OrchestrationResult::failed(auto_complete::Phase::Ci);
-    result.failure = Some(auto_complete::PhaseFailure::of(
+    // trace:BUG-3155 | ai:codex
+    let mut failure = auto_complete::PhaseFailure::of(
         auto_complete::FailureKind::Internal,
         format!(
-            "the pipelined child for {spec} ended with {exit} (no result) without reporting a drive \
-             outcome, so it may never have started {spec} at all — a refused drain lock, a \
-             failed spawn and a missing binary are indistinguishable here. This is an \
-             orchestrator-layer fault, NOT a phase failure of {spec}; read the child's own \
-             drain log before treating {spec} as the problem."
+            "The child for {spec} ended without a result ({exit}, no result). \
+             We don't know how far it got. This is NOT a phase failure report. \
+             A refused drain lock could have stopped it before it started."
         ),
-    ));
+    );
+    failure.child_reported_nothing = true;
+    result.failure = Some(failure);
     result
 }
 
@@ -805,7 +806,7 @@ pub(crate) fn pipelined_child_reported_nothing(
 /// instead of continuing past a red member.
 ///
 /// `sidecar` is a closure because reading the sidecar CONSUMES the file; the
-/// unreported arm must not touch it.
+/// unknown exit codes and signals do not consume it.
 // trace:BUG-1570 | ai:claude
 pub(crate) fn classify_pipelined_child_outcome(
     spec: &str,
@@ -816,6 +817,18 @@ pub(crate) fn classify_pipelined_child_outcome(
     if success {
         // trace:BUG-3155 | ai:codex
         return sidecar().unwrap_or_else(|| pipelined_child_reported_nothing(spec, exit_code));
+    }
+    // A hard CI failure can also have a current report. Require matching
+    // phase and exit evidence before attributing it to CI. trace:BUG-3155 | ai:codex
+    if exit_code == Some(auto_complete::DRIVE_EXIT_HARD_FAIL) {
+        if let Some(result) = sidecar().filter(|r| {
+            r.failed_phase == Some(auto_complete::Phase::Ci)
+                && r.exit_code == auto_complete::Phase::Ci.index()
+                && r.process_exit_code() == auto_complete::DRIVE_EXIT_HARD_FAIL
+        }) {
+            return result;
+        }
+        return pipelined_child_reported_nothing(spec, exit_code);
     }
     if exit_code == Some(auto_complete::DRIVE_EXIT_SHELVED) {
         return sidecar().unwrap_or_else(|| {
@@ -2094,7 +2107,11 @@ pub(crate) fn emit_batch_chain_summary(
     let plural = if n == 1 { "" } else { "s" };
     eprintln!();
 
-    if result.shipped.is_empty() && result.punted.is_empty() && result.escalated.is_empty() {
+    if !matches!(result.outcome, BatchDrainOutcome::NoResult(_))
+        && result.shipped.is_empty()
+        && result.punted.is_empty()
+        && result.escalated.is_empty()
+    {
         eprintln!(
             "{} no queued items found in any requested batch: {}",
             crate::glyph(crate::glyphs::Glyph::Cross).red().bold(),
@@ -2127,6 +2144,9 @@ pub(crate) fn emit_batch_chain_summary(
                     "→".dimmed()
                 );
             }
+        }
+        BatchDrainOutcome::NoResult(reason) => {
+            crate::drain_next_n::emit_no_result(reason, &result.stopped_at, &shipped_list);
         }
         BatchDrainOutcome::Failed(phase) => {
             let batch = result.stopped_batch.as_deref().unwrap_or("<batch>");
@@ -2440,6 +2460,9 @@ pub(crate) fn emit_batch_drain_summary(
                  `aida queue work --batch {batch_name} --auto-complete`",
                 "→".dimmed()
             );
+        }
+        BatchDrainOutcome::NoResult(reason) => {
+            crate::drain_next_n::emit_no_result(reason, &result.stopped_at, &shipped_list);
         }
         BatchDrainOutcome::Failed(phase) => {
             let stopped = result.stopped_at.as_deref().unwrap_or("<spec>");
