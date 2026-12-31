@@ -5,7 +5,7 @@
 
 use super::event::GateEvent;
 use super::{ledger_dir, store, store_root, ChangeKey};
-use crate::gate::review_verdict::{same_reviewed_sha, JsonObj};
+use crate::gate::review_verdict::{same_reviewed_sha, verdict_path, JsonObj};
 use std::path::{Path, PathBuf};
 
 /// A spec ID usable as a file name: no separators, no `..`, no change key.
@@ -264,8 +264,7 @@ fn verdict_events(root: &Path, key: &str) -> Vec<GateEvent> {
     let raw: Vec<GateEvent> = changes
         .into_iter()
         .flat_map(|change| store::read_file(root, change))
-        .filter(|e| !e.is_spec_only())
-        .filter(|e| e.verdict_record().is_some() && e.spec.as_deref() == Some(spec.as_str()))
+        .filter(|e| spec_read_takes(e, &spec))
         .collect();
     // As for change-keyed reads, incomplete discovery withholds every bound
     // copy a foreign change could own. trace:BUG-2517 | ai:claude
@@ -308,6 +307,47 @@ fn verdict_events(root: &Path, key: &str) -> Vec<GateEvent> {
     }
     out.retain(|e| terminal_annotation_matches(e, key));
     out
+}
+
+/// Whether a spec-keyed read of `spec` takes `event` from a change ledger.
+// trace:BUG-3106 | ai:claude
+pub(crate) fn spec_read_takes(event: &GateEvent, spec: &str) -> bool {
+    !event.is_spec_only() && event.verdict_record().is_some() && event.spec.as_deref() == Some(spec)
+}
+
+/// The `keys` whose files hold one of `heads`, by a raw search of the shared
+/// store's files the keys' reads take and the publications. A change ledger
+/// gives the spec of each event the spec read takes; another file its key.
+// trace:BUG-3106 | ai:claude
+pub(crate) fn head_keys(at: &Path, heads: &[&str], keys: &[String]) -> Result<Vec<String>, String> {
+    let why = |path: &Path, e: &dyn std::fmt::Display| format!("{} ({e})", path.display());
+    let root = store_root(at).map_err(|e| why(at, &e))?;
+    let published = crate::gate::review_publication::published_at(at, heads, keys);
+    let mut found = published.map_err(|e| format!("the published reviews ({e:#})"))?;
+    for key in keys {
+        let change = ChangeKey::parse(key);
+        let spec_files = [verdict_path(at, key), store::unbound_file(&root, key)];
+        let files = change.map_or(spec_files.to_vec(), |c| vec![store::ledger_file(&root, c)]);
+        for path in files {
+            let (body, meta) = (store::read_regular(&path), std::fs::metadata(&path));
+            match meta {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(why(&path, &e)),
+                Ok(meta) if meta.is_file() && body.is_none() => return Err(why(&path, &"unread")),
+                _ => {}
+            }
+            let body = body.unwrap_or_default();
+            let holds = heads.iter().any(|head| body.contains(head));
+            found.extend((holds && change.is_none()).then(|| key.clone()));
+            let lines = body.lines().filter(|l| holds && change.is_some());
+            for line in lines.filter(|l| !l.trim().is_empty()) {
+                let event: GateEvent = serde_json::from_str(line).map_err(|e| why(&path, &e))?;
+                let spec = event.spec.as_deref().and_then(spec_key);
+                found.extend(spec.filter(|spec| spec_read_takes(&event, spec)));
+            }
+        }
+    }
+    let found = |key: &&String| found.iter().any(|f| f.eq_ignore_ascii_case(key));
+    Ok(keys.iter().filter(found).cloned().collect())
 }
 
 // Use the same lifecycle scope when the caller has already checked the ledger.

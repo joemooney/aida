@@ -1645,3 +1645,30 @@ fn bug_3123_a_publication_counts_only_by_its_receipt() {
     .unwrap();
     assert_eq!(f.receipts(&f.b, "PR-7").len(), published + 1);
 }
+
+/// BUG-3106: an approval published by another node, where this node holds
+/// only an older verdict of the spec at another head, is found by the head
+/// search: one search of the receipts at the store tip.
+// trace:BUG-3106 | ai:claude
+#[test]
+fn bug3106_a_published_approval_is_found_by_the_head_search() {
+    if !available() {
+        return;
+    }
+    let f = Fixture::new();
+    {
+        let _env = env(&f.temp.path().join("home-b"));
+        f.collect(&f.record("approved", "reviewer-session"))
+            .unwrap();
+    }
+    let _env = env(&f.temp.path().join("home-a"));
+    f.sync(&f.a);
+    let old = serde_json::json!({"verdict":"request-changes","reviewed_sha":"d".repeat(40)});
+    write(&f.a, ".aida/review-verdicts/STORY-1.json", old.to_string());
+    let keys = rv::verdict_keys(&f.a);
+    let found = ledger::project::head_keys(&f.a, &[f.sha.as_str()], &keys).unwrap();
+    assert_eq!(found, ["STORY-1"]);
+    let verdict = rv::read_recorded_verdict(&f.a, "STORY-1").unwrap();
+    assert!(verdict.kind.approves(), "{verdict:?}");
+    assert_eq!(verdict.reviewed_sha.as_deref(), Some(f.sha.as_str()));
+}

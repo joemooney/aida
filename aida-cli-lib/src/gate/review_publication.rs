@@ -1247,6 +1247,34 @@ pub(crate) fn recorded_change_keys(root: &Path) -> Vec<String> {
     keys
 }
 
+/// The `labels` whose spec a committed receipt holding one of `heads` covers:
+/// one raw search of the receipts at the store tip, then the spec index.
+// trace:BUG-3106 | ai:claude
+pub(crate) fn published_at(root: &Path, heads: &[&str], labels: &[String]) -> Result<Vec<String>> {
+    let Some((store, tip)) = store_view(root)? else {
+        return Ok(Vec::new());
+    };
+    let patterns: Vec<&str> = heads.iter().flat_map(|head| ["-e", head]).collect();
+    let args = [&["grep", "-lF"][..], &patterns, &[&tip, "--", CHANGES]].concat();
+    let out = output(reader(&store, &args))?;
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    ensure!(out.status.code().is_some_and(|code| code < 2), "{stderr}");
+    let found = String::from_utf8(out.stdout)?;
+    let changes: Vec<&str> = found.lines().filter_map(|p| p.split('/').nth(3)).collect();
+    if changes.is_empty() {
+        return Ok(Vec::new());
+    }
+    let listing = ["ls-tree", "-r", "--name-only", &tip, SPEC_INDEX];
+    let index = text(git(&store, &listing)?)?;
+    let marks = |p: &&str| p.rsplit('/').next().is_some_and(|c| changes.contains(&c));
+    let covered: Vec<&str> = index.lines().filter(marks).collect();
+    let covers = |key: SpecKey| covered.iter().any(|p| p.contains(&key.to_string()));
+    let mut specs = super::canon::GateSpec::resolve_all(root, labels).into_iter();
+    let mut labels = labels.to_vec();
+    labels.retain(|_| specs.next().and_then(|spec| spec.key).is_some_and(covers));
+    Ok(labels)
+}
+
 /// Change ids select their own change (spec ids are then coverage the
 /// approval must hold). Spec-only ids route through [`spec_change`].
 fn current_for(
