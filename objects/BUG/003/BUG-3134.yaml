@@ -18,12 +18,12 @@ description: |
   ## Not in it
   The missing rule itself (BUG-3113). Files that are meant to be shared.
   Code to start from: aida-cli-lib/src/doctor/local_files.rs at commit 91b8ee95d8e2 (pull request 6767, round 2), and the review of that round, points 7 to 10.
-status: InProgress
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:09:24.070360744Z
-modified_at: 2026-12-31T17:32:43.631396546Z
+modified_at: 2026-12-31T18:03:19.168697160Z
 req_type: Bug
 comments:
 - id: 01a2c7ff-3b82-7782-a03d-4243e7b643e8
@@ -72,6 +72,113 @@ comments:
   modified_at: 2026-12-31T17:32:43.631396546Z
   session_id: 01a2ccc65afa
   harness_version: codex-cli 0.167.0
+- id: 01a2cd45-4700-7400-bda2-6bcddf52840f
+  author: fast-gate
+  content: |-
+    Publication refused: fast gate failed after the one repair round.
+
+    OK
+    ok    Origin main literal ratchet  (0.9s)
+    RUN   Review import ratchet  [fast]
+    ..............
+    ----------------------------------------------------------------------
+    Ran 14 tests in 1.468s
+
+    OK
+    ok    Review import ratchet  (2.3s)
+    RUN   Ratchet-set manifest source check  [fast]
+    ratchets: --only-set: the manifest matches the 445 tests cargo would run (no build)
+    ok    Ratchet-set manifest source check  (15.3s)
+    RUN   Gate downward dependency ratchet  [fast]
+    .......................fatal: Needed a single revision
+    ..........
+    ----------------------------------------------------------------------
+    Ran 33 tests in 2.683s
+
+    OK
+    Gate dependency ratchet: 1 upward item edges; zero additions
+    Gate dependency ratchet: 0 upward item edges; zero additions
+    Gate dependency ratchet: 150 upward item edges; zero additions
+    ok    Gate downward dependency ratchet  (6.9s)
+    RUN   Separated crate dependency ratchet  [fast]
+    ................................
+    ----------------------------------------------------------------------
+    Ran 32 tests in 16.234s
+
+    OK
+    Separated crate dependencies: 66 entries across 14 files
+    ok    Separated crate dependency ratchet  (21.1s)
+    RUN   Store writer inventory ratchet  [fast]
+    store-writer inventory refused:
+    unclassified writer/caller sink site (addition): aida-cli-lib/src/doctor/tracked_local_files.rs|matches|write_all
+    After merging current main, run python3 scripts/check-store-writers.py --regenerate; review additions and delete stale rows in the inventory diff.
+    FAIL  Store writer inventory ratchet  (36.2s)
+            this is CI's own `Store writer inventory ratchet` step, run locally.
+    make: *** [Makefile:461: check-ci-fast] Error 1
+    lane sccache: final job statistics
+    Compile requests                      1
+    Compile requests executed             0
+    Cache hits                            0
+    Cache misses                          0
+    Cache hits rate                       -
+    Cache timeouts                        0
+    Cache read errors                     0
+    Forced recaches                       0
+    Cache write errors                    0
+    Cache errors                          0
+    Compilations                          0
+    Compilation failures                  0
+    Non-cacheable compilations            0
+    Non-cacheable calls                   1
+    Non-compilation calls                 0
+    Unsupported compiler calls            0
+    Average cache write               0.000 s
+    Average compiler                  0.000 s
+    Average cache read hit            0.000 s
+    Failed distributed compilations       0
+
+    Non-cacheable reasons:
+    missing input                         1
+
+    Cache location                  Local disk: "/home/dirtlab/.cache/aida/lane-sccache"
+    Base directories                (none)
+    Use direct/preprocessor mode?   yes
+    Version (client)                0.19.0
+    Max cache size                       10 GiB
+    Stopping sccache server...
+    Compile requests                      1
+    Compile requests executed             0
+    Cache hits                            0
+    Cache misses                          0
+    Cache hits rate                       -
+    Cache timeouts                        0
+    Cache read errors                     0
+    Forced recaches                       0
+    Cache write errors                    0
+    Cache errors                          0
+    Compilations                          0
+    Compilation failures                  0
+    Non-cacheable compilations            0
+    Non-cacheable calls                   1
+    Non-compilation calls                 0
+    Unsupported compiler calls            0
+    Average cache write               0.000 s
+    Average compiler                  0.000 s
+    Average cache read hit            0.000 s
+    Failed distributed compilations       0
+
+    Non-cacheable reasons:
+    missing input                         1
+
+    Cache location                  Local disk: "/home/dirtlab/.cache/aida/lane-sccache"
+    Base directories                (none)
+    Use direct/preprocessor mode?   yes
+    Version (client)                0.19.0
+    Max cache size                       10 GiB
+    lane sccache: server exited before sandbox teardown
+  created_at: 2026-12-31T18:03:19.168696275Z
+  modified_at: 2026-12-31T18:03:19.168696275Z
+  session_id: 01a2ccc65afa
 history:
 - id: 01a2c74a-4fc9-7ff2-a9d0-66b09d6b51e8
   author: joe
@@ -89,6 +196,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2cd45-4700-7400-bda2-6bb711325351
+  author: fast-gate
+  timestamp: 2026-12-31T18:03:19.168689055Z
+  session_id: 01a2ccc65afa
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 2e7868f2b8b56ba136e9585590f2c462fb2711a7
   branch: main
