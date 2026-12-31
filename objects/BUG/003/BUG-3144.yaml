@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:56.150216752Z
-modified_at: 2026-12-31T04:46:06.771019158Z
+modified_at: 2026-12-31T04:47:55.857851750Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:440cb8c6
@@ -98,6 +98,20 @@ comments:
   created_at: 2026-12-31T04:46:10.667118596Z
   modified_at: 2026-12-31T04:46:10.667118596Z
   session_id: 01a2ca673b41
+- id: 01a2ca6d-1724-76f1-9132-f35c84463a86
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on review 1 of PR 6808 (a136d0e1, BUG-3144). Round 2 of 4, codex, one commit on the same branch. All findings are true.
+    1. FIRST THE WHOLE WALK AS ON MAIN, without any wait. Only when it ended with no green commit and at least one read without an answer, the second try begins: the NEWEST commit without an answer is asked again after 5 and once more after 15 seconds, then the walk's result stands. So no wait can cost the older green commit its time. Test with a clock that moves on during waits AND reads, with the numbers of the review (failure at second 24).
+    2. A HARD END for the second try: it gets only the time left of the 90 seconds, for the whole read with all its requests, not for each request. When the time is up the tick writes its result as "forge did not answer" and ends in order; the scheduler never has to kill it. Test: a read that would take 108 seconds. The first read stays as on main. If the hard end needs more than 25 program lines, stop and write the reason on the spec.
+    3. A fetch that ran out of time is repeated too when wait plus full fetch still fit; only the budget decides. Both sides of the 45 seconds are tested.
+    4. A failed fetch without an earlier scan makes no empty scan that later looks like a finished one: when the warning is cleared and nothing else was ever recorded, the status says again "unknown (no scheduled check recorded)".
+    5. The title stays "(BUG-3144)".
+    Aim at 45 program and 90 test lines for this round.
+  created_at: 2026-12-31T04:47:55.857851750Z
+  modified_at: 2026-12-31T04:47:55.857851750Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c810-4820-71d1-8ecc-a88c18ff7de4
   author: joe
