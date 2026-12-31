@@ -14,8 +14,16 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-27T08:49:18.944154630Z
-modified_at: 2026-12-31T04:36:12.875533668Z
+modified_at: 2026-12-31T04:36:22.488312793Z
 req_type: Bug
+comments:
+- id: 01a2ca62-80b8-72d0-b99b-110b7a3bbc55
+  author: joe
+  content: 'ADVISOR 2026-12-30: approved for the batch. The brief begins with a test that shows the fault on main. If it cannot be shown, no code: say so here and it leaves the batch.'
+  created_at: 2026-12-31T04:36:22.488312793Z
+  modified_at: 2026-12-31T04:36:22.488312793Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ca62-59cb-7f00-b434-a75f8cae4ba9
   author: joe
