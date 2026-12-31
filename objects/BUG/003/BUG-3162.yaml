@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T10:51:57.566003826Z
-modified_at: 2026-12-31T13:23:15.449735403Z
+modified_at: 2026-12-31T13:23:33.050437321Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1a7c8aae
@@ -115,6 +115,21 @@ comments:
   created_at: 2026-12-31T13:23:07.506402295Z
   modified_at: 2026-12-31T13:23:07.506402295Z
   session_id: 01a2cc405c12
+- id: 01a2cc45-2546-7b10-aaa3-7b1ee9d5be4a
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-31 on the first review of PR 6825 (60309e29, BUG-3162 slice 1). Round 2 of 4. The three blocking points are true (I had missed them when reading); one of the deferred points comes along because it is one line.
+    1. BRANCH UPDATES (review_watch_update.rs 319): `|| forge::check_rate().is_err()` goes out. A refusal for the allowance is a transient failure like any other: one retry, then the advisor, never a third write. The pause of 60 seconds comes from the pass, not from here. Test through `follow_up` with the real refusal text in two passes: two writes, one message to the advisor, none in the third pass.
+    2. A READINESS THAT COULD NOT BE READ (`report`, review_watch.rs ~6495): `check_rate` moves BEHIND the transaction. The NotReady result is written and old pending wakes are retired as on main, then the pass ends. The same for the notice above it: what main records on a failure is recorded, then the pass ends. Look at EVERY `check_rate()?` that the change put in: nothing main would have written at that place may be lost; say in the PR text for each what is written before it.
+    3. THE LINE OF THE PASS (advisor_loop_service.rs 4364, review_watch.rs 4532): counts stay, the reason is added at the end of the same line; `changes` is not set to zero after a listing that succeeded. A pass that never got a list says so as on main. One line for one pass, whatever stopped it.
+    4. THE TEXT OF THE REFUSAL: "API rate limit" and "secondary rate limit", letter case does not matter, and HTTP 429 (as `gh` prints it). One function, a table in the test.
+    NOT in this round, they stay on the spec: 13 RECORDED approvals still cost two questions each through the carry-over (review_watch.rs 2710, gate/merge_hold_core.rs 1149): that is a gate, it gets a slice of its own; the second warning line of pr_service.rs 470; a list answer without usable branches (status_prs.rs 1955). Say openly in the PR text that criterion 1 is met for running reviews only, not yet for recorded ones.
+    MUST FAIL, each alone: point 1 put back; `check_rate` before the transaction; the counts left out of the line; only the old text recognised.
+    Aim at 40 program and 130 test lines, stop above 120 or 390. Title stays "(Refs BUG-3162)".
+  created_at: 2026-12-31T13:23:33.050437321Z
+  modified_at: 2026-12-31T13:23:33.050437321Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2cbbb-2b8b-7923-aa5c-8d98beeac0c5
   author: joe
