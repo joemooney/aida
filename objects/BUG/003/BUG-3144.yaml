@@ -18,12 +18,12 @@ description: |
 
   DECISION (agent, 12:41): the fetch is part of this.
   Why: it goes over the same network a moment earlier, so a short fault hits it as often as the question about the checks.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:56.150216752Z
-modified_at: 2026-12-31T06:27:17.187418070Z
+modified_at: 2026-12-31T06:30:33.480088849Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:440cb8c6
@@ -247,6 +247,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2cacb-0908-7a11-b12a-287e750e9133
+  author: aida-session-start
+  timestamp: 2026-12-31T06:30:33.480086806Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: d2cc1d304efd790e09d00802524a8eaf3e810685
   branch: main
