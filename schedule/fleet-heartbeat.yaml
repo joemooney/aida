@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 3+2 lanes, load and disk seen 08:33, all moving
+due_since: 2026-12-31T16:54:25.238345103Z
+due_reason: every 1h
