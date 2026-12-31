@@ -39,7 +39,7 @@
 //! a native seat's pending work, in AIDA's own bwrap job with the clone
 //! writable and hooks off ([`crate::seat_clone::commit_pending`]): the lane's
 //! own post-exit step does it when the child exits
-//! ([`crate::ship_from_seat::post_exit_commit`]), and an operator can do it
+//! ([`crate::ship_from_seat::post_exit_commit_as`]), and an operator can do it
 //! with `aida ship --from-seat <clone> --commit-pending <MSG>`, which then
 //! publishes through the unchanged `ship --from-seat` path (N2). `aida ship`
 //! inside a native lane refuses up front with [`refuse_native_publication`]'s

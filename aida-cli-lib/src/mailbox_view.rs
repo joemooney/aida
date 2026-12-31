@@ -110,6 +110,7 @@ impl ReadState {
 }
 
 impl OwnMail {
+    #[cfg(test)]
     pub(crate) fn audience(&self) -> &ResolvedAudience {
         &self.audience
     }

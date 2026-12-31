@@ -262,31 +262,6 @@ pub fn protected_target(main_root: &Path) -> PathBuf {
     main_root.join("target")
 }
 
-/// Recursive on-disk size of a directory, following no symlinks.
-///
-/// Unreadable entries are skipped rather than failing the walk: a partially
-/// readable cache still reports a useful lower bound, and the number is only
-/// ever used to order and report candidates.
-// trace:TASK-1562 | ai:claude
-pub fn dir_size_bytes(dir: &Path) -> u64 {
-    let mut total = 0u64;
-    let mut stack = vec![dir.to_path_buf()];
-    while let Some(d) = stack.pop() {
-        let Ok(entries) = std::fs::read_dir(&d) else {
-            continue;
-        };
-        for entry in entries.flatten() {
-            let Ok(md) = entry.metadata() else { continue };
-            if md.is_dir() {
-                stack.push(entry.path());
-            } else if md.is_file() {
-                total = total.saturating_add(md.len());
-            }
-        }
-    }
-    total
-}
-
 /// Has this cache been written within `min_age`?
 ///
 /// STORY-1916: judged on the NEWEST mtime anywhere under the cache, not the

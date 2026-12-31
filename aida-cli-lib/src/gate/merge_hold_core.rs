@@ -1194,7 +1194,7 @@ pub(crate) fn validate_carried_change(
 // ── BUG-1774: the corpus-derived half of the merge chokepoint ───────────────
 //
 // A refusing verdict used to hold a PR only when it was recorded through
-// `handle_review_record_at`, the one producer that stamps the marker + label.
+// `handle_review_record`, the one producer that stamps the marker + label.
 // Every other producer of a verdict artifact (`adopt_direct_write`, the drain's
 // `stamp_pr_review_verdict`, a hand-written file) armed nothing. Enforcement
 // state is therefore DERIVED from the verdict corpus here, at the chokepoint

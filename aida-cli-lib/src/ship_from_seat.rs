@@ -508,6 +508,7 @@ fn post_exit_message_with_completion(
 /// seat clone is left alone. Publication stays a separate, gated step
 /// (`aida ship --from-seat`).
 // trace:TASK-2712 | ai:claude
+#[cfg(test)]
 pub(crate) fn post_exit_commit(
     main: &Path,
     tree: &Path,
@@ -535,7 +536,10 @@ fn retag_post_exit_message(message: String, tool: Option<&str>) -> String {
     }
 }
 
-/// [`post_exit_commit`] for a lane whose host default message is tagged
+/// After a native implementer's child exits, commit what it left pending in its
+/// seat clone, with every [`pending_commit_preflight`] refusal, through
+/// `commit`. A tree that is not a recorded seat clone is left alone;
+/// publication stays a separate step. The host's default message is tagged
 /// `[AI:<tool>]` (`None` keeps the default tag).
 // trace:BUG-2705 | ai:claude
 pub(crate) fn post_exit_commit_as(
@@ -682,7 +686,7 @@ pub(crate) fn with_post_exit_step<R>(step: Box<PostExitStep>, body: impl FnOnce(
     body()
 }
 
-/// [`post_exit_commit`] with the production commit, reported on stderr.
+/// [`post_exit_commit_as`] with the production commit, reported on stderr.
 /// `clean_exit` is whether the child exited with status 0.
 // trace:TASK-2712 | ai:claude
 pub(crate) fn post_exit_commit_reported(
@@ -2367,6 +2371,7 @@ pub(crate) fn pin_remote_branch(main: &Path, branch: &str) -> Result<Option<Remo
 
 /// [`run`] from `cwd`.
 // trace:BUG-HOME-038 | ai:claude
+#[cfg(test)]
 pub(crate) fn run_from(cwd: &Path, opts: FromSeatOptions, deps: &Deps<'_>) -> Result<()> {
     run_from_with_reconciliation(cwd, opts, deps, false, false)
 }
@@ -2881,7 +2886,8 @@ pub(crate) fn publication_subject_since(
         .map(str::to_string)
 }
 
-/// Everything [`run_from`] checks on a staged import before it pushes: the
+/// Everything a publication ([`run_from_with_reconciliation`]) checks on a
+/// staged import before it pushes: the
 /// diff stat against the default branch, the STORY-469 trailer check and an
 /// explicit spec's match. A refusal here deletes the quarantine ref.
 // trace:BUG-HOME-038 trace:TASK-B6B1278890774EF993D2EBC327862470-138 | ai:claude

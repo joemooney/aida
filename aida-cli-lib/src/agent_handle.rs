@@ -1220,6 +1220,7 @@ pub(crate) fn valid_handle(e: &AgentRegistryEntry) -> Option<String> {
 /// (`CLAUDE_PID` is a recorded value, so it matches even inside a
 /// PID-namespaced sandbox). `None` when nothing identifies it: a session
 /// never borrows another session's handle.
+#[cfg(test)]
 pub(crate) fn current_session_handle(
     project_root: &Path,
     native_session_id: Option<&str>,
@@ -1231,7 +1232,8 @@ pub(crate) fn current_session_handle(
     )
 }
 
-/// [`current_session_handle`] for a known client vendor. `CLAUDE_PID` is
+/// The handle of the current session in `project_root`, for a known client
+/// vendor; `None` when no valid one is recorded. `CLAUDE_PID` is
 /// consulted only for a Claude process: any other vendor's copy was
 /// inherited from a parent Claude session.
 pub(crate) fn current_session_handle_for(
@@ -1308,7 +1310,7 @@ pub(crate) fn session_handle_by_ancestry(project_root: &Path, pid: u32) -> Optio
     })
 }
 
-/// [`current_session_handle`] for the project containing the cwd, using
+/// The current session's handle in the project containing the cwd, using
 /// this process's own session evidence.
 pub(crate) fn current_session_handle_for_cwd() -> Option<String> {
     current_session_entry_for_cwd().and_then(|e| valid_handle(&e))

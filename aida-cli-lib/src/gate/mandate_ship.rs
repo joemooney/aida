@@ -1097,6 +1097,7 @@ pub(crate) fn release_hold_under_mandate(
 /// proven head or the reason it failed. Proof only: the gate that pins the
 /// merge records and announces it.
 // trace:TASK-1960 | ai:claude
+#[cfg(test)]
 pub(crate) fn mandate_carry_over(
     repo: &std::path::Path,
     pr: u64,

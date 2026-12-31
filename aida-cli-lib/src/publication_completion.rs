@@ -206,6 +206,7 @@ pub(crate) fn done_after_push_flip(req: &mut Requirement, tip: &str) -> bool {
 /// (the Done write stays recorded locally and the push is retried, see
 /// [`propagate_store_writes`]). Callers treat an error as a warning: the code
 /// push itself already succeeded.
+#[cfg(test)]
 pub(crate) fn mark_done_after_push_in(
     storage: &Storage,
     spec: &str,
@@ -215,8 +216,9 @@ pub(crate) fn mark_done_after_push_in(
     mark_done_after_push_with(storage, spec, subject, tip, || {})
 }
 
-/// [`mark_done_after_push_in`] with a seam between the unlocked completion
-/// decision and the locked write, so a test can change the graph there.
+/// Mark `spec` Done when the pushed `subject` at `tip` completes it; `true`
+/// when it moved. `between` runs between the unlocked completion decision and
+/// the locked write, so a test can change the graph there.
 pub(crate) fn mark_done_after_push_with(
     storage: &Storage,
     spec: &str,
@@ -399,7 +401,8 @@ pub(crate) fn propagate_store_writes(store: &Path, reason: &str) -> Result<()> {
     }
 }
 
-/// [`mark_done_after_push_in`] on the project's store, reported on stderr;
+/// Mark `spec` Done in the project's store when the push completes it,
+/// reported on stderr;
 /// never fails the caller.
 /// Returns whether the host decided the publication completes the spec
 /// ([`PushCompletion::completes`]); any failure to decide is `false`.
