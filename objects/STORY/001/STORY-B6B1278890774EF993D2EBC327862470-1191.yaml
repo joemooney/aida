@@ -26,12 +26,12 @@ description: |
   Why: only then it is clear whose success ends the pause, and no job is lost through a typing mistake.
   DECISION (agent, 2026-12-30 21:50): the pause holds back only the watched failure, not `every`, `when` or a mark a guard sets itself.
   Why: a guard's own alarm must never wait because of an older, known failure.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T07:39:52.708451941Z
-modified_at: 2026-12-31T15:42:36.066582162Z
+modified_at: 2026-12-31T16:33:56.535683875Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:017a6026
@@ -757,6 +757,13 @@ history:
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2ccf3-7337-7253-b3d5-f9f24fb8fa2f
+  author: aida-session-start
+  timestamp: 2026-12-31T16:33:56.535681088Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 0e7c1bd7706995a93e606a72cec08e3af684d7c1
   branch: main
