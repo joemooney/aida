@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T10:14:20.752080206Z
-modified_at: 2026-12-31T07:21:37.419540835Z
+modified_at: 2026-12-31T14:54:30.972150863Z
 req_type: Bug
 comments:
 - id: 01a2c6ad-542b-75f0-9e0b-a309e5fc1331
@@ -163,6 +163,14 @@ comments:
   created_at: 2026-12-31T07:21:37.419540835Z
   modified_at: 2026-12-31T07:21:37.419540835Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc98-6dfa-7dc0-8903-830696c93509
+  author: joe
+  content: |
+    Another test that depends on its neighbours (seen 2026-12-31, only when many tests run in one process, so not in CI): two launcher tests, `noexec_preview_includes_prompt_source_context_path_env_and_guidance_files` and `verbose_diagnostics_never_print_the_full_prompt_text`, read AIDA_BUILD_PROFILE without a guard, while others set it to "invalid-for-test". Alone they are green. If somebody works on this spec: give both the same guard.
+  created_at: 2026-12-31T14:54:30.972150863Z
+  modified_at: 2026-12-31T14:54:30.972150863Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c677-e8a5-7af2-b663-a783d53d7ce6
