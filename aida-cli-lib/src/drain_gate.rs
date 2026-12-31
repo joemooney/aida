@@ -1601,6 +1601,9 @@ pub(crate) fn run_auto_complete(
             let user = &row.user_id;
             if storage.queue_list(user, true)?.contains(row) {
                 storage.queue_remove_for_role(user, &row.requirement_id, Some("implementer"))?;
+                // trace:STORY-4658 | ai:codex
+                drop(_hold);
+                crate::phase_gates::publish_queue_change(storage);
             }
         }
         Ok(())

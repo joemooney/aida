@@ -3274,7 +3274,20 @@ fn run_codex_lane(
             let stderr = String::from_utf8_lossy(&out.stderr);
             let _ = append_dispatch_log(main_worktree, &req.id(), &format!("{stdout}{stderr}"));
             let code = out.status.code();
-            match parse_codex_lane_acceptance(&stdout) {
+            let acceptance = parse_codex_lane_acceptance(&stdout);
+            // trace:STORY-4658 | ai:codex
+            if acceptance.is_none()
+                && code == Some(45)
+                && matches!(action, DispatchVerb::Impl { .. })
+            {
+                let pause = crate::project_pause::read(main_worktree);
+                if pause != crate::project_pause::State::Running {
+                    return RunnerOutcome::Deferred {
+                        reason: format!("project paused on this computer ({})", pause.detail()),
+                    };
+                }
+            }
+            match acceptance {
                 Some(attempt) if out.status.success() => RunnerOutcome::Done {
                     summary: if attempt.is_empty() {
                         format!("accepted detached Codex {label} on branch {branch}")

@@ -4920,3 +4920,64 @@ fn story_4658_dispatch_forge() {
         );
     }
 }
+
+// trace:STORY-4658 | ai:codex
+fn codex_exit_45(data: &str, take: bool) {
+    let (f, id) = story_4658_request(DispatchVendor::Codex);
+    let id = if take {
+        submit_request(
+            &f.root,
+            &f.mandate_dir,
+            &f.principal,
+            &DispatchRequestVerb::Take {
+                pr: 100,
+                branch: "claude/fix-100".into(),
+                spec: "TASK-100".into(),
+                brief: f.write_brief("take.md", "Take the open change.\n"),
+                vendor: Some(DispatchVendor::Codex),
+            },
+            Utc::now(),
+        )
+        .unwrap()
+        .request
+        .id
+    } else {
+        id
+    };
+    let file = f.root.join(".aida/paused.json");
+    let body = if data.is_empty() {
+        String::new()
+    } else {
+        format!("echo '{data}' > '{}'", file.display())
+    };
+    let fake = f.write_executable_script("refusal", &format!("#!/bin/sh\n{body}\nexit 45\n"));
+    let bins = install_test_bins(Some(fake), None);
+    let run = || {
+        execute_one_request(&f.root, &f.mandate_dir, &id, true, Utc::now()).unwrap();
+        load_pair(&f.root, &id).unwrap().1
+    };
+    let result = run();
+    if take || data.is_empty() {
+        assert_eq!(result.status, DispatchStatus::Failed, "{result:?}");
+        return;
+    }
+    assert_eq!(result.status, DispatchStatus::Pending, "{result:?}");
+    assert!(result.summary().contains("paused"));
+    drop(bins);
+    std::fs::remove_file(file).unwrap();
+    let fake = fake_codex_bg_aida(&f, &f.root.join("log"), true);
+    let _bins = install_test_bins(Some(fake), None);
+    assert_eq!(run().status, DispatchStatus::Done);
+}
+
+#[test]
+fn story_4658_codex_waits() {
+    codex_exit_45(r#"{"schema_version":1,"paused":true}"#, false);
+    codex_exit_45("broken", false);
+}
+
+#[test]
+fn story_4658_codex_fails() {
+    codex_exit_45("", false);
+    codex_exit_45(r#"{"schema_version":1,"paused":true}"#, true);
+}

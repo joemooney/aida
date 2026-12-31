@@ -2442,7 +2442,7 @@ pub(crate) fn session_start_with_receipt(
     let check = |name, open| {
         if path_reentry == PathReentry::Direct {
             let target = (name, explicit_path.map(Path::new));
-            crate::project_pause::check_start(owns, launch_role.as_deref(), target, Some(open))?;
+            crate::project_pause::check_start(owns, launch_role.as_deref(), target, open)?;
         }
         Ok::<_, anyhow::Error>(())
     };
@@ -2456,7 +2456,7 @@ pub(crate) fn session_start_with_receipt(
                 owns,
                 branch,
                 |e| {
-                    check(branch, Err(anyhow::anyhow!("{e:#}")))
+                    check(branch, Some(Err(anyhow::anyhow!("{e:#}"))))
                         .err()
                         .unwrap_or(e)
                 },
@@ -2467,13 +2467,14 @@ pub(crate) fn session_start_with_receipt(
     };
     let pr_branch = existing_pr.as_ref().map(|(_, branch)| branch.as_str());
     let branch = pr_branch.or(branch);
+    let observed = || single_spec_pickup_scope(owns).then(|| Ok(existing_pr.is_some()));
     let branch_name = match (&review_target, branch) {
         (Some((forge, n)), None) => forge.local_branch_for(*n),
         (_, Some(b)) => b.to_string(),
         (None, None) => resolve_session_branch(&project_root, &slug, branch_style)
-            .map_err(|e| check(None, Ok(false)).err().unwrap_or(e))?,
+            .map_err(|e| check(None, observed()).err().unwrap_or(e))?,
     };
-    check(Some(&branch_name), Ok(existing_pr.is_some()))?;
+    check(Some(&branch_name), observed())?;
     // STORY-714: `mut` because the warm-pool flow reassigns this to an
     // acquired pool tree (../aida-pool-<slug>-N) in the default creation path.
     // trace:BUG-1628 | ai:claude — the shared pickup resolver.

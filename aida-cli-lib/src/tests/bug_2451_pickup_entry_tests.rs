@@ -3048,7 +3048,10 @@ mod story_4658 {
                 })
                 .unwrap();
         }
-        if matches!(mode, "pause" | "replace") {
+        if mode == "publish" {
+            fs::write(".aida/seen", remote_row(Path::new("../remote"))).unwrap();
+        }
+        if matches!(mode, "pause" | "replace" | "publish") {
             fs::write(".aida/paused.json", PAUSED).unwrap();
         }
         use clap::Parser;
@@ -3061,6 +3064,84 @@ mod story_4658 {
             eprintln!("{e:#}");
             std::process::exit(crate::exit_code_for_error(&e));
         }
+    }
+
+    // trace:STORY-4658 | ai:codex
+    fn remote_row(remote: &Path) -> String {
+        let branch = git_ok(
+            remote,
+            &["for-each-ref", "--format=%(refname)", "refs/heads"],
+        );
+        let path = "registry/queues/role%3Aimplementer.yaml";
+        if git_ok(remote, &["ls-tree", &branch, "--", path]).is_empty() {
+            return String::new();
+        }
+        git_ok(remote, &["show", &format!("{branch}:{path}")])
+    }
+
+    fn publication(mode: &str, enabled: bool, existing: bool) {
+        let (p, _exe) = Project::child(mode, false);
+        let store = p.storage.path();
+        let id = p
+            .storage
+            .load()
+            .unwrap()
+            .get_requirement_by_spec_id("BUG-2451")
+            .unwrap()
+            .id;
+        if existing {
+            p.admit("BUG-2451", false).unwrap();
+        }
+        let remote = p.fx.root.join("remote");
+        let flags = ["-c", "maintenance.auto=false", "-c", "gc.auto=0"];
+        let git = |dir: &Path, args: &[&str]| git_ok(dir, &[&flags[..], args].concat());
+        git(
+            store,
+            &["clone", "-q", "--bare", ".", remote.to_str().unwrap()],
+        );
+        git(
+            store,
+            &["remote", "add", "origin", remote.to_str().unwrap()],
+        );
+        let log = remote.join("pushes");
+        crate::test_exec::write_executable(
+            &remote.join("hooks/post-receive"),
+            "#!/bin/sh\necho push >> pushes\n",
+        );
+        let setting = if enabled { "per-write" } else { "manual" };
+        write_project_config_fixture(&p.fx.main, &format!("store_path = \".aida-store\"\n[store.sync]\nauto_push = \"{setting}\"\n[forge]\nprovider = \"github\"\n"));
+        let result = p.drain("BUG-2451", true);
+        assert!(result.pause_reason().is_some(), "{result:?}");
+        let seen = fs::read_to_string(p.fx.main.join(".aida/seen")).unwrap();
+        assert_eq!(
+            seen.contains(&id.to_string()),
+            enabled || existing,
+            "{seen}"
+        );
+        assert_eq!(p.rows().iter().any(|r| r.requirement_id == id), existing);
+        assert_eq!(remote_row(&remote).contains(&id.to_string()), existing);
+        let pushes = fs::read_to_string(log).unwrap_or_default();
+        assert_eq!(
+            pushes.lines().count(),
+            if enabled && !existing { 2 } else { 0 }
+        );
+    }
+
+    #[test]
+    fn story_4658_publish() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        publication("publish", true, false);
+        publication("publish", false, false);
+    }
+
+    #[test]
+    fn story_4658_existing() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        publication("publish", true, true);
     }
 
     const OWNER: &str = "role:implementer";
@@ -3470,6 +3551,75 @@ exec '{}' story_4658_sender --nocapture
         git_ok(&p.fx.main, &["branch", "open-lane"]);
         p.work().unwrap();
         p.leased("open-lane");
+    }
+
+    // trace:STORY-4658 | ai:codex
+    fn paused_uuid(door: &str, reply: &str, expected: &str) {
+        let p = Project::new(Some(PAUSED));
+        p.forge(reply);
+        let id = p.storage.load().unwrap().requirements[0].id.to_string();
+        assert!(!p.lane().exists());
+        assert!(crate::list_leases(&p.fx.main).is_empty());
+        let flags = if door == "agent" {
+            &["--bg", "--branch", "custom"][..]
+        } else {
+            &["--branch", "custom"]
+        };
+        let result = p.run(door, &id, flags);
+        let calls = fs::read_to_string(&p.calls).unwrap_or_default();
+        assert!(calls.contains("--search BUG-2451 "), "{door}: {calls}");
+        if expected.is_empty() {
+            result.unwrap();
+            p.leased("custom");
+        } else {
+            let text = refused(result);
+            assert!(text.contains(expected), "{door}: {text}");
+        }
+    }
+
+    #[test]
+    fn story_4658_uuid_open() {
+        if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+            return;
+        }
+        for door in ["session", "agent"] {
+            paused_uuid(
+                door,
+                "printf '42\\twork (BUG-2451)\\thttps://example.invalid/42\\tcustom\\tmain\\n'",
+                "",
+            );
+        }
+    }
+
+    #[test]
+    fn story_4658_uuid_refused() {
+        if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+            return;
+        }
+        for door in ["session", "agent"] {
+            paused_uuid(door, "exit 0", "paused on this computer");
+            paused_uuid(
+                door,
+                "echo /offline >&2; exit 1",
+                "The forge could not be asked.",
+            );
+        }
+    }
+
+    #[test]
+    fn story_4658_counts() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        for uuid in [true, false] {
+            let p = Project::new(None);
+            let id = p.storage.load().unwrap().requirements[0].id.to_string();
+            let name = if uuid { &id } else { "BUG-2451" };
+            p.run("session", name, &["--branch", "custom"]).unwrap();
+            let calls = fs::read_to_string(&p.calls).unwrap_or_default();
+            assert_eq!(calls.lines().count(), if uuid { 0 } else { 2 }, "{calls}");
+            assert_eq!(calls.contains("--search BUG-2451 "), !uuid);
+        }
     }
 
     #[test]

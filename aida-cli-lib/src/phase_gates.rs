@@ -150,7 +150,22 @@ pub(crate) fn ensure_queued_for_implementer(
         queue_cmd::handle_queue_command(&command.inner, storage, storage.path())?;
         admission.added = row()?;
     }
+    drop(_hold);
+    if admission.added.is_some() {
+        publish_queue_change(storage);
+    }
     Ok(admission)
+}
+
+// trace:STORY-4658 | ai:codex
+pub(crate) fn publish_queue_change(storage: &Storage) {
+    if storage.path().join(".git").exists() {
+        crate::maybe_auto_push_store(
+            storage.path(),
+            crate::StoreAutoPushMode::PerWrite,
+            "per-write",
+        );
+    }
 }
 
 pub(crate) fn auto_complete_phase1_target_status(
