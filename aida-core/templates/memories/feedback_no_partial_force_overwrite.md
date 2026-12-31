@@ -7,7 +7,7 @@ originSessionId: 123d0d20-197d-490d-a6fd-1332da826246
 ---
 When the user asks me to apply a destructive operation to a *subset* of files, and the tool has no scope flag for that subset, I must NOT run the bulk version and rely on filtering to "verify scope." The operation runs against everything regardless of how I display its output.
 
-**Why:** Burned on 2026-05-04 in `~/ai/paradox`. User asked me to `apply --force` only the two hook scripts. `aida scaffold apply --force` has no per-file selector. I:
+**Why:** A user asked me to `apply --force` only the two hook scripts. `aida scaffold apply --force` has no per-file selector. I:
 
 1. Did the right thing first — extracted templates to a temp dir, manually copied just the two hooks. This worked.
 2. Saw `scaffold status` still flag drift on the hooks (separate bug: extract vs apply disagree on whether the `# AIDA Generated:` header is embedded), and reflexively ran `aida scaffold apply --force | grep hooks` to "check." The grep filtered the *display* — the command had already overwritten all 4 drifted files: `CLAUDE.md` and `.claude/settings.json` (both untracked, not in any transcript, no backup) lost user customizations.

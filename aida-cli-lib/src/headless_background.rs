@@ -47,11 +47,20 @@ to the tests you touched), finish the work, then commit, push and open the PR. D
 while a build or test you started is still running.";
 
 /// The prompt a resume for `reason` is sent with.
-pub(crate) fn resume_prompt(reason: &ResumeReason) -> &'static str {
+// trace:BUG-3105 | ai:codex
+pub(crate) fn resume_prompt(reason: &ResumeReason, kept: Option<&str>) -> String {
+    if let Some(orders) = kept {
+        let continuation = match reason {
+            ResumeReason::Terminated => "Your background run was TERMINATED at the wait ceiling. Its results are incomplete. Rerun what you need in the foreground.",
+            _ => "Read the output of your background work and finish the task in the foreground.",
+        };
+        return format!("{continuation}\n\n{orders}");
+    }
     match reason {
         ResumeReason::Terminated => TERMINATED_PROMPT,
         _ => RESUME_PROMPT,
     }
+    .into()
 }
 
 /// How often [`wait_for_background_work`] looks again, and how often it
@@ -572,6 +581,8 @@ pub(crate) fn resume_log_path(first: &Path, n: u32) -> std::path::PathBuf {
 /// BUG-050: the one resume safety net for a headless implementer lane, used
 /// by the standalone launch and the `--auto-complete` drain's phase-1 child.
 pub(crate) struct ResumeLoop<'a> {
+    // trace:BUG-3105 | ai:codex
+    pub(crate) kept_prompt: Option<String>,
     /// The vendor can `--resume` (Claude).
     pub(crate) can_resume: bool,
     /// How long to wait on the lane's own background run.
@@ -687,7 +698,7 @@ impl ResumeLoop<'_> {
                 },
                 log.display().to_string().dimmed()
             );
-            prompt = resume_prompt(&reason).to_string();
+            prompt = resume_prompt(&reason, self.kept_prompt.as_deref());
         }
     }
 }

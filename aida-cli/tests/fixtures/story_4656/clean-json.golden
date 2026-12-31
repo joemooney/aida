@@ -1,0 +1,68 @@
+$ aida mailbox migrate --dry-run --json
+exit 0
+--- stdout ---
+{
+  "report_version": 1,
+  "dry_run": true,
+  "write_mode_available": false,
+  "resolution_is_advisory": true,
+  "sampled_at": <SAMPLED_AT>,
+  "source_fingerprint": <SOURCE_FINGERPRINT>,
+  "source_files": 8,
+  "local_messages": 7,
+  "canonical_messages": 0,
+  "merged_messages": 7,
+  "broadcasts": 0,
+  "divergent_message_ids": [],
+  "recipients": [
+    {
+      "legacy_address": "Mira",
+      "proposed_address": "Mira",
+      "disposition": "preserve-human",
+      "direct_messages": 1,
+      "legacy_unread_including_broadcasts": 1,
+      "diagnostics": []
+    },
+    {
+      "legacy_address": "advisor",
+      "proposed_address": "advisor",
+      "disposition": "group-requires-explicit-cohort",
+      "direct_messages": 1,
+      "legacy_unread_including_broadcasts": 1,
+      "diagnostics": [
+        "1 live, 0 unverified: live: reader (reader)",
+        "Historical shared group acknowledgements cannot establish private recipient receipts."
+      ]
+    },
+    {
+      "legacy_address": "reader",
+      "proposed_address": "reader",
+      "disposition": "agent-requires-uuid-binding",
+      "direct_messages": 4,
+      "legacy_unread_including_broadcasts": 2,
+      "diagnostics": []
+    },
+    {
+      "legacy_address": "writer",
+      "proposed_address": "writer",
+      "disposition": "agent-requires-uuid-binding",
+      "direct_messages": 1,
+      "legacy_unread_including_broadcasts": 1,
+      "diagnostics": []
+    }
+  ],
+  "read_state": [
+    {
+      "legacy_identity_file": "reader",
+      "kind": "watermark",
+      "receipt_file": null,
+      "candidate_message_ids": [],
+      "diagnostics": [],
+      "timestamp": 1735689600000
+    }
+  ]
+}
+
+--- stderr ---
+
+--- end ---

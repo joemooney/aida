@@ -309,7 +309,7 @@ timeout. The orchestrator seat was being starved by its own fleet.
   out, is retried, and deepens the queue. After a timeout or kill, check `cargo ps` before
   retrying.
 
-**Why NOT `CARGO_BUILD_JOBS=1`** (Joe suggested it 2026-09-27): with 2 slots that is only
+**Why NOT `CARGO_BUILD_JOBS=1`**: with 2 slots that is only
 2 of 6 cores compiling, idling 4, and each build gets ~3x slower. Throughput collapses.
 Set jobs to **2** instead (2 slots x 2 jobs = 4 of 6 cores, 2 left for agent overhead and
 the orchestrator's own latency-sensitive `aida` calls), and `nice -n 10` the builds so
@@ -363,7 +363,7 @@ measurement was right, the sentence built on it was wrong.
 |---|---|
 | two null-provenance verdict files written today | "the 419 are not legacy" |
 | 127/556 identifiable **corpus-wide** | sized a **per-call** guard at 77% |
-| 216/336 `from=joe` carry no role tag | "the envelope carries nothing" |
+| 216/336 `from=<sender>` carry no role tag | "the envelope carries nothing" |
 
 **Why this is not [[feedback_never_conclude_from_truncated_command_output]].**
 Nothing was filtered. Each measurement survives re-running unbounded, because
@@ -472,8 +472,7 @@ ran 6.5 hours at ~70% CPU each — about 5.6 of 6 cores — so `loadavg` sat at
 10–15 for three sessions and everything measured in that window was measured
 under heavy contention nobody had declared.
 
-Joe spotted it in one line: "you are building while you have the system fully
-loaded."
+Check the system load before attributing slow builds to a code change.
 
 **Why:** a load generator is designed to be invisible in the ways that matter —
 it has no output, no log, and a name that looks like ordinary shell. It does not
@@ -569,7 +568,7 @@ In a parallel multi-agent fan-out (2026-06-12), reviewing 7 agent PRs as the int
 
 When a user reports friction ("I had to do X manually", "this didn't happen automatically", "I expected Y but got Z"), the first instinct is often to file a TASK proposing a new capability that would have prevented the friction. **Pause before filing.** Diagnose first.
 
-**Why:** 2026-05-14 incident — user said "why is there no `aida merge`? I had to type `gh pr merge 28 --squash`." I filed STORY-129 proposing an `aida merge` verb. Then on the user's "step back and don't blindly agree" challenge, I self-critiqued and proposed a narrower `/aida-review CI-resume` fix. THEN the user ran the gh command and got *"already merged"* — meaning the autonomous flow had actually fired correctly all along. PR-28 was merged. My filings were premised on a broken autonomous flow that wasn't broken. STORY-129 rejected; ~30 minutes of design speculation wasted.
+**Why:** A manual merge seemed necessary for PR-28. I filed STORY-129 for an `aida merge` command, then reconsidered and proposed a narrower `/aida-review CI-resume` change. Only then did `gh pr merge 28 --squash` report *"already merged"*. The automatic merge had worked. STORY-129 was rejected after about 30 minutes of unnecessary design work.
 
 The actual symptom was **timing/visibility** (user didn't witness the autonomous merge happen), not a **missing capability**.
 
@@ -712,7 +711,7 @@ Worked example (2026-06-13, CLI-manual lore review): I audited the manual's Ch6 
 
 ### feedback_verify_the_drain_binary_not_just_the_drain
 
-2026-09-19: a fanout subagent hit a full root filesystem (16K free) and deleted `/home/joe/ai/aida/target` (121 GB) to recover. That removed `target/release/aida`. The drain then spawned its phase-1 child through PATH, fell through to `/home/joe/.local/bin/aida` — the released 0.15.0 built 2026-09-11, ~30 merges stale — and drove specs with an eight-day-old orchestrator. `aida drain status` read `active` throughout. I found it only because `aida mailbox send --body-file` stopped existing mid-session; the missing flag was the symptom.
+Removing a shared target directory to recover disk space can delete `target/release/aida`. A drain that spawns its child through PATH can then pick up an older installed release. Check the executable and version in use when a command unexpectedly lacks a flag.
 
 **Why it is worse than "old":** once the dev binary is rebuilt, the orchestrator's *subprocesses* resolve to the current binary while the orchestrator process stays stale. An old orchestrator parsing today's output — mismatched flags, event fields and output shapes read as "the command failed or returned nothing", not as skew. Symptoms seen: `no-verdict` reviewer retries, `tool-exit` shelves, a `drain stop` request accepted but never acted on.
 

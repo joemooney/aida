@@ -297,6 +297,9 @@ class CiTiers(unittest.TestCase):
                 write('scripts/crate-globs-legacy.json', '{}')
                 write('scripts/gate-dependencies-legacy.json', json.dumps({
                     'version': 1, 'owner': 'TASK-3785', 'ceiling': 0, 'edges': {}}))
+                # trace:STORY-4656 | ai:codex
+                write('scripts/engine-files.json', json.dumps({
+                    'version': 1, 'owner': 'STORY-4656', 'ceiling': 0, 'files': [], 'exceptions': {}}))
                 git('init')
                 git('add', '.')
                 git('commit', '-m', 'trusted base')

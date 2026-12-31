@@ -139,7 +139,7 @@ or config (`switch`, `reset`, `merge`, `worktree add`) unsandboxed too.
 
 Evidence (TASK-3835, 2026-11-22 MST): a sandboxed `sleep 25` reproduced the
 placeholder at 13:36:54. 30-minute Monitor watches by the product and advisor
-seats blocked git config writes on imac for much of the day. At 22:12 a
+seats blocked git config writes for much of the day. At 22:12 a
 sandboxed reset half-reset the integration worktree (536 phantom
 modifications), and an unsandboxed `reset --hard` recovered it.
 

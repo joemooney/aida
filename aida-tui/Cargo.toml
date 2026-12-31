@@ -76,5 +76,6 @@ tui-markdown = { version = "0.3.7", default-features = false }
 libc = "0.2"
 
 [dev-dependencies]
+aida-testkit = { path = "../aida-testkit" }
 # STORY-761: tempdir fixtures for the `[agents] vendor` knob seeding test.
 tempfile = "3.8"

@@ -29,7 +29,7 @@ use std::process::Command;
 /// remembered alongside (personal GitLab is SSH :2222 locally, for example).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KnownHost {
-    /// The forge host, e.g. `gitlab.joemooney.com`.
+    /// The forge host, e.g. `gitlab.example.test`.
     pub host: String,
     /// A friendly label for the menu, e.g. `personal GitLab`.
     pub label: Option<String>,
@@ -321,6 +321,7 @@ pub fn remember_host(new: KnownHost) -> Result<PathBuf> {
 /// origin <branch>`. Returns Ok(()) only when both succeed.
 /// trace:STORY-537 | ai:claude
 fn add_origin_and_push(project_root: &Path, url: &str, branch: &str) -> Result<()> {
+    let _publication = crate::ship_from_seat::branch_locks(project_root, branch)?;
     // trace:TASK-2270 | ai:claude
     let add = aida_core::git_ops::output_healing_config_lock(
         project_root,
@@ -3438,8 +3439,8 @@ mod tests {
     #[test]
     fn gitlab_url_nonstandard_port_uses_ssh_scheme() {
         assert_eq!(
-            gitlab_ssh_origin_url("gitlab.joemooney.com", Some(2222), "joe", "aida"),
-            "ssh://git@gitlab.joemooney.com:2222/joe/aida.git"
+            gitlab_ssh_origin_url("gitlab.example.test", Some(2222), "joe", "aida"),
+            "ssh://git@gitlab.example.test:2222/joe/aida.git"
         );
     }
 
@@ -3614,19 +3615,19 @@ mod tests {
     #[test]
     fn gitlab_release_api_url_handles_ssh_and_https_remotes() {
         assert_eq!(
-            gitlab_release_api_url("git@gitlab.joemooney.com:joemooney/aida.git", "v1.2.3")
+            gitlab_release_api_url("git@gitlab.example.test:joemooney/aida.git", "v1.2.3")
                 .as_deref(),
-            Some("https://gitlab.joemooney.com/api/v4/projects/joemooney%2Faida/releases/v1.2.3")
+            Some("https://gitlab.example.test/api/v4/projects/joemooney%2Faida/releases/v1.2.3")
         );
         assert_eq!(
-            gitlab_release_api_url("https://gitlab.joemooney.com/joemooney/aida.git", "v1.2.3")
+            gitlab_release_api_url("https://gitlab.example.test/joemooney/aida.git", "v1.2.3")
                 .as_deref(),
-            Some("https://gitlab.joemooney.com/api/v4/projects/joemooney%2Faida/releases/v1.2.3")
+            Some("https://gitlab.example.test/api/v4/projects/joemooney%2Faida/releases/v1.2.3")
         );
         assert_eq!(
-            gitlab_release_api_url("ssh://git@gitlab.joemooney.com:2222/ai/aida.git", "v1.2.3")
+            gitlab_release_api_url("ssh://git@gitlab.example.test:2222/ai/aida.git", "v1.2.3")
                 .as_deref(),
-            Some("https://gitlab.joemooney.com/api/v4/projects/ai%2Faida/releases/v1.2.3")
+            Some("https://gitlab.example.test/api/v4/projects/ai%2Faida/releases/v1.2.3")
         );
         assert!(gitlab_release_api_url("git@github.com:joemooney/aida.git", "v1.2.3").is_none());
     }
@@ -3660,16 +3661,16 @@ mod tests {
 hosts:
   gitlab.com:
     token: public-token
-  gitlab.joemooney.com:
+  gitlab.example.test:
     token: private-token
 "#;
 
         assert_eq!(
-            gitlab_release_token_from_glab_config_body("gitlab.joemooney.com", body).as_deref(),
+            gitlab_release_token_from_glab_config_body("gitlab.example.test", body).as_deref(),
             Some("private-token")
         );
         assert_eq!(
-            gitlab_release_token_from_glab_config_body("GITLAB.JOEMOONEY.COM", body).as_deref(),
+            gitlab_release_token_from_glab_config_body("GITLAB.example.test", body).as_deref(),
             Some("private-token")
         );
     }
@@ -3678,14 +3679,14 @@ hosts:
     fn gitlab_release_token_ignores_wrong_or_blank_glab_config_entries() {
         let body = r#"
 hosts:
-  gitlab.joemooney.com:
+  gitlab.example.test:
     token: "   "
   gitlab.example.com:
     token: example-token
 "#;
 
         assert_eq!(
-            gitlab_release_token_from_glab_config_body("gitlab.joemooney.com", body),
+            gitlab_release_token_from_glab_config_body("gitlab.example.test", body),
             None
         );
         assert_eq!(
@@ -3753,13 +3754,13 @@ hosts:
 
         assert_eq!(
             gitlab_release_token_for_api_url(
-                "https://gitlab.joemooney.com/api/v4/projects/ai%2Faida/releases/v0.15.0"
+                "https://gitlab.example.test/api/v4/projects/ai%2Faida/releases/v0.15.0"
             )
             .as_deref(),
             Some("env-token")
         );
         assert_eq!(
-            gitlab_token_for_host("gitlab.joemooney.com"),
+            gitlab_token_for_host("gitlab.example.test"),
             Some((
                 "env-token".to_string(),
                 GitlabTokenSource::Env("AIDA_GITLAB_TOKEN")
@@ -3779,7 +3780,7 @@ hosts:
         let (_tmp, _env) = glab_login_fixture(
             &[
                 ("gitlab.com", "glab-gitlab-com"),
-                ("gitlab.joemooney.com", "glab-self-hosted"),
+                ("gitlab.example.test", "glab-self-hosted"),
             ],
             &[
                 ("AIDA_GITLAB_TOKEN", None),
@@ -3788,7 +3789,7 @@ hosts:
         );
 
         assert_eq!(
-            gitlab_token_for_host("GITLAB.joemooney.com"),
+            gitlab_token_for_host("GITLAB.example.test"),
             Some(("glab-self-hosted".to_string(), GitlabTokenSource::GlabHost))
         );
         assert_eq!(
@@ -3797,13 +3798,13 @@ hosts:
         );
         assert_eq!(
             gitlab_release_token_for_api_url(
-                "https://gitlab.joemooney.com:8443/api/v4/projects/ai%2Faida/releases/v0.15.0"
+                "https://gitlab.example.test:8443/api/v4/projects/ai%2Faida/releases/v0.15.0"
             )
             .as_deref(),
             Some("glab-self-hosted")
         );
         assert_eq!(
-            gitlab_token_for_host("gitlab.example.test"),
+            gitlab_token_for_host("other.example.test"),
             Some((
                 "env-gitlab-com-token".to_string(),
                 GitlabTokenSource::Env("GITLAB_TOKEN")
@@ -3816,17 +3817,17 @@ hosts:
     fn gitlab_release_token_extracts_host_from_api_url() {
         assert_eq!(
             gitlab_host_from_api_url(
-                "https://gitlab.joemooney.com/api/v4/projects/ai%2Faida/releases/v0.15.0"
+                "https://gitlab.example.test/api/v4/projects/ai%2Faida/releases/v0.15.0"
             )
             .as_deref(),
-            Some("gitlab.joemooney.com")
+            Some("gitlab.example.test")
         );
         assert_eq!(
             gitlab_host_from_api_url(
-                "https://gitlab.joemooney.com:8443/api/v4/projects/ai%2Faida/releases/v0.15.0"
+                "https://gitlab.example.test:8443/api/v4/projects/ai%2Faida/releases/v0.15.0"
             )
             .as_deref(),
-            Some("gitlab.joemooney.com")
+            Some("gitlab.example.test")
         );
     }
 
@@ -3861,7 +3862,7 @@ hosts:
     fn known_hosts_round_trip() {
         let hosts = vec![
             KnownHost {
-                host: "gitlab.joemooney.com".to_string(),
+                host: "gitlab.example.test".to_string(),
                 label: Some("personal GitLab".to_string()),
                 ssh_port: Some(2222),
                 ssh_port_raw: None,

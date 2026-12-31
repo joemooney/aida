@@ -109,6 +109,7 @@ a design fork, run `aida punt`; to push the branch but hold the PR for a manual 
 /// pickup shipping unit without weakening the live-owner check.
 // trace:TASK-2879 trace:BUG-2493 | ai:codex
 // trace:TASK-3876 | ai:codex
+// trace:BUG-3122 | ai:codex
 pub(crate) const NATIVE_STOP_CONTRACT: &str = "\n\nStandalone native implementer launch: \
 Git metadata is read-only. Finish the edits and targeted tests, leave the edits uncommitted, \
 and write a final handoff listing changed files, validation results and blockers, then exit. \
@@ -119,17 +120,19 @@ run `aida punt`; existing punt or hold signals remain publication vetoes. \
 The first declaration covers repairs. Declare with \
 `aida ship -m \"[AI:codex] type(scope): subject (SPEC-ID)\" --commit-body-file <file>`. \
 The host derives the PR title from this declaration and checks for outstanding child slices. \
-Omit `--commit-body-file <file>` when no body trailers are needed. \
-For required commit-body trailers such as `Help-Golden: unchanged`, write a UTF-8 file \
-outside the checkout (for example under `/tmp`) and add `--commit-body-file <file>` \
-to the declaration. Avoid body lines ending in `(ID)` groups, which can supply completion credit.";
+Write what changed, how it was tested and what is left open into a UTF-8 file outside the checkout and pass it with `--commit-body-file <file>`. \
+It becomes the text of the pull request. Put required trailers such as `Help-Golden: unchanged` \
+in the same file (for example under `/tmp`). Avoid body lines ending in `(ID)` groups, which can supply completion credit.";
 
 /// BUG-2383: how a standalone implementer runs its local tests. Appended to
 /// its prompt when the launcher's lane job runner is up.
 // trace:BUG-2383 | ai:claude
 // trace:BUG-2383 | ai:codex
 // trace:BUG-2781 | ai:claude — AC2: push before the final gate.
-pub(crate) const LANE_JOB_CONTRACT: &str = "\n\nLocal tests in this lane: a tool call is capped \
+// trace:BUG-3105 | ai:codex
+macro_rules! local_tests {
+    ($gate:literal) => {
+        concat!("\n\nLocal tests in this lane: a tool call is capped \
 at 60 seconds and anything you detach (`setsid nohup ...`, `&`) dies with the call, so do not run \
 cargo yourself and do not background it. Hand the run to the launcher instead: \
 `aida lane job run -- cargo test --profile agent -p <crate> --lib -- <filter>`. It accepts \
@@ -139,12 +142,17 @@ timeout: 900 seconds on a warm target, 3600 when the output says `seed: cold` (a
 can take half an hour); set `AIDA_CARGO_TIMEOUT=<secs>` only to override it. When \
 it finishes it prints the output tail and exits with cargo's exit code; while it still runs it \
 prints the job id and exits 75, and you continue with `aida lane job wait <id>` until it \
-finishes. Commit and push your work BEFORE the final gate (a seat whose Git metadata is \
+finishes. ", $gate, "Only a `cargo test` with an executed-test result counts as tested; compile errors, \
+zero-match filters, `--no-run` and `--list` do not. If it reports that this session has no lane \
+job runner, or refuses the run, say `untested=true` in your final result.")
+    };
+}
+pub(crate) const LANE_JOB_CONTRACT: &str = local_tests!(
+    "Commit and push your work BEFORE the final gate (a seat whose Git metadata is \
 read-only skips this; its host publishes), so a lane killed mid-gate keeps its work on its \
 branch; then run `aida lane job run -- make check-ci-fast` and wait the same way, and commit \
-and push again after any fix. The gate runs its own Cargo metadata queries and ratchets. Only a `cargo test` with an executed-test result counts as tested; compile errors, \
-zero-match filters, `--no-run` and `--list` do not. If it reports that this session has no lane \
-job runner, or refuses the run, say `untested=true` in your final result.";
+and push again after any fix. The gate runs its own Cargo metadata queries and ratchets. "
+);
 
 /// What a lane in a project without the agent cargo profile or a
 /// `check-ci-fast` target is told instead of `LANE_JOB_CONTRACT`.
@@ -282,6 +290,8 @@ pub(crate) enum Outcome {
     NoPr,
     // trace:BUG-2488 | ai:codex
     NoChange,
+    // trace:BUG-3105 | ai:codex
+    Kept,
 }
 
 /// Classify a finished run the way the drain's phase 1 does: a punt signal
@@ -336,6 +346,10 @@ pub(crate) fn report(
         // BUG-050: a stall leaves work in the seat; name it as the reason.
         // trace:BUG-B6B1278890774EF993D2EBC327862470-050 | ai:claude
         Outcome::NoChange => ("implementer: no-change".into(), 0),
+        Outcome::Kept => (
+            "implementer: kept reason=no-publish".into(),
+            vendor_code.unwrap_or(NO_PR_EXIT_CODE),
+        ),
         Outcome::NoPr => (
             match unshipped {
                 Some(Unshipped::UncommittedWork(n)) => {
@@ -1139,6 +1153,7 @@ pub(crate) struct Launch<'a> {
     /// into the seat; the child's boundary is built from it.
     // trace:TASK-2032 | ai:claude
     pub(crate) host_main: Option<&'a Path>,
+    pub(crate) no_publish: bool,
 }
 
 /// The audit reason for a baseline child whose launcher presented no grant at
@@ -1586,6 +1601,13 @@ pub(crate) fn self_published_seat_exit(
         // One line on the launcher's result line.
         why.split_whitespace().collect::<Vec<_>>().join(" ")
     });
+    // A failed receipt can leave a clean, unpushed commit. trace:BUG-3109 | ai:codex
+    if matches!(
+        leftovers,
+        LeftoverCommit::Ran(crate::ship_from_seat::PostExitCommit::Failed(_))
+    ) {
+        return Ok((outcome, note));
+    }
     let before = (exit.read_seat)();
     let (_, unshipped) = settle_outcome(outcome.clone(), launch_seat, &before);
     let outcome = publish_unpushed(
@@ -1727,6 +1749,8 @@ pub(crate) fn run_recorded(
     };
     // Persist the known launch identity before any runner preflight can refuse.
     // The later bind adds observed PR/head evidence. trace:STORY-2690 | ai:codex
+    // trace:BUG-3105 | ai:codex
+    attempt.no_publish.set(launch.no_publish);
     attempt.resolve_scope(launch.spec, Some(launch.branch), None)?;
     let tree = lease_worktree(launch.project_root, launch.lease_id);
     if owns_attempt {
@@ -1793,6 +1817,49 @@ pub(crate) fn run_recorded(
     result
 }
 
+// trace:BUG-3105 | ai:codex
+pub(crate) fn finish_kept(
+    attempt: &crate::lane_result::Attempt,
+    outcome: &Outcome,
+    success: bool,
+    runner: Option<crate::lane_job::Runner>,
+) -> Result<()> {
+    let untested = runner
+        .map(crate::lane_job::Runner::stop)
+        .is_none_or(|t| t.untested());
+    attempt.finish_outcome(outcome, success, true, untested)?;
+    Ok(())
+}
+
+// trace:BUG-3105 | ai:codex
+fn retained_counts(main: &Path, tree: &Path) -> Option<(usize, u64)> {
+    if crate::seat_clone::host_recorded_clone(main, tree).is_some() {
+        return match crate::seat_clone::probe(main, tree) {
+            crate::seat_clone::Probe::Known(facts) => Some((facts.dirty.len(), facts.unpushed)),
+            _ => None,
+        };
+    }
+    let args = ["rev-list", "--count", "HEAD", "--not", "--remotes"];
+    let count = crate::ship_from_seat::git_text(tree, &args).ok()?;
+    Some((
+        crate::headless_background::uncommitted_paths(tree)?,
+        count.parse().ok()?,
+    ))
+}
+
+// trace:BUG-3105 | ai:codex
+fn record_kept_lane(main: &Path, spec: &str, note: String) -> Result<()> {
+    let mut recorded = false;
+    crate::lane_recovery::storage_for(main)?.update_atomically(|store| {
+        if let Ok(Some(req)) = store.get_requirement_unambiguous_mut(spec) {
+            req.add_comment(aida_core::Comment::new("aida".into(), note));
+            recorded = true;
+        }
+    })?;
+    anyhow::ensure!(recorded, "missing or ambiguous lane spec {spec}");
+    Ok(())
+}
+
 // trace:STORY-2690 | ai:codex
 fn run(
     launch: Launch<'_>,
@@ -1812,7 +1879,14 @@ fn run(
     // trace:BUG-2682 | ai:claude
     let startup =
         crate::lane_admission::Startup::start_reserved(&main_root, Some(launch.spec), slot)?;
-    claim_spec(launch.project_root, launch.spec);
+    // trace:BUG-3105 | ai:codex
+    let _publication = if launch.no_publish {
+        eprintln!("--no-publish: nothing will be published.");
+        crate::ship_from_seat::publication_lock(&main_root, launch.lease_id, true)?
+    } else {
+        claim_spec(launch.project_root, launch.spec);
+        None
+    };
     let worktree = lease_worktree(launch.project_root, launch.lease_id);
     // Resolve transport now, but retain the prior veto until command policy
     // and preparation have succeeded at the final spawn boundary.
@@ -1830,12 +1904,16 @@ fn run(
     // the lane reports untested=true. An unset os_wrap defaults on for this
     // lane's runner alone when bubblewrap works (BUG-2434).
     // trace:BUG-2434 | ai:claude
-    let mut _fast_gate = crate::lane_fast_gate::reserve(&main_root, launch.branch)?;
+    let mut fast_gate = (!launch.no_publish)
+        .then(|| crate::lane_fast_gate::reserve(&main_root, launch.branch))
+        .transpose()?;
     let lane_jobs = crate::lane_job::offer(&main_root, &worktree, launch.lease_id);
     let prompt = format!(
         "{}{}{}",
         launch.prompt,
-        if launch.vendor == crate::session::HeadlessVendor::Codex
+        if launch.no_publish {
+            "\n\nThis lane uses --no-publish. Nothing will be published. Leave your work in the seat and exit."
+        } else if launch.vendor == crate::session::HeadlessVendor::Codex
             && crate::session::containment_posture(launch.vendor, launch.contained)?
                 == crate::session::ContainmentPosture::Native
         {
@@ -1843,8 +1921,12 @@ fn run(
         } else {
             STOP_CONTRACT
         },
-        if lane_jobs.is_some() {
-            lane_job_contract(&main_root) // trace:BUG-2835 | ai:claude
+        // trace:BUG-3105 | ai:codex
+        if lane_jobs.is_some() || launch.no_publish {
+            match lane_job_contract(&main_root) {
+                LANE_JOB_CONTRACT if launch.no_publish => local_tests!(""),
+                contract => contract,
+            }
         } else {
             ""
         }
@@ -1875,8 +1957,9 @@ fn run(
     );
     let tee_opts =
         crate::headless_tee::TeeOptions::from_env_and_flag(false).with_label(launch.branch);
-    let store_commit =
-        crate::child_store_commit::ChildStoreCommit::arm(launch.project_root, "implementer");
+    let store_commit = (!launch.no_publish).then(|| {
+        crate::child_store_commit::ChildStoreCommit::arm(launch.project_root, "implementer")
+    });
     let customize = |cmd: &mut std::process::Command| {
         apply_standalone_child_env(cmd, launch.lease_id, &punt_signal, &hold_signal);
         if let Some(lane_jobs) = &lane_jobs {
@@ -1939,6 +2022,8 @@ fn run(
         head: launch_head.as_deref(),
     };
     let lane = bg::ResumeLoop {
+        // trace:BUG-3105 | ai:codex
+        kept_prompt: launch.no_publish.then(|| prompt.clone()),
         can_resume,
         ceiling,
         lease_id: launch.lease_id,
@@ -1996,7 +2081,7 @@ fn run(
         let outcome = classify(punt, hold, || lookup_pr(launch.project_root, launch.branch));
         let done = match &outcome {
             Outcome::NoPr => false,
-            Outcome::NoChange => true,
+            Outcome::NoChange | Outcome::Kept => true,
             Outcome::PrOpened { .. } => {
                 !launch_seat.is_stale(&outcome, &bg::SeatState::read(&worktree, launch.branch))
             }
@@ -2008,6 +2093,36 @@ fn run(
     let mut finished = finished?;
     attempt.check_started()?; // trace:STORY-2690 | ai:codex
     reconcile_signals(&main_root, &worktree, launch.spec)?;
+    // trace:BUG-3105 | ai:codex
+    if launch.no_publish {
+        let status = finished.status;
+        let outcome = match finished.verdict {
+            veto @ (Outcome::Punted { .. } | Outcome::Held { .. }) => veto,
+            _ => Outcome::Kept,
+        };
+        finish_kept(attempt, &outcome, status.success(), runner)?;
+        let counts = retained_counts(&main_root, &worktree)
+            .map(|(dirty, commits)| format!("uncommitted={dirty} commits={commits}"))
+            .unwrap_or_else(|| "uncommitted=unknown commits=unknown".into());
+        let seat = worktree.file_name().unwrap_or_default().to_string_lossy();
+        let note = format!("Lane ended without publishing. Seat `{seat}`, {counts}.");
+        if let Err(error) = record_kept_lane(&main_root, launch.spec, note) {
+            eprintln!("warning: could not record retained work: {error:#}");
+        }
+        let (mut line, code) = report(&outcome, status.code(), None);
+        if matches!(outcome, Outcome::Kept) {
+            line.push_str(&format!(" {counts} seat={}", worktree.display()));
+        }
+        crate::lane_result::emit_line(&line);
+        if code != 0 {
+            return Err(anyhow::Error::new(StandaloneImplementerExit {
+                code,
+                vendor_exit: matches!(outcome, Outcome::Kept),
+                message: line,
+            }));
+        }
+        return Ok(());
+    }
     let host_published =
         crate::vendors::headless::host_publishes_implementer(launch.vendor, launch.contained);
     let mut publish_native = host_published;
@@ -2050,7 +2165,8 @@ fn run(
             finished.verdict,
             Outcome::Punted { .. } | Outcome::Held { .. }
         ) {
-        _fast_gate.exit_branch(&worktree)
+        let gate = fast_gate.as_mut().context("missing fast gate")?;
+        gate.exit_branch(&worktree)
     } else {
         launch.branch.to_owned()
     };
@@ -2082,7 +2198,9 @@ fn run(
         log: run_log,
     } = finished;
     reconcile_signals(&main_root, &worktree, launch.spec)?;
-    store_commit.commit();
+    if let Some(store_commit) = store_commit {
+        store_commit.commit();
+    }
     // trace:STORY-3134 | ai:claude
     let outage_note = crate::vendors::usage_limit::note_failed_run(
         &main_root,
@@ -2175,6 +2293,7 @@ fn run(
                         launch.lease_id,
                         true,
                         Some(launch.vendor.as_str()),
+                        false,
                     )
                 },
                 publish: &|| {

@@ -1172,7 +1172,7 @@ fn story_2690_explicit_done_pickup_reuses_the_open_pr_branch() {
             true,
             false,
             Some("implementer"),
-            branch,
+            (branch, None),
         )
     };
     assert!(resolve_branch(None)
@@ -4960,10 +4960,10 @@ fn bug_2451_queue_pickup_uses_pr_head_at_every_workable_status() {
             )],
         );
         assert_eq!(
-            rework_pr_head_branch_override(&forge, &plan, None).unwrap(),
+            rework_pr_head_branch_override(&forge, &plan, None, |e| e).unwrap(),
             Some((crate::gate::ledger::ChangeKey::pr(42), "original-pr".into()))
         );
-        assert!(rework_pr_head_branch_override(&forge, &plan, Some("new-2")).is_err());
+        assert!(rework_pr_head_branch_override(&forge, &plan, Some("new-2"), |e| e).is_err());
     }
 }
 
@@ -4986,7 +4986,7 @@ fn bug_2451_cluster_cannot_fork_away_from_a_members_open_pr() {
             resolved("TASK-117", entry(Uuid::now_v7(), Some("implementer"), None)),
         ],
     );
-    assert!(rework_pr_head_branch_override(&forge, &plan, None)
+    assert!(rework_pr_head_branch_override(&forge, &plan, None, |e| e)
         .unwrap_err()
         .to_string()
         .contains("individually"));

@@ -8,19 +8,22 @@ export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=f
 # trace:TASK-1514 | ai:antigravity
 # A test: stale cache + live foreign writer, aida graph tree <EPIC> completes in < 2 s and exits 0
 
-# Pre-build to avoid compile times skewing the result
-cargo build --bin aida
-
-TMP_DIR="$(mktemp -d)"
+# trace:TASK-4435 | ai:codex
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+source "$SCRIPT_DIR/lib/isolated_home.sh"
+aida_isolate_home
+AIDA="${AIDA_BIN:-${CARGO_TARGET_DIR:-$PROJECT_ROOT/target}/debug/aida}"
+TMP_DIR=$(mktemp -d)
 trap 'rm -rf "$TMP_DIR"' EXIT
-AIDA="$PWD/target/debug/aida"
 
 cd "$TMP_DIR"
-"$AIDA" init --name test_proj > /dev/null
+git init -q -b main
+"$AIDA" init --footprint minimal --name test_proj > /dev/null
 "$AIDA" add --type epic --title "Root Epic" --prefix EPIC > /dev/null
 
 # Get the epic ID
-EPIC_ID=$("$AIDA" list --type epic --json | jq -r '.[0].id')
+EPIC_ID=$("$AIDA" list --type epic --format json | jq -er '.[0].display_id')
 
 # Simulate a foreign writer taking the refresh flock
 echo "Taking refresh flock..."

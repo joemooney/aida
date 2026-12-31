@@ -76,6 +76,8 @@ mod tests {
     use super::*;
     #[test]
     fn bug_2654_services_follow_replacement_and_refuse_missing_images() {
+        use crate::process_retry::RetryEtxtbsy;
+
         let dir = tempfile::tempdir().unwrap();
         let live = dir.path().join("aida");
         let current = dir.path().join("old");
@@ -83,8 +85,9 @@ mod tests {
         let selected = service_program_at(&live, &current).unwrap();
         std::fs::rename(&live, &current).unwrap();
         std::fs::copy("/bin/false", &live).unwrap();
+        // trace:BUG-3132 | ai:codex
         assert!(!std::process::Command::new(selected)
-            .status()
+            .status_retrying_etxtbsy()
             .unwrap()
             .success());
         std::fs::remove_file(&live).unwrap();

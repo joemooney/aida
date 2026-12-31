@@ -1,0 +1,11 @@
+$ aida mailbox read reply-001
+exit 0
+--- stdout ---
+  reply reader [unattributed] → writer  2025-01-01 00:02  [withdrawn]
+action: n/a (not a request)
+cache:
+  stale: false
+
+--- stderr ---
+
+--- end ---

@@ -83,6 +83,7 @@ fn queue_work_sync_force(
         /* over_wip */ false,
         None,
         None,
+        false,
     )
 }
 

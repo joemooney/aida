@@ -35,8 +35,10 @@ fn run_init_adoption_precedes_local_choices() {
         return;
     }
     let previous = std::env::current_dir().unwrap();
-    // Plane discovery deliberately excludes /tmp; use a real project root.
-    let tmp = tempfile::tempdir_in(&previous).unwrap();
+    // Plane discovery leaves out the temporary folder itself, not a project
+    // below it. A lane may not write into the source folder.
+    // trace:BUG-3120 | ai:claude
+    let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
     git(root, &["init"]);
     git(root, &["commit", "--allow-empty", "-m", "product"]);

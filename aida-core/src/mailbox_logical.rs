@@ -41,7 +41,7 @@ use std::fs::File;
 use std::io::Read;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::ffi::OsStrExt;
-use std::os::unix::fs::MetadataExt;
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -136,6 +136,7 @@ pub struct MailboxContext {
     /// `None` for a local-only context (see [`Self::resolve_or_local`]).
     repository: Option<VerifiedCommonGit>,
     canonical: CanonicalCoverage,
+    worktrees: Option<WorktreeList>,
 }
 
 impl MailboxContext {
@@ -163,6 +164,7 @@ impl MailboxContext {
             requested_checkout: CheckoutRoot(checkout),
             repository: Some(VerifiedCommonGit(repository)),
             canonical,
+            worktrees: None,
         })
     }
 
@@ -195,6 +197,7 @@ impl MailboxContext {
                 Ok(Self {
                     requested_checkout: CheckoutRoot(checkout),
                     repository: None,
+                    worktrees: None,
                     canonical: match store {
                         None => CanonicalCoverage::NotConfigured,
                         Some(_) => CanonicalCoverage::Refused(SourceErrorCode::NotAGitCheckout),
@@ -203,6 +206,12 @@ impl MailboxContext {
             }
             other => other,
         }
+    }
+
+    // trace:BUG-3108 | ai:codex
+    pub fn with_worktrees(mut self, list: Option<WorktreeList>) -> Self {
+        self.worktrees = list;
+        self
     }
 
     pub fn requested_checkout(&self) -> &CheckoutRoot {
@@ -1712,14 +1721,20 @@ impl Budget {
 
 // ── Git identity and inventory ───────────────────────────────────────────────
 
-fn read_small(path: &Path) -> Option<String> {
-    let mut s = String::new();
-    File::open(path)
-        .ok()?
-        .take(SMALL_FILE)
-        .read_to_string(&mut s)
+// trace:BUG-3108 | ai:codex
+fn read_small(path: &Path) -> Option<std::ffi::OsString> {
+    // Opening a pipe nobody writes to would wait for ever.
+    let file = File::options()
+        .read(true)
+        .custom_flags(libc::O_NONBLOCK)
+        .open(path)
         .ok()?;
-    Some(s.trim().to_string())
+    if !file.metadata().ok()?.is_file() {
+        return None;
+    }
+    let mut s = Vec::new();
+    file.take(SMALL_FILE).read_to_end(&mut s).ok()?;
+    Some(OsStr::from_bytes(s.trim_ascii()).to_owned())
 }
 
 /// The canonical common Git directory of worktree root `root`, verified from
@@ -1735,8 +1750,9 @@ fn common_git_of(root: &Path) -> Result<PathBuf, SourceErrorCode> {
     }
     let pointer = read_small(&dotgit).ok_or(SourceErrorCode::NotAGitCheckout)?;
     let admin = pointer
-        .strip_prefix("gitdir:")
-        .map(|p| root.join(p.trim()))
+        .as_bytes()
+        .strip_prefix(b"gitdir:")
+        .map(|p| root.join(OsStr::from_bytes(p.trim_ascii())))
         .ok_or(SourceErrorCode::NotAGitCheckout)?;
     let admin = std::fs::canonicalize(admin).map_err(|_| SourceErrorCode::CommonGitMismatch)?;
     // The admin directory must point back at this worktree, so a copied or
@@ -1829,6 +1845,54 @@ pub fn worktree_paths(checkout: &Path) -> Result<Vec<PathBuf>, SourceErrorCode> 
         .collect())
 }
 
+// trace:BUG-3108 | ai:codex
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorktreeList {
+    checkout: PathBuf,
+    common: Option<PathBuf>,
+    bytes: Result<Vec<u8>, SourceErrorCode>,
+}
+
+impl WorktreeList {
+    // trace:BUG-3108 | ai:codex
+    pub fn covers(&self, checkout: &Path) -> bool {
+        self.common
+            .as_ref()
+            .is_some_and(|common| common_git_of(checkout).as_ref() == Ok(common))
+    }
+
+    pub fn read(checkout: &Path, limits: &ReadLimits) -> Self {
+        let common = common_git_of(checkout).ok();
+        let bytes = list_worktrees(checkout, &mut Budget::new(limits));
+        Self {
+            checkout: checkout.to_path_buf(),
+            common,
+            bytes,
+        }
+    }
+
+    fn for_mail(&self, repo: &Path, budget: &mut Budget) -> Result<Vec<u8>, SourceErrorCode> {
+        if self.common.as_deref() != Some(repo) {
+            return Err(SourceErrorCode::CommonGitMismatch);
+        }
+        let bytes = self.bytes.clone()?;
+        if budget.expired() || budget.take(bytes.len()).is_err() {
+            return Err(SourceErrorCode::InventoryOverBudget);
+        }
+        Ok(bytes)
+    }
+
+    pub fn main(&self, checkout: &Path) -> Option<PathBuf> {
+        if self.checkout != checkout {
+            return None;
+        }
+        let first = self.bytes.as_ref().ok()?.split(|b| *b == 0).next()?;
+        Some(PathBuf::from(OsStr::from_bytes(
+            first.strip_prefix(b"worktree ")?,
+        )))
+    }
+}
+
 /// Bounded `git worktree list --porcelain -z` from `checkout`, never from a
 /// repository an inherited selector names.
 fn list_worktrees(checkout: &Path, budget: &mut Budget) -> Result<Vec<u8>, SourceErrorCode> {
@@ -1904,11 +1968,15 @@ fn inventory(
     let Some(repository) = &ctx.repository else {
         return (roots, Some(SourceErrorCode::NotAGitCheckout));
     };
-    let records =
-        match list_worktrees(&requested, budget).and_then(|b| parse_worktree_porcelain_z(&b)) {
-            Ok(records) => records,
-            Err(code) => return (roots, Some(code)),
-        };
+    // trace:BUG-3108 | ai:codex
+    let bytes = match &ctx.worktrees {
+        None => list_worktrees(&requested, budget),
+        Some(list) => list.for_mail(repository.path(), budget),
+    };
+    let records = match bytes.and_then(|b| parse_worktree_porcelain_z(&b)) {
+        Ok(records) => records,
+        Err(code) => return (roots, Some(code)),
+    };
     let mut inventory_error = None;
     for rec in records {
         if rec.bare || rec.branch.as_deref() == Some(STORE_BRANCH) {
@@ -3201,6 +3269,7 @@ pub(crate) fn retirement_message_state(common: &Path, mailbox: &Path) -> Result<
             requested_checkout: CheckoutRoot(mailbox.to_path_buf()),
             repository: Some(VerifiedCommonGit(common.to_path_buf())),
             canonical: CanonicalCoverage::NotConfigured,
+            worktrees: None,
         };
         // Any unacked local delivery keeps the source alive, including private
         // relay handles that cannot recover ownership from retained sidecars.

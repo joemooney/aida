@@ -286,19 +286,36 @@ fn install_new_skill(dest: &Path, content: &str) -> std::io::Result<()> {
 pub(crate) fn refresh_agent_packs(
     project_root: &Path,
     codex_prompts_dest: Option<&Path>,
+    include_discipline: bool,
 ) -> anyhow::Result<Vec<PackRefresh>> {
     let roles_dir = crate::global_roles_dir();
-    refresh_agent_packs_at(project_root, codex_prompts_dest, roles_dir.as_deref())
+    refresh_packs(
+        project_root,
+        codex_prompts_dest,
+        roles_dir.as_deref(),
+        include_discipline,
+    )
 }
 
 /// Dependency-injected refresh core. Tests pass an explicit starter-role
 /// destination (or `None`) so parallel pack tests never consult another
 /// test's process-global HOME override.
 // trace:BUG-1579 | ai:codex
+#[cfg(test)]
 pub(crate) fn refresh_agent_packs_at(
     project_root: &Path,
     codex_prompts_dest: Option<&Path>,
     roles_dir: Option<&Path>,
+) -> anyhow::Result<Vec<PackRefresh>> {
+    refresh_packs(project_root, codex_prompts_dest, roles_dir, true)
+}
+
+// Full init already processed the guides once. trace:BUG-3124 | ai:codex
+fn refresh_packs(
+    project_root: &Path,
+    codex_prompts_dest: Option<&Path>,
+    roles_dir: Option<&Path>,
+    include_discipline: bool,
 ) -> anyhow::Result<Vec<PackRefresh>> {
     let mut packs: Vec<PackRefresh> = PROJECT_PACKS
         .iter()
@@ -448,20 +465,27 @@ pub(crate) fn refresh_agent_packs_at(
     // A memory-lane or minimal-footprint project never installs the discipline pack.
     // trace:BUG-1662 | ai:claude
     // trace:TASK-1536 | ai:agy
-    let discipline = if memory_lane || minimal {
+    let discipline = if !include_discipline || memory_lane || minimal {
         None
     } else {
         crate::ensure_discipline_pack_scaffold(project_root, true).ok()
     };
     if let Some(report) = discipline {
         if report.relocated > 0 || report.written > 0 {
+            // A guide that was only replaced changes nothing outside the pack.
+            // trace:BUG-3124 | ai:claude
+            let installed = report.relocated > 0 || report.written > report.replaced;
             let mut refresh = RefreshReport::default();
             refresh.refreshed = report
                 .relocated_paths
                 .into_iter()
                 .chain(report.written_paths)
                 .collect();
-            if let Ok(true) = crate::ensure_discipline_pack_gitignore_allow_list(project_root) {
+            refresh.refreshed.sort();
+            refresh.refreshed.dedup();
+            if installed
+                && crate::ensure_discipline_pack_gitignore_allow_list(project_root).unwrap_or(false)
+            {
                 refresh.refreshed.push(PathBuf::from(".gitignore"));
             }
             packs.push(PackRefresh {

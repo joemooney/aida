@@ -26,6 +26,7 @@ pub(crate) fn latest_merged_pr_for_branch(
 }
 
 pub(crate) fn pr_ship_create_pr(project_root: &std::path::Path, branch: &str) -> Result<u64> {
+    let _publication = crate::ship_from_seat::branch_locks(project_root, branch)?;
     // STORY-516: PR-number parsing now lives in GitHubForge::open_change, so
     // `parse_pr_number_from_create_output` is no longer needed here.
     use pr_ship::{derive_pr_body_from_commit, derive_pr_title_from_commit};

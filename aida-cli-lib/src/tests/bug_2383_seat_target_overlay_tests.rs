@@ -217,7 +217,7 @@ fn a_snapshot_links_artifacts_copies_fingerprints_and_is_reused() {
         ino(&agent.join(".fingerprint/dep-1/lib-dep"))
     );
     assert!(!generation.dir.join("incremental").exists());
-    assert!(!stale(&generation.dir));
+    assert_eq!(stale(&generation.dir), None);
     let again = snapshot(&target, "agent", "lease-a", Duration::from_secs(5)).unwrap();
     assert_eq!(again, generation);
     // An in-place rewrite of a hardlinked primary artifact is reported stale.
@@ -226,7 +226,10 @@ fn a_snapshot_links_artifacts_copies_fingerprints_and_is_reused() {
         "rewritten in place, longer\n",
     )
     .unwrap();
-    assert!(stale(&generation.dir));
+    assert_eq!(
+        stale(&generation.dir),
+        Some("has a file the primary rewrote in place")
+    );
 }
 
 // The snapshot takes the primary's build lock, so it never reads a build
@@ -1721,4 +1724,426 @@ fn bug_2828_one_line_says_whether_the_overlay_was_removed_or_kept() {
     assert_eq!(line(Ok(()), false), Some(removed));
     assert!(!overlay.exists());
     assert_eq!(line(Ok(()), false), None, "nothing to report");
+}
+
+// trace:BUG-3112 | ai:codex
+use crate::lane_job::{refresh_seed, seed_lane_target_with, LaneJobs, SeedNote};
+
+fn bug_3112_first(root: &Path) -> (PathBuf, LaneJobs, SeedNote) {
+    let target = primary(root);
+    let lane = lane_under_primary(root);
+    fs::create_dir_all(&lane.results).unwrap();
+    fs::create_dir_all(root.join(".aida/sessions")).unwrap();
+    fs::write(root.join(".aida/sessions/lease-ov.toml"), "").unwrap();
+    // Force the overlay path even on reflink filesystems. Only stub the mount probe.
+    let home = lane_overlay_dir(&target, &lane.lease_id);
+    fs::create_dir_all(&home).unwrap();
+    fs::write(home.join(GENERATION_RECORD), "").unwrap();
+    let seed = seed_lane_target_with(&lane, "true");
+    let a = seed.overlay.as_ref().unwrap();
+    fs::write(a.upper.join("built"), "keep").unwrap();
+    fs::write(a.work.join("busy"), "keep").unwrap();
+    fs::write(target.join("agent/.fingerprint/dep-1/lib-dep"), "B").unwrap();
+    assert_ne!(generation_id(&target, "agent").unwrap(), a.generation);
+    (target, lane, seed)
+}
+
+#[test]
+fn bug_3112_same_lease_keeps_a() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (target, lane, seed) = bug_3112_first(tmp.path());
+    let a = seed.overlay.unwrap();
+    let pin = a.lower.join(".pins/lease-ov");
+    fs::remove_file(&pin).unwrap();
+    let second = seed_lane_target_with(&lane, "true");
+    assert_eq!(second.overlay.unwrap(), a);
+    assert_eq!(fs::read(a.upper.join("built")).unwrap(), b"keep");
+    assert!(pin.is_file());
+    gc(&target, tmp.path(), None, Duration::from_secs(1));
+    assert!(a.lower.is_dir());
+}
+
+#[test]
+fn bug_3112_skips_build_lock() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (target, lane, seed) = bug_3112_first(tmp.path());
+    let held = open_lock(&target.join("agent/.cargo-lock")).unwrap();
+    fs2::FileExt::lock_exclusive(&held).unwrap();
+    std::thread::scope(|scope| {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let job = scope.spawn(move || {
+            let result = seed_lane_target_with(&lane, "true");
+            let _ = tx.send(());
+            result
+        });
+        let ready = rx.recv_timeout(Duration::from_secs(5));
+        drop(held);
+        ready.expect("selection waited for the primary build");
+        assert_eq!(job.join().unwrap().overlay, seed.overlay);
+    });
+}
+
+#[test]
+fn bug_3112_changed_is_cold() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (target, lane, seed) = bug_3112_first(tmp.path());
+    let a = seed.overlay.unwrap();
+    fs::write(target.join("agent/deps/libdep-1.rlib"), "changed").unwrap();
+    let second = seed_lane_target_with(&lane, "true");
+    assert!(second.cold && second.overlay.is_none());
+    let reason = format!("the lane's saved build {} has changed", a.generation);
+    assert!(second.note.contains(&reason), "{}", second.note);
+    let record = lane_overlay_dir(&target, &lane.lease_id).join(GENERATION_RECORD);
+    assert_eq!(fs::read_to_string(record).unwrap(), a.generation);
+    assert!(a.lower.join(".pins/lease-ov").is_file());
+    assert_eq!(fs::read(a.upper.join("built")).unwrap(), b"keep");
+    assert_eq!(fs::read(a.work.join("busy")).unwrap(), b"keep");
+    gc(&target, tmp.path(), None, Duration::from_secs(1));
+    assert!(a.lower.is_dir());
+}
+
+#[test]
+fn bug_3112_gone_reselects_once() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (target, lane, mut seed) = bug_3112_first(tmp.path());
+    let a = seed.overlay.clone().unwrap();
+    fs::remove_dir_all(&a.lower).unwrap();
+    assert_eq!(stale(&a.lower), Some("is gone"));
+    let line = format!("the lane's saved build {} is gone; ", a.generation);
+    let output = refresh_seed(&lane, &mut seed, "true");
+    assert_eq!(output, format!("{line}{}", seed.note));
+    let b = generation_id(&target, "agent").unwrap();
+    assert_eq!(seed.overlay.as_ref().unwrap().generation, b);
+    assert!(refresh_seed(&lane, &mut seed, "true").is_empty());
+    assert_eq!(seed.overlay.unwrap().generation, b);
+    let log = fs::read_to_string(lane.results.join("jobs.log")).unwrap();
+    assert_eq!(log.matches(&line).count(), 1);
+}
+
+#[test]
+fn bug_3112_other_lease_gets_b() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let (target, _, seed) = bug_3112_first(root);
+    let a = seed.overlay.unwrap();
+    let mut other = lane_under_primary(root);
+    other.lease_id = "other".into();
+    other.build_env[0].1 = target.join("worktrees/other").display().to_string();
+    fs::write(root.join(".aida/sessions/other.toml"), "").unwrap();
+    let home = lane_overlay_dir(&target, "other");
+    fs::create_dir_all(&home).unwrap();
+    fs::write(home.join(GENERATION_RECORD), "").unwrap();
+    let b = seed_lane_target_with(&other, "true").overlay.unwrap();
+    assert_eq!(b.generation, generation_id(&target, "agent").unwrap());
+    assert_ne!(a.upper, b.upper);
+    assert!(a.lower.is_dir());
+    let removal = fs::remove_file(root.join(".aida/sessions/lease-ov.toml"));
+    after_lease_removal(root, "lease-ov", &removal, false);
+    gc(&target, root, None, Duration::from_secs(1));
+    assert!(!a.lower.exists());
+    assert!(b.lower.is_dir());
+}
+
+#[test]
+fn bug_3112_invalid_records() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (target, lane, seed) = bug_3112_first(tmp.path());
+    let a = seed.overlay.unwrap();
+    let outside = target.join("x");
+    fs::rename(&a.lower, &outside).unwrap();
+    std::os::unix::fs::symlink(&outside, &a.lower).unwrap();
+    let pin = outside.join(".pins/lease-ov");
+    fs::write(&pin, "keep").unwrap();
+    let record = lane_overlay_dir(&target, &lane.lease_id).join(GENERATION_RECORD);
+    for name in ["../x", "", &a.generation] {
+        fs::write(&record, name).unwrap();
+        assert_eq!(recorded(&target, &lane.lease_id, &mut None).unwrap(), None);
+        let b = seed_lane_target_with(&lane, "true").overlay.unwrap();
+        assert_eq!(b.generation, generation_id(&target, "agent").unwrap());
+        assert_eq!(fs::read(&pin).unwrap(), b"keep");
+    }
+}
+
+// trace:BUG-3112 | ai:codex
+thread_local! {
+    static BEFORE_RECORD: std::cell::RefCell<Option<Box<dyn FnOnce()>>> = const { std::cell::RefCell::new(None) };
+}
+
+pub(super) fn before_record() {
+    if let Some(check) = BEFORE_RECORD.with(|hook| hook.borrow_mut().take()) {
+        check();
+    }
+}
+
+fn bug_3112_job(mut lane: LaneJobs, script: &str, rc: i32, expected: &str) {
+    use crate::lane_job::*;
+    lane.sandbox = Sandbox::TestUnwrapped;
+    lane.prepare().unwrap();
+    let cargo = lane.seat.join("cargo");
+    crate::test_exec::write_executable(
+        &cargo,
+        &format!("#!/bin/sh\necho ran >> runs\n{script}\nexit {rc}\n"),
+    );
+    lane.program = cargo.display().to_string();
+    let id = new_id();
+    let job = JobRequest {
+        argv: ["cargo", "build", "--profile", "agent"]
+            .map(String::from)
+            .to_vec(),
+        env: Default::default(),
+    };
+    submit(&lane.inbox, &id, &job).unwrap();
+    run_inbox_job(&lane);
+    let output = fs::read_to_string(out_path(&lane.results, &id)).unwrap();
+    let log = fs::read_to_string(lane.results.join("jobs.log")).unwrap();
+    let status = fs::read_to_string(rc_path(&lane.results, &id)).unwrap();
+    assert_eq!(status.trim(), rc.to_string(), "{output}");
+    assert_eq!(fs::read_to_string(lane.seat.join("runs")).unwrap(), "ran\n");
+    for text in [&output, &log] {
+        assert_eq!(text.matches(expected).count(), 1, "{text}");
+        assert_eq!(
+            text.matches("is gone").count(),
+            usize::from(expected.contains("is gone")),
+            "{text}"
+        );
+        assert!(!text.contains("primary rewrote"), "{text}");
+    }
+    if expected.contains("overlay-stale") {
+        assert!(log.contains("target overlay-stale"), "{log}");
+        assert!(!log.contains("target overlay fresh"), "{log}");
+    }
+}
+
+fn bug_3112_replace(target: &Path, lane: LaneJobs, a: &LaneOverlay) {
+    let b = generation_id(target, "agent").unwrap();
+    let expected = format!(
+        "the lane's saved build {} is gone; seat target {}: seed: overlay gen={b}",
+        a.generation,
+        a.dest.parent().unwrap().display()
+    );
+    bug_3112_job(lane, "", 0, &expected);
+}
+
+#[test]
+fn bug_3112_missing_at_first_choice() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (target, lane, seed) = bug_3112_first(tmp.path());
+    let a = seed.overlay.unwrap();
+    fs::remove_dir_all(&a.lower).unwrap();
+    bug_3112_replace(&target, lane, &a);
+}
+
+#[test]
+fn bug_3112_missing_without_primary() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (target, lane, seed) = bug_3112_first(tmp.path());
+    let a = seed.overlay.unwrap();
+    fs::remove_dir_all(&a.lower).unwrap();
+    fs::remove_dir_all(target.join("agent")).unwrap();
+    let expected = format!(
+        "the lane's saved build {} is gone; seat target {}: seed: cold (the lane runs on an \
+         overlay; overlay: {} does not exist)",
+        a.generation,
+        a.dest.parent().unwrap().display(),
+        target.join("agent").display()
+    );
+    bug_3112_job(lane, "", 0, &expected);
+}
+
+#[test]
+fn bug_3112_missing_while_queued() {
+    use crate::lane_admission::{TestHost, TEST_HOST};
+    let tmp = tempfile::tempdir().unwrap();
+    let (target, lane, seed) = bug_3112_first(tmp.path());
+    let a = seed.overlay.unwrap();
+    let lower = a.lower.clone();
+    let prefix = TestHost::prefix();
+    let mut slot = Some(TestHost::hold(&prefix, 0));
+    TEST_HOST.with(|host| {
+        *host.borrow_mut() = Some(TestHost {
+            prefix,
+            max_concurrent_cold_starts: 1,
+            min_memory_headroom_gib: 0,
+            memory_gib: Default::default(),
+            on_wait: Box::new(move || {
+                if let Some(held) = slot.take() {
+                    fs::remove_dir_all(&lower).unwrap();
+                    drop(held);
+                }
+            }),
+        });
+    });
+    bug_3112_replace(&target, lane, &a);
+}
+
+// trace:BUG-3112 | ai:codex
+#[derive(Clone, Copy)]
+enum QueuedBuild {
+    Replace,
+    Cold,
+    Keep,
+}
+
+fn bug_3112_wrapped_job(choice: QueuedBuild) {
+    use crate::lane_admission::{TestHost, TEST_HOST};
+    use crate::lane_job::TEST_UNSHARE;
+
+    let tmp = tempfile::tempdir().unwrap();
+    let (target, lane, seed) = bug_3112_first(tmp.path());
+    let log = lane.results.join("jobs.log");
+    let a = seed.overlay.unwrap();
+    let lower = a.lower.clone();
+    let primary = target.join("agent");
+    let prefix = TestHost::prefix();
+    let mut slot = Some(TestHost::hold(&prefix, 0));
+    TEST_HOST.with(|host| {
+        *host.borrow_mut() = Some(TestHost {
+            prefix,
+            max_concurrent_cold_starts: 1,
+            min_memory_headroom_gib: 0,
+            memory_gib: Default::default(),
+            on_wait: Box::new(move || {
+                if let Some(held) = slot.take() {
+                    if !matches!(choice, QueuedBuild::Keep) {
+                        fs::remove_dir_all(&lower).unwrap();
+                    }
+                    if matches!(choice, QueuedBuild::Cold) {
+                        fs::remove_dir_all(&primary).unwrap();
+                    }
+                    drop(held);
+                }
+            }),
+        });
+    });
+
+    // After the mount arguments, the probe runs bwrap and the job runs
+    // our fake cargo. Skip the mount and the eight host ID options.
+    let fake = tmp.path().join("unshare");
+    crate::test_exec::write_executable(
+        &fake,
+        r#"#!/bin/sh
+set -eu
+if [ "$9" = bwrap ]; then
+    printf '%s\n' "$@" > "$0.probe"
+    exit 0
+fi
+printf '%s\n' "$@" >> "$0.job"
+program=$9
+shift 16
+exec "$program" "$@"
+"#,
+    );
+    TEST_UNSHARE.with(|path| path.replace(Some(fake.display().to_string())));
+    let expected = match choice {
+        QueuedBuild::Replace => {
+            let b = generation_id(&target, "agent").unwrap();
+            bug_3112_replace(&target, lane, &a);
+            Some(target.join(LANE_BASE).join(b))
+        }
+        QueuedBuild::Cold => {
+            let line = format!(
+                "the lane's saved build {} is gone; seat target {}: seed: cold (the lane runs on an \
+                 overlay; overlay: {} does not exist)",
+                a.generation,
+                a.dest.parent().unwrap().display(),
+                target.join("agent").display()
+            );
+            bug_3112_job(lane, "", 0, &line);
+            None
+        }
+        QueuedBuild::Keep => {
+            bug_3112_job(lane, "", 0, &seed.note);
+            Some(a.lower.clone())
+        }
+    };
+    TEST_UNSHARE.with(|path| path.take());
+    assert!(fs::read_to_string(log).unwrap().contains(" queued: "));
+    assert!(fake.with_extension("probe").is_file());
+    let job = fake.with_extension("job");
+    let Some(expected) = expected else {
+        assert!(!job.exists(), "cold job used the overlay");
+        return;
+    };
+    let args = fs::read_to_string(job).unwrap();
+    let lower = format!("lowerdir={},", expected.display());
+    assert_eq!(args.matches("lowerdir=").count(), 1, "{args}");
+    assert!(args.lines().any(|arg| arg.starts_with(&lower)), "{args}");
+    if matches!(choice, QueuedBuild::Replace) {
+        assert!(!args.contains(&a.generation), "{args}");
+    }
+}
+
+#[test]
+fn bug_3112_queued_wraps_b() {
+    bug_3112_wrapped_job(QueuedBuild::Replace);
+}
+
+#[test]
+fn bug_3112_queued_runs_cold() {
+    bug_3112_wrapped_job(QueuedBuild::Cold);
+}
+
+#[test]
+fn bug_3112_queued_keeps_a() {
+    bug_3112_wrapped_job(QueuedBuild::Keep);
+}
+
+#[test]
+fn bug_3112_command_exits_125() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (_, lane, seed) = bug_3112_first(tmp.path());
+    bug_3112_job(lane, "", 125, &seed.note);
+}
+
+#[test]
+fn bug_3112_gone_at_end() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (_, lane, seed) = bug_3112_first(tmp.path());
+    let a = seed.overlay.unwrap();
+    let lower = crate::shell_quote(&a.lower.display().to_string());
+    let script = format!("rm -rf -- {lower}");
+    let expected = format!("seed: overlay-stale (generation {} is gone)", a.generation);
+    bug_3112_job(lane, &script, 0, &expected);
+}
+
+#[test]
+fn bug_3112_overlapping_choosers() {
+    use std::time::SystemTime;
+    let tmp = tempfile::tempdir().unwrap();
+    let (target, lane, seed) = bug_3112_first(tmp.path());
+    let a = seed.overlay.unwrap();
+    let record = lane_overlay_dir(&target, &lane.lease_id).join(GENERATION_RECORD);
+    let time = SystemTime::UNIX_EPOCH;
+    filetime_set(&record, time);
+    let mut other = lane.clone();
+    other.seat = tmp.path().join("other");
+    other.inbox = other.seat.join(crate::lane_job::INBOX_RELATIVE);
+    other.results = tmp.path().join(".aida/lane-jobs/other");
+    let lock = open_lock(&target.join(LANE_BASE).join(".lock")).unwrap();
+    let (ready, wait) = std::sync::mpsc::channel();
+    let (release, resume) = std::sync::mpsc::channel();
+    std::thread::scope(|scope| {
+        let expected = &seed.note;
+        let first = scope.spawn(move || {
+            BEFORE_RECORD.with(|hook| {
+                *hook.borrow_mut() = Some(Box::new(move || {
+                    ready.send(()).unwrap();
+                    resume.recv_timeout(Duration::from_secs(5)).unwrap();
+                }));
+            });
+            bug_3112_job(lane, "", 0, expected);
+        });
+        wait.recv_timeout(Duration::from_secs(5)).unwrap();
+        let second = scope.spawn(move || bug_3112_job(other, "", 0, expected));
+        assert!(fs2::FileExt::try_lock_exclusive(&lock).is_err());
+        assert_eq!(fs::read_to_string(&record).unwrap(), a.generation);
+        release.send(()).unwrap();
+        first.join().unwrap();
+        gc(&target, tmp.path(), None, Duration::from_secs(1));
+        second.join().unwrap();
+    });
+    assert_eq!(fs::metadata(&record).unwrap().modified().unwrap(), time);
+    assert_eq!(fs::read_to_string(record).unwrap(), a.generation);
+    assert!(a.lower.is_dir());
+    assert_eq!(fs::read(a.upper.join("built")).unwrap(), b"keep");
 }

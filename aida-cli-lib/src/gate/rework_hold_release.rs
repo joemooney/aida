@@ -27,6 +27,14 @@ pub(crate) fn record_seat_allowed(seat: Option<&str>) -> bool {
     seat != Some("implementer")
 }
 
+/// May a grant for `seat` record a verdict of `kind`? The implementer records
+/// none; an approval also needs a seat on the approval list. `None` (no
+/// grant) stays as [`record_seat_allowed`] says.
+// trace:BUG-3123 | ai:claude
+pub(crate) fn record_kind_allowed(seat: Option<&str>, kind: rv::VerdictKind) -> bool {
+    record_seat_allowed(seat) && (!kind.approves() || seat.is_none_or(rv::approval_seat_allowed))
+}
+
 /// Only the supported record handler stamps the grant, after its authority check.
 pub(crate) fn stamp_record_grant(root: &Path, obj: &mut Map<String, Value>) {
     obj.remove("release_grant");
@@ -289,6 +297,13 @@ fn eligible_with_coverage(
     ensure!(
         record_seat_allowed(Some(&grant.seat)),
         "recorder is an implementer (author/self-review)"
+    );
+    // trace:BUG-3123 | ai:claude
+    ensure!(
+        record_kind_allowed(Some(&grant.seat), rv::VerdictKind::Approved),
+        "the approval was recorded by {}; only a reviewer grant or an advisor grant releases a \
+         hold",
+        rv::approval_seat_label(Some(&grant.seat))
     );
     let att = body
         .get("release_grant")

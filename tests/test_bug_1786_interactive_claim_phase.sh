@@ -9,29 +9,23 @@ export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=f
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+# trace:TASK-4435 | ai:codex
 source "$SCRIPT_DIR/lib/isolated_home.sh"
-
-TARGET_DIR="${CARGO_TARGET_DIR:-$PROJECT_ROOT/target}"
-AIDA="$TARGET_DIR/debug/aida"
-if [ ! -x "$AIDA" ]; then
-    echo "Requires a built debug binary"
-    exit 1
-fi
-
-TEST_DIR=$(mktemp -d)
-aida_test_cleanup() { rm -rf "$TEST_DIR"; }
 aida_isolate_home
+AIDA="${AIDA_BIN:-${CARGO_TARGET_DIR:-$PROJECT_ROOT/target}/debug/aida}"
+source "$SCRIPT_DIR/lib/approved_fixture.sh"
+TEST_DIR=$(mktemp -d)
+trap 'rm -rf "$TEST_DIR"' EXIT
 
-cd "$TEST_DIR"
+mkdir "$TEST_DIR/project"
+cd "$TEST_DIR/project"
 git init -b main >/dev/null
 git config user.email "test@example.com"
 git config user.name "Test"
 
 # Setup initial requirement
-mkdir -p .aida
-printf '\n\n\n\n\n' | "$AIDA" init --force
-ADD_OUT=$("$AIDA" add --title "test spec" --type bug --status approved 2>&1)
-SPEC=$(echo "$ADD_OUT" | grep -oE 'BUG-[0-9]+' | head -1)
+"$AIDA" init --footprint minimal --force
+SPEC=$(approved_fixture bug "test spec")
 git add .
 git commit -m "init" >/dev/null
 

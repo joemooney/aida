@@ -5,6 +5,10 @@ set -eu
 # trace:TASK-1955 | ai:claude (TASK-2010)
 export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=false GIT_CONFIG_KEY_1=gc.auto GIT_CONFIG_VALUE_1=0
 
+# The text of cargo is compared below; CI asks cargo for colours.
+# trace:TASK-4435 | ai:claude
+export CARGO_TERM_COLOR=never
+
 # Regression for TASK-1274: exact-SHA retries stay warm, while a changed source
 # file still rebuilds even when the previous normalized timestamp was newer.
 repo_root=$(git rev-parse --show-toplevel)

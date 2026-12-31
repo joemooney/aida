@@ -19,7 +19,7 @@ Maintain AIDA's strategic and technical edge by systematically reviewing shifts 
 
 Execute this scan when:
 1. **Quarterly Interval**: A scheduled deep-dive landscape review is due.
-2. **Signal Trigger**: Any critical market event specified in [signals-to-watch.md](../../../docs/internal/competitive-analysis/signals-to-watch.md) fires (e.g. a terminal-agent tool hits 10k stars, Anthropic launches Agent Teams).
+2. **Signal Trigger**: Any critical market event specified in the project's `signals-to-watch.md` fires (e.g. a terminal-agent tool hits 10k stars, Anthropic launches Agent Teams).
 3. **Release Hook Warning**: Promoted by `scripts/release.sh` during minor/major version bumps.
 
 ---
@@ -64,4 +64,4 @@ Market intelligence is useless without engineering action. For every action-requ
    aida add --type task --title "Assess integration gap with X" --description "Description of features..."
    aida queue add <NEW-ID> --for advisor --note "ecosystem scan finding"
    ```
-2. Link the generated Spec or Task ID directly inside the [ecosystem-watch.md](../../../docs/internal/competitive-analysis/ecosystem-watch.md) backlog loop section to ensure a perfect audit trail.
+2. Link the generated Spec or Task ID directly inside the project's `ecosystem-watch.md` backlog loop section.

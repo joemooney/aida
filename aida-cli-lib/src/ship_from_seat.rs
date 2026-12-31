@@ -73,6 +73,43 @@ pub(crate) fn recorded_seat(main: &Path, clone: &Path) -> Result<HostRecordedClo
     })
 }
 
+// trace:BUG-3105 | ai:codex
+pub(crate) fn publication_lock(
+    main: &Path,
+    lease: &str,
+    keep: bool,
+) -> Result<Option<std::fs::File>> {
+    use fs2::FileExt;
+    let path = crate::lease_path(main, lease).with_extension("no-publish.lock");
+    if keep {
+        let file = std::fs::File::create(path)?;
+        file.try_lock_exclusive()?;
+        return Ok(Some(file));
+    }
+    let file = match std::fs::File::open(path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        other => other?,
+    };
+    if let Err(e) = FileExt::try_lock_shared(&file) {
+        if aida_core::file_lock::is_lock_contended(&e) {
+            return Err(e)
+                .context("This lane is running with --no-publish, so publication is refused.");
+        }
+        return Err(e.into());
+    }
+    Ok(Some(file))
+}
+
+// trace:BUG-3105 | ai:codex
+pub(crate) fn branch_locks(root: &Path, branch: &str) -> Result<Vec<Option<std::fs::File>>> {
+    let main = crate::main_worktree_root_from(root);
+    crate::list_leases(&main)
+        .into_iter()
+        .filter(|lease| lease.branch == branch)
+        .map(|lease| publication_lock(&main, &lease.id, false))
+        .collect()
+}
+
 /// Host-side publication failures stay distinguishable from transport errors.
 // trace:BUG-2633 | ai:codex
 #[derive(Debug)]
@@ -479,7 +516,7 @@ pub(crate) fn post_exit_commit(
     clean_exit: bool,
     commit: &dyn Fn(&Path, &Path, &str, &str) -> Result<Option<String>>,
 ) -> PostExitCommit {
-    post_exit_commit_as(main, tree, spec, lane, clean_exit, None, commit)
+    post_exit_commit_as(main, tree, spec, lane, clean_exit, None, false, commit)
 }
 
 /// The host's default post-exit message carries the `[AI:<tool>]` tag of the
@@ -508,6 +545,7 @@ pub(crate) fn post_exit_commit_as(
     lane: &str,
     clean_exit: bool,
     tool: Option<&str>,
+    declared_once: bool,
     commit: &dyn Fn(&Path, &Path, &str, &str) -> Result<Option<String>>,
 ) -> PostExitCommit {
     let main = crate::main_worktree_root_from(main);
@@ -594,6 +632,21 @@ pub(crate) fn post_exit_commit_as(
         Err(e) => return PostExitCommit::Failed(format!("{e:#}")),
     };
     match commit_seat_pending(&main, tree, Some(spec), &message, commit) {
+        // trace:BUG-3109 | ai:codex
+        Ok(Some(tip)) if !declared_once => {
+            let dir = crate::lane_job::results_dir(&main, "host-commits");
+            match std::fs::create_dir_all(&dir)
+                .and_then(|_| aida_core::fs_atomic::write_atomic(&dir.join(&tip), b"leftovers\n"))
+            {
+                Ok(()) => PostExitCommit::Committed(tip),
+                Err(e) => PostExitCommit::Failed(format!(
+                    "Commit {tip} exists, but the host could not write its receipt in {}: {e}. \
+                     Nothing was published. A request opened by hand would look finished. \
+                     Its text must say that the lane did not declare the work finished.",
+                    dir.display()
+                )),
+            }
+        }
         Ok(Some(tip)) => PostExitCommit::Committed(tip),
         Ok(None) => PostExitCommit::Clean,
         Err(e) => PostExitCommit::Failed(format!("{e:#}")),
@@ -639,7 +692,7 @@ pub(crate) fn post_exit_commit_reported(
     lane: &str,
     clean_exit: bool,
 ) -> PostExitCommit {
-    post_exit_commit_reported_as(main, tree, spec, lane, clean_exit, None)
+    post_exit_commit_reported_as(main, tree, spec, lane, clean_exit, None, false)
 }
 
 // trace:BUG-2821 | ai:codex
@@ -668,6 +721,7 @@ pub(crate) fn post_exit_commit_reported_as(
     lane: &str,
     clean_exit: bool,
     tool: Option<&str>,
+    declared_once: bool,
 ) -> PostExitCommit {
     #[cfg(test)]
     if let Some(outcome) = POST_EXIT_STEP.with(|s| {
@@ -684,6 +738,7 @@ pub(crate) fn post_exit_commit_reported_as(
         lane,
         clean_exit,
         tool,
+        declared_once,
         &crate::seat_clone::commit_pending,
     );
     match &outcome {
@@ -2337,7 +2392,10 @@ pub(crate) fn run_from_with_reconciliation(
     let main = crate::main_worktree_root_from(&project_root);
     let seat = recorded_seat(&main, &opts.clone)?;
     let main = seat.main.clone();
-    let (branch, scope) = lease_branch(&seat)?;
+    // trace:BUG-3105 | ai:codex
+    let lease = seat_lease(&seat)?;
+    let _publication = publication_lock(&main, &lease.id, false)?;
+    let (branch, scope) = (lease.branch, lease.scope);
     // trace:BUG-2596 | ai:codex — explicit publication shares the red-gate veto.
     crate::lane_fast_gate::refuse_failed_gate(&main, &branch)?;
     let spec = crate::ship::resolve_spec(opts.spec.as_deref(), &branch, Some(&scope)).ok_or_else(
@@ -3211,6 +3269,29 @@ pub(crate) fn seat_pr_body(message: &str, seat_name: &str) -> String {
     body
 }
 
+// trace:BUG-3109 | ai:codex
+const DRAFT_NOTICE: &str = "The lane ended without committing these files; the host committed them. The lane did not say that the work is finished. Check it before you mark this ready.";
+
+fn host_leftovers(main: &Path, tip: &str) -> Result<bool> {
+    let id = git_text(
+        main,
+        &[
+            "log",
+            "--first-parent",
+            "--no-merges",
+            "-1",
+            "--format=%H",
+            tip,
+        ],
+    )
+    .context("git log failed")?;
+    anyhow::ensure!(!id.is_empty(), "git log found no non-merge commit");
+    crate::lane_job::results_dir(main, "host-commits")
+        .join(id)
+        .try_exists()
+        .map_err(|e| anyhow::anyhow!("it could not check .aida/lane-jobs/host-commits ({e})"))
+}
+
 /// Open the PR for a published seat branch at `tip`: titled from the owning
 /// spec when the commit subject is generic, its body [`seat_pr_body`].
 // trace:BUG-HOME-038 | ai:claude
@@ -3241,7 +3322,17 @@ fn open_seat_pr(
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
     let specs = crate::extract_spec_ids_from_commit(&message);
-    let body = seat_pr_body(&message, &seat_name);
+    let notice = match host_leftovers(main, tip) {
+        Ok(false) => None,
+        Ok(true) => Some(DRAFT_NOTICE.to_owned()),
+        Err(reason) => Some(format!(
+            "The host could not check whether the lane declared the work finished because {reason}. Check it before you mark this ready."
+        )),
+    };
+    let mut body = seat_pr_body(&message, &seat_name);
+    if let Some(notice) = &notice {
+        body = format!("{notice}\n\n{body}");
+    }
     let req = crate::forge::OpenChange {
         branch: branch.to_string(),
         // trace:BUG-2604 | ai:codex — integration lanes must never open against main.
@@ -3251,7 +3342,7 @@ fn open_seat_pr(
         },
         title,
         body,
-        draft: false,
+        draft: notice.is_some(),
     };
     crate::review_prepare::pre_pr_review(main, &req.base, tip);
     // trace:BUG-2826 | ai:claude
@@ -3269,6 +3360,9 @@ fn open_seat_pr(
         crate::glyph(crate::glyphs::Glyph::Check).green(),
         change.id
     );
+    if let Some(notice) = notice {
+        crate::lane_result::emit_line(&format!("PR-{} is a draft. {notice}", change.id));
+    }
     Ok(change)
 }
 

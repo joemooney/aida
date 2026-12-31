@@ -1,0 +1,20 @@
+$ aida mailbox migrate --dry-run --format toon
+exit 0
+--- stdout ---
+Mailbox migration preview - read-only; write mode unavailable
+7 local + 0 canonical -> 7 merged messages; 0 live broadcasts
+1 read-state records; mailbox snapshot <SOURCE_FINGERPRINT>
+0 message ID(s) have divergent local/canonical copies; the current view uses higher marker state, then canonical on ties.
+"Mira": 1 direct, 1 legacy unread · preserve-human · proposed "Mira"
+"advisor": 1 direct, 1 legacy unread · group-requires-explicit-cohort · proposed "advisor"
+  1 live, 0 unverified: live: reader (reader)
+  Historical shared group acknowledgements cannot establish private recipient receipts.
+"reader": 4 direct, 2 legacy unread · agent-requires-uuid-binding · proposed "reader"
+"writer": 1 direct, 1 legacy unread · agent-requires-uuid-binding · proposed "writer"
+Read-state keys retain original filenames. Receipt filename matches are advisory; identity rebinding and private acknowledgement ownership remain unresolved.
+cache:
+  stale: false
+
+--- stderr ---
+
+--- end ---

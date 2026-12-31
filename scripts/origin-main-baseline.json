@@ -5,7 +5,6 @@
   ],
   "aida-cli-lib/src/agent_launch.rs": 1,
   "aida-cli-lib/src/allocation_health.rs": 1,
-  "aida-cli-lib/src/auto_complete.rs": 1,
   "aida-cli-lib/src/backlog_report.rs": 2,
   "aida-cli-lib/src/binary_freshness.rs": 7,
   "aida-cli-lib/src/brief.rs": 6,

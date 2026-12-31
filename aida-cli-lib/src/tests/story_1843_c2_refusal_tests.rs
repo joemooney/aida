@@ -9,6 +9,7 @@
 //! trace:STORY-1843 | ai:claude
 
 use std::path::{Path, PathBuf};
+include!("publication_lock.rs");
 
 fn git(dir: &Path, args: &[&str]) -> String {
     let out = crate::test_git::git_command()
@@ -1190,4 +1191,23 @@ fn bug_2749_session_end_retains_missing_checkout_with_staged_work() {
     );
     assert!(lease.exists());
     assert_eq!(std::fs::read(index).unwrap(), staged);
+}
+
+// trace:BUG-3105 | ai:codex
+#[test]
+fn bug_3105_publication_lock_teardown() {
+    let repo = repo();
+    let root = repo.path();
+    let _ambient = crate::test_env::AmbientGuard::hermetic_and(root, None, &[]);
+    for id in ["0019f3105001", "0019f3105002"] {
+        let tree = worktree(root, id);
+        let lease = write_lease(root, id, &tree, id, "");
+        let path = lease.with_extension("no-publish.lock");
+        let lock = crate::ship_from_seat::publication_lock(root, id, true).unwrap();
+        assert!(path.exists());
+        drop(lock);
+        wait_for_free_lock(&path, None);
+        end_removing(id, false).unwrap();
+        assert!(!lease.exists() && !path.exists());
+    }
 }

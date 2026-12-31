@@ -2194,14 +2194,14 @@ fn session_activity_dedupes_consecutive_repeats() {
     std::fs::create_dir_all(root.join(".aida/sessions")).unwrap();
 
     let id = "test-session-01";
-    append_session_activity(root, id, "implementer", "STORY-56", "edit").unwrap();
+    append_session_activity(root, id, "implementer", "STORY-56", "edit", None).unwrap();
     std::thread::sleep(std::time::Duration::from_millis(2));
-    append_session_activity(root, id, "implementer", "STORY-56", "edit").unwrap();
+    append_session_activity(root, id, "implementer", "STORY-56", "edit", None).unwrap();
     let log = load_session_activity(root, id);
     assert_eq!(log.entries.len(), 1, "consecutive same-action collapse");
 
     // A different action breaks the dedupe.
-    append_session_activity(root, id, "implementer", "STORY-56", "show").unwrap();
+    append_session_activity(root, id, "implementer", "STORY-56", "show", None).unwrap();
     let log = load_session_activity(root, id);
     assert_eq!(log.entries.len(), 2);
     assert_eq!(log.entries[0].action, "show", "newest first");
@@ -2222,11 +2222,11 @@ fn session_activity_dedupes_lru_across_interleaving() {
     // Sequence: show A → edit B → show A. The second show A must
     // remove the first one and land at the front (not append a
     // duplicate behind edit B).
-    append_session_activity(root, id, "implementer", "STORY-A", "show").unwrap();
+    append_session_activity(root, id, "implementer", "STORY-A", "show", None).unwrap();
     std::thread::sleep(std::time::Duration::from_millis(2));
-    append_session_activity(root, id, "implementer", "STORY-B", "edit").unwrap();
+    append_session_activity(root, id, "implementer", "STORY-B", "edit", None).unwrap();
     std::thread::sleep(std::time::Duration::from_millis(2));
-    append_session_activity(root, id, "implementer", "STORY-A", "show").unwrap();
+    append_session_activity(root, id, "implementer", "STORY-A", "show", None).unwrap();
 
     let log = load_session_activity(root, id);
     assert_eq!(log.entries.len(), 2, "duplicate show STORY-A collapsed");
@@ -2388,9 +2388,9 @@ fn session_activity_three_specs_lifecycle_points_at_last() {
     let id = "lifecycle-01";
 
     for spec in ["STORY-1", "STORY-2", "STORY-3"] {
-        append_session_activity(root, id, "implementer", spec, "edit").unwrap();
+        append_session_activity(root, id, "implementer", spec, "edit", None).unwrap();
         std::thread::sleep(std::time::Duration::from_millis(1));
-        append_session_activity(root, id, "implementer", spec, "done").unwrap();
+        append_session_activity(root, id, "implementer", spec, "done", None).unwrap();
         std::thread::sleep(std::time::Duration::from_millis(1));
     }
 
@@ -5700,9 +5700,9 @@ fn session_aggregation_dedupes_and_promotes() {
 
     // Session log: STORY-X (newer than the seed) and STORY-Y.
     let id = "agg-session-01";
-    append_session_activity(root, id, "implementer", "STORY-X", "show").unwrap();
+    append_session_activity(root, id, "implementer", "STORY-X", "show", None).unwrap();
     std::thread::sleep(std::time::Duration::from_millis(2));
-    append_session_activity(root, id, "implementer", "STORY-Y", "edit").unwrap();
+    append_session_activity(root, id, "implementer", "STORY-Y", "edit", None).unwrap();
 
     aggregate_session_activity_into_roles(root, id);
 

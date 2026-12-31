@@ -28,7 +28,18 @@ pub(crate) fn pr_hold_handler(reason: Option<&str>) -> Result<()> {
     // TASK-2793: the hold claims the branch is on the forge, so push it and
     // confirm origin's tip matches before recording the hold or saying so.
     // trace:TASK-2793 | ai:claude
-    let pushed_sha = push_and_verify_held_branch(&cwd, "origin", &branch)?;
+    // trace:BUG-3105 | ai:codex
+    let pushed_sha = match crate::ship_from_seat::publication_lock(&project_root, &lease.id, false)
+    {
+        Ok(_guard) => Some(push_and_verify_held_branch(&cwd, "origin", &branch)?),
+        Err(e)
+            if e.downcast_ref::<std::io::Error>()
+                .is_some_and(aida_core::file_lock::is_lock_contended) =>
+        {
+            None
+        }
+        Err(e) => return Err(e),
+    };
     let signal = hold_signal(&project_root, &spec, &branch, reason);
 
     // Prefer the orchestrator-provisioned absolute path (handshake); fall back
@@ -41,6 +52,10 @@ pub(crate) fn pr_hold_handler(reason: Option<&str>) -> Result<()> {
     punt::write_hold_signal(&signal_path, &signal)
         .with_context(|| format!("could not write the PR-hold marker to {:?}", signal_path))?;
 
+    let Some(pushed_sha) = pushed_sha else {
+        eprintln!("{spec} held locally. Nothing was pushed because this lane keeps its work (--no-publish).");
+        return Ok(());
+    };
     eprintln!(
         "{} {} held — branch `{}` pushed to origin at {}, PR deliberately not opened{}",
         "⏸".yellow().bold(),

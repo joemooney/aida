@@ -1486,6 +1486,7 @@ pub(crate) fn open_cluster_pr(
     title: &str,
     body: &str,
 ) -> Result<u64> {
+    let _publication = crate::ship_from_seat::branch_locks(project_root, branch)?;
     // trace:BUG-2618 | ai:codex
     crate::pr_head_guard::check_branch(project_root, branch)?;
     // trace:TASK-2270 | ai:claude

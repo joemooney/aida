@@ -180,7 +180,8 @@ pub(crate) fn rebind(root: &Path, deputy: &str, grant: &SeatGrant) -> Result<()>
             // Operator roots may hand off to their first advisor child. Once
             // bound to a session, its descendants are sub-advisors, not rotations.
             // trace:STORY-2571 | ai:codex
-            if seat_authority::read_grant(&state.binding.grant)?
+            // trace:STORY-4458 | ai:claude — the old binding may be put away.
+            if seat_authority::read_grant_evidence(&state.binding.grant)?
                 .parent_grant_id
                 .is_some()
             {
@@ -190,7 +191,7 @@ pub(crate) fn rebind(root: &Path, deputy: &str, grant: &SeatGrant) -> Result<()>
                         id != state.binding.grant,
                         "advisor loop sub-advisor cannot replace its ancestor binding"
                     );
-                    ancestor = seat_authority::read_grant(&id)?.parent_grant_id;
+                    ancestor = seat_authority::read_grant_evidence(&id)?.parent_grant_id;
                 }
             }
             state.binding = binding;
@@ -2368,10 +2369,9 @@ mod loop_tests {
     // trace:BUG-2645 | ai:claude
     #[cfg(target_os = "linux")]
     pub(super) fn promote_image(source: &str, dest: &Path) {
-        use std::os::unix::fs::PermissionsExt;
         let incoming = dest.with_extension("incoming");
-        std::fs::copy(source, &incoming).unwrap();
-        std::fs::set_permissions(&incoming, std::fs::Permissions::from_mode(0o755)).unwrap();
+        // trace:BUG-3137 | ai:codex
+        aida_testkit::test_exec::copy_executable(source, &incoming);
         std::fs::rename(&incoming, dest).unwrap();
     }
 

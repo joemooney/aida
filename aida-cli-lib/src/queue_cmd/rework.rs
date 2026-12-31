@@ -1202,6 +1202,7 @@ pub(crate) fn handle_queue_rework(
             /* over_wip */ false,
             None,
             None,
+            false,
         )?;
     } else {
         println!(

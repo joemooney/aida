@@ -955,15 +955,19 @@ pub(crate) fn rework_pr_head_branch_override(
     forge: &dyn crate::forge::Forge,
     plan: &QueueWorkPlan,
     explicit_branch: Option<&str>,
+    on_failure: impl Fn(anyhow::Error) -> anyhow::Error,
 ) -> Result<Option<(crate::gate::ledger::ChangeKey, String)>> {
     if plan.review_target.is_some() {
         return Ok(None);
     }
     let mut existing = None;
     for entry in &plan.entries {
-        if let Some(change) =
-            crate::session_start::pickup_pr_branch(forge, &entry.spec_id, explicit_branch)?
-        {
+        if let Some(change) = crate::session_start::pickup_pr_branch(
+            forge,
+            &entry.spec_id,
+            explicit_branch,
+            &on_failure,
+        )? {
             if plan.entries.len() != 1 {
                 anyhow::bail!("{} already has open change #{} on `{}`; pick it up individually to continue that branch", entry.spec_id, change.0, change.1);
             }
@@ -980,19 +984,27 @@ pub(crate) fn canonical_resume_branch(
     root: &std::path::Path,
     scope: &str,
     eligible: bool,
+    pickup: Option<(&crate::project_pause::State, Option<&Path>)>,
 ) -> Result<Option<String>> {
+    let (pause, path) = pickup.unwrap_or((&crate::project_pause::State::Running, None));
+    let failure = |e| pause.admit((root, scope, None, path), Err(e)).unwrap_err();
     let branch = slugify(scope);
     if !eligible || !crate::branch_exists_anywhere(root, &branch) {
         return Ok(None);
     }
     let forge = crate::forge::forge_for_open_change(root);
-    if !matches!(
-        forge.change_for_branch(&branch)?,
-        crate::forge::ChangeLookup::NoChange
-    ) {
-        return Ok(None);
+    // trace:STORY-4658 | ai:codex
+    match forge.change_for_branch(&branch).map_err(failure)? {
+        crate::forge::ChangeLookup::NoChange => {}
+        crate::forge::ChangeLookup::Found(_) => return Ok(None),
+        _ if *pause == crate::project_pause::State::Running => return Ok(None),
+        other => {
+            return Err(failure(anyhow::anyhow!(
+                "cannot establish open change evidence for `{branch}`: {other:?}"
+            )));
+        }
     }
-    match forge.merged_change_for_branch(&branch)? {
+    match forge.merged_change_for_branch(&branch).map_err(failure)? {
         crate::forge::ChangeLookup::NoChange => {}
         crate::forge::ChangeLookup::Found(change) => {
             // Merged residue (including an origin-only branch) with no commits
@@ -1012,7 +1024,13 @@ pub(crate) fn canonical_resume_branch(
                 _ => return Ok(None),
             }
         }
-        _ => anyhow::bail!("cannot establish merged change evidence for `{branch}`"),
+        other => {
+            let message = format!("cannot establish merged change evidence for `{branch}`");
+            if *pause == crate::project_pause::State::Running {
+                anyhow::bail!(message);
+            }
+            return Err(failure(anyhow::anyhow!("{message}: {other:?}")));
+        }
     }
     // A branch name alone cannot override a foreign lease, including stale
     // leases. Read errors retain the branch rather than guessing ownership.
@@ -1272,15 +1290,18 @@ pub(crate) fn resume_autocomplete_conflict_message(
 fn done_rework_branch(
     root: &Path,
     spec: &str,
-    explicit: Option<&str>,
+    (explicit, path): (Option<&str>, Option<&Path>),
 ) -> Result<Option<(ChangeKey, String)>> {
     use crate::forge::ChangeState;
     use crate::forge_observed::Observed;
 
+    let pause = crate::project_pause::for_pickup();
+    let target = (root, spec, explicit, path);
+    let failure = |e| pause.admit(target, Err(e)).unwrap_err();
     let forge = crate::forge::forge_for_open_change(root);
     crate::forge_lookup::with_forge_lookup_deadline(std::time::Duration::from_secs(15), || {
         let Some((number, branch)) =
-            crate::session_start::pickup_pr_branch(&*forge, spec, explicit)?
+            crate::session_start::pickup_pr_branch(&*forge, spec, explicit, failure)?
         else {
             return Ok(None);
         };
@@ -1293,7 +1314,7 @@ fn done_rework_branch(
                 "open change #{number} for {spec} no longer has the expected origin branch `{branch}`"
             ),
             Observed::Known(Err(why)) | Observed::Pending(why) | Observed::Transient(why) => {
-                anyhow::bail!("cannot verify open change #{number} for {spec}: {why}")
+                Err(failure(anyhow::anyhow!("cannot verify open change #{number} for {spec}: {why}")))
             }
         }
     })
@@ -1333,7 +1354,7 @@ pub(crate) fn resolve_queue_work_plan(
         dry_run,
         force_needs_attention,
         role_hint,
-        None,
+        (None, None),
     )
 }
 
@@ -1357,7 +1378,7 @@ pub(crate) fn resolve_queue_work_plan_for_branch(
     // BUG-1195: the explicit `--role` (if any) — the routing role for a
     // non-review scope; PR/MR scopes refuse an explicit non-reviewer role.
     role_hint: Option<&str>,
-    branch: Option<&str>,
+    target: (Option<&str>, Option<&Path>),
 ) -> Result<QueueWorkPlan> {
     refuse_nonreview_change_role(arg, role_hint)?;
     // A `--for <role>` routing lands in the ROUTING user's queue file, so a
@@ -1440,7 +1461,7 @@ pub(crate) fn resolve_queue_work_plan_for_branch(
                         storage.path().parent(),
                         req.spec_id.as_deref().or(req.agreed_id.as_deref()),
                     ) {
-                        done_rework_change = done_rework_branch(root, spec, branch)?;
+                        done_rework_change = done_rework_branch(root, spec, target)?;
                         if done_rework_change.is_some() {
                             require_done_rework_pickable(req, &store)?;
                         }
@@ -5165,6 +5186,7 @@ pub(crate) fn handle_queue_work(
     over_wip: bool,
     brief_file: Option<&std::path::Path>,
     report_to: Option<String>,
+    no_publish: bool,
 ) -> Result<()> {
     // Record admission before any pickup gate; previews and interactive sessions
     // do not claim a headless lane attempt. trace:STORY-2690 | ai:codex
@@ -5208,6 +5230,7 @@ pub(crate) fn handle_queue_work(
         // unchanged. We try the normal resolution first; only on its failure do we
         // consult the marker, so a still-queued or non-held spec keeps its existing
         // behaviour exactly. trace:TASK-630 | ai:claude
+        let path = path_override.map(Path::new);
         let plan = match resolve_queue_work_plan_for_branch(
             storage,
             user_id,
@@ -5217,7 +5240,7 @@ pub(crate) fn handle_queue_work(
             /* read-only synthesis until launch preflight passes */ true,
             force || force_claim,
             role_override,
-            branch_override,
+            (branch_override, path),
         ) {
             Ok(plan) => plan,
             Err(e) => match arg.filter(|_| resume.is_some()) {
@@ -5525,6 +5548,18 @@ pub(crate) fn handle_queue_work(
         let project_root = find_main_worktree_root()?;
         // Resolve the branch and its review key from the same forge observation.
         // trace:BUG-2451 BUG-2656 | ai:codex
+        // trace:STORY-4658 | ai:codex
+        let pause = if !list_sessions
+            && !plan_only
+            && !dry_run
+            && plan.review_target.is_none()
+            && crate::kernel::canonical_role_name(&role).eq_ignore_ascii_case("implementer")
+        {
+            crate::project_pause::for_pickup()
+        } else {
+            crate::project_pause::State::Running
+        };
+        let target = (&*project_root, plan.scope.as_str(), branch_override, path);
         let rework_change = if list_sessions {
             None
         } else if let Some((change, branch)) = &plan.done_rework_change {
@@ -5540,9 +5575,15 @@ pub(crate) fn handle_queue_work(
                 &*crate::forge::forge_for_open_change(&project_root),
                 &plan,
                 branch_override,
+                |e| pause.admit(target, Err(e)).unwrap_err(),
             )?
         };
         let selected_change = rework_change.as_ref().map(|(key, _)| key.as_key());
+        // trace:BUG-3105 | ai:codex
+        anyhow::ensure!(
+            !no_publish || rework_change.is_none(),
+            "--no-publish cannot rework an open PR"
+        );
         let rework_pr = rework_change.map(|(key, branch)| (key.number, branch));
         // Record the inferred rework branch before the waiting gate can refuse,
         // so a refusal still names a dirty clone kept on that branch.
@@ -5605,6 +5646,7 @@ pub(crate) fn handle_queue_work(
                 && branch_override.is_none()
                 && rework_branch_override.is_none()
                 && adopt_orphan.is_none(),
+            Some((&pause, path)),
         )?;
         if let Some(branch) = &canonical_resume {
             eprintln!(
@@ -5681,10 +5723,16 @@ pub(crate) fn handle_queue_work(
             Some(QueueWorkLaunch::Fresh(id)) if implementer_route => Some(id),
             _ => None,
         };
+        // trace:BUG-3105 | ai:codex
+        let fresh =
+            fresh_standalone_id.is_some() && batch_name.is_none() && plan.entries.len() == 1;
+        anyhow::ensure!(!no_publish || fresh, "--no-publish requires a fresh lane");
         let needs_reservation =
             fresh_standalone_id.filter(|_| reserved.is_none() && !dry_run && !list_sessions);
         // Defer an exempt branch or explicit override's audit to the authoritative pass.
         let wip_exempt = over_wip || pickup == crate::wip_limit::Pickup::Branch;
+        // trace:STORY-4658 | ai:codex
+        pause.admit(target, Ok(rework_pr.is_some()))?;
         if !list_sessions && !plan_only && !(needs_reservation.is_some() && wip_exempt) {
             crate::wip_limit::admit(
                 &project_root,
@@ -6228,22 +6276,29 @@ pub(crate) fn handle_queue_work(
                 explicit_brief.as_ref(),
             )?
             .is_empty();
-        let mut prompt = crate::rework_direction::assemble_pickup_prompt(
-            &crate::rework_direction::PickupInputs {
-                plan: &plan,
-                role: &role,
-                plan_only,
-                guided,
-                review_findings: review_findings.as_deref(),
-                selected_change: selected_change.as_deref().and_then(ChangeKey::parse),
-                change_state: &|key| pickup_findings_state(&project_root, key),
-                spec_comments: &spec_comments,
-                ci_failures: ci_failures.as_deref(),
-                brief_leads,
-            },
-        );
+        // trace:BUG-3105 | ai:codex
+        let mut prompt = if no_publish {
+            format!("Read `aida show {} --full` and the accompanying lane brief. Do the work in this worktree. \
+                Leave files uncommitted unless the brief asks for local commits. Do not push, open a PR, \
+                declare publication or change the spec's status. If blocked, use `aida punt`. End your turn when done.", plan.anchor_display)
+        } else {
+            crate::rework_direction::assemble_pickup_prompt(
+                &crate::rework_direction::PickupInputs {
+                    plan: &plan,
+                    role: &role,
+                    plan_only,
+                    guided,
+                    review_findings: review_findings.as_deref(),
+                    selected_change: selected_change.as_deref().and_then(ChangeKey::parse),
+                    change_state: &|key| pickup_findings_state(&project_root, key),
+                    spec_comments: &spec_comments,
+                    ci_failures: ci_failures.as_deref(),
+                    brief_leads,
+                },
+            )
+        };
         // trace:TASK-3815 | ai:codex
-        if role.eq_ignore_ascii_case("implementer") && !plan_only {
+        if !no_publish && role.eq_ignore_ascii_case("implementer") && !plan_only {
             if let Some(root) = project_root_for_config.as_deref() {
                 prompt.push_str(&crate::implementer_self_review::prompt(root));
             }
@@ -7059,6 +7114,7 @@ pub(crate) fn handle_queue_work(
                 // trace:STORY-2690 | ai:claude
                 /* done_rework_admitted */
                 plan.done_rework_change.is_some(),
+                no_publish,
             )
         };
         let setup_receipt = if no_launch {
@@ -7579,6 +7635,7 @@ pub(crate) fn handle_queue_work(
                             contained,
                             child_grant,
                             host_main: host_main.as_deref(),
+                            no_publish,
                         },
                         reserved.context("missing cold-start reservation")?.2,
                         attempt.as_ref(),
@@ -8761,21 +8818,20 @@ pub(crate) fn run_standalone_reviewer(
     // review verdict` and `aida pr ship` read: the launcher is the ledger's
     // only writer for a contained seat. trace:BUG-2149 | ai:claude
     // trace:STORY-b6b1278890774ef993d2ebc327862470-080 | ai:claude
-    let head_sha = standalone_review_pr_head(project_root, pr);
-    // trace:BUG-2187 | ai:claude
-    let record_template =
-        reviewer_summary::review_record_template(&pr_spec_ids, pr, head_sha.as_deref());
-    let checks = StandaloneVerdictChecks {
+    // trace:BUG-3154 | ai:codex
+    let mut checks = StandaloneVerdictChecks {
         project_root,
         pr,
-        head_sha,
+        head_sha: None,
         launcher_grant,
         child_grant,
     };
     let draft_recorded = match &draft {
         None => Ok(None),
         Some(launch_draft) => launch_draft.collect(|data| {
-            launch_draft.validate_current_head(checks.head_sha.as_deref())?;
+            let mut pauses = DRAFT_HEAD_PAUSES.iter();
+            let mut refresh_head = || draft_head(project_root, pr, launch_draft, &mut pauses);
+            checks.head_sha = Some(refresh_head()?);
             let reviewer = crate::review_draft::VerifiedReviewer::from_launch(
                 project_root,
                 checks
@@ -8807,12 +8863,10 @@ pub(crate) fn run_standalone_reviewer(
             let mut attempt = 0;
             loop {
                 attempt += 1;
+                if attempt > 1 {
+                    checks.head_sha = Some(refresh_head()?);
+                }
                 let tried = (|| -> Result<crate::gate::review_verdict::CollectedVerdict> {
-                    if attempt > 1 {
-                        launch_draft.validate_current_head(
-                            standalone_review_pr_head(project_root, pr).as_deref(),
-                        )?;
-                    }
                     for spec in &labels {
                         crate::record_reviewer_draft(
                             project_root.to_path_buf(),
@@ -8849,6 +8903,7 @@ pub(crate) fn run_standalone_reviewer(
             if let Some(recorded) = recorded {
                 return Ok(recorded);
             }
+            checks.head_sha = standalone_review_pr_head(project_root, pr);
             crate::gate::review_verdict::collect_standalone_verdict(
                 project_root,
                 worktree,
@@ -8858,6 +8913,9 @@ pub(crate) fn run_standalone_reviewer(
                 &checks,
             )
         });
+    // trace:BUG-2187 | ai:claude
+    let record_template =
+        reviewer_summary::review_record_template(&pr_spec_ids, pr, checks.head_sha.as_deref());
     match &collected {
         Ok(c) if c.collected_from_worktree && !quiet => eprintln!(
             "  {} collected the reviewer's verdict from {} onto the PR-{pr} gate ledger",
@@ -9191,6 +9249,49 @@ pub(crate) fn launch_review_pr_head(
         return Ok(Some(sha.to_string()));
     }
     launch_review_pr_head_from_forge(project_root, pr)
+}
+
+// trace:BUG-3154 | ai:codex
+const DRAFT_HEAD_PAUSES: [u64; 9] = [5, 10, 20, 30, 45, 60, 60, 60, 60];
+
+#[test]
+fn bug_3154_pauses() {
+    assert!(DRAFT_HEAD_PAUSES.iter().sum::<u64>() >= 300);
+    assert!(DRAFT_HEAD_PAUSES.iter().all(|&s| s <= 60));
+}
+
+fn draft_head(
+    root: &std::path::Path,
+    pr: u64,
+    draft: &crate::review_draft::LaunchDraft,
+    pauses: &mut std::slice::Iter<'_, u64>,
+) -> Result<String> {
+    let mut waiting = false;
+    let result = loop {
+        let reason = match launch_review_pr_head(root, pr) {
+            Ok(Some(head)) => break draft.validate_current_head(Some(&head)).map(|()| head),
+            Ok(None) => break Err(anyhow::anyhow!("no forge to check PR-{pr}'s head")),
+            Err(reason) => reason,
+        };
+        let Some(&seconds) = pauses.next() else {
+            let minutes = DRAFT_HEAD_PAUSES.iter().sum::<u64>() / 60;
+            break Err(anyhow::anyhow!(
+                "the forge did not answer with a head for about {minutes} minutes ({reason:#}); \
+                 the head is not known to have moved"
+            ));
+        };
+        if !waiting {
+            eprintln!("PR-{pr}: waiting for the forge to confirm the reviewed head");
+            waiting = true;
+        }
+        if !cfg!(test) {
+            std::thread::sleep(std::time::Duration::from_secs(seconds));
+        }
+    };
+    if waiting {
+        eprintln!("PR-{pr}: finished waiting for the forge");
+    }
+    result
 }
 
 /// The forge read behind [`launch_review_pr_head`], without the test override.
@@ -10270,6 +10371,7 @@ pub(super) fn handle_queue_command(
             require_head,
             from_pr,
             no_human,
+            no_publish,
             report_to,
             escalate_blocks,
             escalate_defaults,
@@ -10296,6 +10398,13 @@ pub(super) fn handle_queue_command(
             let read_only_preview =
                 resume_dry_run_preview_route(*resume_dry_run, *resume_drain, *from_pr)
                     .map_err(|msg| anyhow::anyhow!(msg))?;
+            // trace:BUG-3105 | ai:codex
+            if *no_publish {
+                let role = role.as_deref().unwrap_or("implementer");
+                let id = id.as_deref().unwrap_or_default().to_ascii_lowercase();
+                let valid = role.eq_ignore_ascii_case("implementer") && !id.starts_with("batch:");
+                anyhow::ensure!(valid, "--no-publish requires a single implementer pickup");
+            }
             if report_to.is_some() {
                 anyhow::ensure!(
                     role.as_deref()
@@ -11469,6 +11578,7 @@ pub(super) fn handle_queue_command(
                 *over_wip,
                 brief.as_deref(),
                 report_to,
+                *no_publish,
             )?;
             super::fold::refuse_unconsumed("")?; // trace:TASK-3870 | ai:claude
         }
@@ -11758,14 +11868,14 @@ mod bug2656_tests {
             )
             .unwrap();
         }
-        let guidance = rework_pr_head_branch_override(&forge, &plan, None)
+        let guidance = rework_pr_head_branch_override(&forge, &plan, None, |e| e)
             .unwrap_err()
             .to_string();
         for (id, branch) in [(42, "head-42"), (43, "head-43")] {
             assert!(guidance.contains(&format!(
                 "aida queue work {spec} --role implementer --branch {branch} --force-claim"
             )));
-            let (key, head) = rework_pr_head_branch_override(&forge, &plan, Some(branch))
+            let (key, head) = rework_pr_head_branch_override(&forge, &plan, Some(branch), |e| e)
                 .unwrap()
                 .unwrap();
             assert_eq!(key.number, id);
@@ -11909,5 +12019,25 @@ fn task_3709_only_a_fresh_implementer_pickup_takes_the_track_base() {
         let flags = (case == "--stack", (case == "--base").then_some("x"));
         let got = default_track_base((track, role), flags, case == "PR-N", || case == "re-entry");
         assert_eq!(got, (case == "fresh").then_some("integration"), "{case}");
+    }
+}
+
+// trace:BUG-3105 | ai:codex
+#[test]
+fn bug_3105_options() {
+    let parse = |args: &str| crate::TEST_CLI.try_parse_from(args.split_whitespace());
+    let base = "aida queue work BUG-1 --no-publish --no-human";
+    assert!(parse(base).is_ok());
+    assert!(parse("aida queue work BUG-1 --no-publish").is_err());
+    for flag in "--auto-complete --drain --resume --batch=x --batches=x,y".split_whitespace() {
+        assert!(parse(&format!("{base} {flag}")).is_err(), "{flag}");
+    }
+    let path = std::path::Path::new("unused");
+    let reviewer = format!("{base} --role reviewer");
+    for args in [reviewer, base.replace("BUG-1", "batch:x")] {
+        let cli = parse(&args).unwrap();
+        let cmd = cli.command.registered::<crate::queue_cmd::QueueArgs>();
+        let err = handle_queue_command(&cmd.inner, &Storage::new(path), path).unwrap_err();
+        assert!(err.to_string().contains("--no-publish"));
     }
 }

@@ -1,0 +1,8 @@
+$ aida mailbox delete reply-001
+exit 1
+--- stdout ---
+error: "mailbox delete is disabled by [mailbox] allow_delete = false"
+
+--- stderr ---
+
+--- end ---

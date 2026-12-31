@@ -261,6 +261,7 @@ mod phase_gates;
 mod plan_followups;
 mod plan_intent;
 mod plan_report;
+mod project_pause;
 // trace:STORY-2325 | ai:claude — one ownership record and one pure liveness judge.
 mod ownership;
 // trace:STORY-2325 | ai:claude
@@ -647,6 +648,8 @@ mod review_envelope;
 // Retire a tree's mail before it is removed or reused. trace:STORY-1843 | ai:claude
 mod mail_retention;
 mod mailbox_cmd;
+use mailbox_cmd::resolve_mailbox_thread;
+pub mod mailbox_engine;
 pub mod mailbox_store;
 // trace:STORY-1843 | ai:claude
 // trace:TASK-3074 | ai:codex
@@ -1055,9 +1058,10 @@ pub(crate) use forge_lookup::{
 mod store_lookup;
 pub(crate) use store_lookup::load_store_for_lookup;
 mod statusline_counts;
+#[cfg(test)]
+pub(crate) use statusline_counts::read_urgent_unread_count_for;
 pub(crate) use statusline_counts::{
     cross_user_role_routed_depth, read_draft_backlog_depth, read_queue_depth,
-    read_urgent_unread_count, read_urgent_unread_count_for,
 };
 mod session_warnings;
 pub(crate) use session_warnings::{
@@ -1289,6 +1293,10 @@ mod task_3684_forge_caller_tests;
 #[cfg(test)]
 #[path = "tests/statusline_tests.rs"]
 mod statusline_tests;
+// trace:BUG-3108 | ai:codex
+#[cfg(test)]
+#[path = "tests/bug_3108_statusline_tests.rs"]
+mod bug_3108_statusline_tests;
 
 // trace:TASK-1479 | ai:claude
 #[cfg(test)]

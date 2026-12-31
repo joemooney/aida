@@ -1705,6 +1705,7 @@ pub(crate) fn handle_push_command(
                 None
             } else {
                 // trace:BUG-2618 | ai:codex
+                let _publication = crate::ship_from_seat::branch_locks(&project_root, &branch)?;
                 crate::pr_head_guard::check_branch(&project_root, &branch)?;
                 Some(
                     // trace:BUG-2181 | ai:claude

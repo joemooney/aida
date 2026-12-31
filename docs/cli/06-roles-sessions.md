@@ -260,6 +260,13 @@ the spec once the floor holds. The guard's report and
 `.aida/disk-reclaim-ledger.jsonl` keep what its floor reclaim freed, even when
 the reclaim restored the floor.
 
+The disk guard checks each additional filesystem holding your home directory,
+`~/.aida`, Claude, Codex or Antigravity data, or the temporary directory.
+It reports free space below 100 GiB or 15% of capacity, whichever is smaller,
+and leaves those disks alone. Set `[doctor.disk_headroom] other_min_free_gib`
+to a fixed floor in GiB or use 0 to skip these additional checks.
+<!-- trace:BUG-3148 | ai:codex -->
+
 The guard also measures disk growth over 24 hours. A rate above
 `[doctor.disk_headroom] growth_warn_gib_per_day` (default 30 GiB per day) is a
 finding; 0 turns that finding off. The rate stays unknown until there is a
@@ -749,6 +756,23 @@ A worktree deleted from disk without AIDA (for example, by another tool) stays r
 
 The mail is checked once more right before the worktree is removed or reset. If something wrote to it after it was retired, the worktree is kept, that mail stays in place, and the session is not ended, exactly as above. Neither `aida session end` nor the automatic cleanups suggest removing such a worktree with a raw `git worktree remove --force`, which would delete that mail. Use `aida worktree dismiss <path>`, which runs the same check.
 <!-- trace:STORY-1843 | ai:claude -->
+
+#### Deleting old mail (`aida mailbox purge`)
+
+`aida mailbox purge` without an option only reports which old mail would go and why the rest stays; it writes nothing. `--older-than` sets the age (30 days by default). `--archive` writes a compressed archive under `~/.local/share/aida/mail-archive/<project>/`, readable by you only, reads it back and changes no mail. The command works on the main folder's local mailbox only, and refuses while the store holds mail.
+
+`aida mailbox purge --delete` deletes old mail for good. It writes and checks an archive first, and that archive is the only way back: keep it. It takes only mail older than 7 days, asks for the number of mails, and goes on only when exactly that number is typed. Only a person at a plain terminal can run it: not a seat, not with a seat grant, not headless, not as a deputy job and not in a contained session. The choice of what may go is made twice, before the archive and after the typed number, and the person, the archive and the store are checked again right before the first file is removed. The choice is not made again for each mail: what arrives after the second choice (an answer, a new mail in an old thread) no longer saves an old mail, and the archive holds it. A notice whose event still lasts after more than 30 days can come once more.
+
+To bring mail back, list the archives with `aida mailbox purge --list`, or the archives that hold one mail with `aida mailbox purge --list <ID>`. Then run `aida mailbox purge --restore <ARCHIVE>`, adding `--id <ID>` for one mail. A restore writes only files that are missing and never changes a file that is there. `aida mailbox read <ID>` and `aida mailbox thread <ID>` name the `--list <ID>` command when they do not find the mail and this project has an archive folder.
+
+Nothing is moved. Each mail is read where it is and compared with its archive line: an own regular file with one link, with the same bytes and size. Its receipts and delivery records are read the same way. Then, while no other writer of this program holds a write permit for the mailbox, the deletion looks at the file's name once more, without following a link, checks that it is still the file that was read (device, inode, size, both times and links) and that the archive is still the file that was checked, and removes it directly after. Its receipts and delivery records follow in the same way, each only while no mail of its name is there. A file that differs is not touched and is counted in the end text. If another writer keeps writing for 10 seconds, or the archive changes, the run stops.
+
+A reader of the same mailbox, such as `aida mailbox inbox`, can be in the middle of its reading while the deletion runs. A mail that is not deleted is never missing from a view without a message. A reader may end with an error or call its view incomplete; it marks nothing as read that it did not show; run it again. The first read after the deletion is complete.
+
+An interrupted deletion leaves each file either in place or gone; everything gone is in the archive. The end text says how many mails were deleted, where the archive is, and that the same command goes on: the next `--delete` is an ordinary new run. At most the receipts and delivery records of one mail stay behind; the end text says how many, and with their mail gone they have no effect.
+
+Three limits remain. Something that writes a mail file without this program's write permit, between the last look and the removal, is not seen: a program from before the write permits, a writer that gave up waiting for the lock, or an editor. The archive holds the version before it. A new mail in an old thread after the second choice does not save the old mail of that thread; it is in the archive. And after an interruption the records of one mail can stay, as said above. A copy of a mail that reaches the store branch after the look before the first removal is not seen either.
+<!-- trace:STORY-4595 | ai:claude -->
 
 #### Mailbox layout upgrade order
 

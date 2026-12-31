@@ -1,0 +1,10 @@
+$ aida mailbox send --to writer --thread root-001 hello
+exit 0
+--- stdout ---
+✉ sent <ID> (thread root-001)
+cache:
+  stale: false
+
+--- stderr ---
+
+--- end ---

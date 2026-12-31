@@ -30,14 +30,20 @@ cleanup() {
 }
 trap cleanup EXIT
 
-info "Building aida..."
-cd "$PROJECT_ROOT"
-cargo build -p aida-cli --quiet
+# trace:BUG-3119 | ai:codex
+if [ -n "${AIDA_BIN:-}" ]; then
+    REAL_AIDA=$(realpath "$AIDA_BIN")
+else
+    info "Building aida..."
+    cd "$PROJECT_ROOT"
+    cargo build -p aida-cli --quiet
 
-# Cargo respects CARGO_TARGET_DIR; resolve the real path by asking cargo.
-TARGET_DIR=$(cargo metadata --no-deps --format-version 1 \
-    | python3 -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')
-REAL_AIDA="$TARGET_DIR/debug/aida"
+    # Cargo respects CARGO_TARGET_DIR; resolve the real path by asking cargo.
+    TARGET_DIR=$(cargo metadata --no-deps --format-version 1 \
+        | python3 -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')
+    REAL_AIDA="$TARGET_DIR/debug/aida"
+fi
+cd "$TEST_DIR"
 [ -x "$REAL_AIDA" ] || fail "real aida binary not found at $REAL_AIDA"
 
 # Capture the emitted aida-worker function into a sourcable file. We strip

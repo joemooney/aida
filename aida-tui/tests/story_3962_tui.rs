@@ -11,7 +11,8 @@ fn story_3962_tui_argv() {
     let root = dir.path();
     fs::create_dir(root.join(".git")).unwrap();
     let tui = root.join("aida-tui");
-    fs::copy(env!("CARGO_BIN_EXE_aida-tui"), &tui).unwrap();
+    // trace:BUG-3137 | ai:codex
+    aida_testkit::test_exec::copy_executable(env!("CARGO_BIN_EXE_aida-tui"), &tui);
     let fake = root.join("fake/aida");
     fs::create_dir(root.join("fake")).unwrap();
     fs::write(&fake, "#!/bin/sh\necho called > marker\n").unwrap();

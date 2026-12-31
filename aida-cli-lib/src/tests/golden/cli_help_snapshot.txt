@@ -122,7 +122,7 @@ Commands:
                 whether it currently holds a coordination claim (lease / drain / solo). The roster
                 that makes a team visible
   identity      Manage the shared person-alias registry — link the different identity strings one
-                human registers under across machines (`joe`, `joe.mooney@gmail.com`) so the queue,
+                human registers under across machines (`sam`, `sam.reed@example.com`) so the queue,
                 team roster, and block list collapse them to one canonical person. Composes with the
                 case-fold. Also hosts the identity hygiene gate (`check`, `install-hook`): the
                 `[identity] allowed_emails` allowlist that refuses commits/pushes carrying any other
@@ -5426,8 +5426,7 @@ Commands:
   archive        Hide read mail from the default inbox, keeping the files on disk
   gc             Hide old read mail and keep the files, like `archive --older-than ... --read-only`;
                  --phantoms also writes readdressed copies
-  purge          Report and archive old mail in a file outside the project, or bring it back from
-                 there
+  purge          Report, archive and delete old mail, or bring it back from its archive
   thread         Show a full conversation thread, oldest-first
   sync           Digest the local layer into the git-canonical store (durable, replayable, shareable
                  across clones) and commit it on the orphan branch. Idempotent
@@ -6148,7 +6147,7 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 ===== aida mailbox purge
-Report and archive old mail in a file outside the project, or bring it back from there
+Report, archive and delete old mail, or bring it back from its archive
 
 Usage: aida mailbox purge [OPTIONS]
 
@@ -6175,6 +6174,26 @@ Options:
       --id <ID>
           With --restore, only this one mail with its receipts and delivery records, not the rest of
           its thread
+
+      --delete
+          Delete old mail for good; the archive it writes first is the only way back. Only for mail
+          older than 7 days, after the person types the number of mails.
+          
+          Nobody but a person at a plain terminal can run it: not a seat, not with a seat grant, not
+          headless, not as a deputy job and not contained. A program that imitates a terminal is not
+          seen by this check. The choice is made twice, before the archive and after the number, but
+          not again for each mail: what arrives after the second choice (an answer, a new mail of
+          the thread) no longer saves an old mail; the archive holds it. A notice whose event still
+          lasts after more than 30 days can come once more. Nothing is moved: each file is compared
+          with the archive where it is, then looked at once more and removed while no other writer
+          of this program writes to the mailbox; a file that differs stays untouched. Not seen:
+          something that writes a mail file without the write permit of this program (an older
+          program, a writer that gave up waiting, an editor) in the moment before the removal; the
+          archive holds the version before it. Nor a copy that reaches the store branch after the
+          look before the first removal. A reader of the same mailbox meanwhile may end with an
+          error or call its view incomplete; it marks nothing as read that it did not show; run it
+          again. An interrupted deletion leaves each file there or gone, and at most the receipts
+          and delivery records of one mail, which have no effect; the same command goes on.
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -6676,7 +6695,9 @@ Options:
 ===== aida node team unset-role
 Remove a user's entry from the roster (`registry/team.toml`, CAS push). A friendly no-op if the user
 isn't present. Use this to clean stray / duplicate keys — e.g. an orphaned integer key left by an
-older roster
+older roster.
+
+A person must run this at a terminal, and the user's allowed seats go with the entry.
 
 Usage: aida node team unset-role [OPTIONS] <USER>
 
@@ -7701,6 +7722,9 @@ Options:
       --line
           Print one line while a mandate is active, nothing otherwise
 
+      --brief
+          With --json, print only the state, its end and its scopes; reads no grants
+
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -8375,7 +8399,9 @@ Options:
 ===== aida team unset-role
 Remove a user's entry from the roster (`registry/team.toml`, CAS push). A friendly no-op if the user
 isn't present. Use this to clean stray / duplicate keys — e.g. an orphaned integer key left by an
-older roster
+older roster.
+
+A person must run this at a terminal, and the user's allowed seats go with the entry.
 
 Usage: aida team unset-role [OPTIONS] <USER>
 
@@ -8403,7 +8429,7 @@ Options:
           Print help (see a summary with '-h')
 ===== aida identity
 Manage the shared person-alias registry — link the different identity strings one human registers
-under across machines (`joe`, `joe.mooney@gmail.com`) so the queue, team roster, and block list
+under across machines (`sam`, `sam.reed@example.com`) so the queue, team roster, and block list
 collapse them to one canonical person. Composes with the case-fold. Also hosts the identity hygiene
 gate (`check`, `install-hook`): the `[identity] allowed_emails` allowlist that refuses
 commits/pushes carrying any other author, committer, or Co-authored-by email
@@ -8453,10 +8479,10 @@ Usage: aida identity link [OPTIONS] <A> <B>
 
 Arguments:
   <A>
-          The first identity string (e.g. `joe`)
+          The first identity string (e.g. `sam`)
 
   <B>
-          The second identity string (e.g. `joe.mooney@gmail.com`)
+          The second identity string (e.g. `sam.reed@example.com`)
 
 Options:
       --format <FORMAT>
@@ -8508,7 +8534,7 @@ Usage: aida identity show [OPTIONS] <ID>
 
 Arguments:
   <ID>
-          The identity string to resolve (e.g. `Joe.Mooney@work.example`)
+          The identity string to resolve (e.g. `Sam.Reed@work.example`)
 
 Options:
       --json
@@ -24418,6 +24444,8 @@ Options:
 ===== aida scaffold refresh
 Bring every installed agent pack level with this binary's templates, preserving your edits.
 
+Refreshes known, unedited .aida/discipline texts in full projects.
+
 Covers Claude skills and commands, Codex skills, and Antigravity skills. A pack file whose body
 still matches the scaffold checksum it was written with is overlaid with the current template; one
 you have edited, one with no scaffold marker, and one that is a symlink are left exactly as they
@@ -27136,6 +27164,9 @@ Options:
           
           Headless sessions force `--permission-mode bypassPermissions` and log JSON output under
           `.aida/headless-logs/`. Aliases: `--unattended`, `--headless`.
+
+      --no-publish
+          Keep the seat without publishing. Use with --no-human for one fresh implementer lane
 
       --report-to <ADDRESS>
           No-work alert address (seat:<name> or person:<name>) for a fresh headless standalone
@@ -39956,7 +39987,7 @@ Working on aida itself
       "mailbox",
       "purge"
     ],
-    "about": "Report and archive old mail in a file outside the project, or bring it back from there",
+    "about": "Report, archive and delete old mail, or bring it back from its archive",
     "flags": [
       {
         "name": "archive",
@@ -39967,6 +39998,11 @@ Working on aida itself
         "name": "canonical-ids",
         "takes_value": false,
         "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "delete",
+        "takes_value": false,
+        "help": "Delete old mail for good; the archive it writes first is the only way back. Only for mail older than 7 days, after the person types the number of mails"
       },
       {
         "name": "format",
@@ -41452,6 +41488,11 @@ Working on aida itself
         "help": "With --json, list every grant ever issued"
       },
       {
+        "name": "brief",
+        "takes_value": false,
+        "help": "With --json, print only the state, its end and its scopes; reads no grants"
+      },
+      {
         "name": "canonical-ids",
         "takes_value": false,
         "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
@@ -42150,7 +42191,7 @@ Working on aida itself
       "aida",
       "identity"
     ],
-    "about": "Manage the shared person-alias registry — link the different identity strings one human registers under across machines (`joe`, `joe.mooney@gmail.com`) so the queue, team roster, and block list collapse them to one canonical person. Composes with the case-fold. Also hosts the identity hygiene gate (`check`, `install-hook`): the `[identity] allowed_emails` allowlist that refuses commits/pushes carrying any other author, committer, or Co-authored-by email",
+    "about": "Manage the shared person-alias registry — link the different identity strings one human registers under across machines (`sam`, `sam.reed@example.com`) so the queue, team roster, and block list collapse them to one canonical person. Composes with the case-fold. Also hosts the identity hygiene gate (`check`, `install-hook`): the `[identity] allowed_emails` allowlist that refuses commits/pushes carrying any other author, committer, or Co-authored-by email",
     "flags": [
       {
         "name": "canonical-ids",
@@ -61234,6 +61275,11 @@ Working on aida itself
         "name": "no-progress-minutes",
         "takes_value": true,
         "help": "With `--auto-complete`: minutes a *headless* phase may make no commit / file-change before the watchdog kills + shelves it (a degenerate echo/sleep spin). Default 10; `0` disables. Overrides `[drain] no_progress_minutes`"
+      },
+      {
+        "name": "no-publish",
+        "takes_value": false,
+        "help": "Keep the seat without publishing. Use with --no-human for one fresh implementer lane"
       },
       {
         "name": "no-pull",

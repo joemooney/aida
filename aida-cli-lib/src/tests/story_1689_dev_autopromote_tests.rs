@@ -378,7 +378,147 @@ fn checkout_build_lock_skips_tick_before_fetch() {
         tick(&f, &mut fake),
         TickOutcome::Skipped(Skip::InFlight(why)) if why.contains("build in progress")
     ));
-    assert!(fake.calls.is_empty(), "{:?}", fake.calls);
+    assert_eq!(fake.calls, ["rev-parse refs/remotes/origin/main"]);
+}
+
+// trace:BUG-3114 | ai:codex
+fn busy(f: &Fixture, hour: i64) -> Result<TickOutcome> {
+    let lock = fs::File::open(f.layout.repo.join(".git"))?;
+    fs2::FileExt::lock_exclusive(&lock)?;
+    let outcome = tick_at(f, hour);
+    fs2::FileExt::unlock(&lock)?;
+    outcome
+}
+
+#[test]
+fn bug_3114_reports_once() {
+    let f = fixture();
+    for hour in (0..=22).step_by(2).chain([23, 24]) {
+        busy(&f, hour).unwrap();
+    }
+    assert!(busy(&f, 25).unwrap_err().is::<crate::TypedPayloadEmitted>());
+    busy(&f, 27).unwrap();
+    let log = fs::read_to_string(&f.paths.log).unwrap();
+    assert_eq!(log.lines().count(), 1);
+    assert!(log.contains("15 times in-flight over 25h"), "{log}");
+}
+
+#[test]
+fn bug_3114_lock_acquired() {
+    let f = fixture();
+    busy(&f, 0).unwrap();
+    tick_at(&f, 2).unwrap();
+    busy(&f, 25).unwrap();
+}
+
+#[test]
+fn bug_3114_current() {
+    let f = fixture();
+    busy(&f, 0).unwrap();
+    set_live(&f, TARGET, Some(canonical(&f.layout.repo)));
+    for hour in [25, 51] {
+        busy(&f, hour).unwrap();
+        assert!(!f.layout.live_dir.join(BUSY_FILE).exists());
+    }
+}
+
+#[test]
+fn bug_3114_scan() {
+    let f = fixture();
+    let mut fake = Fake::green();
+    fake.ci = red();
+    tick(&f, &mut fake);
+    let live = &f.layout.live_dir;
+    let mut scan = read_scan(live).unwrap();
+    for hour in [0, 25] {
+        busy(&f, hour).unwrap();
+        assert!(!live.join(BUSY_FILE).exists());
+    }
+    scan.tip = LIVE_SHA.into();
+    write_scan(live, &scan).unwrap();
+    busy(&f, 26).unwrap();
+    busy(&f, 51).unwrap_err();
+}
+
+// The tip is still running and the older green commit the scan chose is live:
+// nothing is missing.
+#[test]
+fn bug_3114_older_green() {
+    let f = fixture();
+    let mut fake = walk_fake(&[TARGET, OLDER, LIVE_SHA], &[(TARGET, pending())]);
+    fake.expect = OLDER.into();
+    assert!(matches!(tick(&f, &mut fake), TickOutcome::Launched { .. }));
+    let live = &f.layout.live_dir;
+    // The build ends; a running one answers before the checkout is asked.
+    let mut state = read_state(live).unwrap();
+    state.phase = Phase::Promoted;
+    write_state(live, &state).unwrap();
+    busy(&f, 0).unwrap();
+    assert!(live.join(BUSY_FILE).exists(), "not live yet: it counts");
+    set_live(&f, OLDER, Some(canonical(&f.layout.repo)));
+    for hour in [2, 27] {
+        busy(&f, hour).unwrap();
+        assert!(!live.join(BUSY_FILE).exists());
+    }
+}
+
+#[test]
+fn bug_3114_log_not_writable() {
+    let f = fixture();
+    fs::create_dir_all(&f.paths.log).unwrap();
+    busy(&f, 0).unwrap();
+    assert!(busy(&f, 25).unwrap_err().is::<crate::TypedPayloadEmitted>());
+    busy(&f, 27).unwrap();
+}
+
+#[test]
+fn bug_3114_live_changed() {
+    let f = fixture();
+    busy(&f, 0).unwrap();
+    set_live(&f, &"3".repeat(40), Some(canonical(&f.layout.repo)));
+    busy(&f, 2).unwrap();
+    busy(&f, 25).unwrap();
+    busy(&f, 27).unwrap_err();
+}
+
+#[test]
+fn bug_3114_dirty() {
+    let f = fixture();
+    tick_at(&f, 0).unwrap();
+    busy(&f, 2).unwrap();
+    tick_at(&f, 25).unwrap_err();
+}
+
+#[test]
+fn bug_3114_invalid() {
+    let f = fixture();
+    fs::write(f.layout.live_dir.join(BUSY_FILE), "{").unwrap();
+    busy(&f, 25).unwrap();
+    busy(&f, 50).unwrap_err();
+}
+
+#[test]
+fn bug_3114_command() {
+    let f = fixture();
+    let repo = &f.layout.repo;
+    fs::write(repo.join("Cargo.toml"), include_str!("../../../Cargo.toml")).unwrap();
+    scratch_git(repo, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    busy(&f, (now() - chrono::DateTime::UNIX_EPOCH).num_hours() - 25).unwrap();
+    let out = std::process::Command::new("flock")
+        .args([".git"])
+        .arg(crate::test_exec::matching_aida_cli())
+        .args(["dev", "build", "--if-main-green"])
+        .current_dir(repo)
+        .env_clear()
+        .env("HOME", f._tmp.path())
+        .env("AIDA_DEV_LIVE_DIR", &f.layout.live_dir)
+        .output()
+        .unwrap();
+    assert!(!out.status.success(), "{out:?}");
+    let log = fs::read_to_string(f._tmp.path().join(".aida/dev-autopromote.log")).unwrap();
+    let line = String::from_utf8(out.stderr).unwrap();
+    assert!(line.contains("2 times in-flight over 25h"), "{line}");
+    assert_eq!(log.matches(line.trim()).count(), 1);
 }
 
 fn skip_reason(outcome: &TickOutcome) -> &'static str {

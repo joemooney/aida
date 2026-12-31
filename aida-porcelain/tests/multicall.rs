@@ -100,7 +100,8 @@ fn reader_fallback_and_failure_passthrough() {
     fs::create_dir(&installed).unwrap();
     fs::create_dir(&path_bin).unwrap();
     let companion = installed.join("aida-porcelain");
-    fs::copy(env!("CARGO_BIN_EXE_aida-porcelain"), &companion).unwrap();
+    // trace:BUG-3137 | ai:codex
+    aida_testkit::test_exec::copy_executable(env!("CARGO_BIN_EXE_aida-porcelain"), &companion);
     let write_reader = |path: &Path, body: &str| {
         fs::write(path, format!("#!/bin/sh\n{body}\n")).unwrap();
         fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();

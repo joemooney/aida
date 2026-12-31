@@ -3958,6 +3958,122 @@ fn task_2902_native_ship_message_records_only_and_dry_run_does_not_write() {
     assert!(run(&no_message, &ctx).is_err());
 }
 
+// trace:BUG-3122 | ai:codex
+fn check_body_hint(body: Option<&str>, refs: &[&str], dry_run: bool, repeat: bool, notes: usize) {
+    if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+        let stderr = String::from_utf8(out.stderr).unwrap();
+        let note = "note: no text for the pull request was given. Write it to a UTF-8 file outside the checkout and repeat this command with --commit-body-file <file>.";
+        assert_eq!(
+            stderr.lines().filter(|line| *line == note).count(),
+            notes,
+            "{stderr}"
+        );
+        return;
+    }
+    let fx = fixture();
+    let clone = seat_with_publication_pending(&fx, "hint", "c0ffee312201", "feat/hint");
+    crate::native_publication::prepare(&fx.main, &clone).unwrap();
+    for name in refs {
+        git_ok(
+            &clone,
+            &["update-ref", &format!("refs/remotes/origin/{name}"), "HEAD"],
+        );
+    }
+    if refs.len() > 1 {
+        git_ok(&clone, &["pack-refs", "--all"]);
+        assert!(!clone.join(".git/refs/remotes/origin/feat").exists());
+        let packed = clone.join(".git/packed-refs");
+        let mut text = std::fs::read_to_string(&packed).unwrap();
+        let oid = text.lines().find(|l| l.contains(refs[0])).unwrap()[..40].to_string();
+        for n in 0..1200 {
+            text.push_str(&format!("{oid} refs/remotes/origin/zz/made-up-{n:04}\n"));
+        }
+        assert!(text.len() > 64 * 1024);
+        std::fs::write(&packed, text).unwrap();
+    }
+    let _env = crate::test_env::EnvVarGuard::set("AIDA_CONTAINMENT_POSTURE", "native");
+    std::env::set_current_dir(&clone).unwrap();
+    let crate::cmdkit::Handler::Early(run) = crate::pr_cmd::SHIP.run else {
+        panic!("ship is an early command");
+    };
+    let subject = "[AI:codex] feat: example (BUG-1)";
+    let mut argv = vec!["ship", "-m", subject];
+    let declare = |args: &[&str]| {
+        let parsed = (crate::pr_cmd::SHIP.command)()
+            .try_get_matches_from(args)
+            .unwrap();
+        run(
+            &parsed,
+            &crate::cmdkit::DispatchCtx {
+                globals: None,
+                store: None,
+            },
+        )
+        .unwrap();
+    };
+    if repeat {
+        declare(&argv);
+        assert!(crate::native_publication::read(&fx.main, &clone, "BUG-1")
+            .unwrap()
+            .is_some());
+    }
+    let file = fx.main.join("body.txt");
+    if let Some(text) = body {
+        std::fs::write(&file, text).unwrap();
+        argv.extend(["--commit-body-file", file.to_str().unwrap()]);
+    }
+    if dry_run {
+        argv.push("--dry-run");
+    }
+    declare(&argv);
+    let recorded = crate::native_publication::read(&fx.main, &clone, "BUG-1").unwrap();
+    assert_eq!(
+        recorded,
+        (!dry_run).then(|| crate::native_publication::join_message(subject, body))
+    );
+}
+
+#[test]
+fn bug_3122_missing_body() {
+    check_body_hint(None, &[], false, false, 1);
+}
+
+#[test]
+fn bug_3122_text_body() {
+    check_body_hint(Some("Changed the output."), &[], false, false, 0);
+}
+
+#[test]
+fn bug_3122_blank_body() {
+    check_body_hint(Some("\n \t\n"), &[], false, false, 1);
+}
+
+#[test]
+fn bug_3122_published_branch() {
+    check_body_hint(None, &["feat/hint"], false, false, 0);
+}
+
+#[test]
+fn bug_3122_published_branch_only_packed() {
+    check_body_hint(None, &["feat/hint", "feat/other"], false, false, 0);
+}
+
+#[test]
+fn bug_3122_neighbours_are_not_the_branch() {
+    let names = ["feat/hint-2", "feat/a-hint", "my/feat/hint", "hint"];
+    check_body_hint(None, &names, false, false, 1);
+}
+
+#[test]
+fn bug_3122_dry_run() {
+    check_body_hint(None, &[], true, false, 1);
+}
+
+#[test]
+fn bug_3122_repeat_with_body() {
+    check_body_hint(Some("Changed the output."), &[], false, true, 1);
+}
+
 // trace:BUG-2493 | ai:codex
 #[test]
 fn bug_2493_body_file_errors_validate_usage_before_reading_and_name_path() {
@@ -4290,6 +4406,7 @@ fn task_2902_launch_paths_preserve_signals_on_refused_spawn() {
                     contained: false,
                     child_grant: &grant,
                     host_main: Some(&fx.main),
+                    no_publish: false,
                 })
                 .err()
             }
@@ -4617,6 +4734,7 @@ fn story_2640_fast_gate_real_lane_exit_paths_settle_reservations() {
                     contained: false,
                     child_grant: &grant,
                     host_main: Some(&fx.main),
+                    no_publish: false,
                 })
                 .err()
             }
@@ -7416,6 +7534,7 @@ fn bug_2696_f7_refused_before_start_never_sets_done() {
             contained: false,
             child_grant: &grant,
             host_main: Some(&fx.main),
+            no_publish: false,
         })
         .expect_err("the launch must be refused before start");
     let receipts: Vec<_> = std::fs::read_dir(fx.main.join(".aida/lane-results"))
@@ -7565,6 +7684,7 @@ fn run_refused_launch(
             contained: false,
             child_grant: &grant,
             host_main: Some(&launch.fx.main),
+            no_publish: false,
         },
         crate::lane_admission::Startup::reserve_pickup().unwrap(),
         attempt,
@@ -7691,6 +7811,7 @@ fn run_started_lane(lane: &RefusedLaunch) -> (anyhow::Error, Vec<String>) {
             contained: false,
             child_grant: &grant,
             host_main: Some(&lane.fx.main),
+            no_publish: false,
         })
         .expect_err("an early terminal lane is not a success");
     (error, crate::lane_result::take_emitted_lines())
@@ -7940,7 +8061,7 @@ pub(super) fn self_push_body(clone: &Path, subject: &str) -> String {
 
 // BUG-1's status in the store the lane host's Done write resolves.
 // trace:BUG-2696 | ai:claude
-fn lane_bug_1_status(fx: &Fixture) -> aida_core::RequirementStatus {
+pub(super) fn lane_bug_1_status(fx: &Fixture) -> aida_core::RequirementStatus {
     crate::lane_recovery::storage_for(&fx.main)
         .unwrap()
         .load()
@@ -8034,6 +8155,7 @@ fn bug_2696_self_published_lane_completing_push_sets_done() {
                 contained: false,
                 child_grant: &grant,
                 host_main: Some(&lane.fx.main),
+                no_publish: false,
             });
         crate::standalone_implementer::TEST_PR.with(|p| *p.borrow_mut() = None);
         if case != "no new push" {

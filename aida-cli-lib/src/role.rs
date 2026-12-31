@@ -16,6 +16,9 @@ use crate::{
 use anyhow::{Context, Result};
 use colored::Colorize;
 use std::io::IsTerminal;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub(crate) struct RoleState {
@@ -503,15 +506,92 @@ pub(crate) fn maybe_prompt_role_restore(command: &Command) -> Result<()> {
     Ok(())
 }
 
+// trace:BUG-3087 | ai:codex
+const SHOW_ACTIVITY_LIMIT: Duration = Duration::from_millis(250);
+
+#[cfg(test)]
+pub(crate) const TEST_SHOW_ACTIVITY_LIMIT: Duration = SHOW_ACTIVITY_LIMIT;
+
+pub(crate) enum ActivityStep {
+    Lease,
+    SessionRead,
+    SessionWrite,
+    RoleRead,
+    RoleWrite,
+}
+
+pub(crate) struct ActivityDeadline {
+    pub end: Instant,
+    pub step: AtomicUsize,
+}
+
+impl ActivityDeadline {
+    pub fn start(deadline: Option<&Self>, step: ActivityStep) {
+        if let Some(deadline) = deadline {
+            deadline.step.store(step as usize, Ordering::Relaxed);
+        }
+    }
+}
+
+pub(crate) struct ShowActivity<'a>(pub &'a str);
+
+impl Drop for ShowActivity<'_> {
+    fn drop(&mut self) {
+        let _activity = crate::usage::phase("activity");
+        let deadline = Arc::new(ActivityDeadline {
+            end: Instant::now() + SHOW_ACTIVITY_LIMIT,
+            step: AtomicUsize::new(ActivityStep::Lease as usize),
+        });
+        let worker = Arc::clone(&deadline);
+        let id = self.0.to_owned();
+        let (send, receive) = std::sync::mpsc::channel();
+        // write_atomic replaces the role file whole. Exit mid-write can leave
+        // a temporary file, never a torn role file.
+        let _ = std::thread::Builder::new().spawn(move || {
+            let action = ActivityAction("show", Some(&worker));
+            let _ = send.send(record_role_activity(&id, action));
+        });
+        let remaining = deadline.end.saturating_duration_since(Instant::now());
+        if receive.recv_timeout(remaining) != Ok(true) {
+            let steps = [
+                "lease",
+                "session-read",
+                "session-write",
+                "role-read",
+                "role-write",
+            ];
+            let step = steps[deadline.step.load(Ordering::Relaxed)];
+            crate::usage::record_phase(&format!("activity-skipped-{step}"), Duration::ZERO);
+        }
+    }
+}
+
+#[cfg(test)]
+pub(crate) static BEFORE_ACTIVITY_READ: std::sync::OnceLock<fn()> = std::sync::OnceLock::new();
+
+// trace:BUG-3087 | ai:codex
+#[cfg(test)]
+pub(crate) static BEFORE_ACTIVITY_WRITE: std::sync::OnceLock<fn()> = std::sync::OnceLock::new();
+
+pub struct ActivityAction<'a>(pub(crate) &'a str, pub(crate) Option<&'a ActivityDeadline>);
+
+impl<'a> From<&'a str> for ActivityAction<'a> {
+    fn from(action: &'a str) -> Self {
+        Self(action, None)
+    }
+}
+
 /// Append an activity entry to the active role's log (best-effort; silently
 /// no-op if no role active or the role file is unwriteable). Called from
 /// the show/edit/add/comment paths so resuming a role surfaces what the
 /// user was working on last.
-pub fn record_role_activity(spec_id: &str, action: &str) {
+pub fn record_role_activity<'a>(spec_id: &str, action: impl Into<ActivityAction<'a>>) -> bool {
+    let ActivityAction(action, deadline) = action.into();
     let role_name = match std::env::var("AIDA_SESSION_ROLE") {
         Ok(n) if !n.is_empty() => n,
-        _ => return,
+        _ => return true,
     };
+    let lookup = crate::usage::phase("activity-lease");
     let project = match std::env::var("AIDA_SESSION_PROJECT") {
         Ok(p) => std::path::PathBuf::from(p),
         Err(_) => statusline_project_root(),
@@ -529,19 +609,41 @@ pub fn record_role_activity(spec_id: &str, action: &str) {
         .ok()
         .and_then(|cwd| active_lease_for_cwd(&project, &cwd));
 
-    if let Some(lease) = lease {
-        let _ = append_session_activity(&project, &lease.id, &role_name, spec_id, action);
-        if let Ok((mut state, path)) = load_role(&project, &role_name) {
-            state.last_active_at = chrono::Utc::now();
-            let _ = save_role_at(&state, &path);
+    drop(lookup);
+    let expired = || deadline.is_some_and(|d| Instant::now() >= d.end);
+    if let Some(lease) = &lease {
+        let _ = append_session_activity(&project, &lease.id, &role_name, spec_id, action, deadline);
+        if expired() {
+            return false;
         }
-        return;
     }
-
-    let (mut state, path) = match load_role(&project, &role_name) {
-        Ok(t) => t,
-        Err(_) => return,
+    ActivityDeadline::start(deadline, ActivityStep::RoleRead);
+    let read = crate::usage::phase("activity-read");
+    #[cfg(test)]
+    if let Some(hook) = BEFORE_ACTIVITY_READ.get() {
+        hook();
+    }
+    let Ok((mut state, path)) = load_role(&project, &role_name) else {
+        return !expired();
     };
+    drop(read);
+    let finish = |mut state: RoleState| {
+        state.last_active_at = chrono::Utc::now();
+        if expired() {
+            return false;
+        }
+        ActivityDeadline::start(deadline, ActivityStep::RoleWrite);
+        let _write = crate::usage::phase("activity-write");
+        #[cfg(test)]
+        if let Some(hook) = BEFORE_ACTIVITY_WRITE.get() {
+            hook();
+        }
+        let _ = save_role_at(&state, &path);
+        true
+    };
+    if lease.is_some() {
+        return finish(state);
+    }
     // BUG-65: LRU-by-(spec_id, action). Drop any prior entry with the
     // same key, then insert at the front — interleaved sequences like
     // [show A, edit B, show A] no longer leave a stale duplicate behind.
@@ -556,8 +658,7 @@ pub fn record_role_activity(spec_id: &str, action: &str) {
         .retain(|prev| !(prev.spec_id == entry.spec_id && prev.action == entry.action));
     state.activity.insert(0, entry);
     state.activity.truncate(ACTIVITY_MAX);
-    state.last_active_at = chrono::Utc::now();
-    let _ = save_role_at(&state, &path);
+    finish(state)
 }
 
 /// Resolve a role name from --name or AIDA_SESSION_ROLE; error if neither.

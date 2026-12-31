@@ -168,7 +168,8 @@ fn story_3962_dispatch_runs_sibling_with_inherited_environment() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     let harness = root.join("aida-tui");
-    fs::copy(std::env::current_exe().unwrap(), &harness).unwrap();
+    // trace:BUG-3137 | ai:codex
+    aida_testkit::test_exec::copy_executable(std::env::current_exe().unwrap(), &harness);
     let sibling = root.join("aida");
     fs::write(
         &sibling,

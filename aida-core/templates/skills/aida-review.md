@@ -138,6 +138,12 @@ launcher reads after the command exits.
   the launching session, so it shares that session's identity. If that session
   authored or dispatched the work, `aida pr ship` refuses the approval as an
   author-session approval.
+- **Who may approve.** An approval is recorded, and counts at ship, only
+  from a `reviewer` grant, an `advisor` grant, or a person who passed the
+  terminal check. Every other seat (product, integrator, an unknown or
+  empty name) is refused at recording; its request-changes and comments
+  are still recorded. The implementer records no verdict at all.
+  <!-- trace:BUG-3123 | ai:claude -->
 - **The launcher never records a verdict.** It does not run
   `aida review record` and does not copy a subagent's verdict into the ledger.
   A verdict relayed by the orchestrator is refused at ship.

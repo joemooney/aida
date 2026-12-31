@@ -8,32 +8,29 @@ export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=f
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+# trace:TASK-4435 | ai:codex
+source "$SCRIPT_DIR/lib/isolated_home.sh"
+aida_isolate_home
+AIDA="${AIDA_BIN:-${CARGO_TARGET_DIR:-$PROJECT_ROOT/target}/debug/aida}"
 TEST_DIR=$(mktemp -d)
-
-cargo build -p aida-cli
-AIDA_BIN="$PROJECT_ROOT/target/debug/aida"
+trap 'rm -rf "$TEST_DIR"' EXIT
 
 cd "$TEST_DIR"
 git init -q
 git config user.email "test@example.com"
 git config user.name "Test User"
-"$AIDA_BIN" init .
-"$AIDA_BIN" add --type bug --title "Target" --status approved
-spec_id=$("$AIDA_BIN" list --format json | jq -r '.requirements[0].id')
-"$AIDA_BIN" cache rebuild
+"$AIDA" init --footprint minimal .
+"$AIDA" add --type bug --title "Target"
+spec_id=$("$AIDA" list --type bug --format json | jq -er '.[0].display_id')
+"$AIDA" cache rebuild
 
-# Commit the cache state
-git add -A
-git commit -q -m "commit 1"
+# The cache follows the store HEAD.
+git -C .aida-store commit -q --allow-empty -m "advance store"
 
-# Move HEAD forward so a read attempts an incremental update
-echo "change" > some_file
-git add some_file
-git commit -q -m "commit 2"
-
-mkdir -p bin
+bin=$(mktemp -d "${XDG_RUNTIME_DIR:-$TEST_DIR}/git-bin.XXXXXX")
+trap 'rm -rf "$TEST_DIR" "$bin"' EXIT
 real_git=$(command -v git)
-cat << GITSCRIPT > bin/git
+cat << GITSCRIPT > "$bin/git"
 #!/bin/bash
 if [[ "\$*" == *"merge-base --is-ancestor"* ]]; then
     sleep 2
@@ -41,13 +38,15 @@ if [[ "\$*" == *"merge-base --is-ancestor"* ]]; then
 fi
 exec "$real_git" "\$@"
 GITSCRIPT
-chmod +x bin/git
+chmod +x "$bin/git"
+# A noexec temporary mount would silently fall through to the real Git.
+"$bin/git" --version >/dev/null
 
-export PATH="$PWD/bin:$PATH"
+export PATH="$bin:$PATH"
 export AIDA_CACHE_READ_WAIT_MS=50
 
 start=$(date +%s)
-"$AIDA_BIN" show "$spec_id" >/dev/null
+"$AIDA" show "$spec_id" >/dev/null
 end=$(date +%s)
 
 duration=$((end - start))

@@ -174,6 +174,8 @@ pub enum TeamCommand {
     /// Remove a user's entry from the roster (`registry/team.toml`, CAS push).
     /// A friendly no-op if the user isn't present. Use this to clean stray /
     /// duplicate keys — e.g. an orphaned integer key left by an older roster.
+    ///
+    /// A person must run this at a terminal, and the user's allowed seats go with the entry.
     // trace:STORY-654 | ai:claude
     UnsetRole {
         /// The user id to remove (the person key — matches `current_user_id`,

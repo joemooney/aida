@@ -1,0 +1,10 @@
+$ aida mailbox delete reply-001
+exit 0
+--- stdout ---
+✉ deleted reply-001
+cache:
+  stale: false
+
+--- stderr ---
+
+--- end ---

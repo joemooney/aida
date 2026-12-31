@@ -309,6 +309,8 @@ pub(crate) fn declare(
             crate::codex_native_sandbox::normal_terminal_publication(tree, false)
         )
     })?;
+    // trace:BUG-3105 | ai:codex
+    let _publication = crate::ship_from_seat::publication_lock(&main, &lease.id, false)?;
     // trace:BUG-2827 | ai:codex
     let (store, _, _aliases) = crate::ship_from_seat::host_trailer_store(&main);
     let scope = &lease.scope;
@@ -369,6 +371,12 @@ pub(crate) fn declare(
             "Recorded "
         }
     );
+    // trace:BUG-3122 | ai:codex
+    if body.unwrap_or("").trim().is_empty()
+        && !crate::seat_clone::has_tracking_ref(tree, &lease.branch)
+    {
+        eprintln!("note: no text for the pull request was given. Write it to a UTF-8 file outside the checkout and repeat this command with --commit-body-file <file>.");
+    }
     Ok(())
 }
 

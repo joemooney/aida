@@ -2427,6 +2427,8 @@ pub(crate) fn drain_lane_with_resume(
             .any(|p| !p.is_empty() && Path::new(&p).exists())
     };
     let lane = bg::ResumeLoop {
+        // trace:BUG-3105 | ai:codex
+        kept_prompt: None,
         can_resume: true,
         ceiling,
         lease_id: lease,

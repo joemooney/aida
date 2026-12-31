@@ -1,0 +1,9 @@
+$ aida mailbox read absent
+exit 1
+--- stdout ---
+error: "message not found: absent"
+
+--- stderr ---
+Old mail may be in an archive: aida mailbox purge --list absent
+
+--- end ---

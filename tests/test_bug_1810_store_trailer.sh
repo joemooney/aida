@@ -7,7 +7,11 @@ export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=f
 
 # // trace:BUG-1810 | ai:antigravity
 
-echo "Setting up isolated test environment..."
+# trace:TASK-4435 | ai:codex
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+source "$SCRIPT_DIR/lib/isolated_home.sh"
+aida_isolate_home
 TEST_DIR=$(mktemp -d)
 trap 'rm -rf "$TEST_DIR"' EXIT
 
@@ -32,7 +36,7 @@ git commit -m "Store initial"
 STORE_HEAD=$(git rev-parse HEAD)
 cd ..
 
-cp /home/joe/ai/aida-worktrees/aida-bug-1810/aida-core/templates/hooks/aida-store-pair.sh .git/hooks/prepare-commit-msg
+cp "$PROJECT_ROOT/aida-core/templates/hooks/aida-store-pair.sh" .git/hooks/prepare-commit-msg
 chmod +x .git/hooks/prepare-commit-msg
 
 git worktree add ../linked-worktree -b linked-branch

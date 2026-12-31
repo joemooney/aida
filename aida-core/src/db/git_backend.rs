@@ -4584,8 +4584,8 @@ mod tests {
     }
 
     // TASK-845: the queue resolution composes the case-fold with the person-alias
-    // map on the store. A queue filed under `joe` is found when the same human's
-    // OTHER machine looks it up under `joe.mooney@gmail.com`, once the two are
+    // map on the store. A queue filed under `sam` is found when the same human's
+    // OTHER machine looks it up under `sam.reed@example.com`, once the two are
     // linked. The stored filename is never rewritten (BUG-89 safety preserved).
     // trace:TASK-845 | ai:claude
     #[test]
@@ -4594,16 +4594,16 @@ mod tests {
         let root = dir.path().join("aida-store");
         let backend = home_fixture_backend(&root).unwrap();
 
-        // Filed under `joe` on one host.
-        let entry = sample_queue_entry("joe", 1000);
+        // Filed under `sam` on one host.
+        let entry = sample_queue_entry("sam", 1000);
         backend.queue_add(entry.clone()).unwrap();
-        assert!(root.join("registry/queues/joe.yaml").exists());
+        assert!(root.join("registry/queues/sam.yaml").exists());
 
         // Without a link, a genuinely-different string does NOT match (the
-        // case-fold alone can't bridge `joe` ↔ `joe.mooney@gmail.com`).
+        // case-fold alone can't bridge `sam` ↔ `sam.reed@example.com`).
         assert!(
             backend
-                .queue_list("joe.mooney@gmail.com", false)
+                .queue_list("sam.reed@example.com", false)
                 .unwrap()
                 .is_empty(),
             "unlinked alias must not match"
@@ -4611,28 +4611,28 @@ mod tests {
 
         // Operator links the two identities on the shared store.
         let mut aliases = crate::alias::AliasRegistry::default();
-        aliases.link("joe", "joe.mooney@gmail.com");
+        aliases.link("sam", "sam.reed@example.com");
         aliases.save(&root).unwrap();
 
         // Now the alias finds the SAME queue.
-        let as_alias = backend.queue_list("joe.mooney@gmail.com", false).unwrap();
-        assert_eq!(as_alias.len(), 1, "linked alias finds joe's queue");
+        let as_alias = backend.queue_list("sam.reed@example.com", false).unwrap();
+        assert_eq!(as_alias.len(), 1, "linked alias finds sam's queue");
         assert_eq!(as_alias[0].requirement_id, entry.requirement_id);
 
-        // Adding under the alias appends to the SAME `joe.yaml` — no second file,
+        // Adding under the alias appends to the SAME `sam.yaml` — no second file,
         // stored value untouched.
-        let entry2 = sample_queue_entry("joe.mooney@gmail.com", 2000);
+        let entry2 = sample_queue_entry("sam.reed@example.com", 2000);
         backend.queue_add(entry2).unwrap();
         assert!(
             !root
-                .join("registry/queues/joe.mooney@gmail.com.yaml")
+                .join("registry/queues/sam.reed@example.com.yaml")
                 .exists(),
             "no duplicate alias queue file — resolution folds the lookup, not storage"
         );
         assert_eq!(
-            backend.queue_list("joe", false).unwrap().len(),
+            backend.queue_list("sam", false).unwrap().len(),
             2,
-            "both entries land in joe's one queue"
+            "both entries land in sam's one queue"
         );
     }
 

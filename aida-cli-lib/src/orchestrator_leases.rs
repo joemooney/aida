@@ -994,6 +994,7 @@ pub(crate) const EXIT_CODES: &[(i32, &str)] = &[
     (BATCH_REFUSED_EXIT_CODE, "review comments: batch refused"),
     (COMMENT_REFUSED_EXIT_CODE, "review comments: incomplete"),
     (44, "standalone reviewer: pickup already held"), // trace:BUG-3078 | ai:codex
+    (45, "launch refused: project paused"),           // trace:STORY-4658 | ai:codex
     (vendor_outage::LAUNCH_REFUSED_EXIT_CODE, "vendor outage"),
     (drain_signal::SIGTERM_EXIT_CODE, "terminated by SIGTERM"),
 ];
@@ -1060,6 +1061,13 @@ pub(crate) fn exit_code_for_error(err: &anyhow::Error) -> i32 {
     if err.chain().any(|e| e.is::<crate::host_halt::HostHalted>()) {
         // trace:STORY-3537 | ai:claude
         return named_exit_code(crate::host_halt::EXIT_CODE);
+    }
+    // trace:STORY-4658 | ai:codex
+    if err
+        .chain()
+        .any(|e| e.is::<crate::project_pause::ProjectPaused>())
+    {
+        return named_exit_code(45);
     }
     if err.is::<vendor_outage::LaunchRefused>() {
         return named_exit_code(vendor_outage::LAUNCH_REFUSED_EXIT_CODE);

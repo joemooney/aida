@@ -1,0 +1,8 @@
+$ aida mailbox purge --list
+exit 0
+--- stdout ---
+<HOME>/.local/share/aida/mail-archive/<PROJECT_KEY>/<RUN>.jsonl.gz: written <DAY>, 6 mails dated 2025-01-01 to 2025-01-01
+
+--- stderr ---
+
+--- end ---

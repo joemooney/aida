@@ -1,0 +1,9 @@
+$ aida mailbox inbox --archived --format human
+exit 0
+--- stdout ---
+Archived for reader + person:reader + advisor + seat:advisor (1)
+  [archived] twin writer [unattributed] → reader  2025-01-01 05:35  Filed
+
+--- stderr ---
+
+--- end ---

@@ -27,6 +27,7 @@
 //!
 //! trace:STORY-1843 | ai:claude
 
+use crate::process_probe::{is_exited, read_stat, StatRead};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
@@ -224,8 +225,8 @@ pub(crate) fn dry_run_report_at(
             permit_marker: true,
         });
     let proc = Path::new("/proc");
-    let (mut processes, incomplete) = scan_proc(proc, std::process::id());
-    let me = me.map(|me| fill_digests(proc, &mut processes, me, &proc.join("self/exe")));
+    let scan = scan_proc(proc, std::process::id());
+    let (processes, incomplete, me) = finish_scan(proc, scan, me, &proc.join("self/exe"));
     let state = super::resolve_source(project_root)
         .ok()
         .flatten()
@@ -273,9 +274,9 @@ pub(crate) fn fresh_scan() -> Result<(), AdmissionGap> {
             permit_marker: true,
         };
         let proc = Path::new("/proc");
-        let (mut processes, incomplete) = scan_proc(proc, std::process::id());
-        let me = fill_digests(proc, &mut processes, me, &proc.join("self/exe"));
-        admission_gap(&processes, Some(&me), std::process::id(), incomplete).map_or(Ok(()), Err)
+        let scan = scan_proc(proc, std::process::id());
+        let (processes, incomplete, me) = finish_scan(proc, scan, Some(me), &proc.join("self/exe"));
+        admission_gap(&processes, me.as_ref(), std::process::id(), incomplete).map_or(Ok(()), Err)
     }
 }
 
@@ -574,9 +575,10 @@ pub fn rerecord_for_promoted_build(
     let proc = proc_root.as_deref().unwrap_or(Path::new("/proc"));
     #[cfg(not(test))]
     let proc = Path::new("/proc");
-    let (mut processes, incomplete) = scan_proc(proc, std::process::id());
-    let me = fill_digests(proc, &mut processes, me, promoted_exe);
-    let mut report = classify(&processes, Some(&me), std::process::id(), incomplete, false);
+    let pid = std::process::id();
+    let scan = scan_proc(proc, pid);
+    let (processes, incomplete, me) = finish_scan(proc, scan, Some(me), promoted_exe);
+    let mut report = classify(&processes, me.as_ref(), pid, incomplete, false);
     report.this_build = Some(promoted_source.to_string());
     let source_build = Some(promoted_source).filter(|s| !s.trim().is_empty());
     record_named(
@@ -800,6 +802,63 @@ fn contains(haystack: &[u8], needle: &[u8], skip: &[usize; 256]) -> bool {
     false
 }
 
+// trace:BUG-3125 | ai:codex
+/// Whether the listed process ended since. Any doubt means it is still there.
+fn writer_gone(proc: &Path, pid: u32, start: Option<u64>) -> bool {
+    let dir = proc.join(pid.to_string());
+    let Ok(StatRead::Found {
+        state, start_ticks, ..
+    }) = read_stat(proc, pid)
+    else {
+        return matches!(dir.try_exists(), Ok(false));
+    };
+    if start.is_some_and(|then| then != start_ticks) {
+        return true;
+    }
+    if !is_exited(state) {
+        return false;
+    }
+    // A dead leader can still have live writer threads.
+    let Ok(mut tasks) = std::fs::read_dir(dir.join("task")) else {
+        return false;
+    };
+    tasks.all(|entry| entry.is_ok_and(|task| Some(task.file_name().as_os_str()) == dir.file_name()))
+}
+
+// trace:BUG-3125 | ai:codex
+type ProcScan = (Vec<ProcessView>, Option<String>, HashMap<u32, Option<u64>>);
+
+fn finish_scan(
+    proc: &Path,
+    scan: ProcScan,
+    me: Option<BuildIdentity>,
+    self_exe: &Path,
+) -> (Vec<ProcessView>, Option<String>, Option<BuildIdentity>) {
+    let (mut processes, mut incomplete, starts) = scan;
+    let me = me.map(|me| fill_digests(proc, &mut processes, me, self_exe));
+    processes.retain(|p| {
+        let Some(&start) = starts.get(&p.pid) else {
+            return true;
+        };
+        if me.as_ref().is_some_and(|me| {
+            same_build(p, me).is_some() || (me.permit_marker && p.permit_marker == Some(true))
+        }) {
+            return true;
+        }
+        if writer_gone(proc, p.pid, start) {
+            return false;
+        }
+        if p.exe.is_none() {
+            incomplete.get_or_insert(format!(
+                "process {} looks like an AIDA writer but its executable is unreadable",
+                p.pid
+            ));
+        }
+        true
+    });
+    (processes, incomplete, me)
+}
+
 /// Read every `/proc/<pid>` this user can see. Unknown means refuse
 /// (signoff 48 Q2), so the scan is marked incomplete, and nothing would be
 /// recorded, when this process runs in a separate pid namespace (writers
@@ -810,13 +869,15 @@ fn contains(haystack: &[u8], needle: &[u8], skip: &[usize; 256]) -> bool {
 /// having exited, or when a process whose `exe` link is unreadable names an
 /// AIDA writer. A process that exits during the scan is skipped.
 // trace:STORY-1843 | ai:claude
-fn scan_proc(proc: &Path, self_pid: u32) -> (Vec<ProcessView>, Option<String>) {
+// trace:BUG-3125 | ai:codex
+fn scan_proc(proc: &Path, self_pid: u32) -> ProcScan {
     let entries = match std::fs::read_dir(proc) {
         Ok(entries) => entries,
         Err(e) => {
             return (
                 Vec::new(),
                 Some(format!("{} is unreadable: {e}", proc.display())),
+                HashMap::new(),
             )
         }
     };
@@ -828,6 +889,7 @@ fn scan_proc(proc: &Path, self_pid: u32) -> (Vec<ProcessView>, Option<String>) {
         ));
     }
     let mut out = Vec::new();
+    let mut starts = HashMap::new();
     for entry in entries {
         let entry = match entry {
             Ok(entry) => entry,
@@ -861,23 +923,29 @@ fn scan_proc(proc: &Path, self_pid: u32) -> (Vec<ProcessView>, Option<String>) {
         let exe = std::fs::read_link(dir.join("exe"))
             .ok()
             .map(|p| p.to_string_lossy().into_owned());
-        if exe.is_none() {
-            let names_writer = cmdline.first().is_some_and(|a| {
-                Path::new(a)
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .is_some_and(|n| WRITER_EXECUTABLES.contains(&n))
-            });
-            if names_writer {
-                incomplete.get_or_insert(format!(
-                    "process {pid} looks like an AIDA writer but its executable is unreadable"
-                ));
-            }
+        let name = exe
+            .as_deref()
+            .map(|p| p.trim_end_matches(" (deleted)"))
+            .or_else(|| cmdline.first().map(String::as_str));
+        if name.is_some_and(|a| {
+            Path::new(a)
+                .file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| WRITER_EXECUTABLES.contains(&n))
+        }) {
+            let start = match read_stat(proc, pid) {
+                Ok(StatRead::Found { start_ticks, .. }) => Some(start_ticks),
+                _ => None,
+            };
+            starts.insert(pid, start);
+        } else if exe.is_none() {
             continue;
         }
-        let exe_id = std::fs::metadata(dir.join("exe"))
-            .ok()
-            .map(|m| (m.dev(), m.ino()));
+        let exe_id = exe.as_ref().and_then(|_| {
+            std::fs::metadata(dir.join("exe"))
+                .ok()
+                .map(|m| (m.dev(), m.ino()))
+        });
         out.push(ProcessView {
             pid,
             exe,
@@ -887,7 +955,7 @@ fn scan_proc(proc: &Path, self_pid: u32) -> (Vec<ProcessView>, Option<String>) {
             cmdline,
         });
     }
-    (out, incomplete)
+    (out, incomplete, starts)
 }
 
 /// A read error that means the process exited during the scan.
@@ -1035,6 +1103,151 @@ mod tests {
         std::os::unix::fs::symlink(&exe, proc.path().join(pid.to_string()).join("exe")).unwrap();
         let m = std::fs::metadata(&exe).unwrap();
         (proc, exe, (m.dev(), m.ino()))
+    }
+
+    // trace:BUG-3125 | ai:codex
+    fn bug_3125_stat(dir: &Path, state: &str, start: u64) {
+        let fields = "0 ".repeat(18);
+        std::fs::write(
+            dir.join("stat"),
+            format!("5 (x) Z (a b) {state} {fields}{start} 0"),
+        )
+        .unwrap();
+    }
+
+    fn bug_3125_list(unreadable: bool) -> (tempfile::TempDir, ProcScan) {
+        let (proc, exe, _) = proc_with_writer(5);
+        let dir = proc.path().join("5");
+        std::fs::create_dir(proc.path().join("1")).unwrap();
+        std::fs::create_dir_all(dir.join("task/5")).unwrap();
+        std::fs::write(dir.join("cmdline"), b"aida\0").unwrap();
+        std::fs::write(proc.path().join("self-exe"), b"build-b").unwrap();
+        bug_3125_stat(&dir, "S", 7);
+        if unreadable {
+            std::fs::remove_file(dir.join("exe")).unwrap();
+        }
+        let scan = scan_proc(proc.path(), 1);
+        assert_eq!(
+            scan.0[0].exe.as_deref(),
+            if unreadable { None } else { exe.to_str() }
+        );
+        assert_eq!(scan.2[&5], Some(7));
+        (proc, scan)
+    }
+
+    fn bug_3125_gap(root: &Path, scan: ProcScan) -> Option<AdmissionGap> {
+        let (processes, incomplete, me) =
+            finish_scan(root, scan, Some(ident((1, 10))), &root.join("self-exe"));
+        admission_gap(&processes, me.as_ref(), 1, incomplete)
+    }
+
+    fn bug_3125_refusal(root: &Path, scan: ProcScan, reason: &str) {
+        let gap = bug_3125_gap(root, scan).unwrap();
+        assert!(!gap.transient);
+        let exe = root.join("aida");
+        assert_eq!(gap.writers, [format!(
+            "pid 5 (aida, {}, sha unknown, live: {reason}): stop it with `kill 5`, then start `aida` again as it was started",
+            exe.display()
+        )]);
+    }
+
+    #[test]
+    fn bug_3125_ended_between_listing_and_digest() {
+        let (proc, scan) = bug_3125_list(false);
+        std::fs::remove_dir_all(proc.path().join("5")).unwrap();
+        assert!(bug_3125_gap(proc.path(), scan).is_none());
+    }
+
+    #[test]
+    fn bug_3125_live_unreadable_exe() {
+        let (proc, scan) = bug_3125_list(false);
+        std::fs::remove_file(proc.path().join("5/exe")).unwrap();
+        bug_3125_refusal(proc.path(), scan, "its executable could not be identified");
+    }
+
+    #[test]
+    fn bug_3125_zombie_alone() {
+        for state in ["Z", "X"] {
+            let (proc, scan) = bug_3125_list(true);
+            bug_3125_stat(&proc.path().join("5"), state, 7);
+            assert!(bug_3125_gap(proc.path(), scan).is_none());
+        }
+    }
+
+    #[test]
+    fn bug_3125_zombie_with_threads_or_unreadable_task() {
+        for unreadable in [false, true] {
+            let (proc, scan) = bug_3125_list(false);
+            let dir = proc.path().join("5");
+            bug_3125_stat(&dir, "Z", 7);
+            std::fs::remove_file(dir.join("exe")).unwrap();
+            if unreadable {
+                std::fs::remove_dir_all(dir.join("task")).unwrap();
+                std::fs::write(dir.join("task"), b"").unwrap();
+            } else {
+                std::fs::create_dir(dir.join("task/6")).unwrap();
+            }
+            bug_3125_refusal(proc.path(), scan, "its executable could not be identified");
+        }
+    }
+
+    #[test]
+    fn bug_3125_running_state_after_last_bracket() {
+        for state in ["D", "S"] {
+            let (proc, scan) = bug_3125_list(false);
+            let dir = proc.path().join("5");
+            bug_3125_stat(&dir, state, 7);
+            std::fs::remove_file(dir.join("exe")).unwrap();
+            bug_3125_refusal(proc.path(), scan, "its executable could not be identified");
+        }
+    }
+
+    #[test]
+    fn bug_3125_reused_pid() {
+        let (proc, scan) = bug_3125_list(false);
+        let dir = proc.path().join("5");
+        std::fs::remove_file(dir.join("exe")).unwrap();
+        bug_3125_stat(&dir, "S", 8);
+        assert!(bug_3125_gap(proc.path(), scan).is_none());
+    }
+
+    #[test]
+    fn bug_3125_unreadable_link() {
+        let (proc, scan) = bug_3125_list(true);
+        std::fs::remove_dir_all(proc.path().join("5")).unwrap();
+        assert!(bug_3125_gap(proc.path(), scan).is_none());
+
+        let (proc, scan) = bug_3125_list(true);
+        let gap = bug_3125_gap(proc.path(), scan).unwrap();
+        assert_eq!(gap.writers, ["the process scan is incomplete: process 5 looks like an AIDA writer but its executable is unreadable"]);
+        assert!(!gap.transient);
+    }
+
+    #[test]
+    fn bug_3125_unreadable_stat() {
+        let (proc, scan) = bug_3125_list(false);
+        let dir = proc.path().join("5");
+        std::fs::remove_file(dir.join("exe")).unwrap();
+        std::fs::remove_file(dir.join("stat")).unwrap();
+        std::fs::create_dir(dir.join("stat")).unwrap();
+        bug_3125_refusal(proc.path(), scan, "its executable could not be identified");
+    }
+
+    #[test]
+    fn bug_3125_different_build() {
+        let (proc, scan) = bug_3125_list(false);
+        let mut before = scan.0.clone();
+        let me = fill_digests(
+            proc.path(),
+            &mut before,
+            ident((1, 10)),
+            &proc.path().join("self-exe"),
+        );
+        let original = admission_gap(&before, Some(&me), 1, None).unwrap();
+        let gap = bug_3125_gap(proc.path(), scan).unwrap();
+        assert_eq!(gap.writers, original.writers);
+        assert!(!gap.transient);
+        assert!(gap.writers[0].contains("live: it runs a different build than this one"));
     }
 
     /// A readable foreign writer is digested once per exe_id and the cache
@@ -1295,7 +1508,7 @@ mod tests {
         // F7: writers outside the namespace are hidden, so the report fails
         // closed even though every visible host admits.
         let proc = fake_proc(42, "pid:[4026532000]");
-        let (procs, incomplete) = scan_proc(proc.path(), 42);
+        let (procs, incomplete, _) = scan_proc(proc.path(), 42);
         let why = incomplete.expect("a hidden namespace is incomplete");
         assert!(why.contains("pid namespace"), "{why}");
         let me = procs[0].exe_id.map(ident);

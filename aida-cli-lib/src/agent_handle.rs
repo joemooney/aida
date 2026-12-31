@@ -1318,9 +1318,13 @@ pub(crate) fn current_session_handle_for_cwd() -> Option<String> {
 /// mailbox identity policy to verify in core.
 // trace:STORY-1843 | ai:claude
 pub(crate) fn current_session_row_in(project_root: &Path) -> Option<PathBuf> {
-    let root = crate::main_worktree_root_from(project_root);
-    let entry = current_session_entry_in(&root)?;
-    Some(agent_registry::registry_path(&root, &entry.id))
+    session_row_at(&crate::main_worktree_root_from(project_root))
+}
+
+// trace:BUG-3108 | ai:codex
+pub(crate) fn session_row_at(root: &Path) -> Option<PathBuf> {
+    let entry = current_session_entry_in(root)?;
+    Some(agent_registry::registry_path(root, &entry.id))
 }
 
 /// The same persisted session used for private mail, including its vendor.
@@ -1367,13 +1371,19 @@ fn current_session_entry_in(root: &Path) -> Option<AgentRegistryEntry> {
 pub(crate) fn mail_sender_session(
     project_root: &Path,
 ) -> Option<aida_core::mailbox_identity::VerifiedSenderSession> {
+    sender_session_at(&crate::main_worktree_root_from(project_root))
+}
+
+// trace:BUG-3108 | ai:codex
+pub(crate) fn sender_session_at(
+    root: &Path,
+) -> Option<aida_core::mailbox_identity::VerifiedSenderSession> {
     use aida_core::mailbox_identity::{verified_sender_session, IdentityEnv};
     let (_, pid, vendor) = nearest_harness()?;
-    let root = crate::main_worktree_root_from(project_root);
-    let rows = live_registry_entries(&root, |e| e.pid == pid && e.agent_type == vendor);
+    let rows = live_registry_entries(root, |e| e.pid == pid && e.agent_type == vendor);
     let [row] = rows.as_slice() else { return None };
     let handle = valid_handle(row)?;
-    let path = agent_registry::registry_path(&root, &row.id);
+    let path = agent_registry::registry_path(root, &row.id);
     verified_sender_session(&path, (pid, vendor), &handle, &IdentityEnv::observed())
 }
 

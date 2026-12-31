@@ -131,10 +131,10 @@ pub(crate) fn admit_phase1(
     }
     let display = req.display_id(); // canonical-id: forge lookup, branch identity and gate ledger key.
     let forge = crate::forge::forge_for_open_change(root);
-    if crate::session_start::pickup_pr_branch(&*forge, &display, None)?.is_some() {
+    if crate::session_start::pickup_pr_branch(&*forge, &display, None, |e| e)?.is_some() {
         return Ok(());
     }
-    let canonical = crate::queue_cmd::canonical_resume_branch(root, &display, true)?;
+    let canonical = crate::queue_cmd::canonical_resume_branch(root, &display, true, None)?;
     admit(
         root,
         &display,

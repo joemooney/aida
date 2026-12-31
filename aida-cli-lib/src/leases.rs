@@ -1788,14 +1788,24 @@ pub(crate) fn save_session_activity(
 /// consecutive (role, spec_id, action) collapse into one entry whose
 /// timestamp ticks forward.
 /// trace:STORY-56 | ai:claude
+// trace:BUG-3087 | ai:codex
 pub(crate) fn append_session_activity(
     project_root: &std::path::Path,
     session_id: &str,
     role: &str,
     spec_id: &str,
     action: &str,
+    deadline: Option<&crate::role::ActivityDeadline>,
 ) -> Result<()> {
+    use crate::role::{ActivityDeadline, ActivityStep};
+    ActivityDeadline::start(deadline, ActivityStep::SessionRead);
+    let read = crate::usage::phase("activity-session-read");
+    #[cfg(test)]
+    if let Some(hook) = BEFORE_SESSION_READ.get() {
+        hook();
+    }
     let mut log = load_session_activity(project_root, session_id);
+    drop(read);
     let entry = SessionActivityEntry {
         role: role.to_string(),
         spec_id: spec_id.to_string(),
@@ -1811,8 +1821,24 @@ pub(crate) fn append_session_activity(
     });
     log.entries.insert(0, entry);
     log.entries.truncate(SESSION_ACTIVITY_MAX);
+    if deadline.is_some_and(|d| std::time::Instant::now() >= d.end) {
+        return Ok(());
+    }
+    ActivityDeadline::start(deadline, ActivityStep::SessionWrite);
+    let _write = crate::usage::phase("activity-session-write");
+    #[cfg(test)]
+    if let Some(hook) = BEFORE_SESSION_WRITE.get() {
+        hook();
+    }
     save_session_activity(project_root, session_id, &log)
 }
+
+#[cfg(test)]
+pub(crate) static BEFORE_SESSION_READ: std::sync::OnceLock<fn()> = std::sync::OnceLock::new();
+
+// trace:BUG-3087 | ai:codex
+#[cfg(test)]
+pub(crate) static BEFORE_SESSION_WRITE: std::sync::OnceLock<fn()> = std::sync::OnceLock::new();
 
 /// BUG-112: the most-recent spec a session lease touched, read from its
 /// session activity log. `entries` are newest-first, so the head entry's

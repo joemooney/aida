@@ -200,6 +200,88 @@ fn write_approved_verdict(root: &Path, pr: u64, head_sha: &str, verdict_word: &s
     std::fs::write(&path, serde_json::to_vec_pretty(&rec).unwrap()).unwrap();
 }
 
+/// The three checks that ask whether an advisor grant is valid NOW (both
+/// dispatch re-checks and `advisor_live`) refuse a live grant whose parent was
+/// put away: in date, with a revocation still to come, or ended since the
+/// instant that is asked about.
+// trace:STORY-4458 | ai:claude
+#[test]
+fn story_4458_a_put_away_parent_admits_no_child() {
+    use crate::gate::seat_authority::{self as sa, SeatGrant};
+    let mut f = FlowFixture::new(&["reviewer", "implementer"]);
+    f.start_mandate(&[Scope::ShipHeld, Scope::Dispatch], false);
+    let now = Utc::now();
+    let verb = DispatchRequestVerb::Flow {
+        pr: 4458,
+        no_ship: false,
+        vendor: Some(DispatchVendor::Claude),
+    };
+    let sub = submit_request(&f.root, &f.mandate_dir, &f.principal, &verb, now).unwrap();
+    let id = &sub.request.id;
+    let (_, mut res) = load_pair(&f.root, id).unwrap();
+    res.status = DispatchStatus::Running;
+    res.started_at = Some(now);
+    res.worker_pid = Some(std::process::id());
+    res.worker_start = crate::process_probe::process_start_identity(std::process::id());
+    res.claim_token = Some("claim".into());
+    let bytes = serde_json::to_vec(&res).unwrap();
+    write_private_atomic(&result_path(&f.root, id), &bytes).unwrap();
+    let ctx = DispatchExecutionContext::establish(&f.root, &f.mandate_dir, id, "claim", now)
+        .expect("establish");
+
+    let mut child = sa::read_grant(&sub.request.requester_grant_id).unwrap();
+    crate::mandate_drive::stamp_grant_turn(Some(&child.id), now);
+    let copy = |g: &SeatGrant| SeatGrant {
+        id: Uuid::new_v4().to_string(),
+        ..g.clone()
+    };
+    let (serve, mut parent) = (copy(&child), copy(&child));
+    parent.delegable_seats = vec!["advisor".into()];
+    child.parent_grant_id = Some(parent.id.clone());
+    let live = |id: &str| sa::grant_dir().unwrap().join(format!("{id}.json"));
+    for g in [&serve, &parent, &child] {
+        write_private_atomic(&live(&g.id), &serde_json::to_vec(g).unwrap()).unwrap();
+    }
+    f.ambient.set_key(sa::GRANT_ENV, &serve.id);
+    let answers = || {
+        let admitted = crate::gate::dispatch_authority::admit_execution(
+            &f.root,
+            &f.mandate_dir,
+            &sub.request,
+            true,
+            now,
+        );
+        [
+            ctx.reverify(now, true).map_err(|e| format!("{e:#}")),
+            admitted.map(|_| ()).map_err(|refusal| refusal.reason),
+            crate::mandate_drive::advisor_live(&f.root, now)
+                .then_some(())
+                .ok_or("no longer valid".into()),
+        ]
+    };
+    let shard = sa::grant_archive_dir().unwrap().join(&parent.id[..2]);
+    std::fs::create_dir_all(&shard).unwrap();
+    let archived = shard.join(format!("{}.json", parent.id));
+    let cases = [
+        ("in date", parent.expires_at, None),
+        (
+            "revoked from ten minutes on",
+            parent.expires_at,
+            Some(now + Duration::minutes(10)),
+        ),
+        ("ended since", now + Duration::milliseconds(1), None),
+    ];
+    for (what, expires, revoked) in cases {
+        (parent.expires_at, parent.revoked_at) = (expires, revoked);
+        write_private_atomic(&live(&parent.id), &serde_json::to_vec(&parent).unwrap()).unwrap();
+        assert_eq!(answers(), [Ok(()), Ok(()), Ok(())], "{what}: live");
+        std::fs::rename(live(&parent.id), &archived).unwrap();
+        for answer in answers() {
+            assert!(answer.unwrap_err().contains("no longer valid"), "{what}");
+        }
+    }
+}
+
 // trace:STORY-1917 trace:TASK-2344 | ai:agy
 #[test]
 fn task_2344_q2_dispatch_execution_context_establish_and_reverify_all_six_checks() {

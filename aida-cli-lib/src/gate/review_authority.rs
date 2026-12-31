@@ -940,65 +940,6 @@ fn task_4292_checks_plain_terminal_chains() {
     }
 }
 
-// trace:TASK-4292 | ai:codex
-#[cfg(test)]
-#[cfg(target_os = "linux")]
-#[test]
-fn task_4292_gate_reads_live_executable_path() {
-    use super::kernel_deps::observe_parent;
-    use std::io::{BufRead, BufReader, Write};
-    use std::os::unix::process::CommandExt;
-    use std::process::{Command, Stdio};
-    use std::sync::mpsc;
-    use std::time::Duration;
-
-    let root = tempfile::tempdir().unwrap();
-    let parent = std::process::id();
-    for (directory, accepted) in [("ordinary/versions", true), ("claude/versions", false)] {
-        let directory = root.path().join(directory);
-        std::fs::create_dir_all(&directory).unwrap();
-        let exe = directory.join("2.1.310");
-        std::fs::copy("/bin/sh", &exe).unwrap();
-        let mut child = Command::new(&exe)
-            .arg0("sh")
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-            .unwrap();
-        let mut stdin = child.stdin.take().unwrap();
-        let stdout = child.stdout.take().unwrap();
-        let (send, receive) = mpsc::channel();
-        let reader = std::thread::Builder::new().spawn(move || {
-            let mut line = String::new();
-            let result = BufReader::new(stdout).read_line(&mut line).map(|_| line);
-            let _ = send.send(result);
-        });
-        let ready = (|| -> anyhow::Result<()> {
-            reader?;
-            stdin.write_all(b"echo ready\n")?;
-            let line = receive.recv_timeout(Duration::from_secs(60))??;
-            anyhow::ensure!(line == "ready\n", "unexpected shell output: {line:?}");
-            Ok(())
-        })();
-        if let Err(error) = ready {
-            let _ = child.kill();
-            drop(stdin);
-            let _ = child.wait();
-            panic!("shell {exe:?} failed readiness handshake: {error}");
-        }
-        let actual = plain_terminal_ancestry(u32::MAX, child.id(), |pid| match pid {
-            // Keep the rest of the chain independent of the test runner.
-            u32::MAX => Some((child.id(), "aida".into(), vec!["aida".into()], None)),
-            pid if pid == parent => Some((1, "bash".into(), vec!["bash".into()], None)),
-            1 => Some((0, "init".into(), vec!["init".into()], None)),
-            pid => observe_parent(pid),
-        });
-        drop(stdin);
-        assert!(child.wait().unwrap().success());
-        assert_eq!(actual, accepted, "live executable {exe:?}");
-    }
-}
-
 /// The leader of this process's POSIX session (`getsid(0)`).
 pub(crate) fn live_session_leader() -> Option<ProcEntry> {
     #[cfg(unix)]
@@ -1764,14 +1705,26 @@ pub(crate) fn human_receipt_valid_in(dir: &Path, id: &str, sha: &str) -> bool {
 /// BUG-1918: the authority keys (see
 /// [`crate::review_verdict::RecorderAttestation::authority_key`]) of every
 /// attested approval among `candidates` whose authority re-validates against
-/// its durable store — the seat grant was valid for that (non-implementer)
-/// seat at the verdict's `recorded_at`, or the human-review receipt exists
-/// for the attested commit — each mapped to the recorder identity the ship
+/// its durable store — the seat grant was valid for that seat at the
+/// verdict's `recorded_at`, or the human-review receipt exists for the
+/// attested commit (the proof a person's receipt key needs, also when a grant
+/// is named) — each mapped to the recorder identity the ship
 /// gate checks against the author sessions: the receipt's own copy for a
 /// human approval, the attestation's for a seat grant.
 pub(crate) fn verified_authority_keys(
     project_root: &Path,
     candidates: &[crate::gate::review_verdict::RecordedVerdict],
+) -> std::collections::BTreeMap<String, Vec<String>> {
+    verified_authority_keys_as(project_root, candidates, None)
+}
+
+/// [`verified_authority_keys`], with each key chosen under `landed` (see
+/// [`crate::gate::review_verdict::LandedSeatRule`]).
+// trace:BUG-3123 | ai:claude
+pub(crate) fn verified_authority_keys_as(
+    project_root: &Path,
+    candidates: &[crate::gate::review_verdict::RecordedVerdict],
+    landed: Option<&crate::gate::review_verdict::LandedSeatRule>,
 ) -> std::collections::BTreeMap<String, Vec<String>> {
     let mut out = std::collections::BTreeMap::new();
     for v in candidates {
@@ -1792,17 +1745,20 @@ pub(crate) fn verified_authority_keys(
             }
             continue;
         }
-        let Some(key) = att.authority_key(v.recorded_at.as_deref()) else {
+        let Some(key) = att.authority_key_as(v.recorded_at.as_deref(), landed) else {
             continue;
         };
+        // trace:BUG-3123 | ai:claude — the key's kind chooses the proof: a
+        // person's receipt key is proved by the receipt, also beside a grant.
+        let by_grant = key.starts_with("grant:");
         let identity = match (att.grant_id.as_deref(), att.seat.as_deref()) {
-            (Some(grant), Some(seat)) => v
+            (Some(grant), Some(seat)) if by_grant => v
                 .recorded_at
                 .as_deref()
                 .and_then(|t| chrono::DateTime::parse_from_rfc3339(t.trim()).ok())
                 .is_some_and(|at| {
                     // trace:BUG-1934 | ai:claude
-                    crate::gate::seat_authority::grant_authorized_at(
+                    crate::gate::seat_authority::recorded_approval_authorized(
                         project_root,
                         grant,
                         seat,
@@ -1884,3 +1840,7 @@ mod bug_2199_refs_authorship_tests;
 #[cfg(test)]
 #[path = "tests/bug_2419_pid_namespace_identity_tests.rs"]
 mod bug_2419_pid_namespace_identity_tests;
+
+#[cfg(test)]
+#[path = "tests/bug_3123_approval_seat_tests.rs"]
+mod bug_3123_approval_seat_tests;

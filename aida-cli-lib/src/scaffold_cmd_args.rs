@@ -105,6 +105,8 @@ pub enum ScaffoldCommand {
     /// Bring every installed agent pack level with this binary's templates,
     /// preserving your edits.
     ///
+    /// Refreshes known, unedited .aida/discipline texts in full projects.
+    ///
     /// Covers Claude skills and commands, Codex skills, and Antigravity skills.
     /// A pack file whose body still matches the scaffold checksum it was
     /// written with is overlaid with the current template; one you have

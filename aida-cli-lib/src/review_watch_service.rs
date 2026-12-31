@@ -1370,6 +1370,68 @@ mod tests {
         );
     }
 
+    /// Moves a grant's live record by hand into the temp home's archive.
+    // trace:STORY-4458 | ai:claude
+    fn put_away(id: &str) {
+        let shard = seat_authority::grant_archive_dir().unwrap().join(&id[..2]);
+        std::fs::create_dir_all(&shard).unwrap();
+        let live = seat_authority::grant_dir()
+            .unwrap()
+            .join(format!("{id}.json"));
+        std::fs::rename(live, shard.join(format!("{id}.json"))).unwrap();
+    }
+
+    /// STORY-4458: the rebind after a rotation, explicit and automatic,
+    /// reads an old binding that was put away; a sub-advisor below it stays
+    /// refused, and a broken live record beside its archived copy is an error.
+    // trace:STORY-4458 | ai:claude
+    #[test]
+    fn story_4458_rebind_reads_a_put_away_binding() {
+        for explicit in [true, false] {
+            let temp = tempfile::tempdir().unwrap();
+            let _guard = crate::test_env::AmbientGuard::hermetic_with_seat(
+                temp.path(),
+                "advisor",
+                &["advisor", "reviewer", "implementer"],
+            );
+            let root = temp.path();
+            let operator = seat_authority::grant_check(root).into_valid().unwrap();
+            rebind(root, "default", &operator).unwrap();
+            let old = seat_authority::issue_child_from(operator.clone(), "advisor", "old", false)
+                .unwrap();
+            rebind_after_launch_with(root, &old, false, |d, r, g, _| rebind(r, d, g)).unwrap();
+            let sub =
+                seat_authority::issue_child_from(old.clone(), "advisor", "sub", false).unwrap();
+            let next =
+                seat_authority::issue_child_from(operator, "advisor", "next", false).unwrap();
+            let dir = directory(root, false).unwrap().unwrap();
+            let bound = read(&dir).unwrap().unwrap();
+            let rotate = |grant: &SeatGrant| match explicit {
+                true => rebind(root, "default", grant),
+                false => rebind_after_launch_with(root, grant, false, |d, r, g, _| rebind(r, d, g)),
+            };
+            let answers = || {
+                let sub = rotate(&sub).is_err();
+                let rotated = rotate(&next).map(|()| read(&dir).unwrap().unwrap().binding.grant);
+                write(&dir, &bound).unwrap();
+                (sub, rotated.map_err(|e| format!("{e:#}")))
+            };
+            let before = answers();
+            assert_eq!(before, (true, Ok(next.id.clone())), "explicit={explicit}");
+            seat_authority::revoke_by_id(&old.id).unwrap();
+            put_away(&old.id);
+            assert_eq!(answers(), before, "explicit={explicit}");
+            let live = seat_authority::grant_dir()
+                .unwrap()
+                .join(format!("{}.json", old.id));
+            std::fs::write(&live, "{").unwrap();
+            assert!(
+                answers().1.is_err(),
+                "explicit={explicit}: broken live record"
+            );
+        }
+    }
+
     #[test]
     fn story2571_controller_select_after_rotation_stops_pass() {
         let (temp, mut guard, parent) = fixture();

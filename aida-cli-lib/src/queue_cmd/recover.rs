@@ -275,6 +275,7 @@ pub(crate) fn handle_queue_recover(
         prompt_yes_no(&format!("  {} {} [y/N] ", "?".yellow(), what), false).unwrap_or(false)
     };
 
+    let _guard = crate::ship_from_seat::branch_locks(&probe_repo, branch.as_deref().unwrap_or(""))?;
     match action {
         queue_recover::RecoverAction::AlreadyCompleted => {
             println!(

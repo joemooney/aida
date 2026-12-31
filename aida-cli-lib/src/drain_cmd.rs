@@ -154,7 +154,7 @@ mod bug_1548_tests {
             r#"{"status":"active","pid":41}"#,
             r#"{"status":"stale","pid":41}"#,
         ] {
-            let rendered = add_recent_finished_json(base, Some(&outcome), now).unwrap();
+            let rendered = add_status_context_json(base, Some(&outcome), now, &[]).unwrap();
             let value: serde_json::Value = serde_json::from_str(&rendered).unwrap();
             assert_eq!(value["recent_finished"]["consecutive_idle_runs"], 6);
             assert_eq!(value["recent_finished"]["invocation"]["pid"], 41);
@@ -174,13 +174,20 @@ mod bug_1548_tests {
 }
 
 // trace:BUG-1548 | ai:codex
-fn add_recent_finished_json(
+// trace:BUG-3119 | ai:codex
+fn add_status_context_json(
     rendered: &str,
     recent: Option<&last_drain::LastDrainOutcome>,
     now: chrono::DateTime<chrono::Utc>,
+    directives: &[worker::Directive],
 ) -> Result<String> {
     let mut value: serde_json::Value = serde_json::from_str(rendered)?;
     if let Some(map) = value.as_object_mut() {
+        map.insert("worker_directives_pending".into(), directives.len().into());
+        map.insert(
+            "worker_directives_next".into(),
+            serde_json::json!(directives.first().map(worker::Directive::summary)),
+        );
         map.insert(
             "recent_finished".to_string(),
             recent
@@ -189,6 +196,29 @@ fn add_recent_finished_json(
         );
     }
     Ok(serde_json::to_string_pretty(&value)?)
+}
+
+// trace:BUG-3119 | ai:codex
+fn append_worker_toon(rendered: &mut String, directives: &[worker::Directive]) {
+    if let Some(next) = directives.first() {
+        rendered.push('\n');
+        rendered.push_str(&crate::toon::scalar(
+            r#""worker directives pending""#,
+            &directives.len().to_string(),
+        ));
+        rendered.push('\n');
+        rendered.push_str(&crate::toon::scalar(
+            r#""worker directives next""#,
+            &next.summary(),
+        ));
+    }
+}
+
+fn print_worker_human(directives: &[worker::Directive]) {
+    if let Some(line) = worker::status_line(directives) {
+        println!();
+        println!("  {line}");
+    }
 }
 
 fn append_recent_finished_toon(rendered: &mut String, outcome: &last_drain::LastDrainOutcome) {
@@ -334,6 +364,8 @@ pub(crate) fn handle_drain_command(cmd: &DrainCommand) -> Result<()> {
             let recent_finished = last
                 .as_ref()
                 .filter(|outcome| outcome.should_show_in_drain_status(now));
+            // trace:BUG-3119 | ai:codex
+            let directives = worker::parse_directives(&worker::worker_cmd_path(&project_root));
             let json_output = *json || output_format_is_json();
             // BUG-759: corroborate the launcher-held drain lock alongside the
             // orchestrator drain-state file. A live lock is authoritative when
@@ -357,10 +389,11 @@ pub(crate) fn handle_drain_command(cmd: &DrainCommand) -> Result<()> {
                 if json_output {
                     println!(
                         "{}",
-                        add_recent_finished_json(
+                        add_status_context_json(
                             &drain_state::render_lock_json(lock, stale_state),
                             recent_finished,
                             now,
+                            &directives,
                         )?
                     );
                 } else if agent_output_mode() {
@@ -368,30 +401,25 @@ pub(crate) fn handle_drain_command(cmd: &DrainCommand) -> Result<()> {
                     if let Some(outcome) = recent_finished {
                         append_recent_finished_toon(&mut rendered, outcome);
                     }
+                    append_worker_toon(&mut rendered, &directives);
                     println!("{rendered}");
                 } else {
                     print!("{}", drain_state::render_lock_human(lock, stale_state));
                     if let Some(outcome) = recent_finished {
                         print_recent_finished_human(outcome, now);
                     }
-                    // TASK-294 parity with the state-backed report: surface any
-                    // pending worker directives alongside the drain summary.
-                    let directives =
-                        worker::parse_directives(&worker::worker_cmd_path(&project_root));
-                    if let Some(line) = worker::status_line(&directives) {
-                        println!();
-                        println!("  {line}");
-                    }
+                    print_worker_human(&directives);
                 }
                 return Ok(());
             }
             if json_output {
                 println!(
                     "{}",
-                    add_recent_finished_json(
+                    add_status_context_json(
                         &drain_state::render_json_with_context(&status, &project_root),
                         recent_finished,
                         now,
+                        &directives,
                     )?
                 );
                 return Ok(());
@@ -401,6 +429,7 @@ pub(crate) fn handle_drain_command(cmd: &DrainCommand) -> Result<()> {
                 if let Some(outcome) = recent_finished {
                     append_recent_finished_toon(&mut rendered, outcome);
                 }
+                append_worker_toon(&mut rendered, &directives);
                 println!("{rendered}");
                 return Ok(());
             }
@@ -436,15 +465,7 @@ pub(crate) fn handle_drain_command(cmd: &DrainCommand) -> Result<()> {
                     );
                 }
             }
-            // TASK-294: equal visibility for the worker control channel —
-            // the directive FIFO surfaces here alongside the drain summary
-            // so a user sees both at once. Silent when no directives are
-            // pending so quiet projects stay quiet.
-            let directives = worker::parse_directives(&worker::worker_cmd_path(&project_root));
-            if let Some(line) = worker::status_line(&directives) {
-                println!();
-                println!("  {line}");
-            }
+            print_worker_human(&directives);
             Ok(())
         }
         // `aida drain tail` is the discoverable drain-cluster spelling for
