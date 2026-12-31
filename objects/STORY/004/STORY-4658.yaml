@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-31T16:48:31.938429386Z
+modified_at: 2026-12-31T20:19:22.464273661Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18382c08
@@ -1087,6 +1087,29 @@ comments:
   modified_at: 2026-12-31T15:14:59.479607213Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cdc1-d796-7693-b65b-b4d833deaedc
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 92c5ab8a12d1333ca27b316c4518d8ae05a13cf1 and native pending diff. The merge-base comparison was empty. Reviewed all three edited files and checked for untracked files. Part A only.
+
+    AC1: [evidence: behavioral-test] phase_gates.rs:104–107 uses the slice 1 implementer check before WIP in the only production caller path, drain_gate.rs:1540. story_4658_a_paused at bug_2451_pickup_entry_tests.rs:2877 covers named work with and without a plan and queue row.
+    AC2: [evidence: behavioral-test] The three running tests at :2862–2874 passed on origin/main with test additions only, then again with the check. Both absent and false gave the same child sequence, ten forge calls, output, queue bytes, status, comment count and cleanup. A recorded conversation was selected by the real chooser without simulating a terminal.
+    AC3: [evidence: behavioral-test] The paused cases verify the diagnostic, no children, unchanged queue and object bytes, no leases, drain state or run marker, and no shelving at :2754–2782.
+    AC4: [evidence: behavioral-test] story_4658_a_under_way at :2910 confirms the open change and reconciled resume reach a child. An existing registered lane reaches the identical later branch collision on both paths. Corrected the simulated open branch to name its spec. The existing from-PR path also supplies ResumeEntry.
+    AC5: [evidence: behavioral-test] story_4658_a_errors at :2892 covers unreadable file and wrong schema with path diagnostics.
+    AC6: [evidence: behavioral-test] The same test retains the unavailable forge diagnostic with no lane.
+    AC7 and AC8 are unchanged slice 1 behavior. Dispatch, scheduler and drain selection remain deferred.
+    Documentation [evidence: documentation-inspection] docs/cli/03-work-autonomy.md:50–54 describes local read-only pause state and the late-pause race.
+
+    Deep pass checked ID and role handling, parsed JSON types, missing and multiple changes, empty and populated queues, filesystem errors, and pause timing. No new permission or grant path, parser, child argument, contract change or weakened existing test. A late pause can still require manual cleanup. The early failure stops serial drains. The pipelined parent receives a hard failure without a sidecar. No new Needs Attention write. All four single-build faults were detected and the switches removed. The targeted library run passed 588 including all six new tests. The sole failure at auto_complete_tests.rs:2767 reproduced three times on the base because the lane test snapshot lacked Git metadata.
+
+    The CLI built and all 63 CI guards passed. Of 40 integration tests, 39 passed. The guided pickup rollback failure at queue_work_dry_run.rs:1709 reproduced in three exact runs on origin/main as well. All temporary base probes were removed. The patch was compared to the clean snapshot.
+    The lane fast gate passed with umask 022.
+  created_at: 2026-12-31T20:19:22.464273661Z
+  modified_at: 2026-12-31T20:19:22.464273661Z
+  session_id: 01a2ccff8572
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2c43c-6ca7-72e0-91c3-1bd987892a1a
   author: joe
