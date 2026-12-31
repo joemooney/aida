@@ -1,0 +1,33 @@
+id: 01a2cca2-6f37-7981-8e5b-2d4eaca4d1d7
+spec_id: BUG-3165
+agreed_id: BUG-3165
+title: The test of two competing number claims waits only five seconds and is red on a busy host
+description: |
+  ORIGIN (agent, 2026-12-31 08:05): red twice in one hour on a busy build host while main was tested, green twice right after.
+
+  ## Problem
+  `story_4648_refill_competing_claims` (aida-cli/tests/bug_1921_faq_short_ids.rs) starts a second `aida add` and waits 200 times 25 ms, five seconds, until its first push has reached the hook. On a host with load 20 to 30 the program needs longer, and the test ends with "assertion failed: bare.join("waiting").exists()". In CI this would stop a landing without a cause in the program.
+
+  ## Change wanted
+  Only the test: it waits up to 60 seconds for the mark `waiting` and goes on as soon as it is there; if the second program ends before that, it stops waiting at once and shows its output. The hook of the test waits long enough that the first program can publish in the meantime (today 15 seconds, wanted 60). No program line, no other expectation changes.
+
+  ## Acceptance
+  - [ ] The test is green when it is pinned to one busy core together with 20 copies of a busy loop.
+  - [ ] On a quiet host it takes no longer than today.
+  - [ ] MUST FAIL as today: a second claim that does not look at the ledger again after the refused push.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T15:05:27.095670838Z
+modified_at: 2026-12-31T15:05:27.095670838Z
+req_type: Bug
+filed_at:
+  code_sha: ae207d172123b9abfc82d0a0de1da2e308a94df3
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ae207d17212
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
