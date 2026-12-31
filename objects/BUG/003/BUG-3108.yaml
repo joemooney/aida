@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-31T05:27:10.195627303Z
+modified_at: 2026-12-31T05:27:43.821581820Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5f1daa90
@@ -497,6 +497,13 @@ comments:
     The store-writers entry follows the new place as its gate prescribes. Aim at 15 program and 50 test lines; the title stays "Refs BUG-3108". Measure the forty calls once more.
   created_at: 2026-12-31T05:27:08.464426611Z
   modified_at: 2026-12-31T05:27:08.464426611Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ca91-8506-7753-a135-c984bcc6d40c
+  author: joe
+  content: 'ADVISOR 2026-12-30: brief of slice 2 round 2 signed, sha c99752d3f92e. Where it says more than my ruling (age at each use, the time from before the question, a linked cache folder), the brief wins; size 30/90.'
+  created_at: 2026-12-31T05:27:43.821581820Z
+  modified_at: 2026-12-31T05:27:43.821581820Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
