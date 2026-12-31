@@ -380,26 +380,25 @@ pub(crate) fn missing_advice(root: &std::path::Path) -> Option<String> {
         .or(Some("Run: aida scaffold apply".into()))
 }
 
-/// The short lines of an ignore file that can name a file below `.aida`, and
-/// whether the file ends with a newline. The file is read in pieces: a longer
-/// line passes by, and more than 1 MiB of such lines is an error.
+/// The lines of an ignore file that decide what is appended to it, each once,
+/// and whether the file ends with a newline. The file is read in pieces; every
+/// other line passes by, however long it is and however many there are.
 // trace:BUG-3141 | ai:claude
 fn named_lines(file: &mut std::fs::File) -> std::io::Result<(String, bool)> {
     use std::io::Read;
     const LONGEST: usize = 256;
-    const MOST: usize = 1 << 20;
-    let (mut names, mut line, mut last) = (String::new(), Vec::new(), b'\n');
-    let mut keep = |line: &mut Vec<u8>| {
-        let text = std::str::from_utf8(line).unwrap_or_default();
-        if line.len() <= LONGEST && (text.contains(".aida") || text.contains(".toml")) {
-            names.push_str(text);
-            names.push('\n');
+    let all = shared_entries("");
+    let mut names = std::collections::BTreeSet::new();
+    let (mut line, mut long, mut last) = (Vec::new(), false, b'\n');
+    let mut keep = |line: &mut Vec<u8>, long: &mut bool| {
+        let text = std::str::from_utf8(line).unwrap_or_default().trim();
+        if !std::mem::take(long)
+            && (has_aida_runtime_deny_pattern(text)
+                || text.ends_with(".toml") && shared_entries(text) != all)
+        {
+            names.insert(text.to_owned());
         }
         line.clear();
-        if names.len() > MOST {
-            return Err(std::io::Error::other("too many lines name .aida files"));
-        }
-        Ok(())
     };
     let mut piece = [0; 8192];
     loop {
@@ -408,15 +407,19 @@ fn named_lines(file: &mut std::fs::File) -> std::io::Result<(String, bool)> {
             break;
         }
         for byte in &piece[..n] {
+            let blank = byte.is_ascii_whitespace();
             if *byte == b'\n' {
-                keep(&mut line)?;
-            } else if line.len() <= LONGEST {
+                keep(&mut line, &mut long);
+            } else if line.len() < LONGEST && !(line.is_empty() && blank) {
                 line.push(*byte);
+            } else if !blank {
+                long = true;
             }
         }
         last = piece[n - 1];
     }
-    keep(&mut line)?;
+    keep(&mut line, &mut long);
+    let names = names.into_iter().collect::<Vec<_>>().join("\n");
     Ok((names, last == b'\n'))
 }
 

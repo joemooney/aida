@@ -261,51 +261,61 @@ fn bug_3141_directory() {
     unchanged(Some(".aida/\n"), false);
 }
 
-/// A long line passes by in pieces: it is not kept, and what follows it counts.
+/// Long lines and many lines pass by and nothing of them is kept; a name counts
+/// with any number of blanks around it. The answer is that of the whole text.
 // trace:BUG-3141 | ai:claude
 #[test]
-fn bug_3141_long_line() {
+fn bug_3141_long_and_many_lines() {
+    use super::super::{has_aida_runtime_deny_pattern, named_lines, shared_entries};
     let (_home, root) = project();
     let path = root.join(".gitignore");
-    let mut old = vec![b'#'];
-    old.resize(3 << 20, 0xff);
-    for (command, rest, named) in [
-        ("scaffold apply", "\n.aida/cache.db\nreview-rules.toml", 1),
-        ("init", "\n.aida/*\n.aida/reserved-paths.toml\n", 0),
-    ] {
-        let old = [&old[..], rest.as_bytes()].concat();
-        fs::write(&path, &old).unwrap();
-        let (names, ended) =
-            super::super::named_lines(&mut fs::File::open(&path).unwrap()).unwrap();
-        assert_eq!(
-            (names.trim_end(), ended),
-            (rest.trim(), rest.ends_with('\n'))
-        );
-        cli(&root, command);
-        let now = fs::read(&path).unwrap();
-        assert!(now.starts_with(&old), "{command}");
-        assert!(now.len() > old.len(), "{command}");
-        for (i, name) in SHARED.iter().enumerate() {
-            check(&root, name, i == named);
+    let mut comment = vec![b'#'];
+    comment.resize(3 << 20, 0xff);
+    let many: String = (0..=1 << 17).map(|n| format!(".aida/x{n}\n")).collect();
+    let (few, far) = (" ".repeat(256), " ".repeat(3 << 20));
+    for name in ["review-rules.toml", ".aida/review-rules.toml"] {
+        for (what, before, line, ignored) in [
+            ("a long comment", &comment[..], name.to_string(), true),
+            ("many lines", many.as_bytes(), name.to_string(), true),
+            ("blanks behind", b"", format!("{name}{few}"), true),
+            ("blanks in front", b"", format!("{few}{name}"), false),
+            ("many blanks", b"", format!("{name}{far}"), true),
+            ("many blanks in front", b"", format!("{far}{name}"), false),
+            ("a longer line", b"", format!("{name}{few}{name}"), false),
+        ] {
+            for (command, rule) in [("scaffold apply", ".aida/cache.db"), ("init", ".aida/*")] {
+                for end in ["", "\n"] {
+                    let case = format!("{command}, {what}, {name}, {end:?}");
+                    let rest = format!("\n{rule}\n{line}{end}");
+                    let old = [before, rest.as_bytes()].concat();
+                    fs::write(&path, &old).unwrap();
+                    let (kept, ended) = named_lines(&mut fs::File::open(&path).unwrap()).unwrap();
+                    let whole = String::from_utf8_lossy(&old);
+                    assert_eq!(shared_entries(&kept), shared_entries(&whole), "{case}");
+                    assert_eq!(
+                        (has_aida_runtime_deny_pattern(&kept), ended, kept.len() < 64),
+                        (command == "init", !end.is_empty(), true),
+                        "{case}"
+                    );
+                    if name.starts_with('.') || end.is_empty() {
+                        continue; // The commands themselves: once per kind of file.
+                    }
+                    cli(&root, command);
+                    let now = fs::read(&path).unwrap();
+                    assert!(now.starts_with(&old) && now.len() > old.len(), "{case}");
+                    let named = shared_entries(&whole) != shared_entries("");
+                    assert_eq!(named, what != "a longer line", "{case}");
+                    if named {
+                        let block = String::from_utf8_lossy(&now[old.len()..]).into_owned();
+                        assert!(!block.contains("!.aida/review-rules.toml"), "{case}");
+                    }
+                    if ignored {
+                        check(&root, SHARED[1], true);
+                    }
+                    check(&root, SHARED[0], false);
+                    check(&root, ".aida/agents.toml", true);
+                }
+            }
         }
-    }
-}
-
-/// Too many such lines: nothing is written, and the reason is said.
-// trace:BUG-3141 | ai:claude
-#[test]
-fn bug_3141_too_many_lines() {
-    let (_home, root) = project();
-    let path = root.join(".gitignore");
-    let many = ".aida/x\n".repeat((1 << 20) / 8 + 1);
-    for (command, rule) in [("scaffold apply", ""), ("init", ".aida/*\n")] {
-        let old = format!("{rule}{many}");
-        fs::write(&path, &old).unwrap();
-        let (out, err) = cli(&root, command);
-        assert!(
-            format!("{out}{err}").contains("too many lines name .aida files"),
-            "{command}: {out}{err}"
-        );
-        assert_eq!(fs::read_to_string(&path).unwrap(), old, "{command}");
     }
 }
