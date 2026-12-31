@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: dell1 6, dell2 2; product merged-tree run
+due_since: 2026-12-31T04:01:36.147319566Z
+due_reason: every 1h
