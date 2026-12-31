@@ -22,7 +22,7 @@ description: |
   - [ ] After GitHub refuses for the allowance, the next pass of the watch begins no sooner than 60 seconds later; the log has one line for the refusal, not one for each request. (slice 1)
   - [ ] The watch looks at both allowances, for GraphQL and for REST, before it asks for the list. (slice 1)
   - [ ] A scan for unshipped work that got no answer about the open requests raises no alarm and stores no branch as seen; a listing shows such a branch with the state "unknown", as today. The next scan with an answer raises the alarms that are due. (slice 1)
-  - [ ] An idle pass of the auto-train over unchanged requests starts at most 3 GitHub calls, counted by a test. (slice 2)
+  - [ ] An idle pass of the auto-train over unchanged requests starts at most 3 GitHub calls, counted by a test, as long as its refusals are remembered and the check whether CI starts at all is not due. That check runs at the start, then every ten minutes; a pass in which it is due, or in which a remembered refusal has run out, has a limit of its own that the test states and counts. (slice 2)
 status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
@@ -410,6 +410,55 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2cdc0-579a-7132-8347-289f583c14b6
+  author: joe
+  timestamp: 2026-12-31T20:17:44.346605467Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-31 03:55): measured after GitHub refused a publication at 02:42 and passes of the auto-train at 03:3x.
+
+      **What happens.** On one machine the review watch, the auto-train and the commands start about 4,200 GitHub calls an hour, day and night (`~/.aida/forge-calls.log`, 01:43 to 02:43: review-watch 1,909, commands 1,296, auto-train 955). One hour's allowance is 5,000 points per counter. When a counter is empty, work that is ready is not published and passes of the train fail with "API rate limit already exceeded".
+
+      **Why.** It is the number of calls, not their price: a list of all open requests costs 1 point, and so does one question about one request. The review watch made 28 calls in a pass with 13 open requests: the list, the question for the allowance, and two questions for each request, in every pass, also when nothing about the request had changed:
+      1. `review_implementer_gate::deferred` asks for title and branch. The list of the same pass has both.
+      2. `review_pr_subject_from_forge` (through `merge_approval_subject`) asks for branch, target and head, then reads the commit subjects from local Git. The list has all three.
+
+      **Two effects while GitHub refuses.** The watch passes more often than usual (174 instead of 68 passes in the hour). The search for unshipped work takes "no answer" for "no request": it reported 22 branches in one scan, most with an open request, and stores them as seen.
+
+      **Slices.** 1: the review watch and the two effects. 2: the auto-train.
+
+      ## Acceptance criteria
+      - [ ] A pass of the review watch over 13 open requests whose reviews are recorded or running starts at most 3 GitHub calls, counted by a test with a counting `gh`. (slice 1)
+      - [ ] What decides a landing or records an approval (head, checks, merge hold, verdict) is read fresh at that moment, never from the list of a pass. (slices 1 and 2)
+      - [ ] A draft costs nothing beyond the list. (slice 1)
+      - [ ] After GitHub refuses for the allowance, the next pass of the watch begins no sooner than 60 seconds later; the log has one line for the refusal, not one for each request. (slice 1)
+      - [ ] The watch looks at both allowances, for GraphQL and for REST, before it asks for the list. (slice 1)
+      - [ ] A scan for unshipped work that got no answer about the open requests raises no alarm and stores no branch as seen; a listing shows such a branch with the state "unknown", as today. The next scan with an answer raises the alarms that are due. (slice 1)
+      - [ ] An idle pass of the auto-train over unchanged requests starts at most 3 GitHub calls, counted by a test. (slice 2)
+    new_value: |
+      ORIGIN (agent, 2026-12-31 03:55): measured after GitHub refused a publication at 02:42 and passes of the auto-train at 03:3x.
+
+      **What happens.** On one machine the review watch, the auto-train and the commands start about 4,200 GitHub calls an hour, day and night (`~/.aida/forge-calls.log`, 01:43 to 02:43: review-watch 1,909, commands 1,296, auto-train 955). One hour's allowance is 5,000 points per counter. When a counter is empty, work that is ready is not published and passes of the train fail with "API rate limit already exceeded".
+
+      **Why.** It is the number of calls, not their price: a list of all open requests costs 1 point, and so does one question about one request. The review watch made 28 calls in a pass with 13 open requests: the list, the question for the allowance, and two questions for each request, in every pass, also when nothing about the request had changed:
+      1. `review_implementer_gate::deferred` asks for title and branch. The list of the same pass has both.
+      2. `review_pr_subject_from_forge` (through `merge_approval_subject`) asks for branch, target and head, then reads the commit subjects from local Git. The list has all three.
+
+      **Two effects while GitHub refuses.** The watch passes more often than usual (174 instead of 68 passes in the hour). The search for unshipped work takes "no answer" for "no request": it reported 22 branches in one scan, most with an open request, and stores them as seen.
+
+      **Slices.** 1: the review watch and the two effects. 2: the auto-train.
+
+      ## Acceptance criteria
+      - [ ] A pass of the review watch over 13 open requests whose reviews are recorded or running starts at most 3 GitHub calls, counted by a test with a counting `gh`. (slice 1)
+      - [ ] What decides a landing or records an approval (head, checks, merge hold, verdict) is read fresh at that moment, never from the list of a pass. (slices 1 and 2)
+      - [ ] A draft costs nothing beyond the list. (slice 1)
+      - [ ] After GitHub refuses for the allowance, the next pass of the watch begins no sooner than 60 seconds later; the log has one line for the refusal, not one for each request. (slice 1)
+      - [ ] The watch looks at both allowances, for GraphQL and for REST, before it asks for the list. (slice 1)
+      - [ ] A scan for unshipped work that got no answer about the open requests raises no alarm and stores no branch as seen; a listing shows such a branch with the state "unknown", as today. The next scan with an answer raises the alarms that are due. (slice 1)
+      - [ ] An idle pass of the auto-train over unchanged requests starts at most 3 GitHub calls, counted by a test, as long as its refusals are remembered and the check whether CI starts at all is not due. That check runs at the start, then every ten minutes; a pass in which it is due, or in which a remembered refusal has run out, has a limit of its own that the test states and counts. (slice 2)
 filed_at:
   code_sha: 32e144763cd6699c39f7f4b6584f95fab242ebc5
   branch: main
