@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3164",
+  "publishes": [
+    {
+      "at": "2026-12-31T21:03:13.770106921Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-31T14:15:40.488245955Z",
+      "spec": "BUG-3164",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T17:53:10.757552104Z",
+      "spec": "BUG-3164",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6835,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "d770a723d99567941175d13b457b39ee2c2bf63f"
+      }
+    },
+    {
+      "ts": "2026-12-31T17:53:23.716914228Z",
+      "spec": "BUG-3164",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-3164 — FAIL. Round 1, full diff against main 0269fa4a3e4ddb86f7a14b2d6de127b9bae98ef0, landed tree d9b96d6024bd61a5a63518c22c749ef2249bf184. The two intervening commits do not touch the reviewed paths. CI pending at review time. Source review only.\nBug protocol — the PR touches at least one test file — met by review_prepare/tests.rs and tests/bug_home_038_seat_publish_tests.rs.\nWorksheet and supplied untraced list\nBUG-3164.ac477893 unverified — the canary checks the dotted host and encoded path for metadata and notes. A single-label HTTPS host loses its pin.\nBUG-3164.ac4782f8 unverified — the notice fixture covers an empty list and one match. A fork can supply the first row for the same branch and receive the salvage notice.\nBUG-3164.ac1bfa20 unverified — the canary's posted.wrong check and the notice fixture's wrong log cover all three comment paths on dotted hosts. A recorder expecting --hostname gitlab would log the dotless HTTPS calls. The fixture substitutes the separate publication forge.\nBUG-3164.acc25a2b unverified — the fixture checks stderr with and without an HTTP response. The HTTP response body can carry the only diagnostic.\nBUG-3164.ace1e8ae verified by glab_get and glab_post using the same alias condition and the git@work-gitlab fixture checking the project and absence of --hostname.\nBUG-3164.ace12149 verified by the shared post_review_comment path and the captured provider body assertions in cargo test -p aida-cli-lib s5_posted_comment_renders_agent_text_inert. Removing the call leaves /approve and the indented /merge unescaped.\nBUG-3164.ac092862 verified by escaping before allocation and the repeated /a input, byte cap and fence checks in cargo test -p aida-cli-lib s5_comment_over_cap_goes_on_stdin_truncated_with_fences_balanced.\nBUG-3164.acf587c1 verified by the existing GitLab quick_action_in_body checks, including CR normalization and zero posts, in cargo test -p aida-cli-lib story_4170_p5b_quick_actions.\nThe PR title and sole commit both end in (BUG-3164). The spec is approved. The completing trailer must change if the gaps remain.",
+        "recovery_hint": "address the review findings, move BUG-3164 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-31T19:13:46.739272859Z",
+      "spec": "BUG-3164",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6835,
+        "verdict": "APPROVED",
+        "reviewed_sha": "587f5e925b810f02b2b73d6afaf232d1049afe53"
+      }
+    },
+    {
+      "ts": "2026-12-31T21:03:13.496972805Z",
+      "spec": "BUG-3164",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-31T21:03:13.499072536Z",
+      "spec": "BUG-3164",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
