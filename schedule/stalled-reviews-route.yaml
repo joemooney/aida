@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'line in order: 6803 repeats one part, then 6779 6789 6802'
+due_since: 2026-12-31T06:24:26.063622400Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-31T06:21:09.996443784Z
+  job: stalled-reviews
+  error: 'exit 1: '
