@@ -19,12 +19,17 @@ description: |
   3. An ID that is not certain keeps today's error. A scope that names no spec (a free scope, a review) is compared as today.
   4. The messages name the lane that is there; `--force-claim` is not offered when the lane is on this computer.
   5. The pause check (STORY-4658) needs no comparison of its own any more, or it is said why it still does.
+
+  ## Joined from BUG-3121 (2026-12-30)
+  - [ ] A scope in the shape of a spec ID that names no spec gives one line on stderr: `BUG-62 names no spec here; the claim holds only this text`. The command goes on with exit code 0.
+  - [ ] No line for other free text, for a review scope, for an ID that exists in any of its forms, or when there is no store or it can not be read.
+  - [ ] Tests start from the command line; must-fail: the line left out, and the line printed for an unreadable store.
 status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T10:24:00.613000203Z
-modified_at: 2026-12-31T04:54:28.993472302Z
+modified_at: 2026-12-31T04:56:05.926577709Z
 req_type: Bug
 comments:
 - id: 01a2c6e0-eee7-74a1-bfcb-958a14b180d9
@@ -58,6 +63,52 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2ca74-8e26-7db3-914a-216feddf5dc2
+  author: joe
+  timestamp: 2026-12-31T04:56:05.926576962Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-30 03:26): found by a table of all spellings while the pause check of STORY-4658 was being tested.
+
+      `aida session start --owns <ID>` and `aida agent new ... --spec <ID>` re-enter a lane only when the ID is typed as it was the first time. An ID may be typed with or without padding zeros, and both forms name the same spec. So a second start under the other form makes a SECOND lane, with a second lease, a second tree and a second branch, for one spec.
+
+      Shown on main at e0f31bf67ff, in the repository's own test project, spec BUG-2451:
+      - `session start --owns BUG-02451`, then `session start --owns BUG-2451`: two leases; the same with `agent new` as the second start, and with the first typed in lower case.
+      - the other order (`BUG-2451` first, then `BUG-02451`) is refused, but with a misleading text: the spec "is InProgress but no local lease holds it", and it offers `--force-claim`, although the lane is right there.
+
+      The place: `existing_lease_for_scope` in aida-cli-lib/src/leases.rs compares the typed text without case; the shared claim, too, is taken under the typed text.
+
+      Acceptance criteria
+      1. Any two spellings that name the same spec without doubt lead to the same lane: the second start answers as a second start with the same spelling does today, at `session start`, `agent new` and `queue work`, in either order.
+      2. The lease and the shared claim are written under one form of the ID, the one other commands use for the spec. Leases and claims that exist under another form are still recognised, on another computer too.
+      3. An ID that is not certain keeps today's error. A scope that names no spec (a free scope, a review) is compared as today.
+      4. The messages name the lane that is there; `--force-claim` is not offered when the lane is on this computer.
+      5. The pause check (STORY-4658) needs no comparison of its own any more, or it is said why it still does.
+    new_value: |
+      ORIGIN (agent, 2026-12-30 03:26): found by a table of all spellings while the pause check of STORY-4658 was being tested.
+
+      `aida session start --owns <ID>` and `aida agent new ... --spec <ID>` re-enter a lane only when the ID is typed as it was the first time. An ID may be typed with or without padding zeros, and both forms name the same spec. So a second start under the other form makes a SECOND lane, with a second lease, a second tree and a second branch, for one spec.
+
+      Shown on main at e0f31bf67ff, in the repository's own test project, spec BUG-2451:
+      - `session start --owns BUG-02451`, then `session start --owns BUG-2451`: two leases; the same with `agent new` as the second start, and with the first typed in lower case.
+      - the other order (`BUG-2451` first, then `BUG-02451`) is refused, but with a misleading text: the spec "is InProgress but no local lease holds it", and it offers `--force-claim`, although the lane is right there.
+
+      The place: `existing_lease_for_scope` in aida-cli-lib/src/leases.rs compares the typed text without case; the shared claim, too, is taken under the typed text.
+
+      Acceptance criteria
+      1. Any two spellings that name the same spec without doubt lead to the same lane: the second start answers as a second start with the same spelling does today, at `session start`, `agent new` and `queue work`, in either order.
+      2. The lease and the shared claim are written under one form of the ID, the one other commands use for the spec. Leases and claims that exist under another form are still recognised, on another computer too.
+      3. An ID that is not certain keeps today's error. A scope that names no spec (a free scope, a review) is compared as today.
+      4. The messages name the lane that is there; `--force-claim` is not offered when the lane is on this computer.
+      5. The pause check (STORY-4658) needs no comparison of its own any more, or it is said why it still does.
+
+      ## Joined from BUG-3121 (2026-12-30)
+      - [ ] A scope in the shape of a spec ID that names no spec gives one line on stderr: `BUG-62 names no spec here; the claim holds only this text`. The command goes on with exit code 0.
+      - [ ] No line for other free text, for a review scope, for an ID that exists in any of its forms, or when there is no store or it can not be read.
+      - [ ] Tests start from the command line; must-fail: the line left out, and the line printed for an unreadable store.
 filed_at:
   code_sha: dd8b389bddce70fdf53c27c9fb916076bd3b3aaa
   branch: main
