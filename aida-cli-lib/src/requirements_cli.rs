@@ -4520,6 +4520,9 @@ pub(crate) struct ListArgs {
     /// with every filter (`--status` / shortcut / `--type` / `--tags`
     /// / `--parent`) and honors the same archive default as plain
     /// `list`. Mutually exclusive with --json / --tree.
+    /// For the human view, waiting reviews and pending decisions are omitted,
+    /// so an empty list can still mean work is waiting.
+    // trace:BUG-3161 | ai:codex
     // trace:TASK-743 | ai:claude
     #[clap(long, visible_alias = "ids-only", visible_alias = "quiet", short = 'q', conflicts_with_all = ["json", "tree"])]
     pub short: bool,
