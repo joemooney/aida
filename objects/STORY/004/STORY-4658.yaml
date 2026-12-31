@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-31T01:11:50.063457565Z
+modified_at: 2026-12-31T01:12:07.539689988Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18382c08
@@ -758,6 +758,30 @@ comments:
   content: 'Advisor ruling: PR 6799: As in brief-STORY-4658-s2r2.md: a refusal is code 45 and no lane recorded for this run; session_start asks with main''s own branch; taking back only what is still the drain''s own; the forge''s error in the change''s line; the planning child the same; the dispatch folder is handed to the rule; a claim is no lane.'
   created_at: 2026-12-31T01:11:14.382268214Z
   modified_at: 2026-12-31T01:11:14.382268214Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c9a7-7efc-7442-a3fb-0056d20ae8ab
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (STORY-4658):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: bcc405c24e60
+    Recorded: 2026-12-31T01:00:54.078745277+00:00
+    Findings:
+    1. STORY-4658 “No file, or `paused` false: everything as today, and not one extra forge call.” With no pause, run a headless phase 1 whose vendor starts and exits 45. queue_cmd/work.rs:7938 and session/headless.rs:1996 forward the vendor status. At 27c000cd60767d86abbdc5860b2a5310bf72e121 phase_driver_trait.rs:654 sends that nonzero exit through evidence and recovery. The new arm at :657 unconditionally calls it ProjectPaused, even with detail “pause ended”. auto_complete.rs:4321 skips recovery and drain_gate.rs:1808 can undo a real status/queue transition and exit 0. Require positive, session-bound pre-launch refusal evidence and preserve normal handling for a started vendor. Exercise a real vendor exit 45 with no pause alongside the existing synthetic refusal.
+    2. STORY-4658 “No file, or `paused` false: everything as today, and not one extra forge call.” With an open PR on a custom branch and all ten local date candidates occupied, run session start --owns BUG-2451 --branch-style date without an explicit branch or pause. At 27c000cd60767d86abbdc5860b2a5310bf72e121 session_start.rs:2443-2459 selects the PR branch before considering date allocation. agent_launch.rs:203 now allocates a date first and fails with all candidates taken, also adding unnecessary remote branch probes when a candidate is free. Resolve the actual branch once after PR selection and apply the pause check to that result.
+    3. STORY-4658 “The change keeps its status and its place in the queue” and “Nothing is marked”. With a fresh unqueued spec, let the drain add its implicit row, then let an advisor requeue that same spec for implementer with a new position or note before a late pause refusal. phase_gates.rs:134-153 saves only owner and UUID. drain_gate.rs:1821 removes the replacement too because git_backend.rs:3521 upserts by UUID and :3578 removes by UUID and role. The pinned base 27c000cd60767d86abbdc5860b2a5310bf72e121 has no such queue deletion in phase-1 compensation. Capture the exact inserted row under the write lock and compare before removal. Also protect the status restore against a later independent InProgress transition.
+    4. STORY-4658 “During a pause, if the forge cannot be read and no lane worktree exists: refused, with that reason.” With paused.json true, no worktree and a failing gh lookup, project_pause.rs:112-115 appends the error only to the display string. drain_gate.rs:1572 retains only pause.1 and dispatch.rs:1258-1263,1350 discard the error. The drain and scheduled tick report only since/by, losing the reason that open work could not be established. Preserve the lookup error in the per-change diagnostic and keep the aggregate count. The same summaries omit the local-only scope required by “the project is paused on this computer ... other hosts are not part of it”.
+    5. STORY-4658 “During a pause it passes over a new change and goes on to the next ... no failure is counted.” Start a two-item --with-plan drain unpaused and create paused.json after admission but before the first plan child. queue_cmd/work.rs:5550 now checks planning, but drain_gate.rs:1365-1374 converts exit 45 into a generic plan failure and :1598 returns failed(Implementer). The batch stops instead of passing over the first member. Carry a verified planning refusal through the same pause disposition and undo any implicit queue insertion safely.
+    6. STORY-4658 “Work under way goes on.” With a registered, idle dispatch lane at <repo>-worktrees/impl-1917 on work-1917, no lease or open PR, and a matching pending impl request, both dispatch.rs:1258 and :2905 supply None for the path. project_pause.rs:136 only looks at the ordinary spec-slug path, so the request waits even though dispatch.rs:2925 and :2595 would reuse the actual lane. Check the exact registered dispatch path and branch for the selected vendor.
+    7. STORY-4658 “`paused` true: no new implementer lane starts.” In a paused project with no open change, an advisory claim for the spec recording an ordinary existing directory can satisfy project_pause.rs:133-135. claim.rs:72-76 explicitly treats that path as informational. With the claimant gone and the stale row retained, dispatch.rs:1258 and :2905 now admit a fresh impl target, and :2065 skips dead occupants. Require actual lane evidence, excluding advisory claims and unrelated directories, before allowing a new dispatch worktree.
+    8. STORY-4658 “Nothing is marked, no failure is counted. It ends when nothing is left, exit code 0, and says how many new changes wait for the end of the pause.” With a paused batch and an unwritable .aida/pipelined-results directory, drain_gate.rs:1543 writes the only pause signal through drain_batch.rs:23-34, which ignores errors. The child exits 0 and :764 substitutes ok() for the missing sidecar. auto_complete.rs:5794 then attempts the serial finish for a spec that never started, producing a reviewer failure if there is no PR. Use an unambiguous child outcome and fail closed on missing or stale pause evidence.
+    9. STORY-4658 The new gate tests do not cover the production pause result transport or rollback. story_4658_four_doors calls ensure_queued_for_implementer directly for the drain, Round implements only BatchDriver, and story_4658_child uses an already queued spec and a fake exit 45. Add coverage for a pipelined paused child through sidecar decoding and a late refusal with an implicit queue row, including a concurrent replacement. The dispatch fixture has no configured forge or origin, so its fake gh never exercises an unavailable forge or an open change. Cover both at the claim and execution gates.
+    10. STORY-4658 Partial completion requires (Refs STORY-4658). Both the PR title and the sole commit subject at bcc405c24e60 end in (STORY-4658) despite the unmet criteria above. Correct the title and completing subject if landing this partial slice, or satisfy the criteria before completing it.
+    11. STORY-4658 Advisor follow-up before landing a partial slice. aida show STORY-4658 reports done from the earlier partial publication. Set it back to in-progress before landing a Refs-only change so BUG-2696 reconciliation cannot complete it.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-31T01:12:07.164481380Z
+  modified_at: 2026-12-31T01:12:07.164481380Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
