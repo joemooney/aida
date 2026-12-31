@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:16.139167Z
-modified_at: 2026-12-31T14:48:10.774481714Z
+modified_at: 2026-12-31T15:32:45.498630145Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:09aec7b9
@@ -461,6 +461,13 @@ comments:
     Size as proposed (60 / 160), stop above 180 / 480. Claude lane, STRICT, alone; brief for signature when part 1 is on main.
   created_at: 2026-12-31T14:48:10.774481714Z
   modified_at: 2026-12-31T14:48:10.774481714Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ccbb-7095-7620-8a7a-3b139c95859d
+  author: joe
+  content: 'ADVISOR 2026-12-31: brief of part 2 signed, sha 17a1427a3d2b (Claude, STRICT, alone, when part 1 is on main).'
+  created_at: 2026-12-31T15:32:45.498630145Z
+  modified_at: 2026-12-31T15:32:45.498630145Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
