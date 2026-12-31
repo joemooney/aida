@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-31T14:35:13.248995842Z
+last_run: 2026-12-31T15:54:09.616518115Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 'dell1: 4 lanes, load 17.6, 329G; dell2: 2 lanes, 292G; 3 PR reviews running'
-due_since: 2026-12-31T15:37:38.234621169Z
-due_reason: every 1h
+note: 3+2 lanes, load and disk seen 08:33, all moving
