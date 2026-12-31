@@ -23,8 +23,24 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:56.150216752Z
-modified_at: 2026-12-31T01:12:57.686212299Z
+modified_at: 2026-12-31T03:54:49.102500775Z
 req_type: Bug
+comments:
+- id: 01a2ca3c-7546-72e0-b2ca-faaf88d8bee3
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 1a1bdf02942b6e1a7b6cabbae86f9b07e87bcde9 plus the native working diff against that same origin/main tip.
+    AC1: [evidence: behavioral-test] dev_autopromote.rs:547,1134,1161 and story_1689_dev_autopromote_tests.rs:2523–2569. Answers and settings are final. The walk shares two delays, reserves the whole read and can select an older green.
+    AC2: [evidence: behavioral-test] dev_build.rs:2838 and tests:2502,2604. The warning distinguishes a missing response, survives JSON storage, works with an old scan and clears on pending.
+    AC3: [evidence: behavioral-test] dev_autopromote.rs:915,1345 and tests:2571. Fetch retries once, skips a timeout, preserves the scan and reports failure even when the local distance is zero.
+    AC4: [evidence: behavioral-test] tests:2482–2521. The shell fixture failed once then answered and the fake launch occurred. Persistent failure left promotion metadata intact, with no fast-forward, spawn or build state.
+    Probes covered token consumers, optional JSON compatibility, shared attempts over multiple SHAs, zero distance after a failed fetch, and history with no green. Skip recording still runs once. Existing promotion gates stay in force. No contract weakening or outstanding code defect found. The portability check caught an unguarded shell fixture, now scoped to Unix. All runs used temporary live fixtures and simulated waits. No real network outage or scheduled promotion exercised.
+    Validation included 37 Python checks, portability and writer checks, CLI build, cargo-fmt, 61 guards, 229 selected tests and seven targeted tests after a 900s compile timeout and successful 2400s retry. The first temporary driver could not see an empty directory in the frozen snapshot. With separate switch directories, one instrumented executable passed the control and failed the named test on each of seven isolated faults. After removing all switches I compared the diff byte for byte to the clean baseline patch and verified git grep and directory cleanup.
+  created_at: 2026-12-31T03:54:49.102500775Z
+  modified_at: 2026-12-31T03:54:49.102500775Z
+  session_id: 01a2c9a75eb9
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2c810-4820-71d1-8ecc-a88c18ff7de4
   author: joe
