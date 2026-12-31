@@ -34,6 +34,7 @@ tags:
 - deferred-comment:finding-hash:1a7c8aae
 - deferred-comment:finding-hash:53a52ec5
 - deferred-comment:finding-hash:57cd5d5c
+- deferred-comment:finding-hash:886a1e0b
 - deferred-comment:finding-hash:8f5a99c2
 - deferred-comment:finding-hash:be4c8896
 - deferred-comment:finding-hash:f10a9468
@@ -287,6 +288,18 @@ comments:
   created_at: 2026-12-31T20:09:12.131677054Z
   modified_at: 2026-12-31T20:09:12.131677054Z
   session_id: 01a2cd664184
+- id: 01a2cdbb-ca14-7793-becd-ff83a47bab8e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:886a1e0b
+
+    from-review:PR-6839
+    Reviewed sha: e9b0d9d69d25ce16436f07fea80dbac227201038
+
+    BUG-3162 AC7, “An idle pass of the auto-train over unchanged requests starts at most 3 GitHub calls, counted by a test.” With the 13 unchanged other-base requests and notifications enabled in story_3181_auto_train_knob_tests.rs:1800–1854, the first poll is idle but the test requires one rate-limit call and seven workflow-run reads alone. The total exceeds three even before the other monitor reads and listing. The limit assertion runs only at tick 1. advisor_loop_train.rs:330–344 still runs the monitor before discovery on startup and when due. At main 57ab1b8e8207c80d59568a3965f7d6420e993484 it ran every poll. Extend counting to idle scans when monitoring is due and refusal entries expire, or explicitly scope the target to intervening polls with cached refusals.
+  created_at: 2026-12-31T20:12:45.972474633Z
+  modified_at: 2026-12-31T20:12:45.972474633Z
+  session_id: 01a2cdb7ecba
 history:
 - id: 01a2cbbb-2b8b-7923-aa5c-8d98beeac0c5
   author: joe
