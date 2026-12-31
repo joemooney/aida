@@ -5,10 +5,10 @@ last_by:
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #6836 is approved at aa441271 and has not landed for 59 min (approved at aa441271e8bb) -> land #6836 (the reconciler shows BLOCKED: wait); [STUCK-REVIEW] #6764 at 36652107 has had no verdict and no reviewer for 31 min -> launch a reviewer for #6764 at 36652107'
+note: '[STUCK-MERGE] #6835 is approved at 587f5e92 and has not landed for 31 min (approved at 587f5e925b81) -> land #6835 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REVIEW] #6764 at 36652107 has had no verdict and no reviewer for 57 min -> launch a reviewer for #6764 at 36652107'
 due_since: 2026-12-31T19:21:48.402383619Z
 due_reason: on CronJobFired:throughput-guard-route-advisor
 due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-31T19:21:48Z
+  trip_id: throughput-guard-route-advisor@2026-12-31T19:47:14Z
   job: throughput-guard
-  error: '[STUCK-MERGE] #6836 is approved at aa441271 and has not landed for 59 min (approved at aa441271e8bb) -> land #6836 (the reconciler shows BLOCKED: wait); [STUCK-REVIEW] #6764 at 36652107 has had no verdict and no reviewer for 31 min -> launch a reviewer for #6764 at 36652107'
+  error: '[STUCK-MERGE] #6835 is approved at 587f5e92 and has not landed for 31 min (approved at 587f5e925b81) -> land #6835 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REVIEW] #6764 at 36652107 has had no verdict and no reviewer for 57 min -> launch a reviewer for #6764 at 36652107'
