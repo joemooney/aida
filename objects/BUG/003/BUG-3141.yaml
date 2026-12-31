@@ -18,9 +18,9 @@ description: |-
   ## Acceptance
 
   - [ ] A new project gets a "!" line for each of the three. The PR text names file and line of the code that reads it.
-  - [ ] A project whose rule an earlier `aida init` wrote (a rule written by hand stays untouched, as in BUG-3113) gets the missing lines at the next `aida init`, once, behind its own lines, as `.aida/project.toml` does. A line of the user that decides such a file stays in force, with or without the folder in front of the name (`review-rules.toml`); git's own answer tells which line decides, so a comment that names the file changes nothing. This holds for a rule written by hand too (`.aida/*` and `!.aida/config.toml` alone). Is nothing missing, the file is only read: `init` succeeds although it is write-protected. `init` says that `.gitignore` was updated; nothing is committed for the person.
+  - [ ] A project whose rule an earlier `aida init` wrote (a rule written by hand stays untouched, as in BUG-3113) gets the missing lines at the next `aida init`, once, behind its own lines, as `.aida/project.toml` does. A line of the user that ignores such a file by name stays in force. `init` says that `.gitignore` was updated; nothing is committed for the person.
   - [ ] A test compares the lines with the names: a file that `init` writes below `.aida/` and that git would ignore turns the test red, unless a short list calls it the computer's own.
-  - [ ] This repository's own `.gitignore` gets the lines, and the empty `.aida/web-sessions.sqlite3`, tracked since March by accident, leaves git. A test on this repository itself shows both.
+  - [ ] This repository's own `.gitignore` gets the lines, and the empty `.aida/web-sessions.sqlite3`, tracked since March by accident, leaves git.
 
   DECISION (agent, 2026-12-30 10:36): `launch-profile.toml` and `schedule.toml` are taken out of the list.
   Why: the manual calls the first one per-clone (docs/cli/06-roles-sessions.md), and the second exists only in the home folder.
@@ -28,15 +28,12 @@ description: |-
   ## Not in it
 
   Naming files that are tracked by mistake (BUG-3134, which builds on this one).
-
-  DECISION (agent, 2026-12-31 00:15): git's answer for each file decides, not a search in the text; a rule written by hand is treated like ours.
-  Why: the review of round 1 showed a user's line overruled, a comment taken for a rule, and a project left without the lines although it has the rule. AIDA itself tells people to write that rule by hand.
 status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:24:45.729008235Z
-modified_at: 2026-12-31T07:05:26.201832223Z
+modified_at: 2026-12-31T07:05:25.649083967Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:56b7a3fd
@@ -159,6 +156,23 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3141 FAIL. Round 1. Reviewed all 13 paths in the supplied diff, byte-matched against main 78bb296a7121388133af5ec5c8034516a04cc06e and landing tree 2b64819e8e2d355921bb2b10cf1163d2129861da. Merge base a6004b06. The five intervening commits add a special-file guard in init_cmd.rs. Both findings on repeat init reproduce by source inspection with ordinary regular files on either tree. CI pending at review time. No local tests run.. No triage reason was given.'
   created_at: 2026-12-31T07:05:22.639433159Z
   modified_at: 2026-12-31T07:05:22.639433159Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2caea-f7b6-7d72-83d0-3c153308883f
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-31 on review 1 of PR 6814 (28788e05, BUG-3141). Round 2 of 4, one commit on the same branch, codex. Both blocking findings are true; my reading had missed them.
+    1. A LINE OF THE USER COUNTS IN EVERY SPELLING THAT NAMES THE FILE. For each of the three files a line of `.gitignore` names it when, after trimming, taking away one leading "!", one leading "/" or "**/", it is EQUAL to `.aida/<name>` or to `<name>`. Equal, not "ends with": a comment and another folder's path do not count (this settles the finding on comments too). `shared_entries` stays the one place that knows this.
+       Tests, answers from `git check-ignore`: the user's bare line `review-rules.toml` and `**/review-rules.toml`: the file stays ignored, no "!" line is added, the other two are; a comment `# keep .aida/regen-check-map.toml`: the line IS added.
+    2. READ FIRST, WRITE ONLY WHEN SOMETHING IS MISSING. `reinit_gitignore` opens the file for reading (same flags, same checks for a plain file with one link). Nothing to add: it ends there and never asks for the right to write. Something to add: open for appending, and check that it is the same file (device, inode, one link) before writing. The file can not be read or written: ONE line with the reason and the lines a person can add by hand; `aida init` goes on and ends as it did before this change. It must not fail because of this.
+       Tests: a complete `.gitignore` with mode 0444: init ends with 0 and prints nothing about it; an incomplete one with 0444: exit as before the change, the line names the reason, the bytes are the same (skip both as root).
+    3. SCOPE, my decision: a rule written by hand (no line of an earlier `aida init` beside it) stays untouched, as BUG-3113 decided. I put this into the criterion; the behaviour of the head is right. One sentence in the PR text.
+    4. The title stays "(BUG-3141)".
+    NOT ASKED: a test of this repository's own `.gitignore` and of the removed database.
+    MUST FAIL, each alone, the red test named: "ends with" again (1, comment); only the qualified name counts (1, bare line); opened for appending first (2, complete 0444); the error is passed on (2, incomplete 0444).
+    Look at nothing else; aim at 30 program and 60 test lines. No merge of main unless there is a conflict.
+  created_at: 2026-12-31T07:05:25.649083967Z
+  modified_at: 2026-12-31T07:05:25.649083967Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
@@ -335,68 +349,6 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
-- id: 01a2caea-f7b9-7913-99e1-9a209d637974
-  author: joe
-  timestamp: 2026-12-31T07:05:26.201822183Z
-  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
-  harness_version: 2.1.358 (Claude Code)
-  changes:
-  - field_name: description
-    old_value: |-
-      ORIGIN (agent, 2026-12-30 10:27): found while the brief for BUG-3134 was checked against this repository.
-
-      ## Problem
-
-      The ignore lines that `aida init` writes shut out everything below `.aida/` and let through only config.toml, aliases.toml, project.toml and the discipline folder. AIDA reads three more files there that belong to the project and must be committed to work for the team:
-
-      - `reserved-paths.toml`: `init` itself writes it, for hand-kept project reservations
-      - `review-rules.toml`: `review prepare` reads it only from the trusted base commit, so an uncommitted one has no effect
-      - `regen-check-map.toml`: read at a pinned commit, the same case
-
-      git ignores them without a word; a user has to know `git add -f`. In this repository two of them are tracked only because somebody forced them in or added a line by hand.
-
-      ## Acceptance
-
-      - [ ] A new project gets a "!" line for each of the three. The PR text names file and line of the code that reads it.
-      - [ ] A project whose rule an earlier `aida init` wrote (a rule written by hand stays untouched, as in BUG-3113) gets the missing lines at the next `aida init`, once, behind its own lines, as `.aida/project.toml` does. A line of the user that ignores such a file by name stays in force. `init` says that `.gitignore` was updated; nothing is committed for the person.
-      - [ ] A test compares the lines with the names: a file that `init` writes below `.aida/` and that git would ignore turns the test red, unless a short list calls it the computer's own.
-      - [ ] This repository's own `.gitignore` gets the lines, and the empty `.aida/web-sessions.sqlite3`, tracked since March by accident, leaves git.
-
-      DECISION (agent, 2026-12-30 10:36): `launch-profile.toml` and `schedule.toml` are taken out of the list.
-      Why: the manual calls the first one per-clone (docs/cli/06-roles-sessions.md), and the second exists only in the home folder.
-
-      ## Not in it
-
-      Naming files that are tracked by mistake (BUG-3134, which builds on this one).
-    new_value: |-
-      ORIGIN (agent, 2026-12-30 10:27): found while the brief for BUG-3134 was checked against this repository.
-
-      ## Problem
-
-      The ignore lines that `aida init` writes shut out everything below `.aida/` and let through only config.toml, aliases.toml, project.toml and the discipline folder. AIDA reads three more files there that belong to the project and must be committed to work for the team:
-
-      - `reserved-paths.toml`: `init` itself writes it, for hand-kept project reservations
-      - `review-rules.toml`: `review prepare` reads it only from the trusted base commit, so an uncommitted one has no effect
-      - `regen-check-map.toml`: read at a pinned commit, the same case
-
-      git ignores them without a word; a user has to know `git add -f`. In this repository two of them are tracked only because somebody forced them in or added a line by hand.
-
-      ## Acceptance
-
-      - [ ] A new project gets a "!" line for each of the three. The PR text names file and line of the code that reads it.
-      - [ ] A project whose rule an earlier `aida init` wrote (a rule written by hand stays untouched, as in BUG-3113) gets the missing lines at the next `aida init`, once, behind its own lines, as `.aida/project.toml` does. A line of the user that decides such a file stays in force, with or without the folder in front of the name (`review-rules.toml`); git's own answer tells which line decides, so a comment that names the file changes nothing. This holds for a rule written by hand too (`.aida/*` and `!.aida/config.toml` alone). Is nothing missing, the file is only read: `init` succeeds although it is write-protected. `init` says that `.gitignore` was updated; nothing is committed for the person.
-      - [ ] A test compares the lines with the names: a file that `init` writes below `.aida/` and that git would ignore turns the test red, unless a short list calls it the computer's own.
-      - [ ] This repository's own `.gitignore` gets the lines, and the empty `.aida/web-sessions.sqlite3`, tracked since March by accident, leaves git. A test on this repository itself shows both.
-
-      DECISION (agent, 2026-12-30 10:36): `launch-profile.toml` and `schedule.toml` are taken out of the list.
-      Why: the manual calls the first one per-clone (docs/cli/06-roles-sessions.md), and the second exists only in the home folder.
-
-      ## Not in it
-
-      Naming files that are tracked by mistake (BUG-3134, which builds on this one).
-
-      DECISION (agent, 2026-12-31 00:15): git's answer for each file decides, not a search in the text; a rule written by hand is treated like ours.
-      Why: the review of round 1 showed a user's line overruled, a comment taken for a rule, and a project left without the lines although it has the rule. AIDA itself tells people to write that rule by hand.
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
