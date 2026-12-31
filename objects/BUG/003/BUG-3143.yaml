@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:16.139167Z
-modified_at: 2026-12-31T10:55:48.541907894Z
+modified_at: 2026-12-31T10:56:14.575681772Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:09aec7b9
@@ -337,6 +337,13 @@ comments:
   content: 'Advisor ruling: PR 6807: advisor ruling 3143-r2 (on the spec), brief bba2c04d1aba with the first start''s patch'
   created_at: 2026-12-31T10:55:48.378379010Z
   modified_at: 2026-12-31T10:55:48.378379010Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cbbd-fb50-7701-a94a-11bd70de455c
+  author: joe
+  content: 'PR 6807: first review: a left draft may be taken while its starting program still lives; the first start of round 2 stopped at a line limit that was too small'
+  created_at: 2026-12-31T10:55:55.216188981Z
+  modified_at: 2026-12-31T10:55:55.216188981Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
