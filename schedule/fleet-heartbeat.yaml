@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 5 lanes alive (dell1 3, dell2 2), 6826 landing, two reworks queued
+due_since: 2026-12-31T14:30:28.137119172Z
+due_reason: every 1h
