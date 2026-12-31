@@ -90,8 +90,7 @@ fn replace(dir: &File, name: &str, bytes: &[u8]) -> Result<()> {
     anyhow::bail!("{name}: 16 staging names taken")
 }
 
-// Slices 2 and 3 use this lock probe.
-#[allow(dead_code)]
+// The list and a send show it; slice 3 uses it too.
 pub(crate) fn wait_running(root: &Path, seat: &str) -> bool {
     let Some(name) = seat_name(seat) else {
         return false;
