@@ -2922,6 +2922,11 @@ pub(crate) fn pick_pr_spec(delivered: &[String], referenced: &[String]) -> PrSpe
     }
 }
 
+// trace:BUG-3135 | ai:codex
+#[derive(Debug, thiserror::Error)]
+#[error("PR-{0} has multiple backing specs: {1}. Use a single SPEC-ID instead.")]
+pub(crate) struct MultipleBackingSpecs(u32, String);
+
 pub fn resolve_pr_to_spec(
     project_root: &std::path::Path,
     pr: u32,
@@ -3035,11 +3040,7 @@ pub fn resolve_pr_to_spec(
             "PR-{} has no backing specs (could not find any associated spec IDs in review stories or PR metadata)",
             pr
         ),
-        PrSpecChoice::Ambiguous(specs) => anyhow::bail!(
-            "PR-{} has multiple backing specs: {}. Use a single SPEC-ID instead.",
-            pr,
-            specs.join(", ")
-        ),
+        PrSpecChoice::Ambiguous(specs) => Err(MultipleBackingSpecs(pr, specs.join(", ")).into()),
     }
 }
 

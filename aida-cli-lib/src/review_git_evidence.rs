@@ -182,7 +182,7 @@ pub(crate) fn stale_base_note(
 }
 
 /// True when `rev` names a commit in the repo at `project_root`.
-fn git_rev_resolves(project_root: &std::path::Path, rev: &str) -> bool {
+pub(crate) fn git_rev_resolves(project_root: &std::path::Path, rev: &str) -> bool {
     let mut cmd = aida_core::git_ops::host_git_command(project_root);
     cmd.args(["rev-parse", "--verify", "--quiet"])
         .arg(format!("{rev}^{{commit}}"));
