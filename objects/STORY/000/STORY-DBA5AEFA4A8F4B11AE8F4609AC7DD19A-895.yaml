@@ -37,6 +37,11 @@ comments:
   content: 'Auto-rejected: PR #6828 closed on the forge without merging.'
   created_at: 2026-12-31T14:26:08.230050652Z
   modified_at: 2026-12-31T14:26:08.230050652Z
+- id: 01a2cc7e-e0c4-7e73-844d-d9eba8996117
+  author: aida-auto-bump
+  content: 'Auto-rejected: PR #6828 closed on the forge without merging.'
+  created_at: 2026-12-31T14:26:36.868442501Z
+  modified_at: 2026-12-31T14:26:36.868442501Z
 - id: 01a2cc80-3bea-76b3-83b7-a8d8ebd29215
   author: aida-auto-bump
   content: 'Auto-rejected: PR #6828 closed on the forge without merging.'
@@ -51,6 +56,13 @@ history:
 - id: 01a2cc7e-70e6-7362-9314-d8d50e3b0cca
   author: aida-auto-bump
   timestamp: 2026-12-31T14:26:08.230057182Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
+- id: 01a2cc7e-e0c4-7e73-844d-d9f092445b44
+  author: aida-auto-bump
+  timestamp: 2026-12-31T14:26:36.868450625Z
   changes:
   - field_name: status
     old_value: Draft
