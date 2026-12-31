@@ -24,11 +24,12 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:20:24.589075959Z
-modified_at: 2026-12-31T08:28:14.898616206Z
+modified_at: 2026-12-31T08:35:37.109829771Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:235c5360
 - deferred-comment:finding-hash:5e543c59
+- deferred-comment:finding-hash:b924788e
 relationships:
 - rel_type:
     custom: implemented-by
@@ -441,6 +442,18 @@ comments:
   created_at: 2026-12-31T08:28:14.898612751Z
   modified_at: 2026-12-31T08:28:14.898612751Z
   session_id: 01a2cb08d399
+- id: 01a2cb3d-8815-7e41-81a9-2a7c6cfe030b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b924788e
+
+    from-review:BUG-3135
+    Reviewed sha: bc7367160b15b28d14197d36cfe99d8757c65a49
+
+    If the first gh pr view 42 --json title,commits lookup exits with a transient error and no story exists, pr_lookup.rs:2987–2990 discards the failure. The planner reaches the generic <branch> hint at queue_cmd/work.rs:1881 before the handoff can identify the request as ambiguous. Preserve the lookup error and give a numbered lookup command for this earlier failure.
+  created_at: 2026-12-31T08:35:37.109826415Z
+  modified_at: 2026-12-31T08:35:37.109826415Z
+  session_id: 01a2cb39ea75
 history:
 - id: 01a2c754-2be4-75f1-b37e-124bf8c4f169
   author: joe
