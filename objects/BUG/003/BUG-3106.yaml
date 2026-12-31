@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:10:43.336454202Z
-modified_at: 2026-12-31T13:21:14.362645316Z
+modified_at: 2026-12-31T13:25:17.496823888Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:9d69bb1d
@@ -290,6 +290,13 @@ comments:
     Aim at 45 program and 170 test lines, stop above 135 or 500. The size against main may pass the first limit; name it. The title stays "(BUG-3106)".
   created_at: 2026-12-31T13:21:14.362645316Z
   modified_at: 2026-12-31T13:21:14.362645316Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc46-bd50-7ec3-99c4-cad542888772
+  author: joe
+  content: 'ADVISOR 2026-12-31: brief of round 3 signed, sha 2491968eaf35 (Claude, dell1, before BUG-3150). STRICT: lands only on a clean independent approval.'
+  created_at: 2026-12-31T13:25:17.496823888Z
+  modified_at: 2026-12-31T13:25:17.496823888Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
