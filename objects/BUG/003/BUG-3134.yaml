@@ -18,12 +18,12 @@ description: |
   ## Not in it
   The missing rule itself (BUG-3113). Files that are meant to be shared.
   Code to start from: aida-cli-lib/src/doctor/local_files.rs at commit 91b8ee95d8e2 (pull request 6767, round 2), and the review of that round, points 7 to 10.
-status: NeedsAttention
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:09:24.070360744Z
-modified_at: 2026-12-31T19:36:38.669633883Z
+modified_at: 2026-12-31T20:36:00.226581850Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2ad88a6f
@@ -271,6 +271,13 @@ comments:
   created_at: 2026-12-31T19:36:38.669630450Z
   modified_at: 2026-12-31T19:36:38.669630450Z
   session_id: 01a2cd972b1a
+- id: 01a2cdd1-1062-7221-9b0c-ab5cf3eaf3ec
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: PR 6837 round 1 | BUG-3134 ⚠️ PARTIAL | Request changes. Reviewed the entire landed diff from 2131e46c03f0ae9b8ae85eb5ee14771773ce1d11 to c1b564138cea4080c728709a40f676c52602d003 for head 5ea8658d5ff926f3b8ed5a203b404dc5d69eb7fd. The merge base 0269fa4a3e4d confirms attribution. The intervening disk reporting and documentation edits affect none of these findings. Pinned main''s doctor_cmd.rs:900,1663 checks missing ignore coverage only. The new scan adds the partial reporting and commands. The completing trailers require correction while the gaps remain.. No triage reason was given.'
+  created_at: 2026-12-31T20:36:00.226573273Z
+  modified_at: 2026-12-31T20:36:00.226573273Z
+  session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c74a-4fc9-7ff2-a9d0-66b09d6b51e8
   author: joe
@@ -352,6 +359,15 @@ history:
       ## Not in it
       The missing rule itself (BUG-3113). Files that are meant to be shared.
       Code to start from: aida-cli-lib/src/doctor/local_files.rs at commit 91b8ee95d8e2 (pull request 6767, round 2), and the review of that round, points 7 to 10.
+- id: 01a2cdd1-1062-7221-9b0c-ab40b7981da9
+  author: joe
+  timestamp: 2026-12-31T20:36:00.226554842Z
+  session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 filed_at:
   code_sha: 2e7868f2b8b56ba136e9585590f2c462fb2711a7
   branch: main
@@ -361,19 +377,3 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    PR 6837 round 1 | BUG-3134 ⚠️ PARTIAL | Request changes. Reviewed the entire landed diff from 2131e46c03f0ae9b8ae85eb5ee14771773ce1d11 to c1b564138cea4080c728709a40f676c52602d003 for head 5ea8658d5ff926f3b8ed5a203b404dc5d69eb7fd. The merge base 0269fa4a3e4d confirms attribution. The intervening disk reporting and documentation edits affect none of these findings. Pinned main's doctor_cmd.rs:900,1663 checks missing ignore coverage only. The new scan adds the partial reporting and commands. The completing trailers require correction while the gaps remain.
-    Bug protocol | the PR touches at least one test file — met by aida-cli/tests/bug_3134.rs and two updated test files. All four supplied untraced IDs have test coverage in the diff. Evidence below is source inspection of cargo test -p aida-cli --test bug_3134 plus the implementer's reported pre-merge results. CI pending at review time, fast compile and fast gates. No local tests run.
-    BUG-3134.ac479272 — unverified. The rule matrix, 41-name three-row assertion, repository inventory and full doctor fixture cover shallow invocations. The eight-level root lookup misses all names from deeper subfolders.
-    BUG-3134.acb73127 — verified by bug_3134.rs:140–157,204–224 and tracked_local_files.rs:111–119. Effective user exceptions exclude agents.toml with and without the blanket rule and protect wildcard neighbors.
-    BUG-3134.acd3e4fd — unverified. The linked and nested fixtures at 198–271 exercise absolute git -C, shell quoting and literal pathspecs. Manual-only rows, deep subfolders and a divergent staged version leave gaps.
-    BUG-3134.ac801996 — verified by bug_3134.rs:218–231,269–271 and the fresh ls-files scan. Successful removal preserves disk bytes and the linked index, then clears the reported names.
-    Doctor itself changes nothing — verified by the index, file and ignore snapshots at 113–158, scratch-only writes, optional locks disabled and safe_heal false.
-    The linked .gitignore wording, updated fixtures, template newline clarification and temporary writer inventory entry were also reviewed.
-  recovery_hint: address the review findings, move BUG-3134 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-31T18:32:26.134252095Z
