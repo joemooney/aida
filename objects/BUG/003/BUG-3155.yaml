@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T01:06:21.292594381Z
-modified_at: 2026-12-31T21:08:42.639940624Z
+modified_at: 2026-12-31T22:18:41.983761379Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:375dc351
@@ -149,6 +149,24 @@ comments:
   modified_at: 2026-12-31T21:05:39.490427203Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2ce2f-162c-7ed0-9430-618ef4e1f3d4
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 3b00cd85963426c8da125a9cba23aae537f96aa4. Checked origin/main...HEAD and the pending native diff. Six changed files, no untracked additions.
+
+    AC1: [evidence: behavioral-test] PASS. drain_gate.rs:573 and drain_batch.rs:24 propagate write errors. queue_work_tests.rs:5616 bug_3155_writer_errors checks stderr and process codes.
+    AC2: [evidence: behavioral-test] PASS. drain_batch.rs:775 marks the missing report. auto_complete.rs:1552, :5593 and :6719 carry the stop. drain_next_n.rs:341 and :367 render the label and recovery advice. queue_work_tests.rs:5941–5966 checks the three summaries, signals, unknown codes and a reported CI failure. auto_complete_tests.rs:6005 checks the other in-flight member.
+    AC3: [evidence: behavioral-test] PASS. drain_batch.rs:44, :960 and drain_next_n.rs:750 clear old files. queue_work_tests.rs:5660 bug_3155_batch_and_next_wait covers stale, empty, partial and blocked paths.
+    AC4: [evidence: behavioral-test] PASS. queue_work_tests.rs:5616 exercises the production writer and reader with an obstructed directory and a directory at the output path.
+
+    Probes in order. The parent uses a typed marker and the three emitters share the outcome label and halt reason. JSON keeps its existing keys and escapes the reason. Empty-chain reporting now lets a missing first result through. The pipeline keeps the first halt while finishing other children, and a cap during that wait cannot mask the result. Missing and partial files, a signal and a hard CI report exercise the boundary. No authority changes or weakened tests. No changed contract clauses. The drivers inherit output and have no dedicated child log filename. docs/advanced/autonomous-drain.md:1291 describes the recovery path.
+
+    All eight isolated faults triggered their intended assertions. The restored diff matched byte for byte and all nine BUG-3155 tests passed. Portability, 51 Python checks, store writers, formatting, CLI build and 63 guards passed. Library 1053 passed, CLI 43 passed. Each of five failures reproduced on all three clean-base runs. orchestrate_escalation_never_writes_to_the_ambient_project_event_stream expected a checkout. contained_ci_fix_child_writes_in_worktree_and_is_refused_outside, contained_ci_fix_on_codex_is_refused_before_launch and task_1770_ci_fix_child_argv_is_bwrap_wrapped_without_userns hit read-only scratch. task_1337_post_setup_launch_error_rolls_back_the_owned_setup retained a guided-launch lease. Host fast gate and independent review remain pending.
+  created_at: 2026-12-31T22:18:41.983761379Z
+  modified_at: 2026-12-31T22:18:41.983761379Z
+  session_id: 01a2cdee877e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2cc2a-b15a-7da1-ae5e-5dab993b28aa
   author: joe

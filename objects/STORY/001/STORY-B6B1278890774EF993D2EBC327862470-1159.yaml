@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-31T21:12:46.667072801Z
+modified_at: 2026-12-31T22:16:25.828477196Z
 req_type: Story
 tags:
 - antigravity
@@ -933,6 +933,28 @@ comments:
   modified_at: 2026-12-31T21:09:58.900776938Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2ce2d-03e3-7c61-82e8-2da6b73f2935
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4ba46a73ab0996210256c7e91aeb7ce2c1f81457. I checked the merge-base diff, the native edits against HEAD and the worktree inventory. The only pending files are watch.rs, antigravity-hooks.json and story_4551_wait_reminder.rs. The restored diff matches the saved one and there are no untracked additions or fault switches.
+
+    AC4: [evidence: behavioral-test] The installed Stop command at aida-core/templates/antigravity-hooks.json:33 passes stdin to the early entry at aida-cli-lib/src/cli_entry.rs:149. Both callers use watch.rs:1772. The real CLI tests at aida-cli/tests/story_4551_wait_reminder.rs:384–450 passed on clean sources. They cover a PATH without Python or cat, trailing LF at 131072 and 131073 bytes, exactly 1 MiB and one byte over, raw NUL in three positions, invalid UTF-8 in a string, broken and empty input, the earlier hook and an open pipe. Each of the seven faults failed its named assertion. I corrected the fixture to start Bash by absolute path after the restricted PATH prevented the first control from starting it.
+
+    AC4: [evidence: behavioral-test] The preview at aida-cli-lib/src/agent_launch.rs:7532 and launch at :8531 use the same seat key. The test at aida-cli/tests/story_4551_wait_reminder.rs:455 passed all twelve vendor, seat and context combinations. The existing truth table and lock refusals passed at :93 and :134.
+
+    AC4: [evidence: documentation-inspection] The guide at docs/cli/06-roles-sessions.md:527, help at aida-cli-lib/src/agent_launch_args.rs:1346 and golden help agree on the rotation default and explicit product seat. The guide gives no byte limit. Template sync and checks passed in a disposable copy using the lane-built skill-pack tool.
+
+    I checked the shell and CLI paths for byte preservation, named fields, duplicate fields, whitespace and the size boundary. The descriptor read requests only the remaining bytes, including the single overflow byte. The terminal guard precedes the read. An existing environment value takes precedence even when empty or invalid. The reminder requires a sanitized seat and a readable wait state. The preview reports the plan seat and grants no authority. No contract blocks changed.
+
+    Portability, 62 Python tests, store-writer inventory, formatting, CLI build, 63 CI guards, 209 scaffolding tests, 17 reminder tests and two launch-profile tests passed. The default library run timed out in task_4346_thread_lock_linked_to_a_watcher_lock_skips_only_that_session. Three isolated base runs passed. The same selection passed with four threads, 1,191 passed and three ignored. Eight of nine protocol tests passed. awaiting_notice_tracks_real_lease_through_session_end failed here and on all three base runs with the same unreadable writer executable during session cleanup, tracked in BUG-3125.
+
+    The host fast gate and independent review are pending. Rotation and the manual Antigravity checks remain open. The fixtures use a real CLI and stand-in vendor programs.
+  created_at: 2026-12-31T22:16:25.828477196Z
+  modified_at: 2026-12-31T22:16:25.828477196Z
+  session_id: 01a2cdf2669a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
   author: joe
