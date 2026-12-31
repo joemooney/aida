@@ -1862,8 +1862,22 @@ fn bug_3048_fixture(labels: &[usize], deleted: bool) -> tempfile::TempDir {
 
 fn bug_3048_check(labels: &[usize], deleted: bool) {
     let dir = bug_3048_fixture(labels, deleted);
-    let count = labels.len();
     let store = dir.path();
+    let path = aida_core::CachedGitBackend::default_cache_path(store);
+    let head = || {
+        aida_core::db::Cache::open(&path)
+            .unwrap()
+            .source_head_sha()
+            .unwrap()
+    };
+    let old = head();
+    assert!(old.is_some());
+    bug_3048_views(store, labels.len());
+    // Reading must not bring the cache up to date.
+    assert_eq!(head(), old);
+}
+
+fn bug_3048_views(store: &std::path::Path, count: usize) {
     let opts = base_opts();
     CURRENT_READS.with(|n| n.set(0));
     COLLISION_SCANS.with(|n| n.set(0));
