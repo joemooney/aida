@@ -1,0 +1,34 @@
+id: 01a2c993-e633-79a2-a0bb-0f2bba962fa3
+spec_id: STORY-04d931195d3a4224a6f4fe9bf7f1f9c1-016
+title: 'Review PR-6799: [AI:codex] feat(drain): a paused project starts nothing new from a drain or a dispatch request (STORY-4658)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2c8e1`) for branch `story-4658-pause-drain`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6799>
+  - Branch: `story-4658-pause-drain` → `main`
+
+  ## Covers
+
+  - STORY-4658
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6799` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T00:50:42.867608079Z
+modified_at: 2026-12-31T00:50:42.867608079Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 4d93053e780ab99cdc90538a11928a651a06237c
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: cddb4dc0acd
+  session: 01a2c8e1996d
