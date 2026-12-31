@@ -3049,8 +3049,6 @@ enabled = true
 # name = "performance-guard-route"
 # seats = ["advisor"]
 # on = ["CronJobFailed:performance-guard"]
-# Optional after done, for one named failure only. A success resets the pauses.
-# repeat_after = ["1h", "2h", "4h", "8h", "1d"]
 # prompt = "A performance budget was breached. Use the routed trip evidence and its matching entry at .aida-store/schedule/performance-guard.yaml to confirm the budget in force, then decide: real regression, or a budget that needs changing deliberately."
 # enabled = false
 

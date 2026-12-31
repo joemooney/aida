@@ -161,19 +161,6 @@ pub(crate) struct JobLedger {
     /// for this job (the ≤1/hour/seat rate limit reads it).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cold_boot_at: Option<DateTime<Utc>>,
-    // trace:STORY-4652 | ai:codex
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub repeat: Option<Repeat>,
-}
-
-// trace:STORY-4652 | ai:codex
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct Repeat {
-    #[serde(default)]
-    pub watched: String,
-    pub step: usize,
-    pub since: DateTime<Utc>,
-    pub until: DateTime<Utc>,
 }
 
 impl JobLedger {
@@ -509,7 +496,6 @@ pub(crate) fn reapply_delta(
         // existed. trace:BUG-1961 | ai:claude
         due_failure,
         episode,
-        repeat,
         cold_boot_at
     );
     let mark = |l: &JobLedger| (l.due_since, l.due_reason.clone(), l.due_failure.clone());
@@ -682,7 +668,6 @@ mod tests {
                 cleared_at: Some(at(0, 30)),
             }),
             cold_boot_at: None,
-            repeat: None,
         };
         assert!(write_cas(dir.path(), "mailbox-triage", |l| *l = ledger.clone()).unwrap());
         assert!(dir.path().join("schedule/mailbox-triage.yaml").exists());
