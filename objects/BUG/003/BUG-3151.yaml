@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T20:20:53.347987163Z
-modified_at: 2026-12-31T04:11:22.487423405Z
+modified_at: 2026-12-31T04:16:27.982012280Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:40f3bee8
@@ -106,6 +106,27 @@ comments:
   created_at: 2026-12-31T04:11:22.870909926Z
   modified_at: 2026-12-31T04:11:22.870909926Z
   session_id: 01a2ca4666a7
+- id: 01a2ca50-4794-7c00-a2b2-e2b384996915
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on PR 6804 (BUG-3151), round 1 of 4, head e6a4cb31: request-changes confirmed. The way changes; it gets smaller.
+
+    WHY. Replacing a part of the text of a pull request means: read the whole text, send the whole text. Neither provider refuses the write when somebody changed the text in between, so a person's note can be lost. Marks, checksums and the rules for damaged marks are all there to make that write safe, and they do not.
+
+    NEW WAY
+    1. A repair round never edits the text of the pull request. Its declared text goes into ONE NEW COMMENT on the pull request, headed "Repair round, commit <12 digits>", by the host, after the push and before the request is offered for review.
+    2. The same commit gets this comment once: before posting, look for a comment of the same account with the same heading; found = nothing posted.
+    3. No declared text (only a subject, only trailers in any of git's forms, or only notes the host itself added): no comment, and the line "no repair text posted: the lane gave none".
+    4. A failed post is one warning with the reason; the publication counts as done.
+    5. The first text of the pull request gets a last line, from its first publication on: "Later rounds: see the comments headed 'Repair round'." Nothing else in it changes. Requests that are open already stay without it.
+    6. The preparation of a review hands the reviewer the newest such comment beside the text of the request, as text by the lane, not as proof. A failed read is said, never silent.
+    7. Out: lane_text.rs, the marks, the checksum, the changes in plan_cmd.rs.
+
+    Before a brief: product looks at who may post under the account the host uses and whether a comment starts any workflow or watch of ours (a loop, a second review), and writes the answer on the spec. Criteria 1 to 4 of the spec are replaced by points 1 to 6. Both providers, tests through the publication step, a stale head included. If this needs more than about 90 program lines, say so before the code.
+  created_at: 2026-12-31T04:16:27.982012280Z
+  modified_at: 2026-12-31T04:16:27.982012280Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c8a0-a499-7e40-89ed-5ef8433f7e46
   author: joe
