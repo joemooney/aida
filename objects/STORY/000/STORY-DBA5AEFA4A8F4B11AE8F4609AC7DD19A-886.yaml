@@ -1,0 +1,34 @@
+id: 01a2cadf-f321-7a62-8410-c55dcec066b9
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-886
+title: 'Review PR-6814: [AI:codex] fix(init): the ignore lines let the project''s own .aida files through (BUG-3141)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2ca46`) for branch `bug-3141-shared-aida-files`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6814>
+  - Branch: `bug-3141-shared-aida-files` → `main`
+
+  ## Covers
+
+  - BUG-3141
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6814` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T06:53:24.129662130Z
+modified_at: 2026-12-31T06:53:24.129662130Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 9ce4d4bfae57e74916b3d9c66ee3abf0a3e42e1f
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9ce4d4bfae5
+  session: 01a2ca46cf6c
