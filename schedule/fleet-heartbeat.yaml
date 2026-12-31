@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 'dell1: 4 lanes, load 17.6, 329G; dell2: 2 lanes, 292G; 3 PR reviews running'
+due_since: 2026-12-31T15:37:38.234621169Z
+due_reason: every 1h
