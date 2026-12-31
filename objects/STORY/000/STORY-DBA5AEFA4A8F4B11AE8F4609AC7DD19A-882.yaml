@@ -1,0 +1,36 @@
+id: 01a2ca38-ade7-7213-a429-0f0989783354
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-882
+title: 'Review PR-6759: [AI:claude] feat(grants): old grants can be put away by a command of the operator (Refs STORY-4458)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a2c8fc`) for branch `story-4458-mover`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6759>
+  - Branch: `story-4458-mover` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-4458
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6759` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T03:50:41.895735956Z
+modified_at: 2026-12-31T03:50:41.895735956Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: f9e81e768707bdbe6e4af0aa2df5616422c51624
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: f9e81e76870
+  session: 01a2c8fc96de
