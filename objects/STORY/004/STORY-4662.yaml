@@ -1,0 +1,39 @@
+id: 01a2ca53-35ec-74c3-84b3-cce06c0b5a67
+spec_id: STORY-4662
+agreed_id: STORY-4662
+title: Old session grants are put away on a schedule, once the person has switched it on
+description: |-
+  Old session grants pile up (100 to 150 a day on one computer; 18,671 there at the end of 2026). `aida mandate retire-grants` (STORY-4458) puts them away, but only when a person types it, so the pile grows until somebody thinks of it.
+
+  Wanted: it happens by itself on a schedule, and the page that shows cleanup (the aida-admin extension) shows it with the other cleanup work.
+
+  Division of work:
+  - AIDA does the moving. Who may run it and which records may go is permission code and stays in AIDA; an extension never opens, moves or deletes a grant file.
+  - The extension shows: how many records, how many are old, when the last run was and what it did, and the command to type while no schedule is allowed.
+
+  ## Open for a person before any code
+  The command is for a person at a terminal today. A run without a person needs one decision: may a job on the host itself do it when the person has switched it on once? Proposed: yes, off by default, switched on only by the person at a terminal, only records that ended more than 30 days ago, moving and never deleting.
+
+  ## Acceptance Criteria
+  - [ ] Without the switch everything stays as in STORY-4458: only a person at a terminal.
+  - [ ] The switch can only be set by the person at a terminal on the host; a seat, a lane or a project's file cannot set it.
+  - [ ] A scheduled run applies the same rules as the command, with at least 30 days, moves only, and is limited in time and number per run.
+  - [ ] Each run leaves one line (moved, skipped by reason, left); a failed run is reported once and not at every tick.
+  - [ ] `aida gc` names the number of old grants and the way to put them away; it still removes nothing.
+  - [ ] The numbers are available as JSON without a grant record being read (names and file dates).
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T04:19:40.652737086Z
+modified_at: 2026-12-31T04:19:40.652737086Z
+req_type: Story
+filed_at:
+  code_sha: 1a1bdf02942b6e1a7b6cabbae86f9b07e87bcde9
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 1a1bdf02942
+  vendor: claude
+  session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
