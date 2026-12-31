@@ -223,6 +223,7 @@ struct Fake {
     // trace:BUG-3144 | ai:codex
     clock: Instant,
     costs: std::collections::VecDeque<u64>,
+    git_costs: std::collections::VecDeque<u64>,
     waits: Vec<u64>,
     forge_failures: usize,
     fetch_once: bool,
@@ -261,6 +262,7 @@ impl Fake {
         Self {
             clock: Instant::now(),
             costs: Default::default(),
+            git_costs: Default::default(),
             waits: vec![],
             forge_failures: 0,
             fetch_once: false,
@@ -356,6 +358,7 @@ impl AutopromoteSteps for Fake {
     }
     fn is_ancestor(&mut self, _repo: &Path, a: &str, d: &str) -> Result<bool> {
         self.calls.push("is-ancestor".into());
+        self.clock += Duration::from_secs(self.git_costs.pop_front().unwrap_or(0));
         if self.not_ancestor.iter().any(|(x, y)| x == a && y == d) {
             return Ok(false);
         }
@@ -363,6 +366,7 @@ impl AutopromoteSteps for Fake {
     }
     fn change_contained(&mut self, _repo: &Path, h: &str, into: &str) -> Result<bool> {
         self.calls.push("contained".into());
+        self.clock += Duration::from_secs(self.git_costs.pop_front().unwrap_or(0));
         Ok(self.contained.iter().any(|(x, y)| x == h && y == into))
     }
     fn commit_ci(&mut self, repo: &Path, sha: &str) -> Result<CommitCi> {
@@ -2400,35 +2404,63 @@ fn story_3148_a_young_unlanded_provisional_is_left_alone_with_a_loud_notice() {
     }
 }
 
-/// A late CI answer leaves no time for the two Git questions about the build.
+/// After a late CI answer no step starts that could end after the budget.
+/// `green` is the second of the answer; each Git question then takes `git`.
 // trace:BUG-3144 | ai:claude
 #[test]
-fn bug_3144_provisional_budget() {
-    for (late, reason, ancestor, contained) in
-        [(40, "out-of-time", 1, 0), (20, "provisional", 2, 1)]
-    {
+fn bug_3144_budget_after_search() {
+    for (provisional, head, green, git, end, ancestor, contained, wave) in [
+        // Too late for any question.
+        (false, MID, 65, 29, "out-of-time", 0, 0, false),
+        (true, LIVE_SHA, 65, 29, "out-of-time", 0, 0, false),
+        // Time for one question, not for the next one.
+        (false, MID, 44, 29, "out-of-time", 1, 0, false),
+        (true, LIVE_SHA, 44, 29, "out-of-time", 1, 0, false),
+        // HEAD is the live commit: one question, then no time for the rest.
+        (false, LIVE_SHA, 44, 29, "out-of-time", 1, 0, false),
+        // Enough time.
+        (true, LIVE_SHA, 20, 5, "provisional", 1, 1, false),
+        (false, LIVE_SHA, 20, 5, "launched", 1, 0, true),
+        (false, MID, 20, 5, "launched", 2, 0, true),
+    ] {
+        let case = format!("{provisional} {head} {green} {git}");
         let f = fixture();
-        set_provisional(&f, 2);
         let mut fake = Fake::green();
-        fake.not_ancestor = vec![(PROV.into(), TARGET.into())];
+        fake.head = head.into();
+        if provisional {
+            set_provisional(&f, 2);
+            fake.not_ancestor = vec![(PROV.into(), TARGET.into())];
+        }
         // No older commit answers in its place: the target is asked again.
         fake.line = vec![TARGET.into()];
         fake.forge_failures = 1;
-        fake.costs = [0, 10, late].into();
+        fake.costs = [0, 10, green - 15].into();
+        // The first question comes before the search and is quick.
+        fake.git_costs = [0, git, git, git].into();
+        let start = fake.clock;
         let outcome = tick(&f, &mut fake);
-        assert_eq!(skip_reason(&outcome), reason, "{outcome:?}");
-        assert_untouched(&fake);
+        assert!(fake.clock - start <= TICK_BUDGET, "{case}");
         assert_eq!((ci_reads(&fake).len(), &fake.waits[..]), (2, &[5][..]));
         let asked = |name: &str| fake.calls.iter().filter(|c| *c == name).count();
-        // The one question before the search is about HEAD.
         assert_eq!(
-            (asked("is-ancestor"), asked("contained")),
-            (ancestor, contained)
+            (
+                asked("is-ancestor") - 1,
+                asked("contained"),
+                asked("wave") > 0
+            ),
+            (ancestor, contained, wave),
+            "{case}: {outcome:?}"
         );
         let scan = read_scan(&f.layout.live_dir).unwrap();
         assert_eq!(scan.newest_green.as_deref(), Some(TARGET));
+        if end == "launched" {
+            assert!(matches!(outcome, TickOutcome::Launched { .. }), "{case}");
+            continue;
+        }
+        assert_eq!(skip_reason(&outcome), end, "{case}: {outcome:?}");
+        assert_untouched(&fake);
         log_outcome("", &f.paths.log, &outcome).unwrap();
-        assert!(fs::read_to_string(&f.paths.log).unwrap().contains(reason));
+        assert!(fs::read_to_string(&f.paths.log).unwrap().contains(end));
     }
 }
 

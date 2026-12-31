@@ -1003,29 +1003,44 @@ pub(crate) fn run_tick(
     let Some(chosen) = walk.chosen.clone() else {
         return skipped(walk.no_green_skip());
     };
+    // The search may have used up the time: every step below starts only when
+    // its own bound still fits, like the steps before the search.
+    // trace:BUG-3144 | ai:claude
+    let no_time = |steps: &mut dyn AutopromoteSteps, need| {
+        steps.budget_skip(deadline, need, "check the newest green commit")
+    };
     // trace:STORY-3148 | ai:claude — hold, or replace through this same path.
     let mut notice = None;
     if let Some(m) = &marker {
-        // Two Git questions follow; a late CI answer may have left no time.
         // trace:BUG-3144 | ai:claude
-        if let Some(skip) = steps.budget_skip(deadline, FF_RESERVE, "judge the provisional build") {
+        if let Some(skip) = no_time(steps, IS_ANCESTOR_TIMEOUT) {
             return skipped(skip);
         }
         // An unanswered check is not landed: the TTL still applies. Main
         // lands by squash or train merge, so the head itself is rarely an
         // ancestor; its change being on main counts too.
         // trace:STORY-3148 | ai:claude
-        let landed = steps.is_ancestor(repo, &m.head, &chosen).unwrap_or(false)
-            || steps
+        let mut landed = steps.is_ancestor(repo, &m.head, &chosen).unwrap_or(false);
+        if !landed {
+            // It asks Git twice. trace:BUG-3144 | ai:claude
+            if let Some(skip) = no_time(steps, IS_ANCESTOR_TIMEOUT + REV_PARSE_TIMEOUT) {
+                return skipped(skip);
+            }
+            landed = steps
                 .change_contained(repo, &m.head, &chosen)
                 .unwrap_or(false);
+        }
         match provisional_verdict(m, landed, at) {
             Ok(why) => notice = Some(why),
             Err(hold) => return skipped(Skip::Provisional(hold)),
         }
     }
     // Never a downgrade: the chosen commit must contain the live one.
-    if !live_sha.is_empty() && marker.is_none() {
+    let live_asked = !live_sha.is_empty() && marker.is_none();
+    if live_asked {
+        if let Some(skip) = no_time(steps, IS_ANCESTOR_TIMEOUT) {
+            return skipped(skip);
+        }
         match steps.is_ancestor(repo, &live_sha, &chosen) {
             Ok(true) => {}
             Ok(false) => {
@@ -1037,7 +1052,11 @@ pub(crate) fn run_tick(
             Err(e) => return skipped(Skip::NonFf(format!("{e:#}"))),
         }
     }
-    if chosen != head {
+    // The same question is not asked twice. trace:BUG-3144 | ai:claude
+    if chosen != head && !(live_asked && head == live_sha) {
+        if let Some(skip) = no_time(steps, IS_ANCESTOR_TIMEOUT) {
+            return skipped(skip);
+        }
         match steps.is_ancestor(repo, &head, &chosen) {
             Ok(true) => {}
             Ok(false) => {
@@ -1050,6 +1069,9 @@ pub(crate) fn run_tick(
     }
     let passed_over = walk.passed_lines();
     let target = chosen;
+    if let Some(skip) = no_time(steps, FF_RESERVE) {
+        return skipped(skip);
+    }
     if let Err(e) = steps.wave_guard(repo, &layout.live("aida")) {
         return skipped(Skip::WavePinned(format!("{e:#}")));
     }
