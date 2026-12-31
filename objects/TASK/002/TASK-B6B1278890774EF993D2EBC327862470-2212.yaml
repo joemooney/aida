@@ -16,12 +16,12 @@ description: |-
   - make check-ci-fast green.
 
   Approved by the core advisor on 2026-12-28 without a brief signature (codex, test only). The last slice of STORY-3962: the story stops after D3 (see its D4/D5 sketch comment).
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T02:42:41.889365886Z
-modified_at: 2026-12-31T11:52:58.436691727Z
+modified_at: 2026-12-31T11:53:01.395673560Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:017a6026
@@ -216,6 +216,13 @@ comments:
   modified_at: 2026-12-31T11:52:58.436691727Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cbf2-42d3-7643-94fc-718fda48a6f4
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1, PR 6822. Request changes for TASK-4424''s conflicting mutation requirement and completing trailers. Reviewed the full landed diff a26f6fa24d73b849c4cab95d3ca6b91fefc62ff7 against main 8d2fde47ffbc0bfb63f7f4b6f3d63660300df097, attributed to the four-file change from 3e7e53a2b35a43170561a58d77f78fd1a547fd3e. The head is one commit behind. No finding depends on intervening base changes. CI pending at review time, fast gates and compile running, merge-hold-gate passed. Source inspection and PR evidence only. All three specs are In Progress.. No triage reason was given.'
+  created_at: 2026-12-31T11:53:01.395665541Z
+  modified_at: 2026-12-31T11:53:01.395665541Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bfae-8549-7ff2-b626-6de69e8fcdbb
   author: joe
@@ -327,6 +334,15 @@ history:
       - make check-ci-fast green.
 
       Approved by the core advisor on 2026-12-28 without a brief signature (codex, test only). The last slice of STORY-3962: the story stops after D3 (see its D4/D5 sketch comment).
+- id: 01a2cbf2-42d3-7643-94fc-7178f989e4db
+  author: joe
+  timestamp: 2026-12-31T11:53:01.395644725Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 47248201a2de3eba3a61d7150e93b5737fb84bda
   branch: integration
@@ -336,29 +352,3 @@ filed_at:
   vendor: claude
   session: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1, PR 6822. Request changes for TASK-4424's conflicting mutation requirement and completing trailers. Reviewed the full landed diff a26f6fa24d73b849c4cab95d3ca6b91fefc62ff7 against main 8d2fde47ffbc0bfb63f7f4b6f3d63660300df097, attributed to the four-file change from 3e7e53a2b35a43170561a58d77f78fd1a547fd3e. The head is one commit behind. No finding depends on intervening base changes. CI pending at review time, fast gates and compile running, merge-hold-gate passed. Source inspection and PR evidence only. All three specs are In Progress.
-
-    TASK-4424 (TASK-b6b1278890774ef993d2ebc327862470-2212) — partial
-    ac51dfb3 verified by cargo test -p aida-cli-lib task_4424_unknown_modules_in_lib, exact diagnostics at lines 1 and 3 for plain and restricted declarations and three negative controls.
-    acdec372 verified by cargo test -p aida-cli-lib story_3962_d3_core_names_no_dev_module, the implementer report and the five matching declarations in lib.rs:159–171.
-    Must-fail unverified. The PR names the fault and reports a red fixture. The worksheet explicitly requires green.
-    ac4eb16b verified by the PR's 53 passing fast source gates on 0038b7223858 and its identical test changes. The only difference in these four files is cfg(test) on diff_modified. Exact-head CI remains pending.
-
-    BUG-3159 — pass
-    acbbb982 verified by cargo test -p aida-cli-lib alias_answers_the_cross_cutting_gates_as_queue_work_does. An isolated child initializes separate GitHub and GitLab projects and changes directory before policy resolution.
-    ac06d55c verified by cargo test -p aida-cli-lib bug_3159_without_a_forge_the_policy_is_that_of_a_plain_write, asserting all four policy fields for ../local.git.
-    ac488889 verified by the equality assertion for numeric and explicit IDs and the PR's two red forge-policy fault runs.
-    ac0e8c3c verified by the diff. The alias changes are confined to task_1715_pr_review_alias_tests.rs.
-
-    BUG-3048 (BUG-b6b1278890774ef993d2ebc327862470-771) — pass with a deferred test gap
-    aca8d408 verified by cargo test -p aida-cli-lib bug_3048_ and the reported fault checks. Older cache, deleted holder, three holders, repeated IDs, canonical display and two- and three-pass chains are covered. The ownership loop settles cascading collisions in event, digest and flow rows.
-    aca5c1c6 verified by source inspection of history.rs:2214–2264 and cached_git_backend.rs:511–524. The requirements snapshot uses a read-only connection and the loop works in memory. The separate history index has its existing maintenance behavior. A post-query stale-cache assertion is missing.
-    acc05ecb verified by cargo test -p aida-cli-lib bug_3048_ and the current-object and snapshot counters. The loop adds no store lookup per event.
-  recovery_hint: address the review findings, move TASK-4424 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-31T11:51:01.812640941Z
