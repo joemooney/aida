@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:56.150216752Z
-modified_at: 2026-12-31T10:03:55.125198688Z
+modified_at: 2026-12-31T11:53:23.420398216Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0bbe4316
@@ -359,6 +359,11 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2cbf2-c41b-70f0-ac9c-300c74ab2cbf
+  author: joe
+  timestamp: 2026-12-31T11:53:34.491919379Z
+  session_id: 01a2cbf02308
+  changes: []
 filed_at:
   code_sha: d2cc1d304efd790e09d00802524a8eaf3e810685
   branch: main
@@ -368,3 +373,18 @@ filed_at:
   vendor: claude
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    BUG-3144 request changes. Reviewed all 35,594 bytes against main 8d2fde47ffbc0bfb63f7f4b6f3d63660300df097 and landed tree 9eb11c08303cd490aed771091df3f24b1db66a82. The head is 11 commits behind. The merge-base diff from 9ce4d4bfae57 matches the reviewed changes. The intervening forge.rs and dev_build.rs edits do not affect the findings. CI pending at review time with fast gates and fast compile running. Source review and existing evidence only.
+
+    AC1 FAIL. The first-parent walk preserves the older green at second 25, and only the newest unanswered SHA gets the shared 5s and 15s retries. The scoped deadline covers the API calls and restores the prior budget. A late green retry can still cause a scheduler kill before the tick records its outcome.
+    AC2 PASS. Unanswered reads persist a timestamped forge warning, including at zero or unknown distance. A subsequent answered scan clears it.
+    AC3 PASS. Ordinary and timed-out fetch failures share the 45s admission threshold. The fetch warning preserves earlier scan data and clearing a fetch-only record restores the no-scan display.
+    AC4 PASS. The recovery and persistent-outage fixtures check same-tick launch and unchanged promotion state respectively. The request deadline fixture exercises the real GitHub reader. The provisional fixture counts calls but advances time only for fetch, CI and waits.
+    The spec is Approved. The completing title and commit subjects require the remaining timing defect to be fixed before completion.
+  recovery_hint: address the review findings, move BUG-3144 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-31T11:53:23.420398216Z
