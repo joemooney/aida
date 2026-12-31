@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T10:14:20.752080206Z
-modified_at: 2026-12-31T14:54:30.972150863Z
+modified_at: 2026-12-31T15:34:59.552279213Z
 req_type: Bug
 comments:
 - id: 01a2c6ad-542b-75f0-9e0b-a309e5fc1331
@@ -170,6 +170,15 @@ comments:
     Another test that depends on its neighbours (seen 2026-12-31, only when many tests run in one process, so not in CI): two launcher tests, `noexec_preview_includes_prompt_source_context_path_env_and_guidance_files` and `verbose_diagnostics_never_print_the_full_prompt_text`, read AIDA_BUILD_PROFILE without a guard, while others set it to "invalid-for-test". Alone they are green. If somebody works on this spec: give both the same guard.
   created_at: 2026-12-31T14:54:30.972150863Z
   modified_at: 2026-12-31T14:54:30.972150863Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ccbd-7c03-72e3-91e6-364696eb4ea5
+  author: joe
+  content: |
+    DECISION (agent, 08:34): the program test `awaiting_notice_tracks_real_lease_through_session_end` (aida-cli/tests/task_1283_protocol_cli.rs) belongs to this family.
+    Why: it ends a real session, so the mail check reads the real process list. Inside a contained lane another lane's running `aida` is listed, but its program file can not be read, and the check rightly refuses ("Unknown means refuse"). So this test is red in every lane while another lane runs: four times in the lane of STORY-4551 slice 3. Wanted: the test does not depend on foreign processes; the refusal itself stays.
+  created_at: 2026-12-31T15:34:59.552279213Z
+  modified_at: 2026-12-31T15:34:59.552279213Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
