@@ -61,6 +61,7 @@ pub(super) fn add_other_disks(
     stats: impl Fn(&std::path::Path) -> Option<FsStats>,
 ) {
     const GIB: u64 = 1 << 30;
+    report.disk_stuck = crate::maintenance_schedule::disk_stuck_detail(&report.findings);
     let fixed = crate::kernel::config_lookup(cfg, "doctor", "disk_headroom")
         .and_then(|d| d.get("other_min_free_gib"))
         .and_then(|v| v.as_integer())
@@ -71,7 +72,15 @@ pub(super) fn add_other_disks(
     let Some(status) = report.disk_status.as_mut() else {
         return;
     };
-    for (fs, paths) in de::other_filesystems(&status.filesystems, folders, stats) {
+    let added = de::other_filesystems(&mut status.filesystems, folders, stats);
+    for row in status.filesystems.iter().filter(|r| r.folders.len() > 1) {
+        let id = disk_headroom_finding_id(row.role);
+        if let Some(f) = report.findings.iter_mut().find(|f| f.id == id) {
+            let also = row.also();
+            f.summary.push_str(&format!(" On the same disk: {also}"));
+        }
+    }
+    for (fs, paths) in added {
         let floor = fixed.map_or_else(
             || (fs.total as u128 * 15 / 100).min(100 * GIB as u128) as u64,
             |gib| gib.saturating_mul(GIB),
@@ -79,25 +88,28 @@ pub(super) fn add_other_disks(
         let (role, path) = &paths[0];
         let mut row = de::FsStatus::new(role, path, fs);
         row.other_floor = Some(floor);
-        status.filesystems.push(row);
+        row.folders = paths.clone();
         if fs.avail < floor {
             let names = paths
                 .iter()
                 .map(|(name, path)| format!("{name} ({})", path.display()))
                 .collect::<Vec<_>>()
                 .join(", ");
+            let free = crate::worktree_reclaim::human_bytes(fs.avail);
+            let limit = crate::worktree_reclaim::human_bytes(floor);
+            let low = format!("{free} free, below the {limit} floor");
+            report.disk_alerts.push(format!("{}: {low}", row.names()));
             report.findings.push(DoctorFinding {
                 category: DISK_HEADROOM_CATEGORY.into(),
                 id: format!("disk-headroom-{role}"),
                 summary: format!(
-                    "{names}: {} free, below the {} floor (`[doctor.disk_headroom] other_min_free_gib`)",
-                    crate::worktree_reclaim::human_bytes(fs.avail),
-                    crate::worktree_reclaim::human_bytes(floor),
+                    "{names}: {low} (`[doctor.disk_headroom] other_min_free_gib`)"
                 ),
                 action: "This project's build caches are on another disk. Nothing is reclaimed automatically. aida deletes nothing here.".into(),
                 safe_heal: false,
             });
         }
+        status.filesystems.push(row);
     }
     report.total = report.findings.len();
 }
