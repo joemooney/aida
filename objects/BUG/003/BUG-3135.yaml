@@ -24,7 +24,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:20:24.589075959Z
-modified_at: 2026-12-31T00:44:06.867473180Z
+modified_at: 2026-12-31T00:44:09.005600044Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -79,6 +79,22 @@ comments:
   created_at: 2026-12-31T00:41:55.142360065Z
   modified_at: 2026-12-31T00:41:55.142360065Z
   session_id: 01a2c98691d2
+- id: 01a2c98d-e4c4-79b3-be13-86a2cd03bdf1
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on review 1 of PR 6798 (13652cd3, BUG-3135). Round 2 of 4, one commit on that head, in a codex lane with a brief of the product seat.
+    1. TRUE, the main point: the watch keeps only the LAST line of the child's log, and with the output an agent gets that is the help line. The constant and the reason are lost, so the three later tries never happen. Repair: when the end of the log has a line with one of the two constants, that line is the reason; without one, the last line as today. The test runs the real command with its output into a log file as the watch does it, and goes through `log_tail`, the waiting times and the limit of three; the test that hands in the text itself stays only as an addition.
+    2. TRUE: reasons are thrown away. When the branch can not be read, the forge's own refusal is in the text, and one command that shows the request by its number; when the story was made and the second look into the queue fails, that error is told, not the success of the maker.
+    3. TRUE: the pickup goes through the wrapper for authors, which also clears the caller's own hold and moves the spec of the caller's own session. Call the filing function below it (`try_auto_queue_pr_review`) directly, with the text for "no session"; print its outcome as before. Test: a hold and a lease of another spec in the caller's worktree are untouched.
+    4. TRUE, small: before anything is written, the request that the branch leads to must have the number N; if another request answers (same branch, another base), nothing is written and the end is the one that is NOT tried again, naming both numbers.
+    5. NOT in this change: a request whose TITLE names two specs while its commits name none. The maker counts commits only, as on main, and this project's rule asks for the trailers. The end must then say that reason and is NOT tried again, because trying can not help. Criterion 1 says so now.
+    6. NOT in this change: two pickups at the same moment that both add a story. No lock is built; the PR text names the place, as it does. Criterion 1 says so now.
+    7. Tests besides: a story that is in the queue already is chosen (assert its id and the request's number); after a half-done first try (story made, second look failed) the next try takes that story and adds none.
+    The title stays "(BUG-3135)". Aim at 40 program and 110 test lines more; the slowest test below 15 s.
+  created_at: 2026-12-31T00:44:09.005600044Z
+  modified_at: 2026-12-31T00:44:09.005600044Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c754-2be4-75f1-b37e-124bf8c4f169
   author: joe
