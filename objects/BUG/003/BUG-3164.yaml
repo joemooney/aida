@@ -27,7 +27,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T14:08:54.686367095Z
-modified_at: 2026-12-31T17:53:22.128306704Z
+modified_at: 2026-12-31T17:54:44.672771411Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3f04fc8b
@@ -70,6 +70,22 @@ comments:
   created_at: 2026-12-31T17:53:07.300489511Z
   modified_at: 2026-12-31T17:53:07.300489511Z
   session_id: 01a2cd377f6d
+- id: 01a2cd3d-6e46-7682-a69c-2b20b6315e2a
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-31 on the first review of PR 6835 (d770a723, BUG-3164). Round 2 of at most 4, one new commit on that head, no force push. The findings are true; I had missed 1, 3 and 4 when reading.
+    1. ONLY A REQUEST OF ORIGIN'S OWN BRANCH. `origin_request` accepts a row only when `source_branch` is the branch, and `source_project_id` and `target_project_id` are both there and equal. Exactly one such open row: that one. None, or more than one: refused with a reason, one line on stderr, nothing posted. Rows of other forks with the same branch name do not count and are no reason to refuse. The list must be complete (a full page: read the next one, or refuse); never "the first row". Both notices use this one function. The shared `glab_lookup_from_list_output` and its other callers stay as they are. The check `require_publication_change` in the ship path stays.
+    2. A HOST WITHOUT A DOT IN AN HTTP ADDRESS: not in this change. The rule `host_is_alias` is shared by nine places, the merge hold among them, and main behaves the same. It gets its own bug. Say so in the PR text in one sentence.
+    3. THE REASON GLAB GAVE: when stderr is empty, the failure of a note names the message in the answer's body, through `gitlab_api_message` as the reads do. When both are there, stderr as now.
+    4. ONE NUMBER: the receipt `published-notices/<number>-<tip>` and the warnings (ship and salvage) use the number the notice goes to. So the lookup comes before the receipt is read. When the lookup itself fails, the warning says that no open request was found in origin's project and does not send the reader to another number. On GitHub nothing changes.
+    5. THE TITLE stays "(BUG-3164)": with 1, 3 and 4 the change is complete.
+    TESTS: (1) two open rows for the branch, first !88 with source project 2 and target 1, then !77 with 1 and 1: both notices go to 77, 88 gets nothing; only the foreign row: nothing posted, one line; two own rows: nothing posted; a row without one of the two IDs: nothing posted. (3) HTTP 403 with a message in the body, empty stderr, exit 1: the message is in the error. (4) the opened request is !77 upstream and origin's is !12: receipt and warning name 12, a second run posts nothing. The fixture uses different numbers for the two projects.
+    MUST FAIL, each alone: the first row taken; the project IDs not compared; a missing ID taken as equal; stderr only; the receipt with the old number.
+    SIZE: aim at 45 program and 110 test lines; name the count, stop above 120 or 260.
+  created_at: 2026-12-31T17:54:44.672771411Z
+  modified_at: 2026-12-31T17:54:44.672771411Z
+  session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2cc72-e234-7780-bc1d-7445ce23a888
   author: joe
