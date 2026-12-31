@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T07:39:52.708451941Z
-modified_at: 2026-12-31T16:33:56.535683875Z
+modified_at: 2026-12-31T17:51:29.779757791Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:017a6026
@@ -593,6 +593,23 @@ comments:
     A reference merge (commit 7d8f9a692947, `(Refs STORY-4652)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-31T15:42:36.066568283Z
   modified_at: 2026-12-31T15:42:36.066568283Z
+- id: 01a2cd3a-cdbf-7d51-9770-15a4ef7645c4
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD 92c5ab8a12d1333ca27b316c4518d8ae05a13cf1 and pending native lane diff. The merge-base diff is empty and the pending diff covers four tracked files. The host creates the commit after exit.
+    AC1: [evidence: behavioral-test] story_4652_without_setting checks ordinary scheduling and ledger shape. The opt-in check is in maintenance_schedule.rs:506.
+    AC2: [evidence: behavioral-test] story_4652_suppressed_failure and story_4652_interval_watched check suppression, mail, events and the next trip. story_4652_p2_quiet checks explicit listing and quiet delivery at maintenance_schedule.rs:3401.
+    AC3: [evidence: behavioral-test] story_4652_steps checks six acknowledgments. story_4652_p2_throughput_guard and story_4652_p2_label_only cover source identity and joined labels at maintenance_schedule.rs:2566. story_4652_p2_concurrent_done exercises both writers at schedule_ledger.rs:515.
+    AC4: [evidence: behavioral-test] story_4652_between_ticks, story_4652_success_resets and story_4652_p2_success_before_done cover shared and local recovery, the timed trip and a delayed mark at maintenance_schedule.rs:515 and :2585.
+    AC5: [evidence: behavioral-test] story_4652_listings checks the seconds and latest failure. story_4652_p2_listing_success and story_4652_p2_printable exercise the three readers and plain text escaping with raw JSON at maintenance_schedule.rs:522, :602 and :3124.
+    AC6: [evidence: behavioral-test] story_4652_bad_values, story_4652_warnings and story_4652_p2_bad_date cover invalid settings, shadowed warnings and an overflowing deadline at maintenance_schedule.rs:1102.
+    Checked case and whitespace handling against trigger parsing, the exact guard label, RFC3339 suffixes and the missing-time fallback. Checked empty and mixed lists, the last step, a rebound job and joined names, both concurrent pause states, and newline and escape characters. The manual at docs/cli/03-work-autonomy.md:640 agrees with the three readers. The quiet fixture initially matched the watched job name. I gave it a recent failure and checked the seat route specifically. Each isolated fault failed its intended assertion, and all eight controls passed. The saved diff matched after cleanup. No authority or contract clauses changed. Older trips without timestamps rely on the mark time, and a date close to the representable limit can still exceed it at a later acknowledgment.
+    The final filtered suite passed all 492 tests. The CLI build, portability check, 51 ratchet tests, store-writer check and workspace-target rustfmt check passed. The runner refused the standalone cargo fmt command.
+  created_at: 2026-12-31T17:51:29.779757791Z
+  modified_at: 2026-12-31T17:51:29.779757791Z
+  session_id: 01a2ccf2e18f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2ca62-4918-7413-977a-dc830e98b7eb
   author: joe
