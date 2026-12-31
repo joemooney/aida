@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-30T23:18:06.889602086Z
+last_run: 2026-12-31T00:03:39.598831403Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: approved ones wait in the landing line; 6792 6794 6795 in repair
-due_since: 2026-12-30T23:55:21.563974643Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-30T23:42:25.801268618Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: no head without verdict; drafts are in repair
