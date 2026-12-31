@@ -24,7 +24,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:20:24.589075959Z
-modified_at: 2026-12-31T04:34:43.131275057Z
+modified_at: 2026-12-31T04:41:31.308138298Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -201,6 +201,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3135 round 2. Reviewed the complete landed diff against main b5c56e3971200f3324d4e574deff0320db0e0e9c (merge base 27c000cd60767d86abbdc5860b2a5310bf72e121, landed tree 2fb89b44d3adaa487f876e2970dc0e1ff698a6c2). Head is five commits behind. The intervening TASK-4438 change moved the cwd check into fast CI. The library already enforced that rule. The pickup findings also apply on the original head. Source review and existing CI only. Fast compile failed in the source guard, job 163774530346. Fast gates were pending at review time.. No triage reason was given.'
   created_at: 2026-12-31T04:34:43.131271032Z
   modified_at: 2026-12-31T04:34:43.131271032Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ca67-37bc-7401-83ea-f71d3d87adbe
+  author: joe
+  content: 'ADVISOR 2026-12-30: brief of round 3 signed, sha b6eb3bff70b8.'
+  created_at: 2026-12-31T04:41:31.308138298Z
+  modified_at: 2026-12-31T04:41:31.308138298Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
