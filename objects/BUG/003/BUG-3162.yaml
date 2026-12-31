@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T10:51:57.566003826Z
-modified_at: 2026-12-31T13:36:57.622693073Z
+modified_at: 2026-12-31T13:36:58.638908234Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1a7c8aae
@@ -169,6 +169,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-31T13:36:57.430701627Z
   modified_at: 2026-12-31T13:36:57.430701627Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc51-6e38-78e1-aa9a-7919d1102bf2
+  author: joe
+  content: 'PR 6825: first review: a refused branch update is written again for ever, a failed readiness is not stored, the line of a stopped pass loses its counts'
+  created_at: 2026-12-31T13:36:58.424561293Z
+  modified_at: 2026-12-31T13:36:58.424561293Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
