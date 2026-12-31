@@ -23,7 +23,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T14:09:24.070360744Z
-modified_at: 2026-12-30T17:28:42.354707665Z
+modified_at: 2026-12-31T04:54:41.549082134Z
 req_type: Bug
 comments:
 - id: 01a2c7ff-3b82-7782-a03d-4243e7b643e8
@@ -31,6 +31,13 @@ comments:
   content: 'ADVISOR SIGN-OFF 2026-12-30: brief-BUG-3134.md ca97fa13b199; starts when PR 6767 and BUG-3141 are on main.'
   created_at: 2026-12-30T17:28:42.354707665Z
   modified_at: 2026-12-30T17:28:42.354707665Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ca73-46b0-78f3-9a89-b47375aab4db
+  author: joe
+  content: 'ADVISOR 2026-12-30: brief signed again, sha e9e7f99fa7c4; with the text for a linked .gitignore.'
+  created_at: 2026-12-31T04:54:41.549082134Z
+  modified_at: 2026-12-31T04:54:41.549082134Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
