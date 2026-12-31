@@ -332,7 +332,7 @@ fn baseline(project: u64, second: u64, build: bool) -> de::GrowthSample {
 
 fn scheduled(root: &Path, date: u32, freed: u64) -> DoctorReport {
     let probe = |path: &Path| {
-        let second = path.ends_with("target") || path.starts_with("/h");
+        let second = path.ends_with("target") || path.starts_with("/only-local");
         Some(stats(if second { 2 } else { 1 }, 200, 100))
     };
     let before = Cell::new(true);
@@ -341,7 +341,10 @@ fn scheduled(root: &Path, date: u32, freed: u64) -> DoctorReport {
         None,
         true,
         DiskInputs {
-            folders: vec![("home", "/h".into()), ("temp", "/h/scratch".into())],
+            folders: vec![
+                ("home", "/only-local".into()),
+                ("temp", "/only-local/t".into()),
+            ],
             stats: probe,
             growth_stats: probe,
             host: Some("local".into()),
@@ -381,10 +384,19 @@ fn bug_3148_growth_scheduled_home() {
     let r = run_growth(0, 41, false, 0);
     assert_eq!(r.total, 1);
     assert_eq!(r.findings[0].id, "disk-headroom-growth");
-    assert_eq!(r.findings[0].summary, "24h disk growth is 41.0 GiB/day on the disk with home, temp (/h), above the 30 GiB/day threshold");
+    let summary =
+        "24h disk growth is 41.0 GiB/day on the disk with home, temp, above the 30 GiB/day threshold";
+    assert_eq!(r.findings[0].summary, summary);
+    // What the scheduled job passes on: names and rate, no path.
+    // trace:BUG-3148 | ai:claude
+    let reason = r.disk_fail_reason().unwrap();
+    assert!(reason.contains(summary), "{reason}");
+    assert!(!reason.contains("only-local"), "{reason}");
     let status = r.disk_status.unwrap();
     assert_eq!(status.growth_gib_per_day, Some(0.0));
-    assert!(de::render_status(&status).contains("/h  floor 30.0 GiB  24h growth 41.0 GiB/day"));
+    assert!(
+        de::render_status(&status).contains("/only-local  floor 30.0 GiB  24h growth 41.0 GiB/day")
+    );
     assert_eq!(
         serde_json::to_value(status).unwrap()["filesystems"][1]["growth_gib_per_day"],
         41.0
@@ -396,7 +408,7 @@ fn bug_3148_growth_fastest_first() {
     let r = run_growth(35, 41, false, 0);
     assert_eq!(r.total, 1);
     assert!(r.findings[0].summary.contains(
-        "41.0 GiB/day on the disk with home, temp (/h), 35.0 GiB/day on the disk with project"
+        "41.0 GiB/day on the disk with home, temp, 35.0 GiB/day on the disk with project"
     ));
 }
 
@@ -433,6 +445,30 @@ fn bug_3148_growth_missing() {
         assert_eq!(rows[0].growth_gib_per_day, Some(41.0));
         assert_eq!(rows[1].growth_gib_per_day, None);
     }
+}
+
+// trace:BUG-3148 | ai:claude
+#[test]
+fn bug_3148_growth_overlap_on_one_disk() {
+    let tmp = tempfile::tempdir().unwrap();
+    de::append_growth_sample(tmp.path(), baseline(41, 41, false)).unwrap();
+    // The second run began before the first ended; both freed space on disk 1.
+    for (start, end) in [(10, 12), (11, 13)] {
+        let mut run = baseline(41, 41, false);
+        run.started_at = Some(day(1) + chrono::Duration::hours(start));
+        run.at = day(1) + chrono::Duration::hours(end);
+        run.disks[0].3 = 5 * GIB;
+        de::append_growth_sample(tmp.path(), run).unwrap();
+    }
+    let r = scheduled(tmp.path(), 2, 0);
+    assert_eq!(r.total, 1);
+    assert_eq!(
+        r.findings[0].summary,
+        "24h disk growth is 41.0 GiB/day on the disk with home, temp, above the 30 GiB/day threshold"
+    );
+    let rows = r.disk_status.unwrap().filesystems;
+    assert_eq!(rows[0].growth_gib_per_day, None);
+    assert_eq!(rows[1].growth_gib_per_day, Some(41.0));
 }
 
 #[test]

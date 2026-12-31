@@ -394,13 +394,9 @@ fn report_disk_growth(
             rates.sort_by(|a, b| b.0.total_cmp(&a.0));
             rates
                 .into_iter()
-                .map(|(rate, row)| {
-                    format!(
-                        "{rate:.1} GiB/day on the disk with {} ({})",
-                        row.names(),
-                        row.path
-                    )
-                })
+                // Names only: a scheduled job passes this text on.
+                // trace:BUG-3148 | ai:claude
+                .map(|(rate, row)| format!("{rate:.1} GiB/day on the disk with {}", row.names()))
                 .collect::<Vec<_>>()
                 .join(", ")
         };
