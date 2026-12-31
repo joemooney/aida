@@ -15,12 +15,12 @@ description: |
   - [ ] A missing merge base is never taken as "nothing changed": the step stays red.
   - [ ] A test shows all three: base there at once, there only after the second try, never there.
   - [ ] Every other step of ci.yml that needs the merge base after a fetch is named in the change's text, with the reason why it needs this or not.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T06:04:28.614084370Z
-modified_at: 2026-12-31T07:43:39.951622415Z
+modified_at: 2026-12-31T07:48:54.944669027Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -79,6 +79,12 @@ comments:
   created_at: 2026-12-31T07:43:39.951617383Z
   modified_at: 2026-12-31T07:43:39.951617383Z
   session_id: 01a2cae18adf
+- id: 01a2cb12-dc1e-7210-83c3-d582f7aa7b88
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-31T07:49:00.574698066Z
+  modified_at: 2026-12-31T07:49:00.574698066Z
+  session_id: 01a2cb0f6e1a
 history:
 - id: 01a2cab3-e765-70a3-a719-bbb6497f0624
   author: joe
@@ -151,6 +157,14 @@ history:
   timestamp: 2026-12-31T07:41:52.680693412Z
   session_id: 01a2cae18adf
   changes: []
+- id: 01a2cb12-dc1e-7210-83c3-d578e0a4e3cd
+  author: aida-orchestrator
+  timestamp: 2026-12-31T07:49:00.574693569Z
+  session_id: 01a2cb0f6e1a
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: ca3524d6f467b8d19d1c741cf6d06a173de78e95
   branch: main
@@ -160,3 +174,19 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1, BUG-3160 PASS for the five acceptance criteria, REQUEST CHANGES for a separate FAST regression. Bug protocol, the PR touches at least one test file — met by tests/test_ci_merge_base.sh. The supplied untraced list is covered by the new fixture and the change text. Source inspection and implementer evidence only. CI pending at review time. The PR title and sole commit both end in (BUG-3160), consistent with the completed scope and Done status.
+    BUG-3160.ac819a00 verified by scripts/ci-merge-base.sh:13–29 and bash tests/test_ci_merge_base.sh cases a, b, d and g. The helper checks after the depth-200 base plus HEAD fetch, including on error, and retries with a base-only fetch using --unshallow when shallow.
+    BUG-3160.acd071bd verified by scripts/ci-merge-base.sh:18–33 and bash tests/test_ci_merge_base.sh cases c and f. The combined streams, exit codes and final shallow state are printed. Case c checks both markers and true, f checks false.
+    BUG-3160.ac89c311 verified by bash tests/test_ci_merge_base.sh cases c and f, scripts/check-help-golden-cochange.sh:21–24 and ci.yml:246,1474–1475. A final miss exits 2 under Bash -e, and the checker independently refuses a missing base.
+    BUG-3160.ace7c393 verified by bash tests/test_ci_merge_base.sh cases e (already present), a (first fetch), b (second fetch), c and f (never).
+    BUG-3160.acb54fac verified by the PR body and commit’s Other fetches section against ci.yml:704–717,1216–1286,1486–1498,1539–1632. Doc-intent needs a three-dot diff, trace and separated crates need commit ranges, timing needs a parent, and portability and the other ratchets read trees or pinned objects.
+    P1 regression. The FAST help guard can compare against the wrong branch. With origin/HEAD pointing to origin/main, origin/release at HEAD, and a PR changing a CLI _args.rs file without a golden update or opt-out, export HELP_BASE=release before make check-ci-fast. On pinned main a407c2c042877770e88e09a1038cde596fdb1ffa the runner substitutes main and the checker exits 1. The new ci.yml:1463–1475 trusts the inherited release value because scripts/check-ci-gates.py:132–136,501–507,870–881 drops step env and forwards the process environment. The helper finds HEAD as the merge base, and scripts/check-help-golden-cochange.sh:50–54 returns success on an empty diff. Set the help step’s base from the runner’s resolved default branch independently of ambient HELP_BASE and cover this conflict in the runner tests.
+    Reviewed the complete landed diff against pinned main using tree 82122f7ca1e565f5cc3bdef9acb99085bae76cd8. The one intervening commit affects allocation code and tests. The finding is independent of that change.
+  recovery_hint: address the review findings, move BUG-3160 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-31T07:48:54.944669027Z
