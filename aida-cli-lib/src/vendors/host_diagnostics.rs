@@ -3,7 +3,7 @@
 use crate::lane_host::{check, Check};
 use aida_core::exec_context::Environment;
 use std::ffi::OsString;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 pub(crate) fn codex_config_check(body: Option<&str>) -> Check {
@@ -206,6 +206,19 @@ pub(crate) fn codex_home(home: &Path, env: &Environment) -> std::path::PathBuf {
         .filter(|p| !p.is_empty())
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| home.join(".codex"))
+}
+
+// trace:BUG-3148 | ai:codex
+pub(crate) fn data_folders(home: &Path, env: &Environment) -> [(&'static str, PathBuf); 3] {
+    let claude = env.get("CLAUDE_CONFIG_DIR").filter(|v| !v.is_empty());
+    [
+        (
+            "claude",
+            claude.map_or_else(|| home.join(".claude"), PathBuf::from),
+        ),
+        ("codex", codex_home(home, env)),
+        ("antigravity", home.join(".gemini/antigravity-cli")),
+    ]
 }
 
 pub(crate) fn user_preset_matches(home: &Path) -> bool {

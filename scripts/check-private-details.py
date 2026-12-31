@@ -17,7 +17,6 @@ SERVICES = {
     "noreply@anthropic.com",
     "git@github.com", "git@ssh.github.com",
     "git@gitlab.com", "git@altssh.gitlab.com",
-    "git@gitlab.joemooney.com",
 }
 EXAMPLES = {
     "git@corp.github.com", "git@gitlab.corp",

@@ -53,7 +53,7 @@ See also: [`workflow-patterns.md`](workflow-patterns.md) (when a fix must ship a
 
 ### feedback_batch_drain_ignores_approved_work_outside_the_batch
 
-2026-09-19: throughput sat at ~0.75 merges/hour and the operator asked why. The cause was not the implementer (6.5 min median) and not CI (60 runs, 0s queue wait). My standing launcher drove `queue work --batch followups-0918h`, and that batch had drained to 3 open members while 16 approved, routed, mode-groomed specs — the whole next wave the advisor had already groomed — sat in the same `role:implementer` queue outside the filter. Every relaunch re-drove the same 2-3 specs; the last wave reported `shipped:0 shelved:2`. Switching the launcher to the current batch took the wave from 3 members to 18.
+2026-09-19: throughput sat at ~0.75 merges/hour. The cause was not the implementer (6.5 min median) and not CI (60 runs, 0s queue wait). My standing launcher drove `queue work --batch followups-0918h`, and that batch had drained to 3 open members while 16 approved, routed, mode-groomed specs — the whole next wave the advisor had already groomed — sat in the same `role:implementer` queue outside the filter. Every relaunch re-drove the same 2-3 specs; the last wave reported `shipped:0 shelved:2`. Switching the launcher to the current batch took the wave from 3 members to 18.
 
 **Why:** `--batch` filters before the drain looks at the queue, and neither the start-up banner nor `aida drain status` mentions the queue the batch was drawn from. A batch that has drained to near-empty is indistinguishable from a healthy small batch. Filed as BUG-1284 (report the excluded count at start-up, in drain status, and on the QueueDrained event).
 
@@ -68,7 +68,7 @@ Related: [[feedback_dont_declare_drained_from_filtered_view]], [[project_burst_u
 
 ### feedback_charge_forward_autonomously
 
-The user explicitly granted standing autonomy and demanded pace: *"proceed with your best effort, no need to wait for my approval … we need to pick up the pace and stop relying on me … you are losing ground by constantly waiting for me … Charge forward without me."*
+Use your best judgment and keep work moving under standing approval. Waiting for approval at every step slows delivery.
 
 **Why:** the bottleneck was the advisor pausing for approval after nearly every item. That cadence is too slow for the project's stakes (needs real users / momentum; over-deliberation = irrelevance). Speed of shipping correct work matters more than per-step confirmation.
 
@@ -83,7 +83,7 @@ Refines the advocacy stance in [[feedback_advocate_not_be_passive]] — and supe
 
 ### feedback_dont_declare_drained_from_filtered_view
 
-Two compounding errors caught by the operator (2026-06-01) when I declared the
+Two errors compounded when I declared the
 bug backlog "drained" and stopped the burn-down loop.
 
 ## Error 1 — concluding "drained" from a filtered view
@@ -134,7 +134,7 @@ when the architectural root needs a sign-off.
 
 ### feedback_oversight_supervisor_layer_smooths_drains
 
-Operator directive (2026-09-12): "a breakthrough this past week was your oversight of the process… I don't want to lose whatever magic we stumbled upon that helped this automated drain work more smoothly without my intervention or needing to communicate back and forth between agents." KEEP DOING IT until a better formalized strategy exists.
+Keep supervising automated drains until a better formal process exists. Active oversight keeps work moving without making the operator intervene or relay messages between agents.
 
 **What the "magic" actually was:** a third layer above the drain. Not the advisor (who DRIVES) and not the implementer (who EXECUTES) — an OVERSIGHT/meta-supervisor (I ran it from the product seat + monitors + mailbox) that:
 - watched drain EVENTS (event-driven, not timer-poll) for stalls / false-parks / misalignment;
@@ -149,13 +149,13 @@ Operator directive (2026-09-12): "a breakthrough this past week was your oversig
 3. Clear layering: operator DECIDES · oversight COORDINATES/triages · advisor DRIVES · implementer EXECUTES.
 4. Proactive alignment + triage (catch-and-fix, not wait-for-the-operator).
 
-**How to apply / where it goes:** this is beyond the product seat's propose-only remit and is a candidate for a FORMALIZED oversight seat or a spawned supervisor process (operator's own framing: "a separate role or spawn a different process"). STORY-1051 (auto re-drive supervisor) + STORY-1052 (nudge loop) are the AUTOMATED slivers; the LIVE version is judgment-driven oversight. Ties to [[feedback-substrate-first-never-rely-on-agent-awake]], EPIC-62. Do NOT let this bleed into the EPIC-63 entry lane (which is deliberately NO-machinery).
+**How to apply / where it goes:** this is beyond the product seat's propose-only remit and is a candidate for a FORMALIZED oversight seat or a spawned supervisor process. STORY-1051 (auto re-drive supervisor) + STORY-1052 (nudge loop) are the AUTOMATED slivers; the LIVE version is judgment-driven oversight. Ties to [[feedback-substrate-first-never-rely-on-agent-awake]], EPIC-62. Do NOT let this bleed into the EPIC-63 entry lane (which is deliberately NO-machinery).
 
 ### feedback_queue_autonomous_ready_filings_at_filing
 
 When the advisor files a spec it has ALREADY judged straightforward + autonomous-safe (i.e. it deliberately gave it NO parking tag — no `needs-human` / `needs-supervised-build` / `deferred:*` / `review:draft-only`), QUEUE it in the same breath (`aida backlog groom --specs <id>`, or `aida queue add`, from a shell holding the advisor grant — `eval "$(aida role enter advisor)"` at a TTY; an env prefix confers nothing). Queue membership + absence of a parking tag IS the durable "advisor-cleared-for-burndown" record — `aida burndown run` then picks it up with zero re-analysis.
 
-**Why:** Filing `--status approved` but NOT queuing drops the spec into "backlog limbo" (`aida backlog list` = Approved-but-not-queued). It then needs a SECOND touch to reach burndown, and `aida backlog groom` re-derives a risk chip (low/med/high heuristic) that is NOT the advisor's recorded judgment and can diverge from it (e.g. a keyboard-supervised spec chips `high`; an autonomous-fine one chips `med`). The analysis the advisor already did at filing gets thrown away and redone. Operator caught this 2026-06-11: "you did the analysis once — don't make yourself do it again."
+**Why:** Filing `--status approved` but NOT queuing drops the spec into "backlog limbo" (`aida backlog list` = Approved-but-not-queued). It then needs a SECOND touch to reach burndown, and `aida backlog groom` re-derives a risk chip (low/med/high heuristic) that is NOT the advisor's recorded judgment and can diverge from it (e.g. a keyboard-supervised spec chips `high`; an autonomous-fine one chips `med`). The analysis the advisor already did at filing gets thrown away and redone.
 
 **How to apply:** Autonomous-ready filing → `aida add … --status approved` then immediately groom/queue it. NOT-autonomous → file WITH the right parking tag and leave it parked (the parking tag is the discriminator; queue membership is the positive clear). Don't auto-queue keystone-adjacent/meta work — leave it `awaiting sign-off` for a keyboard call. Atomic file+approve+queue is tracked as TASK-754 (`aida add --queue`). Generic AIDA-advisor discipline (any project with burndown). Links: [[feedback_dont_declare_drained_from_filtered_view]] [[feedback_capture_over_concentration]] [[feedback_reliability_fixes_use_keyboard_not_drain]].
 
@@ -291,9 +291,9 @@ A cheap heuristic for "is this load-bearing": **does the operator's day go diffe
 
 ### feedback_unbounded_goal_loops_the_stop_hook
 
-A session-scoped Stop-hook `/goal` whose condition is **unsatisfiable or asymptotic** (2026-09-12: "close all open items", when closing spawns follow-ups so open never hits zero) makes the Stop hook fire on every turn-end indefinitely, re-invoking the assistant with the same "goal not satisfied" feedback.
+A session-scoped Stop-hook `/goal` whose condition is **unsatisfiable or asymptotic** (for example, reaching zero open items when each closure creates follow-ups) makes the Stop hook fire on every turn-end indefinitely, re-invoking the assistant with the same "goal not satisfied" feedback.
 
-**Why it's a trap:** the operator retiring the goal in PROSE ("stop the autonomous loop") does NOT mechanically clear it — the goal stays active until `/goal clear`. So the hook keeps looping even after the operator has explicitly moved on. The assistant then either churns redundant acknowledgements or manufactures busywork to feed the hook.
+**Why it's a trap:** a request to stop means you must halt autonomous work, but the goal stays active until `/goal clear`. So the hook keeps looping even after the operator has explicitly moved on. The assistant then either churns redundant acknowledgements or manufactures busywork to feed the hook.
 
 **How to apply:**
 - When setting a standing goal for a long-horizon loop, prefer a BOUNDED, checkable condition (a batch merged, a PR count, a spec reaching Completed) over an open-ended "close everything."
