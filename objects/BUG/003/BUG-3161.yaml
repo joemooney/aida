@@ -30,8 +30,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T07:05:43.910408123Z
-modified_at: 2026-12-31T16:41:46.480560665Z
+modified_at: 2026-12-31T16:42:30.928336518Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:3f47d3a9
+- deferred-comment:finding-hash:67aacb50
+- deferred-comment:finding-hash:9558c000
+- deferred-comment:finding-hash:a50fba9e
+- deferred-comment:finding-hash:d243a81f
 relationships:
 - rel_type:
     custom: implemented-by
@@ -102,6 +108,66 @@ comments:
   created_at: 2026-12-31T16:41:46.480552658Z
   modified_at: 2026-12-31T16:41:46.480552658Z
   session_id: 01a2cc691db3
+- id: 01a2ccfb-49f3-7473-b965-bc8c76c326ef
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:67aacb50
+
+    from-review:BUG-3161
+    Reviewed sha: 3dee3ec5b27be735998f226a743bb1e9ff3f5325
+
+    BUG-3161.ace8e4c0 requires both short forms to “do no work for reviews, pending decisions and findings”. With an approved human-only BUG-1 and a draft finding tagged from-implementer:BUG-1, expect BUG-1 followed by LF without indexing or formatting the finding. The moved return in human.rs:792 still follows collect_open_facts at 688 and explain_reasons at 737. By source inspection burndown_run.rs:2493,2539–2543 builds and copies the finding list and burndown.rs:1000–1007 formats the triage reason before the short path discards it. The same work occurred on main 92c5ab8a12d1333ca27b316c4518d8ae05a13cf1. The PR skips the separate count but leaves this explicitly covered work inside its short path. Project only the fields needed for membership on short calls, retaining the pending flag needed by the classifier and the existing ID order.
+  created_at: 2026-12-31T16:42:30.259991340Z
+  modified_at: 2026-12-31T16:42:30.259991340Z
+  session_id: 01a2ccf7803b
+- id: 01a2ccfb-4aa6-7f43-bc0a-4c525fa8416d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d243a81f
+
+    from-review:BUG-3161
+    Reviewed sha: 3dee3ec5b27be735998f226a743bb1e9ff3f5325
+
+    BUG-3161.ace8e4c0 test gap in human.rs:834–837 and 2263–2307. The fixture has no linked draft finding and FINDINGS counts entry to the full-view triage conditional even when the policy assigns triage to the advisor. It misses the actual collect_findings_by_spec call in collect_open_facts. Add a linked draft finding and observe the actual index and reason construction for both aliases, with a full-view positive control. The current zero counter passes despite the earlier work.
+  created_at: 2026-12-31T16:42:30.438261532Z
+  modified_at: 2026-12-31T16:42:30.438261532Z
+  session_id: 01a2ccf7803b
+- id: 01a2ccfb-4b43-7c81-8c9d-c3ca81403102
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a50fba9e
+
+    from-review:BUG-3161
+    Reviewed sha: 3dee3ec5b27be735998f226a743bb1e9ff3f5325
+
+    BUG-3161.acf1f45f follow-up for the existing partial-read policy. If the only canonical YAML is individually unreadable or malformed, object_store.rs:833–873 warns and skips it and git_backend.rs:3279 returns a successful store. human.rs:2333–2334 explicitly expects success for broken YAML. The same loader and short output apply at main 92c5ab8a12d1333ca27b316c4518d8ae05a13cf1. Clarify whether skipped objects should fail the short view and, if so, test nonzero exit for a sole unreadable object on both aliases. Whole-store failure already propagates.
+  created_at: 2026-12-31T16:42:30.595820464Z
+  modified_at: 2026-12-31T16:42:30.595820464Z
+  session_id: 01a2ccf7803b
+- id: 01a2ccfb-4bec-73e0-be1c-f2ec0423fbbe
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3f47d3a9
+
+    from-review:BUG-3161
+    Reviewed sha: 3dee3ec5b27be735998f226a743bb1e9ff3f5325
+
+    The human command description in human_cmd.rs:52–55 and the list --human description in requirements_cli.rs:4531–4536 still describe the complete decision and review view alongside --short. Qualify those descriptions as full-view behavior and refresh the snapshot so they agree with the new option text.
+  created_at: 2026-12-31T16:42:30.764302919Z
+  modified_at: 2026-12-31T16:42:30.764302919Z
+  session_id: 01a2ccf7803b
+- id: 01a2ccfb-4c90-7b73-b5ee-cbd9032bad0c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9558c000
+
+    from-review:BUG-3161
+    Reviewed sha: 3dee3ec5b27be735998f226a743bb1e9ff3f5325
+
+    aida show BUG-3161 reports done after publication of this head. If landing a partial Refs slice, the advisor should restore in-progress before landing because BUG-2696 can complete an already-done spec from a Refs commit.
+  created_at: 2026-12-31T16:42:30.928332808Z
+  modified_at: 2026-12-31T16:42:30.928332808Z
+  session_id: 01a2ccf7803b
 history:
 - id: 01a2cb30-5efe-7621-9a59-abf2ec906da3
   author: joe
