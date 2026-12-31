@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2c897-8951-7ff1-bf0a-8c9c34c430d8
+  position: -2700000
+  added_by: role:implementer
+  note: 'PR 6806: The first part stopped at the size mark; the size is accepted, the proofs are missing (test e, exact words in f, must-fail table, measurement, gates).'
+  added_at: 2026-12-31T14:29:46.765010902Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c336-4488-7123-87ce-35c3f1c03c25
   position: -2699000
   added_by: role:implementer
@@ -18,13 +25,6 @@
   added_by: role:implementer
   note: 'PR 6807: first review: a left draft may be taken while its starting program still lives; the first start of round 2 stopped at a line limit that was too small'
   added_at: 2026-12-31T11:45:20.488725671Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2c897-8951-7ff1-bf0a-8c9c34c430d8
-  position: -2696000
-  added_by: role:implementer
-  note: 'PR 6806: The first part stopped at the size mark; the size is accepted, the proofs are missing (test e, exact words in f, must-fail table, measurement, gates).'
-  added_at: 2026-12-31T11:10:39.834707161Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2c89c-dde3-7ef1-9b81-c7d5699fed83
