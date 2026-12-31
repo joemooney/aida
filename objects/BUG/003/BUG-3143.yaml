@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:16.139167Z
-modified_at: 2026-12-31T14:19:23.410080337Z
+modified_at: 2026-12-31T14:48:10.774481714Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:09aec7b9
@@ -447,6 +447,20 @@ comments:
     B. LATER, part 2, first a SKETCH, no code: a lease that a dead starter left (review started directly, not by the watch) still keeps the change from a new review, because nobody can tell whether the reviewer itself has ended. Wanted: a proof of the reviewer's end that is bound to this launch (its process number and start, written by the starter before it waits, or the end of its session group), so that "starter gone AND reviewer gone" frees the lease; one of them unknown: kept as today. With it the tests through the real command: the real starter killed after the hand-in, and a living one, the number of started reviews counted, the real lease in place. The rule for a holder without witnesses (`Unknown`) is not weakened.
   created_at: 2026-12-31T14:21:41.261588318Z
   modified_at: 2026-12-31T14:21:41.261588318Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc92-a11b-7e53-8381-cf0253acda01
+  author: joe
+  content: |-
+    ADVISOR 2026-12-31: SKETCH OF PART 2 SIGNED (a dead starter's lease frees the change when its reviewer is proven gone too), with four conditions. Both questions: agreed, the fields stand in the pickup marker, and the pickup may write the existing receipt.
+    1. WHO CAN WRITE THE MARKER. The proof is worth something only if the reviewer can not write it. Show it by a test for each way a direct review can start: contained, the reviewer's program tries to change the marker and fails. For a way WITHOUT containment (the reviewer runs with the person's rights) nothing is proven by the marker alone: there it is "not told", kept as today. Say in the PR text which ways are which.
+    2. THE GROUP, NOT ONLY THE PROCESS. "Gone" needs also that no process of the reviewer's own process group or session is left on this computer; a child that lives on can still hand in or write. If the start gives the reviewer no group of its own, say so and keep "not told".
+    3. SAME WAY OF LOOKING. The process is observed by the function that `starter_gone` uses (number, start, computer and what it already does about a restart of the computer), no second one. The starter's and the reviewer's fields are read in ONE read of the marker under `lock_markers`, and compared again directly before the receipt is written.
+    4. THE RECEIPT is written only when the lease read under the store's own guard is still the one that was judged; a lease renewed meanwhile = kept. Two pickups at the same moment: one second review, tested.
+    If the made-up `gh` can not hold the starter between the reviewer's end and the collection, stop and say so; no hook for tests in the program.
+    Size as proposed (60 / 160), stop above 180 / 480. Claude lane, STRICT, alone; brief for signature when part 1 is on main.
+  created_at: 2026-12-31T14:48:10.774481714Z
+  modified_at: 2026-12-31T14:48:10.774481714Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
