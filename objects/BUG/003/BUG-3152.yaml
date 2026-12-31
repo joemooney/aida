@@ -21,12 +21,12 @@ description: |
 
   DECISION (agent, 2026-12-30 21:50): BUG-3156 is joined into this spec.
   Why: both were filed for the same wait, one from the sixth review of the same change, one from the last.
-status: Approved
+status: Rejected
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T20:21:22.312098617Z
-modified_at: 2026-12-31T04:58:17.889891761Z
+modified_at: 2026-12-31T04:58:19.975014523Z
 req_type: Bug
 relationships:
 - rel_type: Supersedes
@@ -143,6 +143,15 @@ history:
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2ca76-99c7-7070-9d62-0d2526d95625
+  author: joe
+  timestamp: 2026-12-31T04:58:19.975007355Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
 filed_at:
   code_sha: 2d53cceecc85bfbb273882c416d8426ca7b2c9cd
   branch: main
