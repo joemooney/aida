@@ -1499,7 +1499,6 @@ fn bug_3086_claim_not_taken_back_keeps_its_record() {
     ]);
     let out = f.aida(&["add", "--type", "faq", "--title", "Index held"]);
     assert!(held.exists(), "{out:?}");
-    fs::remove_file(&lock).unwrap();
     let head = f.git(&["-C", store, "rev-parse", "HEAD"]);
     let listed = || {
         f.git(&[
@@ -1508,7 +1507,12 @@ fn bug_3086_claim_not_taken_back_keeps_its_record() {
             "refs/aida/refused-claim/",
         ])
     };
+    // The record says that the claim was not taken back, whether or not the
+    // lock is still there: a store write removes one without a live owner.
     assert_eq!(listed(), head, "{out:?}");
+    if let Err(e) = fs::remove_file(&lock) {
+        assert_eq!(e.kind(), std::io::ErrorKind::NotFound, "{e}");
+    }
     let (label, first, _) = bug_3086_last_block(&f);
     assert_eq!(label, "FAQ-1..50");
     for title in ["Unreachable", "Without remote"] {
