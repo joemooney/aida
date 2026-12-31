@@ -17,12 +17,12 @@ description: |
   3. How the drive goes on with such a request (stop for a person, or ask the lane once more whether the work is finished) is decided on the spec before the code; a drive never waits without an end.
   4. A draft of an earlier attempt that is used again is marked ready as today, and `review:draft-only` stays as it is.
   5. A later commit of a lane on top of the host's commit ends the exception, as in BUG-3109.
-status: Done
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T11:42:43.145976364Z
-modified_at: 2026-12-31T03:34:44.872702422Z
+modified_at: 2026-12-31T03:35:06.193970248Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:309f9caf
@@ -150,6 +150,12 @@ comments:
   created_at: 2026-12-31T03:34:44.872697876Z
   modified_at: 2026-12-31T03:34:44.872697876Z
   session_id: 01a2ca24d753
+- id: 01a2ca2a-6820-7621-b091-5c82e9e2e976
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-31T03:35:06.528653917Z
+  modified_at: 2026-12-31T03:35:06.528653917Z
+  session_id: 01a2ca24d753
 history:
 - id: 01a2c6c3-bef1-7010-85c0-4f6501eef941
   author: joe
@@ -180,6 +186,14 @@ history:
   timestamp: 2026-12-31T03:25:41.077537465Z
   session_id: 01a2c98c2655
   changes: []
+- id: 01a2ca2a-6820-7621-b091-5c78ef702048
+  author: aida-orchestrator
+  timestamp: 2026-12-31T03:35:06.528651030Z
+  session_id: 01a2ca24d753
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 0e6ed2251a3775f1d1a8ff1f47a75e7a47aa36d4
   branch: main
@@ -189,3 +203,19 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    BUG-3130 — FAIL. Round 1. Reviewed all eight changed files at the original head against pinned main 2eec1f8d74f3f48a62e5e7b476f0de4b5eb70998 and landed tree d05981759d2e6679b55a950584defb4f3b830e96. The merge base is 27c000cd6076. None of the findings depends on the three intervening base commits. CI pending at review time. Source review and existing evidence only.
+    BUG-3130 bug protocol — the PR touches at least one test file: met. Three test files changed.
+    AC1 — unverified. The ordinary hold gives both forge commands, but failure recovery omits the command and a failed local history read can still mark the draft ready.
+    AC2 — verified by ship_from_seat.rs:637,3276 and phase_driver.rs:1048. The host writes the receipt under the commit ID. The drive uses the forge SHA and first-parent history. Neither PR nor commit text participates. See cargo test -p aida-cli-lib bug_3130_b_earlier_receipt and cargo test -p aida-cli-lib bug_3130_c_first_parent.
+    AC3 — unverified. The advisor chose a human stop on 2026-12-30 at 11:44 UTC, before implementation. The ordinary stop is bounded, but a transient phase-1 failure can relaunch the implementer after recognizing the draft.
+    AC4 — unverified. The tag retains precedence and the ten-second-old receipt is covered by cargo test -p aida-cli-lib bug_3130_f_draft_only and cargo test -p aida-cli-lib bug_3130_b_earlier_receipt. A separate attempt within two seconds can be held.
+    AC5 — verified by the first-parent non-merge query in ship_from_seat.rs:3276 and cargo test -p aida-cli-lib bug_3130_c_first_parent. A merge preserves the host ID and a newer lane commit selects its own ID and restores readiness.
+    The ordinary stop, finished-without-lease and advisor adoption paths are covered by cargo test -p aida-cli-lib bug_3130_a_callers and cargo test -p aida-cli-lib bug_3130_g_h_orchestration. The former calls recovery directly and checks only None and zero ready calls. The latter tests the ordinary terminal output. The failure path, closely spaced attempts and live batch status need corrections. The PR title and sole commit claim completion. BUG-3130 is Done and needs an advisor reset before any partial landing under BUG-2696.
+  recovery_hint: address the review findings, move BUG-3130 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-31T03:35:06.193970248Z
