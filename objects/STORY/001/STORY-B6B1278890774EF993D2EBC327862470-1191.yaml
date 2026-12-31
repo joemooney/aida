@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T07:39:52.708451941Z
-modified_at: 2026-12-31T10:55:10.243173571Z
+modified_at: 2026-12-31T10:55:41.058018771Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:017a6026
@@ -39,6 +39,8 @@ tags:
 - deferred-comment:finding-hash:2e4194e2
 - deferred-comment:finding-hash:9f2c1e69
 - deferred-comment:finding-hash:9f876045
+- deferred-comment:finding-hash:d4dc62a7
+- deferred-comment:finding-hash:da1d8e6d
 - deferred-comment:finding-hash:fd248674
 relationships:
 - rel_type:
@@ -269,6 +271,30 @@ comments:
   modified_at: 2026-12-31T10:55:10.243173571Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cbbd-c35d-7521-bc60-3b71ca948935
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:da1d8e6d
+
+    from-review:STORY-4652
+    Reviewed sha: 8da7f94f953a89a2316c902b1e7eddc66728e05d
+
+    STORY-4652. “Each done for the same lasting state moves on to the next pause; the last value repeats.” Configure a seat route with every = "6h", on = ["CronJobFailed:route-check"] and repeat_after = ["1h","2h"]. After a prior done with no failure, tick at +6h with no event, then at +6h01 with a route-check failure carrying a trip ID. The first tick marks every 6h. The second attaches due_failure at maintenance_schedule.rs:1983–1990 and sends failure mail at 2093–2110, but the already_due branch at 2042 retains the interval reason. Acknowledge that failure at +6h02. The new done_as check at 2543–2552 requires both matching source and trigger text. It clears the delivered failure without setting repeat. A new failure at +6h03 wakes the seat instead of waiting until +7h02. Main 407d772fd8af retains the original reason too and has no pause feature. This misses the new acceptance criterion. Recognize a matching attached failure on an interval mark while preserving interval-only and direct guard acknowledgments. Cover the two separate ticks and subsequent done.
+  created_at: 2026-12-31T10:55:40.893338589Z
+  modified_at: 2026-12-31T10:55:40.893338589Z
+  session_id: 01a2cbb904af
+- id: 01a2cbbd-c402-73b2-b8a8-11d2f8c4d0e6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d4dc62a7
+
+    from-review:STORY-4652
+    Reviewed sha: 8da7f94f953a89a2316c902b1e7eddc66728e05d
+
+    STORY-4652 is Done according to aida show. Under BUG-2696 a Refs landing can complete a Done spec. Ask the advisor to return STORY-4652 to In Progress before a partial landing.
+  created_at: 2026-12-31T10:55:41.058014527Z
+  modified_at: 2026-12-31T10:55:41.058014527Z
+  session_id: 01a2cbb904af
 history:
 - id: 01a2ca62-4918-7413-977a-dc830e98b7eb
   author: joe
