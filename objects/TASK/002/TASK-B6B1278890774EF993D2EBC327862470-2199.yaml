@@ -14,12 +14,12 @@ description: |
   - The dry run and the real start of a contained Claude seat give the same answer.
   - Both help texts say what is true.
   - The codex run and a watched rotation are recorded as comments here, with their result.
-status: Approved
+status: Rejected
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T22:27:04.808534951Z
-modified_at: 2026-12-31T04:57:39.234094960Z
+modified_at: 2026-12-31T04:57:42.694507240Z
 req_type: Task
 comments:
 - id: 01a2ca62-6f60-76b2-a9c0-ec63abc6e88b
@@ -51,6 +51,15 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2ca76-0826-7481-a721-b0c1dfd4dd23
+  author: joe
+  timestamp: 2026-12-31T04:57:42.694499302Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
 filed_at:
   code_sha: 923e55048e8f85e2dad5f7507f6b785e1b5501d4
   branch: main
