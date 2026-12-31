@@ -11,13 +11,23 @@ description: |
   - [ ] The parent, child ended with 0 and no readable result of THIS run: the change counts as "no result", with that text; it is neither finished nor failed work, nothing is parked, and the batch goes on or stops as for a child that reported nothing.
   - [ ] A file left over from an earlier run is not taken for the result of this one.
   - [ ] A test through the real writer and the real reader, with a folder that can not be written.
-status: Draft
+status: Approved
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T01:06:21.292594381Z
-modified_at: 2026-12-31T01:06:21.292594381Z
+modified_at: 2026-12-31T12:54:39.706421553Z
 req_type: Bug
+history:
+- id: 01a2cc2a-b15a-7da1-ae5e-5dab993b28aa
+  author: joe
+  timestamp: 2026-12-31T12:54:39.706416127Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 27c000cd60767d86abbdc5860b2a5310bf72e121
   branch: main
