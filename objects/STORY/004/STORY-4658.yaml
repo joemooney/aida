@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-31T08:09:57.433696499Z
+modified_at: 2026-12-31T08:13:29.295932236Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18382c08
@@ -889,6 +889,13 @@ comments:
     MAIN: this head conflicts with #6805 (auto_complete.rs), which lands first. If #6805 is on main when the lane starts, the launcher's merge comes first; if not, do not wait for it, main is merged afterwards.
   created_at: 2026-12-31T08:09:57.433696499Z
   modified_at: 2026-12-31T08:09:57.433696499Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb29-4716-78d0-8e7b-4e5f269fcba5
+  author: joe
+  content: 'ADVISOR 2026-12-31: brief of round 3 signed, sha 52b1d24d51e5; the publication of the row taken back and the outside lookup are part of it; limits as in the brief (stop at 75 program or 330 test lines).'
+  created_at: 2026-12-31T08:13:29.295932236Z
+  modified_at: 2026-12-31T08:13:29.295932236Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
