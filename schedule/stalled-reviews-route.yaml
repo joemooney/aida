@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 6803 in full CI, three approved wait their turn, two go into batch 2
+due_since: 2026-12-31T06:48:10.412020423Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-31T06:44:27.258841866Z
+  job: stalled-reviews
+  error: 'exit 1: '
