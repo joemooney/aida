@@ -30,17 +30,20 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-31T10:44:49.789165161Z
+modified_at: 2026-12-31T10:53:13.369540575Z
 req_type: Story
 tags:
 - antigravity
+- deferred-comment:finding-hash:32339029
 - deferred-comment:finding-hash:34b47156
 - deferred-comment:finding-hash:407de452
 - deferred-comment:finding-hash:4723b672
 - deferred-comment:finding-hash:4be83012
 - deferred-comment:finding-hash:4c1fb553
 - deferred-comment:finding-hash:4f1fb45a
+- deferred-comment:finding-hash:58140c83
 - deferred-comment:finding-hash:9bfedf2b
+- deferred-comment:finding-hash:a5e298b1
 - deferred-comment:finding-hash:f692db3a
 - rotation
 - seats
@@ -626,6 +629,42 @@ comments:
   modified_at: 2026-12-31T10:44:49.789165161Z
   session_id: 01a2cb26591a
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2cbbb-81b7-73f2-846f-47d415f9ba33
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a5e298b1
+
+    from-review:PR-6821
+    Reviewed sha: e6b58ea6877b01f252ef7d46be3836e6b8d98c2a
+
+    STORY-4551 slice 2 claims “aida agent list shows "waits for mail" while the seat's wait holds its lock, and "not waiting for mail" otherwise, as text”. With an idle product seat named product-research-operations-west, PID 12345, no lock and an 80-column human terminal, the changed WAKE value at agent_registry_root.rs:383 requires 84 columns even after dropping all lower-ranked columns (32 + 5 + 7 + 4 + 20 + 16 borders/padding). agent_table at :454 and human_table.rs:80 remove WAKE, leaving no state. The test at story_4551_agent_list_wait_tests.rs:18 captures piped output. Preserve the state in a note or a compact cell and exercise the terminal renderer at 80 columns.
+  created_at: 2026-12-31T10:53:13.015726466Z
+  modified_at: 2026-12-31T10:53:13.015726466Z
+  session_id: 01a2cbb5eb4e
+- id: 01a2cbbb-826f-70e0-8cec-e34167e9ce11
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:32339029
+
+    from-review:PR-6821
+    Reviewed sha: e6b58ea6877b01f252ef7d46be3836e6b8d98c2a
+
+    STORY-4551 dry preview. With agy installed, aida agent new antigravity --role product --seat product --no-default-flags --show-context now passes vendors/mod.rs:102 and agent_launch.rs:1543, but :3576 calls preview_context without the validated seat. The dry plan at :6249 sets seat to None, so :6493 renders generic mailbox instructions instead of the product wait. Carry the validated seat into the dry plan and assert the preview matches the actual launch context.
+  created_at: 2026-12-31T10:53:13.199696724Z
+  modified_at: 2026-12-31T10:53:13.199696724Z
+  session_id: 01a2cbb5eb4e
+- id: 01a2cbbb-8319-72a0-b021-a657f6f9cec1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:58140c83
+
+    from-review:PR-6821
+    Reviewed sha: e6b58ea6877b01f252ef7d46be3836e6b8d98c2a
+
+    STORY-4551 documentation. Update docs/cli/06-roles-sessions.md:517, docs/internal/agents/seat-parity.md:16 and agent_launch_args.rs:1343–1346. The guide still says agy ignores --rotate and refuses --seat, the parity table advertises an advisor command that now fails, and the seat help lists only Claude and Codex. Describe the product-only seat, advisor and rotation refusals and the background wait.
+  created_at: 2026-12-31T10:53:13.369537055Z
+  modified_at: 2026-12-31T10:53:13.369537055Z
+  session_id: 01a2cbb5eb4e
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
   author: joe
