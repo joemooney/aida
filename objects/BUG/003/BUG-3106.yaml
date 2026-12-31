@@ -26,12 +26,12 @@ description: |
   - (void since the ruling of 2026-12-30) A change whose specs cannot be found falls back to today's full read for that pass, and prints one line saying so.
 
   Vendor: claude.
-status: Done
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:10:43.336454202Z
-modified_at: 2026-12-31T07:54:14.745737739Z
+modified_at: 2026-12-31T07:54:18.930925108Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -272,6 +272,15 @@ history:
   timestamp: 2026-12-30T07:35:46.354275005Z
   session_id: 01a2c5632fa2
   changes: []
+- id: 01a2cb17-b8f6-7212-a76d-a8467675bd1b
+  author: joe
+  timestamp: 2026-12-31T07:54:19.254928683Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
 filed_at:
   code_sha: b20cd22fa6f83342cc9a660fbf96ec0a28ea5814
   branch: main
@@ -281,3 +290,6 @@ filed_at:
   vendor: claude
   session: 01a2a697-775e-7772-be6e-fe94cc341ffb
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  reopened_at_sha: 78bb296a7121388133af5ec5c8034516a04cc06e
