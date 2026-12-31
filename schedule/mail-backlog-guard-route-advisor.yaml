@@ -5,4 +5,10 @@ last_by:
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 'all four read: 6808 landed in 6824, stalls handled, hygiene names the known session'
+note: 'advisor: unread [request] from schedule, 34m old: Scheduled check failed: stalled-reviews'
+due_since: 2026-12-31T16:58:54.353243549Z
+due_reason: on CronJobFired:mail-backlog-guard-route-advisor
+due_failure:
+  trip_id: mail-backlog-guard-route-advisor@2026-12-31T16:58:54Z
+  job: mail-backlog
+  error: 'advisor: unread [request] from schedule, 34m old: Scheduled check failed: stalled-reviews'
