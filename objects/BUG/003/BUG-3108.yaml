@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-31T10:35:08.273305434Z
+modified_at: 2026-12-31T10:45:51.705747045Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5f1daa90
@@ -576,6 +576,12 @@ comments:
   modified_at: 2026-12-31T10:35:08.273305434Z
   session_id: 01a2cb632335
   harness_version: codex-cli 0.167.0
+- id: 01a2cbb4-c5d9-7ea0-82d2-928b6d3521e5
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3108-kept-parts` at head `a2c65ba28c07940c8b167a287d90ab4c1c957b4c`.'
+  created_at: 2026-12-31T10:45:51.705743576Z
+  modified_at: 2026-12-31T10:45:51.705743576Z
+  session_id: 01a2cb632335
 history:
 - id: 01a2c387-f4ab-7670-aec5-4219cdd17e31
   author: joe
