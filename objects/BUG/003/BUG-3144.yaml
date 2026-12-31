@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:56.150216752Z
-modified_at: 2026-12-31T12:57:08.815968846Z
+modified_at: 2026-12-31T12:58:09.508723724Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0bbe4316
@@ -294,6 +294,13 @@ comments:
   created_at: 2026-12-31T12:57:08.815965173Z
   modified_at: 2026-12-31T12:57:08.815965173Z
   session_id: 01a2cc28d581
+- id: 01a2cc2d-e694-7c22-b4a2-17ffe8adf476
+  author: joe
+  content: 'ADVISOR 2026-12-31: PR 6824 (contains PR 6808) approved. Two small points left over, both only wrong hints, nothing is lost; no own spec for now: (1) a project without a forge but with a valid empty list of required checks gets "the forge did not answer", and two repeats, for a question it can not ask at all (dev_autopromote.rs 547-555, 1219-1232; forge.rs 1153): no repeat for ForgeKind::None, and the true reason. (2) after a failed fetch the hint stays in the saved scan when the next tick fetches well but ends before the search (931-965); aida dev status then still names the old fault: take it out at each good fetch. Take both along with the next change of this file.'
+  created_at: 2026-12-31T12:58:09.508723724Z
+  modified_at: 2026-12-31T12:58:09.508723724Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c810-4820-71d1-8ecc-a88c18ff7de4
   author: joe
