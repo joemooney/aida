@@ -24,8 +24,22 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T19:00:58.955241393Z
-modified_at: 2026-12-31T19:00:58.955241393Z
+modified_at: 2026-12-31T19:40:06.906121566Z
 req_type: Bug
+comments:
+- id: 01a2cd9d-e674-7da2-bb11-52f12ce77ffd
+  author: joe
+  content: |
+    CAUSE (agent, 2026-12-31; read in the code, and counted on this project's mailbox without opening a mail):
+    A mail to a role or a seat is bound at delivery to ONE reader, the holder at that moment (`recipient_uuid` in `.aida/mailbox/.deliveries/<id>.json`). When that holder ends without reading it and without handing it over, nobody owns it any more.
+    - The inbox shows a reader only what the reader owns: `delivery_gates` in aida-core/src/mailbox_logical.rs (the `DeliveryGate::NotOwned` arms, ~2960). The next holder of the seat does not see the mail and is not told.
+    - The list asks another question: `agent_summaries_read_by` with `list_read_by` (mailbox_cmd.rs, `list_summaries`, ~1737) counts a mail as unread for an address until somebody has read it, and nobody has.
+    COUNTED: `advisor` 34 (30 bound to an earlier reader, 4 without a delivery record), `seat:advisor` 36 (all bound), `product` 10 (6 bound, 4 queued for the role), `seat:product` 28 (all bound).
+    So the number of the list is not wrong: these mails were never read. It is wrong as a badge, because no command of the present holder can show or clear them.
+  created_at: 2026-12-31T19:40:06.906121566Z
+  modified_at: 2026-12-31T19:40:06.906121566Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 filed_at:
   code_sha: 0269fa4a3e4ddb86f7a14b2d6de127b9bae98ef0
   branch: main
