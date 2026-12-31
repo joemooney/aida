@@ -31,12 +31,12 @@ description: |-
 
   DECISION (agent, 2026-12-31 00:15): a line of the user counts when it names the file; wildcards of the user are not recognised. A rule written by hand is treated like ours.
   Why: the review of round 1 showed a user's line overruled, a comment taken for a rule, and a project left without the lines although it has the rule. Asking git twice for three lines was too much machinery; AIDA itself tells people to write that rule by hand.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:24:45.729008235Z
-modified_at: 2026-12-31T09:44:34.714972305Z
+modified_at: 2026-12-31T09:46:48.687998522Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:56b7a3fd
@@ -255,6 +255,11 @@ comments:
   created_at: 2026-12-31T09:44:34.714966306Z
   modified_at: 2026-12-31T09:44:34.714966306Z
   session_id: 01a2cb23ed97
+- id: 01a2cb7e-b5ef-79a0-ac68-906d3164f976
+  author: aida-publication-done
+  content: Implementer push 880b04b409d8 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-31T09:46:48.687997177Z
+  modified_at: 2026-12-31T09:46:48.687997177Z
 history:
 - id: 01a2c7ff-35c9-70e3-ab0c-7d6f4093f6b9
   author: joe
@@ -557,6 +562,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2cb7e-b5ef-79a0-ac68-905dbdbc93ef
+  author: aida-publication-done
+  timestamp: 2026-12-31T09:46:48.687995090Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
