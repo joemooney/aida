@@ -27,8 +27,49 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T14:08:54.686367095Z
-modified_at: 2026-12-31T17:45:35.636559504Z
+modified_at: 2026-12-31T17:53:07.300493350Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:3f04fc8b
+- deferred-comment:finding-hash:9cdfe088
+- deferred-comment:finding-hash:e6e244e7
+comments:
+- id: 01a2cd3b-ef9f-7001-922c-610b728383d9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3f04fc8b
+
+    from-review:BUG-3164
+    Reviewed sha: d770a723d99567941175d13b457b39ee2c2bf63f
+
+    BUG-3164.ac477893 and ac1bfa20 require 'the project and host that origin names'. For https://gitlab/a/b.git, gitlab is a valid single-label HTTP hostname. The new pr_forge GitLab arm and glab_post at forge.rs:4501 reuse host_is_alias, which treats any dotless host as an SSH alias. Both calls omit --hostname, allowing glab to pick a different server. The notice lookup and post use the same condition, so a stand-in logging every call without the host would record all three paths. Main also allowed CLI selection. Distinguish SSH aliases from HTTP origins and test a dotless HTTPS host on the report and notice paths.
+  created_at: 2026-12-31T17:53:06.975703936Z
+  modified_at: 2026-12-31T17:53:06.975703936Z
+  session_id: 01a2cd377f6d
+- id: 01a2cd3b-f042-7971-a8b1-accfcbb8604c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e6e244e7
+
+    from-review:BUG-3164
+    Reviewed sha: d770a723d99567941175d13b457b39ee2c2bf63f
+
+    BUG-3164.acc25a2b requires 'a failure with the reason glab gave'. For HTTP/1.1 403 Forbidden followed by a blank line and {"message":"Notes are locked"}, empty stderr and exit 1, the new forge.rs:5539 error reports HTTP 403 and an empty reason. Preserve the returned message when stderr is empty, as glab_get already does with gitlab_api_message. The fixture only supplies stderr. Main's mr note path also used stderr alone.
+  created_at: 2026-12-31T17:53:07.138261033Z
+  modified_at: 2026-12-31T17:53:07.138261033Z
+  session_id: 01a2cd377f6d
+- id: 01a2cd3b-f0e4-79c3-9331-7ad307ed8d78
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9cdfe088
+
+    from-review:BUG-3164
+    Reviewed sha: d770a723d99567941175d13b457b39ee2c2bf63f
+
+    The delivery receipt and warning still identify the original PR even after the new lookup chooses a different number. With upstream !77 and origin !12, ship_from_seat.rs:3131 reserves 77-<tip> for a post to !12 and the failure warning at 3164 directs the operator to !77. A retry using 12 can duplicate a delivered notice. lane_salvage.rs:557 likewise reports the supplied ID on a failed post. Use the resolved project and number for delivery identity and diagnostics. Main used one ID consistently.
+  created_at: 2026-12-31T17:53:07.300489511Z
+  modified_at: 2026-12-31T17:53:07.300489511Z
+  session_id: 01a2cd377f6d
 history:
 - id: 01a2cc72-e234-7780-bc1d-7445ce23a888
   author: joe
