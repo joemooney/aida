@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2c752-d68d-7941-92ab-1b143a0a6a4f
+  position: -2685000
+  added_by: role:implementer
+  note: 'PR 6798: third review: a review story in Needs Attention is not held and named'
+  added_at: 2026-12-31T07:18:45.906551667Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c80e-646b-73d1-ba97-79bea0afa7dd
   position: -2684000
   added_by: role:implementer
@@ -11,13 +18,6 @@
   added_by: role:implementer
   note: 'PR 6808: first review: the wait inside the search costs an older green commit its time; the second try needs one hard end; no empty scan'
   added_at: 2026-12-31T06:27:19.208440101Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2c752-d68d-7941-92ab-1b143a0a6a4f
-  position: -2682000
-  added_by: role:implementer
-  note: 'PR 6798: second review: the test changes the folder without the guard; the specs must come from the request''s own head commit; the reason on one line; no status change by the branch name'
-  added_at: 2026-12-31T04:47:50.251044206Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2c6c2-77c9-7471-85f6-fe55eb263d46
