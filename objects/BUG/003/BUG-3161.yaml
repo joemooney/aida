@@ -30,7 +30,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T07:05:43.910408123Z
-modified_at: 2026-12-31T12:56:39.188521283Z
+modified_at: 2026-12-31T13:52:54.484741828Z
 req_type: Bug
 comments:
 - id: 01a2cb30-644e-7ed2-a9cf-5d4c9cb5ac52
@@ -52,6 +52,13 @@ comments:
   content: 'ADVISOR 2026-12-31: the smaller scope is agreed (the short form returns before reviews and decisions; no second way through the cache). Joint lane with BUG-3155, brief sha 6d4f2e694dbf, own pull request.'
   created_at: 2026-12-31T12:54:41.859877575Z
   modified_at: 2026-12-31T12:54:41.859877575Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc60-0609-7e71-a1cf-5c1a85165a9f
+  author: joe
+  content: 'ADVISOR 2026-12-31: brief signed, sha 27e77617eb40 (codex, any lane host, now); it replaces the joint brief 6d4f2e694dbf.'
+  created_at: 2026-12-31T13:52:54.484741828Z
+  modified_at: 2026-12-31T13:52:54.484741828Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
