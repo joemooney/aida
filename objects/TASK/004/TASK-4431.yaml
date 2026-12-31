@@ -24,8 +24,16 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T14:07:06.831869020Z
-modified_at: 2026-12-29T14:07:06.831869020Z
+modified_at: 2026-12-31T04:58:13.749110493Z
 req_type: Task
+comments:
+- id: 01a2ca76-82cf-7423-b341-cbf565297c73
+  author: joe
+  content: 'ADVISOR 2026-12-30, disposition: rejected. Two to five minutes against a strict change of the gates; batches gain more. The measurement stays on TASK-4428.'
+  created_at: 2026-12-31T04:58:13.749110493Z
+  modified_at: 2026-12-31T04:58:13.749110493Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 filed_at:
   code_sha: be730836bbc860873575c21f656b87bb8c37409a
   branch: main
