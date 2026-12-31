@@ -24,7 +24,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:20:24.589075959Z
-modified_at: 2026-12-31T07:18:43.780866775Z
+modified_at: 2026-12-31T07:18:44.955153240Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:235c5360
@@ -355,6 +355,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-31T07:18:43.547380274Z
   modified_at: 2026-12-31T07:18:43.547380274Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2caf7-26db-7680-911c-16765c43422c
+  author: joe
+  content: 'PR 6798: third review: a review story in Needs Attention is not held and named'
+  created_at: 2026-12-31T07:18:44.699419754Z
+  modified_at: 2026-12-31T07:18:44.699419754Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
