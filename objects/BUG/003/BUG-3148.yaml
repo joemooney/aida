@@ -13,12 +13,12 @@ description: |-
   - [ ] The free space is what a user can write (reserved blocks not counted), as df shows it.
   - [ ] The growth warning says which file system grows.
   - [ ] No new long walk: file system numbers only.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T19:42:01.425858611Z
-modified_at: 2026-12-31T04:30:59.689097500Z
+modified_at: 2026-12-31T04:48:52.523593045Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4087b618
@@ -171,6 +171,13 @@ history:
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2ca6d-f12b-7283-b370-cd7f6b63c176
+  author: aida-session-start
+  timestamp: 2026-12-31T04:48:52.523589966Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 2d53cceecc85bfbb273882c416d8426ca7b2c9cd
   branch: main
