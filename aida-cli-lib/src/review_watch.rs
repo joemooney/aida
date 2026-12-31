@@ -4867,13 +4867,15 @@ fn reviewed_fast_settled(
 /// kept so the pass reports them instead of omitting the PR.
 // trace:BUG-2764 | ai:claude
 // trace:BUG-2766 | ai:claude
-fn spec_approvals_by_head(root: &Path) -> BTreeMap<String, String> {
-    use crate::gate::review_verdict::{read_recorded_verdict, verdict_keys};
+fn spec_approvals_by_head(root: &Path, keys: Vec<String>) -> BTreeMap<String, String> {
+    use crate::gate::review_verdict::read_recorded_verdict;
     let mut by_head = BTreeMap::new();
-    for key in verdict_keys(root) {
+    for key in keys {
         if crate::gate::ledger::ChangeKey::parse(&key).is_some() {
             continue;
         }
+        #[cfg(test)]
+        BUG3106_READ.with(|read| read.borrow_mut().push(key.clone()));
         let Some(v) = read_recorded_verdict(root, &key) else {
             continue;
         };
@@ -4897,6 +4899,30 @@ fn spec_approvals_by_head(root: &Path) -> BTreeMap<String, String> {
         .collect()
 }
 
+/// The `verdict_keys` whose files hold one of `heads`; all, said on `err`, on a refusal.
+// trace:BUG-3106 | ai:claude
+pub(crate) fn approval_keys(root: &Path, heads: &[&str], err: &mut dyn Write) -> Vec<String> {
+    let keys = crate::gate::review_verdict::verdict_keys(root);
+    #[cfg(test)]
+    if BUG3106_FULL.get() {
+        return keys;
+    }
+    crate::gate::ledger::project::head_keys(root, heads, &keys).unwrap_or_else(|why| {
+        let _ = writeln!(err, "full spec read: {why}");
+        keys
+    })
+}
+
+#[cfg(test)]
+thread_local! {
+    /// The spec keys a pass read, in order.
+    // trace:BUG-3106 | ai:claude
+    static BUG3106_READ: std::cell::RefCell<Vec<String>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+    /// Set: the pass reads every spec, as the full read.
+    static BUG3106_FULL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 // trace:BUG-2766 | ai:claude
 fn recorded_time(
     v: &crate::gate::review_verdict::RecordedVerdict,
@@ -4914,7 +4940,7 @@ pub(crate) fn promote_approved_heads(
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> Result<()> {
-    let (lines, failures) = match promotion_pass(root) {
+    let (lines, failures) = match promotion_pass(root, err) {
         Ok(pass) => pass,
         Err(error) => {
             let _ = writeln!(err, "promotion pass failed: {error:#}");
@@ -4942,7 +4968,8 @@ pub(crate) fn promote_approved_heads(
 // trace:BUG-2729 | ai:codex
 // trace:BUG-2764 | ai:claude
 // trace:BUG-3107 | ai:codex
-fn promotion_pass(root: &Path) -> Result<(Vec<String>, Vec<String>)> {
+// trace:BUG-3106 | ai:claude
+fn promotion_pass(root: &Path, err: &mut dyn Write) -> Result<(Vec<String>, Vec<String>)> {
     use crate::full_tier::{active_full_ci, bounded, promotion_api, request_full_ci_with};
     use crate::gate::review_verdict::read_recorded_verdict;
     let runtime = Directory::shared(&root.join(".aida")).context("open .aida")?;
@@ -4975,6 +5002,8 @@ fn promotion_pass(root: &Path) -> Result<(Vec<String>, Vec<String>)> {
         })
         .context("discover open pull requests")?;
     anyhow::ensure!(!cut, "forge discovery ran out of time");
+    let considered = changes.iter().filter(|(c, train)| !c.gitlab && !train);
+    let heads: Vec<&str> = considered.map(|(c, _)| c.head.as_str()).collect();
     let spec_approvals = std::cell::OnceCell::new();
     let active = std::cell::OnceCell::new();
     let mut ready = Vec::new();
@@ -4999,7 +5028,7 @@ fn promotion_pass(root: &Path) -> Result<(Vec<String>, Vec<String>)> {
         };
         let own = read_recorded_verdict(root, &key);
         let spec = spec_approvals
-            .get_or_init(|| spec_approvals_by_head(root))
+            .get_or_init(|| spec_approvals_by_head(root, approval_keys(root, &heads, err)))
             .get(&change.head)
             .and_then(|spec: &String| Some((read_recorded_verdict(root, spec)?, spec.clone())));
         // A PR's own approval for its current head wins. A refusal there
@@ -5899,6 +5928,460 @@ fn bug3107_overlapping_passes() {
             "{lines:?}"
         );
     });
+}
+
+/// BUG-3106: the approved-heads pass reads only the specs whose files hold
+/// the head of an open change, and every approval of the full read stays.
+// trace:BUG-3106 | ai:claude
+#[cfg(test)]
+#[cfg(unix)]
+mod bug3106_tests {
+    use super::*;
+    use crate::gate::ledger::store::PARSED;
+    use crate::gate::ledger::{record_verdict_at, ChangeKey};
+    use crate::gate::review_verdict::{read_recorded_verdict, verdict_keys, verdict_path};
+    use serde_json::json;
+
+    const C: &str = "cccccccccccccccccccccccccccccccccccccccc";
+
+    /// Record a verdict as `aida review record` does: under a change key,
+    /// bound to `spec`; under a spec key without a change, on its own ledger.
+    fn record(root: &Path, key: &str, spec: &str, verdict: &str, head: &str, day: &str) {
+        let at = format!("2026-{day}T00:00:00Z");
+        let body = json!({"verdict":verdict,"reviewed_sha":head,"recorded_at":at,
+            "recorder_attestation":{"sha":head}});
+        let spec = crate::gate::canon::GateSpec::with_key(spec, None);
+        let path = verdict_path(root, key);
+        record_verdict_at(&path, body.as_object().unwrap(), Some(&spec)).unwrap();
+    }
+
+    /// One store with every odd case. PR-61 (head H) and PR-62 (head C) have
+    /// no verdict of their own; PR-62's title names STORY-7, which has none.
+    /// At H: BUG-8 only on its spec ledger (no change: a commit names it),
+    /// STORY-10 under closed PR-900, STORY-11 in an old file, and STORY-13,
+    /// newest, under PR-903 with its index lost: no read lists it, as on
+    /// main. At C: STORY-9 under PR-62 with its binding lost, index left.
+    /// `old` specs approved at another head on closed changes and in files.
+    fn store(tmp: &Path, old: usize) -> (PathBuf, String, crate::test_env::EnvVarsGuard) {
+        let (root, env) = bug3107_fixture(tmp, "idle");
+        let head = std::fs::read_to_string(root.join("current")).unwrap();
+        for pr in ["PR-61", "PR-62"] {
+            std::fs::remove_file(root.join(format!(".aida/review-verdicts/{pr}.json"))).unwrap();
+        }
+        let second = root.join("second");
+        let mut pr: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(&second).unwrap()).unwrap();
+        pr["title"] = "fix (Refs STORY-7)".into();
+        std::fs::write(second, pr.to_string()).unwrap();
+        let e = "e".repeat(40);
+        for n in 0..old {
+            let (change, spec) = (format!("PR-{}", 1000 + n), format!("STORY-{}", 100 + n));
+            record(&root, &change, &spec, "approved", &e, "01-01");
+            write_verdict(&root, &spec, json!({"verdict":"approved","reviewed_sha":e}));
+        }
+        for (key, spec, sha, day) in [
+            ("BUG-8", "BUG-8", head.as_str(), "02-01"),
+            ("PR-900", "STORY-10", &head, "02-02"),
+            ("PR-903", "STORY-13", &head, "02-04"),
+            ("PR-62", "STORY-9", C, "02-01"),
+        ] {
+            record(&root, key, spec, "approved", sha, day);
+        }
+        let ledger = root.join(".aida/gate-ledger");
+        std::fs::remove_file(ledger.join("by-spec/STORY-13.json")).unwrap();
+        std::fs::remove_file(ledger.join("bindings/STORY-9/PR-62")).unwrap();
+        let body = json!({"verdict":"approved","reviewed_sha":head,
+            "recorded_at":"2026-02-03T00:00:00Z","recorder_attestation":{"sha":head}});
+        write_verdict(&root, "STORY-11", body);
+        (root, head, env)
+    }
+
+    /// The (spec key, head) approvals the pass can use from `keys`.
+    fn approving(root: &Path, keys: &[String], heads: &[&str]) -> BTreeSet<(String, String)> {
+        let spec_keys = keys.iter().filter(|k| ChangeKey::parse(k).is_none());
+        let approval = |key: &String| {
+            let v = read_recorded_verdict(root, key)?;
+            let head = v
+                .reviewed_sha
+                .clone()
+                .filter(|h| heads.contains(&h.as_str()))?;
+            (v.kind.approves() && !v.is_closed()).then(|| (key.clone(), head))
+        };
+        spec_keys.filter_map(approval).collect()
+    }
+
+    fn pairs(head: &str, specs: &[&str]) -> BTreeSet<(String, String)> {
+        let at = |spec: &str| if spec == "STORY-9" { C } else { head };
+        specs
+            .iter()
+            .map(|s| (s.to_string(), at(s).to_string()))
+            .collect()
+    }
+
+    const FOUND: [&str; 4] = ["BUG-8", "STORY-10", "STORY-11", "STORY-9"];
+
+    /// The approvals at the open heads of the map from `keys`.
+    fn at_heads(root: &Path, keys: Vec<String>, heads: &[&str]) -> Vec<(String, String)> {
+        let map = spec_approvals_by_head(root, keys).into_iter();
+        map.filter(|(h, _)| heads.contains(&h.as_str())).collect()
+    }
+
+    /// One pass on a tree from `build`, one on a second such tree forced to
+    /// the full read: the same approvals, map, result and lines. Gives the
+    /// searched keys, the first pass's stderr and its lines.
+    fn against_full(
+        build: impl Fn(&Path) -> (PathBuf, String, crate::test_env::EnvVarsGuard),
+    ) -> (Vec<String>, String, Vec<String>) {
+        use std::os::unix::fs::PermissionsExt;
+        let mut runs = Vec::new();
+        for full in [false, true] {
+            let tmp = tempfile::tempdir().unwrap();
+            let (root, head, _env) = build(tmp.path());
+            let heads = [head.as_str(), C];
+            let keys = approval_keys(&root, &heads, &mut Vec::new());
+            let all = verdict_keys(&root);
+            assert_eq!(
+                approving(&root, &keys, &heads),
+                approving(&root, &all, &heads)
+            );
+            assert_eq!(
+                at_heads(&root, keys.clone(), &heads),
+                at_heads(&root, all, &heads)
+            );
+            BUG3106_FULL.set(full);
+            let (result, lines, err) = promote_captured(&root);
+            BUG3106_FULL.set(false);
+            for dir in ["gate-ledger", "gate-ledger/by-spec", "review-verdicts"] {
+                let dir = root.join(".aida").join(dir);
+                let _ = std::fs::set_permissions(dir, PermissionsExt::from_mode(0o755));
+            }
+            let lines = lines.iter().map(|l| l.replace(&head[..12], "H")).collect();
+            runs.push((keys, err, lines, result.is_ok()));
+        }
+        assert_eq!((&runs[0].2, runs[0].3), (&runs[1].2, runs[1].3), "{runs:?}");
+        let (keys, err, lines, _) = runs.swap_remove(0);
+        (keys, err, lines)
+    }
+
+    /// Each copy of `head` in the files below `dir`, with its first letter
+    /// digit written as a JSON escape (`\u0038` ends in the plain `8`).
+    fn escape(dir: &Path, head: &str) {
+        let at = head.find(|c: char| c.is_ascii_alphabetic()).unwrap();
+        let (before, after) = (&head[..at], &head[at + 1..]);
+        let escaped = format!("{before}\\u{:04x}{after}", head.as_bytes()[at]);
+        for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                escape(&path, head);
+            } else if let Ok(body) = std::fs::read_to_string(&path) {
+                std::fs::write(&path, body.replace(head, &escaped)).unwrap();
+            }
+        }
+    }
+
+    /// In place of an old verdict file: a link to a pipe outside, a second
+    /// hard link, a file above 1 MiB. The guarded reader refuses each, so the
+    /// key is kept; nothing past the guard opens the pipe; no full read.
+    #[test]
+    fn bug3106_refused_old_files_keep_their_key() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        for case in ["link", "hard", "large"] {
+            let (keys, err, lines) = against_full(|tmp| {
+                let (root, head, env) = store(tmp, 0);
+                let e = "e".repeat(40);
+                record(&root, "STORY-11", "STORY-11", "approved", &e, "01-01");
+                let (old, outside) = (verdict_path(&root, "STORY-11"), tmp.join("outside"));
+                let _ = std::fs::remove_file(&old);
+                let body = json!({"verdict":"approved","reviewed_sha":e}).to_string();
+                match case {
+                    "link" => {
+                        let path = std::ffi::CString::new(outside.to_str().unwrap()).unwrap();
+                        // SAFETY: a NUL-terminated path; mkfifo keeps no pointer.
+                        assert_eq!(unsafe { libc::mkfifo(path.as_ptr(), 0o600) }, 0);
+                        std::os::unix::fs::symlink(&outside, &old).unwrap();
+                    }
+                    "hard" => {
+                        std::fs::write(&outside, body).unwrap();
+                        std::fs::hard_link(&outside, &old).unwrap();
+                    }
+                    _ => std::fs::write(&old, body + &" ".repeat(1 << 20)).unwrap(),
+                }
+                (root, head, env)
+            });
+            assert!(keys.contains(&"STORY-11".into()), "{case}: {keys:?}");
+            assert!(!err.contains("full spec read"), "{case}: {err}");
+            assert!(lines[0].starts_with("PR-61: promoted"), "{case}: {lines:?}");
+        }
+    }
+
+    /// The reviewer's case: the head written with one escaped digit, in
+    /// `reviewed_sha` and the attestation, and nowhere in plain form: in an
+    /// old file, a spec ledger, a change ledger. The pass promotes as the
+    /// full read does.
+    #[test]
+    fn bug3106_escaped_heads_are_found() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        // serde_json, the parser of every reader here, takes only the small `u`.
+        assert_eq!(serde_json::from_str::<String>(r#""\u0061""#).unwrap(), "a");
+        assert!(serde_json::from_str::<String>(r#""\U0061""#).is_err());
+        for (place, key) in [("old", "BUG-1"), ("spec", "BUG-8"), ("change", "STORY-10")] {
+            let (keys, err, lines) = against_full(|tmp| {
+                let (root, env) = bug3107_fixture(tmp, "idle");
+                let head = std::fs::read_to_string(root.join("current")).unwrap();
+                for pr in ["PR-61", "PR-62"] {
+                    let own = format!(".aida/review-verdicts/{pr}.json");
+                    std::fs::remove_file(root.join(own)).unwrap();
+                }
+                match place {
+                    "old" => write_verdict(
+                        &root,
+                        "BUG-1",
+                        json!({"verdict":"approved",
+                        "reviewed_sha":head,"recorder_attestation":{"sha":head}}),
+                    ),
+                    "spec" => record(&root, "BUG-8", "BUG-8", "approved", &head, "02-01"),
+                    _ => record(&root, "PR-900", "STORY-10", "approved", &head, "02-01"),
+                }
+                for dir in ["review-verdicts", "gate-ledger"] {
+                    escape(&root.join(".aida").join(dir), &head);
+                }
+                (root, head, env)
+            });
+            assert!(keys.contains(&key.into()), "{place}: {keys:?}");
+            assert!(!err.contains("full spec read"), "{place}: {err}");
+            let promoted = "PR-61: promoted (ci:full requested)";
+            assert!(lines[0].starts_with(promoted), "{place}: {lines:?} {err}");
+        }
+    }
+
+    /// A folder that is there and can not be listed, by-spec, the change
+    /// ledgers' own or the old verdict files', with no old spec file left:
+    /// the full read, said in one line that names the folder.
+    fn unlisted(folder: &str) {
+        use std::os::unix::fs::PermissionsExt;
+        let (keys, err, _) = against_full(|tmp| {
+            let (root, head, env) = store(tmp, 0);
+            std::fs::remove_file(verdict_path(&root, "STORY-11")).unwrap();
+            let dir = root.join(".aida").join(folder);
+            std::fs::set_permissions(dir, PermissionsExt::from_mode(0o300)).unwrap();
+            (root, head, env)
+        });
+        let notes: Vec<&str> = err
+            .lines()
+            .filter(|l| l.contains("full spec read"))
+            .collect();
+        assert!(
+            matches!(notes[..], [n] if n.contains(folder)),
+            "{folder}: {err}"
+        );
+        let changes = keys.iter().all(|k| ChangeKey::parse(k).is_some());
+        assert!(changes || !folder.ends_with("by-spec"), "{keys:?}");
+    }
+
+    /// Whether this process only started the test in one of its own, or is
+    /// root, whom no permission refuses.
+    fn isolated_or_root() -> bool {
+        // SAFETY: geteuid takes no pointers and has no preconditions.
+        crate::test_env::run_path_isolated_test() || unsafe { libc::geteuid() } == 0
+    }
+
+    #[test]
+    fn bug3106_unlisted_by_spec_folder_reads_every_spec() {
+        if !isolated_or_root() {
+            unlisted("gate-ledger/by-spec");
+        }
+    }
+
+    #[test]
+    fn bug3106_unlisted_ledgers_folder_reads_every_spec() {
+        if !isolated_or_root() {
+            unlisted("gate-ledger");
+        }
+    }
+
+    #[test]
+    fn bug3106_unlisted_old_files_folder_reads_every_spec() {
+        if !isolated_or_root() {
+            unlisted("review-verdicts");
+        }
+    }
+
+    /// THE MAIN TEST: the new selection keeps every approval of the full
+    /// read, the map at the open heads is the same, and a pass prints the
+    /// same lines as a pass that reads every spec.
+    #[test]
+    fn bug3106_every_approval_of_the_full_read_stays() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let mut runs = Vec::new();
+        for full in [false, true] {
+            let tmp = tempfile::tempdir().unwrap();
+            let (root, head, _env) = store(tmp.path(), 0);
+            let heads = [head.as_str(), C];
+            let mut err = Vec::new();
+            let keys = approval_keys(&root, &heads, &mut err);
+            let all = verdict_keys(&root);
+            let found = approving(&root, &keys, &heads);
+            assert_eq!(found, approving(&root, &all, &heads));
+            assert_eq!(found, pairs(&head, &FOUND));
+            assert!(err.is_empty());
+            assert_eq!(at_heads(&root, keys, &heads), at_heads(&root, all, &heads));
+            BUG3106_FULL.set(full);
+            let (result, lines, err) = promote_captured(&root);
+            BUG3106_FULL.set(false);
+            assert!(result.is_ok(), "{err}");
+            assert!(!err.contains("full spec read: "), "{err}");
+            runs.push(lines.join("\n").replace(&head[..12], "H"));
+        }
+        assert_eq!(runs[0], runs[1]);
+        let promoted = "PR-61: promoted (ci:full requested) [STORY-11 @ H]\nPR-62: skipped";
+        assert!(runs[0].starts_with(promoted), "{runs:?}");
+    }
+
+    /// The same from a linked worktree without a ledger folder of its own:
+    /// the shared store is searched.
+    #[test]
+    fn bug3106_linked_worktree_searches_the_shared_store() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        let (root, head, _env) = store(tmp.path(), 0);
+        let linked = tmp.path().join("linked");
+        let mut git = crate::test_git::git_command();
+        git.current_dir(&root)
+            .args(["worktree", "add", "-q", "--detach"]);
+        assert!(git.arg(&linked).status().unwrap().success());
+        assert!(!linked.join(".aida/gate-ledger").exists());
+        for name in ["state", "scenario", "second", "current"] {
+            std::os::unix::fs::symlink(root.join(name), linked.join(name)).unwrap();
+        }
+        let heads = [head.as_str(), C];
+        let keys = approval_keys(&linked, &heads, &mut Vec::new());
+        let found = approving(&linked, &keys, &heads);
+        assert_eq!(found, approving(&linked, &verdict_keys(&linked), &heads));
+        // The old file lives in the primary checkout only, as on main.
+        assert_eq!(found, pairs(&head, &["BUG-8", "STORY-10", "STORY-9"]));
+        let (result, lines, err) = promote_captured(&linked);
+        assert!(result.is_ok(), "{err}");
+        let promoted = "PR-61: promoted (ci:full requested) [STORY-10 @";
+        assert!(lines[0].starts_with(promoted), "{lines:?} {err}");
+    }
+
+    /// A spec approved at an open head and refused later at that head in
+    /// another file is not promoted: the read of the spec is the full one.
+    #[test]
+    fn bug3106_later_refusal_in_another_file_wins() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        let (root, _env) = bug3107_fixture(tmp.path(), "idle");
+        let head = std::fs::read_to_string(root.join("current")).unwrap();
+        std::fs::remove_file(root.join(".aida/review-verdicts/PR-61.json")).unwrap();
+        record(&root, "PR-901", "STORY-12", "approved", &head, "02-01");
+        record(
+            &root,
+            "PR-902",
+            "STORY-12",
+            "request-changes",
+            &head,
+            "02-01",
+        );
+        let heads = [head.as_str(), C];
+        let keys = approval_keys(&root, &heads, &mut Vec::new());
+        assert!(approving(&root, &keys, &heads).is_empty());
+        let (result, lines, err) = promote_captured(&root);
+        assert!(result.is_ok(), "{err}");
+        assert!(!lines.iter().any(|l| l.starts_with("PR-61")), "{lines:?}");
+    }
+
+    /// Many old specs and two open changes: exactly the specs whose files
+    /// hold an open head are read, and the ledger files parsed are those that
+    /// hold an open head and those the reads of the found specs need. The
+    /// strict reader (`ledger/checked.rs`), which reads every change ledger
+    /// for a spec whose binding is lost, is not part of that record.
+    #[test]
+    fn bug3106_only_specs_found_at_open_heads_are_read() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        let (root, head, _env) = store(tmp.path(), 12);
+        BUG3106_READ.take();
+        PARSED.take();
+        let keys = approval_keys(&root, &[head.as_str(), C], &mut Vec::new());
+        spec_approvals_by_head(&root, keys);
+        assert_eq!(BUG3106_READ.take(), FOUND);
+        let parsed = ["BUG-8.jsonl", "PR-62.jsonl", "PR-900.jsonl", "PR-903.jsonl"];
+        assert_eq!(PARSED.take(), parsed.map(String::from).into());
+    }
+
+    /// An unreadable ledger, an unreadable folder and a broken ledger that
+    /// holds a head: every spec is read, said in one line.
+    #[test]
+    fn bug3106_unreadable_sources_read_every_spec() {
+        use std::os::unix::fs::PermissionsExt;
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let torn = [("PR-900.jsonl", 0o755), ("by-spec/BUG-8.jsonl", 0o755)];
+        for (case, mode) in [("PR-62.jsonl", 0), ("by-spec", 0)].into_iter().chain(torn) {
+            let tmp = tempfile::tempdir().unwrap();
+            let (root, head, _env) = store(tmp.path(), 0);
+            let target = root.join(".aida/gate-ledger").join(case);
+            if mode != 0 {
+                let mut torn = OpenOptions::new().append(true).open(&target).unwrap();
+                writeln!(torn, "{{\"torn\": \"{head}").unwrap();
+            }
+            let set = |mode| std::fs::set_permissions(&target, PermissionsExt::from_mode(mode));
+            set(mode).unwrap();
+            if mode == 0 && (std::fs::read(&target).is_ok() || std::fs::read_dir(&target).is_ok()) {
+                set(0o755).unwrap();
+                eprintln!("SKIP {case}: permissions do not refuse this user");
+                continue;
+            }
+            let mut err = Vec::new();
+            let keys = approval_keys(&root, &[head.as_str(), C], &mut err);
+            assert_eq!(keys, verdict_keys(&root), "{case}");
+            let (_, _, pass_err) = promote_captured(&root);
+            set(0o755).unwrap();
+            for err in [String::from_utf8(err).unwrap(), pass_err] {
+                let note = |l: &&str| l.starts_with("full spec read: ");
+                let notes: Vec<&str> = err.lines().filter(note).collect();
+                assert!(
+                    matches!(notes[..], [n] if n.contains(case)),
+                    "{case}: {err}"
+                );
+            }
+        }
+    }
+
+    /// THE DOOR: `aida review --promote-approved-heads`, parsed by the
+    /// command's own parser, runs one pass that reads only the found specs.
+    #[test]
+    fn bug3106_door_one_pass_from_the_command() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        let (root, _head, _env) = store(tmp.path(), 12);
+        let matches = <crate::review_cmd::ReviewArgs as clap::CommandFactory>::command()
+            .try_get_matches_from(["review", "--promote-approved-heads"])
+            .unwrap();
+        assert!(matches.get_flag("promote_approved_heads"));
+        BUG3106_READ.take();
+        let (result, lines, err) = promote_captured(&root);
+        assert!(result.is_ok(), "{err}");
+        assert_eq!(BUG3106_READ.take(), FOUND);
+        let promoted = "PR-61: promoted (ci:full requested) [STORY-11 @";
+        assert!(lines[0].starts_with(promoted), "{lines:?}");
+    }
 }
 
 #[cfg(test)]

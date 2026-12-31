@@ -383,6 +383,24 @@ pub(crate) fn read_regular(path: &Path) -> Option<String> {
     Some(body)
 }
 
+#[cfg(test)]
+thread_local! {
+    /// The names of the ledger files parsed on this thread by this module's
+    /// readers and the head search; the strict reader in checked.rs is not
+    /// part of it.
+    // trace:BUG-3106 | ai:claude
+    pub(crate) static PARSED: std::cell::RefCell<std::collections::BTreeSet<String>> =
+        const { std::cell::RefCell::new(std::collections::BTreeSet::new()) };
+}
+
+/// Write down that the ledger at `path` is parsed.
+// trace:BUG-3106 | ai:claude
+#[cfg(test)]
+pub(crate) fn parsed(path: &Path) {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    PARSED.with(|set| set.borrow_mut().insert(name.into_owned()));
+}
+
 /// Every parseable event on the change's ledger, in file order. A line that
 /// does not parse (a torn final write) is skipped, never fatal.
 pub(crate) fn read_file(root: &Path, change: ChangeKey) -> Vec<GateEvent> {
@@ -390,6 +408,8 @@ pub(crate) fn read_file(root: &Path, change: ChangeKey) -> Vec<GateEvent> {
     let Some(body) = read_regular(&ledger_file(root, change)) else {
         return Vec::new();
     };
+    #[cfg(test)]
+    parsed(&ledger_file(root, change));
     body.lines()
         .filter(|l| !l.trim().is_empty())
         .filter_map(|l| serde_json::from_str(l).ok())
@@ -601,6 +621,8 @@ pub(crate) fn read_unbound(root: &Path, spec: &str) -> Vec<GateEvent> {
     let Some(body) = read_regular(&unbound_file(root, spec)) else {
         return Vec::new();
     };
+    #[cfg(test)]
+    parsed(&unbound_file(root, spec));
     body.lines()
         .filter(|l| !l.trim().is_empty())
         .filter_map(|l| serde_json::from_str(l).ok())
