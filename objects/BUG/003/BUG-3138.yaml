@@ -21,7 +21,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T16:39:22.654557527Z
-modified_at: 2026-12-31T04:32:41.185872189Z
+modified_at: 2026-12-31T06:20:57.947668112Z
 req_type: Bug
 comments:
 - id: 01a2c7f4-ea12-7391-b2bb-545dfafa7887
@@ -31,6 +31,24 @@ comments:
   modified_at: 2026-12-30T17:17:26.152138141Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cac2-4184-7c03-8787-443f68dffd23
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b5c56e3971200f3324d4e574deff0320db0e0e9c and the pending native-seat edits, including the new command test. HEAD equals the local origin/main. The seat has read-only Git metadata.
+
+    AC1: [evidence: behavioral-test] scaffold_cmd.rs:1590 distinguishes decoding, OS errors and absent paths. bug_3138.rs:50,60,75 check exit 1, exact messages, list mode and all three categories.
+    AC2: [evidence: behavioral-test] scaffold_cmd.rs:1742 and :1751, bug_3138.rs:110,134 cover missing endings on either side and both sides, a clean end and a managed block. Compared hunk bodies with diff -u.
+    AC3: [evidence: behavioral-test] bug_3138.rs:90,100 checks exact missing text, dangling link, clean output and binary README ownership.
+    AC4: [evidence: behavioral-test] bug_3138.rs:11 runs the actual binary in a temporary project. Each switch caused the expected red tests. The final driver returned 101 because it compared the two missing-error failures in arrival order. Both failed with the expected diagnostics. Clean and fault runs used the same binary.
+    Manual: [evidence: documentation-inspection] docs/cli/07-project-setup.md:62 matches the read diagnostics and whole-file marker.
+
+    Probes in order: the base search found only the producer of the old wording. The command tests check the exact literal, paths and list lines. Read failures retain OS text and the block comparison excludes the marker. Clean, single and multiple-path cases exercise the walk. Invalid bytes, mode 000, a directory, a broken link and a missing final newline exercise the edge cases. The clean fixture uses human output and the disk-ending fixture uses a guide with a final LF. A path can change between the failed read and the metadata lookup. The result describes the later lookup. No authority or contract changes.
+  created_at: 2026-12-31T06:20:57.947668112Z
+  modified_at: 2026-12-31T06:20:57.947668112Z
+  session_id: 01a2ca5e665c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c7d4-54af-7b92-9fd9-1aee6f51d508
   author: joe

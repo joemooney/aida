@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T03:46:44.683640040Z
-modified_at: 2026-12-31T03:57:35.061698212Z
+modified_at: 2026-12-31T06:15:02.049456090Z
 req_type: Bug
 comments:
 - id: 01a2ca37-734d-7180-a6d3-c64666ca1af2
@@ -27,6 +27,25 @@ comments:
   modified_at: 2026-12-31T03:49:21.074444197Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cabc-d31e-7321-b3ef-9fa7cd0edcb8
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a6004b06efd740f89e8ed132f24b017231d790b5 with the pending native-seat diff. The branch matches its original base. I checked the full pending patch and found no untracked files. A temporary repository fetched origin/main at 9ce4d4bfae57e74916b3d9c66ee3abf0a3e42e1f, produced a conflict-free merge tree and accepted the saved patch against that tip.
+
+    AC1: [evidence: behavioral-test] The marker checks at bug_2565_store_pull_coalesce_tests.rs:745, 788 and 855 require zero pauses. Lines 894–899 and 930–931 check the requested totals and retain the elapsed minimum. The parallel run exposed decision-lock retries during the stale test. Fresh paths still failed on the first case. Single-test children now isolate both lock acquisitions for the dead and stale cases. All 40 filtered tests passed on the clean patch.
+
+    AC2: [evidence: behavioral-test] One binary ran a passing control and eight isolated faults. The dead, stale and ancestor probes counted 1, 2 and 2 pauses. The zero budget caught 1 ms. The stalled lock requested 1.2 s and the live marker exceeded 1 s. The reconcile count rose to two and the strict reader refused invalid.yaml. The restored diff matched the saved one and the switches were absent.
+
+    AC3: [evidence: manual-inspection] store_pull_coalesce.rs:296, 331, 464 and 877 keep both sleep expressions intact. Only test builds update the thread-local pair. The CLI build passed.
+
+    AC4: [evidence: behavioral-test] The no-op checks at lines 105 and 324 caught both forced scans. The two-second lock probe and 15-second FIFO watchdog remain. The PR body lists the clock checks.
+
+    The two callers use the original Duration values directly. No parsing or authority changes. The zero, single and repeated pause cases cover both loops. The exact-child helper checks the child result and the tests reset their counters per case. The first control build timed out at 900 s. Its retry passed. Portability, 37 ratchet tests, store writers, formatting and 61 CI guard tests passed. The host still owes the post-commit fast gate and publication.
+  created_at: 2026-12-31T06:15:02.049456090Z
+  modified_at: 2026-12-31T06:15:02.049456090Z
+  session_id: 01a2ca3e6e27
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2ca3e-fbd5-7bc3-b7bf-81176062daec
   author: aida-session-start
