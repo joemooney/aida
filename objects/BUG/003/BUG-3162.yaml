@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T10:51:57.566003826Z
-modified_at: 2026-12-31T13:25:22.750045371Z
+modified_at: 2026-12-31T13:26:31.015373630Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1a7c8aae
@@ -135,6 +135,13 @@ comments:
   content: 'ADVISOR 2026-12-31: brief of slice 1 round 2 signed, sha de20b44b674d (codex, any lane host, first in the queue).'
   created_at: 2026-12-31T13:25:22.750045371Z
   modified_at: 2026-12-31T13:25:22.750045371Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc47-dc6b-7952-8bcd-489f5d8ba382
+  author: joe
+  content: 'ADVISOR 2026-12-31: brief of slice 2 signed, sha 12c1d1f307d3 (Claude, dell1, behind BUG-3150, starts when PR 6825 is on main). STRICT: lands only on a clean independent approval.'
+  created_at: 2026-12-31T13:26:31.015373630Z
+  modified_at: 2026-12-31T13:26:31.015373630Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
