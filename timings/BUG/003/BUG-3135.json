@@ -1,0 +1,206 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3135",
+  "publishes": [
+    {
+      "at": "2026-12-31T10:14:07.295629522Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-30T14:21:52.859215017Z",
+      "spec": "BUG-3135",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T00:41:53.707230176Z",
+      "spec": "BUG-3135",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6798,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "13652cd33b88f868e315fcca99844077a2f4aff9"
+      }
+    },
+    {
+      "ts": "2026-12-31T00:41:56.866608851Z",
+      "spec": "BUG-3135",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes for BUG-3135. Round 1, full landed diff against main 4d93053e780ab99cdc90538a11928a651a06237c, tree 021066e586be158ff2aea8e9f3c9d845a95c54d4, merge base 9113063ab7879df11478807a2365b59c5d32d79c. Five commits behind. Cargo.lock also changed on base and the landed dependency matches workspace thiserror 1.0.69. No finding depends on intervening base changes. CI pending at review time on the original head, FAST gates and compile running. Source review only.\nBug protocol — PR touches at least one test file: met. All four supplied untraced criteria have new BUG-3135 test coverage in the diff. The following statuses reflect the worksheet and source evidence.\nBUG-3135.aca5e657 — unverified. cargo test -p aida-cli-lib bug_3135_two_specs and cargo test -p aida-cli-lib bug_3135_preview cover sequential filing and preview. Title-only coverage, overlapping pickups and wrong-PR selection remain defective.\nBUG-3135.ac25ab30 — unverified. cargo test -p aida-cli-lib bug_3135_watch checks the cap on a synthetic diagnostic. Default agent output loses the marker and reason before classification.\nBUG-3135.ac08ab24 — unverified. cargo test -p aida-cli-lib bug_3135_failed covers the quoted branch for a list failure. The metadata refusal and failed re-resolution lose their causes.\nBUG-3135.acda0b9e — verified by the unchanged single-spec and queued-story paths in work.rs:1762–1802,1887–1922 and source assertions in cargo test -p aida-cli-lib bug_3135_single, cargo test -p aida-cli-lib bug_3135_closed and cargo test -p aida-cli-lib bug_3135_two_specs.\nMain refused ambiguous pickups without filing and used the generic setup retry. The new handoff introduces the side effects described below and misses the claimed recovery. Both title and subject currently claim completion, which blocks partial landing. BUG-3135 is done and needs advisor action before any partial landing under BUG-2696.",
+        "recovery_hint": "address the review findings, move BUG-3135 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-31T00:44:11.157415225Z",
+      "spec": "BUG-3135",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T00:44:11.176386083Z",
+      "spec": "BUG-3135",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T04:32:41.255961251Z",
+      "spec": "BUG-3135",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6798,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "14b0751608687d400ed87e814a50d0c6a5af14fe"
+      }
+    },
+    {
+      "ts": "2026-12-31T04:32:43.945481941Z",
+      "spec": "BUG-3135",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-3135 round 2. Reviewed the complete landed diff against main b5c56e3971200f3324d4e574deff0320db0e0e9c (merge base 27c000cd60767d86abbdc5860b2a5310bf72e121, landed tree 2fb89b44d3adaa487f876e2970dc0e1ff698a6c2). Head is five commits behind. The intervening TASK-4438 change moved the cwd check into fast CI. The library already enforced that rule. The pickup findings also apply on the original head. Source review and existing CI only. Fast compile failed in the source guard, job 163774530346. Fast gates were pending at review time.\n\nAC1 PARTIAL. The live ambiguous path checks the open request number before filing, reloads with filing disabled and reuses queued stories. Preview skips filing. A title-only request with an accurate local range gets the no-spec hold. The separate inventory and add race is explicitly excluded. A stale local ref can still give the story the wrong coverage.\nAC2 PASS by source inspection. review_watch.rs:3602–3615 retains the marked error above the help line. The pickup retry path uses 60, 120 and 240 seconds and caps at three. The new CLI log fixture covers the real output boundary. A normal held story stays held.\nAC3 PARTIAL. Metadata refusals retain the reason and numbered lookup. A one-line failure gets the quoted branch and reload failures carry the queue error. Multiline failures lose the retry command in agent output.\nAC4 PASS for the existing single-spec and queued-story routes. The new caller path avoids the publication wrapper's lease and hold changes. The fixture for this check trips the cwd guard.\n\nThe PR title and both implementation subjects still claim completion. BUG-3135 is done. For a partial landing, the advisor needs to return it to in-progress before landing even with Refs, under BUG-2696.",
+        "recovery_hint": "address the review findings, move BUG-3135 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-31T04:34:43.905291797Z",
+      "spec": "BUG-3135",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T04:34:43.926975464Z",
+      "spec": "BUG-3135",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T07:05:02.444150524Z",
+      "spec": "BUG-3135",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6798,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "ad098992af4e665c8503ece7685af31ac6923b63"
+      }
+    },
+    {
+      "ts": "2026-12-31T07:05:23.704312855Z",
+      "spec": "BUG-3135",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-3135 round 3. Reviewed the full landed diff on main 78bb296a7121388133af5ec5c8034516a04cc06e, tree fea12ba0d883cc0292fd9dac2dbb323ac9ccc9cf, merge base ca3524d6f467b8d19d1c741cf6d06a173de78e95. The head is three commits behind. The intervening work.rs changes concern draft collection after launch. The findings apply on the original head too. CI pending at review time. Fast gates passed and compilation was pending. Source review and existing evidence only.\n\nAC1 partial. The pickup uses the observed head, verifies a missing head on fetch, uses the unbumped maker and reloads with filing disabled. The two-spec, title-only, wrong-number and preview fixtures cover those paths. The advisor's signed shelved-story condition fails. AC2 passes for transient failures. The marked error survives redirected output and the watch uses 60, 120 and 240 second backoffs. A shelved story wrongly enters that retry path. AC3 passes for multiline failure reasons, quoted fix/v(2) and the numbered lookup when the branch is unavailable. AC4 passes for single-spec and pickable queued stories. The caller guard and unrelated branch-status fixes address round 2.\n\nPrevious reviewed head 14b0751608687d400ed87e814a50d0c6a5af14fe, yes for the shelved-story failure and the completing trailer. Its work.rs:1815–1819 used the same hold predicate and its reload errors used the same retry marker. The previous review recorded the completing title and subjects through 14b07516086. Current title and all three implementation subjects still complete BUG-3135. The spec is done. If landing a partial fix, the advisor should return it to in-progress before landing under BUG-2696.",
+        "recovery_hint": "address the review findings, move BUG-3135 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-31T07:11:37.448381740Z",
+      "spec": "BUG-3135",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T07:11:37.497810819Z",
+      "spec": "BUG-3135",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T07:28:34.741264875Z",
+      "spec": "BUG-3135",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T07:28:34.757134239Z",
+      "spec": "BUG-3135",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T08:35:41.164682271Z",
+      "spec": "BUG-3135",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6798,
+        "verdict": "APPROVED",
+        "reviewed_sha": "bc7367160b15b28d14197d36cfe99d8757c65a49"
+      }
+    },
+    {
+      "ts": "2026-12-31T10:14:07.035031366Z",
+      "spec": "BUG-3135",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Done",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-31T10:14:07.036961886Z",
+      "spec": "BUG-3135",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
