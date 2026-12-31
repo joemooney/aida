@@ -2400,6 +2400,36 @@ fn story_3148_a_young_unlanded_provisional_is_left_alone_with_a_loud_notice() {
     }
 }
 
+/// A late CI answer leaves no time for the two Git questions about the build.
+// trace:BUG-3144 | ai:claude
+#[test]
+fn bug_3144_provisional_budget() {
+    for (late, reason, ancestor, contained) in
+        [(40, "out-of-time", 1, 0), (20, "provisional", 2, 1)]
+    {
+        let f = fixture();
+        set_provisional(&f, 2);
+        let mut fake = Fake::green();
+        fake.not_ancestor = vec![(PROV.into(), TARGET.into())];
+        fake.forge_failures = 1;
+        fake.costs = [0, 10, late].into();
+        let outcome = tick(&f, &mut fake);
+        assert_eq!(skip_reason(&outcome), reason, "{outcome:?}");
+        assert_untouched(&fake);
+        assert_eq!((ci_reads(&fake).len(), &fake.waits[..]), (2, &[5][..]));
+        let asked = |name: &str| fake.calls.iter().filter(|c| *c == name).count();
+        // The one question before the search is about HEAD.
+        assert_eq!(
+            (asked("is-ancestor"), asked("contained")),
+            (ancestor, contained)
+        );
+        let scan = read_scan(&f.layout.live_dir).unwrap();
+        assert_eq!(scan.newest_green.as_deref(), Some(TARGET));
+        log_outcome("", &f.paths.log, &outcome).unwrap();
+        assert!(fs::read_to_string(&f.paths.log).unwrap().contains(reason));
+    }
+}
+
 #[test]
 fn story_3148_a_provisional_whose_head_landed_is_replaced_by_green_main() {
     let f = fixture();

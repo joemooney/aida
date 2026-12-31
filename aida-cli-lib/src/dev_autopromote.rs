@@ -1006,6 +1006,11 @@ pub(crate) fn run_tick(
     // trace:STORY-3148 | ai:claude — hold, or replace through this same path.
     let mut notice = None;
     if let Some(m) = &marker {
+        // Two Git questions follow; a late CI answer may have left no time.
+        // trace:BUG-3144 | ai:claude
+        if let Some(skip) = steps.budget_skip(deadline, FF_RESERVE, "judge the provisional build") {
+            return skipped(skip);
+        }
         // An unanswered check is not landed: the TTL still applies. Main
         // lands by squash or train merge, so the head itself is rarely an
         // ancestor; its change being on main counts too.
