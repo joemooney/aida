@@ -432,7 +432,7 @@ mod task_2199_aida_store_setting_tests;
 /// `.aida-workspace` manifest, as written by `aida init --sibling` /
 /// `init_workspace`).
 ///
-/// The completion/linkage scanners (`auto_bump_done_to_completed`,
+/// The completion/linkage scanners (`auto_bump_done_to_completed_with`,
 /// `handle_db_reconcile_status`, `collect_git_linkage*`, `scan_trace_graph`)
 /// each scan only the *local* repo's history/source tree. When the store spans
 /// multiple repos, a spec whose referencing commit / trace comment lives in a

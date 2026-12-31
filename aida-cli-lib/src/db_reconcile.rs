@@ -2288,13 +2288,13 @@ pub(crate) fn auto_bump_done_to_completed(
         .map(|(flips, _scanned)| flips)
 }
 
-/// [`auto_bump_done_to_completed`] with plan-followup filing (step 7)
-/// optional. BUG-1633: `aida pull --code-only` flips against a store it did
-/// not pull, so it defers followup filing instead of acting on stale data.
-/// Returns `(flips, scanned)`: `scanned` is false when no commit range was
-/// walked (HEAD off the default branch, no default branch, `git log`
-/// failed), or Refs recovery remains unknown, so a persisted scan start must
-/// be kept for a later pull.
+/// Move Done specs whose landing commit is on the default branch to
+/// Completed, with plan-followup filing (step 7) optional. BUG-1633: `aida pull
+/// --code-only` flips against a store it did not pull, so it defers followup
+/// filing instead of acting on stale data. Returns `(flips, scanned)`:
+/// `scanned` is false when no commit range was walked (HEAD off the default
+/// branch, no default branch, `git log` failed), or Refs recovery remains
+/// unknown, so a persisted scan start must be kept for a later pull.
 // trace:STORY-86 trace:BUG-1633 | ai:claude
 pub(crate) fn auto_bump_done_to_completed_with(
     project_root: &std::path::Path,
@@ -3423,7 +3423,7 @@ fn auto_bump_scan(
 /// - the user cold-cloned and never had a pull moment where both the
 ///   spec and the commit were visible together.
 ///
-/// The handler reuses `auto_bump_done_to_completed`'s pure helpers
+/// The handler reuses `auto_bump_done_to_completed_with`'s pure helpers
 /// (extract_spec_ids_from_commit + extract_pr_number_from_commit_subject
 /// + parse_review_story_pr_number) but does its own scan because the
 ///   pull-time helper hard-codes pre_sha-or-newest-commits ranges. Here we accept
@@ -3671,9 +3671,10 @@ pub(crate) fn handle_db_reconcile_status(
             continue;
         }
         // BUG-426: skip plan commits — their trailer names the planned specs,
-        // not delivered ones. Mirrors the gate in `auto_bump_done_to_completed`
-        // so the manual reconcile replay can't false-complete a planned spec
-        // the live pull already (correctly) left alone. trace:BUG-426 | ai:claude
+        // not delivered ones. Mirrors the gate in
+        // `auto_bump_done_to_completed_with` so the manual reconcile replay
+        // can't false-complete a planned spec the live pull already (correctly)
+        // left alone. trace:BUG-426 | ai:claude
         // BUG-2134: and a non-completing-slice merge, as the live scan does.
         // trace:BUG-2134 | ai:claude
         // STORY-1663: skip slice commits (`refactor(cli-lib): extract|extend <m>.rs`

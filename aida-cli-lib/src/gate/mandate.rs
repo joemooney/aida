@@ -816,14 +816,15 @@ pub(crate) fn start_as_human_for_relay(
 }
 
 /// `aida mandate stop`, with the terminal floor bound here (see
-/// [`start_as_human`]).
+/// [`start_as_human_for_relay`]).
 // trace:STORY-1889 | ai:claude
 pub(crate) fn stop_as_human(dir: &Path, by: &str, now: DateTime<Utc>) -> Result<Vec<Mandate>> {
     tombstone_all(dir, &require_mandate_human, by, now)
 }
 
 /// `aida mandate renew`, with the terminal floor bound here (see
-/// [`start_as_human`]). `ttl` defaults to the mandate's original duration.
+/// [`start_as_human_for_relay`]). `ttl` defaults to the mandate's original
+/// duration.
 // trace:STORY-B6B1278890774EF993D2EBC327862470-166 | ai:claude
 pub(crate) fn renew_as_human(
     dir: &Path,
@@ -981,7 +982,7 @@ fn extend(
 }
 
 /// Test seam: mint a mandate with an injected `human` floor. Production
-/// mints only through [`start_as_human`].
+/// mints only through [`start_as_human_for_relay`].
 // trace:STORY-1698 | ai:claude
 #[cfg(test)]
 pub(crate) fn start(
@@ -1067,7 +1068,7 @@ pub(crate) fn start_with_scopes(
 /// Mint a mandate. `human` is the terminal floor and runs before anything
 /// is read or written. Refuses while one is active: extend that one with
 /// [`renew_as_human`] instead. Private: production binds `human` in
-/// [`start_as_human`].
+/// [`start_as_human_for_relay`].
 // trace:STORY-1698 | ai:claude
 #[allow(clippy::too_many_arguments)]
 fn mint(
@@ -1488,8 +1489,9 @@ pub(crate) struct ShipCheck<'a> {
     /// gated. Read by [`rework_release_decision`].
     pub hold_clear_gate: Option<String>,
     /// TASK-1960: the attested-approval carry-over for a moved head, proven
-    /// by the caller (`pr_cmd::mandate_carry_over`): `Ok(head)` = proven for
-    /// that head, `Err(reason)` = the proof failed, `None` = not attempted.
+    /// by the caller (`mandate_ship::mandate_carry_over_at_site`): `Ok(head)` =
+    /// proven for that head, `Err(reason)` = the proof failed, `None` = not
+    /// attempted.
     pub carry_over: Option<std::result::Result<String, String>>,
     /// BUG-3101: for each rework hold in the checked hold (absorbed ones
     /// too), its `verdict_ref` and the verdicts under that key now (the

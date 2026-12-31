@@ -693,8 +693,10 @@ pub(crate) fn derive_squash_subject_resolving(
     .map(|(subject, _)| subject)
 }
 
-/// BUG-1919: [`derive_squash_subject_resolving`] with the suppression inputs
-/// and the trailer's provenance returned alongside the subject, so ship can
+/// BUG-1919: the squash-merge subject `aida pr ship` passes: the PR title, or
+/// the branch-head commit's subject when the title is empty, with a trailer of
+/// the IDs `resolves` knows. Takes the suppression inputs and returns the
+/// trailer's provenance alongside the subject, so ship can
 /// print where the completing trailer came from before it merges.
 // trace:BUG-1919 | ai:claude
 pub(crate) fn derive_squash_subject_with_trailer(
@@ -1573,8 +1575,8 @@ pub fn recovery_hint(
 //
 // (2) is why the title carries the ids rather than only the body. The merge
 // path already derives its squash subject from the PR title
-// (`derive_squash_subject` → `squash_subject_with_spec_ids`), and the
-// `aida pull` Done→Completed scan harvests every id from a trailing
+// (`derive_squash_subject_with_trailer` → `squash_subject_with_spec_ids`), and
+// the `aida pull` Done→Completed scan harvests every id from a trailing
 // `(ID ID ID)` group on that subject. So a title that ends in the full member
 // group makes the multi-spec bump fall out of the existing single-spec
 // machinery — no parallel completion path. The body's `## Covers` list is the

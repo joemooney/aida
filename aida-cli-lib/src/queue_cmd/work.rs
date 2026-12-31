@@ -10558,10 +10558,10 @@ pub(super) fn handle_queue_command(
             // the `AIDA_ZEN` env var — skill templates auto-resolve their
             // `kind:confirmation` prompts when it is set. Setting it here
             // means every downstream child inherits it: the direct
-            // `exec_claude`, and the orchestrator's spawned `aida queue
-            // work` phase subprocesses (which re-exec `claude`). Same
-            // shape as the `AIDA_SESSION_ROLE` propagation below.
-            // Precedence: `--no-human` > `--zen` > default — when
+            // replacement of this process by the client, and the orchestrator's
+            // spawned `aida queue work` phase subprocesses (which re-exec
+            // `claude`). Same shape as the `AIDA_SESSION_ROLE` propagation
+            // below. Precedence: `--no-human` > `--zen` > default — when
             // `--no-human` is effective we actively clear `AIDA_ZEN` so a
             // stale flag (or an inherited env var) never reaches a headless
             // session. trace:STORY-287 | ai:claude

@@ -2612,14 +2612,15 @@ pub(crate) fn handle_review_claim(
 
 /// `aida review record`'s CLI entry point. Resolves the write root exactly
 /// ONCE (drive root, falling back to the found project root) and hands it to
-/// [`handle_review_record_at`] — the ambient env is read here and nowhere
-/// else in the recording path. BUG-1536: the previous shape resolved this
-/// root here AND separately, deeper in the call, at the merge-hold write
-/// site (preferring `AIDA_PROJECT_ROOT`) — two independent ambient reads that
-/// could and did disagree (a seat shell has `AIDA_PROJECT_ROOT` set to the
-/// real repo; pointing only `AIDA_DRIVE_ROOT` at a tempdir left the merge
-/// hold + forge label call resolving against the real repo). A single
-/// resolved root threaded explicitly through the whole call cannot diverge.
+/// [`handle_review_record_context_with_policy_at`] — the ambient env is read
+/// here and nowhere else in the recording path. BUG-1536: the previous shape
+/// resolved this root here AND separately, deeper in the call, at the
+/// merge-hold write site (preferring `AIDA_PROJECT_ROOT`) — two independent
+/// ambient reads that could and did disagree (a seat shell has
+/// `AIDA_PROJECT_ROOT` set to the real repo; pointing only `AIDA_DRIVE_ROOT` at
+/// a tempdir left the merge hold + forge label call resolving against the real
+/// repo). A single resolved root threaded explicitly through the whole call
+/// cannot diverge.
 // trace:BUG-1536 | ai:claude
 pub(crate) fn handle_review_record(
     spec: &str,
@@ -3075,7 +3076,8 @@ fn review_record_label(spec: &str, forge: forge::ForgeKind) -> std::borrow::Cow<
     }
     spec.into()
 }
-/// [`handle_review_record_context_at`] under a caller-held policy snapshot
+/// Record one review verdict under `project_root`: the verdict, its findings,
+/// the merge hold and the ledger event, under a caller-held policy snapshot
 /// (`None` reads it here, once). `findings` are the raw reviewer findings:
 /// the snapshot is applied to them exactly once, below.
 // trace:STORY-2913 | ai:claude

@@ -3769,7 +3769,8 @@ fn issue_child_from_with_delegation(
         .map_err(|refusal| anyhow::Error::new(ChildGrantRefused(refusal)))?;
     // BUG-1934: a child grant is bound to the launcher minting it. An exec'd
     // worker keeps this pid and start; a spawned worker descends from it; a
-    // detached worker is stamped with [`bind_grant_to_pid`] after spawn.
+    // worker a containment wrapper re-parented is stamped after its start
+    // ([`bind_contained_launch_worker`]).
     // trace:BUG-1934 | ai:claude
     let launcher = own_process_token().context(
         "cannot bind the child grant: this launcher's process start identity could not be read",
@@ -4122,12 +4123,11 @@ fn bind_pid_until(id: &str, pid: u32, deadline: Option<std::time::Instant>) -> R
 /// TASK-2708: bind a launch child's grant (minted by [`issue_child_for`])
 /// to the worker an AIDA containment wrapper started. The wrapper re-parents
 /// the vendor under bubblewrap, so the worker named in the containment
-/// receipt is no longer the launcher's direct descendant; this is the same
-/// post-spawn stamp a detached worker gets ([`bind_grant_to_pid`]), kept in
-/// this module so grant binding has one owner. The pid comes only from an
-/// accepted receipt: an unaccepted receipt binds nothing and is refused, so a
-/// caller cannot bind a grant to a pid it merely asserts. An empty `grant_id`
-/// (a launch that holds no child grant) binds nothing.
+/// receipt is no longer the launcher's direct descendant and is stamped after
+/// its start. Kept in this module so grant binding has one owner. The pid comes
+/// only from an accepted receipt: an unaccepted receipt binds nothing and is
+/// refused, so a caller cannot bind a grant to a pid it merely asserts. An
+/// empty `grant_id` (a launch that holds no child grant) binds nothing.
 // trace:TASK-2708 | ai:claude
 pub(crate) fn bind_contained_launch_worker(
     grant_id: &str,

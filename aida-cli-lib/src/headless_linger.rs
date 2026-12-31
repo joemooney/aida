@@ -6,10 +6,10 @@
 //! lease, its lane record and its standalone-implementer cap slot long after
 //! the work finished (BUG-027: 31 minutes, until a human killed it).
 //!
-//! [`wait_reaping_after_result`] replaces a bare `child.wait()`: it watches
-//! the child's stream-json log, and once the final result is logged it gives
-//! the vendor a bounded grace period to exit on its own, then terminates the
-//! vendor's whole process tree, MCP children included.
+//! [`wait_reaping_after_result_holding`] replaces a bare `child.wait()`: it
+//! watches the child's stream-json log, and once the final result is logged it
+//! gives the vendor a bounded grace period to exit on its own, then terminates
+//! the vendor's whole process tree, MCP children included.
 //!
 //! trace:BUG-B6B1278890774EF993D2EBC327862470-027 | ai:claude
 
@@ -137,7 +137,7 @@ impl FinalResultWatch {
     }
 }
 
-/// How [`wait_reaping_after_result`] ended.
+/// How [`wait_reaping_after_result_holding`] ended.
 #[derive(Debug)]
 pub(crate) struct LingerWait {
     /// The child's status. When the child was terminated after a final
@@ -161,7 +161,9 @@ pub(crate) fn wait_reaping_after_result(
     wait_reaping_after_result_holding(child, log_path, grace, &|| false)
 }
 
-/// [`wait_reaping_after_result`], except that while `hold()` is true at the
+/// Wait for `child`, whose stream-json output goes to `log_path`. Once the
+/// final result is logged, the child gets `grace` to exit; past it, its whole
+/// process tree is SIGTERMed, then SIGKILLed. While `hold()` is true at the
 /// end of the grace the tree is left running: a vendor kept alive by the
 /// session's own background build or test run is waiting on real work, not
 /// lingering. Once the hold lifts the vendor gets one more grace; if it

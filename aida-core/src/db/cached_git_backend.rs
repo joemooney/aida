@@ -3985,8 +3985,8 @@ mod tests {
     }
 
     // The auto-bump route: the last open child completes via a raw `GitBackend`
-    // write (what `auto_bump_done_to_completed` does during `aida pull`); the
-    // cached backend's next read must re-derive the epic to Completed — no
+    // write (what `auto_bump_done_to_completed_with` does during `aida pull`);
+    // the cached backend's next read must re-derive the epic to Completed — no
     // manual `edit --status --force` recovery. trace:BUG-764 | ai:claude
     #[test]
     fn epic_rollup_refreshes_after_external_auto_bump_completion() {

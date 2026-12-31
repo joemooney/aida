@@ -1316,7 +1316,8 @@ fn build_claim(
     }
 }
 
-/// Outcome of [`acquire_claim_receipted`], so the call site can print the right note.
+/// Outcome of [`acquire_claim_bound`], so the call site can print the right
+/// note.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum AcquireOutcome {
     /// Claimed cleanly (no prior claim, or our own clone re-claiming).
@@ -1374,8 +1375,9 @@ pub(crate) fn acquire_claim_receipted(
     )
 }
 
-/// [`acquire_claim_receipted`] that records the exact local lease id the
-/// implementer claim is minted for, so recovery can later prove that exact
+/// Acquire a cross-clone claim for `scope` and return the outcome with the
+/// claim as written. Records the exact local lease id an implementer claim is
+/// minted for, so recovery can later prove that exact
 /// holder dead. Reviewer claims are never bound. trace:BUG-2586 | ai:claude
 pub(crate) fn acquire_claim_bound(
     store_root: &Path,

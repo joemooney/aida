@@ -2246,7 +2246,7 @@ mod bug_1481_ci_rollup_required_checks_tests {
 /// Walk recent default-branch commits and recover the `spec_id → sha`
 /// pairs that would auto-bump a Done spec to Completed. Returns the
 /// flips that *would* land — the caller filters them against current
-/// store state. Cheaper than `auto_bump_done_to_completed` because it
+/// store state. Cheaper than `auto_bump_done_to_completed_with` because it
 /// doesn't require being checked out on main.
 /// trace:STORY-385 | ai:claude
 pub(crate) fn scan_default_branch_for_spec_landings(

@@ -894,7 +894,7 @@ pub(crate) fn collect_awaiting_report_with_mail_facts(
     }
     .unwrap_or_default();
     // BUG-1773: a rework hold DERIVED from the verdict corpus, for an open PR
-    // with no marker of its own. Only `handle_review_record_at` writes a
+    // with no marker of its own. Only `handle_review_record` writes a
     // `.aida/merge-holds/PR-<n>` marker, so a refusal recorded by any other
     // producer (the reviewer skill's direct write, `stamp_pr_review_verdict`,
     // a hand-edited file) was invisible here — BUG-1705 measured exactly that

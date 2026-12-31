@@ -912,9 +912,10 @@ pub(crate) fn handle_auto_complete_next_n(
     //
     // TASK-1490: apply the same `aida_core::pickability::pickability()`
     // verdict dispatch is gated on (BUG-1608) before capping at N. A
-    // `BlockedBy` dependent is skipped here exactly as `resolve_next_n_head`
-    // skips it once the live drain reaches it, so the state file never
-    // predicts a member the drain will not actually run.
+    // `BlockedBy` dependent is skipped here exactly as
+    // `resolve_next_n_head_excluding` skips it once the live drain reaches it,
+    // so the state file never predicts a member the drain will not actually
+    // run.
     let drain_root = find_main_worktree_root().ok();
     if let Some(root) = &drain_root {
         if let Ok(candidates) =

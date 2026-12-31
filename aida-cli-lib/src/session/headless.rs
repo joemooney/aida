@@ -35,9 +35,9 @@ pub(crate) fn spawn_analysis_headless(
 }
 
 /// Compose the (program, argv) for a headless run of `vendor`'s CLI — the ONE
-/// place both the spawn path ([`spawn_vendor_headless`]) and the exec path
-/// ([`exec_claude_headless`], the `--no-human` phase-1 implementer) build the
-/// command, so a vendor knob can never route one and miss the other again.
+/// place both the spawn path ([`spawn_vendor_headless_with_seat`]) and the exec
+/// path ([`exec_vendor_headless`], the `--no-human` phase-1 implementer) build
+/// the command, so a vendor knob can never route one and miss the other again.
 /// Applies the opt-in OS-boundary wrapper (`bwrap`, STORY-612) around whichever
 /// program, and routes the binary through the `AIDA_AGENT_CMD` mock resolver
 /// (TASK-1081) before wrapping.
@@ -314,8 +314,7 @@ pub(crate) const AGY_RESUME_REFUSAL: &str =
     "an agy session cannot be resumed: agy has no resume command. Start a fresh run instead.";
 
 /// STORY-683: spawn (not exec) a headless run of `vendor`'s CLI and wait,
-/// returning the exit status. The vendor-neutral generalization of
-/// [`spawn_claude_headless`]: it builds the right argv per vendor
+/// returning the exit status. It builds the right argv per vendor
 /// ([`headless_vendor_args`] — `claude -p …` vs `codex exec …`), applies the
 /// opt-in OS-boundary wrapper (`bwrap`, STORY-612) around whichever program, and
 /// sets `AIDA_HEADLESS=1` in the env. The Claude path is unchanged from the
@@ -761,9 +760,9 @@ impl HeadlessVendor {
 ///
 /// Process-global rather than a threaded parameter because the flag is parsed
 /// at the top-level dispatch while the in-process spawn paths
-/// ([`spawn_claude_headless`] / [`exec_claude_headless`]) resolve deep in the
-/// call graph; a child-*subprocess* implementer (the orchestrator spawns
-/// `aida queue work <spec> --no-human`) inherits the same choice via the
+/// ([`spawn_vendor_headless_with_seat`] / [`exec_vendor_headless`]) resolve
+/// deep in the call graph; a child-*subprocess* implementer (the orchestrator
+/// spawns `aida queue work <spec> --no-human`) inherits the same choice via the
 /// `AIDA_HEADLESS_VENDOR` env that [`install_headless_vendor_override`] also
 /// exports.
 // trace:TASK-1116 | ai:claude
@@ -1443,8 +1442,8 @@ pub(crate) fn claude_headless_args_for_roots(
 
 /// BUG-050: THE headless `claude -p` posture lives in `aida-core` (the AI
 /// client takes it too); every headless claude argv builder takes its flags
-/// from [`headless_claude_posture`] or [`headless_claude_posture_for`] (a
-/// ratchet test in this file enforces it across both crates).
+/// from [`headless_claude_posture`] (a ratchet test in this file enforces it
+/// across both crates).
 // trace:BUG-B6B1278890774EF993D2EBC327862470-050 | ai:claude
 pub(crate) use aida_core::ai::headless_posture::{
     headless_claude_posture, DISABLE_BACKGROUND_TASKS_ENV,
@@ -1536,8 +1535,9 @@ pub(crate) fn build_exec_vendor_headless_command(
     )
 }
 
-/// [`build_exec_vendor_headless_command`]; `resume` continues `session_id`
-/// (Claude) instead of starting it.
+/// The command that replaces this process by a headless run of `vendor`'s CLI,
+/// with the seat, its grant and the run's environment set. `resume` continues
+/// `session_id` (Claude) instead of starting it.
 // trace:BUG-B6B1278890774EF993D2EBC327862470-044 | ai:claude
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn build_exec_vendor_headless_command_for(
@@ -3270,10 +3270,10 @@ pub(crate) fn advisor_tier_program_and_args_with_posture(
 
 /// STORY-306: spawn a headless `claude -p --resume <id>` run and wait,
 /// returning the exit status. The spawn-and-wait counterpart of
-/// [`spawn_claude_headless`] for the orchestrator's advisor-resume leg — the
-/// parent stays alive to classify the resumed implementer's outcome. Claude's
-/// stream-json stdout is redirected to `log_path`; `AIDA_HEADLESS=1` is set so
-/// the resumed skill knows it is unattended.
+/// [`spawn_vendor_headless_with_seat`] for the orchestrator's advisor-resume
+/// leg — the parent stays alive to classify the resumed implementer's outcome.
+/// Claude's stream-json stdout is redirected to `log_path`; `AIDA_HEADLESS=1`
+/// is set so the resumed skill knows it is unattended.
 ///
 /// `cwd` must be the working directory the original session was created in
 /// (typically the implementer's worktree). Claude Code persists each session

@@ -12,9 +12,9 @@
 //!    Codex `token_count` event. The per-turn `aida awaiting --notice` line uses
 //!    it, via [`rotation_notice_line`], to tell a seat that has crossed the
 //!    ceiling to hand off and restart.
-//! 2. **A handoff primitive.** [`write_handoff`] stores a size-capped handoff
-//!    note under `.aida/handoff/<seat>/`, updates `latest.md` (the seed the
-//!    next session reads with [`read_latest_handoff`]) and appends one record
+//! 2. **A handoff primitive.** [`write_handoff_kind`] stores a size-capped
+//!    handoff note under `.aida/handoff/<seat>/`, updates `latest.md` (the seed
+//!    the next session reads with [`read_latest_handoff`]) and appends one record
 //!    to `.aida/handoff/<seat>/log.jsonl` so each rotation leaves a trace.
 //!
 //! The cap exists because the handoff becomes the next session's baseline;
@@ -245,7 +245,7 @@ fn seat_dir(project_root: &Path, seat: &str) -> PathBuf {
     project_root.join(".aida").join("handoff").join(seat)
 }
 
-/// Result of a successful [`write_handoff`].
+/// Result of a successful [`write_handoff_kind`].
 #[derive(Debug)]
 pub(crate) struct HandoffWritten {
     pub path: PathBuf,

@@ -370,7 +370,10 @@ pub(crate) fn plan_promotion(
     plan_promotion_at(state, no_promote, allow_dirty, None)
 }
 
-/// [`plan_promotion`], where `green_commit` names a commit the caller has
+/// Whether a verified build may be promoted to the live binary, and why not:
+/// the checkout has to be on a branch that promotes, without tracked changes
+/// and level with its `origin/` ref; `allow_dirty` turns refusals into
+/// warnings. `green_commit` names a commit the caller has
 /// verified green on `main`'s first-parent line (the scheduled promote and
 /// the operator cron). On `main`, HEAD may then sit behind `origin/main` when
 /// HEAD is exactly that commit and has nothing `origin/main` lacks, i.e. it

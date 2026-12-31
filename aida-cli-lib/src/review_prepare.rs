@@ -2964,7 +2964,7 @@ fn file_patch(
 
 /// One batch's context: acceptance criteria, playbooks and each file's diff,
 /// from its old path for a rename. A failed diff is an error, never replaced
-/// by the whole file. `review_batches` prepends each pass's instructions.
+/// by the whole file. `review_batches_from` prepends each pass's instructions.
 // trace:STORY-3120 | ai:claude
 fn batch_prompt(
     root: &Path,
@@ -3715,9 +3715,11 @@ fn review_batches(
     review_batches_from(call, finder, challenge, lookup, batches, prompt, inv, None)
 }
 
-/// [`review_batches`], or with `resume` the saved Finder rows in place of
-/// every Finder reply: no Finder, Pass-0 or retry call starts, and the rows
-/// pass the same parse and batch checks. trace:BUG-2904 | ai:claude
+/// Run the finder, the optional second finder and the challenge over each
+/// batch and merge their rows; with `resume`, the saved Finder rows take
+/// the place of every Finder reply: no Finder, Pass-0 or retry call starts, and
+/// the rows pass the same parse and batch checks.
+// trace:BUG-2904 | ai:claude
 #[allow(clippy::too_many_arguments)]
 fn review_batches_from(
     call: &RunnerCall<'_>,

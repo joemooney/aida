@@ -566,7 +566,9 @@ pub(crate) fn lane_build_write_paths_from(env: &LaneBuildEnv) -> Vec<PathBuf> {
     lane_build_write_grants_from(env).0
 }
 
-/// [`lane_build_write_paths_from`] plus one note per refused slot.
+/// The build paths a contained lane may write, from the captured `env`, plus
+/// one note per refused slot. Relative paths and the filesystem root are left
+/// out.
 ///
 /// BUG-2418: the CARGO_HOME check compares the paths the filesystem actually
 /// resolves, not their spellings: a CARGO_HOME (or a slot path) that is a
