@@ -40,7 +40,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T14:49:16.966282238Z
-modified_at: 2026-12-30T15:11:19.134276512Z
+modified_at: 2026-12-31T07:21:30.362295700Z
 req_type: Bug
 comments:
 - id: 01a2c771-8340-7d90-b2c7-7d2f2ffb0051
@@ -62,6 +62,13 @@ comments:
   content: 'Advisor sign-off 2026-12-30: brief, sha e5096960ced8. Added to the ruling: a reason that lies in one member alone (no merge commit, old main) does not hold the place; the next member is looked at. Starts after BUG-3123 and BUG-3086.'
   created_at: 2026-12-30T15:11:19.134276512Z
   modified_at: 2026-12-30T15:11:19.134276512Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2caf9-af57-7b21-a613-eef959436c1b
+  author: joe
+  content: 'ADVISOR 2026-12-31: brief signed anew, sha b8ecf1f165d3; only the stop limit of the lines is higher. 874149472ced is void.'
+  created_at: 2026-12-31T07:21:30.362295700Z
+  modified_at: 2026-12-31T07:21:30.362295700Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
