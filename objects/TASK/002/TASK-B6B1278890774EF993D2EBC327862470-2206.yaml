@@ -21,7 +21,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T04:46:38.204595868Z
-modified_at: 2026-12-31T02:35:14.434332212Z
+modified_at: 2026-12-31T03:55:53.927137204Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0edfcae4
@@ -386,6 +386,22 @@ comments:
     The title stays "(Refs TASK-4417)".
   created_at: 2026-12-31T02:35:11.979436636Z
   modified_at: 2026-12-31T02:35:11.979436636Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ca3d-73ed-77b1-93ef-f3ff3a40dbca
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on PR 6802 (TASK-4417 A, round 2), the guard `mandate_start_and_stop_bind_the_human_floor_in_the_gate`: the test may change, but only to become stricter. This replaces "no test line" for this one test.
+    FOUND while reading it: `fn_body` does not end at the end of the function. It runs to the next private `fn`, so the text read for "start" also holds the functions after it, `stop_as_human` among them, which contain the same words. The guard stays green when the human check is taken out of the start alone.
+    DO, in this test only (`fn_body` itself stays, other tests count with it):
+    1. Each function is judged by its own text: from its signature to its own closing brace at the start of a line.
+    2. `start_as_human_for_relay` must contain `&require_mandate_human,` and `drive_includes_supervised(`; `stop_as_human` and `renew_as_human` must contain `&require_mandate_human,` (renew was not guarded).
+    3. The help text of the guard above names `start_as_human_for_relay`.
+    4. The comments in gate/mandate.rs that point to `start_as_human` as the place of the floor (four places) name the function that ships. Comments only, no program line.
+    MUST FAIL, each alone: the check replaced in the start only; in the stop only; in the renewal only. Each turns this test red. Faults only in a scratch tree, never committed.
+    The PR text says it in three sentences. The review sees it as part of round 2.
+  created_at: 2026-12-31T03:55:53.927137204Z
+  modified_at: 2026-12-31T03:55:53.927137204Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
