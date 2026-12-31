@@ -314,6 +314,122 @@ pub(crate) fn unconsumed_drafts(worktree: &Path) -> Result<Vec<PathBuf>> {
     Ok(drafts)
 }
 
+/// The folder in the review checkout of `key` (`PR-7`) that still holds a
+/// draft nobody recorded.
+// trace:BUG-3143 | ai:claude
+pub(crate) fn left_in_checkout(root: &Path, key: &str) -> Option<PathBuf> {
+    let (forge, n) = crate::session_start::parse_review_scope(key)?;
+    crate::queue_cmd::default_review_checkouts(root, &forge.local_branch_for(n))
+        .ok()?
+        .into_iter()
+        .find(|tree| unconsumed_drafts(tree).is_ok_and(|drafts| !drafts.is_empty()))
+        .map(|tree| tree.join(".aida/review-verdicts"))
+}
+
+/// No marker, or one of this computer whose process has ended. A marker that
+/// names a field twice, or has a line that is no field, tells nothing.
+// trace:BUG-3143 | ai:claude
+pub(crate) fn starter_gone(root: &Path, n: u64) -> bool {
+    match crate::gate::review_marker::read_snapshot(root, n) {
+        Ok(Some((body, m))) => m.pid_start.as_deref().is_some_and(|start| {
+            let once = |name: &&str| {
+                matches!(
+                    crate::gate::review_marker::single_field(&body, name),
+                    Ok(Some(_))
+                )
+            };
+            // A marker carries no namespace: same computer, same process table.
+            let namespace = aida_core::pid_observer::current_pid_namespace();
+            m.pid != 0
+                && ["pid", "pid_start", "host"].iter().all(once)
+                && body.lines().all(|line| line.contains('='))
+                && m.host == crate::coordination::hostname()
+                && matches!(
+                    aida_core::proc_identity::observe_legacy_registry(
+                        m.pid,
+                        Some(start),
+                        namespace
+                    ),
+                    aida_core::proc_identity::Verdict::Dead(_)
+                )
+        }),
+        other => matches!(other, Ok(None)),
+    }
+}
+
+// trace:BUG-3143 | ai:codex
+pub(crate) fn save_left(root: &Path, tree: &Path, label: &str, current: &str) -> Result<()> {
+    use crate::events::{Event, EventKind};
+    use std::io::Write;
+    use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+
+    let drafts = unconsumed_drafts(tree)?;
+    if drafts.is_empty() {
+        return Ok(());
+    }
+    let dir = root.join(".aida/review-left");
+    let mut builder = std::fs::DirBuilder::new();
+    builder.recursive(true).mode(0o700).create(&dir)?;
+    let output = rv::open_verdict_directory(&dir)?;
+    output.set_permissions(std::fs::Permissions::from_mode(0o700))?;
+    for draft in drafts {
+        let parent = draft.parent().unwrap();
+        // trace:BUG-3143 | ai:claude
+        let launch = parent.file_name().and_then(|n| n.to_str()).filter(|n| {
+            let plain = |r: &str| {
+                r.bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
+            };
+            n.strip_prefix("draft-").is_some_and(plain)
+        });
+        let input = rv::open_verdict_directory(parent)?;
+        let record = rv::open_verdict_entry(&input, LAUNCH_FILE.as_ref(), 0).map(read_bounded);
+        let record: Option<serde_json::Value> = record
+            .ok()
+            .and_then(|r| serde_json::from_str(&r.ok()?.0).ok());
+        let launched = record.as_ref().and_then(|r| r["head"].as_str());
+        let file = rv::open_verdict_entry(&input, DRAFT_FILE.as_ref(), 0)?;
+        let (bytes, _) = read_bytes(file)?;
+        let head = launched.filter(|h| full_sha(h)).unwrap_or(current);
+        let name = format!("{label}-{}", head.get(..12).context("short head")?);
+        let name = launch.map_or(name.clone(), |launch| format!("{name}-{launch}"));
+        let mut temp = tempfile::NamedTempFile::new_in(&dir)?;
+        temp.write_all(&bytes)?;
+        let mut path = dir.join(format!("{name}.json"));
+        for suffix in 1.. {
+            let fresh = match rv::rename_no_replace(temp.path(), &path) {
+                Ok(()) => true,
+                Err(e) if e.kind() == io::ErrorKind::AlreadyExists => false,
+                Err(e) => return Err(e.into()),
+            };
+            let copy = rv::open_verdict_entry(&output, path.file_name().unwrap(), 0)?;
+            let (saved, _) = read_bytes(copy.try_clone()?)?;
+            if saved != bytes && !fresh {
+                path = dir.join(format!("{name}-{suffix}.json"));
+                continue;
+            }
+            ensure!(saved == bytes, "draft copy verification failed");
+            copy.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+            if fresh && launched == Some(current) {
+                let left = match std::str::from_utf8(&bytes).map(parse_draft) {
+                    Ok(Ok(_)) => ". Its unproven findings",
+                    _ => " and left an unreadable draft",
+                };
+                let text = format!(
+                    "A review of {} at {head} ended without being recorded{left}, not a verdict: {}. A new review starts.",
+                    label.replace('-', " "), path.display()
+                );
+                eprintln!("{text}");
+                let run = launch.unwrap_or("review-left");
+                let event = Event::new(None, run, EventKind::ReviewLeft { text });
+                crate::events::emit(root, &event);
+            }
+            break;
+        }
+    }
+    Ok(())
+}
+
 /// `Some(why kept)` when teardown of `worktree` would discard an unrecorded
 /// reviewer draft (or the drafts cannot be inspected); `None` when it holds
 /// none. trace:BUG-2684 | ai:claude
@@ -368,13 +484,18 @@ fn parse_draft(body: &str) -> Result<ReviewerDraft> {
 /// file cannot be swapped or grown between the check and the read.
 // trace:BUG-2707 | ai:claude
 fn read_bounded(file: File) -> Result<(String, std::fs::Metadata)> {
+    let (bytes, meta) = read_bytes(file)?;
+    Ok((String::from_utf8(bytes)?, meta))
+}
+
+fn read_bytes(file: File) -> Result<(Vec<u8>, std::fs::Metadata)> {
     let meta = file.metadata()?;
     ensure!(
         meta.is_file() && meta.nlink() == 1 && meta.len() <= LIMIT,
         "rejected reviewer draft: expected bounded singly linked regular file"
     );
-    let mut body = String::new();
-    file.take(LIMIT + 1).read_to_string(&mut body)?;
+    let mut body = Vec::new();
+    file.take(LIMIT + 1).read_to_end(&mut body)?;
     ensure!(
         body.len() as u64 <= LIMIT,
         "reviewer draft exceeds size limit"
@@ -2578,3 +2699,8 @@ mod standalone_review_verdict_parent_tests {
         out
     }
 }
+
+// trace:BUG-3143 | ai:claude
+#[cfg(test)]
+#[path = "tests/bug_3143_left_review_tests.rs"]
+mod bug_3143_left_review_tests;
