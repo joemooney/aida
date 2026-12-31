@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-09T19:27:36.869128Z
-modified_at: 2026-12-12T23:11:41.526199292Z
+modified_at: 2026-12-31T04:54:33.622726395Z
 req_type: Bug
 tags:
 - containment
@@ -1298,6 +1298,14 @@ comments:
   modified_at: 2026-12-12T23:11:38.351721542Z
   session_id: 01a26bff-a5bf-7c20-8dae-9c60d8e4f239
   harness_version: 2.1.346 (Claude Code)
+- id: 01a2ca73-2784-77d0-9a03-d32e20543279
+  author: joe
+  content: |
+    Left over, no story of its own (STORY-3857, rejected 2026-12-30): contained Claude seats could load hooks and settings from the main checkout, and the write protection of this bug could then be relaxed for template work. The protection holds as it is; template work goes to codex lanes.
+  created_at: 2026-12-31T04:54:33.622726395Z
+  modified_at: 2026-12-31T04:54:33.622726395Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a25c46-de07-73a3-a7bf-4e89a01e15a7
   author: joe
