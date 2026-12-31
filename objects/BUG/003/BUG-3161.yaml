@@ -30,12 +30,12 @@ description: |-
   DECISION (agent, 2026-12-31): the first criterion said "no work for findings"; the advisor changed these words after the review of PR 6833.
   Why: a finding linked to a spec is one of the facts that sort it, in memory and without a started program. The 12 seconds are the reviews and decisions. A second way to sort for the short form could name other specs than the full view.
   Also decided: one unreadable spec file is skipped with a warning and code 0, as in every other view; criterion two is about a store that can not be read as a whole.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T07:05:43.910408123Z
-modified_at: 2026-12-31T16:43:24.662741981Z
+modified_at: 2026-12-31T17:11:07.546200184Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3f47d3a9
@@ -500,6 +500,15 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: InProgress
+- id: 01a2cd15-7e1a-7a22-a969-a261294c0d10
+  author: joe
+  timestamp: 2026-12-31T17:11:07.546196980Z
+  session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 filed_at:
   code_sha: ca3524d6f467b8d19d1c741cf6d06a173de78e95
   branch: main
@@ -507,3 +516,6 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: ca3524d6f46
   vendor: antigravity
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-31T17:11:07.385925865Z
