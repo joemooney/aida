@@ -9,12 +9,12 @@ description: |
   - [x] Two different specs in one answer never share a label, also with an older cache and with a deleted holder.
   - [x] No cache is built or refreshed by reading history.
   - [x] No extra lookup per row.
-status: Approved
+status: Completed
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-27T08:49:18.944154630Z
-modified_at: 2026-12-31T12:47:25.533684805Z
+modified_at: 2026-12-31T12:47:36.335116499Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:017a6026
@@ -360,6 +360,15 @@ history:
       - [x] Two different specs in one answer never share a label, also with an older cache and with a deleted holder.
       - [x] No cache is built or refreshed by reading history.
       - [x] No extra lookup per row.
+- id: 01a2cc24-3b8f-70c2-a703-b282b45c19fc
+  author: joe
+  timestamp: 2026-12-31T12:47:36.335113116Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 filed_at:
   code_sha: 9fb2f2f2b76de138b307fe890ec009d288414200
   branch: main
@@ -368,3 +377,6 @@ filed_at:
   aida_build_sha: 9fb2f2f2b76
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-31T12:47:36.175197836Z
