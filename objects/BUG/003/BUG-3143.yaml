@@ -30,12 +30,12 @@ description: |
 
   DECISION (agent, 2026-12-30 21:42): not noticed within ten minutes, but at the next review; the limit of three attempts stays.
   Why: the smaller change needs no watcher of its own, and the limit protects against endless paid reviews.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:16.139167678Z
-modified_at: 2026-12-31T07:02:25.006430390Z
+modified_at: 2026-12-31T07:13:14.894365895Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:09aec7b9
@@ -274,6 +274,31 @@ comments:
   modified_at: 2026-12-31T06:58:12.495915792Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2caf2-0fb0-7033-aef5-e22ccc6aa2b0
+  author: dirtlab
+  content: |-
+    ROUND 2 PUNT (claude, 2026-12-31): the proof holds, but the change goes over the size limit in the brief, so I stopped before any test or commit.
+
+    PROOF, checked on the seat head a8d63897 (2a501b27 merged with main 78bb296a). It holds at every point:
+    - A draft is prepared in exactly one place: `LaunchDraft::prepare` at queue_cmd/work.rs:8496, inside `run_standalone_reviewer`. `prepare_local` exists only in tests.
+    - `run_standalone_reviewer` is called only at work.rs:7544. That call is reached only when `is_standalone_reviewer(&role, review_target.is_some())` holds on the launch path, and `launch.expect(...)` there means `--no-launch` is not set.
+    - For exactly those launches, `reviewer_pickup_claim` (work.rs:9339, called at 6776, before any lease or worktree) writes `Marker::for_this_process` in this process. The marker has the pid, `pid_start` and host, and goes to `.aida/review-in-progress/PR-N` through `claim_marker`, then `hold`. Both a refusal and an I/O error end the pickup (`?`, or `exit(44)` and `return`).
+    - The guard lives in `pickup_claim` and is passed by `&mut` into `run_standalone_reviewer`. It is dropped only after `collect` (8840): either when the function returns, or by `drop(pickup_claim.take())` at 9084 just before `process::exit`.
+    - The drain's reviewer phase (phase_driver_trait.rs about 1930) only warns when its marker can not be written, and it never prepares a draft.
+    - Order: next-head retirement (work.rs:5999) and its probe (5861) run before the claim (6776), so a pickup never sees its own marker. `reclaim_retained_review_tree` is called from the watch tick (review_watch.rs:2129), which is not a pickup.
+
+    SIZE, after rustfmt, with no squeezing. Lines added in the most compact version I could write, program only:
+    - queue_cmd/work.rs: 19 (the head fetch moved up, the starter check before and after `save_left`, the second path's two checks, and the new refusal text)
+    - review_draft.rs: 37 (`starter_gone` is 12; `save_left` needs the launch name check, the launch head read from launch.json, the compare with the head, and the unreadable wording)
+    - review_watch.rs: 16 (the copies named in the limit message)
+    That is 72 added (51 net), against an aim of 25 and the punt limit of 40. Items 1 to 3 alone come to about 56. The tests were not written. The two command tests (a, b) need the real `aida queue work` fixture of aida-cli/tests/bug_2187_reviewer_record_identity.rs, with a fake `gh` that holds the starter inside `collect`. Their estimate is about 140 test lines, also over 135.
+
+    LEAN: allow about 75 program and 170 test lines for this round as briefed. Or split it: this round items 1, 2 and 4 with tests a to d and g (about 45 and 120), and items 3 and 5 with tests e, f, h and i in round 3.
+    The work in progress (program only, untested) is saved in the seat as .aida/tmp/bug-3143-r2-wip.patch, on top of a8d63897.
+  created_at: 2026-12-31T07:13:11.088781967Z
+  modified_at: 2026-12-31T07:13:11.088781967Z
+  session_id: 01a2cae7b816
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2c810-3e08-7720-8ff1-edfc15e65703
   author: joe
@@ -429,6 +454,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2caf2-1ea6-7331-bc1e-68f2a0d575b1
+  author: dirtlab
+  timestamp: 2026-12-31T07:13:14.918740547Z
+  session_id: 01a2cae7b816
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
@@ -438,6 +472,12 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+attention_reason:
+  category: other
+  detail: 'Round 2 is over its size limit: the briefed change needs about 72 added program lines (51 net) after rustfmt, against a punt limit of 40, and about 140 test lines against 135. The proof was checked and holds. Breakdown and saved patch are in the spec comment.'
+  lean: Allow about 75 program and 170 test lines this round, or split items 3 and 5 into round 3
+  raised_by: implementer
+  raised_at: 2026-12-31T07:13:14.894365895Z
 failure_reason:
   phase: reviewer
   phase_index: 3
