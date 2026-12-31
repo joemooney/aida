@@ -36,7 +36,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:24:45.729008235Z
-modified_at: 2026-12-31T07:58:38.273625763Z
+modified_at: 2026-12-31T07:58:48.664264755Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:56b7a3fd
@@ -222,6 +222,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-31T07:58:37.920535549Z
   modified_at: 2026-12-31T07:58:37.920535549Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb1b-b0b7-71a0-b2a4-dd3823a0be5f
+  author: joe
+  content: 'PR 6814: first review: a user''s own line is overruled, a comment counts as a rule, a hand-written rule gets no lines, a write-protected complete file makes init fail'
+  created_at: 2026-12-31T07:58:39.287415434Z
+  modified_at: 2026-12-31T07:58:39.287415434Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
