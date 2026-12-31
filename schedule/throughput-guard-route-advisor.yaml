@@ -1,14 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-31T16:03:27.839903596Z
+last_run: 2026-12-31T20:36:39.088655947Z
 last_by:
   seat: advisor
-  session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  session: 01a2ccec-ae85-70d2-a914-49b512a6785f
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #6835 is approved at 587f5e92 and has not landed for 77 min (approved at 587f5e925b81) -> land #6835 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6837 is approved at b26a4243 and has not landed for 54 min (approved at b26a42436fc9) -> land #6837 (the reconciler shows READY: add to next train); [STUCK-REVIEW] #6764 at 36652107 has had no verdict and no reviewer for 102 min -> launch a reviewer for #6764 at 36652107'
-due_since: 2026-12-31T19:21:48.402383619Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-31T20:32:24Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #6835 is approved at 587f5e92 and has not landed for 77 min (approved at 587f5e925b81) -> land #6835 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6837 is approved at b26a4243 and has not landed for 54 min (approved at b26a42436fc9) -> land #6837 (the reconciler shows READY: add to next train); [STUCK-REVIEW] #6764 at 36652107 has had no verdict and no reviewer for 102 min -> launch a reviewer for #6764 at 36652107'
+note: 6836 and 6837 landed, 6835 has its turn, Claude review of 6764 runs; the seat stood still 12:04-13:31
