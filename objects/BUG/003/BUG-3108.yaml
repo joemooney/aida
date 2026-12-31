@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-31T09:17:20.901886305Z
+modified_at: 2026-12-31T10:35:08.273305434Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5f1daa90
@@ -553,6 +553,29 @@ comments:
   modified_at: 2026-12-31T09:12:56.479966784Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cbaa-f4f8-70d1-ad17-60274196b346
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: ea4c0ac5e6b355a5b46b514a935d92f3060726e5 and the seven pending native edits. I checked the merge-base diff against origin/main, the pending diff against HEAD and the untracked file list. Slice 2 only.
+
+    AC1: [evidence: manual-inspection] The PR table compares 40 calls on ten worktrees and 5,000 messages with one urgent message, using the same binary with keep_seconds zero and five. The original fixture generator used an obsolete recipient shape. I corrected it to the agent object used in the round-one fixture and measured only the runs showing mail:1. The first call took 149.6 ms disabled and 161.4 ms enabled. The reuse test checks Git invocation and mailbox open counts.
+
+    AC2: [evidence: manual-inspection] With caching enabled the forty calls cost 1.235 s of user plus system CPU including children, with 1.394 s elapsed. The disabled run used 3.654 s of CPU. The sample covers one synthetic audience and warm filesystem data.
+
+    AC3: [evidence: behavioral-test] aida-cli-lib/src/tests/bug_3108_statusline_tests.rs:977 uses a client with an open empty stdin socket and a controlled 200 ms passage of time. The three cases start with 4.9-second-old values and show the new mail, drift and idle results. The slow linked listing at :1020 supplies a live drain after six simulated seconds and drops the listing timestamp. The clean fixture at :1045 checks three renders and porcelain status through expiry. The folder link at :1062 leaves the target empty. The repeat, role/grant/mandate, damaged, partial, audience, linked and disabled cases remain covered. Each of 14 individual faults failed the intended test from one build. All 14 tests passed with the switches off and after restoring the saved diff. I corrected the first-line capture in the new fixtures and used the guarded Git commit helper after the maintenance ratchet flagged the direct fixture call. I made the isolation guards explicit at the three directory changes flagged by the CI scan.
+
+    AC3: [evidence: documentation-inspection] docs/internal/agents/statusline-contract.md:28–29 and docs/cli/07-project-setup.md:378 agree on the four fields, five-second limit, common Git directory and start of the lookup.
+
+    AC4 is deferred to slice 3.
+
+    Probe findings [evidence: manual-inspection] The config reader in statusline_root.rs:54 matches the policy key and range. The worktree backlink check in mailbox_logical.rs:1743 and observed_main in worktree_gc.rs:1088 precede reuse. The common directory parent matches the serialized root. The pinned parent helper in statusline_kept.rs:28 rejects directory links. The regular-file reader checks the open handle and bounds the payload. The single freshness window at :65 covers future timestamps and each use at statusline_cmd.rs:53, :442, :524 and :600. The client read stays at :227. The idle reader distinguishes missing data from malformed data. The mail key includes the resolved identity facts and partial results are retried. The 32-entry cap evicts the oldest audience. Concurrent saves can lose an entry and cause a later miss. The cache grants no authority. No contract block or existing test assertion was weakened.
+
+    Portability, 51 Python tests, writer inventory, CLI build and 166 workspace rustfmt targets passed. The runner declined standalone cargo fmt. All 63 CI guards, 397 selected CLI tests and 53 fast gates passed on the final tree, including the workspace Cargo formatting check. The runner reported stale overlays and rebuilt between jobs. The host owns the final commit, fetch, merge-tree check and push.
+  created_at: 2026-12-31T10:35:08.273305434Z
+  modified_at: 2026-12-31T10:35:08.273305434Z
+  session_id: 01a2cb632335
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c387-f4ab-7670-aec5-4219cdd17e31
   author: joe

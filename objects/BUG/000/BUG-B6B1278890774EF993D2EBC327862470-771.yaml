@@ -14,7 +14,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-27T08:49:18.944154630Z
-modified_at: 2026-12-31T08:15:11.629917490Z
+modified_at: 2026-12-31T10:30:19.723658287Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:017a6026
@@ -162,6 +162,19 @@ comments:
   modified_at: 2026-12-31T08:15:11.629917490Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cba6-8f69-7973-b56e-49bd674e55a7
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 36349cd69e4398e146adcc2191679986f8e9c839 and pending diff.
+    AC1: [evidence: behavioral-test] bug_3048_fallback_chain at history_tests_inline_tests.rs line 1909 checks two and three passes across event JSON, digest and flow, including repeated IDs. Older-cache, deleted-holder, three-holder and canonical controls cover the other paths.
+    AC2: [evidence: manual-inspection] history.rs line 2214, relabel reads the existing snapshot before the loop. The loop compares only the displayed rows, including an empty or singleton answer.
+    AC3: [evidence: behavioral-test] The fixture counted one current read per distinct ID and one collision scan. The one-pass fault returned duplicate labels.
+    Probes covered the shared native formatter, repeated event IDs, absent holders and stale snapshot ownership. Consecutive native fallbacks terminate because each changing pass consumes at least one agreed label. The loop can take multiple passes over a long chain.
+  created_at: 2026-12-31T10:30:19.723658287Z
+  modified_at: 2026-12-31T10:30:19.723658287Z
+  session_id: 01a2cb422a48
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2ca62-59cb-7f00-b434-a75f8cae4ba9
   author: joe

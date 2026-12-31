@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T07:39:52.708451941Z
-modified_at: 2026-12-31T08:41:14.225560219Z
+modified_at: 2026-12-31T10:30:28.259669957Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:017a6026
@@ -222,6 +222,22 @@ comments:
   modified_at: 2026-12-31T08:38:38.845497645Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cba6-af17-7022-a691-e565f9ef7137
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 36349cd69e4398e146adcc2191679986f8e9c839 and pending diff.
+    AC1: [evidence: behavioral-test] story_4652_without_setting checks ordinary delivery and ledger serialization.
+    AC2: [evidence: behavioral-test] story_4652_suppressed_failure checks consumed events, mail and first later evidence. story_4652_other_marks covers cadence, conditions and a direct guard mark.
+    AC3: [evidence: behavioral-test] story_4652_steps covers progression and the cap. story_4652_rebound covers a changed job and a legacy entry. story_4652_separator checks whole trigger labels and the stored source.
+    AC4: [evidence: behavioral-test] story_4652_between_ticks at maintenance_schedule_tests.rs line 6773 records success and failure through record_outcome_local and apply_outcome_ledger. The test checks the +20 evidence, the +5 cutoff, a reset to step zero and a no-success control.
+    AC5: [evidence: behavioral-test] story_4652_listings checks the five-second deadline and the latest suppressed failure in list, status and due, plain and JSON.
+    AC6: [evidence: behavioral-test] story_4652_bad_values and story_4652_warnings check fallback and combined warnings through the merged registry.
+    The warning fixture initially invoked project status. The corrected fixture invokes schedule status. The initial due-list assertion included a separate daily job. The corrected test checks each row for a pause. The probes inspected repeat_for and pause at maintenance_schedule.rs lines 505 and 511 and checked the exact source name, missing YAML fields, multiple triggers and the two-writer ledger delta. A success on another computer overwritten before the next local tick is invisible. The next failure after the deadline then wakes the route.
+  created_at: 2026-12-31T10:30:28.259669957Z
+  modified_at: 2026-12-31T10:30:28.259669957Z
+  session_id: 01a2cb422a48
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2ca62-4918-7413-977a-dc830e98b7eb
   author: joe
