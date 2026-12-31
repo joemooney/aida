@@ -15,13 +15,23 @@ description: |-
   - [ ] `aida human` (and `aida list human`) answer from the cache when it is fresh, in about the time `aida list` takes on the same store; a test bounds the number of store object reads.
   - [ ] When the cache is stale the command says so (or refreshes it once) instead of silently walking the store.
   - [ ] The grouped output and its machine form are unchanged.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T07:05:43.910408123Z
-modified_at: 2026-12-31T07:05:43.910408123Z
+modified_at: 2026-12-31T08:21:14.622794129Z
 req_type: Bug
+history:
+- id: 01a2cb30-5efe-7621-9a59-abf2ec906da3
+  author: joe
+  timestamp: 2026-12-31T08:21:14.622785600Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: ca3524d6f467b8d19d1c741cf6d06a173de78e95
   branch: main
