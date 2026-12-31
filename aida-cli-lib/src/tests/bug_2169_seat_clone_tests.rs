@@ -8,6 +8,69 @@ use super::*;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+// trace:BUG-3115 | ai:codex
+thread_local! {
+    pub(super) static CLONE_LIMIT: std::cell::Cell<std::time::Duration> = const {
+        std::cell::Cell::new(ORIGIN_CLONE_TIMEOUT)
+    };
+}
+
+#[cfg(unix)]
+#[test]
+fn bug_3115_clone_failure() {
+    let mut git = Command::new("/bin/sh");
+    git.args(["-c", "echo refused >&2; exit 1"]);
+    let error = run_origin_clone(Path::new("."), git).unwrap_err();
+    assert_eq!(error.to_string(), "git could not clone origin: refused");
+}
+
+pub(super) fn offline_git(fx: &Fixture) {
+    let (_, _, git) = super::s4_host_git_tests::git_shim(fx);
+    crate::test_exec::write_executable(&fx.root.join("git"), format!(
+        "#!/bin/sh\ncase \"$*\" in\nclone*) echo \"$*\" >&2; exec /bin/sleep 30;;\n\
+         *ls-remote*) git_url=$('{git}' config remote.origin.url); echo \"$git_url\" >&2; exit 1;;\nesac\nexec '{git}' \"$@\"\n"
+    ));
+    let url = "https://user:secret3115@example.invalid/repo";
+    git_ok(&fx.main, &["config", "remote.origin.url", url]);
+}
+
+#[test]
+fn bug_3115_clone_timeout() {
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(stderr.contains("this contained seat gets a linked worktree because cloning from `origin` failed or timed out"));
+        assert_eq!(stderr.matches("fetches only some branches").count(), 2);
+        assert!(!stderr.contains("secret3115"));
+        assert!(!String::from_utf8_lossy(&output.stdout).contains("secret3115"));
+        return;
+    }
+    let fx = fixture();
+    let mut ambient =
+        crate::test_env::AmbientGuard::hermetic_with_seat(&fx.main, "implementer", &[]);
+    offline_git(&fx);
+    let env = aida_core::exec_context::Environment::capture();
+    let path = env.var("PATH").unwrap();
+    ambient.set_key("PATH", format!("{}:{path}", fx.root.display()));
+    CLONE_LIMIT.set(std::time::Duration::from_millis(50));
+    let config = fx.main.join(".aida/config.toml");
+    std::fs::create_dir_all(config.parent().unwrap()).unwrap();
+    std::fs::write(&config, "[contained]\nseat_tree = \"clone\"\n").unwrap();
+    let error = contained_start("TASK-2300", None).unwrap_err();
+    assert!(error.is::<OriginCloneFailure>(), "{error:#}");
+    assert_eq!(crate::orchestrator_leases::exit_code_for_error(&error), 1);
+    let text = error.to_string();
+    assert!(text.contains("seconds (limit: 0.05 seconds)"), "{text}");
+    assert!(text.contains("loads the others from origin"));
+    let main = crate::cast_recording::shell_quote(fx.main.to_str().unwrap());
+    assert!(text.contains(&format!(
+        "git -C {main} config --get-all remote.origin.fetch"
+    )));
+    assert!(text.contains("Nothing was started. It is safe to try again."));
+    eprintln!("{text}");
+    std::fs::remove_file(config).unwrap();
+    contained_start("TASK-2300", None).unwrap();
+}
+
 pub(super) fn git_ok(dir: &Path, args: &[&str]) -> String {
     let out = crate::test_git::git_command()
         .arg("-C")
@@ -1838,15 +1901,13 @@ fn task_2300_clone_timeout_falls_back_but_spawn_failure_refuses() {
     let mut stall = Command::new("/bin/sh");
     stall.args(["-c", "exec /bin/sleep 30"]);
     let start = std::time::Instant::now();
-    let error = run_origin_clone(stall, std::time::Duration::from_millis(30)).unwrap_err();
+    CLONE_LIMIT.set(std::time::Duration::from_millis(30));
+    let error = run_origin_clone(Path::new("."), stall).unwrap_err();
     assert!(start.elapsed() < std::time::Duration::from_secs(5));
     assert!(origin_failure_fallback(false, &error).is_some());
     assert!(origin_failure_fallback(true, &error).is_none());
-    let error = run_origin_clone(
-        Command::new("/nonexistent/aida-git"),
-        std::time::Duration::from_millis(30),
-    )
-    .unwrap_err();
+    let error =
+        run_origin_clone(Path::new("."), Command::new("/nonexistent/aida-git")).unwrap_err();
     assert!(origin_failure_fallback(false, &error).is_none());
 }
 
@@ -1865,7 +1926,7 @@ fn task_2300_failed_cleanup_refuses_fallback() {
         &fx.main,
         &dest,
         &pin,
-        anyhow::Error::new(OriginCloneFailure("origin unavailable".into())),
+        anyhow::Error::new(OriginCloneFailure("origin unavailable".into(), None)),
     );
     assert!(
         error.to_string().contains("clone cleanup failed"),
@@ -1884,7 +1945,7 @@ fn task_2300_failed_cleanup_refuses_fallback() {
         &fx.main,
         &dest,
         &pin,
-        anyhow::Error::new(OriginCloneFailure("origin unavailable".into())),
+        anyhow::Error::new(OriginCloneFailure("origin unavailable".into(), None)),
     );
     assert!(
         error.to_string().contains("base-pin cleanup failed"),
