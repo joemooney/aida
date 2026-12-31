@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-31T15:59:44.911175017Z
+modified_at: 2026-12-31T16:12:03.989215986Z
 req_type: Story
 tags:
 - antigravity
@@ -46,7 +46,10 @@ tags:
 - deferred-comment:finding-hash:5c3d73cc
 - deferred-comment:finding-hash:79d5f39d
 - deferred-comment:finding-hash:9bfedf2b
+- deferred-comment:finding-hash:a3322199
 - deferred-comment:finding-hash:a5e298b1
+- deferred-comment:finding-hash:a6902ec7
+- deferred-comment:finding-hash:bdf93143
 - deferred-comment:finding-hash:f692db3a
 - rotation
 - seats
@@ -796,6 +799,42 @@ comments:
   modified_at: 2026-12-31T15:59:44.911175017Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2ccdf-6ab4-73b2-871e-6377b18da14e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bdf93143
+
+    from-review:PR-6831
+    Reviewed sha: 6b9aa326df388ed3f67c2e2d497af0f9bc23d225
+
+    Deferred follow-up for STORY-4551. The PR promises an empty object for “damaged input”. In aida-core/templates/antigravity-hooks.json:33, Bash command substitution in p=$(cat ...) drops raw NUL bytes. With product seated, no lock and {"fullyIdle":tr<NUL>ue,"continuationActive":false}, the wrapper passes valid JSON to watch.rs:1770 and returns continue instead of {}. Pinned main 5762d344 has no reminder. Preserve the input bytes or reject NUL before substitution and add a shell-boundary case to cargo test -p aida-cli --test story_4551_wait_reminder story_4551_stop_template.
+  created_at: 2026-12-31T16:12:03.636480125Z
+  modified_at: 2026-12-31T16:12:03.636480125Z
+  session_id: 01a2ccdcef6d
+- id: 01a2ccdf-6b66-7e83-b08c-bed3ce1de36e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a3322199
+
+    from-review:PR-6831
+    Reviewed sha: 6b9aa326df388ed3f67c2e2d497af0f9bc23d225
+
+    Deferred documentation follow-up for STORY-4551. The expanded --seat help in agent_launch_args.rs:1346 retains “Default: the role” from main 5762d344. An unsupervised Antigravity --role product without --seat has no AIDA_ROTATION_SEAT and gets generic guidance, as shown by the unseated preview fixture. State that the role default applies to rotation and that this wait requires explicit --seat product.
+  created_at: 2026-12-31T16:12:03.814653132Z
+  modified_at: 2026-12-31T16:12:03.814653132Z
+  session_id: 01a2ccdcef6d
+- id: 01a2ccdf-6c15-71f3-89f2-fbc119e8dc16
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a6902ec7
+
+    from-review:PR-6831
+    Reviewed sha: 6b9aa326df388ed3f67c2e2d497af0f9bc23d225
+
+    Deferred reporting follow-up for STORY-4551. The new guidance at agent_launch.rs:7023 appears with context enabled. The environment preview at :7504 still omits AIDA_ROTATION_SEAT=product, which the real launch exports at :8527. With --no-context --no-exec the explicit seat is invisible. This omission also exists on main 5762d344. Show the seat in the environment section and check both context settings.
+  created_at: 2026-12-31T16:12:03.989212321Z
+  modified_at: 2026-12-31T16:12:03.989212321Z
+  session_id: 01a2ccdcef6d
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
   author: joe
