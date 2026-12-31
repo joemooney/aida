@@ -1,14 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-31T06:33:36.800509662Z
+last_run: 2026-12-31T07:04:29.845414257Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #6779 is approved at c65f5b8c and has not landed for 191 min (approved at c65f5b8c361c) -> land #6779 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6789 is approved at 5848c84b and has not landed for 50 min (approved at 5848c84bb86f) -> land #6789 (the reconciler shows READY: add to next train); [STUCK-MERGE] #6802 is approved at 98bb08e4 but held, and has not landed for 59 min: rework hold: CHANGES REQUESTED for PR-6802 at 26b52136eecf (covered specs are missing; human clear required) -> rule on the hold on #6802, then land it; [STUCK-MERGE] #6803 is approved at 13e8bbf0 and has not landed for 226 min (approved at 13e8bbf0712d) -> land #6803 (the reconciler shows BLOCKED: wait)'
-due_since: 2026-12-31T06:46:21.503928501Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-31T06:46:21Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #6779 is approved at c65f5b8c and has not landed for 191 min (approved at c65f5b8c361c) -> land #6779 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6789 is approved at 5848c84b and has not landed for 50 min (approved at 5848c84bb86f) -> land #6789 (the reconciler shows READY: add to next train); [STUCK-MERGE] #6802 is approved at 98bb08e4 but held, and has not landed for 59 min: rework hold: CHANGES REQUESTED for PR-6802 at 26b52136eecf (covered specs are missing; human clear required) -> rule on the hold on #6802, then land it; [STUCK-MERGE] #6803 is approved at 13e8bbf0 and has not landed for 226 min (approved at 13e8bbf0712d) -> land #6803 (the reconciler shows BLOCKED: wait)'
+note: one landing per half hour now; batch 2 of four next
