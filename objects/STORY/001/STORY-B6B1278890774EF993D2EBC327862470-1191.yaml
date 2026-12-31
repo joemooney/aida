@@ -31,16 +31,24 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T07:39:52.708451941Z
-modified_at: 2026-12-31T14:06:05.672044059Z
+modified_at: 2026-12-31T14:13:00.270188844Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:017a6026
+- deferred-comment:finding-hash:24961d85
 - deferred-comment:finding-hash:25fd30fa
+- deferred-comment:finding-hash:2a59f85c
 - deferred-comment:finding-hash:2e4194e2
+- deferred-comment:finding-hash:3dbe13f8
+- deferred-comment:finding-hash:59e7f5f1
+- deferred-comment:finding-hash:5da32886
 - deferred-comment:finding-hash:9f2c1e69
 - deferred-comment:finding-hash:9f876045
+- deferred-comment:finding-hash:a8b70290
+- deferred-comment:finding-hash:cdc396b0
 - deferred-comment:finding-hash:d4dc62a7
 - deferred-comment:finding-hash:da1d8e6d
+- deferred-comment:finding-hash:e75d5cbd
 - deferred-comment:finding-hash:fd248674
 relationships:
 - rel_type:
@@ -339,6 +347,102 @@ comments:
   created_at: 2026-12-31T14:06:05.672040481Z
   modified_at: 2026-12-31T14:06:05.672040481Z
   session_id: 01a2cc09197e
+- id: 01a2cc72-6585-7ab0-9724-131a182db669
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a8b70290
+
+    from-review:STORY-4652
+    Reviewed sha: e3101fa555a6774e6f6f99203370fa75df35042b
+
+    STORY-4652.ac023df1 “One success of the watched job resets the pauses; the next failure is due at once.” Configure a 1h, 2h route. Acknowledge at 09:00, let a failure open the route at 10:05, then run the watched command successfully at 10:10 and acknowledge at 10:15 before the next tick. A new failure at 10:20 should wake the seat. maintenance_schedule.rs:2557–2565 advances the old step and stamps since=10:15. The success at 10:10 fails the comparison at 1897, so 1943 consumes the new failure through 12:15 without due or mail. Main b232ba2551ce routes the 10:20 event at the next scan. Account for a success after the acknowledged failure when starting the pause and test this ordering.
+  created_at: 2026-12-31T14:12:58.885380374Z
+  modified_at: 2026-12-31T14:12:58.885380374Z
+  session_id: 01a2cc6d4dd1
+- id: 01a2cc72-6681-77e2-a05c-1ce21d8ea1a8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:59e7f5f1
+
+    from-review:STORY-4652
+    Reviewed sha: e3101fa555a6774e6f6f99203370fa75df35042b
+
+    STORY-4652.ac102d6b “An invalid value is refused by name when the config is read, and the job then behaves as without the setting.” Set repeat_after = ["1000000000d"] on a valid route. The duration fits chrono::Duration but a deadline a billion days from now exceeds DateTime's range. maintenance_schedule.rs:1077–1084 and 5994 accept it without a warning. At 2560 checked_add_signed returns None and done silently drops the pause. Validate representable deadlines at load time and name the rejected value in status. Main b232ba2551ce ignores the setting and routes normally.
+  created_at: 2026-12-31T14:12:59.137552886Z
+  modified_at: 2026-12-31T14:12:59.137552886Z
+  session_id: 01a2cc6d4dd1
+- id: 01a2cc72-6760-76d0-b9c9-5599dc9a2141
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:24961d85
+
+    from-review:STORY-4652
+    Reviewed sha: e3101fa555a6774e6f6f99203370fa75df35042b
+
+    A direct guard alarm can advance the watched pause. Use the repository's throughput-guard job and override throughput-guard-route-advisor with on = ["CronJobFailed:throughput-guard"] and repeat_after. land_stalls.rs:1790–1796 writes on CronJobFired:throughput-guard-route-advisor with due_failure.job = "throughput-guard" for a direct stall. maintenance_schedule.rs:2543–2557 treats that matching category as a watched failure. Done should leave the step alone for a direct guard mark. Preserve the distinction between a guard alarm and an attached CronJobFailed trip, and exercise a real matching category in the fixture.
+  created_at: 2026-12-31T14:12:59.360215262Z
+  modified_at: 2026-12-31T14:12:59.360215262Z
+  session_id: 01a2cc6d4dd1
+- id: 01a2cc72-6820-7063-b339-d15e995de79a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cdc396b0
+
+    from-review:STORY-4652
+    Reviewed sha: e3101fa555a6774e6f6f99203370fa75df35042b
+
+    schedule_ledger.rs:512 replays a stale repeat clear over a newer acknowledgment. Start with an old pause and a due mark, let a tick stage repeat=None after observing success, then let another writer acknowledge the pending trip and persist a new pause before the batch reloads. reapply_delta takes next.repeat even when fresh.repeat differs from base.repeat. The new deadline disappears. Guard the reset by the identity of the pause observed by the tick. story_4652_two_writers only changes cold_boot_at on the other writer.
+  created_at: 2026-12-31T14:12:59.552425921Z
+  modified_at: 2026-12-31T14:12:59.552425921Z
+  session_id: 01a2cc6d4dd1
+- id: 01a2cc72-68e4-7b61-afe6-c176493eab71
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e75d5cbd
+
+    from-review:STORY-4652
+    Reviewed sha: e3101fa555a6774e6f6f99203370fa75df35042b
+
+    maintenance_schedule.rs:511–536 lists a stale pause after a successful manual run. Acknowledge at 09:00 with a two-hour pause, run the watched job successfully at 09:10 and immediately query list or due. The line says paused until 11:00 and last: ok even though the next failure can wake immediately. Use the same success evidence as tick_core:1891–1901 for the read projection and check both commands before a tick.
+  created_at: 2026-12-31T14:12:59.748416355Z
+  modified_at: 2026-12-31T14:12:59.748416355Z
+  session_id: 01a2cc6d4dd1
+- id: 01a2cc72-6997-7d21-8cab-a1fb47628f3c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5da32886
+
+    from-review:STORY-4652
+    Reviewed sha: e3101fa555a6774e6f6f99203370fa75df35042b
+
+    maintenance_schedule.rs:3357 skips quiet jobs before Reader::Due checks pause state. During configured quiet hours a paused route can produce “Nothing due” despite the new documentation promising a deadline in due. List still shows it. Keep quiet-hour delivery suppressed and expose the pause to the explicit listing or qualify the documentation.
+  created_at: 2026-12-31T14:12:59.927817128Z
+  modified_at: 2026-12-31T14:12:59.927817128Z
+  session_id: 01a2cc6d4dd1
+- id: 01a2cc72-6a46-75d2-b4e8-75f36aa97af4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3dbe13f8
+
+    from-review:STORY-4652
+    Reviewed sha: e3101fa555a6774e6f6f99203370fa75df35042b
+
+    maintenance_schedule.rs:527–532 inserts the shared watched ledger's free-form result into the new pause line verbatim. A result containing a newline or terminal control character can produce misleading extra lines in list, status, due and pickup text. Escape the interpolated fields with the existing printable helper as used for notes at 3079.
+  created_at: 2026-12-31T14:13:00.102400768Z
+  modified_at: 2026-12-31T14:13:00.102400768Z
+  session_id: 01a2cc6d4dd1
+- id: 01a2cc72-6aee-7802-8b2f-cd2fef3765e1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2a59f85c
+
+    from-review:STORY-4652
+    Reviewed sha: e3101fa555a6774e6f6f99203370fa75df35042b
+
+    maintenance_schedule_tests.rs:6840–6857 always sets due_failure.job in story_4652_separator, bypassing the label fallback in maintenance_schedule.rs:2544–2553. The test would pass if that fallback were removed. Add a mark with no source job and a full event label containing “ + ”, and check both the single and composite reasons. The named-source tests already cover precedence.
+  created_at: 2026-12-31T14:13:00.270184962Z
+  modified_at: 2026-12-31T14:13:00.270184962Z
+  session_id: 01a2cc6d4dd1
 history:
 - id: 01a2ca62-4918-7413-977a-dc830e98b7eb
   author: joe
