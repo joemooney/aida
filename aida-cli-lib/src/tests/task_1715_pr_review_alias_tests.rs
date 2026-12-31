@@ -98,19 +98,74 @@ fn alias_builds_the_same_queue_work_arguments_for_github_and_gitlab() {
     }
 }
 
+// trace:BUG-3159 | ai:codex
+fn project(origin: &str) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    for args in [&["init", "-q"][..], &["remote", "add", "origin", origin]] {
+        let output = crate::test_git::git_command()
+            .current_dir(dir.path())
+            .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"])
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+    }
+    dir
+}
+
+#[test]
+fn bug_3159_without_a_forge_the_policy_is_that_of_a_plain_write() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let dir = project("../local.git");
+    std::env::set_current_dir(dir.path()).unwrap();
+    let pr = crate::command_registry::lookup("pr").unwrap();
+    let matches = (pr.command)()
+        .try_get_matches_from(["pr", "review", "42"])
+        .unwrap();
+    let policy = (pr.policy)(&matches);
+    println!("{policy:?}");
+    assert_eq!(
+        policy,
+        crate::cmdkit::CmdPolicy {
+            stakeholder: crate::stakeholder_role::StakeholderAction::Write,
+            per_write_auto_push: false,
+            skip_role_restore_prompt: false,
+            team_identity_write: false,
+        }
+    );
+}
+
 // trace:TASK-1715.ac6152c7 trace:TASK-1715.aca3aba9 | ai:claude
 #[test]
 fn alias_answers_the_cross_cutting_gates_as_queue_work_does() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let original = std::env::current_dir().unwrap();
     let pr = crate::command_registry::lookup("pr").unwrap();
     let queue = crate::command_registry::lookup("queue").unwrap();
-    for change in ["42", "PR-42", "MR-7"] {
-        let pr_matches = (pr.command)()
-            .try_get_matches_from(["pr", "review", change])
-            .unwrap();
-        let queue_matches = (queue.command)()
-            .try_get_matches_from(["queue", "work", change, "--auto-complete"])
-            .unwrap();
-        assert_eq!((pr.policy)(&pr_matches), (queue.policy)(&queue_matches));
+    for (origin, explicit) in [
+        ("https://github.com/example/project.git", "PR-42"),
+        ("https://gitlab.com/example/project.git", "MR-7"),
+    ] {
+        let dir = project(origin);
+        std::env::set_current_dir(dir.path()).unwrap();
+        for change in ["42", explicit] {
+            let pr_matches = (pr.command)()
+                .try_get_matches_from(["pr", "review", change])
+                .unwrap();
+            let queue_matches = (queue.command)()
+                .try_get_matches_from(["queue", "work", change, "--auto-complete"])
+                .unwrap();
+            assert_eq!(
+                (pr.policy)(&pr_matches),
+                (queue.policy)(&queue_matches),
+                "{origin} {change}"
+            );
+        }
+        std::env::set_current_dir(&original).unwrap();
     }
     // Other pr subcommands keep their own policy.
     let list = (pr.command)().try_get_matches_from(["pr", "list"]).unwrap();
