@@ -2996,7 +2996,11 @@ fn story_1916_routed_disk_item_carries_the_stuck_sentence() {
         action: String::new(),
         safe_heal: false,
     };
-    let reason = crate::maintenance_schedule::disk_headroom_fail_reason(&[finding], "").unwrap();
+    let findings = [finding];
+    let stuck = crate::maintenance_schedule::disk_stuck_detail(&findings);
+    let reason =
+        crate::maintenance_schedule::disk_headroom_fail_reason(&findings, stuck.as_deref(), "")
+            .unwrap();
     let events = bug_1655_trip_disk_guard(tmp.path(), 1, &format!("warning: noise\n{reason}\n"));
     bug_1655_route(
         tmp.path(),

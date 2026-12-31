@@ -1473,7 +1473,7 @@ fn doctor_check_disk_headroom_light(json: bool, fail_on_findings: bool) -> Resul
     let report = disk_headroom_light_report(&project_root);
 
     let reason = fail_on_findings
-        .then(|| disk_headroom_fail_reason(&report.findings, &report.disk_alerts.join("; ")))
+        .then(|| report.disk_fail_reason())
         .flatten();
     let mode = doctor_render_mode(json);
     // STORY-1916 AC3: the routed CronJobFailed item carries only the child's

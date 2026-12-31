@@ -48,6 +48,9 @@ pub(crate) struct DoctorReport {
     pub(super) disk_status: Option<crate::disk_emergency::DiskStatus>,
     #[serde(skip)]
     pub(super) disk_alerts: Vec<String>,
+    /// The STUCK detail as it was before other folders' names joined the text.
+    #[serde(skip)]
+    pub(super) disk_stuck: Option<String>,
     #[serde(skip)]
     pub(super) disk_free_bytes: Option<u64>,
     /// What the disk guard's floor reclaim freed this run, kept whether or
@@ -709,6 +712,16 @@ pub(crate) fn doctor_lane_tests_note(bwrap_live: bool) -> &'static str {
 }
 
 impl DoctorReport {
+    /// Why the scheduled disk check failed, in one line.
+    // trace:BUG-3148 | ai:claude
+    pub(super) fn disk_fail_reason(&self) -> Option<String> {
+        disk_headroom_fail_reason(
+            &self.findings,
+            self.disk_stuck.as_deref(),
+            &self.disk_alerts.join("; "),
+        )
+    }
+
     pub(super) fn from_findings(findings: Vec<DoctorFinding>) -> Self {
         Self {
             github_core_budget: None,
@@ -723,6 +736,7 @@ impl DoctorReport {
             runaway_seats: None,
             disk_status: None,
             disk_alerts: Vec::new(),
+            disk_stuck: None,
             disk_free_bytes: None,
             floor_reclaim_freed_bytes: None,
             permission_postures: Vec::new(),

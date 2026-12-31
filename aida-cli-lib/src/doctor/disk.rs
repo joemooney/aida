@@ -61,6 +61,7 @@ pub(super) fn add_other_disks(
     stats: impl Fn(&std::path::Path) -> Option<FsStats>,
 ) {
     const GIB: u64 = 1 << 30;
+    report.disk_stuck = crate::maintenance_schedule::disk_stuck_detail(&report.findings);
     let fixed = crate::kernel::config_lookup(cfg, "doctor", "disk_headroom")
         .and_then(|d| d.get("other_min_free_gib"))
         .and_then(|v| v.as_integer())

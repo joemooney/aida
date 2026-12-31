@@ -241,24 +241,58 @@ fn bug_3148_reason() {
     let mut r = report(tmp.path(), 915, 63, "-1");
     let only = "home, codex: 63.0 GiB free, below the 100.0 GiB floor";
     let tail = "finding(s) in disk-headroom — failing because --fail-on-findings was requested";
-    let reason = |r: &DoctorReport| {
-        disk_headroom_fail_reason(&r.findings, &r.disk_alerts.join("; ")).unwrap()
-    };
+    let reason = |r: &DoctorReport| r.disk_fail_reason().unwrap();
     assert_eq!(reason(&r), format!("{only} — 1 {tail}"));
-    let mut stuck = disk_headroom_finding(GIB, 60).unwrap();
-    stuck
-        .summary
-        .push_str(". STUCK: short On the same disk: home (/h)");
-    let mut growth = stuck.clone();
+    let mut growth = r.findings[0].clone();
     growth.id = "disk-headroom-growth".into();
     growth.summary = "growth".into();
-    r.findings[0].summary.push_str(" STUCK: /h/.codex");
-    r.findings.extend([growth, stuck]);
+    r.findings.push(growth);
+    r.disk_stuck = Some("STUCK: short".into());
     assert_eq!(
         reason(&r),
-        format!("STUCK: short; {only}; growth — 3 {tail}")
+        format!("STUCK: short; {only}; growth — 2 {tail}")
     );
     r.findings.remove(0);
     r.disk_alerts.clear();
-    assert_eq!(reason(&r), format!("STUCK: short; growth — 2 {tail}"));
+    assert_eq!(reason(&r), format!("STUCK: short; growth — 1 {tail}"));
+}
+
+/// A folder may be called like the words that start the list of other folders.
+#[test]
+fn bug_3148_stuck_whole() {
+    let tmp = tempfile::tempdir().unwrap();
+    let odd = "/b/build On the same disk: old";
+    let top = [(odd.into(), 39 * GIB), ("/b/last".into(), GIB)];
+    let stuck = de::stuck_summary(0, 60 * GIB, &top);
+    assert!(stuck.ends_with("39.0 GiB /b/build On the same disk: old, 1.0 GiB /b/last"));
+    let tail = "finding(s) in disk-headroom — failing because --fail-on-findings was requested";
+    for (cache, id) in [(false, "disk-headroom"), (true, "disk-headroom-cache")] {
+        for setting in [0, 10] {
+            let free = |path: &Path| {
+                Some(if (path == tmp.path()) == cache {
+                    200 * GIB
+                } else {
+                    0
+                })
+            };
+            let cache_fs = cache.then(|| odd.into());
+            let mut r = disk_headroom_light_report_probing(tmp.path(), free, None, cache_fs);
+            assert_eq!((r.total, r.findings[0].id.as_str()), (1, id));
+            assert_eq!(r.findings[0].summary.contains(odd), cache);
+            r.findings[0].summary.push_str(&format!(". {stuck}"));
+            let mut status = de::status(tmp.path(), 60, de::emergency_config(None));
+            let role = if cache { "build-cache" } else { "project" };
+            status.filesystems = vec![de::FsStatus::new(role, Path::new("/b"), stats(1, 100, 0))];
+            r.disk_status = Some(status);
+            let cfg = format!("[doctor.disk_headroom]\nother_min_free_gib = {setting}");
+            let cfg = cfg.parse().unwrap();
+            let folders = vec![("home", "/h".into())];
+            add_other_disks(&mut r, Some(&cfg), folders, |_| Some(stats(1, 100, 0)));
+            let listed = r.findings[0]
+                .summary
+                .ends_with(" On the same disk: home (/h)");
+            assert_eq!(listed, setting > 0);
+            assert_eq!(r.disk_fail_reason(), Some(format!("{stuck} — 1 {tail}")));
+        }
+    }
 }

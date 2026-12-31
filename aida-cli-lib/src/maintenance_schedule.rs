@@ -5998,13 +5998,26 @@ pub(crate) static SCHEDULE: crate::cmdkit::CommandReg = crate::cmdkit::CommandRe
 // trace:STORY-2351 | ai:claude
 pub(crate) const FLOOR_RECLAIM_BUDGET: std::time::Duration = std::time::Duration::from_secs(60);
 
+/// The STUCK sentence of the guard's own findings, up to its end. Read it before
+/// anything is added to their text: a path in it can hold any words.
+// trace:BUG-3148 | ai:claude
+pub(crate) fn disk_stuck_detail(findings: &[DoctorFinding]) -> Option<String> {
+    findings
+        .iter()
+        .find_map(|f| f.summary.find("STUCK:").map(|i| f.summary[i..].to_owned()))
+}
+
 /// The disk-headroom `--fail-on-findings` reason: one line, and it leads
 /// with the STUCK sentence (reclaim cannot restore the floor, plus the top
 /// consumers) when there is one, so the routed item carries it. `None` when
 /// there are no findings.
 // trace:STORY-1916.ac641c6e | ai:claude
 // trace:BUG-3148 | ai:codex
-pub(crate) fn disk_headroom_fail_reason(findings: &[DoctorFinding], low: &str) -> Option<String> {
+pub(crate) fn disk_headroom_fail_reason(
+    findings: &[DoctorFinding],
+    stuck: Option<&str>,
+    low: &str,
+) -> Option<String> {
     if findings.is_empty() {
         return None;
     }
@@ -6012,13 +6025,6 @@ pub(crate) fn disk_headroom_fail_reason(findings: &[DoctorFinding], low: &str) -
         "{} finding(s) in {DISK_HEADROOM_CATEGORY} — failing because --fail-on-findings was requested",
         findings.len()
     );
-    let stuck = findings
-        .iter()
-        .filter(|f| f.id == "disk-headroom" || f.id == "disk-headroom-cache")
-        .find_map(|f| {
-            let text = f.summary.split(" On the same disk: ").next()?;
-            text.find("STUCK:").map(|i| &text[i..])
-        });
     // trace:TASK-HOME-2123 | ai:codex
     let growth = findings.iter().find(|f| f.id == "disk-headroom-growth");
     let mut parts: Vec<_> = stuck.into_iter().collect();
