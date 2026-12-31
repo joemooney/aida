@@ -13,7 +13,7 @@ use anyhow::{Context, Result};
 use colored::Colorize;
 // trace:BUG-3108 | ai:codex
 #[path = "statusline_kept.rs"]
-mod kept;
+pub(crate) mod kept;
 
 // trace:STORY-1728 | ai:claude
 #[path = "statusline_cmd_args.rs"]
@@ -50,14 +50,15 @@ fn observe_checkout(
     let mut list = None;
     let main = crate::worktree_gc::observed_main(start, || {
         *kept = kept::Kept::open(start, project).unwrap_or_default();
-        if kept.listing.is_some() {
+        if kept.fresh(kept.listing.map(|t| (t, ()))).is_some() {
             return Some(kept.root.clone());
         }
         let limits = crate::mailbox_view::passive_limits();
+        let asked = kept::now();
         let found = aida_core::mailbox_logical::WorktreeList::read(start, &limits);
         let list = list.insert(found);
         if list.main(start).as_ref() == Some(&kept.root) && list.complete() {
-            kept.listing = Some(kept.stamp(()).0);
+            kept.listing = Some(kept.stamp(asked, ()).0);
         }
         own_main(start).or_else(|| list.main(start))
     });
@@ -438,7 +439,8 @@ pub(crate) fn handle_statusline_command(
     };
     use sha2::{Digest, Sha256};
     let key = format!("{:x}", Sha256::digest(format!("{facts:?}")));
-    let urgent = kept.mail.get(&key).map(|v| v.1).or_else(|| {
+    let urgent = kept.fresh(kept.mail.get(&key).copied()).or_else(|| {
+        let asked = kept::now();
         let (_, mail) = crate::mailbox_view::snapshot_view_with_list(
             &project_root,
             &project_root.join(".aida-store"),
@@ -449,7 +451,7 @@ pub(crate) fn handle_statusline_command(
         );
         let count = crate::statusline_counts::urgent_count(&mail);
         if !mail.is_partial() {
-            let stamped = kept.stamp(count.unwrap_or(0));
+            let stamped = kept.stamp(asked, count.unwrap_or(0));
             kept.mail.insert(key, stamped);
         }
         count
@@ -519,13 +521,17 @@ pub(crate) fn handle_statusline_command(
     // consults or toggles the process-wide override itself.
     // trace:TASK-1727 | ai:claude
     let drift_color = colored::control::SHOULD_COLORIZE.should_colorize();
-    let probe = drain_root.filter(|_| kept.drift.is_none());
+    let mut marker = kept.fresh(kept.drift.as_ref().map(|(t, d)| (*t, d.4)));
+    let probe = drain_root.filter(|_| marker.is_none());
+    let asked = kept::now();
     if let Some(d) = probe.and_then(crate::main_checkout_drift::probe) {
-        let marker = d.is_drifted();
+        let changed = d.is_drifted();
+        marker = Some(changed);
         let counts = (d.tracked.len(), d.untracked.len());
-        kept.drift = Some(kept.stamp((d.branch, d.ahead, d.behind, counts, marker)));
+        let drift = (d.branch, d.ahead, d.behind, counts, changed);
+        kept.drift = Some(kept.stamp(asked, drift));
     }
-    if drain_root.is_some() && kept.drift.as_ref().is_some_and(|(_, d)| d.4) {
+    if drain_root.is_some() && marker == Some(true) {
         parts.push(format_drift(drift_color));
     }
     // sess:<scope> segment — emitted when cwd resolves into an active
@@ -591,11 +597,14 @@ pub(crate) fn handle_statusline_command(
         parts.push(marker.magenta().bold().to_string());
     }
     // trace:STORY-2336 | ai:codex — local cache only, no forge probe.
-    if let Some(root) = main.as_deref().filter(|_| kept.idle.is_none()) {
-        kept.idle = crate::idle_eligible::statusline_count(root).map(|n| kept.stamp(n));
+    let mut idle = kept.fresh(kept.idle);
+    if let Some(root) = main.as_deref().filter(|_| idle.is_none()) {
+        let asked = kept::now();
+        idle = crate::idle_eligible::statusline_count(root);
+        kept.idle = idle.map(|n| kept.stamp(asked, n));
     }
-    let idle = main.and(kept.idle).map_or(0, |v| v.1);
-    kept.save(&project_root);
+    let idle = main.and(idle).unwrap_or(0);
+    kept.save();
     if idle > 0 {
         parts.push(format!("idle eligible:{idle}"));
     }

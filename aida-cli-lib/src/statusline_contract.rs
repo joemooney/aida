@@ -257,11 +257,19 @@ pub fn read_stdin_payload() -> Option<String> {
     if std::io::stdin().is_terminal() {
         return None;
     }
-    read_bounded(
-        std::io::stdin(),
-        MAX_STDIN_PAYLOAD_BYTES,
-        STDIN_READ_DEADLINE,
-    )
+    // trace:BUG-3108 | ai:codex
+    let deadline = STDIN_READ_DEADLINE;
+    #[cfg(test)]
+    let deadline = STDIN_HOOK.get().map_or(deadline, |advance| {
+        advance();
+        std::time::Duration::ZERO
+    });
+    read_bounded(std::io::stdin(), MAX_STDIN_PAYLOAD_BYTES, deadline)
+}
+
+#[cfg(test)]
+thread_local! {
+    pub(crate) static STDIN_HOOK: std::cell::Cell<Option<fn()>> = const { std::cell::Cell::new(None) };
 }
 
 /// Read up to `max_bytes` from `reader` on a background thread, waiting at

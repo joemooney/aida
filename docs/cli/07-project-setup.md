@@ -375,7 +375,7 @@ ID counters and other remotes are untouched by the transport.
 ### `aida statusline`
 
 <!-- trace:BUG-3108 | ai:codex -->
-Set `keep_seconds` under `[statusline]` in `.aida/config.toml` to control reuse of the main checkout lookup, drift, idle count and urgent unread count for each audience. The default is five seconds. Integers from one to five set the lifetime, zero disables the file, and other values use five. The main checkout holds the file at `.aida/cache/statusline-parts.json`. Each render reads the role, grant, mandate, queue and session state again.
+Set `keep_seconds` under `[statusline]` in `.aida/config.toml` to control reuse of the main checkout lookup, drift, idle count and urgent unread count for each audience. The default is five seconds. Integers from one to five set the lifetime, zero disables the file, and other values use five. The common Git directory holds `aida-cache/statusline-parts.json` outside the checkout. Each value ages from the start of its lookup, including the time spent finding the answer. A lookup that exceeds the lifetime supplies the current line only. Each render reads the role, grant, mandate, queue and session state again.
 
 **One line** — the sub-50ms one-line project+role summary for shell prompts and Claude Code's `statusLine.command`.
 
