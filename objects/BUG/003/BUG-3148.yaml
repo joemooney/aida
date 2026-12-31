@@ -18,11 +18,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T19:42:01.425858611Z
-modified_at: 2026-12-31T09:44:36.586527189Z
+modified_at: 2026-12-31T10:24:12.460434017Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4087b618
 - deferred-comment:finding-hash:b0da82a8
+- deferred-comment:finding-hash:cc64abf5
 - deferred-comment:finding-hash:ed2d0edf
 - deferred-comment:finding-hash:f1273b23
 comments:
@@ -163,6 +164,18 @@ comments:
   modified_at: 2026-12-31T09:44:36.586527189Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cba0-f2ac-7323-baca-aa777fd20ab1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cc64abf5
+
+    from-review:PR-6819
+    Reviewed sha: 1d977d0f0acbe8c4785f4ad94123759fa84f3b18
+
+    BUG-3148 AC1 and AC2. “each file system once, with the folders that lie on it” and “A file system below the floor is a finding that names the disk and its folders.” With an existing /p/target on the same device as /p, default other_min_free_gib and 1 GiB free below a 60 GiB floor, expect one project row and one finding listing the build folder alongside the checkout. The new FsStatus::new and status in disk_emergency.rs seed folders from probe_paths, which discards the same-device target at line 1371. other_folders never supplies it to add_other_disks. The new folders array and finding suffix therefore omit /p/target. Retain it as a build-cache alias on the project row without adding a second probe result or floor finding.
+  created_at: 2026-12-31T10:24:12.460430646Z
+  modified_at: 2026-12-31T10:24:12.460430646Z
+  session_id: 01a2cb9ebd28
 history:
 - id: 01a2c882-3232-73e3-875c-3d8f95c24086
   author: joe
