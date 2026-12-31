@@ -1,0 +1,38 @@
+id: 01a2cbe9-67a8-7053-87ab-b94bb362374f
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1195
+title: 'Review PR-6822: [AI:codex] chore(batch): three small changes from one lane (TASK-4424, BUG-3159, BUG-3048)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `batch-3-three-small`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6822>
+  - Branch: `batch-3-three-small` → `main`
+
+  ## Covers
+
+  - TASK-4424
+  - BUG-3159
+  - BUG-3048
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6822` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T11:43:21.000832772Z
+modified_at: 2026-12-31T11:43:21.000832772Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 32e144763cd6699c39f7f4b6584f95fab242ebc5
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 32e144763cd
+  vendor: claude
+  session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
