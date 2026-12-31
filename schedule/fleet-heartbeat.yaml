@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-31T09:33:35.472468752Z
+last_run: 2026-12-31T11:03:59.752482907Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '02:3x: landed 01:49 and 02:12; 6805 7 of 9 green; 6798 and batch 4 approved behind it'
-due_since: 2026-12-31T10:34:12.974579730Z
-due_reason: every 1h
+note: six lanes writing, none hung
