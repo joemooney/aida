@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T20:15:04.017876831Z
-modified_at: 2026-12-31T19:40:03.540856704Z
+modified_at: 2026-12-31T20:50:41.375969016Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:22ba4437
@@ -303,6 +303,33 @@ comments:
   modified_at: 2026-12-31T19:34:55.966875968Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cdde-761d-79a3-bdc8-ec47642615bb
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b887e010c32 (PR 6806, whole change origin/main...HEAD, focus on this round's commit).
+
+    Acceptance evidence for this round: findings 1 to 5 of the review of d0505201 are each answered by code and a test: 1 by test i (whole SPIKE-1 compared; red with working files read in the preparation), 2 by test j (red with the status probe in the preparation), 3 by tests k and k2 (red with the configured tracking update, with no tracking update under the lock, and with the tracking ref set back), 4 by test l (red when the fetch error is given out without the branch compare), 5 by the 60 s hang guard and the handshake in h. Must-fail: 6 of 6 red, each alone, one build, clean run 13 of 13 green. Gates of the brief all rc=0 (512 passed in the large aida-cli-lib set, 425 + 1 ignored in aida-core, check-ci-fast 53 ok).
+
+    Probes:
+    - Cross-reference: the branch under the lock is compared as exact `refs/heads/<branch>` against `symbolic-ref` output (trimmed), the same form the preparation uses.
+    - 0/1/N: a fetch that fails twice on a moving branch ends in the third window, which fetches under the lock as today; a failed fetch counts as one of the two preparations.
+    - Looks safe but is not: a remote given as a URL has no configured `remote.<name>.url`, so no tracking ref is written, like a fetch of a URL today. A redirect hub with a fetch refspec that is not the usual `refs/remotes/<hub>/*` would get the usual name written under the lock, not its own mapping. A tracking ref on a commit that does not contain the pinned one (a forced remote) is set to the pinned one, as a forced fetch does; a remote whose refspec lacks `+` would refuse that today.
+    - Collisions that remain: `fetch_store_tip` of the shared-claim refresh and of the review-record publication still update the tracking ref without the lock. If one meets the pull's `update-ref` under the lock at that instant, the pull leg fails, as on main when its locked fetch met them; the text is then "update refs/remotes/... failed" instead of "store fetch failed".
+    - No fix was needed after the review pass. The seat holds three untracked entries that are not mine (.gitmodules, .idea, .vscode); I left them alone.
+
+    Residual risks: the measurement of this round ran only this branch; main and first-round numbers are from the first round's run at another time. Without news, the lock was held 375 to 435 ms and the whole pull took 1.32 to 1.42 s (first round 1.02 to 1.19 s). With news, the lock was held about 0.8 s (first round about 0.62 s).
+  created_at: 2026-12-31T20:50:38.237208992Z
+  modified_at: 2026-12-31T20:50:38.237208992Z
+  session_id: 01a2cd9d0d68
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2cdde-825f-7be2-ace0-536cea6cc863
+  author: dirtlab
+  content: 'Slice 1, round 2 pushed on PR 6806 at b887e010c32 (one new commit, title unchanged, Refs BUG-3150). Without the lock the preparation now reads only commits and blobs and writes only its private ref: no working file, no status probe, fetch with an empty --refmap. Under the lock the tracking ref is set to the pinned commit unless it already contains it. A failed fetch counts as moved when HEAD''s branch changed. Tests i, j, k, k2 and l are new; h uses a handshake; the 60 s limit only guards against a hang. Must-fail 6 of 6 red, each alone. Measure: without news the lock is held 375 to 435 ms, and the whole pull is about 0.3 s slower than in the first round (below the 1.5 s mark). Size: 95 program and 183 test lines. All gates rc=0. aida ship refuses --commit-body-file outside a native seat, so the PR text was set with gh pr edit.'
+  created_at: 2026-12-31T20:50:41.375969016Z
+  modified_at: 2026-12-31T20:50:41.375969016Z
+  session_id: 01a2cd9d0d68
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2c899-a1df-76a1-a6fa-08cff1726b80
   author: joe
