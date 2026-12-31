@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:56.150216752Z
-modified_at: 2026-12-31T11:55:48.943675380Z
+modified_at: 2026-12-31T12:44:54.670248559Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0bbe4316
@@ -254,6 +254,13 @@ comments:
     Aim 25 program and 90 test lines. Nothing else. Before you push, list in the PR text every call after `save_scan` with its bound and its check. The title stays "(BUG-3144)".
   created_at: 2026-12-31T11:55:48.943675380Z
   modified_at: 2026-12-31T11:55:48.943675380Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc21-c567-75a1-95ed-8ec3d269a515
+  author: joe
+  content: 'ADVISOR 2026-12-31: PR 6808 at 8ab225d0 read, right. Seen once and not explained: in one of six wide runs bug_3144_fetch found the build lock of its made-up checkout still held (likely a child process of a parallel test that holds a copy of it for a moment, not proven). If it shows up in CI, it is looked at as a fault of its own, not run again until green.'
+  created_at: 2026-12-31T12:44:54.670248559Z
+  modified_at: 2026-12-31T12:44:54.670248559Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
