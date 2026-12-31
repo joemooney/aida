@@ -5,4 +5,10 @@ last_by:
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: both acks read (aida-extensions, aida-admin); the rest are automatic notices of closed matters
+note: 'advisor: unread [request] from review-watch, 32m old: PR-6808: ready to ship'
+due_since: 2026-12-31T13:35:44.801955237Z
+due_reason: on CronJobFired:mail-backlog-guard-route-advisor
+due_failure:
+  trip_id: mail-backlog-guard-route-advisor@2026-12-31T13:35:44Z
+  job: mail-backlog
+  error: 'advisor: unread [request] from review-watch, 32m old: PR-6808: ready to ship'
