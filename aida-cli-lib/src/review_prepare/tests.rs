@@ -3974,7 +3974,7 @@ fn story3202_post_comment_refuses_unverified_agy_before_any_run() {
 #[test]
 fn s5_posted_comment_renders_agent_text_inert() {
     let hostile = "@octocat <img src=x onerror=alert(1)> **bold** [x](http://e)\n\
-            ```\n# heading\n````\n- item\n";
+            ```\n# heading\n````\n- item\n/approve\r\n\t/merge\n";
     let row = serde_json::json!({"path":"a`b.rs","severity":"high <b>",
             "category":"@team\nbug","message":hostile});
     let finding: RawReviewFinding = serde_json::from_value(row).unwrap();
@@ -4091,6 +4091,11 @@ fn s5_posted_comment_renders_agent_text_inert() {
         body.contains("@octocat <img src=x onerror=alert(1)>"),
         "{body}"
     );
+    // GitLab runs a line that begins with `/`, and does not know every fence.
+    // trace:BUG-3164 | ai:claude
+    let order = |line: &str| line.trim_start().starts_with('/');
+    assert!(!body.split(['\r', '\n']).any(order), "{body}");
+    assert!(body.contains("\\/approve") && body.contains("\t\\/merge"));
 }
 
 /// `body` outside fenced blocks and code spans; panics on an unclosed fence.
@@ -4205,6 +4210,11 @@ fn s5_comment_over_cap_goes_on_stdin_truncated_with_fences_balanced() {
         body.contains("truncated: 1 findings omitted"),
         "{body:.300}"
     );
+    // The backslashes count too. trace:BUG-3164 | ai:claude
+    bundle.anchored_findings = Some(vec![finding(0, "/a\n".repeat(30_000))]);
+    let body = comment_markdown(&bundle, "report.md");
+    assert!(body.len() <= COMMENT_CAP && !body.contains("\n/a"));
+    prose_outside_code(&body);
 }
 
 /// A pinned client names its repository on `gh pr comment`, and a hung
@@ -4393,7 +4403,7 @@ impl CanaryFixture {
         fixture.install(
                 "glab",
                 &format!(
-                    "#!/bin/sh\nif [ \"$2\" = note ]; then echo \"$@\" >'{}'; else case \" $* \" in *\" --include \"*) printf 'HTTP/2.0 200 OK\\n\\n';; esac; printf '%s\\n' '{metadata}'; fi\n",
+                    "#!/bin/sh\ncase \"$* \" in *\" projects/fixture%2Frepo/\"*\" --hostname gitlab.com \"*) ;; *) echo \"$@\" >>'{0}.wrong';; esac\nif [ \"$2\" = note ]; then exit 1; elif [ \"$3\" = POST ]; then {{ echo \"$@\"; cat; }} >'{0}'; printf 'HTTP/2.0 201 Created\n\n{{}}'; else case \" $* \" in *\" --include \"*) printf 'HTTP/2.0 200 OK\\n\\n';; esac; printf '%s\\n' '{metadata}'; fi\n",
                     fixture.posted.display()
                 ),
             );
@@ -4702,7 +4712,12 @@ fn bug2783_unconfined_runner_review_is_never_posted() {
     args.agent = Some("claude".into());
     handle_review_prepare(&args, store).unwrap();
     let note = std::fs::read_to_string(posted).unwrap();
-    assert!(note.starts_with("mr note 1 --message") && !note.contains(canary));
+    // Origin's project and host are named. trace:BUG-3164 | ai:claude
+    assert!(note.starts_with("api -X POST projects/fixture%2Frepo/merge_requests/1/notes "));
+    assert!(note.contains(" --hostname gitlab.com\n{\"body\":") && !note.contains(canary));
+    // And no call left the choice of the project to glab.
+    let wrong = std::fs::read_to_string(t.join("posted.wrong"));
+    assert_eq!(wrong.unwrap_or_default(), "");
     std::fs::remove_file(posted).unwrap();
     // A no-read finder with an unconfined challenger (claude finds, codex
     // challenges: the default --adversarial pick) is refused too, after

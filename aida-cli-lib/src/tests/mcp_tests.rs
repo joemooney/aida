@@ -1955,7 +1955,8 @@ fn mcp_mailbox_live_resolution_refuses_without_writes_and_canonicalizes() {
     for target in ["absent-worker", "implementer", "claude"] {
         let error = server
             .tool_send_message(&json!({"to":target,"body":"routing probe"}))
-            .unwrap_err();
+            .unwrap_err()
+            .message;
         // trace:TASK-B6B1278890774EF993D2EBC327862470-117 | ai:codex
         for hint in ["aida agent list", "aida agent ls"] {
             assert!(!error.contains(hint), "{error}");
@@ -2000,7 +2001,8 @@ fn mcp_mailbox_live_resolution_refuses_without_writes_and_canonicalizes() {
     crate::agent_registry::write_entry(dir.path(), &entry).unwrap();
     let error = server
         .tool_send_message(&json!({"to":"Case-Worker","body":"late probe"}))
-        .unwrap_err();
+        .unwrap_err()
+        .message;
     assert!(error.contains("no live agent"), "{error}");
     assert!(error.contains("broken.toml"), "{error}");
     for hint in ["aida agent list", "aida agent ls"] {
@@ -2170,6 +2172,11 @@ fn assert_sender_seat_from_served_project(seat: Option<&str>, env_seat: Option<&
     use crate::mailbox_view::tests::{mail_repo, D1_SESSION};
     use crate::test_env::AgentSessionIsolation;
 
+    // The cwd lookup must run outside the served project in a stable directory.
+    // trace:STORY-4656 | ai:codex
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
     let repo = mail_repo();
     let server = mk_server(&repo.main);
     assert!(!std::env::current_dir().unwrap().starts_with(&repo.main));
@@ -2188,7 +2195,7 @@ fn assert_sender_seat_from_served_project(seat: Option<&str>, env_seat: Option<&
     sender.seat = seat.map(str::to_owned);
     write_entry(&repo.main, &sender).unwrap();
     let _env = AgentSessionIsolation::apply(&[
-        ("AIDA_USER", Some("sender")),
+        ("AIDA_USER", Some("fallback")),
         ("CODEX_THREAD_ID", Some(D1_SESSION)),
         ("AIDA_AGENT_TYPE", Some("codex")),
         ("AIDA_ROTATION_SEAT", env_seat),
@@ -2199,6 +2206,12 @@ fn assert_sender_seat_from_served_project(seat: Option<&str>, env_seat: Option<&
         .tool_send_message(&json!({ "broadcast": true, "body": "ready" }))
         .unwrap();
     let messages = crate::mailbox_store::read_local_messages(&repo.main).unwrap();
+    // trace:STORY-4656 | ai:codex
+    assert_eq!(messages[0].from, "sender");
+    assert_eq!(
+        messages[0].from_source,
+        aida_core::mailbox::SenderSource::AgentName
+    );
     assert_eq!(messages[0].from_seat.as_deref(), seat);
 }
 
@@ -6555,4 +6568,418 @@ fn story_1650_history_status_flow_mcp_collision_evidence() {
         .result
         .unwrap();
     assert_eq!(result["content"], json!([{"type": "text", "text": text}]));
+}
+
+// trace:STORY-4656 | ai:codex
+mod send_rules {
+    use super::*;
+    use crate::mailbox_store::{read_local_messages, write_message};
+    use crate::mailbox_view::tests::{mail, mail_repo};
+    use aida_core::mailbox::{Message, Recipient};
+
+    fn fixture(root: &Path) -> McpServer<'static> {
+        let server = mk_server(root);
+        crate::agent_registry::register_existing_agent(
+            root,
+            "claude",
+            std::process::id(),
+            "reviewer".into(),
+            None,
+            root.into(),
+            Some("sender".into()),
+            None,
+        )
+        .unwrap();
+        for id in ["parent-one", "parent-two"] {
+            let mut m = mail(id, "sender", 10, false);
+            m.to = Recipient::Broadcast;
+            m.thread_id = "conversation".into();
+            write_message(root, &m).unwrap();
+        }
+        server
+    }
+
+    fn refused(server: &McpServer, args: Value, reason: &str) {
+        let before = read_local_messages(&server.mailbox_root()).unwrap().len();
+        let err = server.tool_send_message(&args).unwrap_err().message;
+        assert!(
+            err.contains(reason) && !err.contains("--") && !err.contains("private-secret"),
+            "{args}: {err}"
+        );
+        if let Some(q) = args["in_reply_to"]
+            .as_str()
+            .filter(|_| reason == "not found" || reason == "ambiguous")
+        {
+            assert!(
+                err.starts_with(&format!(
+                    "in_reply_to '{q}' was not resolved; reply refused"
+                )),
+                "{err}"
+            );
+        }
+        assert_eq!(
+            read_local_messages(&server.mailbox_root()).unwrap().len(),
+            before
+        );
+    }
+
+    #[test]
+    fn story_4656_s5_refusals() {
+        let repo = mail_repo();
+        let server = fixture(&repo.main);
+        // (a,c) Main silently starts a thread or stores arbitrary thread text.
+        for field in ["in_reply_to", "thread"] {
+            for (q, reason) in [("missing", "not found"), ("parent-", "ambiguous")] {
+                refused(
+                    &server,
+                    json!({"body":"reply","broadcast":true,(field):q}),
+                    reason,
+                );
+            }
+        }
+    }
+
+    // trace:STORY-4656 | ai:codex
+    fn private_mail() -> Message {
+        let address = format!("session:{}", "a".repeat(64));
+        let now = chrono::Utc::now().timestamp_millis();
+        let mut m = mail("private-secret", &address, now, false);
+        m.from = "alice".into();
+        m.body = "your tally".into();
+        m
+    }
+
+    #[test]
+    fn story_4656_s5_private_multicast() {
+        for canonical in [false, true] {
+            let repo = mail_repo();
+            let server = fixture(&repo.main);
+            let private = private_mail();
+            if canonical {
+                crate::mailbox_view::tests::put_canonical(&repo.store, &private);
+            } else {
+                write_message(&repo.main, &private).unwrap();
+            }
+            for field in ["in_reply_to", "thread"] {
+                let args =
+                    json!({"from":"alice","to":"sender","body":"your tally",(field):"parent-one"});
+                let err = server.tool_send_message(&args).unwrap_err().message;
+                assert!(err.contains("already sent to another recipient"), "{err}");
+                assert!(!err.contains("session:"));
+                assert!(!err.contains(&private.id));
+            }
+            let expected = if canonical { 2 } else { 3 };
+            assert_eq!(read_local_messages(&repo.main).unwrap().len(), expected);
+        }
+    }
+
+    #[test]
+    fn story_4656_s5_id_errors() {
+        let repo = mail_repo();
+        let server = fixture(&repo.main);
+        let call = |field: &str, query: &str| {
+            let args = json!({"body":"reply","broadcast":true,(field):query});
+            let params = json!({"name":"send_message","arguments":args});
+            let result = server.handle_tools_call(&json!(1), &params).result.unwrap();
+            assert_eq!(result["isError"], true);
+            assert_eq!(result["structuredError"]["recoverable"], true);
+            result["structuredError"].clone()
+        };
+        let unknown = ["thread", "in_reply_to"].map(|field| call(field, "private-secret"));
+        write_message(&repo.main, &private_mail()).unwrap();
+        for (field, missing) in ["thread", "in_reply_to"].into_iter().zip(unknown) {
+            assert_eq!(call(field, "parent-")["code"], "invalid_arg");
+            assert_eq!(missing["code"], "not_found");
+            assert_eq!(call(field, "private-secret"), missing);
+        }
+    }
+
+    fn tree(dir: &Path) -> std::collections::BTreeMap<PathBuf, Vec<u8>> {
+        let mut files = std::collections::BTreeMap::new();
+        for path in std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().path()) {
+            if path.is_dir() {
+                files.extend(tree(&path));
+                files.insert(path, Vec::new());
+            } else {
+                files.insert(path.clone(), std::fs::read(path).unwrap());
+            }
+        }
+        files
+    }
+
+    #[test]
+    fn story_4656_s5_missing_target() {
+        use crate::relay_mail::{bind, spawn_lock_holder, PROTOCOL};
+        let dir = tempdir().unwrap();
+        let root = dir.path();
+        let server = mk_server(root);
+        let check = || {
+            let before = tree(root);
+            let err = server.tool_send_message(&json!({"body":"hi"})).unwrap_err();
+            assert_eq!(err.message, "specify `to` (an agent) or `broadcast: true`");
+            assert_eq!(tree(root), before);
+        };
+        let lock = root.join("relay.lock");
+        let mut child = spawn_lock_holder(&lock);
+        let run = bind(root, "relay-a", child.id(), &lock, PROTOCOL);
+        child.kill().unwrap();
+        child.wait().unwrap();
+        run.unwrap();
+        check();
+        let registry = crate::agent_registry::agents_dir(root);
+        std::fs::rename(&registry, root.join("saved")).unwrap();
+        std::fs::write(registry, "broken").unwrap();
+        check();
+    }
+
+    #[test]
+    fn story_4656_s5_words() {
+        let repo = mail_repo();
+        let server = mk_server(&repo.main);
+        for (args, reason) in [
+            (
+                json!({"body":"hi"}),
+                "specify `to` (an agent) or `broadcast: true`",
+            ),
+            (
+                json!({"body":"hi","broadcast":true,"intent":"bad"}),
+                "invalid intent 'bad'; expected one of: fyi, request, handoff",
+            ),
+            (
+                json!({"body":"your tally","broadcast":true}),
+                "pass allow_second_person",
+            ),
+            (json!({"body":"hi","to":"implementer"}), "0 live"),
+            (
+                json!({"body":"hi","to":"unknown-agent"}),
+                "unknown recipient",
+            ),
+            (json!({"body":"hi","to":"seat:unknown"}), "seat"),
+        ] {
+            refused(&server, args, reason);
+        }
+        write_message(&repo.main, &mail("lost", "someone", 10, false)).unwrap();
+        refused(
+            &server,
+            json!({"body":"hi","in_reply_to":"lost"}),
+            "not reachable",
+        );
+    }
+
+    fn sent(args: Value) -> Message {
+        let repo = mail_repo();
+        let server = fixture(&repo.main);
+        let answer = server.tool_send_message(&args).unwrap();
+        let m = read_local_messages(&repo.main)
+            .unwrap()
+            .into_iter()
+            .find(|m| m.body == "reply")
+            .unwrap();
+        assert!(answer.starts_with(&format!("Message sent: {} (thread {})", m.id, m.thread_id)));
+        m
+    }
+
+    #[test]
+    fn story_4656_s5_prefix() {
+        // (b,c) Main stores both shortened IDs verbatim.
+        let m = sent(
+            json!({"body":"reply","to":"sender","in_reply_to":"parent-o","thread":"parent-t"}),
+        );
+        assert_eq!(m.in_reply_to.as_deref(), Some("parent-one"));
+        assert_eq!(m.thread_id, "conversation");
+    }
+
+    #[test]
+    fn story_4656_s5_recipient() {
+        // (d) Main demands to even for replies.
+        let m = sent(json!({"body":"reply","in_reply_to":"parent-one"}));
+        assert_eq!(m.to, Recipient::Agent("sender".into()));
+    }
+
+    #[test]
+    fn story_4656_s5_empty() {
+        // Main retains blank subject, parent and thread, rejects blank target and intent,
+        // and already falls back for a blank sender.
+        for field in ["to", "in_reply_to", "thread", "subject", "from", "intent"] {
+            for blank in ["", " \t"] {
+                let mut args = json!({"body":"reply","to":"sender"});
+                if field == "to" {
+                    args["in_reply_to"] = json!("parent-one");
+                }
+                args[field] = json!(blank);
+                let m = sent(args);
+                assert_eq!(m.subject, None);
+                assert!(!m.from.trim().is_empty());
+                assert_eq!(m.intent, aida_core::mailbox::Intent::Fyi);
+                if field != "to" {
+                    assert_eq!(m.thread_id, m.id);
+                    assert_eq!(m.in_reply_to, None);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn story_4656_s5_event() {
+        // (e) Main writes only the envelope.
+        let _guard = crate::test_env::EnvVarGuard::unset(crate::events::EVENTS_DISABLE_ENV);
+        let repo = mail_repo();
+        fixture(&repo.main)
+            .tool_send_message(&json!({"body":"reply","to":"sender"}))
+            .unwrap();
+        assert!(crate::events::read_all(&repo.main)
+            .iter()
+            .any(|e| matches!(&e.kind,crate::events::EventKind::MailReceived{to} if to=="sender")));
+    }
+
+    // trace:STORY-4656 | ai:codex
+    #[test]
+    fn story_4656_s5_unsafe_events() {
+        use std::fs;
+        const CHILD: &str = "AIDA_STORY_4656_EVENT_CHILD";
+        if aida_core::exec_context::Environment::capture()
+            .get(CHILD)
+            .is_none()
+        {
+            let module = module_path!().split_once("::").unwrap().1;
+            let test = format!("{module}::story_4656_s5_unsafe_events");
+            return crate::gate::review_marker::tests::run_test_child_with_deadline(
+                &test,
+                CHILD,
+                std::time::Duration::from_secs(10),
+            );
+        }
+        let _guard = crate::test_env::EnvVarGuard::unset(crate::events::EVENTS_DISABLE_ENV);
+        let outside = tempdir().unwrap();
+        let target = outside.path().join("target");
+        fs::write(&target, "untouched").unwrap();
+        let repo = mail_repo();
+        let server = fixture(&repo.main);
+        let path = crate::events::events_path(&repo.main);
+        let send = |body: &str| {
+            server
+                .tool_send_message(&json!({"body":body,"to":"sender"}))
+                .unwrap();
+            assert!(read_local_messages(&repo.main)
+                .unwrap()
+                .iter()
+                .any(|m| m.body == body));
+            assert_eq!(fs::read(&target).unwrap(), b"untouched");
+            fs::remove_file(&path).unwrap();
+        };
+        std::os::unix::fs::symlink(&target, &path).unwrap();
+        send("symlink");
+        fs::hard_link(&target, &path).unwrap();
+        send("hard link");
+        let fifo = std::ffi::CString::new(path.as_os_str().as_encoded_bytes()).unwrap();
+        // SAFETY: the path is NUL-terminated and lives through the call.
+        assert_eq!(unsafe { libc::mkfifo(fifo.as_ptr(), 0o600) }, 0);
+        send("pipe");
+    }
+
+    #[test]
+    fn story_4656_s5_seat() {
+        // (h) Main already uses the served registry, unlike the CLI.
+        assert_sender_seat_from_served_project(Some("integration"), Some("other"));
+    }
+
+    #[test]
+    fn story_4656_s5_parity() {
+        use crate::mailbox_cmd::{handle_mailbox_command, MailboxArgs};
+        let _env = crate::test_env::AgentSessionIsolation::apply(&[]);
+        let repo = mail_repo();
+        let server = fixture(&repo.main);
+        let cmd = crate::TEST_CLI
+            .try_parse_from([
+                "aida",
+                "mailbox",
+                "send",
+                "reply",
+                "--to",
+                "sender",
+                "--from",
+                "alice",
+                "--in-reply-to",
+                "parent-o",
+            ])
+            .unwrap();
+        let MailboxArgs { inner } = cmd.command.registered::<MailboxArgs>();
+        handle_mailbox_command(&inner, &repo.store).unwrap();
+        server
+            .tool_send_message(
+                &json!({"body":"reply","to":"sender","from":"alice","in_reply_to":"parent-o"}),
+            )
+            .unwrap();
+        let rows: Vec<_> = read_local_messages(&repo.main)
+            .unwrap()
+            .into_iter()
+            .filter(|m| m.body == "reply")
+            .map(|mut m| {
+                m.id.clear();
+                m.timestamp = 0;
+                json!(m)
+            })
+            .collect();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0], rows[1]);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn story_4656_s5_session() {
+        use crate::agent_registry::{self, AgentBinaryIdentity};
+        use std::os::unix::process::CommandExt;
+        const SID: &str = "story-4656-s5";
+        if aida_core::exec_context::Environment::capture()
+            .var("CLAUDE_CODE_SESSION_ID")
+            .ok()
+            != Some(SID)
+        {
+            let status = std::process::Command::new("bash")
+                .arg0("claude")
+                .args(["-c", r#""$@"; exit $?"#, "claude"])
+                .arg(crate::aida_bin::current_executable_path().unwrap())
+                .args(["story_4656_s5_session", "--nocapture"])
+                .env("AIDA_AGENT_TYPE", "claude")
+                .env("CLAUDE_CODE_SESSION_ID", SID)
+                .status()
+                .unwrap();
+            return assert!(status.success());
+        }
+        let repo = mail_repo();
+        let root = &repo.main;
+        let server = mk_server(root);
+        let binary = AgentBinaryIdentity::new("fixture".into(), "fixture".into());
+        let mut row =
+            agent_registry::touch_session_start_agent(root, root, Some(SID), &binary).unwrap();
+        let key = crate::agent_handle::mail_sender_session(root)
+            .unwrap()
+            .into_address();
+        write_message(root, &mail("private-secret", &key, 10, false)).unwrap();
+        let args = json!({"body":"first","broadcast":true,"in_reply_to":"private"});
+        server.tool_send_message(&args).unwrap();
+        row.id.push_str("-duplicate");
+        row.name = None;
+        agent_registry::write_entry(root, &row).unwrap();
+        server
+            .tool_send_message(&json!({"body":"second","broadcast":true}))
+            .unwrap();
+        let rows = read_local_messages(root).unwrap();
+        let stamp = |body: &str| {
+            rows.iter()
+                .find(|m| m.body == body)
+                .unwrap()
+                .from_session
+                .clone()
+        };
+        // (f) Main leaves both empty and accepts the hidden parent.
+        assert_eq!(stamp("second"), None);
+        assert_eq!(stamp("first"), Some(key));
+        refused(&server, args, "not found");
+        refused(
+            &server,
+            json!({"body":"third","broadcast":true,"thread":"private"}),
+            "not found",
+        );
+    }
 }

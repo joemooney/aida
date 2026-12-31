@@ -8790,3 +8790,161 @@ fn bug_2835_scaffold_check_refuses_on_a_failed_read() {
     assert!(err.contains(".claude (2 tracked files)"), "{err}");
     assert!(refuse_missing_scaffold(seat, &|_| Ok("x\0".into())).is_ok());
 }
+
+// A fork: the host's two notices go to origin's project and host on GitLab,
+// never to the one `glab` would pick, and a failure keeps glab's reason.
+// trace:BUG-3164 | ai:claude
+#[test]
+fn bug_3164_notices_go_to_origins_project() {
+    if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+        let log = String::from_utf8_lossy(&out.stderr);
+        for (way, number) in [("notice failed", " for PR-12 "), ("salvage on ", "PR #12:")] {
+            // The spec itself is not in this fixture, a note on it fails too.
+            let about = |line: &&str| line.contains(way) && !line.contains("salvage on BUG-1");
+            let said: Vec<_> = log.lines().filter(about).collect();
+            assert_eq!(said.len(), 18, "{log}");
+            let upstream = |line: &&str| line.contains("PR-77") || line.contains("PR #77");
+            assert!(!said.iter().any(upstream), "{log}");
+            for (times, named, reason) in [
+                (6, false, "no open request of `fresh` in origin's project"),
+                (3, false, "more than one open request of `fresh` in origin's project"),
+                (3, true, "post failed"),
+                (3, true, "the comment may have been posted: no confirmation of the GitLab note: authentication failed"),
+                (3, true, "(HTTP 403): Notes are locked"),
+            ] {
+                let with = |line: &&&str| line.contains(reason) && line.contains(number) == named;
+                assert_eq!(said.iter().filter(with).count(), times, "{reason}: {log}");
+            }
+        }
+        return;
+    }
+    use crate::forge::{fake::RecordingForge, ChangeLookup, ChangeRef, ForgeKind};
+    use crate::ship_from_seat::{run_from, Deps};
+    use std::fs;
+    for (url, host) in [
+        ("https://gitlab.com/a/b.git", "gitlab.com"),
+        ("https://gitlab.example.org/a/b.git", "gitlab.example.org"),
+        ("git@work-gitlab:a/b.git", ""),
+    ] {
+        let fx = fixture();
+        let root = &fx.root;
+        let _path = crate::test_env::EnvVarGuard::prepend_path(root);
+        let write = |file: &str, data: &str| fs::write(root.join(file), data).unwrap();
+        let read = |file: &str| fs::read_to_string(root.join(file)).unwrap();
+        write("host", host);
+        crate::test_exec::write_executable(
+            &root.join("glab"),
+            r#"#!/bin/sh
+cd "$(dirname "$0")" || exit 1
+[ "$1" = --version ] && exit 0
+mode=$(cat mode)
+host=$(cat host)
+# Left alone, glab takes the upstream, where 77 is this branch. In origin's
+# project 88 comes from a fork with the same branch name, and 12 is ours.
+case "$*" in */merge_requests/77*|*/merge_requests/88*) echo "$*" >> wrong;; esac
+case "$* " in
+  "api "*" projects/a%2Fb/merge_requests"*) ;;
+  *) echo "$*" >> wrong;;
+esac
+case "$host $* " in
+  " "*" --hostname "*) echo "$*" >> wrong;;
+  " "*|"$host "*" --hostname $host "*) ;;
+  *) echo "$*" >> wrong;;
+esac
+if [ "$3" = POST ] && [ "$mode" = silent ]; then echo 'authentication failed' >&2; exit 1; fi
+if [ "$3" = POST ] && [ "$mode" = locked ]; then
+  printf 'HTTP/1.1 403 Forbidden\r\n\r\n{"message":"Notes are locked"}'; exit 1
+fi
+case "$*" in *--include*) printf 'HTTP/1.1 200 OK\r\n\r\n';; esac
+case "$*" in
+  *"/merge_requests/12/notes "*)
+    if [ "$mode" = post ]; then echo 'post failed' >&2; exit 1; fi
+    jq -j .body > posted; echo '{}';;
+  *"/merge_requests "*)
+    cat rows;;
+  *) jq -n --arg head "$(cat head)" '{sha:$head,source_branch:"fresh",source_project_id:1,target_project_id:1}';;
+esac
+"#,
+        );
+        let lease = "c0ffee316400";
+        let (clone, _) = seat_with_commit(&fx, "publish", lease, "fresh", "work (Refs BUG-1)");
+        let forge = RecordingForge {
+            opens_as: Some(77),
+            metadata_branch: "fresh".into(),
+            open_for_branch: ChangeLookup::Found(ChangeRef {
+                id: 77,
+                url: String::new(),
+                branch: "fresh".into(),
+                base: "main".into(),
+                title: None,
+            }),
+            checks: Some((
+                ForgeKind::GitLab,
+                std::sync::Arc::new(|_: &str| anyhow::bail!("not asked")),
+            )),
+            ..RecordingForge::new()
+        };
+        let local = fx.origin.to_str().unwrap();
+        let origin = |main: &Path, url: &str| {
+            git_ok(main, &["remote", "set-url", "origin", url]);
+        };
+        let deps = Deps {
+            bundle: &test_bundle,
+            commit: &no_commit,
+            forge: &|main| {
+                origin(main, url);
+                Box::new(forge.clone())
+            },
+            after_open: &|main, _| origin(main, local),
+        };
+        let row = |id: u64, source: u64| {
+            serde_json::json!({"iid": id, "source_branch": "fresh",
+                "source_project_id": source, "target_project_id": 1})
+        };
+        for mode in ["ok", "none", "half", "two", "post", "silent", "locked"] {
+            let mut rows = vec![row(88, 2), row(12, 1)];
+            match mode {
+                "none" => rows.truncate(1),
+                "half" => rows[1]["target_project_id"] = serde_json::Value::Null,
+                "two" => rows.push(row(13, 1)),
+                _ => {}
+            }
+            write("rows", &serde_json::Value::from(rows).to_string());
+            let note = "Host committed pending work after the last targeted test failed: test.";
+            let message = format!("work (Refs BUG-1)\n\n{note}");
+            git_ok(&clone, &["commit", "--allow-empty", "-qm", &message]);
+            let head = git_ok(&clone, &["rev-parse", "HEAD"]);
+            let dir = crate::lane_job::results_dir(&fx.main, lease);
+            fs::create_dir_all(&dir).unwrap();
+            fs::write(dir.join("host-pending-commit"), &head).unwrap();
+            for (file, text) in [
+                ("mode", mode),
+                ("head", &head),
+                ("posted", ""),
+                ("wrong", ""),
+            ] {
+                write(file, text);
+            }
+            run_from(&fx.main, opts(&clone, false, false), &deps).unwrap();
+            let notice = read("posted");
+            write("posted", "");
+            origin(&fx.main, url);
+            crate::lane_salvage::announce(&fx.main, "BUG-1", "fresh", "saved", Some(77));
+            origin(&fx.main, local);
+            assert_eq!(read("wrong"), "", "{url} {mode}");
+            if mode == "ok" {
+                assert_eq!(notice, format!("Published commit `{head}`. {note}"));
+                assert_eq!(read("posted"), "saved");
+                let sent = crate::lane_job::results_dir(&fx.main, "published-notices");
+                assert!(sent.join(format!("12-{head}")).exists());
+                // A second run finds the receipt.
+                write("posted", "");
+                run_from(&fx.main, opts(&clone, false, false), &deps).unwrap();
+                assert_eq!(read("posted"), "");
+            } else {
+                assert_eq!((notice, read("posted")), Default::default(), "{url} {mode}");
+            }
+            assert!(forge.commented.lock().unwrap().is_empty());
+        }
+    }
+}

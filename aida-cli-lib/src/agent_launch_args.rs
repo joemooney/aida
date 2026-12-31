@@ -1344,6 +1344,9 @@ pub struct AgentNewOptions {
     /// whose role is `implementer`. Exported as `AIDA_ROTATION_SEAT`, it
     /// keys rotation handoffs and lets mail reach the session as
     /// `seat:<name>` in Claude and Codex. Default: the role.
+    /// Antigravity supports `--role product --seat product` and refuses the advisor seat.
+    /// It waits for mail by a background command and cannot rotate yet.
+    // trace:STORY-4551 | ai:codex
     // trace:STORY-2745 | ai:claude
     #[clap(long, value_name = "NAME")]
     pub(crate) seat: Option<String>,

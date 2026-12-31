@@ -355,7 +355,8 @@ pub(crate) fn plan(root: &std::path::Path, rule: &Rule) -> std::result::Result<b
     use std::os::unix::fs::MetadataExt;
     let (create, what) = match std::fs::symlink_metadata(root.join(".gitignore")) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => (true, None),
-        Ok(m) if m.is_symlink() => (false, Some("is a link")),
+        // trace:BUG-3134 | ai:codex
+        Ok(m) if m.is_symlink() => return Err("`.gitignore` is a link and git does not read it; put a regular file in its place, with the line .aida/*".into()),
         Ok(m) if !m.is_file() => (false, Some("is no regular file")),
         Ok(m) if m.nlink() > 1 => (false, Some("has a second name")),
         Ok(_) => (false, None),

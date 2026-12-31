@@ -477,11 +477,7 @@ fn valid_due_mark(task: &Task, ledger: &JobLedger) -> bool {
         return true;
     };
     // Guards raise their own route jobs even when the project overrides the schedule.
-    if reason
-        .strip_prefix(Trigger::ON)
-        .and_then(|s| s.strip_prefix("CronJobFired:"))
-        == Some(task.name.as_str())
-    {
+    if direct_guard(task, reason) {
         return true;
     }
     let mut in_event = false;
@@ -502,14 +498,38 @@ fn valid_due_mark(task: &Task, ledger: &JobLedger) -> bool {
 }
 
 // trace:STORY-4652 | ai:codex
+fn direct_guard(task: &Task, reason: &str) -> bool {
+    reason
+        .strip_prefix(Trigger::ON)
+        .and_then(|s| s.strip_prefix("CronJobFired:"))
+        == Some(task.name.as_str())
+}
+
 fn repeat_for<'a>(task: &Task, ledger: &'a JobLedger) -> Option<&'a schedule_ledger::Repeat> {
     let repeat = ledger.repeat.as_ref()?;
     (!task.repeat_after.is_empty() && task.on[0].job.as_ref() == Some(&repeat.watched))
         .then_some(repeat)
 }
 
-fn pause(task: &Task, ledgers: &BTreeMap<String, JobLedger>, now: DateTime<Utc>) -> Option<String> {
+// trace:STORY-4652 | ai:codex
+fn watched_success(ledger: Option<&JobLedger>, local: Option<&TaskState>) -> Option<DateTime<Utc>> {
+    ledger
+        .filter(|l| l.result.as_deref() == Some("ok"))
+        .and_then(|l| l.last_run)
+        .max(local.and_then(|s| s.last_success_at))
+}
+
+fn pause(
+    task: &Task,
+    ledgers: &BTreeMap<String, JobLedger>,
+    state: &ScheduleState,
+    now: DateTime<Utc>,
+) -> Option<String> {
     let repeat = repeat_for(task, ledgers.get(&task.name)?)?;
+    let watched = ledgers.get(&repeat.watched);
+    if watched_success(watched, state.tasks.get(&repeat.watched)) > Some(repeat.since) {
+        return None;
+    }
     let count = task.repeat_after.len();
     (now < repeat.until).then(|| {
         let end = repeat.until.with_timezone(&Local);
@@ -523,7 +543,7 @@ fn pause(task: &Task, ledgers: &BTreeMap<String, JobLedger>, now: DateTime<Utc>)
             end.format(format),
             repeat.step.min(count - 1) + 1
         );
-        if let Some(watched) = ledgers.get(&repeat.watched) {
+        if let Some(watched) = watched {
             if let (Some(result), Some(at)) = (&watched.result, watched.last_run) {
                 line.push_str(&format!(
                     "; {} last: {result} at {}",
@@ -579,7 +599,7 @@ impl DueJob {
             .unwrap_or_default();
         let mut line = format!("{} ({}, {}) → {}", self.name, self.reason, last, what);
         if let Some(pause) = &self.paused {
-            line.push_str(&format!(" ({pause})"));
+            line.push_str(&format!(" ({})", printable(pause)));
         }
         if let Some(failure) = &self.failure {
             line.push_str(&format!("\n  trip evidence: {}", failure.trip_id));
@@ -1074,9 +1094,14 @@ fn build_task(job: JobConfig, source: JobSource) -> Result<Task> {
     if let Some(value) = &job.repeat_after {
         let valid = kind == JobKind::Seat
             && matches!(on.as_slice(), [t] if t.kind == "CronJobFailed" && t.job.is_some());
+        let now = Utc::now();
         let durations = value.as_array().and_then(|list| {
             list.iter()
-                .map(|v| parse_duration(v.as_str()?).ok())
+                .map(|v| {
+                    let duration = parse_duration(v.as_str()?).ok()?;
+                    now.checked_add_signed(duration)?;
+                    Some(duration)
+                })
                 .collect::<Option<Vec<_>>>()
         });
         match durations {
@@ -1889,11 +1914,8 @@ where
                 .and_then(|l| repeat_for(task, l))
             {
                 let watched = &pause.watched;
-                let success = staged_ledgers
-                    .get(watched)
-                    .filter(|l| l.result.as_deref() == Some("ok"))
-                    .and_then(|l| l.last_run)
-                    .max(state.tasks.get(watched).and_then(|s| s.last_success_at));
+                let success =
+                    watched_success(staged_ledgers.get(watched), state.tasks.get(watched));
                 if success > Some(pause.since) {
                     staged_ledgers.get_mut(&task.name).unwrap().repeat = None;
                     until = success;
@@ -2536,7 +2558,13 @@ fn done_as(
         l.last_by = Some(by.clone());
         l.result = Some("done".to_string());
         l.note = note.map(str::to_string);
-        if !found.repeat_after.is_empty() && l.due_since.is_some() {
+        if !found.repeat_after.is_empty()
+            && l.due_since.is_some()
+            && !l
+                .due_reason
+                .as_deref()
+                .is_some_and(|r| direct_guard(&found, r))
+        {
             // trace:STORY-4652 | ai:codex
             let watched = found.on[0].job.as_ref().unwrap();
             let event = Trigger::Event(found.on[0].to_string()).label();
@@ -2554,6 +2582,22 @@ fn done_as(
                 |job| job == watched,
             );
             if failed {
+                let failure_at = l
+                    .due_failure
+                    .as_ref()
+                    .and_then(|f| f.trip_id.rsplit_once('@'))
+                    .and_then(|(_, ts)| ts.parse::<DateTime<Utc>>().ok())
+                    .or(l.due_since);
+                let state = load_state(project_root).unwrap_or_default();
+                let success = watched_success(
+                    schedule_ledger::load(&store, watched).as_ref(),
+                    state.tasks.get(watched),
+                );
+                if success > failure_at && success <= Some(now) {
+                    l.repeat = None;
+                    clear_due_mark(l);
+                    return;
+                }
                 let step = repeat_for(&found, l).map_or(0, |p| p.step.saturating_add(1));
                 let step = step.min(found.repeat_after.len() - 1);
                 l.repeat = now
@@ -2732,10 +2776,11 @@ fn status_row(
     project_root: &Path,
     task: &Task,
     ledgers: &BTreeMap<String, JobLedger>,
-    local: Option<&TaskState>,
+    state: &ScheduleState,
     now: DateTime<Utc>,
     gate: &impl Fn(&Expr) -> Result<bool>,
 ) -> StatusRow {
+    let local = state.tasks.get(&task.name);
     let ledger = ledgers.get(&task.name);
     // The same check as before a start. trace:STORY-4615 | ai:claude
     let refused = task
@@ -2808,7 +2853,7 @@ fn status_row(
             }
         }),
         due_reason: reason,
-        paused: pause(task, ledgers, now),
+        paused: pause(task, ledgers, state, now),
         source: task.source.as_str(),
         problem,
         detail: None,
@@ -2853,14 +2898,7 @@ fn status_rows(
         .iter()
         .map(|t| {
             with_detail(
-                status_row(
-                    project_root,
-                    t,
-                    &ledgers,
-                    state.tasks.get(&t.name),
-                    now,
-                    &gate,
-                ),
+                status_row(project_root, t, &ledgers, &state, now, &gate),
                 project_root,
             )
         })
@@ -3012,7 +3050,7 @@ fn schedule_table(rows: &[StatusRow], list: bool, width: usize) -> Vec<String> {
     }
     let columns = titles.split('|').enumerate();
     let columns = columns.filter_map(|(i, title)| (sizes[i] > 0).then_some((i, title, None)));
-    let mut lines = render(columns, &cells, width);
+    let (mut lines, _) = render(columns, &cells, width); // trace:STORY-4551 | ai:codex
     if shortened {
         let command = if list { "list" } else { "status" };
         let hint = format!("Full text: aida schedule {command} --json");
@@ -3083,7 +3121,7 @@ fn schedule_notes(rows: &[StatusRow], status: bool) -> Result<()> {
         println!(
             "\n{} {}",
             row.name,
-            row.paused.as_deref().unwrap_or_default()
+            printable(row.paused.as_deref().unwrap_or_default())
         );
     }
     if rows.iter().any(|r| r.kind == "fires_task") {
@@ -3354,18 +3392,23 @@ fn scheduled_due(
     };
     let mut out = Vec::new();
     for task in &tasks {
-        if quiet_now(task, now) {
-            continue;
-        }
+        // trace:STORY-4652 | ai:codex
         let ledger = ledgers.get(&task.name);
         let local = state.tasks.get(&task.name);
-        let paused = pause(task, &ledgers, now);
+        let paused = pause(task, &ledgers, &state, now);
+        let show_pause = matches!(reader, Reader::Due(_)) && paused.is_some() && task.enabled;
+        let quiet = quiet_now(task, now);
+        if quiet && !show_pause {
+            continue;
+        }
         let reason = due_reason(task, ledger, local, now, |expr| {
             gate.as_ref().map_or(Ok(false), |evaluate| evaluate(expr))
         })
         .ok()
         .flatten();
-        let show_pause = matches!(reader, Reader::Due(_)) && paused.is_some() && task.enabled;
+        if quiet && reason.is_some() {
+            continue;
+        }
         let Some(reason) = reason.or_else(|| show_pause.then(|| "paused".into())) else {
             continue;
         };

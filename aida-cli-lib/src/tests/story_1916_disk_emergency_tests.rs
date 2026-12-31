@@ -1641,6 +1641,7 @@ fn task_2325_f3_scheduled_emergency_uses_configured_scratch_roots_without_claude
 fn disk_growth_rate_accounts_for_reclaim_and_ignores_other_hosts() {
     let now = Utc::now();
     let sample = |at, host: &str, free: u64, reclaimed: u64| GrowthSample {
+        disks: vec![],
         at,
         host: host.into(),
         free_bytes: free * GIB,
@@ -1669,6 +1670,7 @@ fn disk_growth_history_appends_and_trims() {
         append_growth_sample(
             tmp.path(),
             GrowthSample {
+                disks: vec![],
                 at: now - chrono::Duration::days(days),
                 host: "local".into(),
                 free_bytes: 100 * GIB,
@@ -1706,6 +1708,7 @@ fn task_4331_growth_rate_requires_matching_filesystems_throughout_window() {
     let same = &[(1, 200), (2, 300)][..];
     let changed = &[(1, 200), (3, 300)][..];
     let sample = |hours, host: &str, free, filesystems: &[(u64, u64)]| GrowthSample {
+        disks: vec![],
         at: now - chrono::Duration::hours(hours),
         host: host.into(),
         free_bytes: free * GIB,
@@ -1754,6 +1757,7 @@ fn task_4331_legacy_growth_json_loads_without_comparable_history() {
 // trace:TASK-4375 | ai:claude
 fn task_4375_sample(now: DateTime<Utc>, end: i64, start: Option<i64>, gib: u64) -> GrowthSample {
     GrowthSample {
+        disks: vec![],
         at: now - chrono::Duration::minutes(end),
         host: "local".into(),
         free_bytes: 100 * GIB,

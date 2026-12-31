@@ -842,6 +842,14 @@ mod tests {
       }
     ]
   },
+  "aida-wait-reminder": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "custom-wait"
+      }
+    ]
+  },
   "aida-rotation-turn": {
     "PreInvocation": [
       {
@@ -884,6 +892,11 @@ mod tests {
         assert_eq!(
             after_force["aida-rotation-turn"],
             template["aida-rotation-turn"]
+        );
+        // trace:STORY-4551 | ai:claude
+        assert_eq!(
+            after_force["aida-wait-reminder"],
+            template["aida-wait-reminder"]
         );
     }
 
