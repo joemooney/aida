@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-31T13:29:49.384588155Z
+last_run: 2026-12-31T14:35:13.248995842Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 5 lanes alive (dell1 3, dell2 2), 6826 landing, two reworks queued
-due_since: 2026-12-31T14:30:28.137119172Z
-due_reason: every 1h
+note: 'dell1: 4 lanes, load 17.6, 329G; dell2: 2 lanes, 292G; 3 PR reviews running'
