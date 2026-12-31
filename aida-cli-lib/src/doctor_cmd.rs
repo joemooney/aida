@@ -42,6 +42,9 @@ mod mail_wake;
 mod local_files;
 #[path = "doctor/uncommitted_scaffold.rs"]
 mod scaffold;
+// trace:BUG-3134 | ai:codex
+#[path = "doctor/tracked_local_files.rs"]
+mod tracked_local_files;
 
 use crate::cli::Command;
 use crate::db_block::{
@@ -358,7 +361,10 @@ pub(crate) fn handle_doctor_command(
                         );
                     }
                     Some(
-                        category @ ("remote-drift" | scaffold::CATEGORY | local_files::CATEGORY),
+                        category @ ("remote-drift"
+                        | scaffold::CATEGORY
+                        | local_files::CATEGORY
+                        | tracked_local_files::CATEGORY),
                     ) => {
                         return doctor_check_store_free_light(category, *json, *fail_on_findings);
                     }
@@ -898,6 +904,9 @@ pub(crate) fn doctor_multi_agent(opts: DoctorRunOptions) -> Result<()> {
 
     if doctor_category_selected(opts.category.as_deref(), local_files::CATEGORY)? {
         findings.extend(local_files::scan(&project_root));
+    }
+    if doctor_category_selected(opts.category.as_deref(), tracked_local_files::CATEGORY)? {
+        findings.extend(tracked_local_files::scan(&invoking_root, &project_root));
     }
     if doctor_category_selected(opts.category.as_deref(), scaffold::CATEGORY)? {
         findings.extend(scaffold::scan(&project_root)?);
@@ -1651,7 +1660,12 @@ fn doctor_check_store_free_light(category: &str, json: bool, fail_on_findings: b
     // Keep the invoking seat for codegraph reachability; other scans use main.
     // trace:STORY-2630 | ai:codex
     let invoking_root = match find_project_root() {
-        Err(_) if category == local_files::CATEGORY => {
+        Err(_)
+            if matches!(
+                category,
+                local_files::CATEGORY | tracked_local_files::CATEGORY
+            ) =>
+        {
             let empty = DoctorReport::from_findings(Vec::new());
             return emit_doctor_report(empty, None, doctor_render_mode(json), false, |_| {});
         }
@@ -1661,6 +1675,9 @@ fn doctor_check_store_free_light(category: &str, json: bool, fail_on_findings: b
     let mut report = match category {
         local_files::CATEGORY => {
             DoctorReport::from_findings(local_files::scan(&project_root).into_iter().collect())
+        }
+        tracked_local_files::CATEGORY => {
+            DoctorReport::from_findings(tracked_local_files::scan(&invoking_root, &project_root))
         }
         scaffold::CATEGORY => DoctorReport::from_findings(scaffold::scan(&project_root)?),
         // trace:TASK-3899 | ai:codex
