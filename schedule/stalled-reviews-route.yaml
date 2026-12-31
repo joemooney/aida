@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: no review stalled; line one at a time
+due_since: 2026-12-31T02:03:04.259560945Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-31T01:55:40.106482701Z
+  job: stalled-reviews
+  error: 'exit 1: '
