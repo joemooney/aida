@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-31T20:31:01.752276714Z
+modified_at: 2026-12-31T20:34:43.584482290Z
 req_type: Story
 tags:
 - antigravity
@@ -913,6 +913,19 @@ comments:
   created_at: 2026-12-31T20:31:01.752272866Z
   modified_at: 2026-12-31T20:31:01.752272866Z
   session_id: 01a2cd600eea
+- id: 01a2cdcf-e764-7081-8dd3-6d2e4282987d
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-31 on the first review of PR 6841 (2eb34061, STORY-4551 slice 4). Round 2. Both findings are true, and both have one cause: the hook reads and checks the event with a second program. The check belongs in the command.
+    1. The hook hands its standard input on to `aida watch --stop-reminder` unread; no python3, no cat, no variable. The rest of the hook line (seat set, project root, 4 seconds, `{}` as the answer in every other case) stays.
+    2. The command takes AIDA_HOOK_PAYLOAD when it is set (a hook that was installed earlier), else it reads standard input to its end, as bytes. It gives no reminder when the input holds a NUL byte, is not UTF-8 or not JSON, or is larger than 1 MiB; it reads no more than one byte above that. Trailing white space is no fault. When standard input is a terminal it reads nothing. This limit takes the place of the 131072 bytes of the hook; name it in the PR text.
+    3. TESTS through the installed hook: a PATH without python3; the event with line feeds up to exactly 131072 bytes and at 131073 (reminder); just above 1 MiB (none); NUL before, in and after the object, with the NUL alone being the reason (none); the older hook line with the new command (reminder as before).
+    MUST FAIL, each alone: python3 back in the hook; NUL bytes dropped instead of refused; the old limit; the variable not looked at.
+    The preview part and the help text stay as they are. Aim at 30 program and 80 test lines, stop above 90 or 240. Still "(Refs STORY-4551)".
+  created_at: 2026-12-31T20:34:43.584482290Z
+  modified_at: 2026-12-31T20:34:43.584482290Z
+  session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
   author: joe
