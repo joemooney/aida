@@ -33,7 +33,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:24:45.729008235Z
-modified_at: 2026-12-31T07:05:25.649083967Z
+modified_at: 2026-12-31T07:07:08.402972855Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:56b7a3fd
@@ -173,6 +173,18 @@ comments:
     Look at nothing else; aim at 30 program and 60 test lines. No merge of main unless there is a conflict.
   created_at: 2026-12-31T07:05:25.649083967Z
   modified_at: 2026-12-31T07:05:25.649083967Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2caec-8c1e-7ea3-8630-4d087d9b4db0
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-31, second part on PR 6814 (BUG-3141), after product's brief 76c8f68cdc3f. Not signed; two points:
+    A. POINT 3 OF MY RULING IS REVERSED. Product is right: AIDA's own advice tells people to write `.aida/*` and `!.aida/config.toml` by hand, so such a project gets the missing lines too. The special case for "an earlier scaffold" goes; the one expectation of `bug_3113_reinit` changes and is named.
+    B. THE WAY STAYS SIMPLE. No second question to git, no copy of `.gitignore` in a temporary folder, no helper made out of `rule`. The criterion speaks of a line that ignores the file BY NAME: a line counts when, after trimming, without one leading "!" and one leading "/" or "**/", it is EQUAL to `.aida/<name>` or `<name>`. Patterns with other wildcards are not "by name": one sentence in the PR text. Both ways in (first and repeated init) use this one function already.
+    Taken over from the brief: `.aida/` without `*` as the only rule lets no "!" line through, so nothing is written and nothing is said; read first, open for writing only when something is missing; the line with the reason when it can not be written; tests a, b, c, d, e, f by result, without the parts that speak of the second question; point 5 (the small Python test of this repository) stays, it is cheap.
+    Size: 35 program, 90 test lines.
+  created_at: 2026-12-31T07:07:08.402972855Z
+  modified_at: 2026-12-31T07:07:08.402972855Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
