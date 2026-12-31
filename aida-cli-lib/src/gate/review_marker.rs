@@ -205,6 +205,19 @@ fn parse(pr: u64, body: &str) -> Marker {
     m
 }
 
+/// The value of `name` in a marker's text; a second line with it is refused,
+/// since `parse` would keep only the last one.
+// trace:BUG-2822 trace:BUG-3143 | ai:claude
+pub(crate) fn single_field<'a>(body: &'a str, name: &str) -> anyhow::Result<Option<&'a str>> {
+    let mut values = body.lines().filter_map(|line| {
+        let (key, value) = line.split_once('=')?;
+        (key.trim() == name).then(|| value.trim())
+    });
+    let first = values.next();
+    anyhow::ensure!(values.next().is_none(), "duplicate {name} in review marker");
+    Ok(first)
+}
+
 /// Refuse duplicate review admission only for a conclusive verdict at the
 /// exact head. Waiting remains eligible for the fresh review it requires.
 // trace:BUG-2530 | ai:codex

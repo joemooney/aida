@@ -66,16 +66,19 @@ fn story_4483_wrap() {
 }
 
 struct Column {
+    index: usize,
     cells: Vec<String>,
     width: usize,
     drop: Option<usize>,
 }
 
+// Return the retained column indices alongside the lines for overflow notes.
+// trace:STORY-4551 | ai:codex
 pub(crate) fn render<'a>(
     columns: impl Iterator<Item = (usize, &'a str, Option<usize>)>,
     rows: &[Vec<String>],
     width: usize,
-) -> Vec<String> {
+) -> (Vec<String>, Vec<usize>) {
     let mut cols: Vec<_> = columns
         .map(|(i, title, drop)| {
             let mut cells = vec![clean(title)];
@@ -83,7 +86,12 @@ pub(crate) fn render<'a>(
                 cells.push(clean(row.get(i).map_or("", String::as_str)));
             }
             let width = cells.iter().map(|s| s.width()).max().unwrap();
-            Column { cells, width, drop }
+            Column {
+                index: i,
+                cells,
+                width,
+                drop,
+            }
         })
         .collect();
     let mut total = 1 + cols.iter().map(|c| c.width + 3).sum::<usize>();
@@ -102,7 +110,7 @@ pub(crate) fn render<'a>(
                     lines.push(cut(&format!("{}: {}", c.cells[0], c.cells[r]), width));
                 }
             }
-            return lines;
+            return (lines, cols.iter().map(|c| c.index).collect());
         }
     }
     let bars: Vec<_> = cols.iter().map(|c| "─".repeat(c.width + 2)).collect();
@@ -120,13 +128,13 @@ pub(crate) fn render<'a>(
         }
     }
     lines.push(format!("╰{}╯", bars.join("┴")));
-    lines
+    (lines, cols.iter().map(|c| c.index).collect())
 }
 
 #[test]
 fn story_4483_wide_and_controls() {
     let row = vec!["界\n\t\x1b[31m".to_string()];
-    let lines = render(std::iter::once((0, "A", None)), &[row], 20);
+    let (lines, _) = render(std::iter::once((0, "A", None)), &[row], 20);
     assert_eq!(lines[1], "│ A         │");
     assert_eq!(lines[3], "│ 界   [31m │");
 }

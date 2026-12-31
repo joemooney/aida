@@ -128,6 +128,7 @@ fn change(id: u64, head: u64, overlap: bool) -> forge::Change {
         conflict: None,
         behind: Some(u64::from(overlap)),
         head_branch: None,
+        title: None,
     }
 }
 fn dispatch(action: Action) -> Attempt {
@@ -3786,17 +3787,42 @@ fn review_watch_four_reviews_share_persisted_capacity() {
 // trace:BUG-2518 | ai:codex
 #[test]
 fn bug2518_no_verdict_backoff_cap_and_new_head() {
+    bug_3143_retry(&change(1, 1, false).head, || Ok(()));
+}
+
+// trace:BUG-3143 | ai:codex
+pub(crate) fn bug_3143_retry(head: &str, pickup: impl FnOnce() -> Result<()>) {
+    let mut pickup = Some(pickup);
     for phase in [Phase::Exited, Phase::Completed] {
         let (_temp, store) = fixture();
-        let c = change(1, 1, false);
+        let mut c = change(2457, 1, false);
+        c.head = head.to_string();
+        let key = &c.key();
+        // trace:BUG-3143 | ai:claude
+        let left = store.root.join(".aida/review-left");
+        std::fs::create_dir_all(&left).unwrap();
+        let short = head.get(..12).unwrap_or(head);
+        let copy = format!("{key}-{short}-draft-one.json");
+        for name in [copy.as_str(), "PR-2457-ffffffffffff-draft-two.json"] {
+            std::fs::write(left.join(name), "{}").unwrap();
+        }
+        // The third reviewer hands in, and nobody collects or copies it.
+        let branch = crate::session_start::ReviewForge::GitHub.local_branch_for(2457);
+        let checkout = crate::queue_cmd::default_review_checkouts(&store.root, &branch);
+        let [checkout, _] = checkout.unwrap();
+        let last = checkout.join(".aida/review-verdicts");
         let mut attempt = dispatch(select(&store, &c, None, 2).unwrap());
         let (dead, input, exited) = bug2703_review_process();
         drop(input);
         assert!(exited.join().unwrap().success());
         for count in 1..=3 {
+            if count == 3 {
+                std::fs::create_dir_all(last.join("draft-three")).unwrap();
+                std::fs::write(last.join("draft-three/draft.json"), "{}").unwrap();
+            }
             store
-                .transaction("PR-1", |state| {
-                    let a = attempt_mut(state, "PR-1", &attempt.token).unwrap();
+                .transaction(key, |state| {
+                    let a = attempt_mut(state, key, &attempt.token).unwrap();
                     a.phase = phase.clone();
                     a.identity = Some(dead.clone());
                     a.diagnostic = Some("reviewer ended without recording".into());
@@ -3808,13 +3834,23 @@ fn bug2518_no_verdict_backoff_cap_and_new_head() {
             };
             if count == 3 {
                 assert!(reason.contains("three review attempts"), "{reason}");
+                assert!(
+                    reason.contains("findings nobody recorded, unproven"),
+                    "{reason}"
+                );
+                assert!(
+                    reason.contains(&copy) && !reason.contains("draft-two"),
+                    "{reason}"
+                );
+                std::fs::remove_dir_all(&checkout).unwrap();
+                assert!(reason.contains(last.to_str().unwrap()), "{reason}");
                 let blockers = service::retry_blockers(&store.root, &store.dir).unwrap();
                 assert_eq!(blockers.len(), 1);
-                assert!(blockers[0].contains("PR-1:") && blockers[0].contains("reviewer ended"));
+                assert!(blockers[0].contains("PR-2457:") && blockers[0].contains("reviewer ended"));
                 assert!(no_verdict_blocker(
                     Some(&store.dir),
-                    "PR-1",
-                    &store.load().unwrap().entries["PR-1"].attempts[0]
+                    key,
+                    &store.load().unwrap().entries[key].attempts[0]
                 )
                 .is_some());
                 break;
@@ -3824,8 +3860,8 @@ fn bug2518_no_verdict_backoff_cap_and_new_head() {
                 .unwrap()
                 .is_none());
             store
-                .transaction("PR-1", |state| {
-                    attempt_mut(state, "PR-1", &attempt.token)
+                .transaction(key, |state| {
+                    attempt_mut(state, key, &attempt.token)
                         .unwrap()
                         .no_verdict_retry_at =
                         Some(chrono::Utc::now() - chrono::Duration::seconds(1));
@@ -3834,9 +3870,14 @@ fn bug2518_no_verdict_backoff_cap_and_new_head() {
                 .unwrap();
             let reopened = Store::open(&store.root, &store.load().unwrap().repository).unwrap();
             attempt = dispatch(select(&reopened, &c, None, 2).unwrap());
+            if let Some(pickup) = pickup.take() {
+                assert_eq!(attempt.pickup.pickup_retries, 0);
+                execute_reservation(&reopened, key, &attempt.token, |_| Ok(()), |_| pickup())
+                    .unwrap();
+            }
             assert_eq!(attempt.no_verdict_attempts, count + 1);
         }
-        let fresh = dispatch(select(&store, &change(1, 2, false), None, 2).unwrap());
+        let fresh = dispatch(select(&store, &change(2457, 2, false), None, 2).unwrap());
         assert_eq!(fresh.no_verdict_attempts, 0);
     }
 }
@@ -7549,4 +7590,672 @@ fn pickup_log(mut cmd: Command, store: &Store, key: &str, attempt: &Attempt) -> 
         assert!(reason.contains(REVIEW_STORY_RETRY) && reason.contains("unavailable"));
     }
     reason
+}
+
+// trace:BUG-3162 | ai:codex
+mod bug_3162 {
+    use super::*;
+    use crate::gate::{review_marker, review_verdict, seat_authority};
+    use serde_json::{json, Value};
+
+    struct Fixture {
+        _env: crate::test_env::AmbientGuard,
+        temp: tempfile::TempDir,
+        head: String,
+        repo: forge::Repository,
+    }
+
+    impl Fixture {
+        fn new() -> Self {
+            let temp = tempfile::tempdir().unwrap();
+            let root = temp.path();
+            let path = format!("{}:/usr/bin:/bin", root.display());
+            let gh = root.join("gh");
+            let env = crate::test_env::AmbientGuard::hermetic_with_seat_and(
+                root,
+                "advisor",
+                &["reviewer"],
+                &[
+                    ("PATH", Some(&path)),
+                    ("AIDA_TEST_GH_BINARY", gh.to_str()),
+                    ("GH_REPO", None),
+                ],
+            );
+            let base = crate::test_git::commit_fixture(root);
+            let git = |args: &[&str]| {
+                let out = crate::test_git::git_command()
+                    .current_dir(root)
+                    .args(args)
+                    .output()
+                    .unwrap();
+                assert!(out.status.success(), "{out:?}");
+                String::from_utf8(out.stdout).unwrap().trim().to_owned()
+            };
+            git(&[
+                "remote",
+                "add",
+                "origin",
+                "https://github.com/owner/repo.git",
+            ]);
+            git(&["checkout", "-qb", "topic"]);
+            git(&["commit", "--allow-empty", "-m", "change (BUG-81)"]);
+            let head = git(&["rev-parse", "HEAD"]);
+            git(&["checkout", "-q", "main"]);
+            git(&["update-ref", "refs/remotes/origin/main", &base]);
+            git(&["update-ref", "refs/pull/1/head", &head]);
+            crate::test_exec::write_executable(
+                &root.join("git"),
+                r#"#!/bin/sh
+if [ "$1" = fetch ]; then
+    shift 5
+    exec /usr/bin/git -c maintenance.auto=false -c gc.auto=0 fetch --no-write-fetch-head --no-tags -- . "$@"
+fi
+if [ "$1" = -C ] && [ "$3 $4 $5 $6" = "ls-remote --symref origin HEAD" ]; then
+    exec /usr/bin/git -C "$2" ls-remote --symref . HEAD
+fi
+exec /usr/bin/git "$@"
+"#,
+            );
+            crate::test_exec::write_executable(
+                &gh,
+                r#"#!/usr/bin/python3
+import json, os, sys
+a = sys.argv[1:]
+if a == ["--version"]:
+    print("gh version 2.60.0")
+    sys.exit()
+open("calls","a").write(" ".join(a)+"\n")
+if a[:2] == ["api", "rate_limit"]:
+    print(open("budget").read())
+elif a[:2] == ["pr", "list"]:
+    if os.path.exists("refuse-list"):
+        sys.exit(open("refuse-list").read() or "GraphQL: API rate limit already exceeded")
+    rows = json.load(open("rows"))
+    if os.path.exists("refuse-notice"):
+        rows[0].pop("headRefName")
+    print(json.dumps(rows))
+elif a[:2] == ["pr", "update-branch"]:
+    sys.exit("API rate limit exceeded for account")
+elif a[:2] == ["pr", "view"]:
+    if a[2] == "2" and os.path.exists("bad-state"):
+        open(".aida/review-watch/state.json","w").write("invalid")
+    if (os.path.exists("refuse-view") or
+        (os.path.exists("refuse-notice") and open("calls").read().count("pr view") >= 3) or
+        (a[2] == "2" and os.path.exists("refuse-second")) or
+        ("url,state,headRefOid,labels" in a and os.path.exists("refuse-hold"))):
+        sys.exit("API rate limit exceeded for account")
+    print(json.dumps(json.load(open("rows"))[int(a[2])-1]))
+elif "check-runs" in a[-1]:
+    print('{"total_count":0,"check_runs":[]}')
+elif "/status?" in a[-1]:
+    statuses = [{"context":"build","state":"success"}] if os.path.exists("green") else []
+    print(json.dumps({"sha":json.load(open("rows"))[0]["headRefOid"],"total_count":len(statuses),"statuses":statuses}))
+else:
+    sys.exit(1)
+"#,
+            );
+            let repo = forge::Repository::load(root).unwrap();
+            std::fs::create_dir_all(root.join(".aida/review-verdicts")).unwrap();
+            let f = Self {
+                _env: env,
+                temp,
+                head,
+                repo,
+            };
+            f.budget(90, 90);
+            f.rows(1);
+            f
+        }
+
+        fn root(&self) -> &Path {
+            self.temp.path()
+        }
+
+        fn budget(&self, core: u64, graphql: u64) {
+            let data = json!({"resources":{"core":{"limit":100,"remaining":core},
+                "graphql":{"limit":100,"remaining":graphql}}});
+            std::fs::write(self.root().join("budget"), data.to_string()).unwrap();
+        }
+
+        fn rows(&self, count: u64) {
+            let rows: Vec<_> = (1..=count)
+                .map(|n| {
+                    json!({
+                        "number": n, "url":format!("https://github.com/owner/repo/pull/{n}"),
+                        "headRefOid":self.head, "headRefName":format!("topic-{n}"),
+                        "baseRefName":"main", "isDraft":n>13, "state":"OPEN",
+                        "author":{"login":"writer"}, "title":format!("change (BUG-{n})"),
+                        "labels":[], "statusCheckRollup":[], "mergeable":"MERGEABLE"
+                    })
+                })
+                .collect();
+            std::fs::write(self.root().join("rows"), json!(rows).to_string()).unwrap();
+        }
+
+        fn calls(&self) -> String {
+            let file = self.root().join("calls");
+            let calls = std::fs::read_to_string(&file).unwrap_or_default();
+            std::fs::write(file, "").unwrap();
+            calls
+        }
+
+        fn args(once: bool) -> ReviewWatchArgs {
+            ReviewWatchArgs {
+                once,
+                interval: 1,
+                control: None,
+                max_concurrent: None,
+                vendor: Some("codex".into()),
+                release: None,
+                launch_reservation: None,
+            }
+        }
+
+        fn watch(&self, once: bool) -> Result<()> {
+            run_with_program(&Self::args(once), self.root(), None).map(|_| ())
+        }
+
+        fn lease(&self, branch: &str, scope: &str) -> crate::leases::SessionLease {
+            let pid = std::process::id();
+            let lease: crate::leases::SessionLease = serde_json::from_value(json!({
+                "id":"abc123def456", "scope":scope, "slug":"fixture", "owner":"fixture",
+                "worktree_path":self.root(), "branch":branch, "started_at":chrono::Utc::now(),
+                "hostname":crate::coordination::hostname(), "role":"implementer", "active_pid":pid,
+                "active_pid_start_time":crate::process_probe::process_start_identity(pid),
+                "pid_namespace":crate::agent_registry::current_pid_namespace(),
+                "holder_record":serde_json::to_string(&aida_core::proc_identity::HolderRecord::capture(pid)).unwrap()
+            })).unwrap();
+            let path = crate::leases::lease_path(self.root(), &lease.id);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, toml::to_string(&lease).unwrap()).unwrap();
+            lease
+        }
+
+        fn verdict(&self, word: &str, identity: &str) {
+            let grant_id = seat_authority::test_support::mint_grant_for(
+                self.root(),
+                crate::test_env::HERMETIC_TEST_USER,
+                "reviewer",
+                &[],
+            );
+            let grant = seat_authority::read_grant(&grant_id).unwrap();
+            let attestation = review_verdict::RecorderAttestation {
+                sha: self.head.clone(),
+                seat: Some("reviewer".into()),
+                grant_id: Some(grant_id),
+                identity: vec![format!("session:{identity}")],
+                grant_binding: grant.binding.clone(),
+                ..Default::default()
+            };
+            write_verdict(
+                &self.root().join(".aida/review-verdicts/PR-1.json"),
+                &json!({
+                    "schema_version":1, "pr":1, "verdict":word, "head_sha":self.head,
+                    "recorded_by":"reviewer", "recorded_at":chrono::Utc::now().to_rfc3339(),
+                    "summary":"reviewed", "spec_ids":["BUG-81"], "findings":[],
+                    review_verdict::ATTESTATION_KEY:attestation
+                }),
+            );
+        }
+    }
+
+    #[test]
+    fn bug_3162_one_list() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let f = Fixture::new();
+        std::env::set_current_dir(f.root()).unwrap();
+        let _transport = crate::review_pr_transport_fixture();
+        f.lease("elsewhere", "BUG-99");
+        let (process, stdin, exit) = bug2703_review_process();
+        for n in 1..=13 {
+            let mut marker =
+                review_marker::Marker::for_this_process(n, Some(&f.head), None, "reviewer seat");
+            marker.pid = process.pid;
+            marker.pid_start = Some(process.start.clone());
+            review_marker::write(f.root(), &marker).unwrap();
+        }
+        for count in [13, 15] {
+            f.rows(count);
+            run(&Fixture::args(true)).unwrap();
+            let calls = f.calls();
+            assert_eq!(calls.lines().count(), 2, "{calls}");
+            assert!(!calls.contains("pr view"), "{calls}");
+            assert!(skipped_changes(f.root()).is_empty());
+        }
+        drop(stdin);
+        assert!(exit.join().unwrap().success());
+        f.rows(1);
+        std::fs::remove_file(crate::gate::review_marker::marker_path(f.root(), 1)).unwrap();
+        f.verdict("APPROVED", "independent");
+        run(&Fixture::args(true)).unwrap();
+        let calls = f.calls();
+        assert_eq!(
+            calls.matches("state,title,author,mergedAt").count(),
+            2,
+            "{calls}"
+        );
+        assert_eq!(calls.lines().count(), 7, "{calls}");
+        assert!(
+            calls.contains("check-runs") && calls.contains("/status?"),
+            "{calls}"
+        );
+    }
+
+    #[test]
+    fn bug_3162_deferred() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let f = Fixture::new();
+        f.rows(2);
+        let lease = f.lease("topic-1", "BUG-2");
+        f.watch(true).unwrap();
+        let skipped = skipped_changes(f.root());
+        assert_eq!(skipped.len(), 2);
+        for (_, _, reason, _) in skipped {
+            assert_eq!(
+                reason,
+                format!(
+                    "deferred: implementer lane live ({}, {})",
+                    lease.hostname, lease.id
+                )
+            );
+        }
+        assert!(!f.calls().contains("pr view"));
+    }
+
+    #[test]
+    fn bug_3162_readiness() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let f = Fixture::new();
+        let _transport = crate::review_pr_transport_fixture();
+        let mut change = f.repo.discover(f.root()).unwrap().remove(0);
+        change.behind = Some(0);
+        change.overlap = Some(false);
+        let live = ready::Live {
+            root: f.root(),
+            repo: &f.repo,
+        };
+        let read = || ready::evaluate(&change, &live).0.line(&change);
+        let lease = f.lease("topic-1", "BUG-81");
+        crate::gate::review_authority::record_authoring_lease(f.root(), &lease);
+        let mut lines = Vec::new();
+        for (word, identity) in [
+            ("", ""),
+            ("APPROVED", "independent"),
+            ("APPROVED", lease.id.as_str()),
+            ("request-changes", "independent"),
+        ] {
+            if !word.is_empty() {
+                f.verdict(word, identity);
+            }
+            let direct = read();
+            let _subject = crate::WatchSubject::enter(&change);
+            assert_eq!(read(), direct);
+            lines.push(direct);
+        }
+        assert!(lines[1].contains("no CI checks"), "{lines:?}");
+        assert_ne!(lines[1], lines[2]);
+        assert!(lines[3].contains("no approval"), "{lines:?}");
+    }
+
+    #[test]
+    fn bug_3162_land() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let f = Fixture::new();
+        let _transport = crate::review_pr_transport_fixture();
+        f.verdict("APPROVED", "independent");
+        let land = || {
+            f.calls();
+            let (_, decision) = crate::land::live_pass_with(f.root(), |prs, evidence| {
+                let decision = evidence.approval(&prs[0]).unwrap();
+                assert!(
+                    matches!(decision, crate::land::Approval::Approved(_)),
+                    "{decision:?}"
+                );
+                let _ = evidence.approval(&prs[0]).unwrap();
+                (vec![], format!("{decision:?}"))
+            })
+            .unwrap();
+            let calls = f.calls();
+            assert_eq!(calls.lines().count(), 2, "{calls}");
+            assert!(calls.contains("pr view 1"), "{calls}");
+            (decision, calls)
+        };
+        let before = land();
+        f.watch(true).unwrap();
+        assert_eq!(land(), before);
+        let listed = f.repo.discover(f.root()).unwrap().remove(0);
+        f.calls();
+        ready::live_approval(f.root(), &listed).unwrap();
+        let calls = f.calls();
+        assert_eq!(calls.matches("pr view 1").count(), 1, "{calls}");
+    }
+
+    #[test]
+    fn bug_3162_scope() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let f = Fixture::new();
+        let _transport = crate::review_pr_transport_fixture();
+        f.rows(2);
+        let change = f.repo.discover(f.root()).unwrap().remove(0);
+        let read = |id| crate::review_pr_subject_from_forge(f.root(), id);
+        let fail = || -> Result<()> {
+            let _guard = crate::WatchSubject::enter(&change);
+            assert_eq!(read(1)?.commit_subjects, ["change (BUG-81)"]);
+            assert_eq!(read(2)?.head_ref, "topic-2");
+            anyhow::bail!("fixture error")
+        };
+        assert_eq!(fail().unwrap_err().to_string(), "fixture error");
+        assert_eq!(read(1).unwrap().head_ref, "topic-1");
+        let calls = f.calls();
+        assert_eq!(calls.matches("pr view").count(), 2, "{calls}");
+    }
+
+    #[test]
+    fn bug_3162_rate_limit() {
+        if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+            let log = String::from_utf8_lossy(&out.stderr);
+            assert_eq!(log.matches("API rate limit").count(), 2, "{log}");
+            assert_eq!(log.matches("discovery refused").count(), 1, "{log}");
+            assert!(log.contains("13 open change(s)"), "{log}");
+            assert!(!log.contains("PR-2:"), "{log}");
+            return;
+        }
+        TEST_IDLE.set(true);
+        for refusal in ["refuse-list", "refuse-view"] {
+            let f = Fixture::new();
+            f.rows(13);
+            f.lease("elsewhere", "BUG-99");
+            std::fs::write(f.root().join(refusal), "").unwrap();
+            assert_eq!(f.watch(false).unwrap_err().to_string(), "idle 60");
+            let calls = f.calls();
+            let count = if refusal == "refuse-list" { 2 } else { 3 };
+            assert_eq!(calls.lines().count(), count, "{calls}");
+            let report: Value = serde_json::from_slice(
+                &std::fs::read(f.root().join(".aida/review-watch/last-pass.json")).unwrap(),
+            )
+            .unwrap();
+            assert!(report["stopped"]
+                .as_str()
+                .unwrap()
+                .contains("API rate limit"));
+            assert_eq!(report["refused"], 0);
+            assert_eq!(
+                report["changes"],
+                if refusal == "refuse-list" { 0 } else { 13 }
+            );
+            assert_eq!(report["dispatched"], 0);
+        }
+    }
+
+    // trace:BUG-3162 | ai:codex
+    impl Fixture {
+        fn flag(&self, name: &str) {
+            std::fs::write(self.root().join(name), "").unwrap();
+        }
+
+        fn store(&self) -> Store {
+            Store::open(self.root(), &self.repo.identity).unwrap()
+        }
+
+        fn last_pass(&self) -> Value {
+            let path = self.root().join(".aida/review-watch/last-pass.json");
+            serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
+        }
+    }
+
+    #[test]
+    fn bug_3162_update_retry() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let f = Fixture::new();
+        let store = f.store();
+        let mut stale = f.repo.discover(f.root()).unwrap().remove(0);
+        stale.behind = Some(1);
+        stale.overlap = Some(true);
+        let Action::Notify(notice) = select(&store, &stale, None, 2).unwrap() else {
+            panic!("expected stale notice");
+        };
+        deliver(f.root(), &notice).unwrap();
+        mark_notice_sent(&store, "PR-1", &f.head, &notice.message.id).unwrap();
+        TEST_IDLE.set(true);
+        for (writes, routes) in [(1, 0), (1, 1), (0, 1)] {
+            if writes == 1 {
+                assert_eq!(f.watch(false).unwrap_err().to_string(), "idle 60");
+            } else {
+                f.watch(true).unwrap();
+            }
+            let mail = aida_core::mailbox::read_local_messages(f.root()).unwrap();
+            assert_eq!(
+                mail.iter()
+                    .filter(
+                        |m| m.to == aida_core::mailbox::Recipient::Agent("advisor".into())
+                            && m.subject
+                                .as_deref()
+                                .is_some_and(|s| s.contains(" with overlap; "))
+                    )
+                    .count(),
+                routes
+            );
+            let calls = f.calls();
+            assert_eq!(calls.matches("pr update-branch").count(), writes, "{calls}");
+            assert!(skipped_changes(f.root())[0].2.contains("API rate limit"));
+        }
+    }
+
+    #[test]
+    fn bug_3162_unreadable_hold() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let f = Fixture::new();
+        let _transport = crate::review_pr_transport_fixture();
+        f.verdict("APPROVED", "independent");
+        f.flag("green");
+        f.watch(true).unwrap();
+        let store = f.store();
+        store
+            .transaction("PR-1", |state| {
+                let entry = state.entries.get_mut("PR-1").unwrap();
+                let report = entry.readiness.as_mut().unwrap();
+                assert_eq!(report.line, "ready");
+                report.checked_at -= chrono::Duration::hours(1);
+                let wake = entry.wakes.values_mut().next().unwrap();
+                wake.sent = false;
+                entry.sent_ids.remove(&wake.message.id);
+                Ok(())
+            })
+            .unwrap();
+        f.flag("refuse-hold");
+        TEST_IDLE.set(true);
+        assert_eq!(f.watch(false).unwrap_err().to_string(), "idle 60");
+        let state = store.load().unwrap();
+        let entry = &state.entries["PR-1"];
+        let line = &entry.readiness.as_ref().unwrap().line;
+        assert!(
+            line.starts_with("not ready: merge-hold evidence unreadable"),
+            "{line}"
+        );
+        assert!(entry.wakes.is_empty());
+        let ps = crate::ps_integrate::ps_review_watch_ready_json(&readiness_reports(f.root()));
+        assert!(ps[0]["readiness"].as_str().unwrap().contains(line), "{ps}");
+        assert!(!ps.to_string().contains(": ready"));
+        assert!(f.last_pass()["stopped"].is_string());
+    }
+
+    #[test]
+    fn bug_3162_notice_receipts() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let f = Fixture::new();
+        let _transport = crate::review_pr_transport_fixture();
+        let path = f.root().join(".aida/review-verdicts/PR-1.json");
+        let mut verdict = verdict_json(&f.head, "request-changes");
+        verdict["rounds"] = json!([verdict_json(&"a".repeat(40), "request-changes")]);
+        write_verdict(&path, &verdict);
+        f.flag("refuse-notice");
+        TEST_IDLE.set(true);
+        assert_eq!(f.watch(false).unwrap_err().to_string(), "idle 60");
+        let state = f.store().load().unwrap();
+        let entry = &state.entries["PR-1"];
+        assert!(entry.cap.as_ref().unwrap().sent);
+        assert_eq!(entry.findings.len(), 1);
+        assert!(entry.findings.values().all(|notice| notice.sent));
+        assert!(entry.readiness.is_none());
+        assert_eq!(f.calls().matches("pr view").count(), 3);
+    }
+
+    #[test]
+    fn bug_3162_conflict_receipts() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let mut f = Fixture::new();
+        let _transport = crate::review_pr_transport_fixture();
+        let git = |args: &[&str]| crate::test_git::submodule::git(f.temp.path(), args);
+        for branch in ["topic", "main"] {
+            git(&["checkout", "-q", branch]);
+            std::fs::write(f.root().join("conflict"), branch).unwrap();
+            git(&["add", "conflict"]);
+            if branch == "main" {
+                crate::test_env::write_project_config_fixture(
+                    f.root(),
+                    "[review]\nfreshness = 'fast'\n",
+                );
+                git(&["add", "-f", ".aida/config.toml"]);
+            }
+            git(&["commit", "-qm", "change (BUG-81)"]);
+        }
+        git(&["update-ref", "refs/remotes/origin/main", "main"]);
+        git(&["update-ref", "refs/pull/1/head", "topic"]);
+        f.head = git(&["rev-parse", "topic"]);
+        f.rows(1);
+        f.verdict("WAITING", "independent");
+        f.flag("refuse-hold");
+        let change = f.repo.discover(f.root()).unwrap().remove(0);
+        assert!(fast_freshness(f.root(), &change));
+        TEST_IDLE.set(true);
+        for expected in [1, 0] {
+            let (result, calls) =
+                crate::review_launch::recording_rework_dispatches(|| f.watch(false));
+            assert_eq!(result.unwrap_err().to_string(), "idle 60");
+            assert_eq!(calls.len(), expected);
+            assert!(skipped_changes(f.root())[0].2.contains("textual conflict"));
+            assert!(
+                crate::gate::review_freshness::rework_receipt(f.root(), 1, &f.head)
+                    .unwrap()
+                    .is_some()
+            );
+            assert!(readiness_reports(f.root())[0]
+                .1
+                .contains("merge-hold evidence unreadable"));
+            f.store()
+                .transaction("PR-1", |state| {
+                    let entry = state.entries.get_mut("PR-1").unwrap();
+                    entry.readiness.as_mut().unwrap().checked_at -= chrono::Duration::hours(1);
+                    Ok(())
+                })
+                .unwrap();
+        }
+    }
+
+    #[test]
+    fn bug_3162_stopped_counts() {
+        if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+            let log = String::from_utf8_lossy(&out.stderr);
+            let lines: Vec<_> = log
+                .lines()
+                .filter(|s| s.contains("review-watch pass:"))
+                .collect();
+            assert_eq!(lines.len(), 2, "{log}");
+            for (line, reason) in lines
+                .iter()
+                .zip(["API rate limit", "invalid review-watch state"])
+            {
+                assert!(line.contains("2 open change(s), 1 dispatched"), "{line}");
+                assert!(line.contains(reason), "{line}");
+            }
+            return;
+        }
+        TEST_IDLE.set(true);
+        for flag in ["refuse-second", "bad-state"] {
+            let f = Fixture::new();
+            let _transport = crate::review_pr_transport_fixture();
+            f.rows(2);
+            f.flag(flag);
+            let launcher = f.root().join("launcher");
+            crate::test_exec::write_executable(&launcher, "#!/bin/sh\nexit 0\n");
+            let result = run_with_program(&Fixture::args(true), f.root(), Some(&launcher));
+            assert!(result.is_err(), "{}", f.calls());
+            let pass = f.last_pass();
+            assert_eq!(pass["changes"], 2, "{pass}");
+            assert_eq!(pass["dispatched"], 1, "{pass}");
+            assert!(pass["stopped"].is_string());
+        }
+    }
+
+    #[test]
+    fn bug_3162_refusal_text() {
+        use std::os::unix::process::ExitStatusExt;
+        for (message, expected) in [
+            ("API rate limit exceeded for account", true),
+            ("aPi RATE Limit", true),
+            ("You have exceeded a secondary rate limit. (HTTP 403)", true),
+            ("SECONDARY RATE LIMIT", true),
+            ("gh: Too Many Requests (HTTP 429)", true),
+            ("http 429", true),
+            ("HTTP 403", false),
+            ("PR 429", false),
+        ] {
+            let _scope = forge::RateScope::enter();
+            let out = std::process::Output {
+                status: std::process::ExitStatus::from_raw(256),
+                stderr: message.as_bytes().to_vec(),
+                stdout: Vec::new(),
+            };
+            assert_eq!(forge::rate_refusal(&out), expected, "{message}");
+        }
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let f = Fixture::new();
+        let message = "You have exceeded a secondary rate limit. (HTTP 403)";
+        std::fs::write(f.root().join("refuse-list"), message).unwrap();
+        TEST_IDLE.set(true);
+        assert_eq!(f.watch(false).unwrap_err().to_string(), "idle 60");
+        assert_eq!(f.calls().lines().count(), 2);
+    }
+
+    #[test]
+    fn bug_3162_allowance() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let f = Fixture::new();
+        for (core, graphql, which) in [(90, 5, "graphql"), (5, 90, "core")] {
+            f.budget(core, graphql);
+            let reason = f.watch(true).unwrap_err().to_string();
+            assert!(reason.contains(which), "{reason}");
+            assert_eq!(f.calls().lines().count(), 1);
+        }
+        f.budget(90, 5);
+        assert!(crate::forge::watcher_backoff(
+            f.root(),
+            crate::forge::ForgeKind::GitHub,
+            Some(&f.repo)
+        )
+        .is_none());
+        assert_eq!(f.calls().lines().count(), 1);
+    }
 }

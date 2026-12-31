@@ -171,6 +171,7 @@ fn change(head: u64, overlap: bool, conflict: Option<bool>) -> forge::Change {
         conflict,
         behind: Some(u64::from(overlap)),
         head_branch: Some("lane-branch".into()),
+        title: None,
     }
 }
 
