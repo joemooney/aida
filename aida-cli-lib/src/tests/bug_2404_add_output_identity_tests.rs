@@ -577,10 +577,7 @@ mod bug_3070 {
             .status
     }
 
-    fn end_session(existing: bool, reworked: bool) {
-        let Some(fx) = project(existing) else {
-            return;
-        };
+    fn register(fx: &Fixture, scope: &str) -> crate::SessionLease {
         let tree = fx._dir.path().join("seat");
         git(
             &fx.repo,
@@ -591,10 +588,17 @@ mod bug_3070 {
             tree.to_str().unwrap(),
             None,
             Some("feat"),
-            Some(SPEC),
+            Some(scope),
         )
         .unwrap();
-        let lease = crate::list_leases(&fx.repo).pop().unwrap();
+        crate::list_leases(&fx.repo).pop().unwrap()
+    }
+
+    fn end_session(existing: bool, reworked: bool) {
+        let Some(fx) = project(existing) else {
+            return;
+        };
+        let lease = register(&fx, SPEC);
         assert_eq!(status(&fx, SPEC), InProgress);
         if reworked {
             let backend =
@@ -718,20 +722,136 @@ mod bug_3070 {
         std::fs::write(&pending, row).unwrap();
         let child = fx._dir.path().join("aida");
         let script = std::fs::read_to_string(&child).unwrap();
+        let queues = queue.parent().unwrap();
+        let saved = queues.with_extension("saved");
         let publish = format!(
-            "'queue add') cp '{}' '{}' || exit 1; ",
+            "'queue add') cp '{}' '{}' && mv '{dir}' '{}' && touch '{dir}' || exit 1; ",
             pending.display(),
-            queue.display()
+            queue.display(),
+            saved.display(),
+            dir = queues.display()
         );
         crate::test_exec::write_executable(&child, script.replace("'queue add')", &publish));
+        let err = pickup(&fx, &[]).unwrap_err().to_string();
+        assert!(err.contains("review story handoff failed:"), "{err}");
+        assert!(err.contains("Not a directory"), "{err}");
+        std::fs::remove_file(queues).unwrap();
+        std::fs::rename(saved, queues).unwrap();
+        let plan = crate::queue_cmd::resolve_queue_work_plan(
+            &crate::Storage::new(&root),
+            "u",
+            Some("PR-42"),
+            None,
+            false,
+            false,
+            false,
+            None,
+        )
+        .unwrap();
+        assert_eq!(plan.anchor_display, LOCAL);
+        assert_eq!(plan.review_target.unwrap().1, 42);
         pickup(&fx, &["--no-launch", "--no-pull"]).unwrap();
         assert_eq!(crate::list_leases(&fx.repo).len(), 1);
-        pickup(&fx, &["--no-launch", "--no-pull"]).unwrap_err();
+        assert_eq!(fx.calls().with_prefix(&["queue", "add"]).len(), 1);
         check_review(&fx, false);
         let calls = fx.calls();
         for id in [SPEC, SECOND] {
             assert!(calls.has(&["rel", "add", LOCAL, id, "--type", "implements"]));
         }
+    }
+
+    // trace:BUG-3135 | ai:codex
+    #[test]
+    fn bug_3135_metadata() {
+        let Some(fx) = project(false) else { return };
+        forge(&fx, TWO, "feat", "");
+        let gh = fx._dir.path().join("gh");
+        let script = std::fs::read_to_string(&gh).unwrap();
+        let refusal = r#"state,"*) echo permission denied >&2; exit 1;"#;
+        crate::test_exec::write_executable(&gh, script.replace(r#"state,"*)"#, refusal));
+        let err = pickup(&fx, &[]).unwrap_err().to_string();
+        assert!(err.contains("review story handoff failed:"), "{err}");
+        assert!(
+            err.contains("permission denied") && err.contains("gh pr view 42"),
+            "{err}"
+        );
+        assert!(
+            !err.contains("<branch>") && !err.contains("--branch"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn bug_3135_wrong_number() {
+        let Some(fx) = project(false) else { return };
+        let list = r#"printf '43	thing	https://github.com/acme/widget/pull/43	feat
+'; exit 0"#;
+        forge(&fx, TWO, "feat", list);
+        let err = pickup(&fx, &[]).unwrap_err().to_string();
+        assert!(err.contains("review story unavailable:"), "{err}");
+        assert!(err.contains("PR-42") && err.contains("PR-43"), "{err}");
+        assert!(fx.calls().adds().is_empty());
+        for id in [SPEC, SECOND, NODE] {
+            assert_eq!(status(&fx, id), Approved);
+        }
+    }
+
+    #[test]
+    fn bug_3135_title_only() {
+        let Some(fx) = project(false) else { return };
+        git(&fx.repo, &["checkout", "-q", "-B", "feat", "main"]);
+        git(&fx.repo, &["commit", "-q", "--allow-empty", "-m", "change"]);
+        git(&fx.repo, &["update-ref", "-d", "refs/remotes/origin/feat"]);
+        git(&fx.repo, &["checkout", "-q", "main"]);
+        forge(&fx, "TASK-77: change (BUG-8)	change", "feat", "");
+        let err = pickup(&fx, &[]).unwrap_err().to_string();
+        assert!(err.contains("review story unavailable:"), "{err}");
+        assert!(err.contains("the commits of PR-42 name no spec"), "{err}");
+        assert!(fx.calls().adds().is_empty());
+    }
+
+    #[test]
+    fn bug_3135_log() {
+        let Some(fx) = project(false) else { return };
+        forge(&fx, TWO, "fix/v(2)", "echo unavailable >&2; exit 1");
+        let db = crate::test_env::home_fixture_backend(&fx.repo.join(".aida-store")).unwrap();
+        let staged = fx._dir.path().join("staged");
+        crate::review_watch::bug_3135_check_log(|key| {
+            if key == "PR-2" {
+                let mut story = object_store::read_object(&staged, LOCAL).unwrap();
+                story.status = Completed;
+                story.title = "Review PR-2: thing".into();
+                db.add_requirement(story).unwrap();
+            }
+            let mut cmd = std::process::Command::new(crate::test_exec::matching_aida_cli());
+            cmd.current_dir(&fx.repo)
+                .args(["queue", "work", key, "--role", "reviewer"]);
+            Some(cmd)
+        });
+    }
+
+    #[test]
+    fn bug_3135_caller() {
+        let Some(fx) = project(false) else { return };
+        forge(&fx, TWO, "feat", "");
+        let db = crate::test_env::home_fixture_backend(&fx.repo.join(".aida-store")).unwrap();
+        let lease = register(&fx, "TASK-91");
+        let mut req = Requirement::new("unrelated".into(), String::new());
+        req.status = Approved;
+        req.spec_id = Some("TASK-91".into());
+        db.add_requirement(req).unwrap();
+        let path = crate::leases::lease_path(&fx.repo, &lease.id);
+        let hold = crate::punt::hold_signal_path(&fx.repo, &lease.scope);
+        std::fs::create_dir_all(hold.parent().unwrap()).unwrap();
+        std::fs::write(&hold, r#"{"spec":"TASK-91","branch":"other"}"#).unwrap();
+        std::env::set_current_dir(&lease.worktree_path).unwrap();
+        let bytes = || [&path, &hold].map(|p| std::fs::read(p).unwrap());
+        let before = bytes();
+        let err = pickup(&fx, &[]).unwrap_err().to_string();
+        assert!(!err.contains("<branch>"), "{err}");
+        check_review(&fx, false);
+        assert_eq!(bytes(), before);
+        assert_eq!(status(&fx, "TASK-91"), Approved);
     }
 
     #[test]

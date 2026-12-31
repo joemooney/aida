@@ -908,7 +908,7 @@ pub(crate) fn auto_queue_skip_reason(
     }
     if let (Some(n), Some(0)) = (pr_number, covered_specs) {
         return Some(format!(
-            "auto-queue: PR #{n} carries no `(REQ-ID)` trailers in its commit range — no reviewer story was filed (add a trailer, then re-run `aida pr auto-queue-review`)"
+            "auto-queue: the commits of PR-{n} name no spec; PR #{n} carries no `(REQ-ID)` trailers in its commit range — no reviewer story was filed (add a trailer, then re-run `aida pr auto-queue-review`)"
         ));
     }
     None
@@ -942,6 +942,8 @@ mod bug776_auto_queue_gate_tests;
 /// from "session end picked me up as a backup"). trace:STORY-90 | ai:claude
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum AutoQueueOrigin {
+    // trace:BUG-3135 | ai:codex
+    Pickup(u64),
     /// Fired from `aida pr auto-queue-review`, normally by /aida-pr right
     /// after `gh pr create`.
     PrSkill,
@@ -954,6 +956,7 @@ pub(crate) enum AutoQueueOrigin {
 impl AutoQueueOrigin {
     pub(crate) fn human_origin(self) -> &'static str {
         match self {
+            Self::Pickup(_) => "`aida queue work` (reviewer pickup)",
             AutoQueueOrigin::PrSkill => "`aida pr auto-queue-review` (typically from /aida-pr)",
             Self::SessionEnd | Self::Drain => "`aida session end` (backup trigger)",
         }
@@ -1291,6 +1294,9 @@ pub(crate) fn try_auto_queue_pr_review_unbumped(
             head_branch: (!c.branch.is_empty()).then_some(c.branch),
         },
         crate::forge::ChangeLookup::NoChange => {
+            if matches!(origin, AutoQueueOrigin::Pickup(_)) {
+                return AutoQueueOutcome::skipped_needs_attention("no open request for branch");
+            }
             return AutoQueueOutcome::skipped_by_design(format!(
                 "auto-queue: no open {noun} for branch `{}` — reviewer queue not filed",
                 branch
@@ -1315,6 +1321,15 @@ pub(crate) fn try_auto_queue_pr_review_unbumped(
             ));
         }
     };
+    // trace:BUG-3135 | ai:codex
+    if let AutoQueueOrigin::Pickup(n) = origin {
+        if pr.number != n {
+            return AutoQueueOutcome::skipped_by_design(format!(
+                "requested PR-{n}, but branch `{branch}` leads to PR-{}",
+                pr.number
+            ));
+        }
+    }
     // BUG-776: a remote that is not a PR-speaking forge (bare git server,
     // GitLab-over-plain-git) resolves to the synthetic id-0 ChangeRef. There
     // is no PR #0 to review — skip before the base/head probe so we don't
@@ -1612,6 +1627,7 @@ pub(crate) fn try_auto_queue_pr_review_unbumped(
     }
 
     let origin_short = match origin {
+        AutoQueueOrigin::Pickup(_) => "aida queue work",
         AutoQueueOrigin::PrSkill => "aida pr",
         AutoQueueOrigin::SessionEnd | AutoQueueOrigin::Drain => "session end",
     };

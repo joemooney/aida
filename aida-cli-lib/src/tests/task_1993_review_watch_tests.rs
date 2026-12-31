@@ -7456,12 +7456,19 @@ mod bug_3078_s2a;
 // trace:BUG-3135 | ai:codex
 #[test]
 fn bug_3135_watch() {
+    bug_3135_check_log(|_| None);
+}
+
+pub(crate) fn bug_3135_check_log(mut command: impl FnMut(&str) -> Option<Command>) {
     let (_temp, store) = fixture();
     let c = change(1, 1, false);
     let mut gone = Command::new("true").spawn().unwrap();
     let dead = Identity::child(&gone).unwrap();
     gone.wait().unwrap();
     let mut attempt = dispatch(select(&store, &c, None, 1).unwrap());
+    let reason = command("PR-1")
+        .map(|cmd| pickup_log(cmd, &store, "PR-1", &attempt))
+        .unwrap_or_else(|| format!("{REVIEW_STORY_RETRY} forge down"));
     for retry in 0..=3 {
         assert_eq!(attempt.pickup.pickup_retries, retry);
         execute_reservation(
@@ -7469,7 +7476,7 @@ fn bug_3135_watch() {
             "PR-1",
             &attempt.token,
             |_| Ok(()),
-            |_| anyhow::bail!("queue work exited exit status: 1: {REVIEW_STORY_RETRY} forge down"),
+            |_| anyhow::bail!("queue work exited exit status: 1: {reason}"),
         )
         .unwrap_err();
         let receipt = |due| {
@@ -7485,29 +7492,59 @@ fn bug_3135_watch() {
                 .unwrap()
         };
         receipt(false);
+        let before = chrono::Utc::now();
         let (action, admission) = select_with_coverage(&store, &c, None, 1, || None).unwrap();
         if retry == 3 {
             assert!(matches!(action, Action::Skip(reason) if reason.contains("retry cap")));
             break;
         }
         assert!(
-            matches!(&admission, Admission::Held { why, .. } if why.contains("backoff") && why.contains("forge down")),
+            matches!(&admission, Admission::Held { why, .. } if why.contains("backoff") && why.contains(&reason)),
             "{admission:?}"
         );
+        let deadline = store.load().unwrap().entries["PR-1"].attempts[0]
+            .pickup
+            .pickup_retry_at
+            .unwrap();
+        let delay = chrono::Duration::seconds(60 << retry);
+        assert!(deadline >= before + delay && deadline <= chrono::Utc::now() + delay);
         receipt(true);
         attempt = dispatch(select(&store, &c, None, 1).unwrap());
     }
     let c = change(2, 1, false);
     let a = dispatch(select(&store, &c, None, 1).unwrap());
+    let held = command("PR-2")
+        .map(|cmd| pickup_log(cmd, &store, "PR-2", &a))
+        .unwrap_or_else(|| format!("{REVIEW_STORY_HELD} STORY-1 (Completed)"));
     execute_reservation(
         &store,
         "PR-2",
         &a.token,
         |_| Ok(()),
-        |_| anyhow::bail!("{REVIEW_STORY_HELD} STORY-1 (Completed)"),
+        |_| anyhow::bail!("{held}"),
     )
     .unwrap_err();
     assert!(
-        matches!(select(&store, &c, None, 1).unwrap(), Action::Skip(reason) if reason.contains("STORY-1"))
+        matches!(select(&store, &c, None, 1).unwrap(), Action::Skip(reason) if reason.contains(&held))
     );
+}
+
+fn pickup_log(mut cmd: Command, store: &Store, key: &str, attempt: &Attempt) -> String {
+    let name = log_name(key, &attempt.token);
+    let logs = Directory::open(&store.dir.path().join("logs")).unwrap();
+    let file = logs.file(&name, true).unwrap();
+    cmd.stdout(Stdio::from(file.try_clone().unwrap()))
+        .stderr(Stdio::from(file));
+    assert!(!cmd.status().unwrap().success());
+    let text = std::fs::read_to_string(logs.path().join(&name)).unwrap();
+    let reason = log_tail(store, &name).unwrap();
+    eprintln!("{text}kept {reason}");
+    if key == "PR-1" {
+        assert_ne!(text.lines().next(), text.lines().last());
+        assert!(text.lines().last().unwrap().contains("help:"));
+        assert!(reason.contains(REVIEW_STORY_RETRY) && reason.contains("unavailable"));
+    } else {
+        assert!(reason.contains(REVIEW_STORY_HELD) && reason.contains("Completed"));
+    }
+    reason
 }

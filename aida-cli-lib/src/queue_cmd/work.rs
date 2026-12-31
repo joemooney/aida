@@ -3,9 +3,9 @@ use super::*;
 // trace:BUG-2509 | ai:codex
 use crate::gate::ledger::{ChangeForge, ChangeKey};
 use crate::gate::review_verdict::VerdictSource;
-use crate::pr_lookup::MultipleBackingSpecs;
 use crate::review_watch::{REVIEW_STORY_HELD, REVIEW_STORY_RETRY};
 use crate::rework_direction::ReviewResult;
+use crate::{forge_observed::Observed, pr_lookup::MultipleBackingSpecs, AutoQueueStatus};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum QueueFreshPickup {
@@ -1803,13 +1803,14 @@ pub(crate) fn resolve_queue_work_plan_for_branch(
                         fallback_refusal = Some(format!("backing spec {spec} is not in the store"));
                     }
                     Err(err) if file_review && err.is::<MultipleBackingSpecs>() => {
+                        // trace:BUG-3135 | ai:codex
                         let source = forge::forge_for_open_change(project_root);
-                        let meta = source.observe_change_metadata(n, &mut network_retry::NoopSink);
-                        let Some(Ok(meta)) = meta.known() else {
-                            anyhow::bail!(
-                                "{REVIEW_STORY_RETRY} could not read the branch for PR-{n}"
-                            );
-                        };
+                        let meta = match source.observe_change_metadata(n, &mut network_retry::NoopSink) {
+                            Observed::Known(result) => result,
+                            Observed::Pending(reason) | Observed::Transient(reason) => Err(reason),
+                        }.map_err(|reason| {
+                            anyhow::anyhow!("{REVIEW_STORY_RETRY} could not read the branch for PR-{n}: {}; run `gh pr view {n}`", reason.replace(['\n', '\r'], " "))
+                        })?;
                         anyhow::ensure!(meta.state == forge::ChangeState::Open, err);
                         if let Some(r) = store.requirements.iter().find(|r| {
                             review_title_matches(&r.title, forge, n)
@@ -1817,8 +1818,24 @@ pub(crate) fn resolve_queue_work_plan_for_branch(
                         }) {
                             anyhow::bail!("{REVIEW_STORY_HELD} {} ({})", r.friendly_id(), r.status);
                         }
-                        let outcome = crate::queue_review_for_open_pr(project_root, &meta.head_ref);
-                        if let Ok(plan) = resolve_queue_work_plan(
+                        let outcome = crate::try_auto_queue_pr_review(
+                            project_root,
+                            &meta.head_ref,
+                            "(no-sess)",
+                            crate::AutoQueueOrigin::Pickup(n),
+                        );
+                        crate::render_auto_queue_outcome(&outcome);
+                        let retry = |reason: &str| {
+                            anyhow::anyhow!("{REVIEW_STORY_RETRY} {}; no queued story for PR-{n}; run `aida pr auto-queue-review --branch {}`", reason.replace("<branch>", &shell_quote(&meta.head_ref)), shell_quote(&meta.head_ref))
+                        };
+                        match outcome.status {
+                            AutoQueueStatus::SkippedByDesign => {
+                                anyhow::bail!("{REVIEW_STORY_HELD} {}", outcome.summary)
+                            }
+                            AutoQueueStatus::Filed | AutoQueueStatus::AlreadyExists => {}
+                            _ => return Err(retry(&outcome.summary)),
+                        }
+                        let plan = resolve_queue_work_plan(
                             storage,
                             user_id,
                             Some(arg),
@@ -1827,20 +1844,11 @@ pub(crate) fn resolve_queue_work_plan_for_branch(
                             true,
                             false,
                             role_hint,
-                        ) {
-                            if review_title_matches(&plan.anchor_title, forge, n) {
-                                return Ok(plan);
-                            }
-                        }
-                        if matches!(outcome.status, crate::AutoQueueStatus::AlreadyExists) {
-                            let id = outcome.review_spec.context(outcome.summary)?;
-                            let store = storage.load()?;
-                            let r = store
-                                .get_requirement_by_spec_id(&id)
-                                .context("lost story")?;
-                            anyhow::bail!("{REVIEW_STORY_HELD} {} ({})", r.friendly_id(), r.status);
-                        }
-                        anyhow::bail!("{REVIEW_STORY_RETRY} {}; no queued story for PR-{n}; run `aida pr auto-queue-review --branch {}`", outcome.summary, shell_quote(&meta.head_ref));
+                        )
+                        .map_err(|e| retry(&format!("{e:#}")))?;
+                        return review_title_matches(&plan.anchor_title, forge, n)
+                            .then_some(plan)
+                            .ok_or_else(|| retry("unexpected review plan"));
                     }
                     Err(err) => fallback_refusal = Some(format!("{err:#}")),
                 }

@@ -1902,9 +1902,17 @@ impl WorktreeProbe {
     }
 }
 
+fn story_refusal(line: &str) -> bool {
+    line.contains(REVIEW_STORY_RETRY) || line.contains(REVIEW_STORY_HELD)
+}
+
 /// The short pass-line reason for a held change: its refusal up to the first
 /// clause break. trace:BUG-2776 | ai:claude
 fn held_why(reason: &str) -> String {
+    // trace:BUG-3135 | ai:codex
+    if story_refusal(reason) {
+        return reason.to_owned();
+    }
     reason
         .split([';', '('])
         .next()
@@ -3590,6 +3598,7 @@ fn log_name(key: &str, token: &str) -> String {
 
 /// The last non-empty line of a dispatcher log: queue work's refusal reason.
 // trace:TASK-1993 | ai:claude
+// trace:BUG-3135 | ai:codex
 fn log_tail(store: &Store, name: &str) -> Option<String> {
     use std::io::{Seek, SeekFrom};
     let logs = Directory::existing(&store.dir.path().join("logs")).ok()??;
@@ -3601,7 +3610,8 @@ fn log_tail(store: &Store, name: &str) -> Option<String> {
     let text = String::from_utf8_lossy(&bytes);
     text.lines()
         .map(str::trim)
-        .rfind(|line| !line.is_empty())
+        .rfind(|line| story_refusal(line))
+        .or_else(|| text.lines().map(str::trim).rfind(|line| !line.is_empty()))
         .map(bounded_diagnostic)
 }
 
@@ -6551,7 +6561,7 @@ mod tests;
 #[cfg(test)]
 pub(crate) use tests::{
     bug2498_confirm_superseded, bug2498_review_worktree_release_allows_one_watch_setup_retry,
-    bug2521_assert_peer_waiting_backoff,
+    bug2521_assert_peer_waiting_backoff, bug_3135_check_log,
 };
 
 // Real process fixtures: Linux only. trace:TASK-1945 | ai:claude
