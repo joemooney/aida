@@ -28,12 +28,12 @@ description: |
   ## Not in it
 
   Naming files that are tracked by mistake (BUG-3134, which builds on this one).
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:24:45.729008235Z
-modified_at: 2026-12-31T06:42:58.181679350Z
+modified_at: 2026-12-31T06:53:00.400808049Z
 req_type: Bug
 comments:
 - id: 01a2c7ff-40aa-7531-8ce0-194376737cf6
@@ -68,6 +68,12 @@ comments:
   modified_at: 2026-12-31T06:42:58.181679350Z
   session_id: 01a2ca46cf6c
   harness_version: codex-cli 0.167.0
+- id: 01a2cadf-9670-79e2-a73e-b27d878a4224
+  author: aida-publication-done
+  content: Implementer push 28788e05b670 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-31T06:53:00.400807314Z
+  modified_at: 2026-12-31T06:53:00.400807314Z
+  session_id: 01a2ca46cf6c
 history:
 - id: 01a2c7ff-35c9-70e3-ab0c-7d6f4093f6b9
   author: joe
@@ -153,6 +159,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2cadf-9670-79e2-a73e-b26a05597d4b
+  author: aida-publication-done
+  timestamp: 2026-12-31T06:53:00.400801570Z
+  session_id: 01a2ca46cf6c
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
