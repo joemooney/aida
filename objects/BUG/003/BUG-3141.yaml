@@ -33,7 +33,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:24:45.729008235Z
-modified_at: 2026-12-31T04:06:56.883730712Z
+modified_at: 2026-12-31T06:42:58.181679350Z
 req_type: Bug
 comments:
 - id: 01a2c7ff-40aa-7531-8ce0-194376737cf6
@@ -50,6 +50,24 @@ comments:
   modified_at: 2026-12-30T17:39:01.707733337Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cad6-66be-7092-9480-e6485dd006f9
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD a6004b06efd740f89e8ed132f24b017231d790b5 and pending changes including the new test file. The host creates the publication commit.
+
+    AC1: [evidence: behavioral-test] PASS. gitignore_entries.rs:18,176 and tests/bug_3141.rs:35 use the real new-project CLI and Git. All three shared files stage and all three local files are refused.
+    AC2: [evidence: behavioral-test] PASS. gitignore_entries.rs:213,410, init_cmd.rs:3552,4732 and doctor/uncommitted_scaffold.rs:72 cover the upgrade. tests/bug_3141.rs:58,84 verify the prefix, single exceptions, doctor report, repeat bytes, unchanged history and explicit user choices. The first version also changed the two-line runtime fixture. I restricted repeat init to previous scaffold rules and reran bug_3113_reinit successfully.
+    AC3: [evidence: behavioral-test] PASS. tests/bug_3141.rs:100 checks all preview artifacts under .aida. An invented ignored file failed this test. Each of five faults failed its expected test and 119 clean targeted tests passed.
+    AC4: [evidence: configuration-validation] PASS. .gitignore:100–102 admits the three paths and .gitignore:90 ignores the deleted database. The staged copy confirms the deletion. docs/cli/07-project-setup.md:13 lists the shared files.
+
+    Probes. The path checks use the existing manifest's case-sensitive suffix and trimming rules. The doctor pattern recognizes each emitted path. The named-rules fixture covers a final line without a newline. Fresh, mixed and already-covered inputs exercise three, one and zero additions. The reinit path skips links and files with multiple names. Concurrent edits between reading and appending remain a risk. A hand-written runtime rule with no scaffold exception keeps its prior behavior. This checkout's missing project.toml exception is a separate candidate.
+
+    The regenerated scripts/store-writers.toml lists four new blocked sites and the updated cli:init mapping. The final staged copy passed all 53 fast gates, and all 13 pending paths matched the lane.
+  created_at: 2026-12-31T06:42:58.181679350Z
+  modified_at: 2026-12-31T06:42:58.181679350Z
+  session_id: 01a2ca46cf6c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c7ff-35c9-70e3-ab0c-7d6f4093f6b9
   author: joe
