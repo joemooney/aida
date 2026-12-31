@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T19:42:01.425858611Z
-modified_at: 2026-12-31T10:24:12.460434017Z
+modified_at: 2026-12-31T10:24:50.842740667Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4087b618
@@ -176,6 +176,13 @@ comments:
   created_at: 2026-12-31T10:24:12.460430646Z
   modified_at: 2026-12-31T10:24:12.460430646Z
   session_id: 01a2cb9ebd28
+- id: 01a2cba1-8995-7d32-a2b2-52996b33f38a
+  author: joe
+  content: 'ADVISOR 2026-12-31: slice 2 (PR 6819, 1d977d0f) approved. Deferred point for slice 3: a build folder on the SAME disk as the project (the usual case, <project>/target) is dropped in disk_emergency.rs probe_paths (~1371) and so is missing from the row''s folders and from the finding''s text. Name it on the project''s row as build-cache, without a second row, probe result or finding; the floor and the reclaim stay as they are.'
+  created_at: 2026-12-31T10:24:50.842740667Z
+  modified_at: 2026-12-31T10:24:50.842740667Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c882-3232-73e3-875c-3d8f95c24086
   author: joe
