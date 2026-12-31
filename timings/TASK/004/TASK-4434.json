@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4434",
+  "publishes": [
+    {
+      "at": "2026-12-31T13:24:23.002954508Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-30T09:30:34.967490932Z",
+      "spec": "TASK-4434",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T01:15:59.837647662Z",
+      "spec": "TASK-4434",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T01:15:59.855926920Z",
+      "spec": "TASK-4434",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T07:58:35.655508919Z",
+      "spec": "TASK-4434",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T10:36:09.984497092Z",
+      "spec": "TASK-4434",
+      "kind": {
+        "event": "UnshippedWorkDetected",
+        "spec": "TASK-4434",
+        "branch": "origin/task-4434-first-half",
+        "first_seen": "2026-12-31T10:36:09.984447886+00:00"
+      }
+    },
+    {
+      "ts": "2026-12-31T10:36:10.447805486Z",
+      "spec": "TASK-4434",
+      "kind": {
+        "event": "UnshippedWorkDetected",
+        "spec": "TASK-4434",
+        "branch": "task-4434-words",
+        "first_seen": "2026-12-31T10:36:10.447745328+00:00"
+      }
+    },
+    {
+      "ts": "2026-12-31T12:00:38.538648284Z",
+      "spec": "TASK-4434",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T13:24:22.094267420Z",
+      "spec": "TASK-4434",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-31T13:24:22.096354142Z",
+      "spec": "TASK-4434",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
