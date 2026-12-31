@@ -31,12 +31,12 @@ description: |-
 
   DECISION (agent, 2026-12-31 00:15): a line of the user counts when it names the file; wildcards of the user are not recognised. A rule written by hand is treated like ours.
   Why: the review of round 1 showed a user's line overruled, a comment taken for a rule, and a project left without the lines although it has the rule. Asking git twice for three lines was too much machinery; AIDA itself tells people to write that rule by hand.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:24:45.729008235Z
-modified_at: 2026-12-31T07:58:48.664264755Z
+modified_at: 2026-12-31T08:08:21.388531858Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:56b7a3fd
@@ -526,6 +526,13 @@ history:
 
       DECISION (agent, 2026-12-31 00:15): a line of the user counts when it names the file; wildcards of the user are not recognised. A rule written by hand is treated like ours.
       Why: the review of round 1 showed a user's line overruled, a comment taken for a rule, and a project left without the lines although it has the rule. Asking git twice for three lines was too much machinery; AIDA itself tells people to write that rule by hand.
+- id: 01a2cb24-928c-7d02-8d99-06fae41a3e90
+  author: aida-session-start
+  timestamp: 2026-12-31T08:08:21.388530629Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
