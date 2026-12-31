@@ -6000,6 +6000,33 @@ impl PipelinedBatchDriver for MockPipelinedBatchDriver {
     }
 }
 
+// trace:BUG-3155 | ai:codex
+#[test]
+fn bug_3155_finish_in_flight() {
+    let mut driver = MockPipelinedBatchDriver::new(&["A", "B", "C"], 2);
+    driver.through_ci_by_spec.insert(
+        "A".into(),
+        crate::pipelined_child_reported_nothing("A", Some(0)),
+    );
+    let result = drain_batch_pipelined_with_caps(
+        &mut driver,
+        None,
+        None,
+        &Default::default(),
+        std::time::Instant::now(),
+        &mut None,
+    );
+    assert!(matches!(result.outcome, BatchDrainOutcome::NoResult(_)));
+    assert_eq!(result.exit_code, DRIVE_EXIT_HARD_FAIL);
+    assert_eq!(result.stopped_at.as_deref(), Some("A"));
+    assert_eq!(result.shipped, ["B"]);
+    assert_eq!(
+        driver.events,
+        ["start:A", "start:B", "wait:1", "wait:2", "finish:B"]
+    );
+    assert!(result.skipped.is_empty() && result.shelved.is_empty());
+}
+
 // Both batch and nextN use this scheduler; nextN adds a launch limit.
 // trace:TASK-1603 | ai:codex
 #[test]

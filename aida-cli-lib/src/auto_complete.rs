@@ -817,6 +817,8 @@ impl Verdict {
 // trace:BUG-1299 | ai:claude
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct PhaseFailure {
+    // trace:BUG-3155 | ai:codex — parent evidence only, never read from a sidecar.
+    pub(crate) child_reported_nothing: bool,
     pub(crate) from_merge_request: bool,
     pub(crate) reason: String,
     pub(crate) kind: FailureKind,
@@ -837,6 +839,7 @@ impl PhaseFailure {
     /// trace:BUG-218 | ai:claude
     pub(crate) fn of(kind: FailureKind, reason: impl Into<String>) -> Self {
         Self {
+            child_reported_nothing: false,
             reason: reason.into(),
             kind,
             hint_override: None,
@@ -1545,6 +1548,16 @@ pub(crate) struct Hold {
 }
 
 impl OrchestrationResult {
+    // trace:BUG-3155 | ai:codex
+    fn hard_stop(self, phase: Phase, env_halt: Option<&'static str>) -> BatchDrainOutcome {
+        if let Some(failure) = self.failure.filter(|f| f.child_reported_nothing) {
+            return BatchDrainOutcome::NoResult(failure.reason);
+        }
+        env_halt.map_or(BatchDrainOutcome::Failed(phase), |cause| {
+            BatchDrainOutcome::EnvironmentBlocked { cause }
+        })
+    }
+
     /// STORY-265 slice 3: a `--with-plan` prelude failure terminal result.
     /// The plan phase failed before the drain's phase 1 ran, so the run exits
     /// non-zero keyed to the given `phase` (the implementer phase the drain
@@ -5075,6 +5088,7 @@ pub(crate) enum BatchDrainOutcome {
     MaxReached,
     /// A phase failed; the drain stopped at the spec in [`BatchDrainResult::stopped_at`].
     Failed(Phase),
+    NoResult(String), // trace:BUG-3155 | ai:codex
     /// A run reported success but the head did not advance — stopped to
     /// avoid an infinite loop on the same spec.
     Stalled,
@@ -5084,7 +5098,10 @@ pub(crate) enum BatchDrainOutcome {
     /// `dispatched` queued for the next pickup, and stops so the operator
     /// can inspect rather than loop on the un-advanced head. `dispatched`
     /// equals the run's `stopped_at`. trace:BUG-245 | ai:claude
-    Mismatched { dispatched: String, shipped: String },
+    Mismatched {
+        dispatched: String,
+        shipped: String,
+    },
     /// BUG-257: phase 1 ended *inconclusively* — the orchestrator could not
     /// determine whether a PR was opened (transient GH-API network error).
     /// The drain pauses at this spec (it is left in its current state for
@@ -5114,12 +5131,13 @@ pub(crate) enum BatchDrainOutcome {
     /// dispatching another one. The rest of the queue is untouched; the
     /// operator fixes the environment and re-runs. `cause` is the class slug.
     // trace:BUG-1930 | ai:claude
-    EnvironmentBlocked { cause: &'static str },
+    EnvironmentBlocked {
+        cause: &'static str,
+    },
 }
 
 /// Outcome of a [`drain_batch`] run — what shipped, where it stopped, and the
-/// process exit code (`0` drained / max-reached, else the failed phase index
-/// or `1` for a stall). trace:TASK-285 | ai:claude
+/// process exit code. trace:TASK-285 | ai:claude
 #[derive(Debug, Clone)]
 pub(crate) struct BatchDrainResult {
     /// Spec-ids that completed their full `--auto-complete` lifecycle, in
@@ -5155,14 +5173,12 @@ pub(crate) struct BatchDrainResult {
     ///   environment-blocked result arrived after another member's halt had
     ///   latched (TASK-1617). trace:TASK-1951 trace:TASK-2106 | ai:claude
     pub(crate) skipped: Vec<(String, String)>,
-    /// The spec the drain stopped on — set for `Failed` / `Stalled`, `None`
+    /// The spec the drain stopped on — set for `NoResult` / `Failed` / `Stalled`, `None`
     /// for a clean `Drained` / `MaxReached`.
     pub(crate) stopped_at: Option<String>,
     /// Why the drain stopped.
     pub(crate) outcome: BatchDrainOutcome,
-    /// Process exit code: `0` on a clean stop or `DrainedWithShelved`
-    /// (no, EPIC-28: that one is `2`), else the failed-phase index
-    /// (per STORY-246's exit codes) or `1` for a stall.
+    /// Process exit code, including hard failure (3) for a missing result.
     pub(crate) exit_code: i32,
 }
 
@@ -5454,9 +5470,7 @@ fn apply_batch_result(
             stopped_at: Some(head),
             // BUG-1930: an un-shelvable stop that completes an environmental
             // streak still reports the environment. trace:BUG-1930 | ai:claude
-            outcome: env_halt.map_or(BatchDrainOutcome::Failed(phase), |cause| {
-                BatchDrainOutcome::EnvironmentBlocked { cause }
-            }),
+            outcome: result.hard_stop(phase, env_halt),
             exit_code: DRIVE_EXIT_HARD_FAIL,
         });
     }
@@ -5681,6 +5695,11 @@ pub(crate) fn drain_batch_pipelined_with_caps(
 
         let Some(member) = in_flight.pop_front() else {
             if let Some(halt) = halted {
+                // A cap can stop admission while a child is still running.
+                // Its missing result takes precedence. trace:BUG-3155 | ai:codex
+                if matches!(halt.outcome, BatchDrainOutcome::NoResult(_)) {
+                    *cap_stop_out = None;
+                }
                 return BatchDrainResult {
                     shipped,
                     punted,
@@ -6108,9 +6127,7 @@ fn drain_batch_with_caps_streak(
                 // BUG-1930: an un-shelvable stop that completes an
                 // environmental streak still reports the environment.
                 // trace:BUG-1930 | ai:claude
-                outcome: env_halt.map_or(BatchDrainOutcome::Failed(phase), |cause| {
-                    BatchDrainOutcome::EnvironmentBlocked { cause }
-                }),
+                outcome: result.hard_stop(phase, env_halt),
                 // TASK-1054: a batch that hard-stopped on a failure (un-shelvable,
                 // or over the `--max-failures` budget) is the canonical hard
                 // failure — `3`, NOT the failed-phase index (which collided with
@@ -6697,22 +6714,11 @@ where
                     exit_code: result.exit_code,
                 };
             }
-            BatchDrainOutcome::Failed(phase) => {
-                return BatchChainDrainResult {
-                    steps,
-                    shipped,
-                    punted,
-                    escalated,
-                    shelved,
-                    skipped,
-                    stopped_batch: Some(batch_name.clone()),
-                    stopped_at: result.stopped_at,
-                    outcome: BatchDrainOutcome::Failed(phase),
-                    exit_code: result.exit_code,
-                };
-            }
             // trace:BUG-1930 | ai:claude
-            outcome @ BatchDrainOutcome::EnvironmentBlocked { .. } => {
+            // trace:BUG-3155 | ai:codex
+            outcome @ (BatchDrainOutcome::NoResult(_)
+            | BatchDrainOutcome::Failed(_)
+            | BatchDrainOutcome::EnvironmentBlocked { .. }) => {
                 return BatchChainDrainResult {
                     steps,
                     shipped,

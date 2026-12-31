@@ -3603,7 +3603,7 @@ fn a_child_that_reported_a_real_ci_failure_still_travels_the_shelvable_path() {
         "BUG-1462",
         Some(crate::auto_complete::DRIVE_EXIT_SHELVED),
         false,
-        || crate::read_pipelined_child_result_sidecar(&sidecar_path),
+        || crate::consume_pipelined_child_result(&sidecar_path),
     );
 
     // The load-bearing assertion, and the exact inverse of the test above: this
@@ -4526,7 +4526,7 @@ fn pipelined_sidecar_round_trips_a_permission_denied_failure() {
     )
     .expect("write sidecar");
 
-    let read = crate::read_pipelined_child_result_sidecar(&sidecar_path).expect("sidecar parses");
+    let read = crate::consume_pipelined_child_result(&sidecar_path).expect("sidecar parses");
     let failure = read.failure.as_ref().expect("failure survives the sidecar");
     assert_eq!(failure.kind, FailureKind::PermissionDenied);
     assert_eq!(failure.reason, reason);
@@ -5601,4 +5601,372 @@ fn story_2768_pipelined_drain_child_preserves_over_wip() {
         );
         assert_eq!(args.iter().any(|arg| arg == "--over-wip"), over_wip);
     }
+}
+
+// trace:BUG-3155 | ai:codex
+fn bug_3155_internal(result: auto_complete::OrchestrationResult, cause: &str) {
+    assert!(result.shelved_reason.is_none());
+    assert_ne!(result.exit_code, 0);
+    let failure = result.failure.unwrap();
+    assert_eq!(failure.kind, auto_complete::FailureKind::Internal);
+    assert!(failure.reason.contains(cause), "{}", failure.reason);
+}
+
+#[test]
+fn bug_3155_writer_errors() {
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        for (path, cause) in [
+            ("file/dir/result", "Not a directory"),
+            ("folder", "Is a directory"),
+        ] {
+            assert!(
+                stderr
+                    .lines()
+                    .any(|line| line.contains(path) && line.contains(cause)),
+                "{stderr}"
+            );
+        }
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("file"), "").unwrap();
+    std::fs::create_dir(dir.path().join("folder")).unwrap();
+    let result = auto_complete::OrchestrationResult::ok();
+    assert_eq!(crate::pipelined_process_exit_code(&result), 0);
+    for path in ["file/dir/result", "folder", "good"] {
+        let path = dir.path().join(path);
+        let _env = crate::test_env::EnvVarsGuard::set(&[(
+            "AIDA_PIPELINED_RESULT_PATH",
+            path.to_str().unwrap(),
+        )]);
+        let code = crate::pipelined_process_exit_code(&result);
+        let read = crate::consume_pipelined_child_result(&path);
+        if path.ends_with("good") {
+            assert_eq!(code, 0);
+            assert_eq!(read.unwrap().exit_code, 0);
+        } else {
+            assert_ne!(code, 0);
+            assert!(read.is_none());
+            bug_3155_internal(
+                crate::classify_pipelined_child_outcome("BUG-1", Some(code), false, || read),
+                "no result",
+            );
+        }
+    }
+}
+
+#[test]
+fn bug_3155_batch_and_next_wait() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    use auto_complete::PipelinedBatchDriver;
+    use std::fs;
+    let storage = Storage::new("requirements.yaml");
+    let mut batch = bug_3155_batch_driver(&storage);
+    let mut next = bug_1608_real_driver(&storage);
+    let exe = std::env::current_dir().unwrap().join("child");
+    crate::test_exec::write_executable(
+        &exe,
+        r#"#!/bin/sh
+set -e
+echo "$3" >> starts
+if test -f payload; then cat payload > "$AIDA_PIPELINED_RESULT_PATH"; fi
+"#,
+    );
+    let _guard = crate::kernel::test_aida_exe::set(exe);
+    let root = std::path::Path::new(".aida/pipelined-results");
+    fs::create_dir_all(root).unwrap();
+    let good = r#"{"exit_code":0,"no_change":true}"#;
+    for driver in [&mut batch as &mut dyn PipelinedBatchDriver, &mut next] {
+        for (i, case) in ["missing", "empty", "partial", "good", "stale", "blocked"]
+            .iter()
+            .enumerate()
+        {
+            let path = root.join(format!("BUG-1-{}.json", i + 1));
+            match *case {
+                "empty" => fs::write("payload", "").unwrap(),
+                "partial" => fs::write("payload", r#"{"exit_code":0"#).unwrap(),
+                "good" => fs::write("payload", good).unwrap(),
+                "stale" => fs::write(&path, good).unwrap(),
+                "blocked" => fs::create_dir(&path).unwrap(),
+                _ => {}
+            }
+            let handle = driver.start_spec_through_ci("BUG-1");
+            let result = driver.wait_spec_through_ci(handle);
+            if *case == "blocked" {
+                assert!(!std::path::Path::new("starts").exists());
+                bug_3155_internal(result, "Is a directory");
+                fs::remove_dir(path).unwrap();
+                continue;
+            }
+            assert_eq!(fs::read_to_string("starts").unwrap(), "BUG-1\n");
+            fs::remove_file("starts").unwrap();
+            let _ = fs::remove_file("payload");
+            if *case == "good" {
+                assert!(result.no_change);
+            } else {
+                bug_3155_internal(result, "no result");
+            }
+        }
+    }
+
+    // One outstanding child at a time so the second launch depends on the first result.
+    let mut pair = Bug3155Pair {
+        heads: vec!["BUG-1".into(), "BUG-2".into()].into_iter(),
+        driver: &mut batch,
+    };
+    let result = auto_complete::drain_batch(&mut pair, None, None);
+    assert_eq!(result.stopped_at.as_deref(), Some("BUG-1"));
+    assert!(result.shipped.is_empty() && result.shelved.is_empty());
+    assert_eq!(fs::read_to_string("starts").unwrap(), "BUG-1\n");
+}
+
+// trace:BUG-3155 | ai:codex
+fn bug_3155_batch_driver(storage: &Storage) -> crate::RealBatchDriver<'_> {
+    crate::RealBatchDriver {
+        storage,
+        user_id: "u".into(),
+        batch_name: "pair".into(),
+        role: None,
+        variant: auto_complete::AutoCompleteVariant::Full,
+        json: true,
+        permission_mode: None,
+        no_human: None,
+        escalate_mode: auto_complete::EscalateMode::Blocks,
+        steal: false,
+        force_claim: false,
+        over_wip: false,
+        allow_stale_base: false,
+        no_auto_rebase: false,
+        token_meter: None,
+        pipeline_depth: 2,
+        pipelined_children: Default::default(),
+        pipelined_result_paths: Default::default(),
+        next_pipelined_handle: 1,
+    }
+}
+
+struct Bug3155Pair<'a> {
+    heads: std::vec::IntoIter<String>,
+    driver: &'a mut dyn auto_complete::PipelinedBatchDriver,
+}
+impl auto_complete::BatchDriver for Bug3155Pair<'_> {
+    fn next_head(&mut self) -> Option<String> {
+        self.heads.next()
+    }
+    fn stop_requested(&mut self) -> bool {
+        false
+    }
+    fn run_spec(&mut self, spec: &str) -> auto_complete::OrchestrationResult {
+        let handle = self.driver.start_spec_through_ci(spec);
+        self.driver.wait_spec_through_ci(handle)
+    }
+}
+impl auto_complete::PipelinedBatchDriver for Bug3155Pair<'_> {
+    fn pipeline_depth(&self) -> usize {
+        self.driver.pipeline_depth()
+    }
+
+    fn start_spec_through_ci(&mut self, spec: &str) -> auto_complete::PipelinedHandle {
+        self.driver.start_spec_through_ci(spec)
+    }
+
+    fn wait_spec_through_ci(
+        &mut self,
+        handle: auto_complete::PipelinedHandle,
+    ) -> auto_complete::OrchestrationResult {
+        self.driver.wait_spec_through_ci(handle)
+    }
+
+    fn finish_spec_after_ci(&mut self, spec: &str) -> auto_complete::OrchestrationResult {
+        self.driver.finish_spec_after_ci(spec)
+    }
+}
+
+// trace:BUG-3155 | ai:codex
+fn bug_3155_summary(event: &str, exit: &str, command: &str) {
+    use auto_complete::*;
+    use serde_json::json;
+    use std::fs;
+    let ci = exit == "CI";
+    let reason = format!(
+        "The child for BUG-2 ended without a result ({exit}, no result). \
+        We don't know how far it got. This is NOT a phase failure report. \
+        A refused drain lock could have stopped it before it started."
+    );
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        let expected = if ci {
+            let cross = crate::glyph(crate::glyphs::Glyph::Cross);
+            let check = crate::glyph(crate::glyphs::Glyph::Check);
+            format!("\n{cross} batch `batch:pair` drain stopped at BUG-2 (phase 2 failed)\n  \
+                {check} already shipped (1): BUG-1\n  → the rest of the batch is untouched — fix BUG-2 \
+                (hint above), then re-run `aida queue work --batch pair --auto-complete`\n")
+        } else {
+            format!(
+                "\n{reason}\n  Already shipped: BUG-1\n  Read the child's log, then run \
+                `aida show BUG-2`, then start the drain again.\n"
+            )
+        };
+        assert_eq!(stderr, expected);
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        let line = stdout
+            .split_once(" ... ")
+            .unwrap()
+            .1
+            .lines()
+            .next()
+            .unwrap();
+        let actual: serde_json::Value = serde_json::from_str(line).unwrap();
+        let mut expected = json!({
+            "event": event, "exit_code": 3, "stopped_at": "BUG-2",
+            "shipped": ["BUG-1"], "shipped_count": 1, "punted": [], "punted_count": 0,
+            "escalated": [], "escalated_count": 0, "outcome": "no-result", "halt_reason": reason
+        });
+        if ci {
+            expected["outcome"] = json!("failed");
+            expected["halt_reason"] = json!(null);
+        }
+        match event {
+            "batch-drain" => {
+                expected["batch"] = json!("batch:pair");
+                expected["excluded_from_batch"] = json!(0);
+                expected["ineligible"] = json!([]);
+            }
+            "next-n-drain" => {
+                expected["requested"] = json!(3);
+                expected["rework_needed"] = json!([]);
+            }
+            _ => {
+                expected["batches"] = json!(["batch:pair", "batch:later"]);
+                expected["stopped_batch"] = json!("batch:pair");
+                expected["shelved"] = json!([]);
+                expected["shelved_count"] = json!(0);
+                expected["skipped_count"] = json!(0);
+            }
+        }
+        assert_eq!(actual, expected);
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    std::env::set_current_dir(dir.path()).unwrap();
+    fs::create_dir_all(".aida/pipelined-results").unwrap();
+    let exe = dir.path().join("child");
+    crate::test_exec::write_executable(
+        &exe,
+        format!(
+            r#"#!/bin/sh
+set -e
+echo "$3" >> starts
+if test "$3" = BUG-2; then {command}; fi
+echo '{{"exit_code":0}}' > "$AIDA_PIPELINED_RESULT_PATH"
+"#
+        ),
+    );
+    let _guard = crate::kernel::test_aida_exe::set(exe);
+    let storage = Storage::new("requirements.yaml");
+    let mut batch = bug_3155_batch_driver(&storage);
+    let mut next = bug_1608_real_driver(&storage);
+    next.pipeline_depth = 2;
+    batch.variant = AutoCompleteVariant::ThroughCi;
+    next.variant = AutoCompleteVariant::ThroughCi;
+    let driver: &mut dyn PipelinedBatchDriver = if event == "next-n-drain" {
+        &mut next
+    } else {
+        &mut batch
+    };
+    // The queue reoffers the in-flight head until the child registers.
+    let mut pair = Bug3155Pair {
+        heads: ["BUG-1", "BUG-2", "BUG-2", "BUG-3"]
+            .map(String::from)
+            .to_vec()
+            .into_iter(),
+        driver,
+    };
+    let expected = if ci {
+        BatchDrainOutcome::Failed(Phase::Ci)
+    } else {
+        BatchDrainOutcome::NoResult(reason)
+    };
+    if event == "batch-chain-drain" {
+        let names = ["pair".into(), "later".into()];
+        let mut first = Some(pair);
+        let result = drain_batch_chain(&names, None, None, |_| Box::new(first.take().unwrap()));
+        assert_eq!(result.outcome, expected);
+        assert_eq!(result.exit_code, 3);
+        assert!(result.shelved.is_empty() && result.skipped.is_empty());
+        for json in [false, true] {
+            crate::drain_batch::emit_batch_chain_summary(&names, &result, result.exit_code, json);
+        }
+    } else {
+        let result = drain_batch_pipelined_with_caps(
+            &mut pair,
+            Some(3),
+            None,
+            &Default::default(),
+            std::time::Instant::now(),
+            &mut None,
+        );
+        assert_eq!(result.outcome, expected);
+        assert_eq!(result.exit_code, 3);
+        assert!(result.shelved.is_empty() && result.skipped.is_empty());
+        for json in [false, true] {
+            if event == "next-n-drain" {
+                crate::drain_next_n::emit_next_n_drain_summary(
+                    3,
+                    &result,
+                    result.exit_code,
+                    json,
+                    &[],
+                );
+            } else {
+                crate::drain_batch::emit_batch_drain_summary(
+                    "pair",
+                    &result,
+                    result.exit_code,
+                    json,
+                    0,
+                    None,
+                    &[],
+                );
+            }
+        }
+    }
+    assert_eq!(fs::read_to_string("starts").unwrap(), "BUG-1\nBUG-2\n");
+}
+
+#[test]
+fn bug_3155_batch() {
+    bug_3155_summary("batch-drain", "exit code 0", "exit 0");
+}
+
+#[test]
+fn bug_3155_next_n() {
+    bug_3155_summary("next-n-drain", "exit code 0", "exit 0");
+}
+
+#[test]
+fn bug_3155_chain() {
+    bug_3155_summary("batch-chain-drain", "exit code 0", "exit 0");
+}
+
+#[test]
+fn bug_3155_signal() {
+    bug_3155_summary("batch-drain", "a signal", "kill -TERM $$");
+}
+
+#[test]
+fn bug_3155_unknown_code() {
+    bug_3155_summary("batch-drain", "exit code 79", "exit 79");
+}
+
+#[test]
+fn bug_3155_reported_ci() {
+    bug_3155_summary(
+        "batch-drain",
+        "CI",
+        r#"echo '{"exit_code":2,"failed_phase":2}' > "$AIDA_PIPELINED_RESULT_PATH"; exit 3"#,
+    );
 }

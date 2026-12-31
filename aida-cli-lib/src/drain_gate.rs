@@ -565,7 +565,20 @@ pub(crate) fn handle_auto_complete(
     // TASK-1054: collapse the failed-phase index to the canonical 0/2/3 process
     // code (0 clean, 2 shelved/parked, 3 hard fail) so a wrapping script can
     // branch on the outcome. trace:TASK-1054 | ai:claude
-    std::process::exit(result.process_exit_code());
+    std::process::exit(pipelined_process_exit_code(&result));
+}
+
+// Include early terminal no-ops. Delivery failure changes only the process status.
+// trace:BUG-3155 | ai:codex
+pub(crate) fn pipelined_process_exit_code(result: &auto_complete::OrchestrationResult) -> i32 {
+    let code = result.process_exit_code();
+    if let Err(error) = write_pipelined_child_result_sidecar(result) {
+        eprintln!("{error:#}");
+        if code == 0 {
+            return auto_complete::DRIVE_EXIT_HARD_FAIL;
+        }
+    }
+    code
 }
 
 // trace:BUG-1120 | ai:codex
@@ -1860,7 +1873,6 @@ pub(crate) fn run_auto_complete(
         &result,
         auto_complete::PhaseDriver::hint_context(&driver).pr_number,
     );
-    write_pipelined_child_result_sidecar(&result);
 
     record_auto_complete_run(
         &driver,

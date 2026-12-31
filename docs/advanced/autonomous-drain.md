@@ -1283,10 +1283,17 @@ the parent's serial leg broke un-shelvably — before the drain exits). It
 prints one `environment blocked` line naming the cause and the fix, leaves
 the rest of the queue untouched, and exits `3`. In a `--batches` chain the
 count runs across batch boundaries. The JSON summary reports
-`"outcome": "environment-blocked"` and `"halt_reason": "<cause>"` (`null` on
-every other stop). Any other result in between (a ship, or a different
+`"outcome": "environment-blocked"` and `"halt_reason": "<cause>"`.
+Any other result in between (a ship, or a different
 failure) resets the count. Set the threshold with `environment_halt_after`
 under `[orchestrator]` in `.aida/config.toml`; `0` turns the halt off.
+
+<!-- trace:BUG-3155 | ai:codex -->
+When a child ends without a result, the drain stops with exit `3` after
+finishing work already under way. The summary reports `"outcome": "no-result"`
+and explains the stop in `halt_reason`. Other outcomes leave `halt_reason`
+null except for `environment-blocked`. Read the child's log, then run
+`aida show <spec>` for the ID in `stopped_at` before starting again.
 
 ### The `--max-failures` safety cap
 
