@@ -14,7 +14,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-27T08:49:18.944154630Z
-modified_at: 2026-12-31T04:43:01.092169981Z
+modified_at: 2026-12-31T05:44:33.593588231Z
 req_type: Bug
 comments:
 - id: 01a2ca62-80b8-72d0-b99b-110b7a3bbc55
@@ -29,6 +29,13 @@ comments:
   content: 'ADVISOR 2026-12-30: brief signed, sha df32ec0bb274 (batch 2).'
   created_at: 2026-12-31T04:43:01.092169981Z
   modified_at: 2026-12-31T04:43:01.092169981Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2caa0-ed37-70b0-a6d7-42d050bfd7ab
+  author: joe
+  content: 'ADVISOR 2026-12-30: made in batch 2, one lane for STORY-4652, TASK-4424, BUG-3159 and BUG-3048; joint brief signed, sha f8d8fd0a57e5. The single brief''s build and publish lines no longer apply.'
+  created_at: 2026-12-31T05:44:33.593588231Z
+  modified_at: 2026-12-31T05:44:33.593588231Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
