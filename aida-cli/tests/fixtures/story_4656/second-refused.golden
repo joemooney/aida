@@ -1,0 +1,8 @@
+$ aida mailbox send --broadcast you
+exit 1
+--- stdout ---
+error: "send refused: this body addresses its reader as \"you\" and is a broadcast, so every seat reads the claim as addressed to itself."
+
+--- stderr ---
+
+--- end ---

@@ -35,7 +35,7 @@ fn open_change_github_title_limit_reports_length_without_spawning() {
 
 // TASK-1241 / SPIKE-80: live round-trip of GitLabForge against a REAL GitLab.
 // #[ignore] — run explicitly:
-//   AIDA_GITLAB_LIVE_HOST=gitlab.joemooney.com \
+//   AIDA_GITLAB_LIVE_HOST=gitlab.example.test \
 //     cargo test -p aida-cli-lib gitlab_live_mr_round_trip -- --ignored --nocapture
 // Requires glab authed to that host with project-create rights. Skips (passes)
 // when the env var is unset, so it never runs in normal CI. Creates a throwaway
@@ -605,11 +605,11 @@ fn detect_gitlab_dotcom_and_self_hosted() {
     );
     // Self-hosted.
     assert_eq!(
-        detect_forge_kind("https://gitlab.joemooney.com/joe/aida.git"),
+        detect_forge_kind("https://gitlab.example.test/joe/aida.git"),
         ForgeKind::GitLab
     );
     assert_eq!(
-        detect_forge_kind("git@gitlab.joemooney.com:2222/joe/aida.git"),
+        detect_forge_kind("git@gitlab.example.test:2222/joe/aida.git"),
         ForgeKind::GitLab
     );
 }
