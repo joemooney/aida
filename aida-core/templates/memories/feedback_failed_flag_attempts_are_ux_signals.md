@@ -17,4 +17,4 @@ When an agent attempts a flag that does not exist and gets `error: unexpected ar
 - Lead the fix proposal with the evidence: "an agent attempted `--X` and got error Y; that suggests Z about the mental model."
 - Generalize beyond flags — failed subcommands, agents asking where to find inline-surfaced info, agents writing duplicate files because they could not find existing ones are all discoverability signals.
 
-Composes with [[verify-before-filing]] (distinguish a real failure from a missed notification) and [[run-help-before-suggesting-flags]] (don't *artificially* generate failed attempts by guessing).
+Composes with [[feedback_verify_before_filing]] (distinguish a real failure from a missed notification) and [[feedback_run_help_before_suggesting_flags]] (don't *artificially* generate failed attempts by guessing).

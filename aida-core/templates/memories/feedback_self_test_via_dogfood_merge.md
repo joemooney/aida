@@ -18,4 +18,4 @@ When fixing a project's own automation (a merge hook, a status auto-bump, a CI w
 
 If yes, ship the fix through the system being fixed, and note the dogfood moment in the commit message or PR description — as validation evidence and as a pattern others can recognize. If no, write a test that exercises the new path; don't rely on unrelated workflows to catch regressions.
 
-Composes with [[competitive-analysis-is-living-doc]] (durable capture of evidence) and [[verify-before-filing]].
+Composes with [[Capture is durable; analysis is a living document]] (durable capture of evidence) and [[feedback_verify_before_filing]].

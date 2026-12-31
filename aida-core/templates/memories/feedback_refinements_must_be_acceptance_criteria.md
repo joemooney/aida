@@ -18,4 +18,4 @@ After a spec is filed, refinements arise — clearer wording, tweaked design, co
 
 Even better — when a refinement-touched spec ships, run the resulting code or output and confirm the refinement landed. If it did not, that is a bug worth filing immediately. Don't assume the comment did its job.
 
-Composes with [[pause-for-design-input]] (the input you gather must be captured in a binding form) and [[trust-reviewer-over-intuition]] (verify the artifact, don't assume the description matches reality).
+Composes with [[feedback_pause_for_design_input]] (the input you gather must be captured in a binding form) and [[Trust the reviewer over intuition]] (verify the artifact, don't assume the description matches reality).

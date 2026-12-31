@@ -43,4 +43,4 @@ artifact happened to be created inside a cycle that left records nearby. The ins
 is the one armed *between* cycles, with nothing nearby to bracket, and it is exactly the least
 guessable case from context.
 
-Related: [[feedback_check_ignore_names_the_winner]]
+Related: [[Evidence and measuring]]

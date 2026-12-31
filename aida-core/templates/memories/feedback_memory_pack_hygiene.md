@@ -46,5 +46,5 @@ For each memory: **retire** (delete, with a note in the index entry of why), **r
 ## Composes with
 
 - [[feedback_propagate_generic_discipline_via_scaffolding]] (writing-time classification; this memory is the audit-time recheck)
-- [[feedback_capture_over_concentration]] (capture is one half; retiring stale captures is the other)
+- [[Agents and seats]] (capture is one half; retiring stale captures is the other)
 - [[feedback_refinements_must_be_acceptance_criteria]] (refinements go in acceptance, not comments — same principle applied to memories: revisions live in the file, not in a parallel note)
