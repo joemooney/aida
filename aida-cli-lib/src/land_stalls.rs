@@ -832,6 +832,19 @@ pub(crate) fn classify_pr(fact: &PrFact, policy: &Policy, now: DateTime<Utc>) ->
                 )
             })
         }
+        // trace:BUG-3118 | ai:codex
+        Standing::Unreviewed { refusal, .. } if fact.action == Action::AdvisorRuling => {
+            past(policy.review_mins).then(|| {
+                pr_item(
+                    Class::StuckReview,
+                    fact,
+                    "",
+                    now,
+                    format!("#{pr} at {head} has waited {waited}: {refusal}"),
+                    remedy(String::new()),
+                )
+            })
+        }
         Standing::Unreviewed { red, lane, .. } => {
             // A lane on a red, unreviewed head is about to replace it.
             let reworking = red.is_some() && lane.is_some();
@@ -882,6 +895,8 @@ pub(crate) struct HostLine {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub(crate) struct PrLine {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
     pub pr: u64,
     pub class: Class,
     pub state: &'static str,
@@ -1010,6 +1025,9 @@ pub(crate) fn build_report(
             }
         }
         changes.push(PrLine {
+            reason: (fact.action == Action::AdvisorRuling
+                && matches!(fact.standing, Standing::Unreviewed { .. }))
+            .then(|| fact.reason.clone()),
             pr: fact.number,
             class: item.as_ref().map_or(Class::Moving, |item| item.class),
             state: fact.state.label(),
@@ -1122,6 +1140,9 @@ pub(crate) fn render(report: &Report) -> String {
             age(line.age_mins),
             line.title
         ));
+        if let Some(reason) = &line.reason {
+            out.push_str(&format!("  {}\n", super::one_line(reason, usize::MAX)));
+        }
     }
     if let Some(partial) = &report.partial {
         out.push_str(partial);

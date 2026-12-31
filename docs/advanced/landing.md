@@ -49,6 +49,10 @@ A train's merge is judged again before each merge attempt, and once more as the 
 
 In `review-gated` mode the auto-train stands down: each pass does nothing and says so (`standing down: landing.mode=review-gated`, also shown by `aida pr train --status`). `aida land run` is the merge hand. In `ci-gated` mode the auto-train runs as before.
 
+<!-- trace:BUG-3118 | ai:claude -->
+
+A reviewer that `aida land run` started can end without recording a verdict, either because the run stopped it for running too long or because it ended by itself. Each such reviewer counts against the head, unless the head moved, an earlier run started it, or the verdicts can't be read. The run starts one more reviewer for that head. After the second, the row is `BLOCKED` for the advisor with `2 reviewers of this head ended without a verdict`. Two things move it on: a new head, or a review that an advisor starts by hand with `aida queue work PR-N --role reviewer`. Add `--rereview <reason>` when a verdict already stands at that head. A review started by hand doesn't check this count.
+
 ### Changing the mode
 
 `aida land mode status` prints the mode, the checks it requires, the checks the forge requires, and any drift between them. It also shows the last few changes, which are recorded in `.aida/land/landing-audit.jsonl`.

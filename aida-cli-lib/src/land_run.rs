@@ -30,8 +30,9 @@ const TRAIN_MAX: usize = 10;
 /// A train older than this is reported. It is never stopped: stopping it
 /// could interrupt a merge or cancel its CI.
 const TRAIN_WARN_SECS: i64 = 90 * 60;
-/// Reviewers of one head that may be stopped for running too long before
-/// the change goes to the advisor: the first is relaunched once.
+/// Reviewers of one head that may end without a verdict (stopped for
+/// running too long, or ended by themselves) before the change goes to the
+/// advisor: the first is relaunched once.
 pub(super) const MAX_REVIEW_TIMEOUTS: u32 = 2;
 /// A lane's refusal that a relaunch cannot fix: its seat holds commits
 /// that exist nowhere else.
@@ -107,12 +108,16 @@ pub(crate) struct Mark {
 pub(crate) struct Book {
     #[serde(default)]
     pub children: Vec<Child>,
-    /// Reviewers stopped for running too long, counted per head.
+    /// Reviewers that ended without a verdict, counted per head.
     #[serde(default)]
     pub timeouts: Vec<Mark>,
     /// Heads whose rework lane refused in a way a relaunch cannot fix.
     #[serde(default)]
     pub stops: Vec<Mark>,
+    /// Reviewers settling found ended, for the run to judge; never on disk.
+    // trace:BUG-3118 | ai:claude
+    #[serde(skip)]
+    pub ended: Vec<Child>,
 }
 
 impl Book {
@@ -145,7 +150,8 @@ impl Book {
     }
 
     /// Bring the record in line with the facts: children that are no longer
-    /// alive leave it, a lane that died refusing over unpushed seat work
+    /// alive leave it (a reviewer goes to `ended`, which only the run judges
+    /// and counts), a lane that died refusing over unpushed seat work
     /// leaves a stop for its head, and anything recorded about a head that
     /// is no longer an open change's head is dropped.
     pub(super) fn settle(
@@ -159,6 +165,10 @@ impl Book {
         for child in std::mem::take(&mut self.children) {
             if alive(&child) {
                 live.push(child);
+                continue;
+            }
+            if child.kind == Kind::Review {
+                self.ended.push(child); // trace:BUG-3118 | ai:claude
                 continue;
             }
             if child.kind != Kind::Lane {
@@ -233,7 +243,7 @@ impl Book {
                 pr,
                 head: head.to_string(),
                 count: 1,
-                reason: "reviewer stopped for running too long".into(),
+                reason: "reviewer ended without a verdict".into(),
             }),
         }
     }
@@ -421,6 +431,59 @@ pub(crate) trait Acts {
     fn owns(&self, child: &Child) -> bool;
 }
 
+/// Why a reviewer's missing verdict is not its head's fault: the head moved
+/// or the change closed, or an earlier run started it.
+// trace:BUG-2571 trace:BUG-3118 | ai:claude
+fn excused(child: &Child, changes: &[Pr], acts: &dyn Acts) -> Option<&'static str> {
+    let pr = child.prs.first().copied().unwrap_or_default();
+    if !changes
+        .iter()
+        .any(|change| change.id == pr && change.head == child.head)
+    {
+        Some("the head moved or the change closed")
+    } else if !acts.owns(child) {
+        Some("an earlier run started it, so its verdict could not be recorded")
+    } else {
+        None
+    }
+}
+
+/// Whether a verdict was recorded at the reviewer's head since it started.
+/// An older one at the same head (a re-review) is not its work, or the head
+/// would be relaunched without ever counting.
+fn recorded_since(child: &Child, acts: &mut dyn Acts) -> std::result::Result<bool, String> {
+    let pr = child.prs.first().copied().unwrap_or_default();
+    let times = acts.verdict_times(pr, &child.head)?;
+    Ok(child
+        .started()
+        .is_some_and(|started| times.iter().any(|at| *at >= started)))
+}
+
+/// Count each reviewer that ended by itself without a verdict into the same
+/// mark as one stopped for running too long, by [`supervise`]'s rules. Each
+/// ended reviewer is judged once: it has already left the book.
+// trace:BUG-3118 | ai:claude
+pub(crate) fn judge_ended(changes: &[Pr], book: &mut Book, acts: &mut dyn Acts) -> Vec<String> {
+    let mut notes = Vec::new();
+    for child in std::mem::take(&mut book.ended) {
+        let pr = child.prs.first().copied().unwrap_or_default();
+        if excused(&child, changes, acts).is_some() {
+            continue;
+        }
+        match recorded_since(&child, acts) {
+            Ok(true) => {}
+            Ok(false) => {
+                book.count_timeout(pr, &child.head);
+                notes.push(format!("#{pr}: the reviewer ended without a verdict"));
+            }
+            Err(why) => notes.push(format!(
+                "#{pr}: the reviewer ended; whether it recorded a verdict could not be read, so it is not counted ({why})"
+            )),
+        }
+    }
+    notes
+}
+
 /// Look after the children already running: a reviewer whose head moved or
 /// whose change closed is stopped, one left by an earlier run is stopped,
 /// and one past the time limit is stopped unless its verdict cannot be read.
@@ -453,35 +516,12 @@ pub(crate) fn supervise(
         };
         let stopped = match child.kind {
             Kind::Review => {
-                let current = changes
-                    .iter()
-                    .any(|change| change.id == pr && change.head == child.head);
-                if !current {
-                    stop(
-                        "the head moved or the change closed".into(),
-                        &mut notes,
-                        acts,
-                    )
-                } else if !acts.owns(&child) {
-                    // trace:BUG-2571 | ai:claude
-                    stop(
-                        "an earlier run started it, so its verdict could not be recorded".into(),
-                        &mut notes,
-                        acts,
-                    )
+                if let Some(why) = excused(&child, changes, acts) {
+                    stop(why.into(), &mut notes, acts)
                 } else if age > limits.review_timeout_secs {
                     // A reviewer that recorded its verdict and is only slow
                     // to exit has done its work.
-                    // Only a verdict recorded since this reviewer started is
-                    // its own. An older one at the same head (a re-review)
-                    // must not excuse it, or the head would be relaunched
-                    // without ever counting a timeout.
-                    let own = acts.verdict_times(pr, &child.head).map(|times| {
-                        child
-                            .started()
-                            .is_some_and(|started| times.iter().any(|at| *at >= started))
-                    });
-                    match own {
+                    match recorded_since(&child, acts) {
                         Ok(true) => stop(
                             "its verdict is recorded and it had not exited".into(),
                             &mut notes,
@@ -748,6 +788,9 @@ struct Live {
     gitlab: bool,
     /// The children of this process, kept so each is reaped when it exits.
     handles: Vec<std::process::Child>,
+    /// Every child this run started, still known once it is reaped.
+    // trace:BUG-3118 | ai:claude
+    started: Vec<ProcIdentity>,
     /// Another `aida land run` holds the run lock: the recorded children
     /// are its own, and a dry run beside it must not call them abandoned.
     other_run: bool,
@@ -835,6 +878,7 @@ impl Live {
             }
         };
         self.handles.push(child);
+        self.started.push(identity.clone());
         Ok(Child {
             kind,
             prs: prs.to_vec(),
@@ -1310,11 +1354,7 @@ impl Acts for Live {
     }
 
     fn owns(&self, child: &Child) -> bool {
-        self.other_run
-            || self
-                .handles
-                .iter()
-                .any(|handle| handle.id() == child.identity.pid)
+        self.other_run || self.started.contains(&child.identity)
     }
 }
 
@@ -1387,6 +1427,7 @@ pub(super) fn run(start: &Path, args: &super::land_args::RunArgs) -> Result<()> 
         vendor: args.vendor.clone(),
         gitlab: false,
         handles: Vec::new(),
+        started: Vec::new(),
         hygiene: None,
         salvaged: std::collections::BTreeSet::new(),
         ci_updates: BTreeMap::new(),
@@ -1422,7 +1463,22 @@ pub(super) fn run(start: &Path, args: &super::land_args::RunArgs) -> Result<()> 
             continue;
         }
         let started = std::time::Instant::now();
-        match super::live_pass(&root) {
+        // Reviewers that ended are counted before the rows are derived, so
+        // the row of a head at the limit launches nothing in this pass.
+        // trace:BUG-3118 | ai:claude
+        let read = if args.dry_run {
+            super::live_pass(&root)
+        } else {
+            let mut judge = |book: &mut Book, changes: &[Pr], gitlab| {
+                acts.gitlab = gitlab;
+                judge_ended(changes, book, &mut acts)
+            };
+            super::live_pass_judged(&root, &mut judge, |changes, evidence| {
+                (super::pass(changes, evidence), ())
+            })
+            .map(|(pass, ())| pass)
+        };
+        match read {
             Ok(mut pass) => {
                 acts.gitlab = pass.gitlab;
                 let mut notes = std::mem::take(&mut pass.notes);
@@ -1515,6 +1571,7 @@ pub(super) fn run(start: &Path, args: &super::land_args::RunArgs) -> Result<()> 
             }
         }
         let mut notes = book.settle(&last, &alive, &log_tail);
+        notes.extend(judge_ended(&last, &mut book, &mut acts));
         notes.extend(supervise(
             &last,
             &mut book,
