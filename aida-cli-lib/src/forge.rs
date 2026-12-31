@@ -8144,7 +8144,7 @@ fn validate_publication_head(branch: &str, value: &serde_json::Value, gitlab: bo
 }
 
 // trace:STORY-2640 | ai:codex
-pub(crate) fn fast_gate_body(body: &str, head: &str, marker: &str) -> String {
+fn fast_gate_body(body: &str, head: &str, marker: &str) -> String {
     const BEGIN: &str = "<!-- aida-fast-gate -->";
     const END: &str = "<!-- /aida-fast-gate -->";
     let section = format!("{BEGIN}\nfast_gate={marker} head={head}\n{END}");

@@ -3038,8 +3038,8 @@ fn finish_published(
             require_publication_branch(main, &seat.root, branch)?;
             eprintln!("  found open PR-{} for branch {branch}", change.id);
             // trace:BUG-3151 | ai:codex
-            if let Err(error) = repair_text(main, change.id, branch, tip) {
-                eprintln!("warning: PR text not updated: {error:#}");
+            if let Err(error) = post_repair_text(main, &change, branch, tip, pending_note) {
+                eprintln!("warning: no repair text posted: {error:#}");
             }
             // Repair titles left by older rework publishers without overwriting
             // a descriptive title an author has already chosen.
@@ -3273,40 +3273,126 @@ fn describe_lookup(lookup: &crate::forge::ChangeLookup) -> String {
 /// that it was published from the seat by the host.
 // trace:BUG-HOME-038 | ai:claude
 pub(crate) fn seat_pr_body(message: &str, seat_name: &str) -> String {
-    let text = crate::pr_ship::derive_pr_body_from_commit(message);
-    let mut body = crate::lane_text::replace("", &text, false).unwrap();
-    body.push_str("\n\n");
+    let mut body = crate::pr_ship::derive_pr_body_from_commit(message);
+    if !body.trim().is_empty() {
+        body.push_str("\n\n");
+    }
     body.push_str(&format!(
         "Published from seat `{seat_name}` with `aida ship --from-seat`: bundled inside the \
          seat sandbox, verified and pushed by the host; no seat hook ran."
     ));
+    body.push_str("\n\nLater rounds: see the comments headed 'Repair round'.");
     body
 }
 
 // trace:BUG-3151 | ai:codex
-fn repair_text(main: &Path, pr: u64, branch: &str, tip: &str) -> Result<()> {
+pub(crate) const REPAIR_HEADING: &str = "Repair round, commit ";
+
+pub(crate) fn repair_comments(
+    forge: &dyn crate::forge::Forge,
+    change: &crate::forge::ChangeRef,
+) -> Result<Vec<crate::forge::ForgeComment>> {
+    let author = forge.comment_author_login()?;
+    let mut comments = forge.list_change_comments(change)?;
+    comments.retain(|c| {
+        c.author == author
+            && matches!(c.kind, "issue_comment" | "mr_note")
+            && c.body
+                .lines()
+                .next()
+                .and_then(|s| s.strip_prefix(REPAIR_HEADING))
+                .is_some_and(|id| id.len() == 12 && id.bytes().all(|b| b.is_ascii_hexdigit()))
+    });
+    Ok(comments)
+}
+
+// trace:BUG-3151 | ai:codex
+fn repair_lines(main: &Path, message: &str, pending_note: Option<&str>) -> Result<String> {
+    use std::io::Write;
+    let body = crate::pr_ship::derive_pr_body_from_commit(message);
+    let mut lines: Vec<_> = body.lines().collect();
+    if pending_note.is_some() && lines.first().copied() == pending_note {
+        lines.remove(0);
+    }
+    while lines.last().is_some_and(|s| {
+        let s = s.trim();
+        s.is_empty() || (s.starts_with("(Refs ") && s.ends_with(')'))
+    }) {
+        lines.pop();
+    }
+    let mut input = tempfile::tempfile()?;
+    writeln!(input, "subject\n\n{}", lines.join("\n"))?;
+    std::io::Seek::rewind(&mut input)?;
+    let parsed = aida_core::git_ops::host_git_command(main)
+        .args(["interpret-trailers", "--parse", "--no-divider"])
+        .stdin(input)
+        .output()?;
+    anyhow::ensure!(
+        parsed.status.success(),
+        "git trailer parsing failed: {}",
+        String::from_utf8_lossy(&parsed.stderr)
+    );
+    for _ in String::from_utf8(parsed.stdout)?.lines() {
+        while lines.last().is_some_and(|s| s.starts_with([' ', '\t'])) {
+            lines.pop();
+        }
+        lines.pop();
+    }
+    let mut text = String::new();
+    for line in lines.into_iter().skip_while(|s| s.trim().is_empty()) {
+        if line.starts_with(REPAIR_HEADING) {
+            text.push(' ');
+        }
+        text.push_str(line);
+        text.push('\n');
+    }
+    Ok(text.trim_end().to_owned())
+}
+
+// trace:BUG-3151 | ai:codex
+fn post_repair_text(
+    main: &Path,
+    change: &crate::forge::ChangeRef,
+    branch: &str,
+    tip: &str,
+    pending_note: Option<&str>,
+) -> Result<()> {
     let (id, _) = publication_commit(main, tip, None).context("publication commit unavailable")?;
     let message = git_text(main, &["log", "-1", "--format=%B", &id])?;
-    let text = crate::pr_ship::derive_pr_body_from_commit(&message);
-    if text.lines().all(|line| {
-        line.trim().is_empty()
-            || line.split_once(": ").is_some_and(|(name, _)| {
-                !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
-            })
-    }) {
-        eprintln!("PR text not updated: the lane gave none");
+    let mut text = repair_lines(main, &message, pending_note)?;
+    // A reconciliation alone carries no new declaration.
+    if id != tip && git_text(main, &["merge-base", &id, &format!("{tip}^2")])? == id {
+        text.clear();
+    }
+    if text.is_empty() {
+        eprintln!("no repair text posted: the lane gave none");
         return Ok(());
     }
-    for attempt in 1.. {
-        let result = crate::forge::update_publication_body(main, pr, branch, tip, |old| {
-            crate::lane_text::replace(old, &text, true)
-        });
-        if result.is_ok() || attempt == 3 {
-            return result;
+    let forge = crate::review_comments::publication_forge(main)?;
+    for attempt in 1..=3 {
+        let head = forge.change_metadata(change.id, &mut crate::network_retry::NoopSink)?;
+        require_publication_change(branch, &head.head_ref, head.is_cross_repository)?;
+        if head.head_sha == tip {
+            break;
         }
+        anyhow::ensure!(attempt < 3, "stale head {}, expected {tip}", head.head_sha);
         std::thread::sleep(std::time::Duration::from_millis(250 * attempt));
     }
-    unreachable!()
+    let heading = format!("{REPAIR_HEADING}{}", &tip[..12]);
+    if repair_comments(&*forge, change)?
+        .iter()
+        .any(|c| c.body.lines().next() == Some(&heading))
+    {
+        return Ok(());
+    }
+    let mut comment = format!("{heading}\n\n{text}");
+    const CUT: &str = "\n(cut here: the rest is in the commit message)";
+    if comment.len() > 65536 {
+        let limit = comment.floor_char_boundary(65536 - CUT.len());
+        comment.truncate(comment[..limit].rfind('\n').unwrap());
+        comment.push_str(CUT);
+    }
+    forge.comment(change, &comment)
 }
 
 // trace:BUG-3109 | ai:codex

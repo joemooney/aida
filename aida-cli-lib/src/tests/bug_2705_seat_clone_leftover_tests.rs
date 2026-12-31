@@ -826,14 +826,11 @@ esac
         assert_eq!(title, git_ok(&lane.clone, &["log", "-1", "--format=%s"]));
         assert!(title.ends_with("(BUG-1)"), "{title}");
         assert_eq!(root.join("draft").is_file(), draft);
-        let note = "Published from seat `aida-seat-aida-early-refusal` with `aida ship --from-seat`: bundled inside the seat sandbox, verified and pushed by the host; no seat hook ran.";
-        // A notice stands above the lane's marks, the lane's text between them.
-        // trace:BUG-3151 | ai:claude
-        let marked = |text| crate::lane_text::replace("", text, false).unwrap();
-        let expected = if draft {
-            format!("{prefix}\n\n{}\n\n{note}", marked(""))
+        let note = "Published from seat `aida-seat-aida-early-refusal` with `aida ship --from-seat`: bundled inside the seat sandbox, verified and pushed by the host; no seat hook ran.\n\nLater rounds: see the comments headed 'Repair round'.";
+        let expected = if prefix.is_empty() {
+            note.to_owned()
         } else {
-            format!("{}\n\n{note}", marked(prefix))
+            format!("{prefix}\n\n{note}")
         };
         assert_eq!(fs::read_to_string(root.join("body")).unwrap(), expected);
     }

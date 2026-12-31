@@ -8793,140 +8793,125 @@ fn bug_2835_scaffold_check_refuses_on_a_failed_read() {
 
 // trace:BUG-3151 | ai:codex
 #[test]
-fn bug_3151_rounds() {
-    use crate::lane_text::replace;
-    let old = replace("", "abc", false).unwrap();
-    let new = replace("", "next", false).unwrap();
-    let (open, close) = old.split_once("\nabc\n").unwrap();
-    assert_eq!(open, "<!-- aida-lane-text sha=ba7816bf8f01 -->");
-    assert_eq!(close, "<!-- /aida-lane-text -->");
-    let gate = "<!-- aida-fast-gate -->\nfast_gate=pass\n<!-- /aida-fast-gate -->";
-    for damaged in [
-        "legacy".into(),
-        format!("{old}\n{old}"),
-        format!("{close}\n{open}"),
-        format!("{open}\nabc"),
-        format!("abc\n{close}"),
-        old.replace("abc", "edited"),
-        old.replace("ba78", "0000"),
-    ] {
-        let body = format!("{damaged}\n{gate}");
-        let result = replace(&body, "next", true).unwrap();
-        assert_eq!(
-            result,
-            format!("{damaged}\n\n\n## Repair round\n\n{new}\n\n{gate}")
-        );
-        assert_eq!(replace(&result, "next", true), None);
-        assert_eq!(
-            replace(&result, "abc", true).unwrap(),
-            result.replace(&new, &old)
-        );
-    }
-    let large = "é".repeat(8192);
-    for text in ["abc", "\r\nabc\r\n", &large] {
-        let block = replace("", text, false).unwrap();
-        let body = format!("前\n{block}")
-            .replace("\r\n", "\n")
-            .replace("\n", "\r\n");
-        assert_eq!(replace(&body, text, true), None);
-        assert_eq!(
-            replace(&body, "next", true).unwrap(),
-            format!("前\r\n{new}")
-        );
-    }
-    let body = format!("note\n{old}\n{gate}\n");
-    assert_eq!(
-        replace(&body, "next", true).unwrap(),
-        body.replace(&old, &new)
-    );
-    assert_eq!(
-        crate::lane_text::visible(&body),
-        format!("note\nabc\n{gate}\n")
-    );
-    assert!(replace("legacy", "next", true)
-        .unwrap()
-        .contains("## Repair round"));
-}
-
-#[test]
-fn bug_3151_no_gate_in_lane_text() {
-    for spelling in [
-        "<!-- aida-fast-gate -->\nfast_gate=fail\n<!-- /aida-fast-gate -->",
-        "<!--AIDA-FAST-GATE-->",
-        "<!--   /aida-fast-gate -->",
-        "  FAST_GATE = fail",
-        "fast_gate=pass",
-        "<!-- /aida-lane-text -->",
-        "<!-- aida-lane-text sha=ba7816bf8f01 -->",
-    ] {
-        let body = crate::ship_from_seat::seat_pr_body(&format!("x\n\n{spelling}"), "seat");
-        assert_eq!(
-            crate::forge::fast_gate_body(&body, "head", "pass"),
-            format!(
-            "{body}\n<!-- aida-fast-gate -->\nfast_gate=pass head=head\n<!-- /aida-fast-gate -->\n"
-        )
-        );
-        assert!(
-            !crate::lane_text::visible(&body).contains(spelling),
-            "{body}"
-        );
-        assert_eq!(body.matches("<!-- /aida-lane-text -->").count(), 1);
-        assert_eq!(body.matches("<!-- aida-lane-text sha=").count(), 1);
-    }
-}
-
-#[test]
 fn bug_3151_publication() {
-    if !crate::test_env::run_path_isolated_test() {
-        bug_3151_publishes(&[("github", "gh"), ("gitlab", "glab")], false);
+    if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+        let log = String::from_utf8_lossy(&out.stderr);
+        assert!(!log.contains("no repair text posted"), "{log}");
+        return;
     }
+    bug_3151_cases(&[
+        "text", "retry", "other", "middle", "thread", "note", "merge", "large", "review",
+    ]);
 }
 
-// A draft for work the host committed: the notice of BUG-3109 stands outside
-// the lane's marks, so later rounds neither drop nor repeat it, and the change
-// stays a draft.
-// trace:BUG-3151 | ai:claude
 #[test]
-fn bug_3151_keeps_the_draft_notice() {
-    if !crate::test_env::run_path_isolated_test() {
-        bug_3151_publishes(&[("github", "gh")], true);
+fn bug_3151_empty() {
+    if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+        let log = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(
+            log.lines()
+                .filter(|s| *s == "no repair text posted: the lane gave none")
+                .count(),
+            12,
+            "{log}"
+        );
+        return;
     }
+    bug_3151_cases(&[
+        "merge only",
+        "",
+        "Refs: X",
+        "(Refs X)",
+        "Signed-off-by:Jane <j@example.org>",
+        "note only",
+    ]);
 }
 
-fn bug_3151_publishes(forges: &[(&str, &str)], host_committed: bool) {
+#[test]
+fn bug_3151_warnings() {
+    if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+        let log = String::from_utf8_lossy(&out.stderr);
+        let warnings: Vec<_> = log
+            .lines()
+            .filter(|s| s.starts_with("warning: no repair text posted:"))
+            .collect();
+        assert_eq!(warnings.len(), 8, "{log}");
+        for reason in [
+            "listing failed",
+            "post failed",
+            "stale head",
+            "branch `wrong`",
+        ] {
+            assert_eq!(
+                warnings.iter().filter(|s| s.contains(reason)).count(),
+                2,
+                "{log}"
+            );
+        }
+        assert_eq!(log.matches("The comments could not be read:").count(), 2);
+        return;
+    }
+    bug_3151_cases(&["listing", "post", "stale", "wrong"]);
+}
+
+fn bug_3151_cases(cases: &[&str]) {
     use crate::forge::{fake::RecordingForge, ChangeLookup, ChangeRef};
     use crate::ship_from_seat::{run_from, Deps, HOST_RECONCILE_SUBJECT};
     use std::fs;
-    for (provider, cli) in forges {
+    for (provider, cli) in [("github", "gh"), ("gitlab", "glab")] {
         let fx = fixture();
         let root = &fx.root;
         let _path = crate::test_env::EnvVarGuard::prepend_path(root);
-        fs::create_dir_all(fx.main.join(".aida")).unwrap();
-        fs::write(
-            fx.main.join(".aida/config.toml"),
-            format!("[forge]\nprovider = \"{provider}\"\n"),
-        )
-        .unwrap();
+        let url = format!("https://{provider}.com/a/b.git");
         crate::test_exec::write_executable(
             &root.join(cli),
             r#"#!/bin/sh
 cd "$(dirname "$0")" || exit 1
+[ "$1" = --version ] && exit 0
+mode=$(cat mode)
+case "$*" in *--include*) printf 'HTTP/1.1 200 OK\r\n\r\n';; esac
 case "$*" in
+  "api user "*|"api -X GET user "*) echo '{"login":"host","username":"host"}';;
+  *"page=2"|*"&page=2 "*|*"/reviews?"*) echo '[]';;
+  *"/comments?"*|*"/notes?"*)
+    if [ "$mode" = listing ]; then echo 'listing failed' >&2; exit 1; fi
+    echo 'human edit' > body
+    case "$*" in
+      *"pulls/"*) if [ "$mode" != thread ]; then echo '[]'; exit; fi;;
+      *"issues/"*) if [ "$mode" = thread ]; then echo '[]'; exit; fi;;
+    esac
+    cat comments;;
   "pr view "*|"api -X GET "*)
-    if [ -f stale ]; then rm stale; echo '{}'; exit; fi
-    jq -n --rawfile body body --arg head "$(cat head)" '{body:$body,description:$body,headRefOid:$head,sha:$head,headRefName:"fresh",source_branch:"fresh",isCrossRepository:false,source_project_id:1,target_project_id:1}' ;;
-  "pr edit "*|"api -X PUT "*)
-    echo edit >> order
-    if [ -f fail ]; then echo refused >&2; exit 1; fi
-    if [ "$1" = pr ]; then cat "$5" > body; else printf '%s' "${6#description=}" > body; fi ;;
-  *) exit 1 ;;
+    head=$(cat head)
+    branch=fresh
+    echo read >> reads
+    if [ "$mode" = stale ] || { [ "$mode" = text ] && [ "$(wc -l < reads)" = 1 ]; }; then
+      head=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    fi
+    if [ "$mode" = wrong ]; then branch=wrong; fi
+    jq -n --arg head "$head" --arg branch "$branch" '{headRefOid:$head,sha:$head,headRefName:$branch,source_branch:$branch,isCrossRepository:false,source_project_id:1,target_project_id:1}' ;;
+  "pr edit "*|"api -X PUT "*) echo overwritten > body;;
+  "pr comment "*|"mr note "*)
+    echo comment >> order
+    if [ "$mode" = post ]; then echo 'post failed' >&2; exit 1; fi
+    if [ "$1" = pr ]; then cat > posted; else printf %s "$5" > posted; fi
+    jq -n --rawfile body posted '[{id:5,body:$body,user:{login:"host"},author:{username:"host"}}]' > comments;;
+  *) echo "unexpected $*" >&2; exit 1;;
 esac
 "#,
         );
-        let (clone, _) =
-            seat_with_commit(&fx, "publish", "c0ffee315100", "fresh", "work (Refs BUG-1)");
+        let kind = if cli == "gh" {
+            crate::forge::ForgeKind::GitHub
+        } else {
+            crate::forge::ForgeKind::GitLab
+        };
+        assert_eq!(crate::resolve_forge_cli(kind), Some(root.join(cli)));
+        let lease = "c0ffee315100";
+        let (clone, initial) =
+            seat_with_commit(&fx, "publish", lease, "fresh", "work (Refs BUG-1)");
         let forge = RecordingForge {
             opens_as: Some(77),
+            metadata_branch: "fresh".into(),
             open_for_branch: ChangeLookup::Found(ChangeRef {
                 id: 77,
                 url: String::new(),
@@ -8936,62 +8921,75 @@ esac
             }),
             ..RecordingForge::new()
         };
-        forge
-            .branch_lookups
-            .lock()
-            .unwrap()
-            .push_back(ChangeLookup::NoChange);
-        let order = root.join("order");
+        let write = |file: &str, data: &str| fs::write(root.join(file), data).unwrap();
+        let read = |file: &str| fs::read_to_string(root.join(file)).unwrap();
         let deps = Deps {
             bundle: &test_bundle,
             commit: &no_commit,
-            forge: &|_| Box::new(forge.clone()),
-            after_open: &|_, _| {
-                use std::io::Write;
-                writeln!(
-                    fs::OpenOptions::new().append(true).open(&order).unwrap(),
-                    "after"
-                )
-                .unwrap();
+            forge: &|main| {
+                assert_eq!(git_ok(&fx.origin, &["rev-parse", "fresh"]), read("head"));
+                write("order", "push\n");
+                git_ok(main, &["remote", "set-url", "origin", &url]);
+                Box::new(forge.clone())
+            },
+            after_open: &|main, _| {
+                write("order", &format!("{}after\n", read("order")));
+                git_ok(
+                    main,
+                    &["remote", "set-url", "origin", fx.origin.to_str().unwrap()],
+                );
             },
         };
-        let publish = || {
-            let head = git_ok(&clone, &["rev-parse", "HEAD"]);
-            if host_committed {
+        let publish = || run_from(&fx.main, opts(&clone, false, false), &deps).unwrap();
+        write("head", &initial);
+        for draft in [false, true] {
+            if draft {
                 let dir = crate::lane_job::results_dir(&fx.main, "host-commits");
                 fs::create_dir_all(&dir).unwrap();
-                fs::write(dir.join(&head), "").unwrap();
+                fs::write(dir.join(&initial), "").unwrap();
             }
-            fs::write(&order, "").unwrap();
-            fs::write(root.join("head"), head).unwrap();
-            run_from(&fx.main, opts(&clone, false, false), &deps).unwrap();
-            fs::read_to_string(&order).unwrap()
-        };
-        assert_eq!(publish(), "after\n");
-        let opened = forge.opened.lock().unwrap()[0].clone();
-        assert_eq!(opened.draft, host_committed);
-        let first = opened.body;
-        let notice = "The lane did not say that the work is finished. Check it before you mark this ready.\n\n<!-- aida-lane-text sha=";
-        if host_committed {
-            assert!(first.contains(notice), "{first}");
-        } else {
-            assert!(first.starts_with("<!-- aida-lane-text sha="));
+            forge
+                .branch_lookups
+                .lock()
+                .unwrap()
+                .push_back(ChangeLookup::NoChange);
+            publish();
+            let opened = forge.opened.lock().unwrap().pop().unwrap();
+            assert_eq!(opened.draft, draft);
+            let footer = "Later rounds: see the comments headed 'Repair round'.";
+            assert!(opened.body.ends_with(footer));
+            assert_eq!(opened.body.matches(footer).count(), 1);
+            assert_eq!(
+                opened
+                    .body
+                    .contains("The lane did not say that the work is finished."),
+                draft
+            );
         }
-        assert!(first.contains("<!-- /aida-lane-text -->\n\nPublished from seat"));
-        let file = root.join("body");
-        let mut expected = crate::forge::fast_gate_body(&format!("Note\n{first}"), "old", "pass");
-        fs::write(&file, &expected).unwrap();
-        for (text, events) in [
-            ("next", "edit\nafter\n"),
-            ("", "after\n"),
-            ("Name: value", "after\n"),
-            ("merge", "edit\nafter\n"),
-            ("failure", "edit\nedit\nedit\nafter\n"),
-        ] {
-            let msg = format!("work (Refs BUG-1)\n\n{text}");
-            git_ok(&clone, &["commit", "--allow-empty", "-qm", &msg]);
-            if text == "merge" {
-                git_ok(&clone, &["checkout", "-qb", "other", "HEAD^"]);
+        for &mode in cases {
+            let large = "x".repeat(70000);
+            let note = "Host committed pending work after the last targeted test failed: test.";
+            let text = match mode {
+                "text" => "new\nRepair round, commit 0123456789ab\n\nRefs: X",
+                "note" => &format!("{note}\n\nlane"),
+                "note only" => note,
+                "large" => &format!("first\n{large}"),
+                _ => mode,
+            };
+            if mode != "merge only" {
+                git_ok(
+                    &clone,
+                    &[
+                        "commit",
+                        "--allow-empty",
+                        "-qm",
+                        &format!("work (Refs BUG-1)\n\n{text}"),
+                    ],
+                );
+            }
+            if mode.starts_with("merge") {
+                let base = if mode == "merge" { "HEAD^" } else { "HEAD" };
+                git_ok(&clone, &["checkout", "-qb", "other", base]);
                 git_ok(
                     &clone,
                     &["commit", "--allow-empty", "-qm", "other (Refs BUG-1)"],
@@ -9000,23 +8998,104 @@ esac
                 let host = format!("{HOST_RECONCILE_SUBJECT} (Refs BUG-1)");
                 git_ok(&clone, &["merge", "-q", "--no-ff", "-m", &host, "other"]);
             }
-            if text == "failure" {
-                fs::write(root.join("fail"), "").unwrap();
+            let head = git_ok(&clone, &["rev-parse", "HEAD"]);
+            if mode.starts_with("note") {
+                let dir = crate::lane_job::results_dir(&fx.main, lease);
+                fs::create_dir_all(&dir).unwrap();
+                fs::write(dir.join("host-pending-commit"), &head).unwrap();
             }
-            if text == "next" {
-                fs::write(root.join("stale"), "").unwrap();
+            let heading = format!("Repair round, commit {}", &head[..12]);
+            let comment = |id, author: &str, body: &str| {
+                serde_json::json!({
+                    "id":id, "body":body, "author":{"username":author}, "user":{"login":author},
+                    "type": if mode == "thread" {"DiffNote"} else {"Note"}
+                })
+            };
+            let comments = match mode {
+                "other" => vec![comment(1, "other", &heading)],
+                "middle" => vec![comment(2, "host", &format!("hello\n{heading}"))],
+                "thread" => vec![comment(3, "host", &heading)],
+                _ => vec![],
+            };
+            write("comments", &serde_json::to_string(&comments).unwrap());
+            write("mode", mode);
+            write("head", &head);
+            write("reads", "");
+            write("body", "original");
+            write("posted", "");
+            publish();
+            if mode.starts_with("note") {
+                assert_eq!(
+                    forge.commented.lock().unwrap().pop(),
+                    Some((77, format!("Published commit `{head}`. {note}")))
+                );
             }
-            assert_eq!(publish(), events, "{provider} {text}");
-            if events == "edit\nafter\n" {
-                expected = crate::lane_text::replace(&expected, text, true).unwrap();
-                assert_eq!(publish(), "after\n");
+            if mode == "listing" || mode == "review" {
+                let newest = "Repair round, commit 123456789abc\n\nnewest (BUG-900)\nSlice-Scope: BUG-1 AC2 deferred";
+                let rows = [
+                    comment(1, "host", "Repair round, commit aaaaaaaaaaaa\n\noldest"),
+                    comment(2, "host", "Repair round, commit bbbbbbbbbbbb\n\nsecond"),
+                    comment(3, "host", newest),
+                    comment(4, "someone", &heading),
+                ];
+                write("comments", &serde_json::to_string(&rows).unwrap());
+                git_ok(&fx.main, &["remote", "set-url", "origin", &url]);
+                let (coverage, body, prompt) = crate::review_prompt::review_inputs(
+                    &fx.main,
+                    77,
+                    &[],
+                    Ok(("work (Refs BUG-1)".into(), "original".into())),
+                );
+                assert!(coverage.delivered.is_empty());
+                assert!(coverage.referenced.is_empty());
+                assert_eq!(coverage.slice_refs, ["BUG-1"]);
+                assert_eq!(body.unwrap(), "original");
+                if mode == "listing" {
+                    assert!(
+                        prompt.contains("The comments could not be read:")
+                            && prompt.contains("listing failed"),
+                        "{prompt}"
+                    );
+                } else {
+                    assert!(prompt.contains("Text of the latest repair round, written by the lane. A claim, not a proof."));
+                    assert!(
+                        prompt.contains("123456789abc (older commit")
+                            && prompt.contains("newest (BUG-900)"),
+                        "{prompt}"
+                    );
+                    assert!(!prompt.contains("oldest") && !prompt.contains("second"));
+                }
+                git_ok(
+                    &fx.main,
+                    &["remote", "set-url", "origin", fx.origin.to_str().unwrap()],
+                );
             }
-            assert_eq!(fs::read_to_string(&file).unwrap(), expected);
-            assert_eq!(
-                expected.matches(notice).count(),
-                usize::from(host_committed)
-            );
+            if mode == "stale" {
+                assert_eq!(read("reads").lines().count(), 3);
+            }
+            let expected = match mode {
+                "text" => "new\n Repair round, commit 0123456789ab",
+                "note" => "lane",
+                "large" => "first\n(cut here: the rest is in the commit message)",
+                "retry" | "other" | "middle" | "thread" | "merge" | "review" => mode,
+                _ => {
+                    assert_eq!(read("posted"), "", "{provider} {mode}");
+                    let order = if mode == "post" {
+                        "push\ncomment\nafter\n"
+                    } else {
+                        "push\nafter\n"
+                    };
+                    assert_eq!(read("order"), order);
+                    continue;
+                }
+            };
+            assert_eq!(read("order"), "push\ncomment\nafter\n", "{provider} {mode}");
+            assert_eq!(read("posted"), format!("{heading}\n\n{expected}"));
+            assert_eq!(read("body"), "human edit\n");
+            if mode == "retry" {
+                publish();
+                assert_eq!(read("order"), "push\nafter\n");
+            }
         }
-        assert!(forge.readied.lock().unwrap().is_empty());
     }
 }

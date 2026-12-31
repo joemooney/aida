@@ -9,6 +9,49 @@ use colored::Colorize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
+// trace:BUG-3151 | ai:codex
+pub(crate) fn latest_repair(root: &std::path::Path, id: u64, head: Option<&str>) -> String {
+    let read = || -> Result<String> {
+        let forge = crate::review_comments::publication_forge(root)?;
+        let change = crate::forge::ChangeRef {
+            id,
+            url: String::new(),
+            branch: String::new(),
+            base: String::new(),
+            title: None,
+        };
+        // Both providers list general comments in creation order.
+        let Some(comment) = crate::ship_from_seat::repair_comments(&*forge, &change)?.pop() else {
+            return Ok(String::new());
+        };
+        let sha =
+            &comment.body.lines().next().unwrap()[crate::ship_from_seat::REPAIR_HEADING.len()..];
+        let current = match head {
+            Some(head) => head.starts_with(sha),
+            None => forge
+                .change_metadata(id, &mut crate::network_retry::NoopSink)?
+                .head_sha
+                .starts_with(sha),
+        };
+        let age = if current {
+            ""
+        } else {
+            " (older commit, not the head under review)"
+        };
+        let text = comment.body.split_once('\n').map_or("", |(_, body)| body);
+        Ok(format!(
+            "\n\nText of the latest repair round, written by the lane. A claim, not a proof.\n\
+             Commit {sha}{age}\n\n{}\n\n",
+            text.trim_start_matches(['\r', '\n'])
+        ))
+    };
+    read().unwrap_or_else(|error| {
+        let warning = format!("The comments could not be read: {error:#}");
+        eprintln!("{warning}");
+        format!("\n\n{warning}\n\n")
+    })
+}
+
 /// trace:STORY-67 | ai:claude
 pub(crate) fn generate_review_prompt(
     storage: &Storage,
@@ -18,6 +61,7 @@ pub(crate) fn generate_review_prompt(
     write_path: Option<&str>,
 ) -> Result<()> {
     let store = storage.load()?;
+    let mut repair = String::new();
 
     // Resolve the spec list. Preference order: --specs explicit,
     // --pr range parse, error if neither.
@@ -55,7 +99,8 @@ pub(crate) fn generate_review_prompt(
         let messages = git_log_messages(&project_root, &base, &head)?;
         let metadata = crate::forge::forge_for_kind(&project_root, forge.forge_kind())
             .change_title_and_body(pr_n);
-        let (coverage, body) = prompt_change_inputs(&messages, metadata);
+        let (coverage, body, display) = review_inputs(&project_root, pr_n, &messages, metadata);
+        repair = display;
         if coverage.delivered.is_empty() && coverage.slice_refs.is_empty() {
             if body.is_none() {
                 anyhow::bail!(
@@ -83,6 +128,7 @@ pub(crate) fn generate_review_prompt(
     let mut out = String::new();
     out.push_str("# Review Prompt\n\n");
     out.push_str(&header_subtitle);
+    out.push_str(&repair);
     out.push_str("\n\n");
     if let Some(note) = &staleness_note {
         out.push_str("## Staleness\n\n");
@@ -139,17 +185,25 @@ pub(crate) fn generate_review_prompt(
     Ok(())
 }
 
+// trace:BUG-3151 | ai:codex
+pub(crate) fn review_inputs(
+    root: &std::path::Path,
+    pr: u64,
+    messages: &[String],
+    metadata: Result<(String, String)>,
+) -> (ReviewCoverage, Option<String>, String) {
+    let repair = latest_repair(root, pr, None);
+    let (coverage, body) = prompt_change_inputs(messages, metadata);
+    (coverage, body, repair)
+}
+
 // trace:BUG-2683 | ai:codex
 fn prompt_change_inputs(
     messages: &[String],
     metadata: Result<(String, String)>,
 ) -> (ReviewCoverage, Option<String>) {
     match metadata {
-        // trace:BUG-3151 | ai:codex
-        Ok((title, body)) => (
-            prompt_coverage(messages, &title),
-            Some(crate::lane_text::visible(&body)),
-        ),
+        Ok((title, body)) => (prompt_coverage(messages, &title), Some(body)),
         Err(err) => {
             eprintln!("warning: could not read change title or slice scope: {err:#}");
             (review_coverage_from_commits(messages), None)
