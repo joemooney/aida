@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 6767 about to land
+due_since: 2026-12-31T03:21:27.012539400Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-31T03:14:10.514298133Z
+  job: landing-drought
+  error: 'exit 1: '
