@@ -1,0 +1,36 @@
+id: 01a2ca88-d5fc-73c2-be3e-6bf568418de3
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-883
+title: 'Review PR-6810: [AI:codex] perf(statusline): the slow parts of the status line are kept for five seconds (Refs BUG-3108)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2ca09`) for branch `bug-3108-kept-parts`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6810>
+  - Branch: `bug-3108-kept-parts` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-3108
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6810` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T05:18:15.036367292Z
+modified_at: 2026-12-31T05:18:15.036367292Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: ca3524d6f467b8d19d1c741cf6d06a173de78e95
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ca3524d6f46
+  session: 01a2ca091424
