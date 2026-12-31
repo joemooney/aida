@@ -36,12 +36,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:24:45.729008235Z
-modified_at: 2026-12-31T09:46:48.687998522Z
+modified_at: 2026-12-31T09:52:43.821687589Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:56b7a3fd
 - deferred-comment:finding-hash:9508eab3
 - deferred-comment:finding-hash:adc9488b
+- deferred-comment:finding-hash:c4535481
+- deferred-comment:finding-hash:cb09539e
 - deferred-comment:finding-hash:f7de8c02
 relationships:
 - rel_type:
@@ -260,6 +262,30 @@ comments:
   content: Implementer push 880b04b409d8 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-31T09:46:48.687997177Z
   modified_at: 2026-12-31T09:46:48.687997177Z
+- id: 01a2cb84-2059-7d21-8d3b-e307b612ab0f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c4535481
+
+    from-review:BUG-3141
+    Reviewed sha: 880b04b409d8eab29490c3c46f4cd73dcba0a0ae
+
+    BUG-3141 AC3 says “a file that `init` writes below `.aida/` and that git would ignore turns the test red, unless a short list calls it the computer's own.” The new tests/bug_3141.rs:100–117 checks only preview.artifacts. For a concrete fault, omit !.aida/project.toml from the fresh ignore block. Full init still writes the shared manifest separately at init_cmd.rs:2260 via scaffold_init.rs:444–457. Git would ignore it. The new comparison should fail, but the path never enters the preview loop and the fresh CLI test checks only six fixed names. Separate literal assertions for the manifest do not exercise this comparison. Include the actual full-init outputs outside the preview in the Git check.
+  created_at: 2026-12-31T09:52:43.609628859Z
+  modified_at: 2026-12-31T09:52:43.609628859Z
+  session_id: 01a2cb80523a
+- id: 01a2cb84-212d-7502-83d9-7da4359105d3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cb09539e
+
+    from-review:BUG-3141
+    Reviewed sha: 880b04b409d8eab29490c3c46f4cd73dcba0a0ae
+
+    BUG-3141 currently shows done. If the PR remains partial, the advisor should restore in-progress before landing. Under BUG-2696 a Refs commit can still complete a done spec.
+  created_at: 2026-12-31T09:52:43.821683581Z
+  modified_at: 2026-12-31T09:52:43.821683581Z
+  session_id: 01a2cb80523a
 history:
 - id: 01a2c7ff-35c9-70e3-ab0c-7d6f4093f6b9
   author: joe
