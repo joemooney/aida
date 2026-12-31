@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-31T07:59:32.861999768Z
+modified_at: 2026-12-31T08:08:51.804943456Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18382c08
@@ -61,11 +61,13 @@ tags:
 - deferred-comment:finding-hash:9651eb64
 - deferred-comment:finding-hash:96c88af1
 - deferred-comment:finding-hash:b11352e5
+- deferred-comment:finding-hash:c4af8b79
 - deferred-comment:finding-hash:c769065c
 - deferred-comment:finding-hash:d9d90d83
 - deferred-comment:finding-hash:e6c014ed
 - deferred-comment:finding-hash:e8e65fcf
 - deferred-comment:finding-hash:eb7b2f65
+- deferred-comment:finding-hash:f8e88ae7
 - deferred-comment:finding-hash:f9a76685
 - deferred-comment:finding-hash:fca65171
 relationships:
@@ -837,6 +839,30 @@ comments:
   created_at: 2026-12-31T07:59:32.861993559Z
   modified_at: 2026-12-31T07:59:32.861993559Z
   session_id: 01a2c9b7a27e
+- id: 01a2cb25-087d-75e1-a819-0fc1df56a63b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c4af8b79
+
+    from-review:STORY-4658
+    Reviewed sha: 83d1055c84207bb1f4094f652ebe36d3eada17d1
+
+    STORY-4658 “A refused dispatch request stays waiting and is not used up.” Start an eligible Codex impl via serve with no PR, lease or tree. Create paused.json after run_impl_verb passes dispatch.rs:2908 but before the detached agent checks admission. agent_codex_background.rs:779 propagates the refusal from agent_launch.rs:5524 and orchestrator_leases.rs:1066 maps it to 45. dispatch.rs:3287 classifies this pre-launch refusal as Failed, and :1765 finalizes the request instead of returning it to Pending at :1724. The same downstream failure handling exists on 09cf9debca463686ca5a7dccdf09e909a44a0f8b. The new runner check covers only pauses already visible at its first read. Carry the Codex pre-launch pause through the deferred path and test the interval between runner admission and agent setup.
+  created_at: 2026-12-31T08:08:51.581713919Z
+  modified_at: 2026-12-31T08:08:51.581713919Z
+  session_id: 01a2cb1e49c5
+- id: 01a2cb25-095c-7323-a80c-1e7f5ff912ac
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f8e88ae7
+
+    from-review:STORY-4658
+    Reviewed sha: 83d1055c84207bb1f4094f652ebe36d3eada17d1
+
+    STORY-4658 is Done according to aida show. If this lands as a partial Refs publication, the advisor should return the spec to In Progress first so BUG-2696 reconciliation cannot complete it.
+  created_at: 2026-12-31T08:08:51.804938803Z
+  modified_at: 2026-12-31T08:08:51.804938803Z
+  session_id: 01a2cb1e49c5
 history:
 - id: 01a2c43c-6ca7-72e0-91c3-1bd987892a1a
   author: joe
