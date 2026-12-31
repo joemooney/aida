@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T05:23:37.943747Z
-modified_at: 2026-12-31T07:21:46.551679098Z
+modified_at: 2026-12-31T19:11:42.207052683Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -199,6 +199,13 @@ comments:
   created_at: 2026-12-31T07:21:46.551679098Z
   modified_at: 2026-12-31T07:21:46.551679098Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cd83-e0f7-79b0-b79e-3f04b0ce9d53
+  author: joe
+  content: 'Advisor ruling: PR 6783: As in brief-BUG-3118-r2.md: one attribution rule for older verdicts, the waiting copy goes for every final verdict, a reviewer that ends without a verdict counts into the same mark as a stopped one.'
+  created_at: 2026-12-31T19:11:41.815081747Z
+  modified_at: 2026-12-31T19:11:41.815081747Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c6f1-b555-73b3-9c59-25f2264ad0ec
