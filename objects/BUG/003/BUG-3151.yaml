@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T20:20:53.347987163Z
-modified_at: 2026-12-31T09:03:38.438161175Z
+modified_at: 2026-12-31T09:03:44.857726677Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:40f3bee8
@@ -159,6 +159,28 @@ comments:
   content: 'Advisor ruling: PR 6804: advisor ruling 2026-12-30 (ruling-3151-r2): comment instead of edit; brief ee05d610a3ec signed'
   created_at: 2026-12-31T09:03:38.292177947Z
   modified_at: 2026-12-31T09:03:38.292177947Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb57-480c-7883-8746-b504106f0d01
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3151):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: e6a4cb314b3f
+    Recorded: 2026-12-31T04:10:40.848997966+00:00
+    Findings:
+    1. BUG-3151.ac2a0b16 “A text outside the marks is never lost or moved, also when a person deleted one of the two marks.” On pinned main a6004b06efd740f89e8ed132f24b017231d790b5, manual ship --from-seat on an existing PR with a descriptive title leaves the body alone. The new ship_from_seat.rs:3034,3295 calls forge.rs:8030–8107 to GET the description and then send a full replacement. A person appending a note after GET but before PUT or pr edit loses that note even when the branch and head remain identical. A successful write ends the retry loop. Protect the body revision at write time or decline automatic replacement where the provider cannot guarantee preservation. Exercise an intervening edit on both providers.
+    2. BUG-3151.ac2a0b16 “A text outside the marks is never lost or moved, also when a person deleted one of the two marks.” On a6004b06efd740f89e8ed132f24b017231d790b5 a manual rework leaves a legacy paragraph such as “Example `<!-- aida-fast-gate -->` in the docs” intact. With no actual gate or lane marks, lane_text.rs:68–70 splits at the literal substring inside the inline code and inserts a heading and body in the middle of that paragraph. Match a complete standalone gate block and append after the paragraph otherwise.
+    3. BUG-3151 point 4 requires preserving the existing body for a subject-only or trailer-only publication. On a6004b06efd740f89e8ed132f24b017231d790b5 the existing body survives. ship_from_seat.rs:3285–3297 only recognizes keys with a literal colon-space. A body consisting of the AIDA trailer (Refs BUG-1) or the Git trailer Signed-off-by:Jane <jane@example.org> replaces the prior marked explanation. Also, commit_planned at line 395 adds the host's pending_test_summary for a failed targeted test even when the lane declared no body. That host note alone now replaces the lane's text. Distinguish declared lane prose from trailers and verified host notes before editing, and retain the separate failure notice.
+    4. On a6004b06efd740f89e8ed132f24b017231d790b5 plan_cmd.rs:255 preserves the body of an older PR containing a fenced example with a standalone literal <!-- /aida-lane-text --> line. The new lane_text.rs:27–30 removes that line even with no opening mark, changing the captured example. It also strips any standalone opening with arbitrary text in place of a checksum. Restrict removal to recognized generated delimiters and preserve literal examples and malformed marks in plan capture and review inputs.
+    5. BUG-3151 point 3 specifies “Round N” for a legacy or edited body. lane_text.rs:70 always writes ## Repair round, including for successive edited rounds. Number appended rounds and preserve the number across retries. The advisor also requires duplicate marks to count as absent. At lines 62–65, two copies of the valid abc fixture with ## Repair round before the second cause that second copy to be overwritten when publishing next. The suffix check alone does not establish ownership of the second pair. Preserve ambiguous bodies and distinguish a retry of a generated round from a duplicate pair.
+    6. BUG-3151.ac79b6db “Each of the five points has a test through the publication step with a made-up forge, for GitHub and GitLab.” The new fixture at bug_home_038_seat_publish_tests.rs:8866–8905 always starts with a valid marked body. Point 3 runs only through replace at 8680–8733. The publication loop checks event order and final bytes but never checks the exact no-text diagnostic or the single failure warning and reason. Its stale response is {}, so a mismatched head with otherwise valid metadata is untested. Exercise legacy, edited and damaged bodies, diagnostics, wrong head and branch through both publication paths. Assert independent expected text rather than deriving it with replace.
+    7. The new seat body write at ship_from_seat.rs:3034 and 3295 has no publication-level regression for an intervening human edit, host-generated failure summary without lane prose, or a reconciliation-only round. The merge fixture always adds a fresh lane commit. Add both-provider cases that prove outside notes survive and that old declarations cannot be reused as a new round's text.
+    8. BUG-3151 remains incomplete. The PR title “[AI:codex] fix(lanes): a repair round's text reaches the pull request (BUG-3151)” and both subjects a81f18ae5ba and e6a4cb314b3 use completing trailers. Require (Refs BUG-3151) in the title and publication subjects while claimed criteria remain unmet. Verify the resulting head before approval.
+    9. Advisor follow-up for BUG-3151. aida show reports Done from the earlier publication a81f18ae5ba. Set it back to in-progress before landing an incomplete slice because BUG-2696 in db_reconcile.rs can complete a Done spec even with a Refs commit.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-31T09:03:44.652777991Z
+  modified_at: 2026-12-31T09:03:44.652777991Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
