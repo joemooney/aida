@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:16.139167678Z
-modified_at: 2026-12-31T04:45:37.566936304Z
+modified_at: 2026-12-31T04:48:20.627930099Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:09aec7b9
@@ -228,6 +228,13 @@ comments:
     Aim at 25 program and 90 test lines. The title stays "(BUG-3143)" when the changed criteria are all met.
   created_at: 2026-12-31T04:41:28.788873794Z
   modified_at: 2026-12-31T04:41:28.788873794Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ca6d-7676-7973-989b-f2a6256f061f
+  author: joe
+  content: 'ADVISOR 2026-12-30: brief of round 2 signed, sha 78c60ba104c2.'
+  created_at: 2026-12-31T04:48:20.627930099Z
+  modified_at: 2026-12-31T04:48:20.627930099Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
