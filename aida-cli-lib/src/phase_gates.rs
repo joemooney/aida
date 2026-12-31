@@ -102,6 +102,8 @@ pub(crate) fn ensure_queued_for_implementer(
 ) -> Result<Phase1Admission> {
     // trace:TASK-3799 | ai:codex — refuse before even an implicit queue row.
     if !resumed {
+        // trace:STORY-4658 | ai:codex
+        crate::project_pause::check_start(spec, Some("implementer"), (None, None))?;
         crate::wip_limit::admit_phase1(project_root, storage, spec, over_wip)?;
     }
     let admission = Phase1Admission {

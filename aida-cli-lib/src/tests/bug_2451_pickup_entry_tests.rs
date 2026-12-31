@@ -2647,6 +2647,276 @@ mod story_4658 {
 
     const PAUSED: &str = r#"{"schema_version":1,"paused":true,"since":"yesterday","by":"Sam"}"#;
     const RUNNING: &str = r#"{"schema_version":1,"paused":false}"#;
+    // trace:STORY-4658 | ai:codex
+    fn auto_case(pause: Option<&str>, queued: bool, plan: bool, evidence: &str) {
+        use crate::auto_complete::{AutoCompleteVariant, EscalateMode, Phase};
+        let mut p = Project::new(pause);
+        let main = &p.fx.main;
+        story_2768_snapshot(main, 0);
+        p._ambient.set_key("AIDA_CONTAINED", "0");
+        let user = HERMETIC_TEST_USER;
+        let spec = "BUG-2451";
+        let mut row = p.storage.queue_list(user, false).unwrap().remove(0);
+        if !queued || plan {
+            p.storage.queue_remove(user, &row.requirement_id).unwrap();
+        }
+        if plan {
+            p._ambient.set_key("AIDA_WITH_PLAN", "1");
+            let dir = crate::session::claude_project_dir(main).unwrap();
+            fs::create_dir_all(&dir).unwrap();
+            let line = serde_json::json!({
+                "type": "user", "cwd": main,
+                "message": {"role": "user", "content": "/aida-pickup BUG-2451"}
+            });
+            fs::write(dir.join("prior.jsonl"), format!("{line}\n")).unwrap();
+            assert_eq!(
+                crate::session::list_scope_sessions(spec).unwrap()[0].id,
+                "prior"
+            );
+            let launch =
+                crate::resolve_queue_work_launch(spec, Some(""), false, None, None).unwrap();
+            assert!(matches!(launch, crate::QueueWorkLaunch::Resume(id) if id == "prior"));
+            if queued {
+                row.for_role = Some("reviewer".into());
+                p.storage.queue_add(row).unwrap();
+            }
+        }
+        p.storage
+            .update_atomically(|s| {
+                s.requirements[0].execution_mode = Some(aida_core::ExecutionMode::Drain);
+            })
+            .unwrap();
+        let child = p.fx.root.join("fake-aida");
+        crate::test_exec::write_executable(
+            p.fx.root.join("vendor").as_path(),
+            "#!/bin/sh\nexit 45\n",
+        );
+        let log = p.fx.root.join("children");
+        crate::test_exec::write_executable(
+            &child,
+            format!(
+                r#"#!/bin/sh
+echo "$@" >> '{}'
+case "$*" in
+    'queue work '*--plan-only*) ;;
+    'queue work '*) exec '{}/vendor' ;;
+esac
+"#,
+                log.display(),
+                p.fx.root.display()
+            ),
+        );
+        let _exe = crate::kernel::test_aida_exe::set(child);
+        let store = main.join(".aida-store");
+        let queue = store.join(format!("registry/queues/{user}.yaml"));
+        let object = store.join(aida_core::object_store::relative_object_path(spec).unwrap());
+        let before = (fs::read(&queue).unwrap(), fs::read(&object).unwrap());
+        match evidence {
+            "open" => p.forge(
+                "printf '42\\twork (BUG-2451)\\thttps://example.invalid/42\\tbug-2451\\tmain\\n'",
+            ),
+            "tree" => p.tree(&p.lane(), "bug-2451"),
+            "unreadable" => fs::create_dir(&p.file).unwrap(),
+            "offline" => p.forge("echo unavailable >&2; exit 1"),
+            _ => {}
+        }
+        let resume = (evidence == "resume").then_some(crate::ResumeEntry {
+            start_phase: Phase::Implementer,
+            branch: None,
+            pr: None,
+            head_sha: None,
+            from_pr: false,
+            ci_terminal_sha: None,
+            ci_terminal_green: None,
+        });
+        eprintln!("BEGIN");
+        println!("BEGIN");
+        let result = crate::run_auto_complete(
+            &p.storage,
+            user,
+            spec,
+            AutoCompleteVariant::Full,
+            false,
+            None,
+            None,
+            EscalateMode::Blocks,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            resume,
+        );
+        println!("END");
+        eprintln!("END");
+        assert_eq!(result.failed_phase, Some(Phase::Implementer));
+        assert!(crate::list_leases(main).is_empty());
+        assert_eq!(
+            main.join(".aida/drain-state.json").exists(),
+            evidence == "resume"
+        );
+        let runs = main.join(".aida/orchestrator-runs");
+        assert!(!runs.exists() || fs::read_dir(runs).unwrap().next().is_none());
+        let children = fs::read_to_string(&log).unwrap_or_default();
+        if evidence == "tree" {
+            // A registered branch reaches the same later branch collision on both runs.
+            let failure = result.failure.unwrap();
+            assert!(
+                failure.reason.contains("candidate branch names are taken"),
+                "{}",
+                failure.reason
+            );
+            return;
+        }
+        if matches!(evidence, "refuse" | "unreadable" | "offline") {
+            assert!(!log.exists(), "{children}");
+            assert_eq!(
+                (fs::read(queue).unwrap(), fs::read(object).unwrap()),
+                before
+            );
+            assert!(result.shelved_reason.is_none());
+            return;
+        }
+        assert!(
+            children.contains("queue work BUG-2451 --session-id"),
+            "{children}"
+        );
+        if !evidence.is_empty() {
+            return;
+        }
+        // The recording queue-add child leaves the original file in place.
+        assert_eq!(fs::read(queue).unwrap(), before.0);
+        let req = p.storage.load().unwrap().requirements.remove(0);
+        assert_eq!(req.status, aida_core::RequirementStatus::Approved);
+        assert_eq!(req.comments.len(), 2);
+        assert!(req.comments.iter().any(|c| c.content.contains("phase 1")));
+        let prefix = if plan {
+            "queue work BUG-2451 --plan-only\nplan promote BUG-2451\n"
+        } else if queued {
+            ""
+        } else {
+            "queue add BUG-2451 --for implementer --no-scope\n"
+        };
+        let session = regex::Regex::new(r"--session-id [a-f0-9-]{36}").unwrap();
+        let args = session.replace_all(&children, "--session-id ID");
+        let work = format!(
+            "queue work BUG-2451 --session-id ID --branch bug-2451 --path {} --role implementer\n",
+            p.lane().display()
+        );
+        assert_eq!(args, format!("{prefix}{work}{work}"));
+        let query = r#"--state open --limit 101 --json number,title,url,headRefName,baseRefName,isDraft -q .[] | "\(.number)	\(.title)	\(.url)	\(.headRefName)	\(.baseRefName)""#;
+        let pair = format!("pr list --search BUG-2451 {query}\npr list {query}\n");
+        assert_eq!(fs::read_to_string(p.calls).unwrap(), pair.repeat(5));
+    }
+
+    fn running_cases(queued: bool, plan: bool) {
+        if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+            let stdout = String::from_utf8(out.stdout).unwrap();
+            assert_eq!(stdout.matches("BEGIN\nEND\n").count(), 2, "{stdout}");
+            let stderr = String::from_utf8(out.stderr).unwrap();
+            let session =
+                regex::Regex::new(r"child session [0-9a-f]{8} exited with code 45 after [0-9]+ms")
+                    .unwrap();
+            let path = regex::Regex::new(r"/[^\n]+/aida-bug-2451").unwrap();
+            let normalized =
+                session.replace_all(&stderr, "child session ID exited with code 45 after TIME");
+            let normalized = path.replace_all(&normalized, "LANE");
+            let prefix = if plan {
+                "\n📝 plan prelude: BUG-2451 (plan phase → promote → drain)\n"
+            } else if queued {
+                ""
+            } else {
+                "  ℹ BUG-2451 is not queued — queueing it for the implementer\n"
+            };
+            let expected = "
+🚀 auto-complete: BUG-2451 (full pipeline)
+   watch live: aida drain status
+
+▶ Phase 1/6: implementer session
+  ↳ phase 1 workspace requested: LANE [bug-2451]
+  ⓘ implementer session exited 45 — verifying by substrate before classifying (a non-zero exit after committed work is not a failure)
+  ⓘ phase 1 child session ID exited with code 45 after TIME without a session lease or an orchestrator handoff receipt: no implementer session started, so there is nothing to resume; launching one clean replacement (attempt 2/2)
+  ⓘ implementer session exited 45 — verifying by substrate before classifying (a non-zero exit after committed work is not a failure)
+
+✗ phase 1 (implementer session) failed: phase 1 child session ID exited with code 45 after TIME without a session lease or an orchestrator handoff receipt: no implementer session started, so there is nothing to resume. The single clean replacement launch already ran and lost its state the same way; no session lease was left behind, and that replacement launch did not advance BUG-2451 — the store reports BUG-2451 as In Progress. The elapsed time above is that replacement child's own lifetime; phase 1's recorded duration covers every launch in the phase, not this child alone
+  → The implementer never launched — see the failure detail above for the preflight/lease refusal it hit. Resolve that, then retry: `aida queue work BUG-2451`.
+
+⏸ BUG-2451 parked for triage — not a crash. Fix the blocker, then re-drive.
+  → `aida why BUG-2451` (what failed) · `aida findings list` (all parked work)
+  ↩ phase-1 startup failed before acquiring a lease — status restored to Approved (re-queueable); no work was stranded
+  📋 recorded this failure as a comment on BUG-2451 (no new spec filed) — read it: `aida comment list BUG-2451`
+";
+            assert_eq!(
+                normalized,
+                format!("BEGIN\n{prefix}{expected}END\n").repeat(2)
+            );
+            return;
+        }
+        for pause in [None, Some(RUNNING)] {
+            auto_case(pause, queued, plan, "");
+        }
+    }
+
+    #[test]
+    fn story_4658_a_running_new() {
+        running_cases(false, false);
+    }
+
+    #[test]
+    fn story_4658_a_running_queued() {
+        running_cases(true, false);
+    }
+
+    #[test]
+    fn story_4658_a_running_plan() {
+        running_cases(true, true);
+    }
+
+    #[test]
+    fn story_4658_a_paused() {
+        if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+            let errors = String::from_utf8(out.stderr).unwrap();
+            let message = "BUG-2451 was not started: this project is paused on this computer since yesterday by Sam. Work under way goes on. The change keeps its status and its place in the queue. Other computers are not affected.";
+            assert_eq!(errors.matches(message).count(), 4, "{errors}");
+            return;
+        }
+        for queued in [false, true] {
+            for plan in [false, true] {
+                auto_case(Some(PAUSED), queued, plan, "refuse");
+            }
+        }
+    }
+
+    #[test]
+    fn story_4658_a_errors() {
+        if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+            let errors = String::from_utf8(out.stderr).unwrap();
+            assert_eq!(
+                errors.matches("paused.json cannot be read").count(),
+                2,
+                "{errors}"
+            );
+            assert!(errors.contains("expected schema_version 1"), "{errors}");
+            assert!(errors.contains("unavailable"), "{errors}");
+            return;
+        }
+        auto_case(None, false, false, "unreadable");
+        auto_case(Some(r#"{"schema_version":2}"#), false, false, "refuse");
+        auto_case(Some(PAUSED), false, false, "offline");
+    }
+
+    #[test]
+    fn story_4658_a_under_way() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        for evidence in ["open", "tree", "resume"] {
+            for pause in [None, Some(PAUSED)] {
+                auto_case(pause, true, false, evidence);
+            }
+        }
+    }
 
     #[test]
     fn story_4658_read() {

@@ -47,6 +47,12 @@ Three cross-cutting truths the tree assumes:
 
 **Reach for it when** — you want to see what's teed up (`queue list`), add an approved spec to it (`queue add`), or start working the head (`queue work`). `queue work --auto-complete` is the autonomous drain — it drives the full lifecycle (implement → CI → review → merge → pull) per item.
 
+A project can be paused on one computer through `.aida/paused.json`, a file AIDA only reads.
+During a pause, work under way continues and new implementer work cannot start.
+`aida queue work <SPEC> --auto-complete` checks for a pause before adding the named change to the queue.
+If the pause begins between that check and launch, the launch itself refuses and you may need to restore the queue entry or status by hand.
+<!-- trace:STORY-4658 | ai:codex -->
+
 **Don't reach for it when** — the spec isn't approved yet (approval comes first; the queue is post-approval); or you want the *unqueued* approved work (that's `backlog`); or you're trying to see who's *actively working* something (that's `aida session leases`, not `queue list`).
 
 **Key options / subcommands (rationale only).**
