@@ -1,0 +1,38 @@
+id: 01a2caec-573e-7393-b583-6ae846c19c90
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1194
+title: 'Review PR-6815: [AI:claude] chore(batch): three small approved changes and a test repair in one landing (BUG-3140, BUG-3157, BUG-3138)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `batch-2-easy`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6815>
+  - Branch: `batch-2-easy` → `main`
+
+  ## Covers
+
+  - BUG-3138
+  - BUG-3157
+  - BUG-3140
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6815` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T07:06:56.190709892Z
+modified_at: 2026-12-31T07:06:56.190709892Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: ca3524d6f467b8d19d1c741cf6d06a173de78e95
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ca3524d6f46
+  vendor: claude
+  session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
