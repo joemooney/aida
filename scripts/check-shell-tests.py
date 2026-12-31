@@ -22,15 +22,8 @@ condition_can_run = runpy.run_path(
     str(Path(__file__).with_name("discover-python-tests.py"))
 )["condition_can_run"]
 
-KNOWN_RED = {
-    "test_bug_1802_unauthorized_review.sh": "TASK-4435: hard-coded manifest in an old checkout",
-    "test_bug_1810_store_trailer.sh": "TASK-4435: hard-coded hook in an old checkout",
-    "test_bug_1809_is_ancestor_timeout.sh": "TASK-4435: reads .requirements[0] from a JSON list",
-    "test_bug_1786_interactive_claim_phase.sh": "TASK-4435: interactive claim phase assertion fails",
-    "test_task_1514_read_tolerant.sh": "TASK-4435: init runs outside a Git repository",
-    "test_sweep_blob_tags.sh": "TASK-4435: the first store object need not be the test task",
-    "test_bug238_edit_followups.sh": "TASK-4435: completing an approved task exits early",
-}
+# A test that is red and not run yet, with the reason.
+KNOWN_RED = {}
 
 # Credit standalone commands, including the batch step's failure bookkeeping.
 COMMAND = re.compile(
@@ -52,8 +45,19 @@ def simple_lines(body):
     for line in map(str.strip, body.splitlines()):
         if not line or line.startswith("#"):
             continue
+        if COMMAND.fullmatch(line):
+            yield line
+            continue
         try:
             shlex.split(line, comments=True)
+            # Preserve quoted operators, even in assignments like MSG="a; b".
+            lexer = shlex.shlex(line, punctuation_chars=True)
+            lexer.wordchars = ""
+            for token in lexer:
+                if token in {">&", "<&", "&>", "&>>"}:
+                    continue
+                if token[0] in lexer.punctuation_chars and set(token) & set(";&|"):
+                    return
         except ValueError:
             return
         if STOP.match(line) or "<<" in line or line.endswith(("\\", "&&", "||", "|", "{", "(", "then", "do")):

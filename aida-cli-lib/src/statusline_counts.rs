@@ -56,6 +56,7 @@ pub(crate) fn read_draft_backlog_depth(cache_path: &std::path::Path) -> usize {
 /// passive read deadline caps it, and a source not read in time makes the
 /// view partial rather than blocking the statusline.
 // trace:STORY-539 trace:BUG-625 | ai:claude
+#[cfg(test)]
 pub(crate) fn read_urgent_unread_count(project_root: &std::path::Path) -> Option<usize> {
     read_urgent_unread_count_for(
         project_root,
@@ -72,6 +73,7 @@ pub(crate) fn read_urgent_unread_count(project_root: &std::path::Path) -> Option
 /// surfaced by the status, notice and awaiting surfaces.
 // trace:TASK-2345 trace:STORY-1843 | ai:claude
 // trace:BUG-3084 | ai:codex
+#[cfg(test)]
 pub(crate) fn read_urgent_unread_count_for(
     project_root: &std::path::Path,
     audience: &aida_core::mailbox_logical::ResolvedAudience,
@@ -83,6 +85,11 @@ pub(crate) fn read_urgent_unread_count_for(
         audience,
         limits,
     );
+    urgent_count(&view)
+}
+
+// trace:BUG-3108 | ai:codex
+pub(crate) fn urgent_count(view: &crate::mailbox_view::OwnMail) -> Option<usize> {
     if view.records().is_empty() {
         return None;
     }

@@ -16,11 +16,19 @@ export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=f
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-# Honor CARGO_TARGET_DIR (the shared aida workspace target dir).
-TARGET_DIR="${CARGO_TARGET_DIR:-$PROJECT_ROOT/target}"
-AIDA="$TARGET_DIR/debug/aida"
-
+# trace:TASK-4435 | ai:codex
+source "$SCRIPT_DIR/lib/isolated_home.sh"
+aida_isolate_home
+AIDA="${AIDA_BIN:-${CARGO_TARGET_DIR:-$PROJECT_ROOT/target}/debug/aida}"
+source "$SCRIPT_DIR/lib/approved_fixture.sh"
 TEST_DIR=$(mktemp -d)
+trap 'rm -rf "$TEST_DIR"' EXIT
+
+# Keep the count independent of table indentation and terminal formatting.
+task_children() {
+    "$AIDA" list --parent "$1" --format json |
+        jq -r '.[].display_id' | awk '/^TASK-/ {count++} END {print count+0}'
+}
 
 GREEN='\033[0;32m'
 RED='\033[0;31m'
@@ -30,13 +38,6 @@ NC='\033[0m'
 pass() { echo -e "${GREEN}PASS${NC} $1"; }
 fail() { echo -e "${RED}FAIL${NC} $1"; exit 1; }
 info() { echo -e "${YELLOW}----${NC} $1"; }
-
-cleanup() { rm -rf "$TEST_DIR"; }
-trap cleanup EXIT
-
-info "Building aida..."
-cd "$PROJECT_ROOT"
-cargo build -p aida-cli --quiet 2>/dev/null || cargo build -p aida-cli
 
 [ -x "$AIDA" ] || fail "aida binary not found at $AIDA"
 
@@ -51,7 +52,7 @@ git init -q
 git config user.email "test@example.com"
 git config user.name "BUG-238 Test"
 git commit -q --allow-empty -m "init"
-"$AIDA" init --force >/dev/null 2>&1
+"$AIDA" init --footprint minimal --force >/dev/null 2>&1
 
 # ----------------------------------------------------------------------------
 # Test 1: edit --status completed on a spec whose plan has ## Followups
@@ -59,8 +60,7 @@ git commit -q --allow-empty -m "init"
 # ----------------------------------------------------------------------------
 info "Test 1: edit --status completed triggers the parse"
 
-ADD_OUT=$("$AIDA" add --title "Test 1 parent" --description "x" --type task --status approved 2>&1)
-SPEC1=$(echo "$ADD_OUT" | grep -oE 'TASK-[0-9]+' | head -1)
+SPEC1=$(approved_fixture task "Test 1 parent")
 [ -n "$SPEC1" ] || fail "Could not extract spec id from add output"
 
 mkdir -p docs/plans
@@ -82,7 +82,7 @@ EOF
 # stdin from /dev/null → non-TTY → file all (mirrors /aida-review skill context).
 "$AIDA" edit "$SPEC1" --status completed </dev/null >/dev/null 2>&1
 
-CHILDREN=$("$AIDA" list --parent "$SPEC1" 2>/dev/null | grep -cE "^TASK-" || true)
+CHILDREN=$(task_children "$SPEC1")
 [ "$CHILDREN" -eq 2 ] || fail "Expected 2 followup children, found $CHILDREN"
 pass "edit --status completed filed 2 followups as child TASKs"
 
@@ -92,8 +92,7 @@ pass "edit --status completed filed 2 followups as child TASKs"
 # ----------------------------------------------------------------------------
 info "Test 2: edit --status done triggers the parse"
 
-ADD_OUT=$("$AIDA" add --title "Test 2 parent" --description "x" --type task --status approved 2>&1)
-SPEC2=$(echo "$ADD_OUT" | grep -oE 'TASK-[0-9]+' | head -1)
+SPEC2=$(approved_fixture task "Test 2 parent")
 [ -n "$SPEC2" ] || fail "Could not extract spec id (test 2)"
 
 cat > "docs/plans/2026-05-20-test2.md" <<EOF
@@ -108,7 +107,7 @@ EOF
 
 "$AIDA" edit "$SPEC2" --status done </dev/null >/dev/null 2>&1
 
-CHILDREN=$("$AIDA" list --parent "$SPEC2" 2>/dev/null | grep -cE "^TASK-" || true)
+CHILDREN=$(task_children "$SPEC2")
 [ "$CHILDREN" -eq 1 ] || fail "Expected 1 followup child for $SPEC2, found $CHILDREN"
 pass "edit --status done filed the followup as a child TASK"
 
@@ -119,12 +118,10 @@ pass "edit --status done filed the followup as a child TASK"
 # ----------------------------------------------------------------------------
 info "Test 3: idempotency — re-completing does not double-file"
 
-# Re-open the spec from Test 1 (Completed → Approved needs --force per the
-# TASK-47 terminal-status guard), then re-complete it.
-"$AIDA" edit "$SPEC1" --status approved --force </dev/null >/dev/null 2>&1
+set_fixture_approved "$SPEC1"
 "$AIDA" edit "$SPEC1" --status completed </dev/null >/dev/null 2>&1
 
-CHILDREN=$("$AIDA" list --parent "$SPEC1" 2>/dev/null | grep -cE "^TASK-" || true)
+CHILDREN=$(task_children "$SPEC1")
 [ "$CHILDREN" -eq 2 ] || fail "Expected still 2 children after re-completion (idempotency), found $CHILDREN"
 pass "Re-completion did not double-file (marker guard worked)"
 
@@ -133,8 +130,7 @@ pass "Re-completion did not double-file (marker guard worked)"
 # ----------------------------------------------------------------------------
 info "Test 4: AIDA_AUTO_FOLLOWUPS=false skips the parse"
 
-ADD_OUT=$("$AIDA" add --title "Test 4 parent" --description "x" --type task --status approved 2>&1)
-SPEC4=$(echo "$ADD_OUT" | grep -oE 'TASK-[0-9]+' | head -1)
+SPEC4=$(approved_fixture task "Test 4 parent")
 [ -n "$SPEC4" ] || fail "Could not extract spec id (test 4)"
 
 cat > "docs/plans/2026-05-20-test4.md" <<EOF
@@ -149,7 +145,7 @@ EOF
 
 AIDA_AUTO_FOLLOWUPS=false "$AIDA" edit "$SPEC4" --status completed </dev/null >/dev/null 2>&1
 
-CHILDREN=$("$AIDA" list --parent "$SPEC4" 2>/dev/null | grep -cE "^TASK-" || true)
+CHILDREN=$(task_children "$SPEC4")
 [ "$CHILDREN" -eq 0 ] || fail "Expected 0 children with AIDA_AUTO_FOLLOWUPS=false, found $CHILDREN"
 pass "AIDA_AUTO_FOLLOWUPS=false correctly skipped the parse"
 
@@ -160,8 +156,7 @@ pass "AIDA_AUTO_FOLLOWUPS=false correctly skipped the parse"
 # ----------------------------------------------------------------------------
 info "Test 5: non-terminal status flip does not trigger the parse"
 
-ADD_OUT=$("$AIDA" add --title "Test 5 parent" --description "x" --type task --status approved 2>&1)
-SPEC5=$(echo "$ADD_OUT" | grep -oE 'TASK-[0-9]+' | head -1)
+SPEC5=$(approved_fixture task "Test 5 parent")
 [ -n "$SPEC5" ] || fail "Could not extract spec id (test 5)"
 
 cat > "docs/plans/2026-05-20-test5.md" <<EOF
@@ -176,7 +171,7 @@ EOF
 
 "$AIDA" edit "$SPEC5" --status planned </dev/null >/dev/null 2>&1
 
-CHILDREN=$("$AIDA" list --parent "$SPEC5" 2>/dev/null | grep -cE "^TASK-" || true)
+CHILDREN=$(task_children "$SPEC5")
 [ "$CHILDREN" -eq 0 ] || fail "Expected 0 children for non-terminal flip, found $CHILDREN"
 pass "Non-terminal status flip (Approved → Planned) did not trigger the parse"
 
