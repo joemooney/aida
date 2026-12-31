@@ -233,29 +233,30 @@ fn launch_preview_fixture() -> (tempfile::TempDir, PathBuf, PathBuf, String) {
 #[test]
 fn agent_new_reports_unsupported_options_on_stderr() {
     let (_tmp, repo, home, path) = launch_preview_fixture();
-    for (vendor, extra, messages) in [
+    // An Antigravity session is never the advisor. trace:STORY-4551 | ai:claude
+    for (vendor, role, extra, messages) in [
         (
             "codex",
+            "advisor",
             &["--permission-mode", "unused-permission-mode"][..],
             &["warning: codex ignores --permission-mode"][..],
         ),
         (
             "agy",
+            "product",
             &[
                 "--permission-mode",
                 "unused-permission-mode",
                 "--model",
                 "unused-model",
-                "--rotate",
             ],
             &[
                 "warning: antigravity ignores --permission-mode",
                 "warning: antigravity ignores --model",
-                "warning: antigravity ignores --rotate",
             ],
         ),
     ] {
-        let mut args = vec!["agent", "new", vendor, "--role", "advisor", "--no-exec"];
+        let mut args = vec!["agent", "new", vendor, "--role", role, "--no-exec"];
         args.extend_from_slice(extra);
         let out = aida(&repo, &home, &path, &args);
         let stderr = String::from_utf8_lossy(&out.stderr);
@@ -281,6 +282,11 @@ fn agent_new_reports_unsupported_options_on_stderr() {
             "agy",
             "--sandbox",
             "antigravity does not support --sandbox (Claude containment option)",
+        ),
+        (
+            "agy",
+            "--rotate",
+            "antigravity does not support --rotate (its context limit can not be read yet",
         ),
         (
             "codex",
