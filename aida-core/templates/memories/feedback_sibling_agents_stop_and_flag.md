@@ -59,5 +59,5 @@ When briefing a sibling agent at session start, include this expectation explici
 ## Composes with
 
 - [[feedback_one_master_advisor_until_subsystems]] — the master's role includes resolving multi-agent state-merge decisions; sibling agents flag, master decides.
-- [[feedback_capture_over_concentration]] — flagging the state IS capture; isolation is a separate action.
+- [[Agents and seats]] — flagging the state IS capture; isolation is a separate action.
 - TASK-458 (\`aida pr ship\`) — eventually wraps the isolation pattern in a verb; until then, the worktree-add + patch-apply sequence is the manual form.

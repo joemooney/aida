@@ -20,4 +20,4 @@ When the advisor identifies a real observation — a CLI papercut, an outcome-mo
 - Do not delete or downgrade captures because they "aren't urgent." Priority is the lever, not capture-or-not.
 - The over-engineering caution kicks in at IMPLEMENTATION time — *"smallest valuable slice + revisit trigger"* — when the spec is picked up for work. At filing, capture cleanly.
 
-**Composes with** [[feedback_dialog_role_responsibilities]] (the advisor's capture duty), [[feedback_aida_capture_proactive]] (proactive capture), [[feedback_capture_doc_seeds]] (capture during work), [[feedback_pushback_on_overengineering]] (pushback applies to build, not to file).
+**Composes with** [[feedback_dialog_role_responsibilities]] (the advisor's capture duty), [[Agents and seats]] (proactive capture), [[When to file an observation (rather than an immediate BUG / TASK)]] (capture during work), [[feedback_pushback_on_overengineering]] (pushback applies to build, not to file).

@@ -24,4 +24,4 @@ Some artifacts go stale fast — a competitive analysis especially. The tooling 
 
 The same discipline applies to any fast-staling artifact (architecture overviews, dependency audits).
 
-Composes with [[self-test-via-dogfood-merge]] (durable capture of evidence) and [[advisor-role-responsibilities]] (strategic gap detection produces these artifacts).
+Composes with [[feedback_self_test_via_dogfood_merge]] (durable capture of evidence) and [[Seven responsibilities of the advisor]] (strategic gap detection produces these artifacts).

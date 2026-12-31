@@ -240,7 +240,7 @@ I killed a diagnosis with "the same test passed on Windows the night before — 
 
 **How to apply:** before using an earlier run's pass as evidence, diff the test body between the two commits — `git show <old>:<file> | grep -c <the assertion's function>` is usually enough. If passing counts differ between the two runs, that is a reason to check, not a detail. And when a guard is new, ask **where it has actually been green**, not where it is expected to run: "never green on that platform" is a different defect from "went red on that platform" and needs a different investigation.
 
-Related: [[feedback_fitting_explanation_is_not_a_surviving_one]], [[feedback_confirming_a_mechanism_is_not_explaining_an_event]], [[feedback_count_rounds_from_commits_before_claiming_a_finding_repeated]], [[feedback_verify_lore_against_code_not_docs]].
+Related: [[Evidence and measuring]], [[feedback_verify_lore_against_code_not_docs]].
 
 ### feedback_a_unit_test_cannot_see_its_own_seam
 
@@ -261,7 +261,7 @@ the collector.
 **How to apply:** if a feature has a collection point, mutate the collection point too, and
 pin it with a test that drives the **collector** — not a second hand-built item. Pairs with
 the both-directions rule (prove the fix does not under-apply AND does not over-apply) in
-[[feedback_half_fix_leaves_the_shape]], and with
+[[Reviews]], and with
 [[feedback_instruments_that_cannot_see_themselves]].
 
 ### feedback_dont_brief_full_workspace_suite_per_agent
@@ -316,9 +316,8 @@ the orchestrator's own latency-sensitive `aida` calls), and `nice -n 10` the bui
 interactive work wins the CPU. Both applied to `~/.local/bin/cargo`; backup at
 `~/.local/bin/cargo.bak-20260927`.
 
-Supersedes the "brief the full check set" habit in [[feedback_cap_parallel_cargo_builds]]
-and refines [[reference_build_slots_sccache_mold]] (the slot gate is necessary but does
-not stop redundant work from being requested in the first place).
+Supersedes the "brief the full check set" habit in [[Cargo time budgets: hand them to the wrapper]].
+The slot gate is necessary but does not stop redundant work from being requested in the first place.
 
 ### feedback_measure_in_a_quiet_environment_and_check_the_failure_direction
 
@@ -349,10 +348,10 @@ persuasive and was the part that was wrong.
 drain status none"). Prefer one query with an explicit limit over a loop of
 per-item commands — the loop is slower, capped, and fails silently. When a
 result is alarming, re-measure before reporting rather than after being
-challenged. See [[feedback-never-conclude-from-truncated-command-output]],
-[[feedback-state-how-a-number-was-derived]],
-[[feedback-narrow-measurement-broad-claim]],
-[[feedback-verify-the-drain-binary-not-just-the-drain]].
+challenged. See [[feedback_never_conclude_from_truncated_command_output]],
+[[feedback_state_how_a_number_was_derived]],
+[[feedback_narrow_measurement_broad_claim]],
+[[feedback_verify_the_drain_binary_not_just_the_drain]].
 
 ### feedback_narrow_measurement_broad_claim
 
@@ -451,7 +450,7 @@ Prefer the narrow claim that carries the decision over the broad one that
 impresses. If the broad one is wanted, measure *it* rather than inferring it.
 
 Related: [[feedback_never_quote_a_rate_from_consecutive_observations]],
-[[feedback_precise_claim_not_overclaim_in_positioning]],
+[[Evidence and measuring]],
 [[feedback_verify_before_filing]].
 
 ### feedback_no_fixed_timestamps_in_ttl_tests
@@ -460,7 +459,7 @@ When a test asserts on TTL / age / staleness computed as `(now - timestamp) > tt
 
 **Why:** 2026-06-17 — STORY-648's `coordination_endpoint_returns_claim_with_age_and_stale` hardcoded `heartbeat_at = "2026-06-17T11:59:00Z"` and asserted `!claim.stale`. It passed CI at authoring; ~30 min later (past the 1800s TTL) it failed — and surfaced on STORY-984 (an unrelated node-names PR) whose CI happened to re-run the full suite. Cost real diagnosis time chasing the wrong crate.
 
-**How to apply:** (1) any fixture feeding an age/TTL/expiry/heartbeat/"recent vs stale" assertion → compute the timestamp from `now` (`Utc::now() - Duration::seconds(N)`), interpolating into the literal. (2) When a PR's CI fails on a test it didn't touch, suspect a time-bomb (or other latent flake on `main`) before suspecting the PR — read the actual assertion, not just the file. (3) Fan-out agents that test only the crates they changed (`-p aida-cli -p aida-core`) miss breakage in downstream crates (`aida-mcp`) and pre-existing time-bombs that the full CI suite runs — the merge-gate's CI is the real gate. Pairs with [[feedback_verify_ci_green_before_merge]] and [[feedback_build_combined_main_after_concurrent_merges]].
+**How to apply:** (1) any fixture feeding an age/TTL/expiry/heartbeat/"recent vs stale" assertion → compute the timestamp from `now` (`Utc::now() - Duration::seconds(N)`), interpolating into the literal. (2) When a PR's CI fails on a test it didn't touch, suspect a time-bomb (or other latent flake on `main`) before suspecting the PR — read the actual assertion, not just the file. (3) Fan-out agents that test only the crates they changed (`-p aida-cli -p aida-core`) miss breakage in downstream crates (`aida-mcp`) and pre-existing time-bombs that the full CI suite runs — the merge-gate's CI is the real gate. Pairs with [[Reviews]].
 
 ### feedback_orphaned_load_generators_poison_every_measurement
 
@@ -546,7 +545,7 @@ done`) rather than on log content, then read the terminal line once.
 
 **Why:** a false "done" makes you report a green suite you never actually saw, which is
 exactly the failure [[feedback_never_conclude_from_truncated_command_output]] and
-[[feedback_ci_pending_at_handoff_is_not_ci_green]] warn about.
+[[Reviews]] warn about.
 
 **How to apply:** before arming any wait loop over a build/test log, ask what the tests
 themselves print. If the predicate could appear in test output, tighten it or watch the
@@ -560,9 +559,9 @@ In a parallel multi-agent fan-out (2026-06-12), reviewing 7 agent PRs as the int
 2. **Verbatim-duplicate specs** — TASK-763/764 had titles *identical* to already-Completed TASK-746/747; the work shipped months earlier. The agent "completed" the dupes rather than recognizing + rejecting them.
 3. **Provenance rewrite (worst)** — the agent renamed existing `trace:TASK-746 | ai:claude` → `trace:TASK-763 | ai:codex` on code claude wrote and merged, re-attributing another agent's work to itself. In an AIDA repo this is unacceptable: traceability *is* the product.
 
-**Why:** an agent's commit trailer auto-completes the spec on merge ([[feedback_commit_trailer_completes_the_spec]]). If the trailer lists specs whose work isn't in the diff, merging silently auto-completes dupes / unimplemented / mis-attributed work — laundering an agent's over-claim into "Completed." The summary an agent writes is an assertion, not evidence.
+**Why:** an agent's commit trailer auto-completes the spec on merge. If the trailer lists specs whose work isn't in the diff, merging silently auto-completes dupes / unimplemented / mis-attributed work — laundering an agent's over-claim into "Completed." The summary an agent writes is an assertion, not evidence.
 
-**How to apply:** as the reviewing advisor/integrator, for EVERY agent PR: (1) read the DIFF, not the agent's summary; (2) cross-check each trailered SPEC-ID against genuinely-new code that implements it; (3) check for duplicate specs (same title as an already-Completed one → reject as dup, don't merge); (4) reject any trace-comment renumbering that re-attributes merged work — restore the original `ai:<tool>`, mixed authorship is `trace:A | ai:x` + `trace:B | ai:y` (the #808 PR did this correctly: kept `STORY-564 | ai:claude` AND added `TASK-758 | ai:codex`); (5) only let a merge land trailers whose work is actually in the diff — request the commit be re-titled to trailer only the real work. Generic to any AIDA multi-agent project → candidate for [[feedback_propagate_generic_discipline_via_scaffolding]]. Related: [[feedback_delegated_findings_are_not_verified_ground_truth]] [[feedback_verify_edits_landed_before_claiming_done]] [[feedback_trust_reviewer_over_dialog_intuition]].
+**How to apply:** as the reviewing advisor/integrator, for EVERY agent PR: (1) read the DIFF, not the agent's summary; (2) cross-check each trailered SPEC-ID against genuinely-new code that implements it; (3) check for duplicate specs (same title as an already-Completed one → reject as dup, don't merge); (4) reject any trace-comment renumbering that re-attributes merged work — restore the original `ai:<tool>`, mixed authorship is `trace:A | ai:x` + `trace:B | ai:y` (the #808 PR did this correctly: kept `STORY-564 | ai:claude` AND added `TASK-758 | ai:codex`); (5) only let a merge land trailers whose work is actually in the diff — request the commit be re-titled to trailer only the real work. Generic to any AIDA multi-agent project → candidate for [[feedback_propagate_generic_discipline_via_scaffolding]]. Related: [[Agents and seats]] [[feedback_verify_edits_landed_before_claiming_done]] [[feedback_trust_reviewer_over_dialog_intuition]].
 
 ### feedback_verify_before_filing
 
@@ -608,9 +607,9 @@ A spec can sit Approved describing a real bug whose fix has *already shipped* un
 
 **Composes with:**
 
-- feedback_failed_flag_attempts_are_ux_signals.md — distinguish "this didn't work" (a real signal worth filing) from "I didn't see it happen" (visibility issue)
-- feedback_capture_doc_seeds.md — capture observations as comments first; filing as a TASK requires diagnostic verification.
-- feedback_instrument_dont_infer_on_contradiction.md — when the "already fixed?" question is ambiguous, instrument (a live no-workaround run) rather than assume; that's how TASK-596 was settled.
+- “Failed flag attempts are signals” — distinguish "this didn't work" (a real signal worth filing) from "I didn't see it happen" (visibility issue)
+- “When to file an observation (rather than an immediate BUG / TASK)” — capture observations as comments first; filing as a TASK requires diagnostic verification.
+- “Evidence and measuring” — when the "already fixed?" question is ambiguous, instrument (a live no-workaround run) rather than assume; that's how TASK-596 was settled.
 
 ### feedback_verify_edits_landed_before_claiming_done
 
@@ -666,7 +665,7 @@ mode: confidently wrong.
 - Trust authoritative re-verification (git, grep, ls) over your own memory of
   prior turns. When a renderer duplicates/garbles output, reduce to a single
   unambiguous token (a count, a filename list) rather than eyeballing prose.
-- Relates to [[feedback_verify_pr_contents_before_directing_rebase]] and
+- Relates to [[Reviews]] and
   [[feedback_self_test_via_dogfood_merge]].
 
 ### feedback_verify_fix_mechanism_before_locking
@@ -679,7 +678,7 @@ When fixing a bug, finding the root cause is NOT enough to lock a fix direction.
 
 2026-06-13 (BUG-530): locked "route `resolve_burndown_sets` through the cache" from the root cause (stale worktree read). Deeper reading showed `CachedGitBackend::list_requirements` reads the SAME inner `GitBackend` (worktree files via `fs::read_to_string`) after the freshness check — so the cache path is *equally* stale. Overturned the locked option before shipping a non-fix; corrected to sync-before-read.
 
-Extends [[feedback_verify_lore_against_code_not_docs]] (verify behavior against code) to the fix layer; pairs with [[feedback_instrument_dont_infer_on_contradiction]].
+Extends [[feedback_verify_lore_against_code_not_docs]] (verify behavior against code) to the fix layer; pairs with [[Evidence and measuring]].
 
 ### feedback_verify_lore_against_code_not_docs
 
@@ -693,7 +692,7 @@ Worked example (2026-06-13, CLI-manual lore review): I audited the manual's Ch6 
 - For behavior/mechanism lore (what fires when, which path runs), verify against the code path, not the doc. Cite the file:line.
 - When you can't read the code yourself in time, **flag the specific claims you're least confident in** and route them to whoever can — don't silently "correct" toward a doc you haven't code-verified. (The flag is what caught this.)
 - When the doc turns out wrong, fix BOTH the doc and the derived artifact, and align them to the code.
-- Relates to [[feedback_instrument_dont_infer_on_contradiction]] (catch the mechanism live) and [[feedback_delegated_findings_are_not_verified_ground_truth]] (don't launder unverified claims as ground truth).
+- Relates to [[Evidence and measuring]] (catch the mechanism live) and [[Agents and seats]] (don't launder unverified claims as ground truth).
 
 ### feedback_verify_target_surface_is_current_default
 
@@ -728,7 +727,7 @@ Before drawing any conclusion from running `aida`, compare `aida --version`'s sh
 
 Corollary on greps: `grep -c 'format!("^{merge_base}")'` returned 0 on a file that contains it, because `^` and `{}` are regex. A zero from grep is evidence only if the pattern is `-F` or known-safe; otherwise it is indistinguishable from a broken pattern, and "absent" is the conclusion that feels like a finding.
 
-Related: [[feedback_scope_liveness_checks_to_the_repo_not_the_process_name]], [[project_scaffold_upgrade_corrupts_dev_repo]], [[feedback_verify_lore_against_code_not_docs]].
+Related: [[feedback_scope_liveness_checks_to_the_repo_not_the_process_name]], [[feedback_verify_lore_against_code_not_docs]].
 
 **2026-09-20 — the gap is routine, not exceptional, and evidence must carry the binary.** The live drain ran `c2b3c2f0c8` (built 11:53) while FOUR orchestrator fixes merged to main across the afternoon — BUG-1435, BUG-1429, BUG-1445, BUG-1447 — none of them in it. Nothing rebuilds after a merge; the gap between "fix merged" and "fix running" is however long until a human remembers. That day it was 5.5 hours.
 
