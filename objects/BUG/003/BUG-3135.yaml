@@ -24,7 +24,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:20:24.589075959Z
-modified_at: 2026-12-31T04:18:52.607979406Z
+modified_at: 2026-12-31T04:21:28.427041593Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -168,6 +168,12 @@ comments:
   content: Implementer push 14b075160868 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-31T04:18:52.607978608Z
   modified_at: 2026-12-31T04:18:52.607978608Z
+  session_id: 01a2c99ac703
+- id: 01a2ca54-daeb-7492-b231-871e25938fce
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3135-two-specs-review` at head `14b0751608687d400ed87e814a50d0c6a5af14fe`.'
+  created_at: 2026-12-31T04:21:28.427031009Z
+  modified_at: 2026-12-31T04:21:28.427031009Z
   session_id: 01a2c99ac703
 history:
 - id: 01a2c754-2be4-75f1-b37e-124bf8c4f169
