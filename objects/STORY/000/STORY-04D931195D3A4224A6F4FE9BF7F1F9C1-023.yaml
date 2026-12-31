@@ -1,0 +1,34 @@
+id: 01a2cd00-e831-7f23-affc-2c5c0892ec83
+spec_id: STORY-04d931195d3a4224a6f4fe9bf7f1f9c1-023
+title: 'Review PR-6834: [AI:codex] fix(doctor): the growth warning names the disk that grows (BUG-3148)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2cc80`) for branch `bug-3148-which-grows`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6834>
+  - Branch: `bug-3148-which-grows` → `main`
+
+  ## Covers
+
+  - BUG-3148
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6834` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T16:48:38.449487491Z
+modified_at: 2026-12-31T16:48:38.449487491Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 5762d344babe502671913bcde9612d7d3aeed186
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 5762d344bab
+  session: 01a2cc80dec9
