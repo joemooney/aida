@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-31T13:55:08.996231524Z
+modified_at: 2026-12-31T13:57:02.449089933Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:01b09856
@@ -893,6 +893,24 @@ comments:
   created_at: 2026-12-31T13:55:08.996227250Z
   modified_at: 2026-12-31T13:55:08.996227250Z
   session_id: 01a2cc5a5612
+- id: 01a2cc63-ceac-7381-b6f8-a4beddbe0d63
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-31 on the first review of PR 6827 (5ef9a3ce, STORY-4656 slice 5). Round 2 of 4, codex, one commit on that head. All points are true; 1 to 3 I had not seen when reading. This is the repair of slice 5; it opens no slice 6.
+    1. THE GUARD AGAINST THE SAME "YOU" TO TWO READERS looks at ALL mail (local and canonical, as the tool does on main), always, whether a parent or thread was given or not. It is read only when the body holds such words, as today. One rule in the engine for the tool and the command line; for the command line this closes the same gap, say so in the PR text. When the earlier message is not one the caller may see (`at.book()`), the refusal says "already sent to another recipient" and names neither address nor ID. A canonical part that can not be read: as today.
+    2. THE EVENT "mail received" is written through the checked opener that is there (`open_events`, events.rs ~1292: no link, no second hard link, no pipe, never blocks), for all callers of `mail_received`; the other events stay as they are. Any failure: no event, no word, the mail is sent.
+    3. NEITHER TARGET NOR PARENT: refused before the directory is loaded (in the `None` arm ask for `in_reply_to` first). A refused send then changes nothing: no relay run is ended, no end notice is written. If a golden file of the command line would change by the order, keep the command line's order and say so.
+    4. A WRONG ID IS THE CALLER'S MISTAKE: for `send_message` only, an ambiguous `thread` or `in_reply_to` is `invalid_arg` in the envelope of `tools/call`, an unknown or hidden one `not_found`. Hidden and unknown give the same words and the same code. The rules for other tools stay.
+    5. THE TESTS: the event test holds the switch that turns events off as unset while it sends; the seat test uses a registered name that differs from the fallback name and looks at `from`, `from_source` and the seat.
+    6. THE SCHEMA: the lines for `to` and `thread` say the same as the description: `to` may be left out in a reply (it goes to the parent's sender), `broadcast` wins over that; `thread` left out in a reply is the parent's thread; the beginning of a message ID that fits only one selects its thread.
+    7. THE COUNT: the trial's rule says at most 400 changed lines; say in the PR text what slice 5 has in sum after this round, program and tests apart, without excuse.
+    TESTS through `tool_send_message` or the real `tools/call`, one for each of 1 to 4: 1) a visible broadcast parent and an earlier message of the same sender to a private address, same body with "your": refused, the private address is nowhere in the answer; 2) the event file is a link to a file outside, a hard link, a pipe nobody reads: the mail is there, the target unchanged, the answer comes within the test's limit; 3) `{"body":"hi"}` with a relay that is due to be ended and with a broken registry: the known refusal, the tree unchanged byte for byte; 4) both fields, ambiguous, unknown and hidden.
+    MUST FAIL, each alone: the guard with the visible mail only; the private address named; the old opener; the directory loaded first; the class of the ambiguous ID; the name looked up by the current folder (5).
+    The golden files of the command line stay byte for byte. Aim at 60 program and 150 test lines, stop above 180 or 450. Title stays "(Refs STORY-4656)".
+  created_at: 2026-12-31T13:57:02.449089933Z
+  modified_at: 2026-12-31T13:57:02.449089933Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c323-e97c-78f0-a555-7ea4b6265709
   author: joe
