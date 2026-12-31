@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T04:15:36.195448396Z
-modified_at: 2026-12-31T11:41:37.488735849Z
+modified_at: 2026-12-31T11:51:19.474810310Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:298ea701
@@ -320,6 +320,12 @@ comments:
     A reference merge (commit 407d772fd8af, `(Refs TASK-4434)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-31T11:41:37.488723082Z
   modified_at: 2026-12-31T11:41:37.488723082Z
+- id: 01a2cbf0-b4b2-7c51-b93c-86ed2b8e645d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4434-second-half` at head `7642cd1a28bc43e00637996f7bfe8f534e8cae8a`.'
+  created_at: 2026-12-31T11:51:19.474805967Z
+  modified_at: 2026-12-31T11:51:19.474805967Z
+  session_id: 01a2cbb85b00
 history:
 - id: 01a2c649-7b46-7101-9085-fce96ee575ce
   author: joe
