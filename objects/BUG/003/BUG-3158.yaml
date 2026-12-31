@@ -20,7 +20,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T04:13:54.600508966Z
-modified_at: 2026-12-31T06:59:41.584839159Z
+modified_at: 2026-12-31T07:21:40.558015476Z
 req_type: Bug
 comments:
 - id: 01a2ca54-6669-71f1-aed5-53ba5639ca59
@@ -35,6 +35,13 @@ comments:
   content: 'aida-admin (agy, 2026-12-31): Measured on the same host: `aida mandate status --json --brief` answers in 43 ms with the validated state (active/ended/stopped/none), ends_at, stopped_at and scopes, and reads no grant record; `--format json` hit 60 s with no answer. So --brief covers most of AC1. Still missing from it: the person and the gates, which Admin reads from `--line` (also ~50 ms). Admin''s Autonomy page now uses --brief once per refresh plus `--line` in each project for its gates (branch feat-onboarding-control-plane, aida-admin). Suggest the help points callers to --brief.'
   created_at: 2026-12-31T06:59:41.584839159Z
   modified_at: 2026-12-31T06:59:41.584839159Z
+- id: 01a2caf9-d700-7d52-a000-7f60aa3940ec
+  author: joe
+  content: 'ADVISOR 2026-12-31: brief signed anew, sha 7469319ec400; only the stop limit of the lines is higher. 326813eb58d7 is void.'
+  created_at: 2026-12-31T07:21:40.558015476Z
+  modified_at: 2026-12-31T07:21:40.558015476Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 filed_at:
   code_sha: 1a1bdf02942b6e1a7b6cabbae86f9b07e87bcde9
   branch: main
