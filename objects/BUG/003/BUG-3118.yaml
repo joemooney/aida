@@ -32,8 +32,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T05:23:37.943747Z
-modified_at: 2026-12-31T21:00:39.760770870Z
+modified_at: 2026-12-31T21:07:59.360075053Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:a3a88286
+- deferred-comment:finding-hash:a6a809bd
 relationships:
 - rel_type:
     custom: implemented-by
@@ -277,6 +280,30 @@ comments:
   created_at: 2026-12-31T20:59:19.840638990Z
   modified_at: 2026-12-31T20:59:19.840638990Z
   session_id: 01a2cd86f6b8
+- id: 01a2cdee-585f-7a43-aa54-a10bb21cf92c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a3a88286
+
+    from-review:BUG-3118
+    Reviewed sha: d2b4cac4968a4669c54eab548faddeb37a2a34ac
+
+    BUG-3118.acff8399 — “request-changes, then approved, at the same content, the approval refused for another reason: not STUCK-REWORK; the row names the reason of the refusal.” In aida-cli-lib/src/tests/story_2768_land_run_tests.rs:1004 keep the attested approval and separate TASK-1 refusal, but use recorded_by 'one' for the earlier PR-7 request and 'attested' for the later approval. Both PR acts are ordered on the same ledger, with no retained rounds. The gate selects the latest PR event and supplies the earlier act in its append chain (gate/merge_hold_core.rs:1554–1559,1605–1615 and gate/review_verdict.rs:1337–1375). The edge from request to approval displaces the request at review_verdict.rs:1467–1469,1516–1526 regardless of the two names. The independent TASK-1 refusal should be shown. Instead land.rs:1436–1463 separates the two PR acts into singleton histories by name. Both survive, so at_content is true. derive takes the rework path at 650 before the duplicate check, and land_stalls.rs:361–368,820–830 reports STUCK-REWORK after the threshold. The new t6 at line 1084 explicitly expects this result for a single ordered ledger. Preserve the ledger's append order across names while keeping genuinely independent evidence separate. Pinned main 654e95dce3ce31807e569b5fae11f9159e6e8255 also kept the earlier request standing.
+  created_at: 2026-12-31T21:07:59.199299798Z
+  modified_at: 2026-12-31T21:07:59.199299798Z
+  session_id: 01a2cdeb4de2
+- id: 01a2cdee-5900-75b1-aa43-2749db324a0b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a6a809bd
+
+    from-review:BUG-3118
+    Reviewed sha: d2b4cac4968a4669c54eab548faddeb37a2a34ac
+
+    BUG-3118.ac4c71ff — “A reviewer that ends without a verdict counts like one that was stopped for running too long: after two at the same head the row is BLOCKED for the advisor.” Run aida land run --once twice against one unchanged eligible head with a sole reviewer that exits without a verdict during the first 15-second wait of each run. In aida-cli-lib/src/land_run.rs:1544–1550 the second reap removes the exited handle. The next iteration breaks at 1546–1547 before settle, judge_ended and the write at 1573–1586. The same loss occurs if the first reap finds the reviewer already finished. The next invocation reads the stale child, but excused at 444–445 and owns at 1356–1358 exclude it as another run's child. The count stays zero, so the third pass can launch again. The new r2_c fixture calls judge_ended directly and misses the final reap. Settle, judge and persist the last exit while the launching run still owns it, and cover the one-pass exit path. Pinned main 654e95dce3ce31807e569b5fae11f9159e6e8255 also dropped naturally ended reviewers without counting them.
+  created_at: 2026-12-31T21:07:59.360071481Z
+  modified_at: 2026-12-31T21:07:59.360071481Z
+  session_id: 01a2cdeb4de2
 history:
 - id: 01a2c6f1-b555-73b3-9c59-25f2264ad0ec
   author: aida-session-start
