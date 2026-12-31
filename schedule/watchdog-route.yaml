@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: this advisor session; handoff to a fresh one tonight
+due_since: 2026-12-31T01:46:11.861873003Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-31T01:40:31.286535898Z
+  job: watchdog
+  error: 'exit 1: '
