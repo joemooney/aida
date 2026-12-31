@@ -148,6 +148,7 @@ fn pick_challenger(
 /// so no `[AI:<tool>]` tag in the change can steer it, and is refused when
 /// it is not installed.
 // trace:STORY-3120 | ai:claude
+#[cfg(test)]
 pub(crate) fn challenger_call<'a>(
     finder: &RunnerCall<'a>,
     authors: &BTreeSet<&str>,

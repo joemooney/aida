@@ -116,6 +116,7 @@ pub(crate) fn parse_next_count(raw: &str) -> Result<usize> {
 /// whose `BlockedBy` prerequisite is not Completed. The candidates are
 /// re-read from storage on every call, so a blocker shelved by the previous
 /// member is seen by the very next pick.
+#[cfg(test)]
 #[allow(clippy::type_complexity)]
 pub(crate) fn resolve_next_n_head(
     storage: &Storage,
@@ -911,9 +912,10 @@ pub(crate) fn handle_auto_complete_next_n(
     //
     // TASK-1490: apply the same `aida_core::pickability::pickability()`
     // verdict dispatch is gated on (BUG-1608) before capping at N. A
-    // `BlockedBy` dependent is skipped here exactly as `resolve_next_n_head`
-    // skips it once the live drain reaches it, so the state file never
-    // predicts a member the drain will not actually run.
+    // `BlockedBy` dependent is skipped here exactly as
+    // `resolve_next_n_head_excluding` skips it once the live drain reaches it,
+    // so the state file never predicts a member the drain will not actually
+    // run.
     let drain_root = find_main_worktree_root().ok();
     if let Some(root) = &drain_root {
         if let Ok(candidates) =
