@@ -26,7 +26,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T20:21:22.312098617Z
-modified_at: 2026-12-31T04:43:13.924409771Z
+modified_at: 2026-12-31T04:58:17.889891761Z
 req_type: Bug
 relationships:
 - rel_type: Supersedes
@@ -65,6 +65,13 @@ comments:
   content: 'ADVISOR 2026-12-30: brief signed again, sha 3d7cdf551b0f (replaces b051ed327701); takes in the points of BUG-3156.'
   created_at: 2026-12-31T04:43:07.052297485Z
   modified_at: 2026-12-31T04:43:07.052297485Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ca76-9307-7151-984b-2b740a36d689
+  author: joe
+  content: 'ADVISOR 2026-12-30, disposition: rejected. Every plain git command waits in such a folder too, and nobody met it outside our tests. The wrong advice for a linked .gitignore (also in BUG-3156) is repaired as one sentence in a batch, Refs BUG-3113.'
+  created_at: 2026-12-31T04:58:17.889891761Z
+  modified_at: 2026-12-31T04:58:17.889891761Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
