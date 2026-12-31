@@ -20,12 +20,12 @@ description: |
   - [ ] A text outside the marks is never lost or moved, also when a person deleted one of the two marks.
   - [ ] The same publication run twice adds nothing twice.
   - [ ] The block of the fast gate and the note about the seat stay as they are today.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T20:20:53.347987163Z
-modified_at: 2026-12-31T02:39:55.870724541Z
+modified_at: 2026-12-31T02:52:25.910057079Z
 req_type: Bug
 comments:
 - id: 01a2c8a0-b2da-7093-9872-cfb1b017a85d
@@ -49,6 +49,12 @@ comments:
   modified_at: 2026-12-31T02:39:55.870724541Z
   session_id: 01a2c8ed25da
   harness_version: codex-cli 0.167.0
+- id: 01a2ca03-55b6-7da0-b7a8-8c2fbe2bd302
+  author: aida-publication-done
+  content: Implementer push a81f18ae5ba7 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-31T02:52:25.910055842Z
+  modified_at: 2026-12-31T02:52:25.910055842Z
+  session_id: 01a2c8ed25da
 history:
 - id: 01a2c8a0-a499-7e40-89ed-5ef8433f7e46
   author: joe
@@ -66,6 +72,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2ca03-55b6-7da0-b7a8-8c14fda7fe96
+  author: aida-publication-done
+  timestamp: 2026-12-31T02:52:25.910045368Z
+  session_id: 01a2c8ed25da
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 2d53cceecc85bfbb273882c416d8426ca7b2c9cd
   branch: main
