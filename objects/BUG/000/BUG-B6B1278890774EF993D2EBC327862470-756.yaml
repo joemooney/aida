@@ -30,7 +30,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:50:35.998226118Z
-modified_at: 2026-12-27T13:49:33.535868459Z
+modified_at: 2026-12-31T20:34:01.617830384Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:27ef3f0b
@@ -329,6 +329,13 @@ comments:
   content: Reference merge `f4b4c666a96b35cdfa6b3c3f9a569a59e753728f` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-27T13:49:33.535855329Z
   modified_at: 2026-12-27T13:49:33.535855329Z
+- id: 01a2cdcf-4244-7892-b0eb-4a1289e62e84
+  author: joe
+  content: 'ADVISOR RULING 2026-12-31, the last ruling on this spec. The sketch of today stands. 1) `aida awaiting` without --notice reads mail with the explicit limits; the turn notice, the status line and every caller on a timer or in a loop keep the short ones. 2) Role mail that could not be checked is COUNTED and named by its ID, not shown: criterion 1 changes to this, because such a mail may belong to somebody else. 3) The part about the newest mails within 500 ms is out. Brief brief-BUG-3032-last.md (20d53e43e763) is signed.'
+  created_at: 2026-12-31T20:34:01.617830384Z
+  modified_at: 2026-12-31T20:34:01.617830384Z
+  session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b4a3-188b-70f2-88a7-d03506edc813
   author: joe
