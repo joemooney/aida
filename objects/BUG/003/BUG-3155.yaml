@@ -11,12 +11,12 @@ description: |
   - [ ] The parent, child ended with 0 and no readable result of THIS run: the change counts as "no result", with that text; it is neither finished nor failed work, nothing is parked, and the batch goes on or stops as for a child that reported nothing.
   - [ ] A file left over from an earlier run is not taken for the result of this one.
   - [ ] A test through the real writer and the real reader, with a folder that can not be written.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T01:06:21.292594381Z
-modified_at: 2026-12-31T20:06:05.061157038Z
+modified_at: 2026-12-31T20:18:59.029495397Z
 req_type: Bug
 comments:
 - id: 01a2cc2a-b66c-7df0-9b57-0704ed978e53
@@ -54,6 +54,12 @@ comments:
   modified_at: 2026-12-31T20:06:05.061157038Z
   session_id: 01a2cd163627
   harness_version: codex-cli 0.180.0
+- id: 01a2cdc1-7b55-77d0-8935-92d93b5e0ee0
+  author: aida-publication-done
+  content: Implementer push 27f961dbf437 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-31T20:18:59.029492543Z
+  modified_at: 2026-12-31T20:18:59.029492543Z
+  session_id: 01a2cd163627
 history:
 - id: 01a2cc2a-b15a-7da1-ae5e-5dab993b28aa
   author: joe
@@ -71,6 +77,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2cdc1-7b55-77d0-8935-92c8804b41b5
+  author: aida-publication-done
+  timestamp: 2026-12-31T20:18:59.029490352Z
+  session_id: 01a2cd163627
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 27c000cd60767d86abbdc5860b2a5310bf72e121
   branch: main
