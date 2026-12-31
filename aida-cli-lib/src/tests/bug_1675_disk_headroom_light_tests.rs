@@ -14,7 +14,7 @@ fn project_with_unloadable_store(min_free_gib: u64) -> tempfile::TempDir {
     std::fs::create_dir_all(tmp.path().join(".aida")).unwrap();
     std::fs::write(
         tmp.path().join(".aida").join("config.toml"),
-        format!("[doctor.disk_headroom]\nmin_free_gib = {min_free_gib}\n"),
+        format!("[doctor.disk_headroom]\nmin_free_gib = {min_free_gib}\nother_min_free_gib = 0\n"),
     )
     .unwrap();
     std::fs::write(tmp.path().join(".aida-store"), b"not a store\n").unwrap();
