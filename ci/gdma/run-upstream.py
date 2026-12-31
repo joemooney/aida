@@ -240,18 +240,12 @@ def event_name(environ):
     return "pull_request" if environ.get("CI_PIPELINE_SOURCE") == "merge_request_event" else "push"
 
 
-# trace:BUG-3160 | ai:codex
-def base_branch(environ):
-    return environ.get("CI_MERGE_REQUEST_TARGET_BRANCH_NAME") or environ.get("CI_DEFAULT_BRANCH", "main")
-
-
 def context(lane, full, failed=False, environ=None):
     environ = {} if environ is None else environ
     return {
         "matrix.shard": lane, "runner.os": "Linux",
         "runner.environment": "github-hosted",
         "github.event_name": event_name(environ),
-        "github.base_ref": base_branch(environ),
         "github.event.pull_request.base.sha": environ.get("CI_MERGE_REQUEST_DIFF_BASE_SHA", ""),
         "github.event.merge_group.base_sha": "",
         "github.event.before": environ.get("CI_COMMIT_BEFORE_SHA", ""),
@@ -505,7 +499,7 @@ def main(argv=None, environ=None):
     docs = input_docs(paths) if paths else ()
     skipped = excludes(yaml.safe_load(paths["with"]["filters"])) if paths else None
     full = True
-    base_ref = base_branch(environ)
+    base_ref = environ.get("CI_MERGE_REQUEST_TARGET_BRANCH_NAME") or environ.get("CI_DEFAULT_BRANCH", "main")
     if environ.get("CI_PIPELINE_SOURCE") == "merge_request_event":
         full = full_ci(f"origin/{base_ref}", docs, skipped)
     elif environ.get("CI_COMMIT_BRANCH") != environ.get("CI_DEFAULT_BRANCH", "main"):
