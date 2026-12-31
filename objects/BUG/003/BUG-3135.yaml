@@ -24,7 +24,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:20:24.589075959Z
-modified_at: 2026-12-31T07:34:34.059627637Z
+modified_at: 2026-12-31T07:34:44.299339913Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:235c5360
@@ -405,6 +405,13 @@ comments:
   content: 'Advisor ruling: PR 6798: advisor ruling-3135-r4 (on the spec), brief 37607077e8e3, last round'
   created_at: 2026-12-31T07:34:33.698962331Z
   modified_at: 2026-12-31T07:34:33.698962331Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb05-ca0e-7893-8eb4-bc33d2799206
+  author: joe
+  content: 'PR 6798: third review: a review story in Needs Attention is not held and named; the first start of round 4 found that a forced pickup comes there too'
+  created_at: 2026-12-31T07:34:43.982142075Z
+  modified_at: 2026-12-31T07:34:43.982142075Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
