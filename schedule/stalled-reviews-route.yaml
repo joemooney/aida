@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-31T16:25:03.007956756Z
+last_run: 2026-12-31T17:01:13.252678395Z
 last_by:
   seat: advisor
-  session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  session: 01a2ccec-ae85-70d2-a914-49b512a6785f
   vendor: claude
 result: done
-note: 'none stalled: 6831 approved, landing'
-due_since: 2026-12-31T16:48:01.929187121Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-31T16:46:00.315268798Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 'only PR-6783/BUG-3118: brief signed, first in the queue, waits for a Claude lane place on dell1'
