@@ -29,7 +29,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T10:24:00.613000203Z
-modified_at: 2026-12-31T04:59:21.600781171Z
+modified_at: 2026-12-31T07:21:48.142412108Z
 req_type: Bug
 relationships:
 - rel_type: Supersedes
@@ -56,6 +56,13 @@ comments:
   content: 'ADVISOR 2026-12-30: brief signed again, sha 71e32d150022; takes in BUG-3121.'
   created_at: 2026-12-31T04:54:28.993472302Z
   modified_at: 2026-12-31T04:54:28.993472302Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2caf9-f563-77e0-a4d9-8014bc75bd79
+  author: joe
+  content: 'ADVISOR 2026-12-31: brief signed anew, sha ae7807ab463a; only the stop limit of the lines is higher. 71e32d150022 is void.'
+  created_at: 2026-12-31T07:21:48.142412108Z
+  modified_at: 2026-12-31T07:21:48.142412108Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
