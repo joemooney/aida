@@ -608,7 +608,7 @@ A spec can sit Approved describing a real bug whose fix has *already shipped* un
 **Composes with:**
 
 - “Failed flag attempts are signals” — distinguish "this didn't work" (a real signal worth filing) from "I didn't see it happen" (visibility issue)
-- “When to file an observation (rather than an immediate BUG / TASK)” — capture observations as comments first; filing as a TASK requires diagnostic verification.
+- [[feedback_capture_doc_seeds]] — capture observations as comments first; filing as a TASK requires diagnostic verification.
 - “Evidence and measuring” — when the "already fixed?" question is ambiguous, instrument (a live no-workaround run) rather than assume; that's how TASK-596 was settled.
 
 ### feedback_verify_edits_landed_before_claiming_done

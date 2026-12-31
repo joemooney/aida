@@ -153,14 +153,14 @@ For the repair rule, see [Reviews](#reviews).
 ## Tests that can fail
 
 - A check that compares two things must fail when one of them is missing; prove that by deleting the thing, because "I could not look" must never be shown as "all is well".
-- Before you loosen an assertion, find the other one in that test that would still catch the fault; if there is none, the test can no longer fail for its reason, however stable it looks.
+- Before you loosen an assertion, find the other one in that test that would still catch the fault, and name it in a comment; if there is none, the test can no longer fail for its reason, however stable it looks.
 - When a test seems impossible to make fail, undo exactly what it is meant to protect and run it; if it still passes, it proves nothing.
 - A check that a generated file is up to date must delete the file, generate it and then compare; if it only generates over the old file, it also passes when the generator never ran.
 
 ## Reviews
 
 - A check that is still running is not a pass: wait for it, or write "result not read" in the handoff, so that nobody builds on a failure.
-- The implementer shows that the tests fail without the change, and the reviewer measures whether the claims about the change are true; neither can do the part of the other.
+- The implementer shows both directions: a test fails without the change, and a test fails when the new rule accepts or refuses too much. The reviewer measures whether the claims about the change are true. Neither can do the part of the other.
 - Green checks are no answer to a review finding: the tests often share the fault, so a finding is closed by a change or an argument.
 - Ask for a repair at the one place all paths go through, or by a rule ("every status that is not final"); a list of places to patch leaves the fault for the next path somebody adds.
 
@@ -169,6 +169,7 @@ For the list of affected places, see [Goals and prompts](#goals-and-prompts).
 ## Shell and processes
 
 - Before you pass the content of a file to a command that overwrites something, check that the file exists and is not empty: if the step before failed, empty text replaces the good one.
+- Before you confirm, clear or approve something for somebody else, read the newest entries on that spec (`aida show <ID> --comments`): if the action is already recorded, stop.
 
 ## Agents and seats
 
@@ -936,8 +937,7 @@ the *identity* of the object that changed, and a bare `symlink_metadata` cannot 
 happens if the mutation recreates a listed path. The fix is for the write pass to record what it
 replaced (here `report.removed`) and for the cleanup pass to skip those paths — not to re-stat.
 Write the test that plants the collision; a suite that only tests removal of *genuine* orphans
-passes either way. Related: [[feedback_prove_a_test_fails_without_the_fix]],
-[[Shell and processes]].
+passes either way. Related: [[feedback_prove_a_test_fails_without_the_fix]].
 
 ### feedback_prefer_configurable_policy_with_default
 
@@ -1103,8 +1103,7 @@ happened to leave records, which is exactly the case that keeps hiding the defec
 matters — armed between cycles — has nothing to bracket and is the least guessable from context.
 
 Related: [[Evidence and measuring]], [[feedback_read_the_verdict_not_just_the_check_rollup]],
-[[feedback_never_conclude_from_truncated_command_output]], [[feedback_state_how_a_number_was_derived]],
-[[Evidence and measuring]]
+[[feedback_never_conclude_from_truncated_command_output]], [[feedback_state_how_a_number_was_derived]].
 
 ### feedback_reproduce_then_falsify_with_a_control
 
@@ -1176,7 +1175,7 @@ A sibling worktree can set `CARGO_TARGET_DIR=<project>/target` to share build ar
 - After building a binary from a worktree to demo a change, verify it: `strings -a <bin> | grep "<new literal>"` (pick a literal your change added), or run it and look for the new behavior.
 - If the artifact is stale: `touch` the edited sources AND rebuild with `RUSTC_WRAPPER=` (disables sccache). Both are needed.
 - When a test filter unexpectedly matches 0 tests that exist on disk, suspect a stale test binary before suspecting the filter.
-- Related: [[feedback_sccache_shared_target_serves_stale_worktree_builds]] — these worktree builds also overwrite main's `target/debug/*` artifacts in place.
+- These worktree builds also overwrite main's `target/debug/*` artifacts in place.
 
 ### feedback_scope_liveness_checks_to_the_repo_not_the_process_name
 
@@ -1190,7 +1189,7 @@ A drain launcher guarded relaunch with `pgrep -f '(^|/)aida queue work .*--auto-
 - Before checking a running drive's spec, confirm which project's store it uses from its working directory or open file descriptors. Two readers of the wrong store will agree.
 - Launch drains under `setsid` so killing a launcher can never take a live drain and its vendor child with it (that is what shelved TASK-168 today).
 
-Related: [[Shell and processes]], [[feedback_verify_lore_against_code_not_docs]].
+Related: [[feedback_verify_lore_against_code_not_docs]].
 
 ### feedback_scripting_friction_is_a_missing_surface_signal
 

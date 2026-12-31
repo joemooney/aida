@@ -1,11 +1,12 @@
 # AIDA Scaffolding-Pack Memory Index (master template)
 
-- “Agents and seats” — Write the spec before you start work on a new theme.
+- [feedback_aida_capture_proactive.md](feedback_aida_capture_proactive.md) — Run /aida-capture proactively; never let >5 commits land without backing reqs (lesson from 2026-05-04 backfill)
 - [feedback_dialog_role_responsibilities.md](feedback_dialog_role_responsibilities.md) — The **advisor** role is the project's persistent strategic + tactical partner (`dialog` is a deprecated alias for it). 6 responsibilities: route work, capture friction as filings, articulate mental models, detect strategic gaps, garden queue, curate memory. NOT a code-implementer.
 - [feedback_claude_code_statusline_posix.md](feedback_claude_code_statusline_posix.md) — Claude Code runs statusLine and unmarked hooks under /bin/sh (dash on Ubuntu); bashisms silently fail to empty
 - [feedback_no_partial_force_overwrite.md](feedback_no_partial_force_overwrite.md) — Never run bulk --force when asked for a subset; filtering output ≠ scoping the command (paradox CLAUDE.md/settings.json clobber, 2026-05-04)
 - [feedback_local_time.md](feedback_local_time.md) — Display timestamps in user's local timezone for CLI/status/version; keep UTC only on disk
 - [feedback_no_eval_role_enter.md](feedback_no_eval_role_enter.md) — Don't wrap auto-evaled aida subcommands (role enter/end/add, dev activate/deactivate) in `eval "$(...)"` — shell function auto-evals them; the wrap double-evals and breaks
+- [feedback_capture_doc_seeds.md](feedback_capture_doc_seeds.md) — Capture doc seeds proactively as `aida comment add` on relevant reqs during work — every design/UX/comparison discussion. EPIC-24 will eventually automate; until then, manual.
 - [feedback_fetch_before_commit.md](feedback_fetch_before_commit.md) — On long-running sessions, `git fetch` before staging commits to avoid divergent-branches surprise at push time
 - “Failed flag attempts are signals” — Agent flag-attempt errors are diagnostic UX signals; default to filing them, don't frame as "if that bothers you"
 - [feedback_verify_before_filing.md](feedback_verify_before_filing.md) — Before filing TASK/STORY based on user friction, verify the symptom's actual cause via diagnostic commands; the friction may be timing/visibility, not a missing capability
