@@ -2412,7 +2412,7 @@ pub fn reject_option_like(what: &str, value: &str) -> Result<()> {
 /// Keep configured tracking-ref updates, but never read or write FETCH_HEAD.
 // trace:TASK-1604 | ai:codex
 pub fn fetch_rebase_target(repo: &Path, remote: &str, branch: &str) -> Result<String> {
-    fetch_rebase_target_within(repo, remote, branch, None)
+    fetch_rebase_target_within(repo, remote, branch, None, true)
 }
 
 /// [`fetch_rebase_target`]; `limit` bounds the fetch even with no lock held.
@@ -2422,6 +2422,7 @@ fn fetch_rebase_target_within(
     remote: &str,
     branch: &str,
     limit: Option<std::time::Duration>,
+    track: bool,
 ) -> Result<String> {
     // trace:STORY-B6B1278890774EF993D2EBC327862470-097 | ai:claude
     let remote = &store_pull_remote(repo, remote, branch);
@@ -2433,13 +2434,10 @@ fn fetch_rebase_target_within(
     let target = format!("refs/aida/store-pull/{}", uuid::Uuid::new_v4());
     let refspec = format!("{source}:{target}");
     let result = (|| {
-        let args = [
-            "fetch",
-            "--no-write-fetch-head",
-            "--no-tags",
-            remote,
-            &refspec,
-        ];
+        let mut args = vec!["fetch", "--no-write-fetch-head", "--no-tags"];
+        // `--refmap=` empty: only the private ref is written. // trace:BUG-3150 | ai:claude
+        args.extend((!track).then_some("--refmap="));
+        args.extend([remote.as_str(), &refspec]);
         let fetched = match limit {
             Some(limit) => {
                 let cmd = host_remote_git_command(repo, remote);
@@ -2519,11 +2517,18 @@ pub fn pull_rebase(repo: &Path, remote: &str, branch: &str) -> Result<()> {
 /// pinned tip for [`pull_rebase_fetched`] to apply under the lock.
 // trace:BUG-2824 | ai:claude
 pub fn fetch_store_tip(repo: &Path, remote: &str, branch: &str) -> Result<String> {
+    fetch_store_tip_tracked(repo, remote, branch, true)
+}
+
+/// [`fetch_store_tip`]; `track` false updates no tracking ref.
+// trace:BUG-3150 | ai:claude
+fn fetch_store_tip_tracked(repo: &Path, remote: &str, branch: &str, track: bool) -> Result<String> {
     anyhow::ensure!(
         !crate::db::any_store_write_lock_held(),
         "refusing to fetch a publication retry tip while this thread holds a store write lock"
     );
-    fetch_rebase_target_within(repo, remote, branch, Some(locked_remote::deadline()))
+    let limit = Some(locked_remote::deadline());
+    fetch_rebase_target_within(repo, remote, branch, limit, track)
 }
 
 /// The local half of [`pull_rebase`]: rebase onto an already-fetched commit
@@ -2656,6 +2661,105 @@ pub enum StorePullOutcome {
 pub fn pull_rebase_auto_merge(repo: &Path, remote: &str, branch: &str) -> Result<StorePullOutcome> {
     // trace:TASK-1604 | ai:codex
     let target = fetch_rebase_target(repo, remote, branch)?;
+    self::auto_merge_pinned(repo, &target, None)?.context("an unprepared pull found HEAD moved")
+}
+
+/// A store pull fetched and checked without the store write lock: the remote
+/// and branch fetched and, when the fetch worked, HEAD as branch name and
+/// commit, the pinned fetched tip, and the evidence gate of exactly these two
+/// commits or its refusal.
+// trace:BUG-3150 | ai:claude
+#[cfg(feature = "native")]
+pub struct PreparedStorePull {
+    remote: String,
+    branch: String,
+    fetched: Result<(HeadState, String, Result<Option<evidence::EvidenceGate>>)>,
+}
+
+#[cfg(feature = "native")]
+type HeadState = (Option<String>, Option<String>);
+
+#[cfg(feature = "native")]
+fn head_state(repo: &Path) -> HeadState {
+    let read = |args: &[&str]| git(repo, args).ok().filter(|r| r.success).map(|r| r.stdout);
+    let branch = read(&["symbolic-ref", "--quiet", "HEAD"]);
+    (
+        branch,
+        read(&["rev-parse", "--verify", "--quiet", "HEAD^{commit}"]),
+    )
+}
+
+/// Fetch `branch` and prepare the evidence gate before the store write lock.
+/// It reads commits and blobs only and writes nothing but the fetch's private
+/// ref: no tracking ref, no index, no working file. A failed fetch is kept
+/// with its branch; its error is that of [`pull_rebase_auto_merge`].
+// trace:BUG-3150 | ai:claude
+#[cfg(feature = "native")]
+pub fn prepare_store_pull(repo: &Path, remote: &str, branch: &str) -> PreparedStorePull {
+    store_pull_seam("fetch");
+    let fetched = fetch_store_tip_tracked(repo, remote, branch, false).map(|target| {
+        let (on, commit) = head_state(repo);
+        // A HEAD on another branch than the one fetched never matches under the lock.
+        let on = on.filter(|on| *on == format!("refs/heads/{branch}"));
+        let head = (on, commit);
+        store_pull_seam("head");
+        let gate = evidence::preflight_pinned(repo, &target, head.1.as_deref(), true);
+        store_pull_seam("prepared");
+        (head, target, gate)
+    });
+    PreparedStorePull {
+        remote: remote.to_string(),
+        branch: branch.to_string(),
+        fetched,
+    }
+}
+
+/// [`pull_rebase_auto_merge`] onto a prepared pull, under the store write
+/// lock. None when HEAD's branch name or commit moved since the preparation,
+/// also after a failed fetch: its gate is then dropped whole and nothing ran.
+// trace:BUG-3150 | ai:claude
+#[cfg(feature = "native")]
+pub fn pull_rebase_auto_merge_prepared(
+    repo: &Path,
+    prepared: PreparedStorePull,
+) -> Result<Option<StorePullOutcome>> {
+    let on = format!("refs/heads/{}", prepared.branch);
+    let (head, target, gate) = match prepared.fetched {
+        Err(_) if head_state(repo).0 != Some(on) => return Ok(None),
+        fetched => fetched?,
+    };
+    track_pinned(repo, &prepared.remote, &prepared.branch, &target)?;
+    self::auto_merge_pinned(repo, &target, Some((head, gate)))
+}
+
+/// What the fetch of [`pull_rebase_auto_merge`] does to the tracking ref of
+/// `branch`, for a pull fetched before the lock: set it to `target` unless it
+/// already holds a commit that contains `target`. The caller holds the lock.
+// trace:BUG-3150 | ai:claude
+#[cfg(feature = "native")]
+fn track_pinned(repo: &Path, remote: &str, branch: &str, target: &str) -> Result<()> {
+    let remote = store_pull_remote(repo, remote, branch);
+    let url = git(repo, &["config", "--get", &format!("remote.{remote}.url")])?;
+    if !url.success {
+        return Ok(());
+    }
+    let tracking = format!("refs/remotes/{remote}/{branch}");
+    let now = git(repo, &["rev-parse", "--verify", "--quiet", &tracking])?;
+    let contains = || git(repo, &["merge-base", "--is-ancestor", target, &now.stdout]);
+    if now.success && contains()?.success {
+        return Ok(());
+    }
+    let set = git(repo, &["update-ref", &tracking, target])?;
+    anyhow::ensure!(set.success, "update {tracking} failed: {}", set.stderr);
+    Ok(())
+}
+
+#[cfg(feature = "native")]
+fn auto_merge_pinned(
+    repo: &Path,
+    target: &str,
+    prepared: Option<(HeadState, Result<Option<evidence::EvidenceGate>>)>,
+) -> Result<Option<StorePullOutcome>> {
     // trace:BUG-2162 | ai:claude
     evidence::with_sync_lock(repo, || {
         // trace:BUG-2501 | ai:codex — public pulls do not adopt pending work or recovery.
@@ -2666,13 +2770,33 @@ pub fn pull_rebase_auto_merge(repo: &Path, remote: &str, branch: &str) -> Result
         if has_tracked_changes_checked(repo)? {
             return Err(DirtyStoreRefusal("store pull refused: uncommitted changes; commit or stash the store before retrying".into()).into());
         }
-        let gate = evidence::preflight(repo, &target)?;
-        let outcome = rebase_auto_merge_onto(repo, &target)?;
+        let gate = match prepared {
+            Some((head, _)) if head != head_state(repo) => return Ok(None), // trace:BUG-3150 | ai:claude
+            Some((_, gate)) => gate?,
+            None => evidence::preflight(repo, target)?,
+        };
+        let outcome = rebase_auto_merge_onto(repo, target)?;
         if let Some(gate) = gate {
             gate.finalize(repo)?;
         }
-        Ok(outcome)
+        Ok(Some(outcome))
     })
+}
+
+#[cfg(any(test, feature = "mailbox-test-support"))]
+thread_local! {
+    /// Test builds only: called by a store pull preparation with "fetch"
+    /// first, "head" once it read HEAD and "prepared" at its end, and by the
+    /// evidence reader with "worktree" before it reads and "hash" between the
+    /// read of working files and their hash.
+    pub static STORE_PULL_SEAM: std::cell::RefCell<Option<Box<dyn FnMut(&str)>>> =
+        std::cell::RefCell::new(None);
+}
+
+fn store_pull_seam(point: &str) {
+    #[cfg(any(test, feature = "mailbox-test-support"))]
+    STORE_PULL_SEAM.with(|s| s.borrow_mut().as_mut().map(|seam| seam(point)));
+    let _ = point;
 }
 
 #[cfg(feature = "native")]

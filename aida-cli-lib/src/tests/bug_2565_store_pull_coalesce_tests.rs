@@ -41,7 +41,7 @@ fn commit(dir: &Path, file: &str) {
 }
 
 /// A code repo on `main` with a git-canonical store under `.aida-store`.
-fn project() -> (tempfile::TempDir, std::path::PathBuf, std::path::PathBuf) {
+pub(crate) fn project() -> (tempfile::TempDir, std::path::PathBuf, std::path::PathBuf) {
     let tmp = tempfile::TempDir::new().unwrap();
     let root = tmp.path().join("project");
     init_repo(&root, "main");
@@ -293,7 +293,7 @@ fn remote_head_containment() {
 }
 
 // trace:BUG-2565 | ai:codex
-fn add_origin(tmp: &Path, store: &Path) -> std::path::PathBuf {
+pub(crate) fn add_origin(tmp: &Path, store: &Path) -> std::path::PathBuf {
     let bare = tmp.join("origin.git");
     git(
         tmp,
@@ -473,9 +473,15 @@ fn noop_remote_still_refuses_local_spec_id_collisions() {
             git(&store, &["commit", "-qm", "local duplicates"]);
         }
         let error = if store_leg {
-            crate::store_push_pull::pull_store_leg_locked(&store, true, true, 0)
-                .err()
-                .expect("store pull collision must refuse")
+            crate::store_push_pull::pull_store_leg_locked(
+                &store,
+                true,
+                true,
+                &mut Default::default(),
+                crate::store_push_pull::Step::Fetch,
+            )
+            .err()
+            .expect("store pull collision must refuse")
         } else {
             crate::git_backend_cmd::db_sync_local_window(&store, true, false, None)
                 .err()
@@ -1329,7 +1335,14 @@ fn bug_2609_db_sync_refreshes_cache_after_pull() {
 }
 
 fn pull_leg(store: &Path) -> Result<(), String> {
-    crate::store_push_pull::pull_store_leg_locked(store, true, false, 0)
+    crate::store_push_pull::pull_store_leg_locked(
+        store,
+        true,
+        false,
+        &mut Default::default(),
+        crate::store_push_pull::Step::Fetch,
+    )
+    .map(|_| ())
 }
 
 fn gated_project() -> (tempfile::TempDir, PathBuf) {

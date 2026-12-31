@@ -239,6 +239,7 @@ impl SnapshotReader {
         if read.is_empty() {
             return Vec::new();
         }
+        super::store_pull_seam("hash"); // trace:BUG-3150 | ai:claude
         let mut input = read
             .iter()
             .map(|(_, path, _)| *path)
@@ -457,6 +458,10 @@ pub(super) struct EvidenceGate {
     bases: Vec<Listing>,
     tips: Vec<Listing>,
     reader: SnapshotReader,
+    /// Prepared without the store write lock: no status probe (it may write
+    /// the index) and no working file.
+    // trace:BUG-3150 | ai:claude
+    unlocked: bool,
 }
 
 /// Input graphs (bases, tips) and, when given, the candidate's graph.
@@ -475,6 +480,19 @@ fn refs(graphs: &[Vec<Requirement>]) -> Vec<&[Requirement]> {
 /// ([`crate::allocation_conflicts`]) while the branch and index are unchanged.
 /// None for a repository that is not an AIDA store.
 pub(super) fn preflight(repo: &Path, target: &str) -> Result<Option<EvidenceGate>> {
+    preflight_pinned(repo, target, None, false)
+}
+
+/// [`preflight`] for the local commit `local` the caller already read; None
+/// reads HEAD here. `unlocked`: the store write lock is not held, so the gate
+/// reads commits and blobs only until [`EvidenceGate::finalize`].
+// trace:BUG-3150 | ai:claude
+pub(super) fn preflight_pinned(
+    repo: &Path,
+    target: &str,
+    local: Option<&str>,
+    unlocked: bool,
+) -> Result<Option<EvidenceGate>> {
     if !is_store_tree(repo) {
         return Ok(None);
     }
@@ -493,7 +511,10 @@ pub(super) fn preflight(repo: &Path, target: &str) -> Result<Option<EvidenceGate
         resolved.stderr
     );
     let target = resolved.stdout;
-    let local = local_tip(repo)?;
+    let local = match local {
+        Some(local) => Some(local.to_string()),
+        None => local_tip(repo)?,
+    };
     let mut reader = SnapshotReader::default();
     let mut tips = Vec::new();
     let mut bases = Vec::new();
@@ -518,6 +539,7 @@ pub(super) fn preflight(repo: &Path, target: &str) -> Result<Option<EvidenceGate
         bases,
         tips,
         reader,
+        unlocked,
     };
     let (bases, tips, _) = gate.graphs(repo, None)?;
     let plan = plan_sync(&refs(&bases), &refs(&tips)).map_err(refusal)?;
@@ -546,10 +568,11 @@ impl EvidenceGate {
     fn graphs(&mut self, repo: &Path, candidate: Option<&Listing>) -> Result<Graphs> {
         let mut listings: Vec<&Listing> = self.bases.iter().chain(self.tips.iter()).collect();
         listings.extend(candidate);
-        let worktree = match tracked_changes(repo) {
-            Ok(false) => head_sha(repo).ok(),
+        let worktree = match (!self.unlocked).then(|| tracked_changes(repo)) {
+            Some(Ok(false)) => head_sha(repo).ok(),
             _ => None,
         };
+        super::store_pull_seam("worktree");
         let mut graphs = self.reader.graphs(repo, &listings, worktree.as_deref())?;
         let candidate = if candidate.is_some() {
             graphs.pop().unwrap_or_default()
@@ -570,6 +593,7 @@ impl EvidenceGate {
     /// The success gate after Git finished: validate the resulting graph,
     /// commit any lock the combined graph established, and re-verify.
     pub(super) fn finalize(mut self, repo: &Path) -> Result<()> {
+        self.unlocked = false; // trace:BUG-3150 | ai:claude
         let head = head_sha(repo).unwrap_or_else(|_| "<unreadable>".to_string());
         self.finalize_at(repo, &head).map_err(|e| {
             let now_head = head_sha(repo).unwrap_or_else(|_| "<unreadable>".to_string());
