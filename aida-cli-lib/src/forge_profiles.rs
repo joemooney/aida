@@ -168,7 +168,7 @@ mod tests {
             [[profile]]
             name = "home-gitlab"
             kind = "gitlab"
-            host = "gitlab.joemooney.com"
+            host = "gitlab.example.test"
             namespace = "joe"
             protocol = "ssh"
 

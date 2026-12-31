@@ -59,4 +59,3 @@ Pre-PR-flag pattern: post a finding via `file_finding` (or comment on the spec) 
 - [[feedback_self_test_via_dogfood_merge]] — multi-agent dogfood exposes coordination + conflict patterns. Each merge is also a coordination test.
 - [[feedback_pushback_on_overengineering]] — sibling agents may propose EPIC-shaped solutions; master pushes back to smallest-valuable-slice + revisit triggers.
 - SPIKE-10 + STORY-362/363/364/365 — the future state where this asymmetry decomposes into subsystem-scoped masters.
-- 2026-05-22 user direction: *"there is only one master advisor unless we create subsystems and delegate responsibility ... So with one master permission must be sought before merging changes that impact the system architecture."*

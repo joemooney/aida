@@ -473,6 +473,7 @@
         "run_dispatches_early_handlers_before_any_store_is_opened",
         "shared_help_after_anchor_places_entries_in_name_order",
         "task118_retention_prune_is_a_write_and_its_dry_run_a_read",
+        "task_4437_only_the_brief_answer_skips_the_role_question",
         "team_identity_guard_exemptions_match_main",
         "team_identity_write_matches_mains_is_write_command_for_every_verb"
       ],
@@ -884,6 +885,10 @@
     }
   ],
   "shared_modules": {
+    "aida-ci-guards/source_scan_tests.rs": [
+      "task_4438_no_unisolated_set_current_dir_in_test_code",
+      "task_4438_no_raw_env_writes_in_test_code"
+    ],
     "aida-ci-guards/gitlab_release_mirror_tests.rs": [
       "gitlab_release_mirror_checks_embedded_build_identity",
       "gitlab_release_mirror_refuses_missing_assets"
