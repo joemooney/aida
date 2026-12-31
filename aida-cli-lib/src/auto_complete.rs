@@ -1531,10 +1531,17 @@ pub(crate) struct OrchestrationResult {
     /// is left in its current state and the operator opens the PR when ready.
     /// Carries the one-line hold summary for the run epilogue + batch summary.
     /// `None` on every other path. trace:BUG-250 | ai:claude
-    pub(crate) held_reason: Option<String>,
+    pub(crate) held_reason: Option<Hold>,
     /// A successful native seat produced no publication and has no open PR.
     /// Stops a drain without shipping credit or shelving. trace:TASK-3608 | ai:codex
     pub(crate) no_change: bool,
+}
+
+// trace:BUG-3130 | ai:codex
+#[derive(Debug, Clone)]
+pub(crate) struct Hold {
+    pub summary: String,
+    pub draft: Option<u64>,
 }
 
 impl OrchestrationResult {
@@ -3238,7 +3245,7 @@ fn finish_held(
         fast_gate_pending: false,
         inconclusive_reason: None,
         shelved_reason: None,
-        held_reason: Some(summary),
+        held_reason: Some(Hold { summary, draft }),
         no_change: false,
     }
 }
@@ -5475,8 +5482,8 @@ fn apply_batch_result(
         });
     }
     if result.held_reason.is_some() || result.no_change {
-        if let Some(reason) = result.held_reason.as_ref().filter(|r| r.starts_with("PR-")) {
-            skipped.push((head, reason.clone()));
+        if let Some(reason) = result.held_reason.as_ref().filter(|r| r.draft.is_some()) {
+            skipped.push((head, reason.summary.clone()));
             return None;
         }
         return Some(BatchDrainResult {
@@ -6148,8 +6155,8 @@ fn drain_batch_with_caps_streak(
         // would falsely claim it shipped). The operator opens the PR and
         // re-runs the drain to continue. trace:BUG-250 | ai:claude
         if result.held_reason.is_some() || result.no_change {
-            if let Some(reason) = result.held_reason.as_ref().filter(|r| r.starts_with("PR-")) {
-                skipped.push((head, reason.clone()));
+            if let Some(reason) = result.held_reason.as_ref().filter(|r| r.draft.is_some()) {
+                skipped.push((head, reason.summary.clone()));
                 continue;
             }
             return BatchDrainResult {

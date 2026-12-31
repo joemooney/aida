@@ -1430,7 +1430,12 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
             head_branch: (!pr.branch.is_empty()).then_some(pr.branch.clone()),
         };
         if self.undraft_reused_publication(&adopted_pr).is_some() {
-            eprintln!("PR-{} stays a draft for manual review.", pr.id);
+            // trace:BUG-3130 | ai:codex
+            let ready = self.project_forge().kind().ready_cmd(pr.id);
+            eprintln!(
+                "PR-{} stays a draft for manual review. Read it, then `{ready}`.",
+                pr.id
+            );
             return None;
         }
         self.set_pr_number(pr.id as u32);

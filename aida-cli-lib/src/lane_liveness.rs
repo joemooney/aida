@@ -1196,6 +1196,7 @@ fn load_drain_lane(
                 && m.state != crate::drain_state::STATE_FAILED
                 // trace:TASK-3749 | ai:codex
                 && m.state != crate::drain_state::STATE_NO_CHANGE
+                && m.state != crate::drain_state::STATE_HELD // trace:BUG-3130 | ai:codex
         })
         .map(|m| m.spec.clone())
         .collect();

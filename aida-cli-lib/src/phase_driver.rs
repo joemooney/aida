@@ -150,7 +150,7 @@ pub(crate) fn parse_duration_seconds(raw: &str) -> Option<u64> {
 pub(crate) struct RealPhaseDriver {
     pub(crate) project_root: std::path::PathBuf,
     // trace:BUG-3130 | ai:codex
-    drive_started: std::time::SystemTime,
+    initial_receipts: std::io::Result<std::collections::HashSet<std::ffi::OsString>>,
     pub(crate) merge_request_possible: bool,
     /// The landing policy (and floor authority) the CI phase decided under;
     /// the merge phase merges under the same snapshot, so a mode change in
@@ -696,9 +696,16 @@ impl RealPhaseDriver {
         // malformed agents.toml; any residual read error here fails CLOSED
         // (contained), never open. trace:BUG-2146 | ai:claude
         let contained = session::drain_contained(&project_root).unwrap_or(true);
+        let main = crate::main_worktree_root_from(&project_root);
+        let dir = crate::lane_job::results_dir(&main, "host-commits");
+        let initial_receipts = match std::fs::read_dir(dir) {
+            Ok(entries) => entries.map(|entry| entry.map(|e| e.file_name())).collect(),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Default::default()),
+            Err(e) => Err(e),
+        };
         Self {
             project_root,
-            drive_started: std::time::SystemTime::now(),
+            initial_receipts,
             lifecycle_forge,
             forge_factory: None,
             spec,
@@ -1002,6 +1009,47 @@ impl RealPhaseDriver {
         }
     }
 
+    // trace:BUG-3130 | ai:codex
+    fn keep_host_draft(&self, main: &std::path::Path, head: &str) -> Result<bool> {
+        use std::io::Write;
+        use std::process::Stdio;
+
+        let initial = self
+            .initial_receipts
+            .as_ref()
+            .map_err(|e| anyhow::anyhow!("{e}"))?;
+        anyhow::ensure!(
+            crate::seat_clone::is_full_oid(head),
+            "invalid forge head: {head:?}"
+        );
+        let mut git = aida_core::git_ops::host_git_command(main)
+            .args(["cat-file", "--batch-check=%(objectname) %(objecttype)"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .context("git cat-file")?;
+        let sent = writeln!(git.stdin.take().context("git cat-file stdin")?, "{head}");
+        let out = git.wait_with_output()?;
+        sent.context("git cat-file input")?;
+        anyhow::ensure!(
+            out.status.success() && out.stderr.is_empty(),
+            "git cat-file failed: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let answer = std::str::from_utf8(&out.stdout)?.trim_end();
+        if answer == format!("{head} missing") {
+            return Ok(false);
+        }
+        anyhow::ensure!(
+            answer == format!("{head} commit"),
+            "unexpected git cat-file answer: {answer:?}"
+        );
+        let path = crate::ship_from_seat::host_leftovers(main, head)?;
+        let name = path.file_name().context("missing receipt name")?;
+        Ok(path.try_exists()? && !initial.contains(name))
+    }
+
     /// BUG-1690: phase 1 adopts an already-open PR as the publication to
     /// shepherd, but nothing ever un-drafted one — so a PR sitting in draft
     /// state (converted by the STORY-529 ship gate, by an operator, or opened
@@ -1045,22 +1093,18 @@ impl RealPhaseDriver {
         }
         // trace:BUG-3130 | ai:codex
         let main = crate::main_worktree_root_from(&self.project_root);
-        if let Ok(path) = crate::ship_from_seat::host_leftovers(&main, &meta.head_sha) {
-            let keep = match path.metadata().and_then(|file| file.modified()) {
-                Ok(time) => time >= self.drive_started - std::time::Duration::from_secs(2),
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => false,
-                Err(e) => {
-                    eprintln!("Cannot check host-commits ({e})");
-                    true
-                }
-            };
-            if keep {
-                return Some(auto_complete::ImplementerOutcome::Held {
-                    reason: None,
-                    branch: pr.head_branch.clone().unwrap_or_default(),
-                    draft: Some(pr.number),
-                });
-            }
+        let keep = self
+            .keep_host_draft(&main, &meta.head_sha)
+            .unwrap_or_else(|e| {
+                eprintln!("Cannot check host-commits ({e:#})");
+                true
+            });
+        if keep {
+            return Some(auto_complete::ImplementerOutcome::Held {
+                reason: None,
+                branch: pr.head_branch.clone().unwrap_or_default(),
+                draft: Some(pr.number),
+            });
         }
         let change = crate::forge::ChangeRef {
             id: pr.number,
@@ -1096,7 +1140,7 @@ impl RealPhaseDriver {
     }
 
     /// Whether this drive's spec carries the STORY-529 `review:draft-only`
-    /// tag — the one case a reused draft PR must stay a draft.
+    /// tag for a deliberate human-review hold.
     // trace:BUG-1690 | ai:claude
     pub(crate) fn spec_is_draft_only_tagged(&self) -> bool {
         let Some(store) = load_store_for_lookup(&self.project_root) else {
