@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-31T15:11:55.995443440Z
+modified_at: 2026-12-31T15:12:00.032369843Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:01b09856
@@ -923,6 +923,27 @@ comments:
   content: 'Advisor ruling: PR 6827: advisor ruling 4656-s5-r2 (on the spec), brief 1e51adb9641d'
   created_at: 2026-12-31T15:11:48.669645366Z
   modified_at: 2026-12-31T15:11:48.669645366Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cca8-6d5a-7481-8c68-770271644022
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6827):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 5ef9a3ce4229
+    Recorded: 2026-12-31T13:54:59.679102842+00:00
+    Findings:
+    1. STORY-4656 BUG-1534. At b232ba2551ce aida-mcp/src/mcp.rs:3034–3052 checks all local and canonical mail for the second-person guard. The new tool_send_message at :3003 calls mailbox_engine.rs:321–345, which substitutes the addressable book whenever a reply or thread resolves. With a visible broadcast parent, a recent local message from alice to a different session's private address saying 'your tally', and a reply from alice to a live agent with the same body, main refuses. The landed path excludes the private row (mailbox_view.rs:777–786 and mailbox_logical.rs:354–363) and writes the duplicate. A partial book can also omit a matching row. Preserve the full guard independently of parent lookup, without exposing private recipient details. Add a direct two-recipient regression with a visible parent and a hidden prior message.
+    2. STORY-4656 event e. At b232ba2551ce tool_send_message ends after the mailbox write and notices. The new received callback at aida-mcp/src/mcp.rs:2994 reaches mailbox_engine.rs:396 and mailbox_cmd.rs:1179, then events.rs:1381–1393 opens .aida/events.jsonl by path for a blocking append. It follows links and accepts nonregular files. A linked event file can receive writes outside the mailbox root, and a FIFO with no reader stalls the server after delivery. This violates the signed event requirement to write under the mailbox root and return best effort. Use the checked, nonblocking event opener at events.rs:1292–1317 for this path and cover unsafe destinations with a bounded test.
+    3. STORY-4656 missing target. At b232ba2551ce aida-mcp/src/mcp.rs:2960–2964 rejects {"body":"hi"} before loading the directory. The new adapter passes an empty target to mailbox_engine.rs:292–296, which calls load_for_send before checking in_reply_to. With a dead relay controller, mailbox_resolver.rs:220–222 and relay_mail.rs:707–750 now mark its run terminal and can insert end notices during a refused send. A broken registry can also mask the required missing-target message. Validate the absence of both target and parent before loading the directory on MCP. Test the refusal with a pending relay and assert unchanged state.
+    4. STORY-4656 thread c. The new tool_send_message at aida-mcp/src/mcp.rs:3003 flattens typed refusals before the dispatcher at :1386–1389 classifies them. For the two parents in story_4656_s5_refusals, thread='parent-' produces 'message id prefix is ambiguous' (mailbox_errors.rs:7–10). McpError::classify at :512–552 returns internal with recoverable=false for this correctable input. The analogous ambiguous in_reply_to becomes permission_denied because it contains 'refused'. Map ambiguity to a caller-correctable error and exercise the actual tools/call envelope for both fields.
+    5. STORY-4656 event e. The new story_4656_s5_event at aida-cli-lib/src/tests/mcp_tests.rs:6717–6725 expects an event without controlling AIDA_EVENTS_DISABLE. With the switch inherited or set by the concurrent test at events.rs:2783, emit returns at :1262 and the assertion fails. Hold EnvVarGuard::unset(crate::events::EVENTS_DISABLE_ENV) across the send and assertion as in tests/task1165_events_root_tests.rs:22.
+    6. STORY-4656 sender h. The new story_4656_s5_seat at aida-cli-lib/src/tests/mcp_tests.rs:6729 only invokes the existing helper at :2168–2202. It sets AIDA_USER to the registry handle and checks only from_seat, which already passed on b232ba2551ce. Reverting the new served-project name lookup at mailbox_cmd.rs:1148–1162 to the cwd lookup would escape this check. Use distinct fallback and registered names, then assert the stored from and from_source as well as the seat.
+    7. STORY-4656 reply d. The revised tool description at aida-cli-lib/src/mcp_schema.rs:562 tells callers to omit to for a reply, but the to property at :568 still says to omit it and set broadcast=true. The thread property at :570 also still promises a fresh thread by default even for replies. Clarify that an omitted target with in_reply_to uses the parent route, broadcast overrides that route, and an omitted thread inherits the parent's thread. State that a unique message ID prefix can select a thread.
+    8. STORY-4656 rule 2 says 'At most 400 changed lines'. The landed diff and the merge-base diff each contain 400 additions and 182 deletions, 582 changes including 276 test additions. Comment 65 raises the slice stop threshold and the PR accounts for the work. Reconcile this slice's full count with the original limit in the trial result, as for slice 4.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-31T15:11:59.834933470Z
+  modified_at: 2026-12-31T15:11:59.834933470Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
