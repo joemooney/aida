@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T19:42:01.425858611Z
-modified_at: 2026-12-31T00:36:00.495256719Z
+modified_at: 2026-12-31T00:36:43.845875659Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4087b618
@@ -93,6 +93,13 @@ comments:
   created_at: 2026-12-31T00:36:00.495252889Z
   modified_at: 2026-12-31T00:36:00.495252889Z
   session_id: 01a2c981e8af
+- id: 01a2c987-19e7-7541-861f-817d23a010a8
+  author: joe
+  content: 'ADVISOR 2026-12-30, for slice 2 (from the review of slice 1, PR 6797, approved at 6d8e68ac): (1) measure the transcript folders themselves too, not only the vendors'' roots: Claude''s projects and Codex''s sessions below their configured roots, because a link can put them on a disk of their own; test with such a link. (2) A row names ALL folders that lie on its disk, also the row of a disk that was measured before (project, build-cache), and its finding does so too; the text for the project''s own disk stays what it is otherwise. Then criteria 1 and 2 are met.'
+  created_at: 2026-12-31T00:36:43.845875659Z
+  modified_at: 2026-12-31T00:36:43.845875659Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c882-3232-73e3-875c-3d8f95c24086
   author: joe
