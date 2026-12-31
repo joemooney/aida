@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-B6B1278890774EF993D2EBC327862470-2123",
+  "publishes": [
+    {
+      "at": "2026-12-31T04:56:28.596109953Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-06T17:02:55.404629246Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2123",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-06T17:49:54.895793015Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2123",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-10T21:36:11.471679643Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2123",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-10T21:36:11.534276893Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2123",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-10T21:36:14.150086382Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2123",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Done"
+      }
+    },
+    {
+      "ts": "2026-12-31T04:56:28.206363745Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2123",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Done",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-31T04:56:28.208759282Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2123",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
