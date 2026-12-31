@@ -90,18 +90,27 @@ fn replace(dir: &File, name: &str, bytes: &[u8]) -> Result<()> {
     anyhow::bail!("{name}: 16 staging names taken")
 }
 
-// The list and a send show it; slice 3 uses it too.
+// trace:STORY-4551 | ai:codex
 pub(crate) fn wait_running(root: &Path, seat: &str) -> bool {
-    let Some(name) = seat_name(seat) else {
-        return false;
-    };
+    checked_wait_running(root, seat).unwrap_or(false)
+}
+
+// A missing lock means no wait. A failed probe must suppress a continuation.
+pub(super) fn checked_wait_running(root: &Path, seat: &str) -> Result<bool> {
+    let name = seat_name(seat).context("invalid wait seat")?;
     let lock = format!("wait-seat-{name}.lock");
-    let file = directory(root)
-        .ok()
-        .and_then(|dir| state_file(&dir, &lock, OFlags::RDONLY).ok()?);
-    file.is_some_and(|f| {
-        fs2::FileExt::try_lock_exclusive(&f).is_err_and(|e| e.kind() == WouldBlock)
-    })
+    let dir = directory(root)?;
+    let Some(file) = state_file(&dir, &lock, OFlags::RDONLY)? else {
+        return Ok(false);
+    };
+    match fs2::FileExt::try_lock_exclusive(&file) {
+        Ok(()) => {
+            fs2::FileExt::unlock(&file)?;
+            Ok(false)
+        }
+        Err(e) if e.kind() == WouldBlock => Ok(true),
+        Err(e) => Err(e.into()),
+    }
 }
 
 #[derive(Default)]
@@ -322,6 +331,12 @@ fn run_with(
             eprintln!("wait failed: {error:#}");
         }
         print(Some(&format!("start the wait again: {cmd}")))?;
+    }
+    // A fork can retain a descriptor until exec. Release the lock explicitly
+    // after the last line, while the wait still owns the open file description.
+    // trace:STORY-4551 | ai:codex
+    if let Some((_, file)) = held {
+        fs2::FileExt::unlock(&file)?;
     }
     result
         .map(drop)

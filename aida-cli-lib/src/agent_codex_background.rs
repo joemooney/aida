@@ -641,11 +641,11 @@ pub(crate) fn agent_new_codex_bg(mut req: CodexBgRequest) -> Result<()> {
     let cwd_ref = cwd.as_deref();
 
     // Pure previews: no session, lease, status change, grant, log or probe.
-    if req.context.show {
-        return preview_context(&project_root, role, spec, &config, name, cwd_ref, false).map(drop);
-    }
-    if req.show_prompt || req.noexec {
+    if req.context.show || req.show_prompt || req.noexec {
         let plan = prepare_agent_launch_dry_at(&project_root, role, spec, "codex", name, cwd_ref)?;
+        if req.context.show {
+            return preview_context(&config, &plan, false).map(drop);
+        }
         let prompt_args = agent_initial_prompt_args(&config, &plan, &req.prompt);
         if req.show_prompt {
             return print_agent_show_prompt(&req.prompt, &prompt_args);
