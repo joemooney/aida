@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T10:14:20.752080206Z
-modified_at: 2026-12-30T19:04:14.912228903Z
+modified_at: 2026-12-31T02:23:54.395952646Z
 req_type: Bug
 comments:
 - id: 01a2c6ad-542b-75f0-9e0b-a309e5fc1331
@@ -122,6 +122,13 @@ comments:
     A reference merge (commit 2d53cceecc85, `(Refs BUG-3125)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-30T19:04:14.912221289Z
   modified_at: 2026-12-30T19:04:14.912221289Z
+- id: 01a2c9e9-3a06-77d1-a6b9-ada030058027
+  author: joe
+  content: 'ADVISOR 2026-12-30: count of criterion 5, hit 1 since the fix: full CI of PR 6796 (a change of one mailbox test only), 19:18 MST, part cli-1, test session_end_include_in_use_removes_a_worktree_with_a_live_process_inside: ''its executable could not be identified'', an aida process of a test beside it, called live. The part is repeated once.'
+  created_at: 2026-12-31T02:23:54.395952646Z
+  modified_at: 2026-12-31T02:23:54.395952646Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c677-e8a5-7af2-b663-a783d53d7ce6
   author: joe
