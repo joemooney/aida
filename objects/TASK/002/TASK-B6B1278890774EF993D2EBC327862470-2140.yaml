@@ -11,12 +11,12 @@ description: |
   - AC3: Nothing calls it for a landing yet.
 
   Tests: a table with one row per reason. At most 200 changed lines.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:32:11.110427479Z
-modified_at: 2026-12-10T21:36:21.766674590Z
+modified_at: 2026-12-31T04:56:38.691031724Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:37d24631
@@ -438,6 +438,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2ca75-0e23-7bf1-bcf4-07dd27a2efa2
+  author: joe
+  timestamp: 2026-12-31T04:56:38.691025772Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
 filed_at:
   code_sha: cb3b398b476c900cd02d1cad0c19f298cec77d84
   branch: main
@@ -447,3 +456,6 @@ filed_at:
   vendor: claude
   session: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-31T04:56:38.498584985Z
