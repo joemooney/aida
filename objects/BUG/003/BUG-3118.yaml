@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T05:23:37.943747Z
-modified_at: 2026-12-31T19:11:42.207052683Z
+modified_at: 2026-12-31T19:11:51.868899536Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -205,6 +205,24 @@ comments:
   content: 'Advisor ruling: PR 6783: As in brief-BUG-3118-r2.md: one attribution rule for older verdicts, the waiting copy goes for every final verdict, a reviewer that ends without a verdict counts into the same mark as a stopped one.'
   created_at: 2026-12-31T19:11:41.815081747Z
   modified_at: 2026-12-31T19:11:41.815081747Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cd84-06f8-7860-a7df-bfc4ff3c07ff
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3118):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 4548ce879d8b
+    Recorded: 2026-12-30T17:43:06.232982481+00:00
+    Findings:
+    1. [severity high, blocking_tier p1, class unmet-claimed-ac] aida-cli-lib/src/land.rs BUG-3118.aca924ee “Only request-changes: as today, with the same number of rounds.” Put two distinct request-changes records at the same head in the checked ledger, each with reviewer: 'one', a different recorded_at and no recorded_by. The supported reviewer alias is covered by bug_1505_reader_resolves_legacy_key_aliases. Main ff116c108e34981888008d2834f29614443dd579 counts one standing content round. Live::rounds at land.rs:1395,1431–1449 groups both under an empty recording_key reviewer and makes the first a synthetic retained round. review_verdict.rs:1314–1319 rejects it for missing recorded_by. The row becomes UNKNOWN/Wait and stalls loses STUCK-REWORK. Preserve legacy attribution when constructing the chain and test two such records.
+    2. [severity medium, blocking_tier unmet-claimed-ac, class None] aida-cli-lib/src/land.rs BUG-3118.acff8399 “request-changes, then approved, at the same content, the approval refused for another reason: not STUCK-REWORK; the row names the reason of the refusal.” Use the T1 separate TASK-1 refusal with a mixed first review, one blocking and one deferred finding. ledger/mod.rs:441–478,538–550 writes a pending copy and then the final request-changes. A later approval by the same reviewer at this content should leave one historical round and no standing request. land.rs:1406–1416 clears pending only for approvals. The later approval has a different payload, so lines 1434–1452 submit the completed placeholder as a separate standing request. The row can dispatch rework and stalls reports STUCK-REWORK after the threshold. Main ff116c108e34981888008d2834f29614443dd579 also kept the old request standing. Match completed deliveries for every final disposition and cover the mixed sequence.
+    3. [severity medium, blocking_tier unmet-claimed-ac, class None] aida-cli-lib/src/land.rs BUG-3118.ac4c71ff “After an admitted re-review one review starts.” The advisor ruling in comment 5 specifies exactly once. In T9, omit the fresh request at story_2768_land_run_tests.rs:996 and run the next pass after the reviewer exits without recording a verdict. Book::settle drops the child (land_run.rs:152–166), and review_marker.rs:290–342 still recognizes the admission against the unchanged verdict. The new check at land.rs:669–681 returns NeedsReview again and a second review starts. Main ff116c108e34981888008d2834f29614443dd579 also retried exited children. Cover the no-verdict exit and ensure one admitted launch per ruling.
+    4. [severity high, blocking_tier p1, class None]  BUG-3118 is incomplete. The PR title and both subjects a2c6e84719ed and 4548ce879d8b use completing (BUG-3118) trailers. Fix the outstanding criteria or use (Refs BUG-3118) in the title and publication subjects for a partial slice.
+    5. [severity low, blocking_tier p3, class None]  Deferred follow-up for the advisor. BUG-3118 is Done from publication a2c6e84719ed. If landing a partial slice, restore in-progress before landing because BUG-2696 in db_reconcile.rs:2180–2197 and 2547–2551 can complete a Done spec even with a Refs trailer.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-31T19:11:51.544001936Z
+  modified_at: 2026-12-31T19:11:51.544001936Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
