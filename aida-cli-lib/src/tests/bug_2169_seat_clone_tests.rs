@@ -76,7 +76,7 @@ fn bug_3115_clone_timeout() {
 }
 
 // trace:BUG-3140 | ai:codex
-fn reserved_failure(clone: &str) -> String {
+fn reserved_failure(clone: &str, limit: std::time::Duration) -> String {
     let fx = fixture();
     let mut ambient =
         crate::test_env::AmbientGuard::hermetic_with_seat(&fx.main, "implementer", &[]);
@@ -84,7 +84,7 @@ fn reserved_failure(clone: &str) -> String {
     let env = aida_core::exec_context::Environment::capture();
     let path = env.var("PATH").unwrap();
     ambient.set_key("PATH", format!("{}:{path}", fx.root.display()));
-    CLONE_LIMIT.set(std::time::Duration::from_millis(50));
+    CLONE_LIMIT.set(limit);
     let path = fx.root.join("aida-seat-offline");
     let error = contained_start("TASK-2300", path.to_str()).unwrap_err();
     assert_eq!(crate::orchestrator_leases::exit_code_for_error(&error), 1);
@@ -103,7 +103,7 @@ fn bug_3140_reserved_timeout() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    let text = reserved_failure("exec /bin/sleep 30");
+    let text = reserved_failure("exec /bin/sleep 30", std::time::Duration::from_millis(50));
     let detail = text.lines().nth(1).unwrap();
     let elapsed = detail.split_once("timed out after ").unwrap().1;
     let elapsed = elapsed.split_once(' ').unwrap().0;
@@ -118,7 +118,10 @@ fn bug_3140_reserved_credentials() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    let text = reserved_failure("echo second >&2; exit 1");
+    let text = reserved_failure(
+        "echo second >&2; exit 1",
+        std::time::Duration::from_secs(20),
+    );
     assert!(!text.contains("user") && !text.contains("secret3115"));
     assert!(text.contains("https://***@example.invalid/repo"));
     assert!(!text.contains("second"));
