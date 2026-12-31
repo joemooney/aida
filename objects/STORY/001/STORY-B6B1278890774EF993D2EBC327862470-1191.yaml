@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T07:39:52.708451941Z
-modified_at: 2026-12-31T12:18:34.061292305Z
+modified_at: 2026-12-31T13:49:12.536425994Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:017a6026
@@ -295,6 +295,27 @@ comments:
   created_at: 2026-12-31T10:55:41.058014527Z
   modified_at: 2026-12-31T10:55:41.058014527Z
   session_id: 01a2cbb904af
+- id: 01a2cc5c-a44e-72c0-be12-19dfe44e8816
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD c5a78e1014f05119c695677ee5c823ceab0d46a7 and the seven-file pending diff. The native checkout has no untracked additions. The saved patch applies cleanly to fetched main 59a1d0433e10e3ea44877034d9848f18f7ecb4ce in a temporary index. No touched path changed upstream.
+
+    AC1: [evidence: behavioral-test] maintenance_schedule_tests.rs:6598 checks ordinary delivery and ledger serialization without the setting.
+    AC2: [evidence: behavioral-test] maintenance_schedule_tests.rs:6627 checks cursor, mail, fired events and the next trip. Lines 6923–6981 exercise interval, later trip, done, held failure and next wake. The three isolated faults each failed at their intended assertion. The clean tests passed in 0.02 seconds.
+    AC3: [evidence: behavioral-test] maintenance_schedule_tests.rs:6612 checks six steps including repetition. Lines 6660, 6804 and 6840 check other marks, rebinding and a name containing the separator. At maintenance_schedule.rs:2544 a named source decides before the fallback label check.
+    AC4: [evidence: behavioral-test] maintenance_schedule_tests.rs:6647 and 6777 check same-tick success and success followed by failure between ticks, including a no-success control.
+    AC5: [evidence: behavioral-test] maintenance_schedule_tests.rs:6697 checks local deadline, seconds and latest watched result in plain and JSON listings. The displayed evidence comes from the watched ledger.
+    AC6: [evidence: behavioral-test] maintenance_schedule_tests.rs:6677 and 6862 cover malformed settings, zero, empty arrays, wrong types and combined warnings.
+    Limits: [evidence: behavioral-test] maintenance_schedule_tests.rs:6720 checks the newest watched result during a pause. A remote success overwritten before observation can be missed.
+    Documentation: [evidence: documentation-inspection] docs/cli/03-work-autonomy.md:640 and init_cmd.rs:3052 describe the opt-in and leave the example commented.
+
+    Probes covered exact names and label boundaries, TOML durations and optional YAML fields, zero and multiple events, repeated steps, changed names and missing names. The two-writer regression at maintenance_schedule_tests.rs:6907 checks the ledger delta at schedule_ledger.rs:512. The due display uses Reader::Due while seat pickup retains Reader::Full. No launch or permission rule changed. No tests were weakened or ignored. The direct guard alarm and condition checks remain separate from the watched pause. The native checkout refused cargo fmt, so rustfmt checked all 166 workspace targets directly. The host owns the post-commit fast gate and final merge check.
+    The first filtered run failed two extension tests with tick lock contention. The guard timeout case reproduced once in three base runs. The store-exit case passed all three base runs. The exact filtered rerun passed all 595 tests.
+  created_at: 2026-12-31T13:49:12.536425994Z
+  modified_at: 2026-12-31T13:49:12.536425994Z
+  session_id: 01a2cc09197e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2ca62-4918-7413-977a-dc830e98b7eb
   author: joe

@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:16.139167Z
-modified_at: 2026-12-31T11:49:44.875428263Z
+modified_at: 2026-12-31T13:53:24.272294242Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:09aec7b9
@@ -360,6 +360,24 @@ comments:
   modified_at: 2026-12-31T11:45:19.534951016Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc60-7930-7f32-8be9-885c453eb93a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 5723b6d2952 (round 2 commit on top of the launcher's merge of main); diff origin/main...HEAD walked against the brief.
+
+    Proof re-checked on this head: the single LaunchDraft::prepare call is in run_standalone_reviewer, reached only for a standalone reviewer without --no-launch, after reviewer_pickup_claim wrote this process's marker (number + start) with `?` ending the pickup on error; the guard drops after collect. The drain reviewer phase holds a marker but prepares no draft.
+
+    Acceptance evidence (behavioral tests, all `bug_3143_*`): killed starter → copy, one line, tree removed, one new lease; living starter (pipe-held, no time wait) → kept, no copy, no line, no new lease, draft whole; function cases living / 2h01m old living / other host / pid 0 / no start / unreadable → kept, dead (other head) and none → gone; retained path with living starter → Kept; older head → copy, no line; launch names with LF / ESC never printed; unreadable draft → own wording; recorded draft → no copy, no ReviewLeft; repeated copy → one line, conflicting name not overwritten; third no-verdict attempt → limit holds and names only the matching copy.
+    Must-fail: five switched faults in one build, each red alone on its named test; clean run green; switches removed (production diff equal to the saved one, git grep clean, folder gone).
+
+    Probe findings and fixes: (1) the liveness ratchet in aida-ci-guards refused process_identity_is_alive → starter_gone uses proc_identity::observe_legacy_registry with the current pid namespace; only Dead(_) counts as gone. (2) the watch-limit closure was not rustfmt-formatted (rustfmt gives up there) → hand-formatted. (3) eager unwrap_or(error.to_string()) → unwrap_or_else. (4) portability ratchet: the stand-in starter spawn moved behind #[cfg(unix)].
+
+    Residual risks: a marker has no pid namespace; a starter in another pid namespace on the same host could be judged by the reader's process table (same assumption as the existing marker expiry). A drain reviewer phase or an `aida review claim` marker keeps a left draft (fails closed). The starter in tests a/b is a stand-in process holding the real marker, not a full vendor launch (no production test hook added). Five faults were run before the switch to observe_legacy_registry; the new tests were rerun on the final code.
+  created_at: 2026-12-31T13:53:24.272294242Z
+  modified_at: 2026-12-31T13:53:24.272294242Z
+  session_id: 01a2cbeed351
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2c810-3e08-7720-8ff1-edfc15e65703
   author: joe
