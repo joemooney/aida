@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2c435-c62d-7861-b766-a6935ff7f621
+  position: -2689000
+  added_by: role:implementer
+  note: 'PR 6799: second review of slice 2: the added queue row is no longer published, and a start by UUID takes a skipped look for no open request'
+  added_at: 2026-12-31T08:28:43.419874918Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c7fb-9e21-76a0-bc88-7437e2dcd4b5
   position: -2688000
   added_by: role:implementer
@@ -39,13 +46,6 @@
   added_by: role:implementer
   note: 'PR 6805: review of 32f11bb6: this drive''s receipt decided by a clock, a held member stored as completed, any git log failure marks the draft ready, the batch knows a draft by its text'
   added_at: 2026-12-31T04:08:20.228726446Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2c435-c62d-7861-b766-a6935ff7f621
-  position: -2680000
-  added_by: role:implementer
-  note: 'PR 6799: review 1 of bcc405c2: exit code 45 alone taken for a refusal; date branch worked out too early; queue row and status taken back without comparing; forge error lost; planning child; dispatch lane''s folder; a mere claim counts as a lane'
-  added_at: 2026-12-31T01:12:11.460473716Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2befa-fd8f-7b23-9a50-434ef3845963
