@@ -1499,7 +1499,18 @@ fn bug_3086_claim_not_taken_back_keeps_its_record() {
     ]);
     let out = f.aida(&["add", "--type", "faq", "--title", "Index held"]);
     assert!(held.exists(), "{out:?}");
-    let head = f.git(&["-C", store, "rev-parse", "HEAD"]);
+    // The claim's commit: the last one that changed the blocks. It is HEAD, or
+    // the add's own commit follows it: a store write removes a lock without a
+    // live owner. In both cases the record says the claim was not taken back.
+    let head = f.git(&[
+        "-C",
+        store,
+        "log",
+        "-1",
+        "--format=%H",
+        "--",
+        "registry/blocks.yaml",
+    ]);
     let listed = || {
         f.git(&[
             "for-each-ref",
@@ -1507,8 +1518,6 @@ fn bug_3086_claim_not_taken_back_keeps_its_record() {
             "refs/aida/refused-claim/",
         ])
     };
-    // The record says that the claim was not taken back, whether or not the
-    // lock is still there: a store write removes one without a live owner.
     assert_eq!(listed(), head, "{out:?}");
     if let Err(e) = fs::remove_file(&lock) {
         assert_eq!(e.kind(), std::io::ErrorKind::NotFound, "{e}");
