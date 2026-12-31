@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T01:06:21.292594381Z
-modified_at: 2026-12-31T20:21:34.141979413Z
+modified_at: 2026-12-31T20:34:46.972759864Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:375dc351
@@ -92,6 +92,20 @@ comments:
   created_at: 2026-12-31T20:21:53.868502226Z
   modified_at: 2026-12-31T20:21:53.868502226Z
   session_id: 01a2cdc1e9ce
+- id: 01a2cdcf-f3b4-7aa3-b929-136f5cd7b096
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-31 on the first review of PR 6840 (27f961db, BUG-3155). Round 2. The finding is true: the reason "no result" is lost on its way through the scheduler, and the summary says "phase 2 failed" and tells the reader to repair the spec.
+    1. "No result" is an outcome of its own up to the summary, in the text and in the JSON. It is neither finished nor failed work. The text says that the child ended without a readable result, and names the way to look (the lane's log), not a repair of the spec.
+    2. As the criterion says: nothing is parked, and the batch stops or goes on as for a child that reported nothing. Next-N, the chain and the batch take it from ONE place.
+    3. An existing JSON value or field does not change its meaning; name the new value in the PR text.
+    4. PROOF through the real pipelined scheduler with a silent child that ends with 0, on the text and on the JSON that are printed. A child that really failed keeps today's words.
+    MUST FAIL, each alone: the outcome turned back into a failed phase; the reason dropped before the summary; the change parked.
+    The title stays "(BUG-3155)" when every criterion is shown, else "(Refs BUG-3155)".
+  created_at: 2026-12-31T20:34:46.972759864Z
+  modified_at: 2026-12-31T20:34:46.972759864Z
+  session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2cc2a-b15a-7da1-ae5e-5dab993b28aa
   author: joe
