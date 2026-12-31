@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-B6B1278890774EF993D2EBC327862470-1747",
+  "publishes": [
+    {
+      "at": "2026-12-31T04:54:10.870462490Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-02T00:39:48.769239385Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1747",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-02T00:39:48.791847337Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1747",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drive"
+      }
+    },
+    {
+      "ts": "2026-12-04T04:45:37.633882769Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1747",
+      "seat": "product",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-10T19:52:04.357742595Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1747",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-10T19:52:04.414867490Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1747",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-10T19:52:06.967724689Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1747",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Done"
+      }
+    },
+    {
+      "ts": "2026-12-31T04:54:10.479130615Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1747",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Done",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-31T04:54:10.481888392Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-1747",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
