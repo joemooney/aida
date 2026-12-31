@@ -2,7 +2,7 @@
 // trace:STORY-2699 | ai:codex
 use anyhow::{Context, Result};
 use chrono::{DateTime, Utc};
-use clap::{CommandFactory, FromArgMatches};
+use clap::FromArgMatches;
 use serde_json::{json, Value};
 use std::{
     collections::{BTreeMap, BTreeSet},
