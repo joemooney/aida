@@ -19,12 +19,12 @@ description: |-
   - 40 calls in 40 s for one project cost under 3 s of processor together.
   - What the line says is at most 5 s old; a change of the seat's grant or role is seen at once.
   - The loops worker: processor time over 10 quiet minutes before and after; a new event is still acted on within the time of today.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-31T02:24:25.312632425Z
+modified_at: 2026-12-31T02:59:19.651885556Z
 req_type: Bug
 comments:
 - id: 01a2c38b-042e-7e30-a81e-4bde14273d7f
@@ -550,6 +550,13 @@ history:
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2ca09-a5e3-7023-bc48-014405071de9
+  author: aida-session-start
+  timestamp: 2026-12-31T02:59:19.651882852Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: b20cd22fa6f
