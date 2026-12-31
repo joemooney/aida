@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3160",
+  "publishes": [
+    {
+      "at": "2026-12-31T09:14:35.487576637Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-31T06:06:35.796979954Z",
+      "spec": "BUG-3160",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T07:48:46.695517694Z",
+      "spec": "BUG-3160",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6816,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "a507fd7e9ec18026d833a9fedaa63c695d98047d"
+      }
+    },
+    {
+      "ts": "2026-12-31T07:49:01.660150018Z",
+      "spec": "BUG-3160",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1, BUG-3160 PASS for the five acceptance criteria, REQUEST CHANGES for a separate FAST regression. Bug protocol, the PR touches at least one test file — met by tests/test_ci_merge_base.sh. The supplied untraced list is covered by the new fixture and the change text. Source inspection and implementer evidence only. CI pending at review time. The PR title and sole commit both end in (BUG-3160), consistent with the completed scope and Done status.\nBUG-3160.ac819a00 verified by scripts/ci-merge-base.sh:13–29 and bash tests/test_ci_merge_base.sh cases a, b, d and g. The helper checks after the depth-200 base plus HEAD fetch, including on error, and retries with a base-only fetch using --unshallow when shallow.\nBUG-3160.acd071bd verified by scripts/ci-merge-base.sh:18–33 and bash tests/test_ci_merge_base.sh cases c and f. The combined streams, exit codes and final shallow state are printed. Case c checks both markers and true, f checks false.\nBUG-3160.ac89c311 verified by bash tests/test_ci_merge_base.sh cases c and f, scripts/check-help-golden-cochange.sh:21–24 and ci.yml:246,1474–1475. A final miss exits 2 under Bash -e, and the checker independently refuses a missing base.\nBUG-3160.ace7c393 verified by bash tests/test_ci_merge_base.sh cases e (already present), a (first fetch), b (second fetch), c and f (never).\nBUG-3160.acb54fac verified by the PR body and commit’s Other fetches section against ci.yml:704–717,1216–1286,1486–1498,1539–1632. Doc-intent needs a three-dot diff, trace and separated crates need commit ranges, timing needs a parent, and portability and the other ratchets read trees or pinned objects.\nP1 regression. The FAST help guard can compare against the wrong branch. With origin/HEAD pointing to origin/main, origin/release at HEAD, and a PR changing a CLI _args.rs file without a golden update or opt-out, export HELP_BASE=release before make check-ci-fast. On pinned main a407c2c042877770e88e09a1038cde596fdb1ffa the runner substitutes main and the checker exits 1. The new ci.yml:1463–1475 trusts the inherited release value because scripts/check-ci-gates.py:132–136,501–507,870–881 drops step env and forwards the process environment. The helper finds HEAD as the merge base, and scripts/check-help-golden-cochange.sh:50–54 returns success on an empty diff. Set the help step’s base from the runner’s resolved default branch independently of ambient HELP_BASE and cover this conflict in the runner tests.\nReviewed the complete landed diff against pinned main using tree 82122f7ca1e565f5cc3bdef9acb99085bae76cd8. The one intervening commit affects allocation code and tests. The finding is independent of that change.",
+        "recovery_hint": "address the review findings, move BUG-3160 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-31T07:49:52.686995214Z",
+      "spec": "BUG-3160",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T07:49:52.709355236Z",
+      "spec": "BUG-3160",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T08:27:16.811935740Z",
+      "spec": "BUG-3160",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6816,
+        "verdict": "APPROVED",
+        "reviewed_sha": "ab96355e6295d2ac5db2cd37939ab25f15675f53"
+      }
+    },
+    {
+      "ts": "2026-12-31T09:14:35.228674501Z",
+      "spec": "BUG-3160",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-31T09:14:35.230631121Z",
+      "spec": "BUG-3160",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
