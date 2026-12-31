@@ -24,7 +24,7 @@ pub(crate) const DEFAULT_GRACE_SECS: u64 = 120;
 pub(crate) const MAX_GRACE_SECS: u64 = 3600;
 
 /// Seats whose mutation boundaries are wired to the occupancy gate.
-const MAPPED_SEATS: &[&str] = &[ORCHESTRATOR];
+pub(crate) const MAPPED_SEATS: &[&str] = &[ORCHESTRATOR];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Inspection {
