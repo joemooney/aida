@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T15:47:02.009592285Z
-modified_at: 2026-12-31T04:54:22.198624403Z
+modified_at: 2026-12-31T04:55:35.756625819Z
 req_type: Bug
 tags:
 - dell1
@@ -1128,14 +1128,6 @@ comments:
   modified_at: 2026-12-14T14:45:53.588265785Z
   session_id: 01a274d6-6e5c-7621-b2c9-40c07c97501b
   harness_version: 2.1.346 (Claude Code)
-- id: 01a2ca72-fae4-7371-9b64-ec6222a5eae0
-  author: joe
-  content: |
-    Left over, no spec of its own (BUG-3077, rejected 2026-12-30): `aida session end` announces its effects and may ask before it refuses because of unpublished work. The refusal holds and nothing is lost. Whoever works at this place next puts the refusal first.
-  created_at: 2026-12-31T04:54:22.198624403Z
-  modified_at: 2026-12-31T04:54:22.198624403Z
-  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
-  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a1ef5b-38ff-76f3-853e-f805337d7996
   author: joe
@@ -1320,6 +1312,12 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Completed
+- id: 01a2ca74-31d1-77d0-b589-1198f520ec4f
+  author: joe
+  timestamp: 2026-12-31T04:55:42.289475598Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: e207f1f67133e71e70a8bddca9a1c9988d0e31d0
