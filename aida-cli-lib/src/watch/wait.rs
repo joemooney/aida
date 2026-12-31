@@ -16,7 +16,7 @@ use std::time::Instant;
 
 const VERBS: &str = "ci-terminal phase-done-pr spec-shelved spec-skipped spec-retried
 reclassified-needs-human punt-filed advisor-escalated pr-merged merge-hold-changed
-mandate-changed mandate-drive-due land-mode-changed review-watch-ready review-verdict-recorded
+mandate-changed mandate-drive-due land-mode-changed review-left review-watch-ready review-verdict-recorded
 disposition-changed execution-mode-changed spec-completed run-completed queue-drained unread-mail
 unshipped-work-detected compete-outcome cron-job-fired cron-job-failed mail-received shift-tick
 completion-withheld unknown relay-parent-grant-renewal drain-crashed drain-stopped";

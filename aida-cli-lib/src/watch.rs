@@ -577,6 +577,8 @@ fn describe(ek: &EventKind) -> (&'static str, String) {
                     .map_or_else(|| "unread".to_string(), |a| a.join(", "))
             ),
         ),
+        // trace:BUG-3143 | ai:codex
+        EventKind::ReviewLeft { text } => ("review-left", text.clone()),
         // trace:TASK-1945 | ai:claude
         EventKind::ReviewWatchReady {
             pr,

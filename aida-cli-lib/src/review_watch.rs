@@ -2037,10 +2037,32 @@ fn no_verdict_blocker(dir: Option<&Directory>, key: &str, attempt: &Attempt) -> 
     (attempt.no_verdict_attempts >= 3
         && attempt.no_verdict_retry_at.is_some()
         && matches!(attempt.phase, Phase::Completed | Phase::Exited))
-    .then(|| format!(
-        "head {} blocked: three review attempts ended without a conclusive verdict ({}); inspect logs and release to retry",
-        attempt.head, attempt.diagnostic.as_deref().unwrap_or("no diagnostic")
-    ))
+    .then(|| {
+        // trace:BUG-3143 | ai:claude
+        let left = dir.and_then(|d| std::fs::read_link(d.path()).ok());
+        // The last draft is copied only by the next pickup, which does not come.
+        let mut places: Vec<String> = left
+            .as_deref()
+            .and_then(|w| crate::review_draft::left_in_checkout(w.parent()?.parent()?, key))
+            .map(|p| format!("; findings nobody recorded, unproven: {}", p.display()))
+            .into_iter()
+            .collect();
+        let left = left.and_then(|w| std::fs::read_dir(w.with_file_name("review-left")).ok());
+        let prefix = format!("{key}-{}", attempt.head.get(..12).unwrap_or(&attempt.head));
+        places.extend(
+            left.into_iter()
+                .flatten()
+                .flatten()
+                .filter(|e| e.file_name().to_string_lossy().starts_with(&prefix))
+                .map(|e| format!("; findings nobody recorded, unproven: {}", e.path().display())),
+        );
+        places.sort();
+        let left = places.concat();
+        format!(
+            "head {} blocked: three review attempts ended without a conclusive verdict ({}); inspect logs and release to retry{left}",
+            attempt.head, attempt.diagnostic.as_deref().unwrap_or("no diagnostic")
+        )
+    })
 }
 
 pub(crate) fn valid_sha(sha: &str) -> bool {
@@ -2455,15 +2477,7 @@ fn blocks_review_dispatch(
     if let Some(hook) = AFTER_MARKER_SNAPSHOT.take() {
         hook(root, pr);
     }
-    let field = |name: &str| {
-        let mut values = body.lines().filter_map(|line| {
-            let (key, value) = line.split_once('=')?;
-            (key.trim() == name).then(|| value.trim())
-        });
-        let first = values.next();
-        ensure!(values.next().is_none(), "duplicate {name} in review marker");
-        Ok(first)
-    };
+    let field = |name: &str| crate::gate::review_marker::single_field(&body, name);
     ensure!(
         field("head_sha")?.unwrap_or_default() == m.head_sha,
         "review marker head changed during admission"
@@ -6639,7 +6653,7 @@ mod tests;
 #[cfg(test)]
 pub(crate) use tests::{
     bug2498_confirm_superseded, bug2498_review_worktree_release_allows_one_watch_setup_retry,
-    bug2521_assert_peer_waiting_backoff, bug_3135_check_log,
+    bug2521_assert_peer_waiting_backoff, bug_3135_check_log, bug_3143_retry,
 };
 
 // Real process fixtures: Linux only. trace:TASK-1945 | ai:claude
