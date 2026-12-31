@@ -16,12 +16,12 @@ description: |
   - A missing last line end is marked as `diff` does it ("No newline at end of file").
   - A really missing file is shown as it is today.
   - Each has a test through the real command.
-status: Approved
+status: InProgress
 priority: Low
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T16:39:22.654557527Z
-modified_at: 2026-12-30T17:17:26.152138141Z
+modified_at: 2026-12-31T04:32:41.185872189Z
 req_type: Bug
 comments:
 - id: 01a2c7f4-ea12-7391-b2bb-545dfafa7887
@@ -41,6 +41,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2ca5f-1ee1-7f72-a798-ba4d90e105cf
+  author: aida-session-start
+  timestamp: 2026-12-31T04:32:41.185857059Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
