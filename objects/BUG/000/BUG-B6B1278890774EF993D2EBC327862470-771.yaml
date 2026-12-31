@@ -14,7 +14,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-27T08:49:18.944154630Z
-modified_at: 2026-12-31T10:30:19.723658287Z
+modified_at: 2026-12-31T10:54:52.461502066Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:017a6026
@@ -22,6 +22,8 @@ tags:
 - deferred-comment:finding-hash:2e4194e2
 - deferred-comment:finding-hash:9f2c1e69
 - deferred-comment:finding-hash:9f876045
+- deferred-comment:finding-hash:d4dc62a7
+- deferred-comment:finding-hash:da1d8e6d
 - deferred-comment:finding-hash:fd248674
 comments:
 - id: 01a2ca62-80b8-72d0-b99b-110b7a3bbc55
@@ -175,6 +177,30 @@ comments:
   modified_at: 2026-12-31T10:30:19.723658287Z
   session_id: 01a2cb422a48
   harness_version: codex-cli 0.167.0
+- id: 01a2cbbd-056d-72a3-b5eb-33c3d75b0299
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:da1d8e6d
+
+    from-review:BUG-3048
+    Reviewed sha: 8da7f94f953a89a2316c902b1e7eddc66728e05d
+
+    STORY-4652. “Each done for the same lasting state moves on to the next pause; the last value repeats.” Configure a seat route with every = "6h", on = ["CronJobFailed:route-check"] and repeat_after = ["1h","2h"]. After a prior done with no failure, tick at +6h with no event, then at +6h01 with a route-check failure carrying a trip ID. The first tick marks every 6h. The second attaches due_failure at maintenance_schedule.rs:1983–1990 and sends failure mail at 2093–2110, but the already_due branch at 2042 retains the interval reason. Acknowledge that failure at +6h02. The new done_as check at 2543–2552 requires both matching source and trigger text. It clears the delivered failure without setting repeat. A new failure at +6h03 wakes the seat instead of waiting until +7h02. Main 407d772fd8af retains the original reason too and has no pause feature. This misses the new acceptance criterion. Recognize a matching attached failure on an interval mark while preserving interval-only and direct guard acknowledgments. Cover the two separate ticks and subsequent done.
+  created_at: 2026-12-31T10:54:52.269474948Z
+  modified_at: 2026-12-31T10:54:52.269474948Z
+  session_id: 01a2cbb904af
+- id: 01a2cbbd-062d-7533-9c2e-33dbc547308e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d4dc62a7
+
+    from-review:BUG-3048
+    Reviewed sha: 8da7f94f953a89a2316c902b1e7eddc66728e05d
+
+    STORY-4652 is Done according to aida show. Under BUG-2696 a Refs landing can complete a Done spec. Ask the advisor to return STORY-4652 to In Progress before a partial landing.
+  created_at: 2026-12-31T10:54:52.461497855Z
+  modified_at: 2026-12-31T10:54:52.461497855Z
+  session_id: 01a2cbb904af
 history:
 - id: 01a2ca62-59cb-7f00-b434-a75f8cae4ba9
   author: joe
