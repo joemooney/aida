@@ -24,9 +24,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T04:15:36.195448396Z
-modified_at: 2026-12-31T08:03:03.236827115Z
+modified_at: 2026-12-31T08:43:05.104110658Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:298ea701
 - deferred-comment:finding-hash:30bd02b1
 - deferred-comment:finding-hash:a395426d
 - deferred-comment:finding-hash:a532aaa1
@@ -276,6 +277,18 @@ comments:
   modified_at: 2026-12-31T08:03:03.236827115Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb44-5e10-7450-855c-5369fb6f0567
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:298ea701
+
+    from-review:PR-6817
+    Reviewed sha: 7c03527941320ff8529378aab1e6957a98f96d42
+
+    TASK-4434, implementer-discipline.md:319 in the master and mirror. The replacement reference attributes the “brief the full check set” habit to Cargo time budgets: hand them to the wrapper. Lines 186–209 discuss queue waits and timeouts. The actual habit is described at lines 267–276 in the current lesson. Remove the attribution and refer to the earlier brief described above.
+  created_at: 2026-12-31T08:43:05.104106534Z
+  modified_at: 2026-12-31T08:43:05.104106534Z
+  session_id: 01a2cb3fc3d7
 history:
 - id: 01a2c649-7b46-7101-9085-fce96ee575ce
   author: joe
