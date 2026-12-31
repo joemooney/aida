@@ -24,8 +24,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-31T05:21:12.554234254Z
+modified_at: 2026-12-31T05:26:09.294179174Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:5f1daa90
 comments:
 - id: 01a2c38b-042e-7e30-a81e-4bde14273d7f
   author: joe
@@ -473,6 +475,18 @@ comments:
   created_at: 2026-12-31T05:21:12.554229482Z
   modified_at: 2026-12-31T05:21:12.554229482Z
   session_id: 01a2ca091424
+- id: 01a2ca90-128e-79b0-9e7f-76f0ace553d7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5f1daa90
+
+    from-review:PR-6810
+    Reviewed sha: e47bc866805baa9cf4f8de35af9f883e4324370e
+
+    BUG-3108 — Update the cadence row in docs/internal/agents/statusline-contract.md:29. It still says all AIDA fields are recomputed every render. The new statusline_cmd.rs:441,522–528,594–598 can reuse urgent mail, drift and idle counts. Match the new keep_seconds description in docs/cli/07-project-setup.md.
+  created_at: 2026-12-31T05:26:09.294174826Z
+  modified_at: 2026-12-31T05:26:09.294174826Z
+  session_id: 01a2ca8c2a0e
 history:
 - id: 01a2c387-f4ab-7670-aec5-4219cdd17e31
   author: joe
