@@ -1,8 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-31T01:44:44.822372084Z
+last_run: 2026-12-31T02:51:36.269982337Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: dell1 6, dell2 2 lanes; 8 PRs in line
+note: dell1 6, dell2 2 lanes; 8 in line
