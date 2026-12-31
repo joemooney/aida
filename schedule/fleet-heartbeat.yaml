@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: hb.sh and request list read 13:32, queue worked off
+due_since: 2026-12-31T21:46:10.315929959Z
+due_reason: every 1h
