@@ -43,7 +43,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-31T00:14:27.064499985Z
+modified_at: 2026-12-31T00:14:29.167152603Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1670eb81
@@ -929,6 +929,12 @@ history:
 
       DECISION (agent, 2026-12-30 11:47): a repeated `init` may still wait for a pipe.
       Why: the waiting is in an older question of `init` to git (which of its own files are untracked); it is filed apart.
+- id: 01a2c972-bc79-72f3-9d86-179e7eaf0f61
+  author: joe
+  timestamp: 2026-12-31T00:14:29.497031788Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 42e04ef442f8522e349ba98d30fbdfd881d7079f
   branch: main
