@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T10:51:57.566003826Z
-modified_at: 2026-12-31T23:05:47.235825023Z
+modified_at: 2026-12-31T23:19:37.423332614Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1a7c8aae
@@ -359,6 +359,12 @@ comments:
   modified_at: 2026-12-31T23:05:47.235825023Z
   session_id: 01a2cde6ed1e
   harness_version: codex-cli 0.180.0
+- id: 01a2ce66-dccf-7683-ab79-561c0edb2c88
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3162-train-look` at head `f28c5276ebcda6fa2889f665166ce92cb700c763`.'
+  created_at: 2026-12-31T23:19:37.423326749Z
+  modified_at: 2026-12-31T23:19:37.423326749Z
+  session_id: 01a2cde6ed1e
 history:
 - id: 01a2cbbb-2b8b-7923-aa5c-8d98beeac0c5
   author: joe
