@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T04:15:36.195448396Z
-modified_at: 2026-12-31T12:37:22.266809865Z
+modified_at: 2026-12-31T12:38:07.910873610Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:298ea701
@@ -370,6 +370,13 @@ comments:
   created_at: 2026-12-31T12:37:22.266805865Z
   modified_at: 2026-12-31T12:37:22.266805865Z
   session_id: 01a2cc169cb1
+- id: 01a2cc1b-9020-7e01-91e6-52da7e9e37a7
+  author: joe
+  content: 'ADVISOR 2026-12-31: slice 3 (PR 6823, 2a43ea54) approved. One small point left over, older than this work: docs/internal/agents/aida-repository-guide.md line 514 names feedback-scripting-friction-is-a-missing-surface-signal and line 549 feedback-substrate-first-never-rely-on-agent-awake, written with hyphens, both without a target. The first belongs to feedback_scripting_friction_is_a_missing_surface_signal in workflow-lessons.md, the second to "Agents and seats" in workflow-patterns.md. Take it along with the next change of that guide.'
+  created_at: 2026-12-31T12:38:07.910873610Z
+  modified_at: 2026-12-31T12:38:07.910873610Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c649-7b46-7101-9085-fce96ee575ce
   author: joe
