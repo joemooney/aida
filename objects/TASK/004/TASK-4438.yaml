@@ -14,12 +14,12 @@ description: |
   - [ ] Each check is red there for one inserted offence, and names file and line.
   - [ ] The scanner is moved, not copied: no further copy of it exists afterwards (the smaller one in aida-core stays as it is).
   - [ ] The guard crate gets no new dependency, and its test run takes at most 5 seconds longer.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T21:33:52.684681384Z
-modified_at: 2026-12-31T00:32:15.135425929Z
+modified_at: 2026-12-31T00:50:55.290197377Z
 req_type: Task
 comments:
 - id: 01a2c8fc-370f-7aa1-97a3-788d1e962f11
@@ -51,6 +51,12 @@ comments:
   modified_at: 2026-12-31T00:32:15.135425929Z
   session_id: 01a2c91332b9
   harness_version: codex-cli 0.180.0
+- id: 01a2c994-16ba-70c3-aa77-a22d5790da2f
+  author: aida-publication-done
+  content: Implementer push 6e9ef21a9877 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-31T00:50:55.290195185Z
+  modified_at: 2026-12-31T00:50:55.290195185Z
+  session_id: 01a2c91332b9
 history:
 - id: 01a2c8e0-671a-78c0-b780-4395ba06e857
   author: joe
@@ -99,6 +105,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c994-16ba-70c3-aa77-a21301f53b63
+  author: aida-publication-done
+  timestamp: 2026-12-31T00:50:55.290192264Z
+  session_id: 01a2c91332b9
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 9113063ab7879df11478807a2365b59c5d32d79c
   branch: main
