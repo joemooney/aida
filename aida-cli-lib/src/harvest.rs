@@ -18,8 +18,9 @@
 //! Every run appends an `[aida:harvest]` ledger comment recording what ran,
 //! what was confirmed and what was SKIPPED (with the reason) — nothing is ever
 //! silently dropped. v1 is ADVISORY: it never blocks a merge. The agent runs
-//! through the existing headless launcher (`session::spawn_vendor_headless`);
-//! there is no new agent transport.
+//! through the existing headless launcher
+//! (`session::spawn_vendor_headless_with_seat`); there is no new agent
+//! transport.
 // trace:TASK-1247 | ai:claude
 
 use crate::process_retry::RetryEtxtbsy;

@@ -1461,16 +1461,11 @@ jobs:
         timeout-minutes: 6
         if: matrix.shard == 'gates'
         run: |
+          # trace:BUG-3160 | ai:codex
           bash tests/test_check_help_golden_cochange.sh
+          bash tests/test_ci_merge_base.sh
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            # The checkout is depth 1, which hides the merge base and the PR's
-            # commit messages (the opt-out trailer); deepen past both.
-            if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
-              git fetch --no-tags --deepen=200 origin \
-                "+refs/heads/${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}"
-            else
-              git fetch --no-tags origin "${{ github.base_ref }}" || true
-            fi
+            bash scripts/ci-merge-base.sh "${{ github.base_ref }}"
             bash scripts/check-help-golden-cochange.sh "origin/${{ github.base_ref }}"
           fi
 

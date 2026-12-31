@@ -16,4 +16,4 @@ Running `cargo run -p aida-cli` compiles the workspace or checks build dependenc
 2. Do not use `cargo run` unless you have explicitly modified the Rust source code and need to run a development-specific test.
 3. If you have modified the source code and need to update the local executable, use `cargo build -p aida-cli` (or `--workspace`) to rebuild, then execute with `cargo run` (or use the built target under `target/debug/aida`) strictly to verify the changes.
 
-Composes with [[self-test-via-dogfood-merge]] and [[run-help-before-suggesting-flags]].
+Composes with [[feedback_self_test_via_dogfood_merge]] and [[feedback_run_help_before_suggesting_flags]].

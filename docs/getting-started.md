@@ -28,7 +28,8 @@ curl -fsSL https://raw.githubusercontent.com/joemooney/aida/main/scripts/install
 # Pin a specific release tag or choose a custom install directory
 bash install.sh --version v0.16.0 --prefix ~/.local/bin
 
-# Or install from a GitLab release host (or set AIDA_RELEASE_HOST=gitlab)
+# Or install from a GitLab release host. Both --host gitlab and AIDA_RELEASE_HOST=gitlab need
+# AIDA_GITLAB_BASE_URL: put the address of your own server in place of the example.
 AIDA_GITLAB_BASE_URL=https://gitlab.example.test bash install.sh --host gitlab
 
 # Offline: install a release tarball you downloaded on another machine

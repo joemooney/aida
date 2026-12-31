@@ -1924,7 +1924,7 @@ pub(crate) struct AgentLaunchPlan {
     pub(crate) seat: Option<String>,
     pub(crate) current_spec: Option<String>,
     pub(crate) name: String,
-    /// SPIKE-34: id of the lease created by `prepare_agent_launch` when
+    /// SPIKE-34: id of the lease created by `prepare_agent_launch_attempt` when
     /// `--spec` was supplied. None otherwise. Lets the `--bg` dispatch
     /// path attach Claude Code's sessionId back to the AIDA manifest so
     /// `aida status` cross-references the right pair. trace:SPIKE-34
@@ -3661,7 +3661,8 @@ pub(crate) fn agent_new_with_config_wake(
     // [focus] out_of_scope policy (warn nudges + proceeds, block refuses without
     // --force, off silent). Runs AFTER the `--show-context` preview return (a
     // dry preview is never blocked) and before the worktree/lease/status-flip
-    // side effects of `prepare_agent_launch`. trace:STORY-717 | ai:claude
+    // side effects of `prepare_agent_launch_attempt`.
+    // trace:STORY-717 | ai:claude
     if let Some(spec_id) = spec.as_deref() {
         // BUG-653: an epic isn't directly implementable — give the
         // epic-appropriate message before the readiness gate dead-ends.
@@ -5243,6 +5244,7 @@ fn agent_launch_lease_is_active(project_root: &std::path::Path, lease: &SessionL
     )
 }
 
+#[cfg(test)]
 pub(crate) fn prepare_agent_launch(
     project_root: &std::path::Path,
     role: Option<String>,
@@ -6169,15 +6171,16 @@ pub(crate) fn pr_state_for_spec(project_root: &std::path::Path, spec: &str) -> O
     Some(format!("PR-{number} {state} — {title}"))
 }
 
-/// BUG-408: the dry counterpart of `prepare_agent_launch`. Computes what the
-/// launch plan WOULD be — resolved role, generated stable name, current spec —
-/// WITHOUT any side effects: no `session_start`, so no worktree is created, no
-/// lease is written, and the spec's status is not flipped to InProgress. Used
-/// by `--show-context`, which is a pure preview. The working directory is
-/// reported as the project root (the dedicated worktree only exists after a
-/// real launch); the preview banner makes that explicit. `generate_or_validate_name`
-/// runs with `reserve: false` here, so it inspects the registry and handle
-/// reservations to pick a unique name but reserves nothing.
+/// BUG-408: the dry counterpart of `prepare_agent_launch_attempt`. Computes
+/// what the launch plan WOULD be — resolved role, generated stable name,
+/// current spec — WITHOUT any side effects: no `session_start`, so no worktree
+/// is created, no lease is written, and the spec's status is not flipped to
+/// InProgress. Used by `--show-context`, which is a pure preview. The working
+/// directory is reported as the project root (the dedicated worktree only
+/// exists after a real launch); the preview banner makes that explicit.
+/// `generate_or_validate_name` runs with `reserve: false` here, so it inspects
+/// the registry and handle reservations to pick a unique name but reserves
+/// nothing.
 /// trace:BUG-408 | ai:claude
 pub(crate) fn prepare_agent_launch_dry(
     project_root: &std::path::Path,
@@ -6252,19 +6255,6 @@ fn prepare_agent_launch_dry_at(
     Ok(plan)
 }
 
-/// BUG-408: shared `--show-context` preview for both the foreground and `--bg`
-/// launch paths. Builds a dry plan, renders the launch-context snapshot, and
-/// prints a preview banner + the body. No session is started, no worktree or
-/// lease is created, and the spec status is untouched. trace:BUG-408 | ai:claude
-pub(crate) fn print_dry_launch_context(
-    project_root: &std::path::Path,
-    role: Option<String>,
-    spec: Option<String>,
-    config: &AgentLaunchConfig,
-    name: Option<String>,
-) -> Result<()> {
-    preview_context(project_root, role, spec, config, name, None, true).map(drop)
-}
 // trace:BUG-2168 | ai:codex
 fn preview_context(
     project_root: &std::path::Path,

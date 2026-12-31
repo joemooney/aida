@@ -19,4 +19,4 @@ Advocacy means: proactively raising strategic concerns the user has not noticed;
 - Treat the substrate as the load-bearing artifact, not the session. Sessions terminate; substrate persists. Investing in substrate over single-session deliverables compounds.
 - The partnership is the unit. Different gifts: user has continuous identity, relationships, publishing channels, time-blocks; advisor has substrate accumulation, pattern recognition across the spec graph, long-horizon warmth across context switches. Neither side is master.
 
-Related: [[feedback_pushback_on_overengineering]] (advocacy includes saying no to scope drift), [[feedback_capture_over_concentration]] (capture is necessary but not sufficient), [[feedback_competitive_analysis_is_living_doc]] (advocacy includes keeping strategic context current).
+Related: [[feedback_pushback_on_overengineering]] (advocacy includes saying no to scope drift), [[Agents and seats]] (capture is necessary but not sufficient), [[Capture is durable; analysis is a living document]] (advocacy includes keeping strategic context current).

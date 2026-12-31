@@ -19,4 +19,4 @@ When the user proposes a design and the advisor finds existing prior art (a prim
 **Composes with:**
 - [[feedback_run_help_before_suggesting_flags]] — check existing surface first (what exists).
 - [[feedback_pushback_on_overengineering]] — challenge architectural drift toward complexity.
-- [[feedback_advocate_not_be_passive]] — naming the architectural mismatch is part of advocacy; not naming it is the passive failure mode.
+- [[Seven responsibilities of the advisor]] — naming the architectural mismatch is part of advocacy; not naming it is the passive failure mode.

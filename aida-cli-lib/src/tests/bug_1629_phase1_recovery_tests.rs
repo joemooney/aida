@@ -7,6 +7,7 @@
 // trace:BUG-2017 | ai:codex — explicit positive global-ID fixture.
 use super::{list_leases, orchestrated_lease_receipt_path, RealPhaseDriver};
 use crate::auto_complete::{FailureKind, ImplementerOutcome, PhaseDriver};
+use std::path::PathBuf;
 
 fn project(temp: &tempfile::TempDir) -> std::path::PathBuf {
     let root = temp.path().join("proj");
@@ -25,7 +26,7 @@ fn git(root: &std::path::Path, args: &[&str]) {
     assert!(status.success(), "git {args:?}");
 }
 
-fn git_project(temp: &tempfile::TempDir) -> std::path::PathBuf {
+pub(super) fn git_project(temp: &tempfile::TempDir) -> std::path::PathBuf {
     let root = project(temp);
     git(&root, &["init", "-q", "-b", "main"]);
     git(&root, &["commit", "-q", "--allow-empty", "-m", "init"]);
@@ -57,7 +58,7 @@ fn write_lease(root: &std::path::Path, id: &str, scope: &str, branch: &str, work
     .unwrap();
 }
 
-fn driver(root: &std::path::Path, spec: &str, stub: std::path::PathBuf) -> RealPhaseDriver {
+pub(super) fn driver(root: &std::path::Path, spec: &str, stub: PathBuf) -> RealPhaseDriver {
     let mut d = RealPhaseDriver::new(
         root.to_path_buf(),
         spec.to_string(),
@@ -1212,15 +1213,8 @@ exit 0"#),
     }
 }
 
-// trace:TASK-3608 | ai:codex
-#[test]
-fn task_3608_fresh_receipt_keeps_existing_pr() {
-    let temp = tempfile::tempdir().unwrap();
-    let root = git_project(&temp);
-    crate::ship_from_seat::record_queue_exit(&root, "native-lease", true, true, || {
-        Ok(crate::ship_from_seat::QueueExitOutcome::NoChange)
-    })
-    .unwrap();
+// trace:BUG-3130 | ai:codex
+pub(super) fn lease_stub(root: &std::path::Path) -> std::path::PathBuf {
     let script = r#"cat > .aida/sessions/native-lease.toml <<EOF
 id = "native-lease"
 scope = "$spec"
@@ -1239,7 +1233,19 @@ claude_session_id = "$sid"
 items = []
 EOF
 exit 0"#;
-    let exe = stub(&root, script, script);
+    stub(root, script, script)
+}
+
+// trace:TASK-3608 | ai:codex
+#[test]
+fn task_3608_fresh_receipt_keeps_existing_pr() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = git_project(&temp);
+    crate::ship_from_seat::record_queue_exit(&root, "native-lease", true, true, || {
+        Ok(crate::ship_from_seat::QueueExitOutcome::NoChange)
+    })
+    .unwrap();
+    let exe = lease_stub(&root);
     let mut forge = crate::forge::fake::RecordingForge::new();
     forge.open_for_branch = crate::forge::ChangeLookup::Found(crate::forge::ChangeRef {
         id: 4242,

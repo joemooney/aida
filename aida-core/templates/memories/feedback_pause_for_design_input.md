@@ -14,4 +14,4 @@ When picking up work with real UX / design latitude (empty-state UX, copy, layou
 
 Under a headless / no-human drain the implementer cannot pause for input. The equivalent move is to **punt**: flip the spec to a needs-attention state and post the reason as a comment on the spec, so the human can triage on return. Same underlying judgment — design-fork detection — different surface.
 
-Composes with [[failed-flag-attempts-are-signals]], [[verify-before-filing]], and [[refinements-must-be-acceptance-criteria]] (the input you gather must be captured in a binding form).
+Composes with [[Failed flag attempts are signals]], [[feedback_verify_before_filing]], and [[feedback_refinements_must_be_acceptance_criteria]] (the input you gather must be captured in a binding form).

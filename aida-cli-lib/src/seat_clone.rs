@@ -3255,7 +3255,7 @@ const UNPUSHED_COUNT_SCRIPT: &str = concat!(
 );
 
 /// A full 40- or 64-hex object id.
-fn is_full_oid(oid: &str) -> bool {
+pub(crate) fn is_full_oid(oid: &str) -> bool {
     (oid.len() == 40 || oid.len() == 64) && oid.chars().all(|c| c.is_ascii_hexdigit())
 }
 

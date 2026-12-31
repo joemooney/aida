@@ -298,12 +298,6 @@ impl TeamRoster {
             .insert(user_id.to_string(), SeatList(vec![role.to_string()]));
         self
     }
-
-    fn with_seats(mut self, user_id: &str, roles: &[String]) -> Self {
-        self.members
-            .insert(user_id.to_string(), SeatList(roles.to_vec()));
-        self
-    }
 }
 
 /// Pure resolution of a user's effective role for the guardrail.

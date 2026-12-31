@@ -2485,6 +2485,7 @@ pub(crate) fn decode_into_events(
 /// Compare scalar fields and emit a tagged event for each that changed.
 /// Uses the `mk` closure so every emitted event inherits the commit
 /// metadata without us re-cloning it inline.
+#[cfg(test)]
 fn diff_modified(
     before: &Value,
     after: &Value,

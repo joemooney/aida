@@ -1301,13 +1301,32 @@ pub(crate) struct FsStatus {
     pub total_bytes: u64,
     pub used_pct: u8,
     // trace:BUG-3148 | ai:codex
+    #[serde(serialize_with = "serialize_folders")]
+    pub folders: Vec<Folder>,
     #[serde(skip)]
     pub other_floor: Option<u64>,
     #[serde(skip)]
     pub dev: u64,
 }
 
+fn serialize_folders<S: serde::Serializer>(folders: &[Folder], s: S) -> Result<S::Ok, S::Error> {
+    let folder =
+        |(name, path): &Folder| serde_json::json!({"name": name, "path": path.to_string_lossy()});
+    s.collect_seq(folders.iter().map(folder))
+}
+
 impl FsStatus {
+    pub(crate) fn names(&self) -> String {
+        let names: Vec<_> = self.folders.iter().map(|f| f.0).collect();
+        names.join(", ")
+    }
+
+    pub(crate) fn also(&self) -> String {
+        let label = |(name, path): &Folder| format!("{name} ({})", path.display());
+        let labels: Vec<_> = self.folders.iter().skip(1).map(label).collect();
+        labels.join(", ")
+    }
+
     pub(crate) fn new(role: &'static str, path: &Path, stats: FsStats) -> Self {
         Self {
             role,
@@ -1315,6 +1334,7 @@ impl FsStatus {
             free_bytes: stats.avail,
             total_bytes: stats.total,
             used_pct: stats.used_pct(),
+            folders: vec![(role, path.into())],
             other_floor: None,
             dev: stats.dev,
         }
@@ -1372,14 +1392,15 @@ pub(crate) fn other_folders() -> Vec<Folder> {
 }
 
 pub(crate) fn other_filesystems(
-    monitored: &[FsStatus],
+    monitored: &mut [FsStatus],
     folders: Vec<Folder>,
     stats: impl Fn(&Path) -> Option<FsStats>,
 ) -> Vec<(FsStats, Vec<Folder>)> {
     let mut groups: Vec<(FsStats, Vec<Folder>)> = Vec::new();
     for folder in folders {
         let Some(s) = stats(&folder.1) else { continue };
-        if monitored.iter().any(|fs| fs.dev == s.dev) {
+        if let Some(row) = monitored.iter_mut().find(|fs| fs.dev == s.dev) {
+            row.folders.push(folder);
             continue;
         }
         if let Some((_, paths)) = groups.iter_mut().find(|(fs, _)| fs.dev == s.dev) {
@@ -1414,9 +1435,12 @@ pub(crate) fn status(main_root: &Path, floor_gib: u64, cfg: EmergencyConfig) -> 
 pub(crate) fn render_status(s: &DiskStatus) -> String {
     let mut out = String::from("\n  disk guard\n");
     for fs in &s.filesystems {
-        let floor = fs.other_floor.map_or_else(String::new, |bytes| {
+        let mut floor = fs.other_floor.map_or_else(String::new, |bytes| {
             format!("  floor {}", human_bytes(bytes))
         });
+        if fs.folders.len() > 1 {
+            floor.push_str(&format!("  also: {}", fs.also()));
+        }
         out.push_str(&format!(
             "    {:<12} {} free of {} ({}% used)  {}{floor}\n",
             fs.role,
@@ -1841,6 +1865,7 @@ pub(crate) fn run_emergency_probed_with_dev(
 /// device — each re-checked and re-validated for freshness/terminal state at
 /// the delete site and ledgered like every other emergency delete.
 // trace:TASK-2325 | ai:claude
+#[cfg(test)]
 fn scratch_at_hard_ceiling(
     main_root: &Path,
     cfg: &EmergencyConfig,
