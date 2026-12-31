@@ -1,0 +1,34 @@
+id: 01a2c9d0-a74d-7321-9273-bb014b8c1391
+spec_id: STORY-4661
+agreed_id: STORY-4661
+title: Only one place asks for a mandate renewal, at a time the person sets
+description: |-
+  One mandate covers every project on a computer, but every agent session is shown its remaining time with each message ("16h left"), and every seat may ask the person to renew it. The person is asked many times a day by several seats, long before the end.
+
+  Wanted: one place asks, at a time the person sets. All others stay silent about it.
+
+  The program's own warning comes only in the last 60 minutes (`expiry_warning` in mandate.rs); that limit is fixed in the code, and the due job for the renewal goes to the advisor seat of every project.
+
+  ## Acceptance Criteria
+  - [ ] A setting says how long before the end the person is asked; without the setting it is 60 minutes, as today. The setting is one for the computer, like the mandate itself.
+  - [ ] A setting names the one recipient that asks (a seat of a project, or the person's mail alone). When it is set, no other project gets a due job or a mail about the renewal.
+  - [ ] Before that time the line shown to agents names scope, person and gates as today, but no remaining time; from that time on it names the time and who asks, for example "aida-desk asks for the renewal; do not ask yourself".
+  - [ ] After the end the line says that no mandate is active; a seat whose work is refused says so once and names the one who asks.
+  - [ ] The person's own status line and `aida mandate status` show the remaining time as today.
+  - [ ] Shipped guidance for seats says in one sentence that only the named recipient asks for a renewal.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T01:57:04.461294048Z
+modified_at: 2026-12-31T01:57:04.461294048Z
+req_type: Story
+filed_at:
+  code_sha: 27c000cd60767d86abbdc5860b2a5310bf72e121
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 27c000cd607
+  vendor: claude
+  session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
