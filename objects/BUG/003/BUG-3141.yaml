@@ -36,7 +36,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:24:45.729008235Z
-modified_at: 2026-12-31T14:21:42.739403391Z
+modified_at: 2026-12-31T14:34:39.830381743Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0f85b458
@@ -395,6 +395,13 @@ comments:
   content: 'ADVISOR 2026-12-31: three small points of the last review of PR 6814 that did not hold it: (1) the CLI test covers 14 of the 56 combinations, the qualified name and a last line without a newline only at the function; (2) a line /review-rules.toml means the file in the project''s root, but is read as the one below .aida; (3) a byte order mark before the first line is not taken off. For whoever touches gitignore_entries.rs next.'
   created_at: 2026-12-31T14:21:42.739403391Z
   modified_at: 2026-12-31T14:21:42.739403391Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc86-4314-7de3-aeba-2a9bc47e75ce
+  author: joe
+  content: 'ADVISOR 2026-12-31: PR 6814 was approved at 68c4b652, but its full CI is red: bug_3124_replaced_leaves_ignore_file expects that init --refresh leaves a hand-written .aida/* alone. Point A of the ruling orders the opposite, so the expectation is brought up to date, no program line. Pushed only when the operator allows one more review.'
+  created_at: 2026-12-31T14:34:39.830381743Z
+  modified_at: 2026-12-31T14:34:39.830381743Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
