@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: dell1 5 lanes, dell2 2 lanes, 256/310 GB free
+due_since: 2026-12-31T00:20:30.047647388Z
+due_reason: every 1h
