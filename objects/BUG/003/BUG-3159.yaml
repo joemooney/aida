@@ -20,7 +20,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T04:26:10.893209713Z
-modified_at: 2026-12-31T06:38:41.026226186Z
+modified_at: 2026-12-31T07:44:43.740937051Z
 req_type: Bug
 comments:
 - id: 01a2ca67-a6b6-7920-a028-224a2db011aa
@@ -37,6 +37,19 @@ comments:
   modified_at: 2026-12-31T05:44:29.964922238Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb0e-f161-7173-82fa-49a00c96d73d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 9ce4d4bfae57e74916b3d9c66ee3abf0a3e42e1f and pending diff.
+    AC1: [evidence: behavioral-test] alias_answers_the_cross_cutting_gates_as_queue_work_does passed by name in the lane, using isolated temporary repositories for both domains and explicit labels.
+    AC2: [evidence: behavioral-test] bug_3159_without_a_forge_the_policy_is_that_of_a_plain_write checked all four fields for a local origin.
+    AC3: [evidence: behavioral-test] Substituting the state policy failed the queue comparison on both forges. The existing list policy assertion passed.
+    AC4: [evidence: manual-inspection] Only the test changed. The registry and dispatcher use the same root lookup. Git writes stay in temporary directories with auto-maintenance disabled. The fixtures check local URL classification without network access.
+  created_at: 2026-12-31T07:44:43.740937051Z
+  modified_at: 2026-12-31T07:44:43.740937051Z
+  session_id: 01a2cad18eb8
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2ca62-4290-7d32-92d4-4cfde3fb3834
   author: joe

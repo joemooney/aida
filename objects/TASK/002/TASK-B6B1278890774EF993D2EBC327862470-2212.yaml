@@ -21,7 +21,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T02:42:41.889365886Z
-modified_at: 2026-12-31T06:38:39.290918168Z
+modified_at: 2026-12-31T07:44:36.259920779Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -42,6 +42,18 @@ comments:
   modified_at: 2026-12-31T05:44:28.174260958Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb0e-d435-7161-afef-84cc0875e5d5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 9ce4d4bfae57e74916b3d9c66ee3abf0a3e42e1f and pending diff.
+    AC1: [evidence: behavioral-test] task_4424_unknown_modules_in_lib exercised five declarations and three controls. Omission and plain-only faults each failed on the exact diagnostic vector.
+    AC2: [evidence: behavioral-test] story_3962_d3_core_names_no_dev_module accepted the real library and the scanner's import checks passed.
+    AC3: [evidence: manual-inspection] The import pattern and unknown-module check use DEV. The parser is line-based and assumes one declaration per line. Checked file and line attribution, attribute and visibility handling and the allow-list. No authority changes.
+  created_at: 2026-12-31T07:44:36.259920779Z
+  modified_at: 2026-12-31T07:44:36.259920779Z
+  session_id: 01a2cad18eb8
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bfae-8549-7ff2-b626-6de69e8fcdbb
   author: joe
