@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-31T13:57:02.449089933Z
+modified_at: 2026-12-31T14:01:04.694096454Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:01b09856
@@ -909,6 +909,13 @@ comments:
     The golden files of the command line stay byte for byte. Aim at 60 program and 150 test lines, stop above 180 or 450. Title stays "(Refs STORY-4656)".
   created_at: 2026-12-31T13:57:02.449089933Z
   modified_at: 2026-12-31T13:57:02.449089933Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc67-8126-79e3-86d3-70c881ab7954
+  author: joe
+  content: 'ADVISOR 2026-12-31: brief of slice 5 round 2 signed, sha 1e51adb9641d (codex, any lane host, before BUG-3148).'
+  created_at: 2026-12-31T14:01:04.694096454Z
+  modified_at: 2026-12-31T14:01:04.694096454Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
