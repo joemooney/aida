@@ -9,6 +9,6 @@ note: 6830 approved, 6831 review running
 due_since: 2026-12-31T16:04:10.351107185Z
 due_reason: on CronJobFailed:stalled-reviews
 due_failure:
-  trip_id: stalled-reviews@2026-12-31T15:58:48.597730472Z
+  trip_id: stalled-reviews@2026-12-31T16:20:47.964112387Z
   job: stalled-reviews
   error: 'exit 1: '
