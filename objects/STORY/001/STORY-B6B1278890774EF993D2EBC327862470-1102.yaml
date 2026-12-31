@@ -28,7 +28,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T20:31:23.973602186Z
-modified_at: 2026-12-27T13:04:08.220041670Z
+modified_at: 2026-12-31T04:59:26.472532628Z
 req_type: Story
 tags:
 - agent
@@ -68,6 +68,13 @@ comments:
   created_at: 2026-12-27T13:04:08.220041670Z
   modified_at: 2026-12-27T13:04:08.220041670Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2ca77-9ed6-7b20-b4ea-cd2460966ab8
+  author: joe
+  content: 'ADVISOR 2026-12-30, disposition: joined into EPIC-614. The hook half as one line there; the aida hooks commands belong in an extension.'
+  created_at: 2026-12-31T04:59:26.472532628Z
+  modified_at: 2026-12-31T04:59:26.472532628Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a29001-a31d-7b11-876b-b87385d7db53
   author: joe
