@@ -24,7 +24,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:20:24.589075959Z
-modified_at: 2026-12-31T04:47:38.834600810Z
+modified_at: 2026-12-31T04:47:47.606110765Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -215,6 +215,25 @@ comments:
   content: 'Advisor ruling: PR 6798: advisor ruling 2026-12-30 (ruling-3135-r3), brief b6eb3bff70b8 signed'
   created_at: 2026-12-31T04:47:34.824699811Z
   modified_at: 2026-12-31T04:47:34.824699811Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ca6c-f246-7a73-a71c-9ef4125805c4
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3135):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 14b075160868
+    Recorded: 2026-12-31T04:32:37.577559288+00:00
+    Findings:
+    1. p1 | blocking_tier p1 | Fast CI regression. Job 163774530346 failed task_4438_no_unisolated_set_current_dir_in_test_code with exit 101 at aida-cli-lib/src/tests/bug_2404_add_output_identity_tests.rs:847. The new bug_3135_caller directly calls set_current_dir. The scanner in aida-testkit/src/source_scan.rs:162–190 checks the enclosing function. The isolation call in project() at line 499 protects execution but cannot satisfy that check in bug_3135_caller. Main b5c56e3971200f3324d4e574deff0320db0e0e9c has only the guarded call at line 506 in this file. Keep the worktree switch inside the isolated fixture or put the isolation guard in the test itself. Verify the existing source guard on the next head.
+    2. p2 | blocking_tier unmet-claimed-ac | BUG-3135 AC1, “The specs are those the commits of the request name”. Start with no story, open PR-42 on feat, forge commits (TASK-77) and (BUG-8), and a local feat still pointing at an older commit (TASK-91) above main. All three specs exist. The new queue_cmd/work.rs:1805–1851 path reads the open metadata but passes only the branch to the maker. review_gates.rs:1378–1385 uses a ref for ordinary changes. review_git_evidence.rs:220–230 prefers the local ref even when origin/feat is current. The maker links TASK-91 at review_gates.rs:1612–1617 and the reload checks only the story title. Expected both current PR specs. Main b5c56e3971200f3324d4e574deff0320db0e0e9c returned ambiguity without filing on this pickup. Bind coverage to the observed PR head and test a divergent local ref. The new fixture already illustrates the mismatch by reporting two IDs in TWO but asserting a third local link at lines 567 and 758–759.
+    3. p2 | blocking_tier unmet-claimed-ac | BUG-3135 AC3, “When it fails, a person sees the reason and the exact command with the real branch name, quoted for the shell”. Use bug_3135_failed with fix/v(2) and make gh pr list exit 1 with two stderr lines, “permission denied” and “check access”. pr_lookup.rs:170–182 retains both. The new retry closure in queue_cmd/work.rs:1828–1830 inserts the raw reason before the command. In agent output cli_entry.rs:253–261 and agent_errors.rs:88–119 keep only the first line for the summary and help selects the later aida command, so a person reading redirected output loses the complete reason. Main b5c56e3971200f3324d4e574deff0320db0e0e9c only gave a placeholder on ambiguity. Flatten the reason as in the metadata path and check the rendered error for both lines and the full quoted command.
+    4. p2 | blocking_tier p2 | The new pickup at queue_cmd/work.rs:1821 calls the status-bumping wrapper. With an open two-spec PR covering TASK-77 and BUG-8 on branch task-91-fix, a successful filing also moves an unrelated Approved TASK-91 to In Progress. live_work.rs:230–265 calls pr_service.rs:1550–1567, which includes the branch ID independently of coverage. Main b5c56e3971200f3324d4e574deff0320db0e0e9c leaves it Approved on ambiguous pickup. The caller fixture uses feat and therefore misses the branch-derived bump. Limit pickup status changes to verified coverage or use the unbumped maker.
+    5. p1 | blocking_tier p1 | Partial completion. The live PR title and implementation commits 13652cd33b8 and 14b07516086 end in (BUG-3135). With AC1 and AC3 outstanding, satisfy them before completion or use (Refs BUG-3135) in the title and completing subjects for partial delivery.
+    6. p3 | blocking_tier p3 | Deferred follow-up for the advisor. aida show BUG-3135 reports done. If landing a partial fix, return BUG-3135 to in-progress first because the BUG-2696 rule in db_reconcile.rs can complete a done spec even with a Refs trailer.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-31T04:47:47.270358710Z
+  modified_at: 2026-12-31T04:47:47.270358710Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
