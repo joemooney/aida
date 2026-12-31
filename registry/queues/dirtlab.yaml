@@ -152,3 +152,11 @@
   added_at: 2026-12-31T15:53:38.218159570Z
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
+- user_id: dirtlab
+  requirement_id: 01a2ccf7-efac-7b71-91c5-22382bddd2b3
+  position: 4281000
+  added_by: dirtlab
+  note: auto-queued by `aida pr` (01a2cc69); covers 1 spec
+  added_at: 2026-12-31T16:39:36.029232562Z
+  for_role: reviewer
+  added_by_machine: disrad-9TS01S2uw
