@@ -1,0 +1,37 @@
+id: 01a2cd7a-11cb-7362-936b-c8b7aa746907
+spec_id: BUG-3167
+agreed_id: BUG-3167
+title: The mail list counts mail as unread that the inbox does not show
+description: |-
+  ORIGIN (agent, 2026-12-31): reported by the aida-extensions advisor (ho-577a4e0e), confirmed here the same day.
+
+  ## Problem
+  `aida mailbox list` counts mail as unread that the inbox of the same address does not show. Counted here: the inboxes of `advisor` and `seat:advisor` said "no unread mail", the list said 30 and 36 unread, 3 of them urgent. In two other projects 19 and 31, and 3 and 6. The mails are older and have no read receipt; the inbox leaves them out, the list counts them. Badges take the numbers of the list and show too much for good, because `inbox --unread --no-limit` does not show these mails and so can not mark them either.
+
+  ## Change wanted
+  One rule decides what counts as unread, and `mailbox list`, the wake snapshot and `mailbox inbox` all use it.
+
+  ## Acceptance
+  - [ ] The cause is named on this spec with file and line before the change: which rule leaves the mail out of the inbox, and why the list does not have it.
+  - [ ] For a role, a seat address and a handle, `mailbox list` gives the same number of unread mails as `mailbox inbox <address> --unread --peek --no-limit` shows in the same moment for the same caller, urgent ones too.
+  - [ ] The wake snapshot counts by the same function.
+  - [ ] Mail that is really unread and that nobody has shown is never hidden by this: a new mail to a role without a live seat is counted in all three.
+  - [ ] No mail is deleted and no read receipt is written by a command that only counts.
+
+  Not part of it: BUG-3032 (the lookup allowance). It touches the same reader; do that one first.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T19:00:58.955241393Z
+modified_at: 2026-12-31T19:00:58.955241393Z
+req_type: Bug
+filed_at:
+  code_sha: 0269fa4a3e4ddb86f7a14b2d6de127b9bae98ef0
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0269fa4a3e4
+  vendor: claude
+  session: 01a2ccec-ae85-70d2-a914-49b512a6785f
+  harness_version: 2.1.358 (Claude Code)
