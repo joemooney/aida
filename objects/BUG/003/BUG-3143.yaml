@@ -2,57 +2,40 @@ id: 01a2c80e-646b-73d1-ba97-79bea0afa7dd
 spec_id: BUG-3143
 agreed_id: BUG-3143
 title: A finished review is lost from sight when the program that started it ends before recording it
-description: 'ORIGIN (agent, 2026-12-30 10:50): a finished review waited 18 minutes for a person to look; reported by the advisor, the code read by product on main d2cc1d304ef.
-
+description: |
+  ORIGIN (agent, 2026-12-30 10:50): a finished review waited 18 minutes for a person to look; reported by the advisor, the code read by product on main d2cc1d304ef.
 
   ## Problem
 
-
   A reviewer writes its finished verdict as `draft.json` into its launch folder. The program that started the reviewer records it after the reviewer ends (aida-cli-lib/src/queue_cmd/work.rs ~8820-8880). When that program ends first, nobody records the draft. It stays in the review checkout as the only copy of the findings, and the change waits without an alarm.
-
 
   The checkout is kept: `unconsumed_drafts` and `unconsumed_draft_retention` (review_draft.rs ~281-330) find such a draft. But only the clean-up of a checkout asks them (work.rs ~4302, ~4540), and the refusal text of the same program (~8864). Nothing looks for a draft whose program is gone.
 
-
   BUG-2829 and BUG-2993 repaired two causes of a refused draft. BUG-2684 made the clean-up keep it. This is the case where no program is left to record it.
-
 
   ## Acceptance
 
-
   - [ ] A finished review draft whose starting program and reviewer are both proven gone is noticed when the next review of that change starts: it is copied to a place the clean-up leaves alone, and one line, once, names the change, the commit and the place of the unproven findings.
-
   - [ ] The change then counts as not reviewed. A lease or claim of the dead program does not keep it from a new review. The limit of three attempts at one commit stays; its message names the places of the findings that were left.
-
   - [ ] While the starting program still runs, or when that can not be told, the checkout is kept as before: nothing is copied, nothing is reported, no second review starts.
-
   - [ ] A draft that was left behind is never recorded as a verdict, by nobody.
-
   - [ ] A draft for a commit that is no longer the head is copied, and not reported.
-
   - [ ] A killed and a living starting program are each tested through the real command, the other cases at the function.
-
 
   A sketch comes first: this touches how verdicts are recorded, and who may record one for somebody else.
 
 
-
   DECISION (agent, 2026-12-30): no late recording; a new review instead.
-
   Why: the case is rare, a new review costs about 20 minutes, and a second way to record a verdict would be trust code to guard for ever.
 
-
   DECISION (agent, 2026-12-30 21:42): not noticed within ten minutes, but at the next review; the limit of three attempts stays.
-
   Why: the smaller change needs no watcher of its own, and the limit protects against endless paid reviews.
-
-  '
 status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-30 17:45:16.139167+00:00
-modified_at: 2026-12-31 07:19:16.043107+00:00
+created_at: 2026-12-30T17:45:16.139167Z
+modified_at: 2026-12-31T09:16:05.797822581Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:09aec7b9
@@ -62,317 +45,297 @@ tags:
 - deferred-comment:finding-hash:c2bfa81a
 - deferred-comment:finding-hash:e046daca
 - deferred-comment:finding-hash:e79707fe
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a2caf6-d50d-7452-a764-9d6f263dbdac
+  created_at: 2026-12-31T07:18:38.315568Z
+  created_by: dirtlab
 comments:
 - id: 01a2c8d3-041a-73b0-872b-6f516d497698
   author: joe
-  content: "# SKETCH BUG-3143: a finished review nobody recorded is seen, and its findings are not lost\nProduct, 2026-12-30 14:35; code read on main 9113063a. Read only, nothing tried.\n\n## What binds a review to its launch today\nThe program that starts the reviewer keeps in its MEMORY: the change, the head, the rules at the launch, the start time, its own grant, the grant it gave the reviewer, and the reviewer's session (queue_cmd/work.rs ~8480 to 8530). After the reviewer has ended it reads `draft.json`, compares and records (`VerifiedReviewer::from_launch`, `revalidate`, review_draft.rs ~579 to 715). `revalidate` asks that the recorder's own current grant IS the launcher's grant.\nIf this program ends first, all that is gone. In the review checkout there is a `launch.json` with change, head and rules, but the reviewer can write there: it is no proof of anything for somebody who comes later.\nNobody looks for such a draft; only the clean-up of a checkout meets it (work.rs 4323, 4561;\
-    \ session_reap.rs 1306, 1907).\n\n## Proposal\n**1. A record of the launch on the host.** Before the reviewer starts, the starting program writes one small file below the project's `.aida` (not in the review checkout, not in the store): launch name, change, head, start time, its process with its start identity, its grant's ID, the reviewer's session, the checkout; after the start the ID of the reviewer's grant. No secrets, IDs only. It is removed when the draft is recorded or refused for good, or when the reviewer left none.\n**2. Somebody notices.** The review watch looks through these files at each tick (it reads only this folder, no checkouts, no store): starter gone (process and start identity), reviewer gone, `draft.json` there. Then one line in the notices of the advisor's and the product's seat, once per launch: \"A finished review of PR N at COMMIT waits since MINUTES; the program that started it has ended. Next: <command>\". The starter lives, or it can not be told: nothing.\n\
-    \   Starter gone, reviewer gone, NO draft: the file is removed; the change is up for review as if nothing had been started.\n**3. No second review meanwhile.** The start of a review for the same change and commit refuses with the same line while such a draft waits. A new commit: the old draft no longer counts; its line says so and the file goes. The draft itself stays where it is (the clean-up keeps it, as today).\n**4. What the command does.** `aida review left-draft <PR>` shows the verdict, the findings and the reasons for and against recording. With `--record`:\n   - **request-changes: is recorded.** It can only hold a change back. Checks: the host's record of point 1 (not `launch.json`), the draft's closed form, head still the same, the reviewer's grant a child of the starter's grant and valid AT THE START TIME, reviewer's session not an author's. The record names who recorded it, that it came late, and the launch. The hold is armed as in the normal way.\n   - **approved: is NOT\
-    \ recorded, by nobody.** The line says \"a new review is needed\" and point 3 no longer blocks it. An approval lets code land. Between the end of the reviewer and now, any program of this user could have changed the file, and the program that watched over it is gone. A second review costs about 20 minutes; a wrong approval costs more.\n**5.** Damaged, a second draft for one launch, head moved, grant not found: never recorded; the line says which.\n\n## Difference from the acceptance, for your ruling\nThe acceptance says \"the draft can be recorded later by one command, with the same checks\". The same checks are not possible: one of them is that the starter's own grant is the current one. My proposal records only what tightens. If you want approvals too, the draft would need a seal the reviewer's process can not make: a larger change.\n\n## Who may record\nA seat that may start reviews and is neither the author of the change nor the reviewer. As with every verdict: the ledger is written\
-    \ on the host only.\n\n## Tests, through the real commands, made-up project\nStarter killed after the draft was written (request-changes, approved); killed before; starter alive; process number used again by another program; the same with a moved head, a damaged draft, two drafts, a changed `launch.json` (must make no difference), a foreign grant in the host's file; a second start refused and later allowed; the line comes once, not at every tick.\nMust fail: start identity not compared; `launch.json` believed instead of the host's file; an approval recorded; a second start not refused.\n\n## Size and order\nSlice 1: points 1, 2, 3 (nothing is recorded; what waits is seen): 110 program, 180 test lines. Slice 2: point 4, 5: 90 and 160. Both strict, Claude, after BUG-3123, because they build on who may record a verdict.\n"
-  created_at: 2026-12-30 21:20:01.414540+00:00
-  modified_at: 2026-12-30 21:20:01.414540+00:00
+  content: |
+    # SKETCH BUG-3143: a finished review nobody recorded is seen, and its findings are not lost
+    Product, 2026-12-30 14:35; code read on main 9113063a. Read only, nothing tried.
+
+    ## What binds a review to its launch today
+    The program that starts the reviewer keeps in its MEMORY: the change, the head, the rules at the launch, the start time, its own grant, the grant it gave the reviewer, and the reviewer's session (queue_cmd/work.rs ~8480 to 8530). After the reviewer has ended it reads `draft.json`, compares and records (`VerifiedReviewer::from_launch`, `revalidate`, review_draft.rs ~579 to 715). `revalidate` asks that the recorder's own current grant IS the launcher's grant.
+    If this program ends first, all that is gone. In the review checkout there is a `launch.json` with change, head and rules, but the reviewer can write there: it is no proof of anything for somebody who comes later.
+    Nobody looks for such a draft; only the clean-up of a checkout meets it (work.rs 4323, 4561; session_reap.rs 1306, 1907).
+
+    ## Proposal
+    **1. A record of the launch on the host.** Before the reviewer starts, the starting program writes one small file below the project's `.aida` (not in the review checkout, not in the store): launch name, change, head, start time, its process with its start identity, its grant's ID, the reviewer's session, the checkout; after the start the ID of the reviewer's grant. No secrets, IDs only. It is removed when the draft is recorded or refused for good, or when the reviewer left none.
+    **2. Somebody notices.** The review watch looks through these files at each tick (it reads only this folder, no checkouts, no store): starter gone (process and start identity), reviewer gone, `draft.json` there. Then one line in the notices of the advisor's and the product's seat, once per launch: "A finished review of PR N at COMMIT waits since MINUTES; the program that started it has ended. Next: <command>". The starter lives, or it can not be told: nothing.
+       Starter gone, reviewer gone, NO draft: the file is removed; the change is up for review as if nothing had been started.
+    **3. No second review meanwhile.** The start of a review for the same change and commit refuses with the same line while such a draft waits. A new commit: the old draft no longer counts; its line says so and the file goes. The draft itself stays where it is (the clean-up keeps it, as today).
+    **4. What the command does.** `aida review left-draft <PR>` shows the verdict, the findings and the reasons for and against recording. With `--record`:
+       - **request-changes: is recorded.** It can only hold a change back. Checks: the host's record of point 1 (not `launch.json`), the draft's closed form, head still the same, the reviewer's grant a child of the starter's grant and valid AT THE START TIME, reviewer's session not an author's. The record names who recorded it, that it came late, and the launch. The hold is armed as in the normal way.
+       - **approved: is NOT recorded, by nobody.** The line says "a new review is needed" and point 3 no longer blocks it. An approval lets code land. Between the end of the reviewer and now, any program of this user could have changed the file, and the program that watched over it is gone. A second review costs about 20 minutes; a wrong approval costs more.
+    **5.** Damaged, a second draft for one launch, head moved, grant not found: never recorded; the line says which.
+
+    ## Difference from the acceptance, for your ruling
+    The acceptance says "the draft can be recorded later by one command, with the same checks". The same checks are not possible: one of them is that the starter's own grant is the current one. My proposal records only what tightens. If you want approvals too, the draft would need a seal the reviewer's process can not make: a larger change.
+
+    ## Who may record
+    A seat that may start reviews and is neither the author of the change nor the reviewer. As with every verdict: the ledger is written on the host only.
+
+    ## Tests, through the real commands, made-up project
+    Starter killed after the draft was written (request-changes, approved); killed before; starter alive; process number used again by another program; the same with a moved head, a damaged draft, two drafts, a changed `launch.json` (must make no difference), a foreign grant in the host's file; a second start refused and later allowed; the line comes once, not at every tick.
+    Must fail: start identity not compared; `launch.json` believed instead of the host's file; an approval recorded; a second start not refused.
+
+    ## Size and order
+    Slice 1: points 1, 2, 3 (nothing is recorded; what waits is seen): 110 program, 180 test lines. Slice 2: point 4, 5: 90 and 160. Both strict, Claude, after BUG-3123, because they build on who may record a verdict.
+  created_at: 2026-12-30T21:20:01.414540Z
+  modified_at: 2026-12-30T21:20:01.414540Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c8d4-d498-7b31-9b61-3ce51ec426ef
   author: joe
-  content: 'ADVISOR RULING 2026-12-30: sketch of BUG-3143 (sha 2f6fa7680bca). The analysis is right; the solution gets SMALLER.
-
+  content: |-
+    ADVISOR RULING 2026-12-30: sketch of BUG-3143 (sha 2f6fa7680bca). The analysis is right; the solution gets SMALLER.
     1. Nothing that was left behind is ever recorded as a verdict, neither an approval nor request-changes. Reason: the case is rare, a new review costs about 20 minutes, and a second way to record a verdict is new trust code (about 250 lines) that has to be guarded for ever. Points 4 and 5 and slice 2 of the sketch fall away, and with them the block of a second review (point 3).
-
-    2. What stays, one slice: a small record of the launch on the host (launch name, change, head, start time, process with its start identity, checkout path; IDs only; no grants needed, because nothing is decided from it). The review watch looks through these files at each tick. Starter gone, reviewer gone: a draft is there = ONE line to the advisor''s and the product''s seat: "A review of PR N at COMMIT ended without being recorded (its program had stopped). Its unproven findings: PATH. A new review starts." No draft = the file is removed without a line. The change then counts as not reviewed, and the watch starts a new review as for any other head; check that nothing (a leftover lease, a claim, a retry limit) keeps it from that: this is the more important half.
-
+    2. What stays, one slice: a small record of the launch on the host (launch name, change, head, start time, process with its start identity, checkout path; IDs only; no grants needed, because nothing is decided from it). The review watch looks through these files at each tick. Starter gone, reviewer gone: a draft is there = ONE line to the advisor's and the product's seat: "A review of PR N at COMMIT ended without being recorded (its program had stopped). Its unproven findings: PATH. A new review starts." No draft = the file is removed without a line. The change then counts as not reviewed, and the watch starts a new review as for any other head; check that nothing (a leftover lease, a claim, a retry limit) keeps it from that: this is the more important half.
     3. Starter alive, or it can not be told: nothing. Head moved: the file goes, no line.
-
     4. The draft stays where it is as long as the clean-up keeps it today; no new rule for keeping it.
-
     Size: about 70 program and 130 test lines. Codex may do it if the brief stays clear of grants; not strict, but it touches the start of a review: an independent approval as always.
-
-    The acceptance on the spec is changed to match.'
-  created_at: 2026-12-30 21:22:00.109091+00:00
-  modified_at: 2026-12-30 21:22:00.109091+00:00
+    The acceptance on the spec is changed to match.
+  created_at: 2026-12-30T21:22:00.109091Z
+  modified_at: 2026-12-30T21:22:00.109091Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c8fc-0e00-78f0-bb60-c600f44c9914
   author: joe
-  content: 'ADVISOR RULING 2026-12-30, second, on BUG-3143; replaces points 2 to 4 of the first. The reading of the code is right on both counts.
-
-    1. No new record: the reviewer''s session file on the host already holds change, head, starter with its start time and checkout.
-
+  content: |-
+    ADVISOR RULING 2026-12-30, second, on BUG-3143; replaces points 2 to 4 of the first. The reading of the code is right on both counts.
+    1. No new record: the reviewer's session file on the host already holds change, head, starter with its start time and checkout.
     2. The left-over draft itself blocks the new review. So: starter and reviewer PROVEN gone and nothing else holds the checkout = the next start copies the draft (regular file only, no link followed, size limit) to `.aida/review-verdicts/left/PR-N-<commit>-<launch>.json`, compares the copy byte for byte, and only then the checkout goes the ordinary way with all its other checks. Copy fails, or gone can not be proven: as today, the checkout is kept.
-
     3. The same for a draft the starter refused to record.
-
     4. One line, once, with the place of the copy: "unproven, not a verdict". Nothing reads that folder as a verdict; a test shows it (a copy with "approved" there changes nothing for the landing).
-
     5. The change then counts as not reviewed, and the retry count must not hold it. Lanes other than reviews are not touched.
-
-    Size about 60 program and 130 test lines, codex, own branch, independent approval.'
-  created_at: 2026-12-30 22:04:50.706726+00:00
-  modified_at: 2026-12-30 22:04:50.706726+00:00
+    Size about 60 program and 130 test lines, codex, own branch, independent approval.
+  created_at: 2026-12-30T22:04:50.706726Z
+  modified_at: 2026-12-30T22:04:50.706726Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c902-a657-7281-9303-2bc13abdff5a
   author: joe
   content: 'ADVISOR 2026-12-30: brief signed, sha f7caf3ea63f5. The copy goes to .aida/review-left, not below the verdicts: right, this replaces the path in the second ruling.'
-  created_at: 2026-12-30 22:12:03.527024+00:00
-  modified_at: 2026-12-30 22:12:03.527024+00:00
+  created_at: 2026-12-30T22:12:03.527024Z
+  modified_at: 2026-12-30T22:12:03.527024Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c992-4476-76b1-9ebf-a24060c96110
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3143-left-review` at head `4d93053e780ab99cdc90538a11928a651a06237c`.'
-  created_at: 2026-12-31 00:48:55.926985+00:00
-  modified_at: 2026-12-31 00:48:55.926985+00:00
+  created_at: 2026-12-31T00:48:55.926985Z
+  modified_at: 2026-12-31T00:48:55.926985Z
   session_id: 01a2c95b74a2
 - id: 01a2c992-cc00-7393-9871-7fed25649d40
   author: lane-recovery
   content: 'Lane recovery: no open PR; retained branch `bug-3143-left-review` at head `4d93053e780ab99cdc90538a11928a651a06237c`.'
-  created_at: 2026-12-31 00:49:30.624086+00:00
-  modified_at: 2026-12-31 00:49:30.624086+00:00
+  created_at: 2026-12-31T00:49:30.624086Z
+  modified_at: 2026-12-31T00:49:30.624086Z
   session_id: 01a2c95b74a2
 - id: 01a2ca63-3c1f-7943-9ded-c04a6c4bb510
   author: joe
-  content: '## Deferred review finding — finding-hash:09aec7b9
-
+  content: |-
+    ## Deferred review finding — finding-hash:09aec7b9
 
     from-review:BUG-3143
-
     Reviewed sha: 2a501b27e716a3bb53cb4bc813bf52f68253e17d
 
-
-    BUG-3143.ac9805fa “A finished review draft whose starting program is gone is noticed within ten minutes”. With a valid current-head draft and both processes dead, leave the watcher running with a long interval or a capped attempt. No notice arrives by ten minutes. The only new detection is save_left in review_draft.rs:317, called during retirement in queue_cmd/work.rs:4371,4575. review_watch.rs:4321-4350 settles during idle without inspecting drafts. Main had no detection either. Observe eligible drafts independently of successful pickup and persist per-launch notice state.'
-  created_at: 2026-12-31 04:37:10.815800+00:00
-  modified_at: 2026-12-31 04:37:10.815800+00:00
+    BUG-3143.ac9805fa “A finished review draft whose starting program is gone is noticed within ten minutes”. With a valid current-head draft and both processes dead, leave the watcher running with a long interval or a capped attempt. No notice arrives by ten minutes. The only new detection is save_left in review_draft.rs:317, called during retirement in queue_cmd/work.rs:4371,4575. review_watch.rs:4321-4350 settles during idle without inspecting drafts. Main had no detection either. Observe eligible drafts independently of successful pickup and persist per-launch notice state.
+  created_at: 2026-12-31T04:37:10.815800Z
+  modified_at: 2026-12-31T04:37:10.815800Z
   session_id: 01a2ca5c574f
 - id: 01a2ca63-3d03-7bb2-ab45-009aefd256cd
   author: joe
-  content: '## Deferred review finding — finding-hash:c2bfa81a
-
+  content: |-
+    ## Deferred review finding — finding-hash:c2bfa81a
 
     from-review:BUG-3143
-
     Reviewed sha: 2a501b27e716a3bb53cb4bc813bf52f68253e17d
 
-
-    BUG-3143.ac045b8a “nothing the dead program left (lease, claim, retry count) keeps it from that.” Let the third same-head attempt leave a valid draft and exit. The watch should start a fresh review. review_watch.rs:2027,2337 stops before pickup and gate/review_publication/admission.rs:211-243 also caps signed terminal attempts. The new retirement code is unreachable. The added bug_3143_retry in task_1993_review_watch_tests.rs:3803-3850 takes the pickup closure once and explicitly expects the third stop. Main had the same cap. Reconcile the proven abandoned launch with both admission paths while preserving ordinary no-verdict limits.'
-  created_at: 2026-12-31 04:37:11.043749+00:00
-  modified_at: 2026-12-31 04:37:11.043749+00:00
+    BUG-3143.ac045b8a “nothing the dead program left (lease, claim, retry count) keeps it from that.” Let the third same-head attempt leave a valid draft and exit. The watch should start a fresh review. review_watch.rs:2027,2337 stops before pickup and gate/review_publication/admission.rs:211-243 also caps signed terminal attempts. The new retirement code is unreachable. The added bug_3143_retry in task_1993_review_watch_tests.rs:3803-3850 takes the pickup closure once and explicitly expects the third stop. Main had the same cap. Reconcile the proven abandoned launch with both admission paths while preserving ordinary no-verdict limits.
+  created_at: 2026-12-31T04:37:11.043749Z
+  modified_at: 2026-12-31T04:37:11.043749Z
   session_id: 01a2ca5c574f
 - id: 01a2ca63-3dcb-7d92-94ee-d6038f36265d
   author: joe
-  content: '## Deferred review finding — finding-hash:6ba6fe4c
-
+  content: |-
+    ## Deferred review finding — finding-hash:6ba6fe4c
 
     from-review:BUG-3143
-
     Reviewed sha: 2a501b27e716a3bb53cb4bc813bf52f68253e17d
 
-
-    BUG-3143.acbc1a9d “A draft for a commit that is no longer the head is not reported.” Advance PR-2457 from H1 to H2 before pickup. The old draft should be preserved silently. queue_cmd/work.rs:4371 passes branch_tip and :4575 passes tree_head even after :4524 excludes the current head. review_draft.rs:356-363 emits unconditionally for a fresh copy. The new next and retained cases in bug_2457_review_repickup_tests.rs:439-493 assert the H1 notice. Main kept the old draft silently. Compare the launch head with the current forge head and suppress stale notices.'
-  created_at: 2026-12-31 04:37:11.243620+00:00
-  modified_at: 2026-12-31 04:37:11.243620+00:00
+    BUG-3143.acbc1a9d “A draft for a commit that is no longer the head is not reported.” Advance PR-2457 from H1 to H2 before pickup. The old draft should be preserved silently. queue_cmd/work.rs:4371 passes branch_tip and :4575 passes tree_head even after :4524 excludes the current head. review_draft.rs:356-363 emits unconditionally for a fresh copy. The new next and retained cases in bug_2457_review_repickup_tests.rs:439-493 assert the H1 notice. Main kept the old draft silently. Compare the launch head with the current forge head and suppress stale notices.
+  created_at: 2026-12-31T04:37:11.243620Z
+  modified_at: 2026-12-31T04:37:11.243620Z
   session_id: 01a2ca5c574f
 - id: 01a2ca63-3e7d-7160-9317-6c3c7176c46e
   author: joe
-  content: '## Deferred review finding — finding-hash:5873029f
-
+  content: |-
+    ## Deferred review finding — finding-hash:5873029f
 
     from-review:BUG-3143
-
     Reviewed sha: 2a501b27e716a3bb53cb4bc813bf52f68253e17d
 
-
-    BUG-3143.acc6fa09 “Each case has a test through the real command.” The supplied untraced cases need command coverage. bug_2457_review_repickup_tests.rs:22-49,339-528 uses no_launch, a fake forge failure, manual lease deletion, a fake session-end script and direct helper calls. task_1993_review_watch_tests.rs:3792-3850 uses a separate runtime fixture, edits the retry deadline and substitutes a closure for the child. Exercise watch and real pickup with a controlled reviewer and launcher, including a killed starter with lease and claim, repeated ticks through ten minutes, a capped retry, living and indeterminate starters, a moved head and a valid approval that never gains verdict credit. Test the actual notice count and launch count. Main lacked this command suite. The new helper fixture leaves these cases untested.'
-  created_at: 2026-12-31 04:37:11.421925+00:00
-  modified_at: 2026-12-31 04:37:11.421925+00:00
+    BUG-3143.acc6fa09 “Each case has a test through the real command.” The supplied untraced cases need command coverage. bug_2457_review_repickup_tests.rs:22-49,339-528 uses no_launch, a fake forge failure, manual lease deletion, a fake session-end script and direct helper calls. task_1993_review_watch_tests.rs:3792-3850 uses a separate runtime fixture, edits the retry deadline and substitutes a closure for the child. Exercise watch and real pickup with a controlled reviewer and launcher, including a killed starter with lease and claim, repeated ticks through ten minutes, a capped retry, living and indeterminate starters, a moved head and a valid approval that never gains verdict credit. Test the actual notice count and launch count. Main lacked this command suite. The new helper fixture leaves these cases untested.
+  created_at: 2026-12-31T04:37:11.421925Z
+  modified_at: 2026-12-31T04:37:11.421925Z
   session_id: 01a2ca5c574f
 - id: 01a2ca63-3f5a-70c3-9d01-f329aca47c42
   author: joe
-  content: '## Deferred review finding — finding-hash:bed8905d
-
+  content: |-
+    ## Deferred review finding — finding-hash:bed8905d
 
     from-review:BUG-3143
-
     Reviewed sha: 2a501b27e716a3bb53cb4bc813bf52f68253e17d
 
-
-    queue_cmd/work.rs:9342-9351 and tests/bug_2993_kept_draft_tests.rs still tell operators they must delete the only copy before retrying. On main that was the manual escape from the retention guard. With the new save_left path a refused draft can survive the next pickup automatically. Update the diagnostic and its assertions so operators do not discard findings unnecessarily.'
-  created_at: 2026-12-31 04:37:11.642243+00:00
-  modified_at: 2026-12-31 04:37:11.642243+00:00
+    queue_cmd/work.rs:9342-9351 and tests/bug_2993_kept_draft_tests.rs still tell operators they must delete the only copy before retrying. On main that was the manual escape from the retention guard. With the new save_left path a refused draft can survive the next pickup automatically. Update the diagnostic and its assertions so operators do not discard findings unnecessarily.
+  created_at: 2026-12-31T04:37:11.642243Z
+  modified_at: 2026-12-31T04:37:11.642243Z
   session_id: 01a2ca5c574f
 - id: 01a2ca63-4027-7592-a3ca-fa04bfe39b65
   author: joe
-  content: '## Deferred review finding — finding-hash:e79707fe
-
+  content: |-
+    ## Deferred review finding — finding-hash:e79707fe
 
     from-review:BUG-3143
-
     Reviewed sha: 2a501b27e716a3bb53cb4bc813bf52f68253e17d
 
-
-    review_draft.rs:335-363 treats every draft-* basename as a launch and interpolates it into the notice. A directory name containing a newline produces multiple stderr lines. A malformed or refused file also gets the same finished-review wording, and a checkout advanced to a published descendant is labeled with its branch tip rather than the reviewed SHA. Keep archival of refused bytes separate from reporting, validate or escape launch names and bind the notice to the actual launch identity. Main emitted no such notice. The second ruling allows copying refused files.'
-  created_at: 2026-12-31 04:37:11.847755+00:00
-  modified_at: 2026-12-31 04:37:11.847755+00:00
+    review_draft.rs:335-363 treats every draft-* basename as a launch and interpolates it into the notice. A directory name containing a newline produces multiple stderr lines. A malformed or refused file also gets the same finished-review wording, and a checkout advanced to a published descendant is labeled with its branch tip rather than the reviewed SHA. Keep archival of refused bytes separate from reporting, validate or escape launch names and bind the notice to the actual launch identity. Main emitted no such notice. The second ruling allows copying refused files.
+  created_at: 2026-12-31T04:37:11.847755Z
+  modified_at: 2026-12-31T04:37:11.847755Z
   session_id: 01a2ca5c574f
 - id: 01a2ca63-40fb-7650-9b75-4f23569e797a
   author: joe
-  content: '## Deferred review finding — finding-hash:e046daca
-
+  content: |-
+    ## Deferred review finding — finding-hash:e046daca
 
     from-review:BUG-3143
-
     Reviewed sha: 2a501b27e716a3bb53cb4bc813bf52f68253e17d
 
-
-    The rewritten BUG-2684 test in bug_2457_review_repickup_tests.rs:300-495 removes the previous recorded.json consumption and subsequent pickup assertions. Preserve a separate consumed-draft case that proves normal retirement produces no copy or ReviewLeft event. Also exercise an identical existing copy and a conflicting filename on repeated retirement, which the single successful pickup does not cover. Main exercised the consumed case.'
-  created_at: 2026-12-31 04:37:12.059612+00:00
-  modified_at: 2026-12-31 04:37:12.059612+00:00
+    The rewritten BUG-2684 test in bug_2457_review_repickup_tests.rs:300-495 removes the previous recorded.json consumption and subsequent pickup assertions. Preserve a separate consumed-draft case that proves normal retirement produces no copy or ReviewLeft event. Also exercise an identical existing copy and a conflicting filename on repeated retirement, which the single successful pickup does not cover. Main exercised the consumed case.
+  created_at: 2026-12-31T04:37:12.059612Z
+  modified_at: 2026-12-31T04:37:12.059612Z
   session_id: 01a2ca5c574f
 - id: 01a2ca67-2dd4-7742-b7fd-6e73061d4abc
   author: joe
-  content: 'ADVISOR RULING 2026-12-30 on review 1 of PR 6807 (2a501b27, BUG-3143). Round 2 of 4, a Claude lane (claim code), one commit on the same branch.
-
+  content: |-
+    ADVISOR RULING 2026-12-30 on review 1 of PR 6807 (2a501b27, BUG-3143). Round 2 of 4, a Claude lane (claim code), one commit on the same branch.
     1. SERIOUS, TRUE: the starter must be PROVEN gone in BOTH clean-up paths, with and without a lease. Both ask the review marker of this change; alive, or not to be told: the checkout is kept as today, nothing copied, no line. The brief begins with the proof that this marker is written on every way a review is started and before the reviewer runs. If one way does not write it, no code: say so on the spec, I rule again.
-
     2. A draft for a commit that is no longer the head is copied without a line.
-
     3. The old advice to delete the draft by hand goes, with the tests that expect it.
-
-    4. The folder''s name is checked before anything of it is printed; the line names the commit the launch reviewed.
-
+    4. The folder's name is checked before anything of it is printed; the line names the commit the launch reviewed.
     5. The dropped test of a recorded draft comes back; the same copy twice, and another file under that name, each have a test.
-
     6. Through the real command: a killed starter and a living one. The rest at the function.
-
     7. THE SPEC IS CHANGED TO WHAT WE BUILD, before the brief. "Within ten minutes" becomes: noticed when the next review of that change starts. Point 5 of my second ruling (the retry count must not hold it) is withdrawn: a lease or claim of the dead program does not keep the change from a new review, but the limit of three attempts at one commit stays, because it protects us from endless paid reviews; its message names the places of the findings that were left.
-
-    Aim at 25 program and 90 test lines. The title stays "(BUG-3143)" when the changed criteria are all met.'
-  created_at: 2026-12-31 04:41:28.788873+00:00
-  modified_at: 2026-12-31 04:41:28.788873+00:00
+    Aim at 25 program and 90 test lines. The title stays "(BUG-3143)" when the changed criteria are all met.
+  created_at: 2026-12-31T04:41:28.788873Z
+  modified_at: 2026-12-31T04:41:28.788873Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2ca6d-7676-7973-989b-f2a6256f061f
   author: joe
   content: 'ADVISOR 2026-12-30: brief of round 2 signed, sha 78c60ba104c2.'
-  created_at: 2026-12-31 04:48:20.627930+00:00
-  modified_at: 2026-12-31 04:48:20.627930+00:00
+  created_at: 2026-12-31T04:48:20.627930Z
+  modified_at: 2026-12-31T04:48:20.627930Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2cae3-9b5c-7d43-92b3-90e8ef90ccaf
   author: joe
   content: 'Advisor ruling: PR 6807: advisor ruling 2026-12-30 (ruling-3143-r2), brief 78c60ba104c2 signed'
-  created_at: 2026-12-31 06:57:23.804644+00:00
-  modified_at: 2026-12-31 06:57:23.804644+00:00
+  created_at: 2026-12-31T06:57:23.804644Z
+  modified_at: 2026-12-31T06:57:23.804644Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2cae4-1ea8-7c50-bbb6-9bf508933eb3
   author: joe
-  content: 'REVIEW FINDINGS TO ADDRESS (BUG-3143):
-
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3143):
     Verdict: CHANGES REQUESTED
-
     Reviewed commit: 2a501b27e716
-
     Recorded: 2026-12-31T04:36:51.437066948+00:00
-
     Findings:
-
     1. BUG-3143.ac9805fa “A finished review draft whose starting program is gone is noticed within ten minutes”. With a valid current-head draft and both processes dead, leave the watcher running with a long interval or a capped attempt. No notice arrives by ten minutes. The only new detection is save_left in review_draft.rs:317, called during retirement in queue_cmd/work.rs:4371,4575. review_watch.rs:4321-4350 settles during idle without inspecting drafts. Main had no detection either. Observe eligible drafts independently of successful pickup and persist per-launch notice state.
-
     2. BUG-3143.ac045b8a “nothing the dead program left (lease, claim, retry count) keeps it from that.” Let the third same-head attempt leave a valid draft and exit. The watch should start a fresh review. review_watch.rs:2027,2337 stops before pickup and gate/review_publication/admission.rs:211-243 also caps signed terminal attempts. The new retirement code is unreachable. The added bug_3143_retry in task_1993_review_watch_tests.rs:3803-3850 takes the pickup closure once and explicitly expects the third stop. Main had the same cap. Reconcile the proven abandoned launch with both admission paths while preserving ordinary no-verdict limits.
-
-    3. BUG-3143.acd24d7f “While the starting program still runs, or when that can not be told, nothing is reported and no second review starts.” Pause the launcher after the reviewer exits and before LaunchDraft::collect, then attempt a second pickup from the main checkout. The dead reviewer can satisfy review_lease_ended via its worker witness, and the launcher outside the tree is not a worktree holder. With no lease there is no identity check at all. queue_cmd/work.rs:4243-4250,4362-4388 can now announce and retire the draft before reviewer_pickup_claim at 6776 checks the live marker. Main refused the draft at the old 4320 guard. This newly permits retirement of the live launch''s sole handoff, so the parent can see a missing draft instead of collecting it. Require positive launcher-exit evidence before copying, announcing or removing the tree, including the retained-tree path. Keep unknown cases intact.
-
+    3. BUG-3143.acd24d7f “While the starting program still runs, or when that can not be told, nothing is reported and no second review starts.” Pause the launcher after the reviewer exits and before LaunchDraft::collect, then attempt a second pickup from the main checkout. The dead reviewer can satisfy review_lease_ended via its worker witness, and the launcher outside the tree is not a worktree holder. With no lease there is no identity check at all. queue_cmd/work.rs:4243-4250,4362-4388 can now announce and retire the draft before reviewer_pickup_claim at 6776 checks the live marker. Main refused the draft at the old 4320 guard. This newly permits retirement of the live launch's sole handoff, so the parent can see a missing draft instead of collecting it. Require positive launcher-exit evidence before copying, announcing or removing the tree, including the retained-tree path. Keep unknown cases intact.
     4. BUG-3143.acbc1a9d “A draft for a commit that is no longer the head is not reported.” Advance PR-2457 from H1 to H2 before pickup. The old draft should be preserved silently. queue_cmd/work.rs:4371 passes branch_tip and :4575 passes tree_head even after :4524 excludes the current head. review_draft.rs:356-363 emits unconditionally for a fresh copy. The new next and retained cases in bug_2457_review_repickup_tests.rs:439-493 assert the H1 notice. Main kept the old draft silently. Compare the launch head with the current forge head and suppress stale notices.
-
     5. BUG-3143.acc6fa09 “Each case has a test through the real command.” The supplied untraced cases need command coverage. bug_2457_review_repickup_tests.rs:22-49,339-528 uses no_launch, a fake forge failure, manual lease deletion, a fake session-end script and direct helper calls. task_1993_review_watch_tests.rs:3792-3850 uses a separate runtime fixture, edits the retry deadline and substitutes a closure for the child. Exercise watch and real pickup with a controlled reviewer and launcher, including a killed starter with lease and claim, repeated ticks through ten minutes, a capped retry, living and indeterminate starters, a moved head and a valid approval that never gains verdict credit. Test the actual notice count and launch count. Main lacked this command suite. The new helper fixture leaves these cases untested.
-
     6. queue_cmd/work.rs:9342-9351 and tests/bug_2993_kept_draft_tests.rs still tell operators they must delete the only copy before retrying. On main that was the manual escape from the retention guard. With the new save_left path a refused draft can survive the next pickup automatically. Update the diagnostic and its assertions so operators do not discard findings unnecessarily.
-
     7. review_draft.rs:335-363 treats every draft-* basename as a launch and interpolates it into the notice. A directory name containing a newline produces multiple stderr lines. A malformed or refused file also gets the same finished-review wording, and a checkout advanced to a published descendant is labeled with its branch tip rather than the reviewed SHA. Keep archival of refused bytes separate from reporting, validate or escape launch names and bind the notice to the actual launch identity. Main emitted no such notice. The second ruling allows copying refused files.
-
     8. The rewritten BUG-2684 test in bug_2457_review_repickup_tests.rs:300-495 removes the previous recorded.json consumption and subsequent pickup assertions. Preserve a separate consumed-draft case that proves normal retirement produces no copy or ReviewLeft event. Also exercise an identical existing copy and a conflicting filename on repeated retirement, which the single successful pickup does not cover. Main exercised the consumed case.
-
     9. BUG-3143 partial completion. The PR title ends in (BUG-3143) despite unmet criteria. Change it to (Refs BUG-3143) if landing a partial slice, or satisfy the full worksheet before claiming completion.
-
     10. BUG-3143 partial completion. The sole commit 2a501b27e716a3bb53cb4bc813bf52f68253e17d also ends in (BUG-3143). Use (Refs BUG-3143) for a partial publication and verify the resulting head and title together, or complete the outstanding criteria. The spec is Approved, so the Done-status reset does not apply.
-
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
-  created_at: 2026-12-31 06:57:57.416710+00:00
-  modified_at: 2026-12-31 06:57:57.416710+00:00
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-31T06:57:57.416710Z
+  modified_at: 2026-12-31T06:57:57.416710Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2cae4-598f-7410-b3b8-eb5e688b415b
   author: joe
   content: 'PR 6807: first review: a left draft may be put aside only when its starting program is proven gone; no line for an older head; the old advice to delete goes'
-  created_at: 2026-12-31 06:58:12.495915+00:00
-  modified_at: 2026-12-31 06:58:12.495915+00:00
+  created_at: 2026-12-31T06:58:12.495915Z
+  modified_at: 2026-12-31T06:58:12.495915Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2caf2-0fb0-7033-aef5-e22ccc6aa2b0
   author: dirtlab
-  content: 'ROUND 2 PUNT (claude, 2026-12-31): the proof holds, but the change goes over the size limit in the brief, so I stopped before any test or commit.
-
+  content: |-
+    ROUND 2 PUNT (claude, 2026-12-31): the proof holds, but the change goes over the size limit in the brief, so I stopped before any test or commit.
 
     PROOF, checked on the seat head a8d63897 (2a501b27 merged with main 78bb296a). It holds at every point:
-
     - A draft is prepared in exactly one place: `LaunchDraft::prepare` at queue_cmd/work.rs:8496, inside `run_standalone_reviewer`. `prepare_local` exists only in tests.
-
     - `run_standalone_reviewer` is called only at work.rs:7544. That call is reached only when `is_standalone_reviewer(&role, review_target.is_some())` holds on the launch path, and `launch.expect(...)` there means `--no-launch` is not set.
-
     - For exactly those launches, `reviewer_pickup_claim` (work.rs:9339, called at 6776, before any lease or worktree) writes `Marker::for_this_process` in this process. The marker has the pid, `pid_start` and host, and goes to `.aida/review-in-progress/PR-N` through `claim_marker`, then `hold`. Both a refusal and an I/O error end the pickup (`?`, or `exit(44)` and `return`).
-
     - The guard lives in `pickup_claim` and is passed by `&mut` into `run_standalone_reviewer`. It is dropped only after `collect` (8840): either when the function returns, or by `drop(pickup_claim.take())` at 9084 just before `process::exit`.
-
-    - The drain''s reviewer phase (phase_driver_trait.rs about 1930) only warns when its marker can not be written, and it never prepares a draft.
-
+    - The drain's reviewer phase (phase_driver_trait.rs about 1930) only warns when its marker can not be written, and it never prepares a draft.
     - Order: next-head retirement (work.rs:5999) and its probe (5861) run before the claim (6776), so a pickup never sees its own marker. `reclaim_retained_review_tree` is called from the watch tick (review_watch.rs:2129), which is not a pickup.
 
-
     SIZE, after rustfmt, with no squeezing. Lines added in the most compact version I could write, program only:
-
-    - queue_cmd/work.rs: 19 (the head fetch moved up, the starter check before and after `save_left`, the second path''s two checks, and the new refusal text)
-
+    - queue_cmd/work.rs: 19 (the head fetch moved up, the starter check before and after `save_left`, the second path's two checks, and the new refusal text)
     - review_draft.rs: 37 (`starter_gone` is 12; `save_left` needs the launch name check, the launch head read from launch.json, the compare with the head, and the unreadable wording)
-
     - review_watch.rs: 16 (the copies named in the limit message)
-
     That is 72 added (51 net), against an aim of 25 and the punt limit of 40. Items 1 to 3 alone come to about 56. The tests were not written. The two command tests (a, b) need the real `aida queue work` fixture of aida-cli/tests/bug_2187_reviewer_record_identity.rs, with a fake `gh` that holds the starter inside `collect`. Their estimate is about 140 test lines, also over 135.
 
-
     LEAN: allow about 75 program and 170 test lines for this round as briefed. Or split it: this round items 1, 2 and 4 with tests a to d and g (about 45 and 120), and items 3 and 5 with tests e, f, h and i in round 3.
-
-    The work in progress (program only, untested) is saved in the seat as .aida/tmp/bug-3143-r2-wip.patch, on top of a8d63897.'
-  created_at: 2026-12-31 07:13:11.088781+00:00
-  modified_at: 2026-12-31 07:13:11.088781+00:00
+    The work in progress (program only, untested) is saved in the seat as .aida/tmp/bug-3143-r2-wip.patch, on top of a8d63897.
+  created_at: 2026-12-31T07:13:11.088781Z
+  modified_at: 2026-12-31T07:13:11.088781Z
   session_id: 01a2cae7b816
   harness_version: 2.1.337 (Claude Code)
 - id: 01a2caf3-5d6e-7021-8772-0be0f4384e2e
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3143-left-review` at head `a8d6389730ab42adadecaffaf54a3b86f160c8c3`.'
-  created_at: 2026-12-31 07:14:36.526126+00:00
-  modified_at: 2026-12-31 07:14:36.526126+00:00
+  created_at: 2026-12-31T07:14:36.526126Z
+  modified_at: 2026-12-31T07:14:36.526126Z
   session_id: 01a2cae7b816
 - id: 01a2caf7-9c35-7c42-bfd5-e1d5f9277a06
   author: joe
-  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3143 FAIL, round 1. Reviewed the full landed diff 489aba33068efdb59f01557e207af5ba5ebdf5f4 against pinned main b5c56e3971200f3324d4e574deff0320db0e0e9c, attributed via merge base 27c000cd60767d86abbdc5860b2a5310bf72e121. Head 2a501b27e716a3bb53cb4bc813bf52f68253e17d is five commits behind. Only scripts/store-writers.toml overlaps base changes. Its three new rows match the added write and callers. No finding depends on that overlap. CI pending at review time. Source review and submitted test evidence only. BUG-3143 bug protocol, the PR touches at least one test file — met by bug_2457_review_repickup_tests.rs and task_1993_review_watch_tests.rs. The advisor''s second ruling supports preserving bytes on pickup and the signed brief selects review-left. The completing worksheet still requires the ten-minute notice and silence on moved heads.. It was punted on:
-    other: Round 2 is over its size limit: the briefed change needs about 72 added program lines (51 net) after rustfmt, against a punt limit of 40, and about 140 test lines against 135. The proof was checked and holds. Breakdown and saved patch are in the spec comment.. No triage reason was given.'
-  created_at: 2026-12-31 07:19:14.741873+00:00
-  modified_at: 2026-12-31 07:19:14.741873+00:00
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3143 FAIL, round 1. Reviewed the full landed diff 489aba33068efdb59f01557e207af5ba5ebdf5f4 against pinned main b5c56e3971200f3324d4e574deff0320db0e0e9c, attributed via merge base 27c000cd60767d86abbdc5860b2a5310bf72e121. Head 2a501b27e716a3bb53cb4bc813bf52f68253e17d is five commits behind. Only scripts/store-writers.toml overlaps base changes. Its three new rows match the added write and callers. No finding depends on that overlap. CI pending at review time. Source review and submitted test evidence only. BUG-3143 bug protocol, the PR touches at least one test file — met by bug_2457_review_repickup_tests.rs and task_1993_review_watch_tests.rs. The advisor''s second ruling supports preserving bytes on pickup and the signed brief selects review-left. The completing worksheet still requires the ten-minute notice and silence on moved heads.. It was punted on: other: Round 2 is over its size limit: the briefed change needs about 72 added program lines (51 net) after rustfmt, against a punt limit of 40, and about 140 test lines against 135. The proof was checked and holds. Breakdown and saved patch are in the spec comment.. No triage reason was given.'
+  created_at: 2026-12-31T07:19:14.741873Z
+  modified_at: 2026-12-31T07:19:14.741873Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2caf7-a30a-7c92-8274-dd7f37090608
   author: joe
   content: 'ADVISOR 2026-12-31: brief of round 2 signed anew, sha bba2c04d1aba (size 75/150, stop 110/220; the first start stopped at a limit that was too small). 78c60ba104c2 is void.'
-  created_at: 2026-12-31 07:19:16.043107+00:00
-  modified_at: 2026-12-31 07:19:16.043107+00:00
+  created_at: 2026-12-31T07:19:16.043107Z
+  modified_at: 2026-12-31T07:19:16.043107Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb62-9832-7ed0-9253-002d2017ddbb
+  author: joe
+  content: 'ADVISOR 2026-12-31: brief signed anew, sha bed24dcca51c; only the size limits were raised (stop at three times the aim), the content is unchanged. The older sha is void.'
+  created_at: 2026-12-31T09:16:05.797822581Z
+  modified_at: 2026-12-31T09:16:05.797822581Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c810-3e08-7720-8ff1-edfc15e65703
   author: joe
-  timestamp: 2026-12-30 17:47:17.384189+00:00
+  timestamp: 2026-12-30T17:47:17.384189Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -381,212 +344,152 @@ history:
     new_value: Approved
 - id: 01a2c8d4-5ff7-7673-bef1-efb0cd6af7f4
   author: joe
-  timestamp: 2026-12-30 21:21:31.127085+00:00
+  timestamp: 2026-12-30T21:21:31.127085Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes:
   - field_name: description
-    old_value: 'ORIGIN (agent, 2026-12-30 10:50): a finished review waited 18 minutes for a person to look; reported by the advisor, the code read by product on main d2cc1d304ef.
-
+    old_value: |
+      ORIGIN (agent, 2026-12-30 10:50): a finished review waited 18 minutes for a person to look; reported by the advisor, the code read by product on main d2cc1d304ef.
 
       ## Problem
 
-
       A reviewer writes its finished verdict as `draft.json` into its launch folder. The program that started the reviewer records it after the reviewer ends (aida-cli-lib/src/queue_cmd/work.rs ~8820-8880). When that program ends first, nobody records the draft. It stays in the review checkout as the only copy of the findings, and the change waits without an alarm.
-
 
       The checkout is kept: `unconsumed_drafts` and `unconsumed_draft_retention` (review_draft.rs ~281-330) find such a draft. But only the clean-up of a checkout asks them (work.rs ~4302, ~4540), and the refusal text of the same program (~8864). Nothing looks for a draft whose program is gone.
 
-
       BUG-2829 and BUG-2993 repaired two causes of a refused draft. BUG-2684 made the clean-up keep it. This is the case where no program is left to record it.
 
-
       ## Acceptance
-
 
       - [ ] A finished draft whose starting program is gone is noticed within ten minutes, without a person looking: one line names the change, the commit, the age and the next step.
-
       - [ ] While the starting program still runs, nothing is reported.
-
-      - [ ] The draft can be recorded later by one command, with the same checks as in the normal way: the reviewer''s identity and grant, the commit, the policy. The record says who recorded it and that it came late.
-
+      - [ ] The draft can be recorded later by one command, with the same checks as in the normal way: the reviewer's identity and grant, the commit, the policy. The record says who recorded it and that it came late.
       - [ ] A draft for a commit that is no longer the head, a damaged one and a second one for the same launch are never recorded by themselves; the line says why.
-
       - [ ] No second review of the same commit starts while a finished draft waits.
-
       - [ ] Each case has a test through the real command.
 
-
       A sketch comes first: this touches how verdicts are recorded, and who may record one for somebody else.
-
-      '
-    new_value: 'ORIGIN (agent, 2026-12-30 10:50): a finished review waited 18 minutes for a person to look; reported by the advisor, the code read by product on main d2cc1d304ef.
-
+    new_value: |
+      ORIGIN (agent, 2026-12-30 10:50): a finished review waited 18 minutes for a person to look; reported by the advisor, the code read by product on main d2cc1d304ef.
 
       ## Problem
 
-
       A reviewer writes its finished verdict as `draft.json` into its launch folder. The program that started the reviewer records it after the reviewer ends (aida-cli-lib/src/queue_cmd/work.rs ~8820-8880). When that program ends first, nobody records the draft. It stays in the review checkout as the only copy of the findings, and the change waits without an alarm.
-
 
       The checkout is kept: `unconsumed_drafts` and `unconsumed_draft_retention` (review_draft.rs ~281-330) find such a draft. But only the clean-up of a checkout asks them (work.rs ~4302, ~4540), and the refusal text of the same program (~8864). Nothing looks for a draft whose program is gone.
 
-
       BUG-2829 and BUG-2993 repaired two causes of a refused draft. BUG-2684 made the clean-up keep it. This is the case where no program is left to record it.
-
 
       ## Acceptance
 
-
       - [ ] A finished review draft whose starting program is gone is noticed within ten minutes: one line, once, names the change, the commit and where the unproven findings lie.
-
       - [ ] The change then counts as not reviewed and the review watch starts a new review by itself; nothing the dead program left (lease, claim, retry count) keeps it from that.
-
       - [ ] While the starting program still runs, or when that can not be told, nothing is reported and no second review starts.
-
       - [ ] A draft that was left behind is never recorded as a verdict, by nobody.
-
       - [ ] A draft for a commit that is no longer the head is not reported.
-
       - [ ] Each case has a test through the real command.
 
-
       A sketch comes first: this touches how verdicts are recorded, and who may record one for somebody else.
-
 
 
       DECISION (agent, 2026-12-30): no late recording; a new review instead.
-
       Why: the case is rare, a new review costs about 20 minutes, and a second way to record a verdict would be trust code to guard for ever.
-
-      '
 - id: 01a2c95b-ea47-7892-9cdc-8ce5243382ba
   author: aida-session-start
-  timestamp: 2026-12-30 23:49:33.895519+00:00
+  timestamp: 2026-12-30T23:49:33.895519Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2c99e-07f8-7ff0-9411-e3ac19fbb421
   author: lane-recovery
-  timestamp: 2026-12-31 01:01:46.872280+00:00
+  timestamp: 2026-12-31T01:01:46.872280Z
   changes:
   - field_name: status
     old_value: InProgress
     new_value: Approved
 - id: 01a2ca64-8a8f-7d02-9186-6bf3f5cdf224
   author: joe
-  timestamp: 2026-12-31 04:38:36.431913+00:00
+  timestamp: 2026-12-31T04:38:36.431913Z
   session_id: 01a2ca5c574f
   changes: []
 - id: 01a2ca65-43cd-7a13-8308-df83ba250364
   author: joe
-  timestamp: 2026-12-31 04:39:23.853359+00:00
+  timestamp: 2026-12-31T04:39:23.853359Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes: []
 - id: 01a2ca6a-f79e-71a0-8208-6f2b5d670154
   author: joe
-  timestamp: 2026-12-31 04:45:37.566924+00:00
+  timestamp: 2026-12-31T04:45:37.566924Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes:
   - field_name: description
-    old_value: 'ORIGIN (agent, 2026-12-30 10:50): a finished review waited 18 minutes for a person to look; reported by the advisor, the code read by product on main d2cc1d304ef.
-
+    old_value: |
+      ORIGIN (agent, 2026-12-30 10:50): a finished review waited 18 minutes for a person to look; reported by the advisor, the code read by product on main d2cc1d304ef.
 
       ## Problem
 
-
       A reviewer writes its finished verdict as `draft.json` into its launch folder. The program that started the reviewer records it after the reviewer ends (aida-cli-lib/src/queue_cmd/work.rs ~8820-8880). When that program ends first, nobody records the draft. It stays in the review checkout as the only copy of the findings, and the change waits without an alarm.
-
 
       The checkout is kept: `unconsumed_drafts` and `unconsumed_draft_retention` (review_draft.rs ~281-330) find such a draft. But only the clean-up of a checkout asks them (work.rs ~4302, ~4540), and the refusal text of the same program (~8864). Nothing looks for a draft whose program is gone.
 
-
       BUG-2829 and BUG-2993 repaired two causes of a refused draft. BUG-2684 made the clean-up keep it. This is the case where no program is left to record it.
 
-
       ## Acceptance
-
 
       - [ ] A finished review draft whose starting program is gone is noticed within ten minutes: one line, once, names the change, the commit and where the unproven findings lie.
-
       - [ ] The change then counts as not reviewed and the review watch starts a new review by itself; nothing the dead program left (lease, claim, retry count) keeps it from that.
-
       - [ ] While the starting program still runs, or when that can not be told, nothing is reported and no second review starts.
-
       - [ ] A draft that was left behind is never recorded as a verdict, by nobody.
-
       - [ ] A draft for a commit that is no longer the head is not reported.
-
       - [ ] Each case has a test through the real command.
-
 
       A sketch comes first: this touches how verdicts are recorded, and who may record one for somebody else.
 
 
-
       DECISION (agent, 2026-12-30): no late recording; a new review instead.
-
       Why: the case is rare, a new review costs about 20 minutes, and a second way to record a verdict would be trust code to guard for ever.
-
-      '
-    new_value: 'ORIGIN (agent, 2026-12-30 10:50): a finished review waited 18 minutes for a person to look; reported by the advisor, the code read by product on main d2cc1d304ef.
-
+    new_value: |
+      ORIGIN (agent, 2026-12-30 10:50): a finished review waited 18 minutes for a person to look; reported by the advisor, the code read by product on main d2cc1d304ef.
 
       ## Problem
 
-
       A reviewer writes its finished verdict as `draft.json` into its launch folder. The program that started the reviewer records it after the reviewer ends (aida-cli-lib/src/queue_cmd/work.rs ~8820-8880). When that program ends first, nobody records the draft. It stays in the review checkout as the only copy of the findings, and the change waits without an alarm.
-
 
       The checkout is kept: `unconsumed_drafts` and `unconsumed_draft_retention` (review_draft.rs ~281-330) find such a draft. But only the clean-up of a checkout asks them (work.rs ~4302, ~4540), and the refusal text of the same program (~8864). Nothing looks for a draft whose program is gone.
 
-
       BUG-2829 and BUG-2993 repaired two causes of a refused draft. BUG-2684 made the clean-up keep it. This is the case where no program is left to record it.
-
 
       ## Acceptance
 
-
       - [ ] A finished review draft whose starting program and reviewer are both proven gone is noticed when the next review of that change starts: it is copied to a place the clean-up leaves alone, and one line, once, names the change, the commit and the place of the unproven findings.
-
       - [ ] The change then counts as not reviewed. A lease or claim of the dead program does not keep it from a new review. The limit of three attempts at one commit stays; its message names the places of the findings that were left.
-
       - [ ] While the starting program still runs, or when that can not be told, the checkout is kept as before: nothing is copied, nothing is reported, no second review starts.
-
       - [ ] A draft that was left behind is never recorded as a verdict, by nobody.
-
       - [ ] A draft for a commit that is no longer the head is copied, and not reported.
-
       - [ ] A killed and a living starting program are each tested through the real command, the other cases at the function.
-
 
       A sketch comes first: this touches how verdicts are recorded, and who may record one for somebody else.
 
 
-
       DECISION (agent, 2026-12-30): no late recording; a new review instead.
-
       Why: the case is rare, a new review costs about 20 minutes, and a second way to record a verdict would be trust code to guard for ever.
 
-
       DECISION (agent, 2026-12-30 21:42): not noticed within ten minutes, but at the next review; the limit of three attempts stays.
-
       Why: the smaller change needs no watcher of its own, and the limit protects against endless paid reviews.
-
-      '
 - id: 01a2cae8-33ee-76f3-a67e-64022752f967
   author: aida-session-start
-  timestamp: 2026-12-31 07:02:25.006429+00:00
+  timestamp: 2026-12-31T07:02:25.006429Z
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2caf2-1ea6-7331-bc1e-68f2a0d575b1
   author: dirtlab
-  timestamp: 2026-12-31 07:13:14.918740+00:00
+  timestamp: 2026-12-31T07:13:14.918740Z
   session_id: 01a2cae7b816
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -595,11 +498,11 @@ history:
     new_value: NeedsAttention
 - id: 01a2caf7-1c15-76c1-b4f3-cdae9174dfe2
   author: dirtlab
-  timestamp: 2026-12-31 07:18:41.941506+00:00
+  timestamp: 2026-12-31T07:18:41.941506Z
   changes: []
 - id: 01a2caf7-9c35-7c42-bfd5-e1c027c7158b
   author: joe
-  timestamp: 2026-12-31 07:19:14.741853+00:00
+  timestamp: 2026-12-31T07:19:14.741853Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -615,37 +518,25 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
-relationships:
-- rel_type:
-    custom: implemented-by
-  target_id: 01a2caf6-d50d-7452-a764-9d6f263dbdac
-  created_at: 2026-12-31 07:18:38.315568+00:00
-  created_by: dirtlab
 attention_reason:
   category: other
   detail: 'Round 2 is over its size limit: the briefed change needs about 72 added program lines (51 net) after rustfmt, against a punt limit of 40, and about 140 test lines against 135. The proof was checked and holds. Breakdown and saved patch are in the spec comment.'
   lean: Allow about 75 program and 170 test lines this round, or split items 3 and 5 into round 3
   raised_by: implementer
-  raised_at: 2026-12-31 07:13:14.894365+00:00
+  raised_at: 2026-12-31T07:13:14.894365Z
 failure_reason:
   phase: reviewer
   phase_index: 3
   kind: verdict:request-changes
-  detail: 'BUG-3143 FAIL, round 1. Reviewed the full landed diff 489aba33068efdb59f01557e207af5ba5ebdf5f4 against pinned main b5c56e3971200f3324d4e574deff0320db0e0e9c, attributed via merge base 27c000cd60767d86abbdc5860b2a5310bf72e121. Head 2a501b27e716a3bb53cb4bc813bf52f68253e17d is five commits behind. Only scripts/store-writers.toml overlaps base changes. Its three new rows match the added write and callers. No finding depends on that overlap. CI pending at review time. Source review and submitted test evidence only. BUG-3143 bug protocol, the PR touches at least one test file — met by bug_2457_review_repickup_tests.rs and task_1993_review_watch_tests.rs. The advisor''s second ruling supports preserving bytes on pickup and the signed brief selects review-left. The completing worksheet still requires the ten-minute notice and silence on moved heads.
-
+  detail: |-
+    BUG-3143 FAIL, round 1. Reviewed the full landed diff 489aba33068efdb59f01557e207af5ba5ebdf5f4 against pinned main b5c56e3971200f3324d4e574deff0320db0e0e9c, attributed via merge base 27c000cd60767d86abbdc5860b2a5310bf72e121. Head 2a501b27e716a3bb53cb4bc813bf52f68253e17d is five commits behind. Only scripts/store-writers.toml overlaps base changes. Its three new rows match the added write and callers. No finding depends on that overlap. CI pending at review time. Source review and submitted test evidence only. BUG-3143 bug protocol, the PR touches at least one test file — met by bug_2457_review_repickup_tests.rs and task_1993_review_watch_tests.rs. The advisor's second ruling supports preserving bytes on pickup and the signed brief selects review-left. The completing worksheet still requires the ten-minute notice and silence on moved heads.
     BUG-3143.ac9805fa unverified — save_left emits on fresh copy during retirement only. No timed detection or repeated-poll test.
-
     BUG-3143.ac045b8a unverified — the first retry can replace an unleased tree, but bug_3143_retry asserts the three-attempt stop and the signed admission chain also caps retries.
-
     BUG-3143.acd24d7f unverified — the live fixture keeps a lease and drops the launch. Starter liveness and unknown starter identity remain uncovered.
-
     BUG-3143.acb8a226 verified by review_draft.rs save_left and submit_draft, the launch-bound collector in queue_cmd/work.rs and bug_3143_approval_is_invisible comparing review list and ship candidates. The archive is outside verdict discovery and has no recording path.
-
     BUG-3143.acbc1a9d unverified — the next and retained fixtures explicitly expect a notice for the superseded head.
-
     BUG-3143.acc6fa09 unverified — the fixture calls the queue handler with no_launch and simulates a retry. It does not execute the complete watch and launch sequence.
-
-    The supplied untraced list covers all six rows. The diff adds spec-level traces and partial behavioral coverage, including archive isolation. The actionable gaps are below. The spec is Approved. Both the title and the sole commit claim completion despite outstanding criteria.'
+    The supplied untraced list covers all six rows. The diff adds spec-level traces and partial behavioral coverage, including archive isolation. The actionable gaps are below. The spec is Approved. Both the title and the sole commit claim completion despite outstanding criteria.
   recovery_hint: address the review findings, move BUG-3143 back to In Progress, and clear the PR hold only after approval
   shelved_by: advisor
-  shelved_at: 2026-12-31 04:38:35.388933+00:00
+  shelved_at: 2026-12-31T04:38:35.388933Z
