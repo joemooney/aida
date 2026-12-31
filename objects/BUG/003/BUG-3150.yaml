@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T20:15:04.017876831Z
-modified_at: 2026-12-31T18:57:42.812729993Z
+modified_at: 2026-12-31T18:59:40.113932824Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:22ba4437
@@ -259,6 +259,12 @@ comments:
   modified_at: 2026-12-31T18:57:42.812729993Z
   session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cd78-ddd1-7f62-8926-56aa8449fcad
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3150-check-before-lock` at head `d05052011f1336157d7cd2a1ca14b90b487e4303`.'
+  created_at: 2026-12-31T18:59:40.113928203Z
+  modified_at: 2026-12-31T18:59:40.113928203Z
+  session_id: 01a2cc85cea3
 history:
 - id: 01a2c899-a1df-76a1-a6fa-08cff1726b80
   author: joe
