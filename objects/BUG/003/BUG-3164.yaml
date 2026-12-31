@@ -22,12 +22,12 @@ description: |
   - [x] The report comment goes through the function before it is sent, the same for GitHub and GitLab. The test compares the text that is handed to the provider; with the call taken out it is red.
   - [x] A too long report comment still keeps the limit, the added characters counted.
   - [x] The comments with single findings still refuse such text on GitLab.
-status: Approved
+status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T14:08:54.686367095Z
-modified_at: 2026-12-31T17:54:44.672771411Z
+modified_at: 2026-12-31T21:03:10.193873757Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3f04fc8b
@@ -324,6 +324,15 @@ history:
   timestamp: 2026-12-31T17:53:22.820313852Z
   session_id: 01a2cd377f6d
   changes: []
+- id: 01a2cde9-ef71-75c0-9652-da53bc3b0df5
+  author: joe
+  timestamp: 2026-12-31T21:03:10.193870780Z
+  session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 filed_at:
   code_sha: ae207d172123b9abfc82d0a0de1da2e308a94df3
   branch: main
@@ -333,6 +342,9 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-31T21:03:10.007514961Z
 failure_reason:
   phase: reviewer
   phase_index: 3
