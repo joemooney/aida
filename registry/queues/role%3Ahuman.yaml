@@ -530,3 +530,10 @@
   note: 'manual condition older than 14 days; manual:advisor: manual (waiting on advisor to decide)'
   added_at: 2026-12-31T18:32:33.606232455Z
   for_role: human
+- user_id: role:human
+  requirement_id: 01a2496c-1500-7d63-a504-ea3eaef9f3e4
+  position: 122000
+  added_by: aida:defer-resurface
+  note: 'manual condition older than 14 days; manual:advisor: manual (waiting on advisor to decide)'
+  added_at: 2026-12-31T18:32:33.606232455Z
+  for_role: human
