@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T10:51:57.566003826Z
-modified_at: 2026-12-31T20:43:16.071719793Z
+modified_at: 2026-12-31T20:43:18.207084004Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1a7c8aae
@@ -336,6 +336,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-31T20:43:15.688373233Z
   modified_at: 2026-12-31T20:43:15.688373233Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cdd7-bd62-7b23-8811-2fcf5f7de438
+  author: joe
+  content: 'PR 6839: review of e9b0d9d6: the look before a pass can record a carried-over approval from a remembered base, and the idle test checks its limit in one pass only'
+  created_at: 2026-12-31T20:43:17.730347577Z
+  modified_at: 2026-12-31T20:43:17.730347577Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
