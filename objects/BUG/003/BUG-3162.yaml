@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T10:51:57.566003826Z
-modified_at: 2026-12-31T21:00:20.189975458Z
+modified_at: 2026-12-31T23:05:47.235825023Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1a7c8aae
@@ -345,6 +345,20 @@ comments:
   modified_at: 2026-12-31T20:43:17.730347577Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2ce5a-3299-75a1-b48b-ba2eceecfac2
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e25c4ddd1d9b7405ff09ce90c35373292b7d4113 plus native edits for PR 6839. Compared origin/main...HEAD, git diff HEAD and untracked paths (none after fault cleanup).
+
+    AC2: [evidence: behavioral-test] Slice 2. forge_lookup.rs:33 and review_watch_ready.rs:518 suspend both reads and inserts across train_approval. tests/story_3181_auto_train_knob_tests.rs:1801 and :1828 cover success/error restoration and a clean main merge followed by a retarget between the proof-base and final metadata reads. The previously proved head adds no activity or ledger entry on refusal. The unmodified gate can still log a first proof and a freshness decision before checking the final base (gate/review_carryover.rs:448 and gate/approval.rs:499). This check covers the fresh decision and applied activity, not atomicity of first-proof writes. Live gate refusal tests cover changed head, hold and red CI.
+    AC7: [evidence: behavioral-test] tests/story_3181_auto_train_knob_tests.rs:1883 counts 26/1/1/3/25/2 for startup, two ordinary polls, budget exhaustion, retry and expired refusal. :1994 checks 17 for the look and 40 at the live member gate. AC1 and AC3–6 are slice 1, deferred here.
+    Probes covered strict versus lenient metadata, pinned repo and SHA keys, malformed replies, zero/one/many changes, TTL, retry after error and exhaustion, scope restoration, thread isolation, stale evidence, and the recording boundary. No additional authority or permission changes. Read-only member checks, dry-run ownership and mandate preview do not enable other recording paths. No contract weakening found. All five isolated fault cases failed as expected and all 23 focused tests passed again after removing switches. Source gates, CLI build and 63 CI guards passed. Host fast gate and independent review remain pending.
+    The requested filtered library run exited 101 with 1,390 passes and one pre-existing failure. reviewer_worktree_cleanup_preserves_merge_hold_and_refuses_live_occupant failed at story_1917_dispatch_exec_tests.rs:1350 because the mail-retention scan could not verify a writer executable. A single origin/main da0165e2a05a build with a temporary repeat driver reproduced the same failure on three of three exact runs. Restored both saved diffs byte for byte.
+  created_at: 2026-12-31T23:05:47.235825023Z
+  modified_at: 2026-12-31T23:05:47.235825023Z
+  session_id: 01a2cde6ed1e
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2cbbb-2b8b-7923-aa5c-8d98beeac0c5
   author: joe
