@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T20:20:53.347987163Z
-modified_at: 2026-12-31T14:41:59.564090963Z
+modified_at: 2026-12-31T14:42:30.392019651Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:331edd0d
@@ -352,6 +352,25 @@ comments:
   created_at: 2026-12-31T14:40:27.264846691Z
   modified_at: 2026-12-31T14:40:27.264846691Z
   session_id: 01a2cc84f42c
+- id: 01a2cc8d-6f05-72a0-8b3b-c196a01062ca
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-31 on the third review of PR 6804 (08115371, BUG-3151). ROUND 4, THE LAST. An objection to it parks the change, and the operator is asked.
+    1. ONE PROJECT FOR ALL (blocking, right). `GitLabForge::comment` writes with `glab mr note` and no project, so glab picks one; the checks before it read the pinned project. In a fork checkout the text can reach another project.
+       a) With a pin (`metadata_repo` is Some) the note goes to exactly that project and host, in the way `post_inline_comment` of the same type addresses them. Without a pin: as today, byte for byte.
+       b) `change_for_branch` asks the pinned project too when there is a pin; without one `:id` as today. The number that is commented on must come from the lookup in the SAME project. If the caller's forge has no pin, do the lookup again in `post_repair_text` with `publication_forge`; no change found there = one line on stderr and no comment.
+       c) Read every other step of `post_repair_text` and of the places that show the newest repair comment (worksheet, batch prompts, review_launch): each must read the pinned project. Name them in the PR text as a small table: step, project. GitHub's `comment` has its `-R` already; say so there.
+       TEST: a stand-in `glab` that knows two projects with the same number 77 and branch, different heads, and glab's own default on the wrong one: the right project gets one note, the wrong one none, and nothing is asked of the wrong one. The same with another host in the pin. The stand-in REFUSES a write without a project, in all tests of this change.
+       MUST FAIL, each alone: the note without the pin; the lookup without the pin.
+    2. A MIXED LAST BLOCK (deferred there, done now because no later round exists). Git accepts a block with a sign-off line and prose; `repair_lines` takes one line off the END per trailer and so drops the prose. Remove only lines that ARE a parsed trailer (its key at the start of the line) with their continuation lines; every other line stays, in order. Test through the publication: "Signed-off-by: ..." and then "Follow-up work remains": the comment has the second and not the first. MUST FAIL: the counting from the end back.
+    3. The expectation of `task_4014_default_off_matches_pre_pr_launch` (your 2a23f11e) goes in.
+    4. TITLE AND COMMIT: a new branch from origin/main, ONE commit, subject and title "(Refs BUG-3151)", #6804 closed as replaced. The new number is NOT a new count: the first line of the PR text says "round 4 of 4". Whether the spec is complete I check on main after the landing.
+    5. BEFORE the push, all green on the clean commit: every test that reaches the review prompt, the publication and the forge's GitLab half, all of aida-cli/tests that call `ship`, `review` or `queue work`, the 53 gates, the must-fail table. No push before that; nothing waits for this one.
+    SIZE: aim at 40 program and 110 test lines, stop above 120 or 330.
+  created_at: 2026-12-31T14:42:30.392019651Z
+  modified_at: 2026-12-31T14:42:30.392019651Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c8a0-a499-7e40-89ed-5ef8433f7e46
   author: joe
