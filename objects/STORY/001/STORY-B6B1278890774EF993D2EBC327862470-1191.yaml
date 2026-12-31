@@ -31,10 +31,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T07:39:52.708451941Z
-modified_at: 2026-12-31T14:22:33.528156481Z
+modified_at: 2026-12-31T14:36:34.371800439Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:017a6026
+- deferred-comment:finding-hash:13141ed1
+- deferred-comment:finding-hash:1a70136d
 - deferred-comment:finding-hash:24961d85
 - deferred-comment:finding-hash:25fd30fa
 - deferred-comment:finding-hash:2a59f85c
@@ -42,13 +44,19 @@ tags:
 - deferred-comment:finding-hash:3dbe13f8
 - deferred-comment:finding-hash:59e7f5f1
 - deferred-comment:finding-hash:5da32886
+- deferred-comment:finding-hash:6802949d
+- deferred-comment:finding-hash:8fd49c09
+- deferred-comment:finding-hash:96e04b43
 - deferred-comment:finding-hash:9f2c1e69
 - deferred-comment:finding-hash:9f876045
 - deferred-comment:finding-hash:a8b70290
 - deferred-comment:finding-hash:cdc396b0
 - deferred-comment:finding-hash:d4dc62a7
 - deferred-comment:finding-hash:da1d8e6d
+- deferred-comment:finding-hash:df36a7d2
 - deferred-comment:finding-hash:e75d5cbd
+- deferred-comment:finding-hash:f21311bc
+- deferred-comment:finding-hash:f7710af9
 - deferred-comment:finding-hash:fd248674
 relationships:
 - rel_type:
@@ -475,6 +483,102 @@ comments:
   modified_at: 2026-12-31T14:22:33.528156481Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc87-f8db-7042-b22d-b371113b8bdb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8fd49c09
+
+    from-review:PR-6829
+    Reviewed sha: b9624b2ab8d311fb08823cad9fea72f6066d2be9
+
+    STORY-4652. Deferred follow-up 1. “One success of the watched job resets the pauses; the next failure is due at once.” With 1h and 2h steps, acknowledge at 09:00, reopen at 10:05, succeed at 10:10 and acknowledge at 10:15 before another tick. The 10:20 failure should wake the seat. done_as in maintenance_schedule.rs:2557–2565 starts step two at 10:15, so tick_core:1897–1901 and :1943 discard the 10:20 failure through 12:15. Main b232ba2551ce routes it at the next scan. Check success since the acknowledged trip when starting a pause.
+  created_at: 2026-12-31T14:36:32.859441275Z
+  modified_at: 2026-12-31T14:36:32.859441275Z
+  session_id: 01a2cc83669b
+- id: 01a2cc87-f992-7c33-910e-b8e9359b789b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f7710af9
+
+    from-review:PR-6829
+    Reviewed sha: b9624b2ab8d311fb08823cad9fea72f6066d2be9
+
+    STORY-4652. Deferred follow-up 2. “An invalid value is refused by name when the config is read, and the job then behaves as without the setting.” On a valid route repeat_after = ["1000000000d"] fits Duration but exceeds the date range. build_task in maintenance_schedule.rs:1077–1084 accepts it without a warning and done_as:2560 silently stores None. Validate the deadline at load time and name the rejected value in status. Main b232ba2551ce ignores the setting.
+  created_at: 2026-12-31T14:36:33.042723570Z
+  modified_at: 2026-12-31T14:36:33.042723570Z
+  session_id: 01a2cc83669b
+- id: 01a2cc87-fa68-74b2-86a0-c0f8fe176360
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1a70136d
+
+    from-review:PR-6829
+    Reviewed sha: b9624b2ab8d311fb08823cad9fea72f6066d2be9
+
+    STORY-4652. Deferred follow-up 3. A direct guard mark can advance the pause. Configure throughput-guard-route-advisor to watch CronJobFailed:throughput-guard with repeat_after. land_stalls.rs:1790–1796 sets a direct CronJobFired mark with the category throughput-guard. maintenance_schedule.rs:2543–2557 treats that category as a watched trip. Preserve the step on direct guard acknowledgments and exercise the real matching category.
+  created_at: 2026-12-31T14:36:33.256307175Z
+  modified_at: 2026-12-31T14:36:33.256307175Z
+  session_id: 01a2cc83669b
+- id: 01a2cc87-fb60-7ec2-9f93-bc7896d0367c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:96e04b43
+
+    from-review:PR-6829
+    Reviewed sha: b9624b2ab8d311fb08823cad9fea72f6066d2be9
+
+    STORY-4652. Deferred follow-up 4. A tick can erase a newer pause. Start with an old pause and pending trip, stage repeat=None on success, then acknowledge the trip before the batch reload. schedule_ledger.rs:512 copies the stale clear even when fresh.repeat differs from base.repeat. Match the observed pause before clearing it. The two-writer fixture at maintenance_schedule_tests.rs:6907 only changes cold_boot_at.
+  created_at: 2026-12-31T14:36:33.504307560Z
+  modified_at: 2026-12-31T14:36:33.504307560Z
+  session_id: 01a2cc83669b
+- id: 01a2cc87-fc49-7e51-938b-4e09c871d711
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6802949d
+
+    from-review:PR-6829
+    Reviewed sha: b9624b2ab8d311fb08823cad9fea72f6066d2be9
+
+    STORY-4652. Deferred follow-up 5. After done at 09:00 with a two-hour pause, run the watched job successfully at 09:10. Before the next tick, list, status and due still say paused until 11:00 alongside last: ok. maintenance_schedule.rs:511–536 ignores the success evidence used at :1891–1901. Share the reset check with the readers.
+  created_at: 2026-12-31T14:36:33.737398866Z
+  modified_at: 2026-12-31T14:36:33.737398866Z
+  session_id: 01a2cc83669b
+- id: 01a2cc87-fd1f-7aa1-9f97-74489b267525
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:13141ed1
+
+    from-review:PR-6829
+    Reviewed sha: b9624b2ab8d311fb08823cad9fea72f6066d2be9
+
+    STORY-4652. Deferred follow-up 6. During quiet hours maintenance_schedule.rs:3357 skips the route before Reader::Due can display its pause. Due can print “Nothing due” while list shows the deadline. Preserve quiet delivery and expose the pause in the explicit listing or qualify docs/cli/03-work-autonomy.md:640.
+  created_at: 2026-12-31T14:36:33.951465154Z
+  modified_at: 2026-12-31T14:36:33.951465154Z
+  session_id: 01a2cc83669b
+- id: 01a2cc87-fdf3-7b22-9b48-0738526ed89d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:df36a7d2
+
+    from-review:PR-6829
+    Reviewed sha: b9624b2ab8d311fb08823cad9fea72f6066d2be9
+
+    STORY-4652. Deferred follow-up 7. maintenance_schedule.rs:527–532 prints the watched ledger result verbatim in pause text. A newline or control character can introduce misleading output in list, status, due and pickup prompts. Apply printable to the interpolated fields as for notes at :3079.
+  created_at: 2026-12-31T14:36:34.163302629Z
+  modified_at: 2026-12-31T14:36:34.163302629Z
+  session_id: 01a2cc83669b
+- id: 01a2cc87-fec3-7931-a672-4b2cc5b6a222
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f21311bc
+
+    from-review:PR-6829
+    Reviewed sha: b9624b2ab8d311fb08823cad9fea72f6066d2be9
+
+    STORY-4652. Deferred follow-up 8. maintenance_schedule_tests.rs:6840–6857 always supplies due_failure.job. Removing the label fallback at maintenance_schedule.rs:2544–2553 would leave the separator test green. Exercise a missing job name with both a standalone and a joined label containing “ + ”. This is schedule acknowledgment logic.
+  created_at: 2026-12-31T14:36:34.371796016Z
+  modified_at: 2026-12-31T14:36:34.371796016Z
+  session_id: 01a2cc83669b
 history:
 - id: 01a2ca62-4918-7413-977a-dc830e98b7eb
   author: joe
