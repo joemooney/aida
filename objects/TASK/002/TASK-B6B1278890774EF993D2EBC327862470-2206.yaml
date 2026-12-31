@@ -21,7 +21,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T04:46:38.204595868Z
-modified_at: 2026-12-31T02:29:47.482563092Z
+modified_at: 2026-12-31T02:35:11.979436636Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0edfcae4
@@ -376,6 +376,18 @@ comments:
   created_at: 2026-12-31T02:29:47.482558332Z
   modified_at: 2026-12-31T02:29:47.482558332Z
   session_id: 01a2c8c40f4c
+- id: 01a2c9f3-8ff7-7b92-868c-569d1c1fc79f
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on review 1 of PR 6802 (26b52136, TASK-4417 part A). Round 2 of 4, codex, same branch, one commit, comments only: no line of program or test changes.
+    1. TRUE: about 35 documentation comments of shipped code link to helpers that exist only in tests now. For each place the review lists: link the function that the shipped code really calls, or say in words what happens without a link. Never only strip the brackets around a name that no reader can find in the shipped program. A comment ON a test-only helper may keep its links.
+    2. The list is not the measure. The measure is the tool: `cargo doc -p aida-cli-lib --no-deps --document-private-items` (if the lane runner refuses it: `cargo rustdoc`, else by the product seat) on main and here; the warnings about unresolved links, compared by file and name: none that main does not have. Both numbers go into the PR text. Then search for the 78 names once more in all comments of shipped code, also in other crates and in docs/internal.
+    3. A comment that names a removed function (not a test-only one) is brought up to date the same way.
+    The title stays "(Refs TASK-4417)".
+  created_at: 2026-12-31T02:35:11.979436636Z
+  modified_at: 2026-12-31T02:35:11.979436636Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bafb-68ed-71c2-9a10-36c8b8b51e0d
   author: joe
