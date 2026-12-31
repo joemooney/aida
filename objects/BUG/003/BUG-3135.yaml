@@ -24,7 +24,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:20:24.589075959Z
-modified_at: 2026-12-31T00:58:44.250234364Z
+modified_at: 2026-12-31T04:04:55.592828356Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -144,6 +144,25 @@ comments:
   modified_at: 2026-12-31T00:54:18.848052950Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2ca45-b579-7a22-a2be-64a30dd51774
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 70c4897ae7067204c5e2542c015e42c65e083ca6. I reviewed the merge-base diff against origin/main and the native lane's pending diff against HEAD. The launcher merge is the parent for publication.
+
+    AC1: [evidence: behavioral-test] PASS. queue_cmd/work.rs:1805 and review_gates.rs:1324 check the open request and the number from the actual filing lookup before store writes. bug_3135_two_specs verified the queue reload error, reuse of the same story ID and PR number, one add and one queue insertion. bug_3135_wrong_number and bug_3135_title_only held both refusals. bug_3135_preview exercised read-only paths. bug_3135_caller compared the unrelated lease and hold bytes and the Approved status.
+    AC2: [evidence: behavioral-test] PASS. review_watch.rs:3602 reads the marked line and review_watch.rs:1911 retains the whole marked diagnostic. bug_3135_log used actual CLI output in the watch log. Its initial failure exposed truncation at the first parenthesis in the held message. I corrected that display and verified the reason, 60/120/240-second deadlines, retry cap and immediate hold for a completed story. bug_3135_watch also exercises injected diagnostics.
+    AC3: [evidence: behavioral-test] PASS. queue_cmd/work.rs:1812 and :1828 carry forge and reload reasons. bug_3135_metadata checked permission denied and the numbered lookup. bug_3135_failed checked shell quoting for fix/v(2). pr_service.rs:1524 retains the author hint.
+    AC4: [evidence: behavioral-test] PASS. bug_3135_single and bug_3135_two_specs checked standalone and queued pickup. bug_3135_closed exercised the terminal status refusal.
+
+    Probes. The reader and writer share both markers. Trimming preserves the first part of the diagnostic at a UTF-8 boundary. The final 4096 bytes must still contain the marker. The last marked refusal wins over other lines. A branch with parentheses exposed the display split. Empty and multiple-spec paths use existing coverage rules. The gate for reviewer pickup, planner reload with filing disabled, open-state check and branch-number comparison precede launch. Author hold removal and session-scope bump stay outside this path. No launch grant or review verdict is supplied by filing. The inventory read and separate add in review_gates.rs remain vulnerable to simultaneous pickups. The brief explicitly leaves that race open.
+
+    Validation. Source gates, CLI build, rustfmt on the changed files, 11 clean tests and 61 CI guards passed. The six individual fault switches failed their named tests. The slowest clean test took 2.239 seconds. The restored diff matched exactly before the shared trailer wording correction and the switch directory was removed. The standalone cargo fmt job was refused by the runner. The fast gate checked workspace formatting. The portability ratchet flagged direct classification in the display. I extracted the shared marker predicate, preserved the whole held diagnostic and checked nested queue errors for branch placeholders. All 53 fast gates passed. The wider library run passed 886 tests. The session-end trailer test failed when the message lost the plural "trailers". I restored its guidance and the final wider run passed that test and all 11 BUG-3135 tests. The sole remaining failure was alias_answers_the_cross_cutting_gates_as_queue_work_does at task_1715_pr_review_alias_tests.rs:113. All three origin/main runs reproduced the same Write versus Queue mismatch.
+    The watch log reader also serves reconcile_lost_dispatchers, child_with_program, finish_admission and mark_unclaimed_exit. The existing checks in task1993_dispatcher_lost_before_claim_frees_its_reservation passed. The local origin/main is an ancestor of HEAD. The native lane's read-only Git metadata refused merge-tree --write-tree. Fetch, merge check, commit and push belong to host publication.
+  created_at: 2026-12-31T04:04:55.592828356Z
+  modified_at: 2026-12-31T04:04:55.592828356Z
+  session_id: 01a2c99ac703
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c754-2be4-75f1-b37e-124bf8c4f169
   author: joe
