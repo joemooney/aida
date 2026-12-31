@@ -1,16 +1,16 @@
 - user_id: role:implementer
+  requirement_id: 01a2c89c-dde3-7ef1-9b81-c7d5699fed83
+  position: -2693000
+  added_by: role:implementer
+  note: 'PR 6804: review of round 1: the text of an open request must not be edited; the round''s text becomes a new comment'
+  added_at: 2026-12-31T09:39:40.794028623Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c387-5b68-70e3-aa84-b9567fae159b
   position: -2692000
   added_by: role:implementer
   note: 'PR 6810: first review: kept values may be shown older than five seconds, the kept file makes a checkout without an ignore rule dirty, one text is out of date'
   added_at: 2026-12-31T09:12:57.398093754Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2c89c-dde3-7ef1-9b81-c7d5699fed83
-  position: -2691000
-  added_by: role:implementer
-  note: 'PR 6804: review of round 1: the text of an open request must not be edited; the round''s text becomes a new comment'
-  added_at: 2026-12-31T09:03:47.543434342Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2bb97-6c04-7ba0-991f-cc381e778613
