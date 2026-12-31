@@ -1,14 +1,8 @@
 job: landing-drought-route
-last_run: 2026-12-31T06:04:39.480831585Z
+last_run: 2026-12-31T06:32:07.976016653Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: batch 6809 landed 22:36; 6803 about 23:30
-due_since: 2026-12-31T06:21:09.996443784Z
-due_reason: on CronJobFailed:landing-drought
-due_failure:
-  trip_id: landing-drought@2026-12-31T06:21:09.996443784Z
-  job: landing-drought
-  error: 'exit 1: '
+note: 6803 needed a new full run (merge commit remade by GitHub), about 00:00
