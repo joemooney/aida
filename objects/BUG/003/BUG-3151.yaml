@@ -24,9 +24,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T20:20:53.347987163Z
-modified_at: 2026-12-31T14:29:00.614708271Z
+modified_at: 2026-12-31T14:40:27.264851904Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:331edd0d
 - deferred-comment:finding-hash:40f3bee8
 - deferred-comment:finding-hash:d8c9da99
 - deferred-comment:finding-hash:ed8c3d25
@@ -339,6 +340,18 @@ comments:
   modified_at: 2026-12-31T13:54:57.051074968Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc8b-8c80-76e0-83bb-4bb705b10a2b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:331edd0d
+
+    from-review:BUG-3151
+    Reviewed sha: 0811537149e518e766ad5a27461065461919b3eb
+
+    BUG-3151 AC1 “The text goes into ONE new comment” fails on both providers for a declared body consisting of Signed-off-by: Jane <jane@example.org> followed on the next line by Follow-up work remains. The expected repair text is Follow-up work remains. Git accepts this mixed block and --parse emits only the sign-off. ship_from_seat.rs:3327–3349 pops one line off the end of the original body per parsed trailer, discarding the prose and posting the sign-off instead. Preserve the original non-trailer lines and cover this mixed block through publication. Git's mixed-block rule is documented at https://git-scm.com/docs/git-interpret-trailers and the parser at https://github.com/git/git/blob/v2.43.0/trailer.c#L807-L844 and https://github.com/git/git/blob/v2.43.0/trailer.c#L925-L946. Main b232ba2551cecc50d275cf16090f35293ab59d50 dropped all repair text, so this is a missed claim. Previous head 7bab7c230922ffb28a4f6744c9374610e85c3ad5 had the same pop loop.
+  created_at: 2026-12-31T14:40:27.264846691Z
+  modified_at: 2026-12-31T14:40:27.264846691Z
+  session_id: 01a2cc84f42c
 history:
 - id: 01a2c8a0-a499-7e40-89ed-5ef8433f7e46
   author: joe
