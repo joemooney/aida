@@ -19,12 +19,12 @@ description: |
   - [ ] The check for links, paths and machine names in the templates has no exception for this file any more.
   - [ ] Other templates and tests that point into the file still find what they name.
   - [ ] `make sync-templates` and `make check-templates` are green.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T04:15:36.195448396Z
-modified_at: 2026-12-31T01:05:02.718336465Z
+modified_at: 2026-12-31T01:07:37.872972772Z
 req_type: Task
 comments:
 - id: 01a2c65b-2745-77d1-a058-d0ee21e74a26
@@ -143,6 +143,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c9a3-abb6-7cc1-a1b7-a676349069d7
+  author: dirtlab
+  timestamp: 2026-12-31T01:07:56.470534504Z
+  session_id: 01a2c9a09eb2
+  harness_version: codex-cli 0.180.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 5b78e0090afd622e3ab1a077372d34a94cebd955
   branch: main
@@ -152,3 +161,9 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+attention_reason:
+  category: ambiguous-spec
+  detail: Words slice reached the 90-line stop rule after required mirror copying. The 11 masters have 30 additions and 36 deletions. Four generated copies bring the total to 51 additions and 62 deletions before sums. Stopped sync during the portable pack step. Makefile lines 397 and 426 invoke Cargo in both required template targets despite the no-build instruction. No publication declared.
+  lean: Count the 66 lines in the masters separately from generated copies and sums, and allow the host to run both template targets.
+  raised_by: implementer
+  raised_at: 2026-12-31T01:07:37.872972772Z
