@@ -25,12 +25,12 @@ description: |
 
   ## Not here
   The full view stays slow (the same worktree list 26 times). That is a matter of its own, not filed.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T07:05:43.910408123Z
-modified_at: 2026-12-31T16:42:30.928336518Z
+modified_at: 2026-12-31T16:42:45.798814091Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3f47d3a9
@@ -167,6 +167,12 @@ comments:
     aida show BUG-3161 reports done after publication of this head. If landing a partial Refs slice, the advisor should restore in-progress before landing because BUG-2696 can complete an already-done spec from a Refs commit.
   created_at: 2026-12-31T16:42:30.928332808Z
   modified_at: 2026-12-31T16:42:30.928332808Z
+  session_id: 01a2ccf7803b
+- id: 01a2ccfb-87c9-70c1-ab90-8bfd0f6c4cb8
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-31T16:42:46.089784923Z
+  modified_at: 2026-12-31T16:42:46.089784923Z
   session_id: 01a2ccf7803b
 history:
 - id: 01a2cb30-5efe-7621-9a59-abf2ec906da3
@@ -407,6 +413,14 @@ history:
   timestamp: 2026-12-31T16:39:32.936058310Z
   session_id: 01a2cc691db3
   changes: []
+- id: 01a2ccfb-87c9-70c1-ab90-8bea4869e659
+  author: aida-orchestrator
+  timestamp: 2026-12-31T16:42:46.089783344Z
+  session_id: 01a2ccf7803b
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: ca3524d6f467b8d19d1c741cf6d06a173de78e95
   branch: main
@@ -414,3 +428,22 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: ca3524d6f46
   vendor: antigravity
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 — BUG-3161 PARTIAL. Reviewed all five files against main 92c5ab8a12d1333ca27b316c4518d8ae05a13cf1 and landed tree d76a96aa65eb408a7fba0c0a1d96b2bf54beaa44, with changes attributed to the diff from b232ba2551cecc50d275cf16090f35293ab59d50. The four intervening commits changed separate schedule documentation in docs/cli/03-work-autonomy.md. No finding depends on that change. CI pending at review time. Source review and implementer evidence only. No local builds or tests run.
+
+    Bug protocol — PR touches at least one test file: met by aida-cli-lib/src/tests/golden/cli_help_snapshot.txt and new inline tests in human.rs. The supplied untraced list is mapped below. Runnable evidence includes cargo test -p aida-cli-lib bug_3161 and cargo test -p aida-cli-lib help_surface_matches_golden_snapshot. The implementer reported targeted tests and mutation checks in BUG-3161 comment 4.
+
+    BUG-3161.ace8e4c0 — unverified. Both aliases reach the same return before pending-decision partitioning, review linkage, forge probes and the triage count. The byte-exact BUG-1 then BUG-2 fixture covers derived and routed IDs. The earlier findings index and reason formatting remain and the counter misses them.
+    BUG-3161.acf1f45f — verified by the unchanged human_stores error propagation and bug_3161_store_errors covering denied directory access, failed project lookup with a readable secondary backend and a missing store. Individual skipped YAML objects retain the separate warning behavior described in follow-ups.
+    BUG-3161.ac834374 — verified by human_stores and bug_3161_short_and_full using parsed -p other with an empty second backend for both aliases. Both still print the project store IDs. The existing BUG-3006 test checks store identity.
+    BUG-3161.ac78feb0 — verified by both --short declarations and the golden help and catalog snapshot comparison. Both warn about omitted reviews and pending decisions and the meaning of empty output.
+    BUG-3161.acf313ae — verified by comparing full-view code with pinned main and the full dispatch assertions for all four IDs and all three section entries. The production change only moves the short return.
+
+    Both the PR title and the sole commit use a completing trailer. The spec is done. A partial publication needs Refs and an advisor status correction before landing.
+  recovery_hint: address the review findings, move BUG-3161 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-31T16:42:45.798814091Z
