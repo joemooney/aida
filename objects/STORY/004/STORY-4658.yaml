@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-31T14:38:20.441227918Z
+modified_at: 2026-12-31T14:41:55.469281403Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18382c08
@@ -1043,6 +1043,13 @@ comments:
     What is on main from part 1 stays as it is. If the work goes on, it does so in small separate parts, smallest first, and never with a change to the running, unpaused way.
   created_at: 2026-12-31T14:38:20.441227918Z
   modified_at: 2026-12-31T14:38:20.441227918Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc8c-e60e-7332-8c19-66c494242bcc
+  author: joe
+  content: 'ADVISOR 2026-12-31: the operator decided (confirmed 07:41): the rest of the pause is done again in small parts, smallest first. Product writes the cut, no code before it is signed.'
+  created_at: 2026-12-31T14:41:55.469281403Z
+  modified_at: 2026-12-31T14:41:55.469281403Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
