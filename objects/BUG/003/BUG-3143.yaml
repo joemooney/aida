@@ -30,12 +30,12 @@ description: |
 
   DECISION (agent, 2026-12-30 21:42): not noticed within ten minutes, but at the next review; the limit of three attempts stays.
   Why: the smaller change needs no watcher of its own, and the limit protects against endless paid reviews.
-status: Approved
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:16.139167Z
-modified_at: 2026-12-31T14:08:34.339907899Z
+modified_at: 2026-12-31T14:16:30.758456539Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:09aec7b9
@@ -378,6 +378,12 @@ comments:
   modified_at: 2026-12-31T13:53:24.272294242Z
   session_id: 01a2cbeed351
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2cc75-a126-70f1-91f1-8c2f3eef10f6
+  author: aida-publication-done
+  content: Implementer push 5723b6d29520 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-31T14:16:30.758455757Z
+  modified_at: 2026-12-31T14:16:30.758455757Z
+  session_id: 01a2cbeed351
 history:
 - id: 01a2c810-3e08-7720-8ff1-edfc15e65703
   author: joe
@@ -585,6 +591,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2cc75-a126-70f1-91f1-8c12f21182ed
+  author: aida-publication-done
+  timestamp: 2026-12-31T14:16:30.758449255Z
+  session_id: 01a2cbeed351
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Done
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
