@@ -25,8 +25,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T20:15:04.017876831Z
-modified_at: 2026-12-31T14:34:42.690783846Z
+modified_at: 2026-12-31T18:55:24.734285041Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:22ba4437
 comments:
 - id: 01a2c89a-4c4e-79e2-be40-0a19ba0aad3b
   author: joe
@@ -198,6 +200,18 @@ comments:
   modified_at: 2026-12-31T14:29:43.202559729Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cd74-f83e-7992-8311-e77ff429649b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:22ba4437
+
+    from-review:PR-6806
+    Reviewed sha: d05052011f1336157d7cd2a1ca14b90b487e4303
+
+    BUG-3150 test reliability. The PR reports false timeouts in a, c and g under the 507-test run. The fixed 15-second budget at :97–105 includes all Git subprocesses and scheduler delays. Test h at :400–412 also assumes the pull reaches the commit during a 1.5-second sleep, so a slow run can pass the unlocked-commit mutation without testing exclusion. Coordinate the holder and the attempted write with a bounded handshake and keep a separate deadlock watchdog with room for shard load.
+  created_at: 2026-12-31T18:55:24.734280175Z
+  modified_at: 2026-12-31T18:55:24.734280175Z
+  session_id: 01a2cd702244
 history:
 - id: 01a2c899-a1df-76a1-a6fa-08cff1726b80
   author: joe
