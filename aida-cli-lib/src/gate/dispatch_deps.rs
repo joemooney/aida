@@ -432,6 +432,19 @@ pub(crate) const FACADE_EXTERNAL_LEAVES: &[(&str, &str)] = &[
         "aida_core::liveness::process_identity_matches_strict",
         "grant holder liveness; feeds authority",
     ),
+    // trace:STORY-4458 | ai:claude
+    (
+        "aida_core::pid_observer::current_pid_namespace",
+        "the namespace a grant holder is judged in before the grant is put away",
+    ),
+    (
+        "aida_core::proc_identity::observe_legacy_registry",
+        "grant holder liveness before a grant is put away; feeds authority",
+    ),
+    (
+        "aida_core::proc_identity::Verdict::Dead",
+        "a proven death of a grant holder; feeds authority",
+    ),
     (
         "aida_core::liveness::process_start_time",
         "process start time for fleet lanes; feeds authority",

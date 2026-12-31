@@ -11,7 +11,7 @@ use crate::gate::review_verdict::{RecordedVerdict, RecorderAttestation, VerdictK
 use crate::gate::test_support::HERMETIC_TEST_USER as USER;
 
 const SHA: &str = "4458aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-const OTHER: &str = "other-operator";
+pub(super) const OTHER: &str = "other-operator";
 
 fn hours(h: i64) -> DateTime<Utc> {
     Utc::now() + Duration::hours(h)
@@ -24,7 +24,7 @@ fn ended(g: &mut SeatGrant) {
 }
 
 /// An approval recorded at `at` by grant `id` for `seat`.
-fn approval(id: &str, seat: &str, at: DateTime<Utc>) -> RecordedVerdict {
+pub(super) fn approval(id: &str, seat: &str, at: DateTime<Utc>) -> RecordedVerdict {
     RecordedVerdict {
         kind: VerdictKind::Approved,
         raw: "approved".into(),
@@ -43,15 +43,15 @@ fn approval(id: &str, seat: &str, at: DateTime<Utc>) -> RecordedVerdict {
 }
 
 /// Whether the review gate's own check credits `v`.
-fn credited(fx: &Fx, v: &RecordedVerdict) -> bool {
+pub(super) fn credited(root: &Path, v: &RecordedVerdict) -> bool {
     let keys =
-        crate::gate::review_authority::verified_authority_keys(&fx.root, std::slice::from_ref(v));
+        crate::gate::review_authority::verified_authority_keys(root, std::slice::from_ref(v));
     !keys.is_empty()
 }
 
 /// The roster also lets `who` hold `seats`.
-fn allow(fx: &Fx, who: &str, seats: &[&str]) {
-    let seed = test_support::mint_grant_for(&fx.root, who, seats[0], seats);
+pub(super) fn allow(root: &Path, who: &str, seats: &[&str]) {
+    let seed = test_support::mint_grant_for(root, who, seats[0], seats);
     std::fs::remove_file(grant_path(&seed).unwrap()).unwrap();
 }
 
@@ -60,7 +60,7 @@ fn allow(fx: &Fx, who: &str, seats: &[&str]) {
 #[test]
 fn story_4458_a_recorded_approval_keeps_its_credit() {
     let fx = fixture();
-    allow(&fx, USER, &["advisor", "reviewer"]);
+    allow(&fx.root, USER, &["advisor", "reviewer"]);
     let own = fx.put(1, ended);
     let parent = fx.put(2, |g| {
         ended(g);
@@ -73,13 +73,16 @@ fn story_4458_a_recorded_approval_keeps_its_credit() {
     });
     let mine = approval(&own, "advisor", hours(-2));
     let theirs = approval(&child, "reviewer", hours(-2));
-    assert!(credited(&fx, &mine) && credited(&fx, &theirs), "live");
+    assert!(
+        credited(&fx.root, &mine) && credited(&fx.root, &theirs),
+        "live"
+    );
     put_away(&own);
     put_away(&parent);
-    assert!(credited(&fx, &mine), "its grant put away");
-    assert!(credited(&fx, &theirs), "the parent put away");
+    assert!(credited(&fx.root, &mine), "its grant put away");
+    assert!(credited(&fx.root, &theirs), "the parent put away");
     put_away(&child);
-    assert!(credited(&fx, &theirs), "both put away");
+    assert!(credited(&fx.root, &theirs), "both put away");
 }
 
 /// Outside the window of a put-away grant, or after its revocation, an
@@ -94,7 +97,7 @@ fn story_4458_a_put_away_grant_credits_only_its_window() {
     let answers = || {
         [-2, -4, -1, 0].map(|h| {
             credited(
-                &fx,
+                &fx.root,
                 &approval(&id, "advisor", hours(h) - Duration::minutes(10)),
             )
         })
@@ -148,7 +151,7 @@ fn story_4458_a_put_away_grant_gives_no_right_now() {
 #[test]
 fn story_4458_a_put_away_parent_is_evidence_once_it_has_ended() {
     let fx = fixture();
-    allow(&fx, USER, &["advisor", "reviewer"]);
+    allow(&fx.root, USER, &["advisor", "reviewer"]);
     let parent = fx.put(1, |g| {
         g.issued_at = hours(-3);
         g.delegable_seats = vec!["reviewer".into()];
@@ -162,7 +165,7 @@ fn story_4458_a_put_away_parent_is_evidence_once_it_has_ended() {
     let binding = &fx.template.binding;
     let answers = || {
         let now = grant_authorized_at(&fx.root, &child, "reviewer", Utc::now(), binding);
-        (credited(&fx, &theirs), now)
+        (credited(&fx.root, &theirs), now)
     };
     assert_eq!(answers(), (true, true), "live");
     put_away(&parent);
@@ -185,7 +188,10 @@ fn story_4458_a_put_away_parent_is_evidence_once_it_has_ended() {
 
 /// The principal, the status rows and what a renewal does, with the
 /// session's grant of `OTHER` at `session`. Live files are put back after.
-fn operator_answers(fx: &Fx, session: &str) -> (String, serde_json::Value, Vec<String>) {
+pub(super) fn operator_answers(
+    root: &Path,
+    session: &str,
+) -> (String, serde_json::Value, Vec<String>) {
     let dir = grant_dir().unwrap();
     let live: Vec<_> = std::fs::read_dir(&dir)
         .unwrap()
@@ -195,13 +201,12 @@ fn operator_answers(fx: &Fx, session: &str) -> (String, serde_json::Value, Vec<S
         .collect();
     let now = Utc::now();
     let principal = inventory_principal(read_grant_noting_absence);
-    let mut status =
-        serde_json::to_value(operator_grant_inventory(&fx.root, &fx.root, now)).unwrap();
+    let mut status = serde_json::to_value(operator_grant_inventory(root, root, now)).unwrap();
     status["grants"]
         .as_array_mut()
         .unwrap()
         .retain(|g| g["id"] != session);
-    let report = extend_grants(&fx.root, &fx.root, &principal, hours(2), now).unwrap();
+    let report = extend_grants(root, root, &principal, hours(2), now).unwrap();
     let renewal = report
         .grants
         .iter()
@@ -219,7 +224,7 @@ fn operator_answers(fx: &Fx, session: &str) -> (String, serde_json::Value, Vec<S
 #[test]
 fn story_4458_two_principals_keep_the_sessions_principal() {
     let mut fx = fixture();
-    allow(&fx, OTHER, &["advisor"]);
+    allow(&fx.root, OTHER, &["advisor"]);
     let theirs = |g: &mut SeatGrant| g.principal = OTHER.into();
     let session = fx.put(1, |g| {
         theirs(g);
@@ -229,11 +234,11 @@ fn story_4458_two_principals_keep_the_sessions_principal() {
     fx.put(3, theirs);
     fx.put(4, |_| {});
     fx.env.set_key(GRANT_ENV, &session);
-    let before = operator_answers(&fx, &session);
+    let before = operator_answers(&fx.root, &session);
     assert_eq!(before.0, OTHER);
     assert_eq!(before.2.len(), 2, "{:?}", before.2);
     put_away(&session);
-    assert_eq!(operator_answers(&fx, &session), before);
+    assert_eq!(operator_answers(&fx.root, &session), before);
 }
 
 /// A live record that is broken or names another id, beside a good archived
@@ -241,7 +246,7 @@ fn story_4458_two_principals_keep_the_sessions_principal() {
 #[test]
 fn story_4458_a_broken_live_record_is_not_replaced_by_its_copy() {
     let mut fx = fixture();
-    allow(&fx, OTHER, &["advisor", "reviewer"]);
+    allow(&fx.root, OTHER, &["advisor", "reviewer"]);
     let theirs = |g: &mut SeatGrant| {
         g.principal = OTHER.into();
         g.delegable_seats = vec!["reviewer".into()];
@@ -257,7 +262,7 @@ fn story_4458_a_broken_live_record_is_not_replaced_by_its_copy() {
     let mine = approval(&own, "advisor", hours(-2));
     let delegated = approval(&child, "reviewer", hours(-2));
     fx.env.set_key(GRANT_ENV, &own);
-    assert!(credited(&fx, &mine) && credited(&fx, &delegated));
+    assert!(credited(&fx.root, &mine) && credited(&fx.root, &delegated));
     assert_eq!(inventory_principal(read_grant_noting_absence), OTHER);
     for id in [&own, &parent] {
         std::fs::copy(grant_path(id).unwrap(), archived_path(id)).unwrap();
@@ -272,7 +277,7 @@ fn story_4458_a_broken_live_record_is_not_replaced_by_its_copy() {
             std::fs::write(grant_path(id).unwrap(), &broken).unwrap();
             assert!(read_grant_evidence(id).is_err());
         }
-        assert!(!credited(&fx, &mine) && !credited(&fx, &delegated));
+        assert!(!credited(&fx.root, &mine) && !credited(&fx.root, &delegated));
         assert_eq!(
             inventory_principal(read_grant_noting_absence),
             USER,
@@ -285,7 +290,7 @@ fn story_4458_a_broken_live_record_is_not_replaced_by_its_copy() {
     revoked.revoked_at = Some(hours(-3));
     write_grant(&revoked).unwrap();
     assert!(read_grant_evidence(&own).unwrap().revoked_at.is_some());
-    assert!(!credited(&fx, &mine));
+    assert!(!credited(&fx.root, &mine));
 }
 
 /// A link at the live place that leads nowhere is a broken live record, not
@@ -293,7 +298,7 @@ fn story_4458_a_broken_live_record_is_not_replaced_by_its_copy() {
 #[test]
 fn story_4458_a_dangling_live_link_is_not_an_absent_record() {
     let mut fx = fixture();
-    allow(&fx, OTHER, &["advisor"]);
+    allow(&fx.root, OTHER, &["advisor"]);
     let own = fx.put(1, |g| {
         g.principal = OTHER.into();
         ended(g);
@@ -304,7 +309,7 @@ fn story_4458_a_dangling_live_link_is_not_an_absent_record() {
     let answers = || {
         ARCHIVE_READS.set(0);
         let principal = inventory_principal(read_grant_noting_absence);
-        (credited(&fx, &mine), principal, ARCHIVE_READS.get())
+        (credited(&fx.root, &mine), principal, ARCHIVE_READS.get())
     };
     assert_eq!(answers(), (true, OTHER.into(), 2), "absent");
     std::os::unix::fs::symlink(fx.root.join("nowhere"), grant_path(&own).unwrap()).unwrap();
@@ -351,7 +356,7 @@ fn story_4458_a_failed_read_is_not_an_absence_afterwards() {
 #[test]
 fn story_4458_exported_grant_is_read_once() {
     let mut fx = fixture();
-    allow(&fx, OTHER, &["advisor"]);
+    allow(&fx.root, OTHER, &["advisor"]);
     let own = fx.put(1, |g| g.principal = OTHER.into());
     let users = fx.put(2, |_| {});
     fx.env.set_key(GRANT_ENV, &own);
