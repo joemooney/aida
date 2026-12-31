@@ -151,6 +151,7 @@ fn story_4551_stop_refuses_bad_inputs_and_unreadable_lock() {
     check_stop(root, Some("product"), Some(valid), false);
 }
 
+#[cfg(unix)]
 #[test]
 fn story_4551_stop_template() {
     let dir = project();
