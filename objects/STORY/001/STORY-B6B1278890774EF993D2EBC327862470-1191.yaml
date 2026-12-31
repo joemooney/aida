@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T07:39:52.708451941Z
-modified_at: 2026-12-31T08:15:08.387023732Z
+modified_at: 2026-12-31T08:15:12.874995416Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:017a6026
@@ -157,6 +157,26 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1, PR 6818 at 5a69771be6aa. Request changes for history label collisions, lost schedule wakes and premature completion. Reviewed the full 4ccd839d8a23 landed diff against main 09cf9debca463686ca5a7dccdf09e909a44a0f8b and attributed changes against 9ce4d4bfae57. The head is three commits behind. No finding depends on intervening base edits. CI pending at review time. Fast gates and compile were running, merge-hold-gate passed. Source review and author evidence only. All four specs are in-progress.. No triage reason was given.'
   created_at: 2026-12-31T08:15:08.387011668Z
   modified_at: 2026-12-31T08:15:08.387011668Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb2a-db04-78d2-a428-89c0ea878212
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-31 on review 1 of PR 6818 (5a69771b, joint lane TASK-4424, BUG-3159, BUG-3048, STORY-4652). Round 2 of 4: ONE lane, one commit on that branch. TASK-4424 and BUG-3159 are clean and are not touched. All findings on the other two were checked.
+    BUG-3048
+    1. TRUE: giving a spec its own name can hit a third spec that wears this name as its agreed label. The pass over the rows in memory repeats until no two different specs share a label (each round changes at least one label to its own name, so it ends; own names are unique). No more reads of files or cache. Tests as the finding says: event, digest and flow view.
+    STORY-4652
+    2. TRUE, blocking: a success between two looks of the tick is lost when a failure follows it. A success counts from the watched job's `last_success_at` in the local state as well as from its ledger; whichever is later than the pause's start ends it. Events before that success stay consumed, the failure after it makes the job due at once. Test: success at +10, failure at +20, tick at +21. Limit to name in the text: a success on ANOTHER computer that is overwritten before this one looks is not seen; the job is then due at the end of the pause.
+    3. TRUE, blocking: the pause belongs to the watched job. `repeat` gets the watched job's name; another name in the config: the pause is not used, not shown and replaced at the next `done`. An entry without the name counts as another.
+    4. TRUE: `done` must not split a reason in which the job's own name holds " + ". Ask for the whole label of the trigger at a boundary (start or after the separator, end or before it), or by the evidence that is stored with the mark; one test with such a name.
+    5. TRUE: two warnings for one job are both shown (joined), one test on the merged registry.
+    6. TRUE, small: the time is shown with seconds when they are not zero.
+    7. EVIDENCE of a different cause inside the pause: no new field. The paused line names where it stands: the watched job with its last result and time, from the watched job's ledger that is read already ("paused until ... (step 2 of 5); <job> last: failed:1 at 14:05"). That meets the spec's "Limits" sentence.
+    8. NOT IN THIS ROUND: an item that is already due takes the newest evidence at the next tick, as on main. Correct the sentence in the request's text ("the first failure after the pause makes the job due; while it is due, newer evidence replaces older, as today").
+    Every one of 1 to 6 has a must-fail run. Aim at 45 program and 130 test lines, stop at 135 or 390. The title stays when 1 to 7 are met.
+    IF THE NEXT REVIEW BLOCKS STORY-4652 AGAIN, it leaves this request (its files go back to main's) and gets one of its own; the other three land without it.
+  created_at: 2026-12-31T08:15:12.874995416Z
+  modified_at: 2026-12-31T08:15:12.874995416Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
