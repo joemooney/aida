@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T10:51:57.566003826Z
-modified_at: 2026-12-31T15:53:17.367868406Z
+modified_at: 2026-12-31T15:53:18.608104446Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1a7c8aae
@@ -244,6 +244,13 @@ comments:
   created_at: 2026-12-31T15:11:48.332490459Z
   modified_at: 2026-12-31T15:11:48.332490459Z
   session_id: 01a2cca4dffe
+- id: 01a2ccce-4133-7b52-9ef3-d04a51d64aa8
+  author: joe
+  content: 'ADVISOR 2026-12-31: slice 1 is on main (PR 6825). Slice 2 (brief 12c1d1f307d3) follows behind BUG-3150. Open besides: recorded approvals still cost two questions each (a gate, own slice), the second warning line, a list answer without usable branches.'
+  created_at: 2026-12-31T15:53:18.608104446Z
+  modified_at: 2026-12-31T15:53:18.608104446Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2cbbb-2b8b-7923-aa5c-8d98beeac0c5
   author: joe
