@@ -14,12 +14,12 @@ description: |
   - [ ] Each check is red there for one inserted offence, and names file and line.
   - [ ] The scanner is moved, not copied: no further copy of it exists afterwards (the smaller one in aida-core stays as it is).
   - [ ] The guard crate gets no new dependency, and its test run takes at most 5 seconds longer.
-status: NeedsAttention
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T21:33:52.684681384Z
-modified_at: 2026-12-31T00:57:37.020071786Z
+modified_at: 2026-12-31T00:57:39.775130614Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:752a6e0d
@@ -101,6 +101,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-30 on review 1 of PR 6800 (6e9ef21a): the finding is right for the old words of criterion 2 (a folder with only a skipped or unreadable file would pass). The aim was a moved, misspelled or emptied folder, and that is caught and was shown red. The scanners are moved here, not changed, so counting inside them does not belong in this change. Criterion 2 says this now. The head stays; one more independent review of the same head against the new words. With that all five criteria are met and the title stays (TASK-4438).'
   created_at: 2026-12-31T00:57:37.020071786Z
   modified_at: 2026-12-31T00:57:37.020071786Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c99a-42bf-75f0-b363-81b9a3651be2
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: TASK-4438 PARTIAL. Round 1 reviewed all six files in landed tree 71890f869dae45d7208e29f88af232ba3e92d98c against main 27c000cd60767d86abbdc5860b2a5310bf72e121, with merge base 317585decfb8. The head is four commits behind. The findings concern the new guard and completion metadata, independent of intervening base changes. CI pending at review time. Source inspection and existing author evidence only.. No triage reason was given.'
+  created_at: 2026-12-31T00:57:39.775122451Z
+  modified_at: 2026-12-31T00:57:39.775122451Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
@@ -203,6 +210,15 @@ history:
       - [ ] Each check is red there for one inserted offence, and names file and line.
       - [ ] The scanner is moved, not copied: no further copy of it exists afterwards (the smaller one in aida-core stays as it is).
       - [ ] The guard crate gets no new dependency, and its test run takes at most 5 seconds longer.
+- id: 01a2c99a-42bf-75f0-b363-81a86e77c60f
+  author: joe
+  timestamp: 2026-12-31T00:57:39.775105159Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 filed_at:
   code_sha: 9113063ab7879df11478807a2365b59c5d32d79c
   branch: main
@@ -212,18 +228,3 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    TASK-4438 PARTIAL. Round 1 reviewed all six files in landed tree 71890f869dae45d7208e29f88af232ba3e92d98c against main 27c000cd60767d86abbdc5860b2a5310bf72e121, with merge base 317585decfb8. The head is four commits behind. The findings concern the new guard and completion metadata, independent of intervening base changes. CI pending at review time. Source inspection and existing author evidence only.
-    TASK-4438.ac54387d verified by aida-ci-guards/lib.rs:44-47, both tests in source_scan_tests.rs:34-52, scripts/ratchet-set.json:887 and .github/workflows/ci.yml:1565. The author reports both ran in the 63-test suite.
-    TASK-4438.ac161d14 unverified. The four roots match aida-cli-lib/src/test_env.rs:48-100 and the author reports four-root probes. The guard counts filenames rather than successful recursive reads. Its empty-root test misses the zero-read case.
-    TASK-4438.ac5c8df4 verified by the reported separate insertion probes in the mounted guard modules, with cwd at aida-cli-lib/tests/task_4438_probe.rs:2 and env at aida-testkit/src/task_4438_probe.rs:4, both passing after restoration.
-    TASK-4438.accb06e3 verified by comparing the removed 402 lines with source_scan.rs:4-405. Only fixture helper visibility differs. test_env.rs re-exports the functions, and the only other definition is the unchanged smaller core env scanner.
-    TASK-4438.acde1b2c verified by unchanged guard manifest and reported guard timings of 6.40s before and 5.62s after. The two reported testkit tmpfs failures also occurred in all three author base runs.
-    The claimed read-count gap and Done status are follow-ups under the configured tiers. The completing title and commit block approval while the criterion is unmet. A partial Refs publication needs the advisor to restore In Progress before landing under BUG-2696.
-  recovery_hint: address the review findings, move TASK-4438 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-31T00:56:39.203119969Z
