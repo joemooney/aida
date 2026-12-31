@@ -25,12 +25,12 @@ description: |
 
   ## Rules
   Grant, rotation and containment code: probe, then a sketch with real line counts, then advisor sign-off, then slices of at most 300 changed lines; clean independent approvals only. `--bg` is not needed. Caller: STORY-122 in aida-extensions.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-31T15:29:33.304648021Z
+modified_at: 2026-12-31T15:32:52.955728631Z
 req_type: Story
 tags:
 - antigravity
@@ -736,6 +736,13 @@ comments:
   created_at: 2026-12-31T15:29:33.304643584Z
   modified_at: 2026-12-31T15:29:33.304643584Z
   session_id: 01a2cc2b4dd3
+- id: 01a2ccbb-8c5b-79c2-a504-ff519e2779b6
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: Slice 3 is implemented and remains uncommitted. The mandatory protocol test awaiting_notice_tracks_real_lease_through_session_end failed four times including a single-threaded run. Session end refused because the mail-retention scan found an unreadable writer executable. The last three runs reported process 138077. Host intervention is needed to restore writer visibility or let the process exit before rerunning the protocol gate. The final library, reminder, hook, CI guard and fast gates passed. The self-review records the evidence.. No triage reason was given.'
+  created_at: 2026-12-31T15:32:52.955723030Z
+  modified_at: 2026-12-31T15:32:52.955723030Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
   author: joe
@@ -906,6 +913,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2ccbb-8c5b-79c2-a504-ff47194bd509
+  author: joe
+  timestamp: 2026-12-31T15:32:52.955702831Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: guided
 filed_at:
   code_sha: b927a2be7cd3402c2a10e3a460fb8f9cda035194
@@ -915,8 +931,3 @@ filed_at:
   aida_build_sha: b927a2be7cd
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
-attention_reason:
-  category: blocked-dependency
-  detail: Slice 3 is implemented and remains uncommitted. The mandatory protocol test awaiting_notice_tracks_real_lease_through_session_end failed four times including a single-threaded run. Session end refused because the mail-retention scan found an unreadable writer executable. The last three runs reported process 138077. Host intervention is needed to restore writer visibility or let the process exit before rerunning the protocol gate. The final library, reminder, hook, CI guard and fast gates passed. The self-review records the evidence.
-  raised_by: implementer
-  raised_at: 2026-12-31T15:28:12.776459621Z
