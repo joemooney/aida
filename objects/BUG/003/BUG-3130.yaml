@@ -17,12 +17,12 @@ description: |
   3. How the drive goes on with such a request (stop for a person, or ask the lane once more whether the work is finished) is decided on the spec before the code; a drive never waits without an end.
   4. A draft of an earlier attempt that is used again is marked ready as today, and `review:draft-only` stays as it is.
   5. A later commit of a lane on top of the host's commit ends the exception, as in BUG-3109.
-status: Approved
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T11:42:43.145976364Z
-modified_at: 2026-12-31T04:08:17.955607986Z
+modified_at: 2026-12-31T04:26:04.802287820Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:309f9caf
@@ -280,6 +280,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2ca59-1282-7053-ab07-a2f0d982f01a
+  author: aida-session-start
+  timestamp: 2026-12-31T04:26:04.802285548Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 0e6ed2251a3775f1d1a8ff1f47a75e7a47aa36d4
   branch: main
