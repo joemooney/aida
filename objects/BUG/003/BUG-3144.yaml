@@ -23,10 +23,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:56.150216752Z
-modified_at: 2026-12-31T08:10:43.141675961Z
+modified_at: 2026-12-31T10:02:52.646500790Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:0bbe4316
 - deferred-comment:finding-hash:440cb8c6
+- deferred-comment:finding-hash:5332cde1
 - deferred-comment:finding-hash:d4a6daa9
 relationships:
 - rel_type:
@@ -189,6 +191,30 @@ comments:
   created_at: 2026-12-31T08:10:43.141672716Z
   modified_at: 2026-12-31T08:10:43.141672716Z
   session_id: 01a2caca7b22
+- id: 01a2cb8d-6ab8-7711-9bd1-5c99ec1e2ee8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5332cde1
+
+    from-review:BUG-3144
+    Reviewed sha: f5d762333f131e5667b330ca4327354a853defc1
+
+    Deferred follow-up for BUG-3144. If the partial change proceeds under Refs, the advisor should set the currently Done spec back to in-progress before landing because BUG-2696 reconciliation can still complete it.
+  created_at: 2026-12-31T10:02:52.472487301Z
+  modified_at: 2026-12-31T10:02:52.472487301Z
+  session_id: 01a2cb887afc
+- id: 01a2cb8d-6b66-7633-ac6c-9edf51e76700
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0bbe4316
+
+    from-review:BUG-3144
+    Reviewed sha: f5d762333f131e5667b330ca4327354a853defc1
+
+    Deferred follow-up for TASK-4434, previously filed on #6817 as 298ea701. The master and mirror implementer-discipline.md:319 attribute the full check set brief to Cargo time budgets: hand them to the wrapper. That section covers wait and timeout handling. Point to the actual brief at lines 267–276 in the same lesson.
+  created_at: 2026-12-31T10:02:52.646497172Z
+  modified_at: 2026-12-31T10:02:52.646497172Z
+  session_id: 01a2cb887afc
 history:
 - id: 01a2c810-4820-71d1-8ecc-a88c18ff7de4
   author: joe
