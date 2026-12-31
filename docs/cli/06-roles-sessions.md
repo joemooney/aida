@@ -260,6 +260,13 @@ the spec once the floor holds. The guard's report and
 `.aida/disk-reclaim-ledger.jsonl` keep what its floor reclaim freed, even when
 the reclaim restored the floor.
 
+The disk guard checks each additional filesystem holding your home directory,
+`~/.aida`, Claude, Codex or Antigravity data, or the temporary directory.
+It reports free space below 100 GiB or 15% of capacity, whichever is smaller,
+and leaves those disks alone. Set `[doctor.disk_headroom] other_min_free_gib`
+to a fixed floor in GiB or use 0 to skip these additional checks.
+<!-- trace:BUG-3148 | ai:codex -->
+
 The guard also measures disk growth over 24 hours. A rate above
 `[doctor.disk_headroom] growth_warn_gib_per_day` (default 30 GiB per day) is a
 finding; 0 turns that finding off. The rate stays unknown until there is a

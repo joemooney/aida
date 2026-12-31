@@ -369,6 +369,29 @@ pub(crate) fn handle_scaffold_command(
             // trace:TASK-1503 | ai:claude
             drop(skill_recorder);
 
+            // trace:BUG-3113 | ai:claude
+            use crate::gitignore_entries as ignore;
+            if let Some(before) = ignore::rule(&root).filter(|r| r.missing > 0) {
+                match ignore::plan(&root, &before) {
+                    Err(line) => {
+                        println!("  {line}");
+                        skipped += 1;
+                    }
+                    Ok(_) if *dry_run => {
+                        println!("  ~ .gitignore (would add the rule for .aida)");
+                        would_update += 1;
+                    }
+                    Ok(create) => match ignore::append_rule(&root, create) {
+                        Err(e) => println!("  .gitignore: not written: {e}"),
+                        Ok(()) if ignore::rule(&root).is_some_and(|r| r != before) => {
+                            println!("  ~ .gitignore (added the rule for .aida)");
+                            updated += 1;
+                        }
+                        Ok(()) => {}
+                    },
+                }
+            }
+
             println!();
             if *dry_run {
                 let total_changes = would_create + would_update;

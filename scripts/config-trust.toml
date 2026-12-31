@@ -172,6 +172,11 @@ sites = 1
 channels = ["worktree", "write"]
 sites = 4
 
+# Ignore checks require a project marker and read no keys. trace:BUG-3113 | ai:codex
+[readers."aida-cli-lib/src/gitignore_entries.rs"]
+channels = ["probe"]
+sites = 1
+
 [readers."aida-term/src/glyph_config.rs"]
 channels = ["worktree", "home", "write"]
 # Project and user scopes share config_path_for's single config.toml literal.
@@ -835,6 +840,7 @@ store_lag_minutes = "policy"
 
 [keys.worktree."doctor.disk_headroom"]
 min_free_gib = "policy"
+other_min_free_gib = "policy"
 growth_warn_gib_per_day = "policy" # trace:TASK-HOME-2123 | ai:codex
 # Legacy key retained for existing configurations. GC no longer reads it.
 # trace:BUG-2684 | ai:codex
