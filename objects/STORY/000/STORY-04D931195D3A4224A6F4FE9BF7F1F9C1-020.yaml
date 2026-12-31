@@ -1,0 +1,36 @@
+id: 01a2cb77-ce86-71a2-8104-73871da9d9de
+spec_id: STORY-04d931195d3a4224a6f4fe9bf7f1f9c1-020
+title: 'Review PR-6819: [AI:codex] fix(doctor): the disk check names every folder on a full disk, links included (Refs BUG-3148)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2ca6d`) for branch `bug-3148-names-and-links`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6819>
+  - Branch: `bug-3148-names-and-links` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-3148
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6819` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T09:39:16.230165855Z
+modified_at: 2026-12-31T09:39:16.230165855Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 1e0bd4c8c6908ac5c6c3d81d7ff6442594246f7e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 1e0bd4c8c69
+  session: 01a2ca6d52f4
