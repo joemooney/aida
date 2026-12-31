@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T01:06:21.292594381Z
-modified_at: 2026-12-31T17:12:22.926978582Z
+modified_at: 2026-12-31T20:06:05.061157038Z
 req_type: Bug
 comments:
 - id: 01a2cc2a-b66c-7df0-9b57-0704ed978e53
@@ -40,6 +40,20 @@ comments:
   modified_at: 2026-12-31T14:40:21.387634140Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cdb5-ae24-7150-8b65-40b2a1498d4d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 92c5ab8a12d1333ca27b316c4518d8ae05a13cf1; native lane HEAD equals origin/main. Reviewed the uncommitted git diff HEAD (SHA-256 19cefd8b2a6e767e0fa442873b84579570dd5bb9edafd38104592909610060d5), no untracked additions.
+    AC1: [evidence: behavioral-test] queue_work_tests.rs:5616 checks both OS failures, stderr and nonzero process status via drain_gate.rs:573. The common exit covers the early Completed/Rejected return at drain_gate.rs:1524 without changing the recorded result.
+    AC2: [evidence: behavioral-test] queue_work_tests.rs:5660,5756 exercise both drivers and the two-member drain loop. Absent, empty and truncated reports return Internal with no result and no shelf. The first member stops the serial loop before the second starts. The shelved fallback stays at drain_batch.rs:810ff.
+    AC3: [evidence: behavioral-test] Both starts (drain_batch.rs:952, drain_next_n.rs:740) discard stale files before launch. A directory blocks launch and wait retains the OS cause. Disabled either call separately and observed the test fail.
+    AC4: [evidence: behavioral-test] queue_work_tests.rs:5616 uses the real writer and reader for a file as parent, directory as destination and a valid round trip.
+    Probes checked matching path construction and handle removal, JSON validity, repeated handles, blocked paths, missing reports, valid no-change and nonzero status precedence. No new authority or contract change. Shared deletion stayed in the inventoried reader. All six isolated faults turned the expected test red. No actionable defects found. Existing wider pipelines may already have multiple children in flight. The unrelated guided rollback test task_1337_post_setup_launch_error_rolls_back_the_owned_setup failed on this patch and 3/3 on unchanged origin/main.
+  created_at: 2026-12-31T20:06:05.061157038Z
+  modified_at: 2026-12-31T20:06:05.061157038Z
+  session_id: 01a2cd163627
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2cc2a-b15a-7da1-ae5e-5dab993b28aa
   author: joe
