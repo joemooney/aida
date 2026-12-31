@@ -300,6 +300,15 @@ comments:
   created_at: 2026-12-31T20:12:45.972474633Z
   modified_at: 2026-12-31T20:12:45.972474633Z
   session_id: 01a2cdb7ecba
+- id: 01a2cdc0-5be3-7830-b846-8a1abf0cad68
+  author: joe
+  content: |
+    DECISION (agent, 2026-12-31 13:18): criterion 7 counts the passes in which the check whether CI starts at all is not due and the refusals are remembered; the other passes get a limit of their own, stated and counted by the test.
+    Why: that check has to ask seven questions when it is due, every ten minutes. The review of pull request 6839 found that the old sentence promised more than slice 2 was meant to do.
+  created_at: 2026-12-31T20:17:45.167994417Z
+  modified_at: 2026-12-31T20:17:45.167994417Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2cbbb-2b8b-7923-aa5c-8d98beeac0c5
   author: joe
