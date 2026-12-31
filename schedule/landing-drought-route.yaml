@@ -9,6 +9,6 @@ note: 6779 lands about 00:25
 due_since: 2026-12-31T07:18:24.705461848Z
 due_reason: on CronJobFailed:landing-drought
 due_failure:
-  trip_id: landing-drought@2026-12-31T07:10:34.475384844Z
+  trip_id: landing-drought@2026-12-31T07:27:12.094229831Z
   job: landing-drought
   error: 'exit 1: '
