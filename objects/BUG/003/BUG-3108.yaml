@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-31T05:27:43.821581820Z
+modified_at: 2026-12-31T05:28:12.827236586Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5f1daa90
@@ -504,6 +504,13 @@ comments:
   content: 'ADVISOR 2026-12-30: brief of slice 2 round 2 signed, sha c99752d3f92e. Where it says more than my ruling (age at each use, the time from before the question, a linked cache folder), the brief wins; size 30/90.'
   created_at: 2026-12-31T05:27:43.821581820Z
   modified_at: 2026-12-31T05:27:43.821581820Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ca91-f630-7322-8c77-b8edb4fcb35e
+  author: joe
+  content: 'ADVISOR 2026-12-30: signature moved to the fitted brief, sha b0503de89586; c99752d3f92e is void.'
+  created_at: 2026-12-31T05:28:12.827236586Z
+  modified_at: 2026-12-31T05:28:12.827236586Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
