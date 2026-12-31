@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-31T18:14:10.159986350Z
+last_run: 2026-12-31T18:41:32.665465392Z
 last_by:
   seat: advisor
   session: 01a2ccec-ae85-70d2-a914-49b512a6785f
   vendor: claude
 result: done
-note: '6783/BUG-3118 only: known, waits for the first free Claude lane'
-due_since: 2026-12-31T18:34:04.654260700Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-31T18:30:01.009303989Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: '6783/BUG-3118 only: known, waits for the next Claude lane'
