@@ -26,12 +26,12 @@ description: |
   Why: only then it is clear whose success ends the pause, and no job is lost through a typing mistake.
   DECISION (agent, 2026-12-30 21:50): the pause holds back only the watched failure, not `every`, `when` or a mark a guard sets itself.
   Why: a guard's own alarm must never wait because of an older, known failure.
-status: Done
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T07:39:52.708451941Z
-modified_at: 2026-12-31T14:01:36.174724359Z
+modified_at: 2026-12-31T14:03:40.688014502Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:017a6026
@@ -455,6 +455,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2cc69-e110-7d51-a584-fe9c8c5164fd
+  author: joe
+  timestamp: 2026-12-31T14:03:40.688008136Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
 filed_at:
   code_sha: 0e7c1bd7706995a93e606a72cec08e3af684d7c1
   branch: main
@@ -465,7 +474,7 @@ filed_at:
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
 implementation_info:
   implemented: false
-  reopened_at_sha: 32e144763cd6699c39f7f4b6584f95fab242ebc5
+  reopened_at_sha: ae207d172123b9abfc82d0a0de1da2e308a94df3
 failure_reason:
   phase: reviewer
   phase_index: 3
