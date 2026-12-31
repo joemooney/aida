@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 8 lanes, seats alive, no blocked relay
+due_since: 2026-12-31T06:05:10.175545665Z
+due_reason: every 1h
