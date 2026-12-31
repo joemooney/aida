@@ -18,7 +18,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:08:59.047575671Z
-modified_at: 2026-12-31T04:43:13.881939464Z
+modified_at: 2026-12-31T04:43:50.251675527Z
 req_type: Bug
 comments:
 - id: 01a2ca68-c659-77a1-98f5-3a54ae96d1db
@@ -26,6 +26,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3140-reserved-path-reason` at head `f9e81e768707bdbe6e4af0aa2df5616422c51624`.'
   created_at: 2026-12-31T04:43:13.881927262Z
   modified_at: 2026-12-31T04:43:13.881927262Z
+  session_id: 01a2ca0fff6d
+- id: 01a2ca69-546b-7763-b5bf-af2af278ecfc
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-3140-reserved-path-reason` at head `f9e81e768707bdbe6e4af0aa2df5616422c51624`.'
+  created_at: 2026-12-31T04:43:50.251665184Z
+  modified_at: 2026-12-31T04:43:50.251665184Z
   session_id: 01a2ca0fff6d
 history:
 - id: 01a2c7f0-a864-75a0-93a3-5161d7e6cbd1
