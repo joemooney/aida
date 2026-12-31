@@ -36,7 +36,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:24:45.729008235Z
-modified_at: 2026-12-31T07:08:53.254206851Z
+modified_at: 2026-12-31T07:11:41.811121983Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:56b7a3fd
@@ -188,6 +188,13 @@ comments:
     Size: 35 program, 90 test lines.
   created_at: 2026-12-31T07:07:08.402972855Z
   modified_at: 2026-12-31T07:07:08.402972855Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2caf0-b507-7f63-91ef-c66f4f264a80
+  author: joe
+  content: 'ADVISOR 2026-12-31: brief of round 2 signed, sha e716a0fdb3d5; every earlier one is void.'
+  created_at: 2026-12-31T07:11:41.811121983Z
+  modified_at: 2026-12-31T07:11:41.811121983Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
