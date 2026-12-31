@@ -11,7 +11,7 @@ description: |
   ## Acceptance
   1. `aida doctor` names every tracked file under `.aida/` that the ignore rule is meant to cover, whether or not the rule is there. A long list is split into several rows; no name is replaced by a count.
   2. A file that a "!" line of the user takes out of the rule is not named.
-  3. The row gives the command that takes the file out of git and leaves it on the disk, for the checkout that was looked at, also when doctor is called from another worktree or a subfolder. Names with special characters are quoted for the shell and for git.
+  3. The row gives the command that takes the file out of git and leaves it on the disk, for the checkout that was looked at, also when doctor is called from another worktree or a subfolder of any depth. Names with special characters are quoted for the shell and for git. A name with a control character or invalid UTF-8 is shown escaped, for removal by hand; the other names of the row keep their command. Git refuses a file with other staged content and changes nothing; the row then says to commit or unstage that file and to run aida doctor again.
   4. After the command has been run for a file, that file is gone from the report.
   Doctor itself changes nothing.
 
@@ -23,7 +23,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:09:24.070360744Z
-modified_at: 2026-12-31T18:33:12.703359196Z
+modified_at: 2026-12-31T18:37:29.204443768Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:89fd4960
@@ -300,6 +300,45 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2cd64-8ef3-7482-8481-570bfbe409ae
+  author: joe
+  timestamp: 2026-12-31T18:37:29.203635741Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-30 07:12): split off from BUG-3113 in its third round.
+
+      ## What is wrong
+      A project that was set up by an older AIDA may already have committed this computer's own files under `.aida/`: the cache database, `agents.toml`, `capabilities.local.toml`, `paused.json`. The ignore rule of BUG-3113 does not help there: git keeps following a file it already tracks. Nothing names such a file, and one computer's state goes on into every clone.
+
+      ## Acceptance
+      1. `aida doctor` names every tracked file under `.aida/` that the ignore rule is meant to cover, whether or not the rule is there. A long list is split into several rows; no name is replaced by a count.
+      2. A file that a "!" line of the user takes out of the rule is not named.
+      3. The row gives the command that takes the file out of git and leaves it on the disk, for the checkout that was looked at, also when doctor is called from another worktree or a subfolder. Names with special characters are quoted for the shell and for git.
+      4. After the command has been run for a file, that file is gone from the report.
+      Doctor itself changes nothing.
+
+      ## Not in it
+      The missing rule itself (BUG-3113). Files that are meant to be shared.
+      Code to start from: aida-cli-lib/src/doctor/local_files.rs at commit 91b8ee95d8e2 (pull request 6767, round 2), and the review of that round, points 7 to 10.
+    new_value: |
+      ORIGIN (agent, 2026-12-30 07:12): split off from BUG-3113 in its third round.
+
+      ## What is wrong
+      A project that was set up by an older AIDA may already have committed this computer's own files under `.aida/`: the cache database, `agents.toml`, `capabilities.local.toml`, `paused.json`. The ignore rule of BUG-3113 does not help there: git keeps following a file it already tracks. Nothing names such a file, and one computer's state goes on into every clone.
+
+      ## Acceptance
+      1. `aida doctor` names every tracked file under `.aida/` that the ignore rule is meant to cover, whether or not the rule is there. A long list is split into several rows; no name is replaced by a count.
+      2. A file that a "!" line of the user takes out of the rule is not named.
+      3. The row gives the command that takes the file out of git and leaves it on the disk, for the checkout that was looked at, also when doctor is called from another worktree or a subfolder of any depth. Names with special characters are quoted for the shell and for git. A name with a control character or invalid UTF-8 is shown escaped, for removal by hand; the other names of the row keep their command. Git refuses a file with other staged content and changes nothing; the row then says to commit or unstage that file and to run aida doctor again.
+      4. After the command has been run for a file, that file is gone from the report.
+      Doctor itself changes nothing.
+
+      ## Not in it
+      The missing rule itself (BUG-3113). Files that are meant to be shared.
+      Code to start from: aida-cli-lib/src/doctor/local_files.rs at commit 91b8ee95d8e2 (pull request 6767, round 2), and the review of that round, points 7 to 10.
 filed_at:
   code_sha: 2e7868f2b8b56ba136e9585590f2c462fb2711a7
   branch: main
