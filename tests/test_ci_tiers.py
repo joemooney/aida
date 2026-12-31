@@ -257,6 +257,28 @@ class CiTiers(unittest.TestCase):
             elif tiers.get(name) == 'fast':
                 self.assertNotRegex(command, r'cargo (check|test|build)', name)
 
+    # trace:BUG-3160 | ai:claude
+    def test_help_step_takes_its_base_from_the_runner_not_from_the_caller(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('gates', ROOT / 'scripts/check-ci-gates.py')
+        gates = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(gates)
+        body = dict(gates.load_ci_steps(ROOT))['Help golden snapshot co-change guard']
+        scripts = ('tests/test_check_help_golden_cochange.sh', 'tests/test_ci_merge_base.sh',
+                   'scripts/ci-merge-base.sh', 'scripts/check-help-golden-cochange.sh')
+        with tempfile.TemporaryDirectory() as directory:
+            for name in scripts:
+                stand_in = Path(directory) / name
+                stand_in.parent.mkdir(exist_ok=True)
+                stand_in.write_text('echo "${0##*/} $*" >>calls\n')
+            caller = {'PATH': '/usr/local/bin:/usr/bin:/bin',
+                      'HELP_BASE': 'release', 'GITHUB_BASE_REF': 'release'}
+            subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', gates.substitute(body, 'main')],
+                           cwd=directory, env=caller, check=True, timeout=25)
+            calls = (Path(directory) / 'calls').read_text().splitlines()
+        self.assertEqual(calls, ['test_check_help_golden_cochange.sh ', 'test_ci_merge_base.sh ',
+                                 'ci-merge-base.sh main', 'check-help-golden-cochange.sh origin/main'])
+
     def test_actual_fast_invocation_refuses_matching_source_and_ledger_growth(self):
         # Keep the real Make target, planner and guard bodies. Limit the fixture
         # inventory to the affected guards; their unit suites run separately.
