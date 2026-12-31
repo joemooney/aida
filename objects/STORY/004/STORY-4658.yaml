@@ -50,11 +50,17 @@ modified_at: 2026-12-31T00:58:39.971836149Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18382c08
+- deferred-comment:finding-hash:1f41c895
 - deferred-comment:finding-hash:2c083037
 - deferred-comment:finding-hash:43c4c8cd
+- deferred-comment:finding-hash:514272d8
 - deferred-comment:finding-hash:73cd3727
+- deferred-comment:finding-hash:841b67e2
 - deferred-comment:finding-hash:924da947
 - deferred-comment:finding-hash:94605cd3
+- deferred-comment:finding-hash:9651eb64
+- deferred-comment:finding-hash:96c88af1
+- deferred-comment:finding-hash:b11352e5
 - deferred-comment:finding-hash:c769065c
 - deferred-comment:finding-hash:d9d90d83
 - deferred-comment:finding-hash:e6c014ed
@@ -635,6 +641,78 @@ comments:
   created_at: 2026-12-31T00:58:39.971826858Z
   modified_at: 2026-12-31T00:58:39.971826858Z
   session_id: 01a2c8e1996d
+- id: 01a2c99d-7b08-74b1-9417-cd9731ab42fb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:841b67e2
+
+    from-review:STORY-4658
+    Reviewed sha: bcc405c24e60fbb9c26363c27407eb0f306567ea
+
+    STORY-4658 “During a pause, if the forge cannot be read and no lane worktree exists: refused, with that reason.” With paused.json true, no worktree and a failing gh lookup, project_pause.rs:112-115 appends the error only to the display string. drain_gate.rs:1572 retains only pause.1 and dispatch.rs:1258-1263,1350 discard the error. The drain and scheduled tick report only since/by, losing the reason that open work could not be established. Preserve the lookup error in the per-change diagnostic and keep the aggregate count. The same summaries omit the local-only scope required by “the project is paused on this computer ... other hosts are not part of it”.
+  created_at: 2026-12-31T01:01:10.792280522Z
+  modified_at: 2026-12-31T01:01:10.792280522Z
+  session_id: 01a2c9944b56
+- id: 01a2c99d-7bba-74c1-b749-047bda0a825e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:96c88af1
+
+    from-review:STORY-4658
+    Reviewed sha: bcc405c24e60fbb9c26363c27407eb0f306567ea
+
+    STORY-4658 “During a pause it passes over a new change and goes on to the next ... no failure is counted.” Start a two-item --with-plan drain unpaused and create paused.json after admission but before the first plan child. queue_cmd/work.rs:5550 now checks planning, but drain_gate.rs:1365-1374 converts exit 45 into a generic plan failure and :1598 returns failed(Implementer). The batch stops instead of passing over the first member. Carry a verified planning refusal through the same pause disposition and undo any implicit queue insertion safely.
+  created_at: 2026-12-31T01:01:10.970009482Z
+  modified_at: 2026-12-31T01:01:10.970009482Z
+  session_id: 01a2c9944b56
+- id: 01a2c99d-7c86-7420-b1c8-a7c1dedb8137
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1f41c895
+
+    from-review:STORY-4658
+    Reviewed sha: bcc405c24e60fbb9c26363c27407eb0f306567ea
+
+    STORY-4658 “Work under way goes on.” With a registered, idle dispatch lane at <repo>-worktrees/impl-1917 on work-1917, no lease or open PR, and a matching pending impl request, both dispatch.rs:1258 and :2905 supply None for the path. project_pause.rs:136 only looks at the ordinary spec-slug path, so the request waits even though dispatch.rs:2925 and :2595 would reuse the actual lane. Check the exact registered dispatch path and branch for the selected vendor.
+  created_at: 2026-12-31T01:01:11.174392446Z
+  modified_at: 2026-12-31T01:01:11.174392446Z
+  session_id: 01a2c9944b56
+- id: 01a2c99d-7d7e-70f2-8583-33dea62732a3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:514272d8
+
+    from-review:STORY-4658
+    Reviewed sha: bcc405c24e60fbb9c26363c27407eb0f306567ea
+
+    STORY-4658 “`paused` true: no new implementer lane starts.” In a paused project with no open change, an advisory claim for the spec recording an ordinary existing directory can satisfy project_pause.rs:133-135. claim.rs:72-76 explicitly treats that path as informational. With the claimant gone and the stale row retained, dispatch.rs:1258 and :2905 now admit a fresh impl target, and :2065 skips dead occupants. Require actual lane evidence, excluding advisory claims and unrelated directories, before allowing a new dispatch worktree.
+  created_at: 2026-12-31T01:01:11.422202218Z
+  modified_at: 2026-12-31T01:01:11.422202218Z
+  session_id: 01a2c9944b56
+- id: 01a2c99d-7e5c-7dc2-bed4-af17297831a5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b11352e5
+
+    from-review:STORY-4658
+    Reviewed sha: bcc405c24e60fbb9c26363c27407eb0f306567ea
+
+    STORY-4658 “Nothing is marked, no failure is counted. It ends when nothing is left, exit code 0, and says how many new changes wait for the end of the pause.” With a paused batch and an unwritable .aida/pipelined-results directory, drain_gate.rs:1543 writes the only pause signal through drain_batch.rs:23-34, which ignores errors. The child exits 0 and :764 substitutes ok() for the missing sidecar. auto_complete.rs:5794 then attempts the serial finish for a spec that never started, producing a reviewer failure if there is no PR. Use an unambiguous child outcome and fail closed on missing or stale pause evidence.
+  created_at: 2026-12-31T01:01:11.644503470Z
+  modified_at: 2026-12-31T01:01:11.644503470Z
+  session_id: 01a2c9944b56
+- id: 01a2c99d-7fa2-7fe3-9ba9-e49d271542d6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9651eb64
+
+    from-review:STORY-4658
+    Reviewed sha: bcc405c24e60fbb9c26363c27407eb0f306567ea
+
+    STORY-4658 Advisor follow-up before landing a partial slice. aida show STORY-4658 reports done from the earlier partial publication. Set it back to in-progress before landing a Refs-only change so BUG-2696 reconciliation cannot complete it.
+  created_at: 2026-12-31T01:01:11.970528455Z
+  modified_at: 2026-12-31T01:01:11.970528455Z
+  session_id: 01a2c9944b56
 history:
 - id: 01a2c43c-6ca7-72e0-91c3-1bd987892a1a
   author: joe
