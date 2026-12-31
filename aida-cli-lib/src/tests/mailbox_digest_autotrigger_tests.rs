@@ -6,7 +6,7 @@ use super::*;
 use aida_core::mailbox::{Message, Recipient, SenderSource};
 use tempfile::tempdir;
 
-fn msg(id: &str) -> Message {
+pub(super) fn msg(id: &str) -> Message {
     Message {
         subject: None,
         id: id.to_string(),

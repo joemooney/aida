@@ -705,3 +705,37 @@ fn bug_2162_worktree_text_is_used_only_when_it_hashes_to_the_blob() {
     pull_rebase(&c.b, "origin", "aida-store").unwrap();
     assert_eq!(read(&c.b, "TASK-2").title, "renamed experiment");
 }
+
+/// A working file that changes while a pull is prepared without the store
+/// write lock is not read as the committed text.
+// trace:BUG-3150 | ai:claude
+#[test]
+fn bug_3150_c2_a_file_changed_during_the_preparation_is_read_from_git() {
+    let (h, r) = rows();
+    let c = clones(&[h, r.clone()]);
+    publish(
+        &c.a,
+        &Requirement {
+            title: "incoming".into(),
+            ..r
+        },
+        "incoming",
+    );
+    let relative = crate::object_store::relative_object_path("SPIKE-1").unwrap();
+    let (file, committed) = (
+        c.b.join(&relative),
+        run(&c.b, &["show", &format!("HEAD:{relative}")]),
+    );
+    let seam = move |point: &str| {
+        if point == "worktree" {
+            std::fs::write(&file, "not: [yaml").unwrap();
+        }
+    };
+    let seams = &crate::git_ops::STORE_PULL_SEAM;
+    seams.with(|s| *s.borrow_mut() = Some(Box::new(seam)));
+    let prepared = crate::git_ops::prepare_store_pull(&c.b, "origin", "aida-store");
+    seams.with(|s| s.borrow_mut().take());
+    let blob = run(&c.b, &["rev-parse", &format!("HEAD:{relative}")]);
+    let gate = prepared.unwrap().2.unwrap().unwrap();
+    assert_eq!(gate.reader.text[&blob].trim_end(), committed);
+}

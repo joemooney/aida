@@ -222,9 +222,12 @@ impl SnapshotReader {
     /// The working-tree text of each `(blob, path)` whose raw file bytes hash
     /// to that blob (`git hash-object --no-filters`). A file that is missing,
     /// not UTF-8 or hashes differently is left out, so the caller reads its
-    /// blob from Git. The store write lock is held, so no AIDA writer changes
-    /// a file between the read and the hash.
+    /// blob from Git. A pull prepared before the store write lock reads
+    /// here while writers may change files: a file changed before the hash is
+    /// read from Git; one changed and restored between the read and the hash
+    /// is the window that remains.
     // trace:BUG-2162 | ai:claude
+    // trace:BUG-3150 | ai:claude
     fn verified_worktree_text(
         repo: &Path,
         candidates: HashMap<&str, &str>,
@@ -475,6 +478,17 @@ fn refs(graphs: &[Vec<Requirement>]) -> Vec<&[Requirement]> {
 /// ([`crate::allocation_conflicts`]) while the branch and index are unchanged.
 /// None for a repository that is not an AIDA store.
 pub(super) fn preflight(repo: &Path, target: &str) -> Result<Option<EvidenceGate>> {
+    preflight_pinned(repo, target, None)
+}
+
+/// [`preflight`] for the local commit `local` the caller already read; None
+/// reads HEAD here.
+// trace:BUG-3150 | ai:claude
+pub(super) fn preflight_pinned(
+    repo: &Path,
+    target: &str,
+    local: Option<&str>,
+) -> Result<Option<EvidenceGate>> {
     if !is_store_tree(repo) {
         return Ok(None);
     }
@@ -493,7 +507,10 @@ pub(super) fn preflight(repo: &Path, target: &str) -> Result<Option<EvidenceGate
         resolved.stderr
     );
     let target = resolved.stdout;
-    let local = local_tip(repo)?;
+    let local = match local {
+        Some(local) => Some(local.to_string()),
+        None => local_tip(repo)?,
+    };
     let mut reader = SnapshotReader::default();
     let mut tips = Vec::new();
     let mut bases = Vec::new();
@@ -550,6 +567,7 @@ impl EvidenceGate {
             Ok(false) => head_sha(repo).ok(),
             _ => None,
         };
+        super::store_pull_seam("worktree");
         let mut graphs = self.reader.graphs(repo, &listings, worktree.as_deref())?;
         let candidate = if candidate.is_some() {
             graphs.pop().unwrap_or_default()

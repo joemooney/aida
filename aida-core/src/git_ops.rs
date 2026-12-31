@@ -2656,6 +2656,59 @@ pub enum StorePullOutcome {
 pub fn pull_rebase_auto_merge(repo: &Path, remote: &str, branch: &str) -> Result<StorePullOutcome> {
     // trace:TASK-1604 | ai:codex
     let target = fetch_rebase_target(repo, remote, branch)?;
+    auto_merge_pinned(repo, &target, None)?.context("an unprepared pull found HEAD moved")
+}
+
+/// A store pull fetched and checked without the store write lock: HEAD as
+/// branch name and commit, the pinned fetched tip, and the evidence gate of
+/// exactly these two commits or its refusal.
+// trace:BUG-3150 | ai:claude
+#[cfg(feature = "native")]
+pub struct PreparedStorePull(HeadState, String, Result<Option<evidence::EvidenceGate>>);
+
+#[cfg(feature = "native")]
+type HeadState = (Option<String>, Option<String>);
+
+#[cfg(feature = "native")]
+fn head_state(repo: &Path) -> HeadState {
+    let read = |args: &[&str]| git(repo, args).ok().filter(|r| r.success).map(|r| r.stdout);
+    let branch = read(&["symbolic-ref", "--quiet", "HEAD"]);
+    (
+        branch,
+        read(&["rev-parse", "--verify", "--quiet", "HEAD^{commit}"]),
+    )
+}
+
+/// Fetch `branch` and prepare the evidence gate before the store write lock;
+/// it reads commits only. Errors are those of [`pull_rebase_auto_merge`].
+// trace:BUG-3150 | ai:claude
+#[cfg(feature = "native")]
+pub fn prepare_store_pull(repo: &Path, remote: &str, branch: &str) -> Result<PreparedStorePull> {
+    let target = fetch_store_tip(repo, remote, branch)?;
+    let head = head_state(repo);
+    store_pull_seam("head");
+    let gate = evidence::preflight_pinned(repo, &target, head.1.as_deref());
+    Ok(PreparedStorePull(head, target, gate))
+}
+
+/// [`pull_rebase_auto_merge`] onto a prepared pull, under the store write
+/// lock. None when HEAD's branch name or commit moved since the preparation:
+/// its gate is then dropped whole and nothing ran.
+// trace:BUG-3150 | ai:claude
+#[cfg(feature = "native")]
+pub fn pull_rebase_auto_merge_prepared(
+    repo: &Path,
+    PreparedStorePull(head, target, gate): PreparedStorePull,
+) -> Result<Option<StorePullOutcome>> {
+    auto_merge_pinned(repo, &target, Some((head, gate)))
+}
+
+#[cfg(feature = "native")]
+fn auto_merge_pinned(
+    repo: &Path,
+    target: &str,
+    prepared: Option<(HeadState, Result<Option<evidence::EvidenceGate>>)>,
+) -> Result<Option<StorePullOutcome>> {
     // trace:BUG-2162 | ai:claude
     evidence::with_sync_lock(repo, || {
         // trace:BUG-2501 | ai:codex — public pulls do not adopt pending work or recovery.
@@ -2666,13 +2719,31 @@ pub fn pull_rebase_auto_merge(repo: &Path, remote: &str, branch: &str) -> Result
         if has_tracked_changes_checked(repo)? {
             return Err(DirtyStoreRefusal("store pull refused: uncommitted changes; commit or stash the store before retrying".into()).into());
         }
-        let gate = evidence::preflight(repo, &target)?;
-        let outcome = rebase_auto_merge_onto(repo, &target)?;
+        let gate = match prepared {
+            Some((head, _)) if head != head_state(repo) => return Ok(None), // trace:BUG-3150 | ai:claude
+            Some((_, gate)) => gate?,
+            None => evidence::preflight(repo, target)?,
+        };
+        let outcome = rebase_auto_merge_onto(repo, target)?;
         if let Some(gate) = gate {
             gate.finalize(repo)?;
         }
-        Ok(outcome)
+        Ok(Some(outcome))
     })
+}
+
+#[cfg(any(test, feature = "mailbox-test-support"))]
+thread_local! {
+    /// Test builds only: called with "head" once a store pull preparation
+    /// read HEAD and "worktree" before an evidence read of working files.
+    pub static STORE_PULL_SEAM: std::cell::RefCell<Option<Box<dyn FnMut(&str)>>> =
+        std::cell::RefCell::new(None);
+}
+
+fn store_pull_seam(point: &str) {
+    #[cfg(any(test, feature = "mailbox-test-support"))]
+    STORE_PULL_SEAM.with(|s| s.borrow_mut().as_mut().map(|seam| seam(point)));
+    let _ = point;
 }
 
 #[cfg(feature = "native")]

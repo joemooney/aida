@@ -890,4 +890,4 @@ pub(crate) fn waiting_reconcile_runs() -> usize {
 
 #[cfg(test)]
 #[path = "tests/bug_2565_store_pull_coalesce_tests.rs"]
-mod bug_2565_store_pull_coalesce_tests;
+pub(crate) mod bug_2565_store_pull_coalesce_tests;

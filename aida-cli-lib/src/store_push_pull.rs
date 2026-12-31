@@ -972,6 +972,10 @@ pub(crate) fn maybe_digest_mailbox_best_effort(store_path: &std::path::Path, rea
 #[path = "tests/mailbox_digest_autotrigger_tests.rs"]
 mod mailbox_digest_autotrigger_tests;
 
+#[cfg(test)]
+#[path = "tests/bug_3150_pull_check_before_lock_tests.rs"]
+mod bug_3150_pull_check_before_lock_tests;
+
 // Observe actual handler calls without invoking a remote in unit fixtures.
 // trace:STORY-2402 | ai:codex
 #[cfg(test)]
@@ -2601,22 +2605,55 @@ mod bug_1500_store_pull_hint_tests {
     }
 }
 
-/// `aida pull`'s store leg between the mailbox publish and the code-derived
-/// reconcile. The caller holds the store write lock. `Err` carries the
-/// store-leg failure text for the exit summary (already warned).
-// trace:TASK-1717 | ai:claude
+/// One `aida pull` store leg across its store write lock windows.
+// trace:BUG-3150 | ai:claude
+#[derive(Default)]
+pub(crate) struct StoreLeg {
+    pre_sha: Option<Option<String>>,
+    mailbox: Option<MailboxPublication>,
+    published: usize,
+    pending: bool,
+    started: bool,
+}
+
+/// What one lock window of the store leg pulls with after its commit.
+pub(crate) enum Step {
+    Commit,
+    Prepared(Result<aida_core::git_ops::PreparedStorePull>),
+    Fetch,
+}
+
+/// One window of `aida pull`'s store leg: status, mailbox digest, roster,
+/// pending commit (each line printed once per leg), then `step`, the
+/// collision scan, the summary and the merge-gate. The caller holds the
+/// store write lock. `Ok(false)`: commit only, or HEAD moved since `step`
+/// was prepared. `Err` carries the failure text for the exit summary.
+// trace:TASK-1717 trace:BUG-3150 | ai:claude
 pub(crate) fn pull_store_leg_locked(
     store_path: &std::path::Path,
     quiet: bool,
     no_gate: bool,
-    mailbox_published: usize,
-) -> std::result::Result<(), String> {
+    leg: &mut StoreLeg,
+    step: Step,
+) -> std::result::Result<bool, String> {
     use crate::store_pull_coalesce::COLLISION_SCAN_STATE;
     use aida_core::git_ops;
+    // A store whose status cannot be read ends the leg before the
+    // digest or anything else touches it.
+    if let Err(e) = git_ops::has_changes_checked(store_path) {
+        let failure = format!("store leg could not read pending changes: {e:#}");
+        eprintln!("  {} {failure}", "Warning:".yellow().bold());
+        return Err(failure);
+    }
+    // trace:STORY-1843 | ai:claude — the publication moves in here.
+    if let Some(publication) = leg.mailbox.take() {
+        leg.published = publish_mailbox_snapshot(store_path, &publication, "pull");
+    }
     // TASK-73: snapshot the orphan-store HEAD SHA before committing pending writes or pulling so we
     // can summarize what landed once it completes. None when the
     // store is empty / not yet committed. trace:TASK-73 | ai:claude
     let pre_sha = git_ops::head_sha(store_path).ok();
+    let pre_sha = leg.pre_sha.get_or_insert(pre_sha).clone();
 
     // Mirror `aida db sync --pull`: commit any pending orphan
     // changes first, then pull --rebase. Without the pre-commit
@@ -2644,11 +2681,20 @@ pub(crate) fn pull_store_leg_locked(
             eprintln!("  {} {failure}", "Warning:".yellow().bold());
             return Err(failure);
         }
-        println!("  Committed pending orphan changes before pull");
+        if !leg.pending {
+            println!("  Committed pending orphan changes before pull");
+        }
     }
-    report_mailbox_published(mailbox_published, "pull");
+    leg.pending |= pending;
+    let pending = leg.pending;
+    if !std::mem::replace(&mut leg.started, true) {
+        report_mailbox_published(leg.published, "pull");
+        println!("{}", pull_store_start_line());
+    }
+    if matches!(step, Step::Commit) {
+        return Ok(false);
+    }
     let branch = git_ops::current_branch(store_path).unwrap_or_else(|_| "aida-store".to_string());
-    println!("{}", pull_store_start_line());
 
     // STORY-641 / MU-204: auto-reconcile conflicting spec objects instead
     // of stopping for manual resolution. Two clones editing the SAME spec
@@ -2659,8 +2705,15 @@ pub(crate) fn pull_store_leg_locked(
     // counters) still fall back to the manual path.
     // trace:STORY-641 | ai:claude
     let fetch_phase = PullPhase::start("store fetch/merge");
-    let outcome = match git_ops::pull_rebase_auto_merge(store_path, "origin", &branch) {
-        Ok(outcome) => outcome,
+    let pulled = match step {
+        Step::Prepared(p) => {
+            p.and_then(|p| git_ops::pull_rebase_auto_merge_prepared(store_path, p))
+        }
+        _ => git_ops::pull_rebase_auto_merge(store_path, "origin", &branch).map(Some),
+    };
+    let outcome = match pulled {
+        Ok(Some(outcome)) => outcome,
+        Ok(None) => return Ok(false),
         Err(e) => {
             eprintln!(
                 "  {} {}",
@@ -2744,7 +2797,57 @@ pub(crate) fn pull_store_leg_locked(
             }
         }
     }
-    Ok(())
+    Ok(true)
+}
+
+/// `aida pull`'s store leg with the fetch and the evidence check made
+/// between its lock windows: pending changes and mail first in a short
+/// window of their own, then the prepared pull; a HEAD that moved before the
+/// lock is prepared once more, and after a second move checked under it.
+// trace:BUG-3150 | ai:claude
+fn pull_store_leg_staged(
+    store_path: &std::path::Path,
+    quiet: bool,
+    no_gate: bool,
+    mailbox: Option<MailboxPublication>,
+) -> Result<std::result::Result<(), String>> {
+    use aida_core::git_ops;
+    let mut leg = StoreLeg {
+        mailbox,
+        ..StoreLeg::default()
+    };
+    let window = |leg: &mut StoreLeg, step| {
+        aida_core::db::with_store_write_lock(store_path, || {
+            Ok(pull_store_leg_locked(store_path, quiet, no_gate, leg, step))
+        })
+    };
+    let mail = leg.mailbox.as_ref().is_some_and(|m| {
+        !matches!(
+            mailbox_store::snapshot_writes_pending(store_path, &m.local),
+            Ok(0)
+        )
+    });
+    if mail || git_ops::has_changes_checked(store_path).unwrap_or(true) {
+        if let Err(failure) = window(&mut leg, Step::Commit)? {
+            return Ok(Err(failure));
+        }
+    }
+    let prepare = || {
+        let branch = git_ops::current_branch(store_path).unwrap_or_else(|_| "aida-store".into());
+        Step::Prepared(git_ops::prepare_store_pull(store_path, "origin", &branch))
+    };
+    // A store mid-rebase is refused by the lock as before, without a fetch.
+    let mut step = match git_ops::store_worktree_issue(store_path) {
+        None => prepare(),
+        Some(_) => Step::Fetch,
+    };
+    for prepares in 1.. {
+        match window(&mut leg, step)? {
+            Ok(false) => step = if prepares < 2 { prepare() } else { Step::Fetch },
+            done => return Ok(done.map(|_| ())),
+        }
+    }
+    unreachable!("the third window pulls under the lock")
 }
 
 /// `aida pull`. Concurrent pulls with the same flags in one checkout run one
@@ -3180,28 +3283,12 @@ pub(crate) fn handle_pull_command(
         // trace:TASK-1717 | ai:claude — local messages are read first; the
         // canonical digest, the pending-changes commit, the rebase pull with
         // its own cleanup, the collision scan, the summary and the nested
-        // merge-gate are ONE store-writer transaction under the store write
-        // lock. The code-derived reconcile and maintenance run after release.
+        // merge-gate run under the store write lock, the fetch and evidence
+        // check before it (BUG-3150). The code-derived reconcile and
+        // maintenance run after release.
         let store_phase = PullPhase::start("store preparation/lock");
         let mailbox = mailbox_publish_snapshot(store_path, "pull");
-        let window = aida_core::db::with_store_write_lock(store_path, || {
-            // A store whose status cannot be read ends the leg before the
-            // digest or anything else touches it.
-            if let Err(e) = git_ops::has_changes_checked(store_path) {
-                let failure = format!("store leg could not read pending changes: {e:#}");
-                eprintln!("  {} {failure}", "Warning:".yellow().bold());
-                return Ok(Err(failure));
-            }
-            // trace:STORY-1843 | ai:claude — the publication moves in here.
-            let mailbox = mailbox;
-            let published = mailbox
-                .as_ref()
-                .map(|publication| publish_mailbox_snapshot(store_path, publication, "pull"))
-                .unwrap_or(0);
-            Ok(self::pull_store_leg_locked(
-                store_path, quiet, no_gate, published,
-            ))
-        });
+        let window = pull_store_leg_staged(store_path, quiet, no_gate, mailbox); // trace:BUG-3150 | ai:claude
         drop(store_phase);
         match window {
             Ok(Ok(())) => {

@@ -289,14 +289,22 @@ pub(crate) fn digest_snapshot_to_canonical(
     permit: &CanonicalPermit,
 ) -> Result<usize> {
     aida_core::db::with_store_write_lock(store_root, || {
-        write_snapshot_locked(store_root, local, permit)
+        write_snapshot_locked(store_root, local, Some(permit))
     })
 }
 
+/// How many canonical files [`digest_snapshot_to_canonical`] would write for
+/// `local`, read without the store write lock and writing nothing.
+// trace:BUG-3150 | ai:claude
+pub(crate) fn snapshot_writes_pending(store_root: &Path, local: &[Message]) -> Result<usize> {
+    write_snapshot_locked(store_root, local, None)
+}
+
+/// `permit` None counts the writes without making them.
 fn write_snapshot_locked(
     store_root: &Path,
     local: &[Message],
-    permit: &CanonicalPermit,
+    permit: Option<&CanonicalPermit>,
 ) -> Result<usize> {
     use std::collections::HashMap;
     let canonical_by_id: HashMap<String, (Message, bool)> =
@@ -315,7 +323,9 @@ fn write_snapshot_locked(
         if !should_write {
             continue;
         }
-        write_message_in(&cdir, msg, permit)?;
+        permit
+            .map(|p| write_message_in(&cdir, msg, p))
+            .transpose()?;
         written += 1;
     }
     // A canonical file with no time of its own (or a seconds-scale one) is
@@ -341,7 +351,9 @@ fn write_snapshot_locked(
             timestamp,
             ..canonical.clone()
         };
-        write_message_in(&cdir, &stamped, permit)?;
+        permit
+            .map(|p| write_message_in(&cdir, &stamped, p))
+            .transpose()?;
         written += 1;
     }
     Ok(written)
