@@ -41,12 +41,12 @@ description: |
   ## Not part of it
 
   No new command, no writing of the file by aida, no stop of running lanes.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-31T08:08:51.804943456Z
+modified_at: 2026-12-31T08:09:17.455550575Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18382c08
@@ -863,6 +863,12 @@ comments:
   created_at: 2026-12-31T08:08:51.804938803Z
   modified_at: 2026-12-31T08:08:51.804938803Z
   session_id: 01a2cb1e49c5
+- id: 01a2cb25-6f95-77b1-b47d-a0f3d21ee901
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-31T08:09:17.973277469Z
+  modified_at: 2026-12-31T08:09:17.973277469Z
+  session_id: 01a2cb1e49c5
 history:
 - id: 01a2c43c-6ca7-72e0-91c3-1bd987892a1a
   author: joe
@@ -1149,6 +1155,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2cb25-6f95-77b1-b47d-a0e8ee4f5477
+  author: aida-orchestrator
+  timestamp: 2026-12-31T08:09:17.973273215Z
+  session_id: 01a2cb1e49c5
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 8f229cc2473f9291bf82f041bb8d3e54594ea2f1
   branch: main
@@ -1158,3 +1172,14 @@ filed_at:
   vendor: claude
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    STORY-4658 round 2. Reviewed the complete landed diff from 09cf9debca463686ca5a7dccdf09e909a44a0f8b to 6a67cd3a4f4b98f0f12a9b98543fdfd3588233be and attributed the changes against merge base 1a1bdf02942b6e1a7b6cabbae86f9b07e87bcde9. The head is ten commits behind. The intervening queue_cmd/work.rs changes concern reviewer collection and the store-writer inventory changes are separate. No finding depends on those edits. CI pending at review time. Fast gates passed. Source review and reported mutation evidence only. No local builds or tests.
+
+    Slice 1 partial. The shared rule covers active, inactive and malformed files, plan-only pickup, local tree evidence and the selected date branch. The direct UUID path loses positive open-change evidence. The implicit queue add loses per-write publication in running projects. Slice 2 partial. Serial drains exclude paused heads, count them separately and reread the file. The planning and implementation paths check session evidence before treating exit 45 as a refusal. The rollback compares the added row and phase-one timestamp. Scheduled and direct dispatch defer at admission and take bypasses the pause. A later Codex refusal still consumes the request. The four-door fixture and reported mutation checks cover the main admission cases. The unwritable pipeline sidecar remains the separately scoped follow-up identified by the advisor. Completion trailers block while acceptance is incomplete. STORY-4658 is Done and needs an advisor status reset before a partial Refs landing under BUG-2696.
+  recovery_hint: address the review findings, move STORY-4658 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-31T08:09:17.455550575Z
