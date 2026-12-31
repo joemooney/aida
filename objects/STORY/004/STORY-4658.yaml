@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-31T08:28:34.601992143Z
+modified_at: 2026-12-31T08:28:41.324687787Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18382c08
@@ -903,6 +903,24 @@ comments:
   content: 'Advisor ruling: PR 6799: advisor ruling 4658-s2-r3 (on the spec), brief 52b1d24d51e5'
   created_at: 2026-12-31T08:28:34.457384221Z
   modified_at: 2026-12-31T08:28:34.457384221Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb37-2ec9-7002-bf8d-801eee37ae6f
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (STORY-4658):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 83d1055c8420
+    Recorded: 2026-12-31T08:08:39.940284225+00:00
+    Findings:
+    1. STORY-4658 “No file, or `paused` false: everything as today, and not one extra forge call.” In a distributed project with a reachable store origin and [store.sync] auto_push = "per-write", drain a fresh, unqueued Approved spec as advisor with no pause file. On 09cf9debca463686ca5a7dccdf09e909a44a0f8b, phase_gates.rs:129–135 runs queue add as a CLI command. QueueCommand::Add selects per-write publication in queue_cmd/mod.rs:458–470 and git_backend_cmd.rs:2064 invokes maybe_auto_push_store before phase one. The PR replaces that subprocess with handle_queue_command at phase_gates.rs:147–150. It writes the local row but skips the post-command push. Queue work itself has no per-write hook. A second clone pulling immediately after admission can still see an empty queue. Preserve the configured publication after releasing the writer lock and cover the implicit add with a remote-store fixture.
+    2. STORY-4658 “Work under way goes on.” Pause a project with an Approved BUG-2451, an open PR titled work (BUG-2451) on custom, and no local lane. Run aida session start --owns <the requirement UUID> --branch custom. Use a UUID ending in a hex letter. On 09cf9debca463686ca5a7dccdf09e909a44a0f8b, agent_launch.rs:202 calls check_start before setup. project_pause.rs:147–155 resolves the UUID to BUG-2451 and asks the forge, admitting the open change. The PR moves the check to session_start.rs:2450–2476. pickup_pr_branch_with_retry at :515–517 skips non-spec-shaped scopes, so existing_pr is None. project_pause.rs:181–195 resolves the UUID but treats the skipped lookup as observed false and returns 45. Distinguish an unqueried scope from a confirmed negative and query the resolved ID only during a pause. Test the UUID with an open PR and no tree.
+    3. STORY-4658 “A refused dispatch request stays waiting and is not used up.” Start an eligible Codex impl via serve with no PR, lease or tree. Create paused.json after run_impl_verb passes dispatch.rs:2908 but before the detached agent checks admission. agent_codex_background.rs:779 propagates the refusal from agent_launch.rs:5524 and orchestrator_leases.rs:1066 maps it to 45. dispatch.rs:3287 classifies this pre-launch refusal as Failed, and :1765 finalizes the request instead of returning it to Pending at :1724. The same downstream failure handling exists on 09cf9debca463686ca5a7dccdf09e909a44a0f8b. The new runner check covers only pauses already visible at its first read. Carry the Codex pre-launch pause through the deferred path and test the interval between runner admission and agent setup.
+    4. STORY-4658 partial completion. The PR title and both substantive subjects bcc405c24e6 and 83d1055c842 end in (STORY-4658). The merge subject has no spec trailer. The open acceptance failures require (Refs STORY-4658) in the title and completing subjects if the partial scope is retained. Recheck the resulting head before approval.
+    5. STORY-4658 is Done according to aida show. If this lands as a partial Refs publication, the advisor should return the spec to In Progress first so BUG-2696 reconciliation cannot complete it.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-31T08:28:41.033048222Z
+  modified_at: 2026-12-31T08:28:41.033048222Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
