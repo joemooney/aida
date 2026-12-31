@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:56.150216752Z
-modified_at: 2026-12-31T06:27:07.841452435Z
+modified_at: 2026-12-31T06:27:15.661257785Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:440cb8c6
@@ -131,6 +131,25 @@ comments:
   content: 'Advisor ruling: PR 6808: advisor ruling 2026-12-30 (ruling-3144-r2); brief cce9f761d682'
   created_at: 2026-12-31T06:27:06.638220129Z
   modified_at: 2026-12-31T06:27:06.638220129Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cac8-0367-7e01-beb5-230d477114ee
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3144):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: a136d0e17034
+    Recorded: 2026-12-31T04:45:01.224483713+00:00
+    Findings:
+    1. BUG-3144 older-green regression. With HEAD at live, a newer tip and an eligible green parent, let the tip's first forge read fail at tick second 24. On ca3524d6f467b8d19d1c741cf6d06a173de78e95 dev_autopromote.rs:1113 the walk passes over the error and has 66 seconds to read the parent. A one-second green read leaves 65 seconds, enough for the 45-second launch reserve. The new loop at 1161–1171 permits a five-second wait and a two-second failed retry. At second 31 only 59 seconds remain, so line 1153 stops before checking the parent and the tick skips. Preserve the older-green search under the deadline and cover this boundary with a clock that advances during waits and reads. The current fake records waits without consuming time.
+    2. BUG-3144.ac00c841 requires retries “inside the time the job may take”. At second 10 a fast connection error leaves 80 seconds. The new retry at dev_autopromote.rs:1165–1171 starts at second 15 with a nominal 60-second reserve. A GitHub commit with two distinct workflow runs can require check-runs, two workflow lookups and commit status (forge_commit_ci.rs:351–480). Four 27-second requests each fit forge.rs:7072's per-call timeout but finish at second 123. The 120-second scheduler kills the tick before it can record the outcome. Pinned main ca3524d6f467b8d19d1c741cf6d06a173de78e95 finishes the single-tip failure at second 10. The pre-existing per-call bound now applies to an additional read after a fast failure. Enforce the remaining tick deadline across the whole retry, including pagination and lookups.
+    3. BUG-3144.ac8c9649 says “The fetch of main at the start of a tick is repeated once in the same way”. With one second of setup and a 40-second fetch timeout, 49 seconds remain of the 90-second tick. The five-second wait and full 40-second retry fit. dev_autopromote.rs:917–924 excludes TimedOut unconditionally, so a recovered network gets no second request. bug_3144_fetch currently asserts this single attempt. Pinned main also made one attempt. Use the budget check for timed-out fetches and test both sides of the 45-second boundary.
+    4. BUG-3144 status regression. Start without a scan, fail the fetch, then successfully fetch the already-live SHA on the next tick. dev_autopromote.rs:926 creates a default scan with empty at and tip, and 943–945 clears only its failure. After origin/main advances independently, dev_build.rs:2855–2866 reports “none newer than live (checked  at origin/main )” despite no scan having run. Pinned main ca3524d6f467b8d19d1c741cf6d06a173de78e95 leaves the scan absent and reports “unknown (no scheduled check recorded)”. Preserve the distinction between a fetch-only failure and a completed scan when clearing the warning.
+    5. BUG-3144 partial completion. The PR title and sole commit subject at a136d0e17034 both end in (BUG-3144). With ac00c841 and ac8c9649 unmet, use (Refs BUG-3144) in the title and commit subject if publishing this partial scope, or satisfy the criteria before completing the spec.
+    6. BUG-3144 is Done per aida show BUG-3144 --full --comments. If the partial change proceeds under Refs, the advisor should return it to in-progress before landing because BUG-2696 reconciliation can still complete a Done spec.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-31T06:27:15.431624503Z
+  modified_at: 2026-12-31T06:27:15.431624503Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
