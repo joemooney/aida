@@ -93,15 +93,28 @@ fn pull(store: &Path) -> anyhow::Result<bool> {
     crate::store_push_pull::handle_pull_command(store, false, true, true, true, false)
 }
 
-/// `aida pull --store-only` on its own thread with `seam`; 15 s at most.
+/// Only a guard against a hang: no test waits for a clock.
+const HANG: Duration = Duration::from_secs(60);
+
+/// `aida pull --store-only` on its own thread with `seam`.
 fn pull_within(store: &Path, seam: impl FnMut(&str) + Send + 'static) -> anyhow::Result<bool> {
+    pull_gated(store, true, seam)
+}
+
+/// [`pull_within`] with `--no-gate` as `no_gate` says.
+fn pull_gated(
+    store: &Path,
+    no_gate: bool,
+    seam: impl FnMut(&str) + Send + 'static,
+) -> anyhow::Result<bool> {
     let (store, (tx, rx)) = (store.to_path_buf(), mpsc::channel());
     std::thread::spawn(move || {
         STORE_PULL_SEAM.with(|s| *s.borrow_mut() = Some(Box::new(seam)));
-        let _ = tx.send(pull(&store));
+        let pulled =
+            crate::store_push_pull::handle_pull_command(&store, false, true, true, no_gate, false);
+        let _ = tx.send(pulled);
     });
-    rx.recv_timeout(Duration::from_secs(15))
-        .expect("the pull ended within 15 s")
+    rx.recv_timeout(HANG).expect("the pull did not hang")
 }
 
 type Seen = Arc<Mutex<Vec<String>>>;
@@ -143,9 +156,7 @@ fn bug_3150_a_a_writer_does_not_wait_for_the_preparation_and_is_checked() {
                 head_sha(&writer)
             }));
         });
-        let done = rx
-            .recv_timeout(Duration::from_secs(5))
-            .expect("the writer waited");
+        let done = rx.recv_timeout(HANG).expect("the writer did not hang");
         mark.lock().unwrap().push(done.unwrap());
     });
     pull_within(&store, seam).unwrap();
@@ -248,7 +259,7 @@ fn bug_3150_e_two_pulls_and_a_push_at_once_all_end() {
         });
     }
     for _ in 0..3 {
-        let (job, done) = rx.recv_timeout(Duration::from_secs(15)).expect("ended");
+        let (job, done) = rx.recv_timeout(HANG).expect("ended");
         assert!(done.is_ok(), "job {job}: {done:?}");
     }
     assert_eq!(git(&store, &["for-each-ref", "refs/aida/store-pull/"]), "");
@@ -396,13 +407,19 @@ fn bug_3150_h_pending_changes_and_mail_are_committed_once_under_the_lock() {
             let off = "[mailbox]\nautosync = false\n";
             std::fs::write(project.join(".aida/config.toml"), off).unwrap();
         }
-        // Another program holds the store write lock as the pull starts;
-        // while it holds it, nothing is committed.
+        // Another program holds the store write lock as the pull starts. It
+        // lets go once the pull waits for the lock, or once the pull
+        // committed under its hold, which is red.
         let (holder, (held, hold)) = (store.clone(), mpsc::channel());
+        let waits = aida_core::db::store_write_lock_contended_for(&store);
         let holder = std::thread::spawn(move || {
             aida_core::db::with_store_write_lock(&holder, || {
-                held.send(head_sha(&holder)?).unwrap();
-                std::thread::sleep(Duration::from_millis(1500));
+                let start = head_sha(&holder)?;
+                held.send(start.clone()).unwrap();
+                let waiting = || aida_core::db::store_write_lock_contended_for(&holder) > waits;
+                while !waiting() && head_sha(&holder)? == start {
+                    std::thread::sleep(Duration::from_millis(5));
+                }
                 head_sha(&holder)
             })
         });
@@ -420,4 +437,156 @@ fn bug_3150_h_pending_changes_and_mail_are_committed_once_under_the_lock() {
         assert_eq!(read(&store, "BUG-2").title, "pending");
         assert_eq!(read(&store, "BUG-1").title, "news");
     }
+}
+
+/// The store file of `spec`.
+fn file(repo: &Path, spec: &str) -> PathBuf {
+    repo.join(aida_core::object_store::relative_object_path(spec).unwrap())
+}
+
+#[test]
+fn bug_3150_i_a_text_restored_before_its_hash_is_not_repaired_into_the_store() {
+    let (hypothesis, mut result) = hypothesis_rows();
+    let (_tmp, store, _) = fixture(&[hypothesis, result.clone()]);
+    result.status = Status::Completed;
+    write(&store, &result);
+    publish(&store, "fast-forwarded");
+    let committed = read(&store, "SPIKE-1");
+    // A broken-off transaction retitles SPIKE-1 before the read, and puts
+    // the committed bytes back before the hash.
+    let (writer, path) = (store.clone(), file(&store, "SPIKE-1"));
+    let (original, mut step) = (std::fs::read(&path).unwrap(), 0);
+    pull_within(&store, move |point| match (point, step) {
+        ("worktree", 0) => {
+            retitle(&writer, "SPIKE-1", "aborted transaction");
+            step = 1;
+        }
+        ("hash" | "prepared", 1) => {
+            std::fs::write(&path, &original).unwrap();
+            step = 2;
+        }
+        _ => {}
+    })
+    .unwrap();
+    let repaired = read(&store, "SPIKE-1");
+    assert!(repaired.hypothesis_lock.is_some());
+    let expected = Requirement {
+        hypothesis_lock: repaired.hypothesis_lock.clone(),
+        ..committed
+    };
+    let yaml = |row: &Requirement| serde_yaml::to_string(row).unwrap();
+    assert_eq!(yaml(&repaired), yaml(&expected), "only the lock is new");
+}
+
+#[test]
+fn bug_3150_j_the_preparation_leaves_the_index_alone() {
+    let (_tmp, store, _) = with_news();
+    let index = store.join(".git/index");
+    // First another program holds index.lock during the whole preparation;
+    // then a stale stat cache, which a status probe would write back.
+    for held in [true, false] {
+        let (path, lock) = (file(&store, "BUG-2"), store.join(".git/index.lock"));
+        let (seen, log) = (Seen::default(), index.clone());
+        let saw = seen.clone();
+        let mut before = Vec::new();
+        pull_within(&store, move |point| match point {
+            "fetch" => {
+                if held {
+                    std::fs::write(&lock, "another program").unwrap();
+                } else {
+                    let bytes = std::fs::read(&path).unwrap();
+                    std::fs::write(&path, bytes).unwrap();
+                }
+                before = std::fs::read(&log).unwrap();
+            }
+            "prepared" => {
+                let same = std::fs::read(&log).unwrap() == before;
+                saw.lock().unwrap().push(format!("index unchanged: {same}"));
+                let _ = std::fs::remove_file(&lock);
+            }
+            _ => {}
+        })
+        .unwrap();
+        let seen = seen.lock().unwrap().clone();
+        assert!(!seen.is_empty(), "held {held}");
+        assert!(
+            seen.iter().all(|s| s.ends_with("true")),
+            "held {held}: {seen:?}"
+        );
+        assert_eq!(read(&store, "BUG-1").title, "news");
+    }
+}
+
+const TRACKING: &str = "refs/remotes/origin/aida-store";
+
+#[test]
+fn bug_3150_k_two_pulls_fetch_at_once_while_origin_advances() {
+    let (_tmp, store, other) = with_news();
+    // A third fetch holds the tracking ref while both pulls fetch.
+    let lock = store.join(".git").join(format!("{TRACKING}.lock"));
+    std::fs::write(&lock, "").unwrap();
+    let (ready, (go, wait)) = (mpsc::channel(), mpsc::channel::<()>());
+    let (first, mut once, tell) = (store.clone(), true, ready.0);
+    let first = std::thread::spawn(move || {
+        pull_within(&first, move |point| {
+            if point == "prepared" && std::mem::take(&mut once) {
+                tell.send(()).unwrap();
+                wait.recv_timeout(HANG).unwrap();
+            }
+        })
+        .map_err(|e| format!("{e:#}"))
+    });
+    ready.1.recv_timeout(HANG).expect("the first pull prepared");
+    retitle(&other, "BUG-2", "newer");
+    publish(&other, "newer");
+    pull_gated(&store, false, move |point| {
+        if point == "prepared" {
+            let _ = std::fs::remove_file(&lock);
+        }
+    })
+    .unwrap();
+    go.send(()).unwrap();
+    first.join().unwrap().unwrap();
+    assert_eq!(read(&store, "BUG-2").title, "newer");
+    let newest = git(&other, &["rev-parse", "HEAD"]);
+    assert_eq!(git(&store, &["rev-parse", TRACKING]), newest);
+}
+
+#[test]
+fn bug_3150_k2_a_prepared_tip_older_than_the_tracking_ref_does_not_set_it_back() {
+    let (_tmp, store, other) = with_news();
+    let (fetcher, mut once) = (store.clone(), true);
+    let (o, news) = (other.clone(), git(&other, &["rev-parse", "HEAD"]));
+    pull_within(&store, move |point| {
+        if point == "prepared" && std::mem::take(&mut once) {
+            retitle(&o, "BUG-2", "newer");
+            publish(&o, "newer");
+            git(&fetcher, &["fetch", "-q", "origin"]);
+        }
+    })
+    .unwrap();
+    assert_eq!(
+        head_sha(&store).unwrap(),
+        news,
+        "the pull lands what it fetched"
+    );
+    let newest = git(&other, &["rev-parse", "HEAD"]);
+    assert_eq!(git(&store, &["rev-parse", TRACKING]), newest);
+}
+
+#[test]
+fn bug_3150_l_a_failed_fetch_of_a_branch_left_meanwhile_counts_as_moved() {
+    let (_tmp, store, other) = fixture(&[row("BUG-1")]);
+    git(&store, &["checkout", "-q", "-b", "twin"]);
+    retitle(&other, "BUG-1", "news");
+    publish(&other, "news");
+    // `twin` is not on origin; HEAD goes back to aida-store as it is fetched.
+    let (writer, mut once) = (store.clone(), true);
+    pull_within(&store, move |point| {
+        if point == "fetch" && std::mem::take(&mut once) {
+            git(&writer, &["checkout", "-q", "aida-store"]);
+        }
+    })
+    .unwrap();
+    assert_eq!(read(&store, "BUG-1").title, "news");
 }

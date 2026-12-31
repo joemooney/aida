@@ -736,7 +736,7 @@ fn bug_3150_c2_a_file_changed_during_the_preparation_is_read_from_git() {
     let prepared = crate::git_ops::prepare_store_pull(&c.b, "origin", "aida-store");
     seams.with(|s| s.borrow_mut().take());
     let blob = run(&c.b, &["rev-parse", &format!("HEAD:{relative}")]);
-    let gate = prepared.unwrap().2.unwrap().unwrap();
+    let gate = prepared.fetched.unwrap().2.unwrap().unwrap();
     assert_eq!(gate.reader.text[&blob].trim_end(), committed);
 }
 
@@ -754,7 +754,7 @@ fn bug_3150_d2_a_pull_prepared_for_another_branch_than_head_counts_as_moved() {
     publish(&c.a, &news, "news");
     run(&c.b, &["checkout", "-q", "-b", "twin"]);
     let start = head_sha(&c.b).unwrap();
-    let prepared = crate::git_ops::prepare_store_pull(&c.b, "origin", "aida-store").unwrap();
+    let prepared = crate::git_ops::prepare_store_pull(&c.b, "origin", "aida-store");
     let pulled = crate::git_ops::pull_rebase_auto_merge_prepared(&c.b, prepared).unwrap();
     assert!(pulled.is_none(), "HEAD is not on the fetched branch");
     assert_eq!(head_sha(&c.b).unwrap(), start);

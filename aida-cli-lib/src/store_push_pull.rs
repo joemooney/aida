@@ -2619,7 +2619,7 @@ pub(crate) struct StoreLeg {
 /// What one lock window of the store leg pulls with after its commit.
 pub(crate) enum Step {
     Commit,
-    Prepared(Result<aida_core::git_ops::PreparedStorePull>),
+    Prepared(aida_core::git_ops::PreparedStorePull),
     Fetch,
 }
 
@@ -2706,9 +2706,7 @@ pub(crate) fn pull_store_leg_locked(
     // trace:STORY-641 | ai:claude
     let fetch_phase = PullPhase::start("store fetch/merge");
     let pulled = match step {
-        Step::Prepared(p) => {
-            p.and_then(|p| git_ops::pull_rebase_auto_merge_prepared(store_path, p))
-        }
+        Step::Prepared(p) => git_ops::pull_rebase_auto_merge_prepared(store_path, p),
         _ => git_ops::pull_rebase_auto_merge(store_path, "origin", &branch).map(Some),
     };
     let outcome = match pulled {
