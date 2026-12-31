@@ -2835,12 +2835,24 @@ pub(crate) fn behind_main_line(
     behind: Option<usize>,
     scan: Option<&crate::dev_autopromote::GreenScan>,
 ) -> Option<String> {
+    // trace:BUG-3144 | ai:codex
+    use crate::dev_autopromote::Unavailable;
+    let failure = scan.and_then(|s| s.unavailable.as_ref()).map(|failure| {
+        let why = match failure {
+            Unavailable::Forge(at) => format!("could not ask the forge at {at}"),
+            Unavailable::Fetch(at) => format!("could not fetch main at {at}"),
+        };
+        format!("unknown ({why})")
+    });
+    if behind.is_none_or(|n| n == 0) && failure.is_some() {
+        return Some(format!("Behind main:  newest green = {}", failure?));
+    }
     let n = behind?;
     if n == 0 {
         return Some("Behind main:  live is at main (origin/main)".to_string());
     }
     let short = |s: &str| s[..s.len().min(12)].to_string();
-    let green = match scan {
+    let green = failure.unwrap_or_else(|| match scan {
         None => "unknown (no scheduled check recorded)".to_string(),
         Some(scan) => format!(
             "{} (checked {} at origin/main {})",
@@ -2851,7 +2863,7 @@ pub(crate) fn behind_main_line(
             scan.at,
             short(&scan.tip)
         ),
-    };
+    });
     Some(format!(
         "Behind main:  live is {n} commit{} behind main; newest green = {green}",
         if n == 1 { "" } else { "s" }

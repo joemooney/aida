@@ -220,6 +220,11 @@ fn bug_3104_unchanged_and_launch_clear_the_clock() {
 
 /// Fake tick steps: every call is recorded by name.
 struct Fake {
+    waits: Vec<u64>,
+    forge_failures: usize,
+    fetch_once: bool,
+    timeout: bool,
+    forge_program: Option<fn(&Path) -> Result<bool>>,
     // trace:BUG-3104 | ai:codex
     before_lock: Option<Box<dyn FnOnce()>>,
     time: Option<chrono::DateTime<chrono::Utc>>,
@@ -251,6 +256,11 @@ struct Fake {
 impl Fake {
     fn green() -> Self {
         Self {
+            waits: vec![],
+            forge_failures: 0,
+            fetch_once: false,
+            timeout: false,
+            forge_program: None,
             before_lock: None,
             time: None,
             probes: vec![clean_main()],
@@ -285,6 +295,10 @@ where
 }
 
 impl AutopromoteSteps for Fake {
+    fn retry_wait(&mut self, _: &str, delay: Duration) {
+        self.waits.push(delay.as_secs());
+    }
+
     fn before_lock(&mut self) {
         if let Some(change) = self.before_lock.take() {
             change();
@@ -306,6 +320,12 @@ impl AutopromoteSteps for Fake {
     }
     fn fetch(&mut self, _repo: &Path) -> Result<()> {
         self.calls.push("fetch".into());
+        if self.timeout {
+            return Err(anyhow::anyhow!("fetch").context(std::io::ErrorKind::TimedOut));
+        }
+        if std::mem::take(&mut self.fetch_once) {
+            bail!("offline");
+        }
         err(&self.fetch)
     }
     fn rev_parse(&mut self, _repo: &Path, rev: &str) -> Result<String> {
@@ -333,9 +353,34 @@ impl AutopromoteSteps for Fake {
         self.calls.push("contained".into());
         Ok(self.contained.iter().any(|(x, y)| x == h && y == into))
     }
-    fn commit_ci(&mut self, _repo: &Path, sha: &str) -> Result<CommitCi> {
+    fn commit_ci(&mut self, repo: &Path, sha: &str) -> Result<CommitCi> {
         self.calls.push("ci".into());
         self.calls.push(format!("ci {sha}"));
+        if let Err(setting) = &self.ci {
+            return judged_ci(
+                crate::forge::ForgeKind::GitHub,
+                Err(anyhow::anyhow!("{setting}")),
+                lane_only(),
+            );
+        }
+        if self.forge_program.is_some() || self.forge_failures > 0 {
+            let answered = self
+                .forge_program
+                .map(|ask| ask(repo))
+                .transpose()?
+                .unwrap_or(false);
+            self.forge_failures = self.forge_failures.saturating_sub(1);
+            let checks = if answered {
+                lane_only()
+            } else {
+                Err(anyhow::anyhow!("offline"))
+            };
+            return judged_ci(
+                crate::forge::ForgeKind::GitHub,
+                Ok(vec!["CI (lib-0)".into()]),
+                checks,
+            );
+        }
         err(self.ci_by.get(sha).unwrap_or(&self.ci))
     }
     fn wave_guard(&mut self, _repo: &Path, _binary: &Path) -> Result<()> {
@@ -779,7 +824,7 @@ fn unchanged_skips_without_reading_ci_and_is_never_logged() {
     assert_eq!(outcome, TickOutcome::Skipped(Skip::Unchanged));
     assert!(!fake.called("ci"));
     assert_untouched(&fake);
-    log_outcome(&f.paths.log, &outcome).unwrap();
+    log_outcome("", &f.paths.log, &outcome).unwrap();
     assert!(!f.paths.log.exists());
 }
 
@@ -1013,12 +1058,13 @@ fn a_launch_failure_is_reported_at_once() {
 fn a_repeated_skip_is_logged_once_and_a_new_reason_again() {
     let f = fixture();
     let pending = TickOutcome::Skipped(Skip::CiPending("CI on x is still running".into()));
-    log_outcome(&f.paths.log, &pending).unwrap();
-    log_outcome(&f.paths.log, &pending).unwrap();
-    log_outcome(&f.paths.log, &TickOutcome::Skipped(Skip::Unchanged)).unwrap();
+    log_outcome("", &f.paths.log, &pending).unwrap();
+    log_outcome("", &f.paths.log, &pending).unwrap();
+    log_outcome("", &f.paths.log, &TickOutcome::Skipped(Skip::Unchanged)).unwrap();
     let red = TickOutcome::Skipped(Skip::CiRed("CI on x failed".into()));
-    log_outcome(&f.paths.log, &red).unwrap();
+    log_outcome("", &f.paths.log, &red).unwrap();
     log_outcome(
+        "",
         &f.paths.log,
         &TickOutcome::Launched {
             sha: TARGET.into(),
@@ -1027,7 +1073,7 @@ fn a_repeated_skip_is_logged_once_and_a_new_reason_again() {
         },
     )
     .unwrap();
-    log_outcome(&f.paths.log, &pending).unwrap();
+    log_outcome("", &f.paths.log, &pending).unwrap();
     let body = fs::read_to_string(&f.paths.log).unwrap();
     let kinds: Vec<&str> = body
         .lines()
@@ -1596,6 +1642,7 @@ fn the_read_only_phase_fits_the_budget() {
 fn a_not_live_source_skip_is_never_logged() {
     let f = fixture();
     log_outcome(
+        "",
         &f.paths.log,
         &TickOutcome::Skipped(Skip::NotLiveSource("another clone".into())),
     )
@@ -2067,6 +2114,7 @@ fn dev_status_reports_the_distance_and_the_newest_green_commit() {
         "{line}"
     );
     let scan = GreenScan {
+        unavailable: None,
         at: "2026-11-19T18:00:00Z".into(),
         tip: TARGET.into(),
         newest_green: Some(OLDER.into()),
@@ -2418,7 +2466,7 @@ fn story_3148_change_contained_sees_a_squash_and_not_an_unrelated_main() {
     git(&["add", "-A"]);
     git(&["commit", "-qm", "later"]);
     let squashed = git(&["rev-parse", "HEAD"]);
-    let mut real = RealAutopromoteSteps;
+    let mut real = RealAutopromoteSteps::default();
     let repo = dir.path();
     assert!(!real.is_ancestor(repo, &head, &squashed).unwrap());
     assert!(real.change_contained(repo, &head, &squashed).unwrap());
@@ -2427,4 +2475,142 @@ fn story_3148_change_contained_sees_a_squash_and_not_an_unrelated_main() {
     let missing = "4".repeat(40);
     let unknown = real.change_contained(repo, &missing, &squashed);
     assert!(!matches!(unknown, Ok(true)), "{unknown:?}");
+}
+
+// trace:BUG-3144 | ai:codex
+#[cfg(unix)]
+fn bug_3144_forge(repo: &Path) -> Result<bool> {
+    Ok(std::process::Command::new("/bin/sh")
+        .current_dir(repo)
+        .args(["-c", "test -f asked || { touch asked; exit 1; }"])
+        .status()?
+        .success())
+}
+
+#[cfg(unix)]
+#[test]
+fn bug_3144_recovers() {
+    let f = fixture();
+    let mut fake = Fake::green();
+    fake.forge_program = Some(bug_3144_forge);
+    assert!(matches!(tick(&f, &mut fake), TickOutcome::Launched { .. }));
+    assert_eq!(ci_reads(&fake), [TARGET, TARGET]);
+    assert_eq!(fake.waits, [5]);
+}
+
+#[test]
+fn bug_3144_unreachable() {
+    let f = fixture();
+    let live = &f.layout.live_dir;
+    let before = fs::read(live.join(PROMOTED_FILE)).unwrap();
+    let mut fake = Fake::green();
+    fake.forge_failures = 10;
+    assert_eq!(skip_reason(&tick(&f, &mut fake)), "ci-unknown");
+    assert_eq!(fake.waits, [5, 15]);
+    assert_eq!(ci_reads(&fake), [TARGET; 3]);
+    assert_untouched(&fake);
+    assert_eq!(fs::read(live.join(PROMOTED_FILE)).unwrap(), before);
+    assert!(read_state(live).is_none());
+    let scan = read_scan(live).unwrap();
+    let line = crate::dev_build::behind_main_line(Some(1), Some(&scan)).unwrap();
+    assert!(line.contains(&format!(
+        "newest green = unknown (could not ask the forge at {})",
+        scan.at
+    )));
+}
+
+#[test]
+fn bug_3144_answers_and_settings() {
+    let f = fixture();
+    for ci in [
+        pending(),
+        red(),
+        Ok(CommitCi::NoChecks),
+        Ok(CommitCi::MissingRequired("CI".into())),
+        Err("bad setting".into()),
+    ] {
+        let mut fake = Fake::green();
+        fake.ci = ci;
+        tick(&f, &mut fake);
+        assert_eq!(ci_reads(&fake), [TARGET]);
+        assert!(fake.waits.is_empty());
+        assert_untouched(&fake);
+        assert!(read_scan(&f.layout.live_dir).unwrap().unavailable.is_none());
+    }
+}
+
+#[test]
+fn bug_3144_shared_limit() {
+    let f = fixture();
+    let mut fake = walk_fake(&[TARGET, MID, OLDER, OLDEST], &[]);
+    fake.forge_failures = 5;
+    fake.expect = OLDEST.into();
+    tick(&f, &mut fake);
+    assert!(fake.called("spawn"));
+    assert_eq!(fake.waits, [5, 15]);
+    assert_eq!(
+        ci_reads(&fake),
+        [TARGET, TARGET, TARGET, MID, OLDER, OLDEST]
+    );
+    assert!(read_scan(&f.layout.live_dir).unwrap().unavailable.is_none());
+}
+
+#[test]
+fn bug_3144_budget() {
+    let f = fixture();
+    let mut fake = Fake::green();
+    fake.forge_failures = 1;
+    let end = Instant::now() + CI_READ_RESERVE + Duration::from_secs(3);
+    let result = run_tick(&f.layout, &f.paths, &mut fake, end).unwrap();
+    assert_eq!(skip_reason(&result), "ci-unknown");
+    assert_eq!(ci_reads(&fake), [TARGET]);
+    assert!(fake.waits.is_empty());
+}
+
+#[test]
+fn bug_3144_fetch() {
+    let f = fixture();
+    let live = &f.layout.live_dir;
+    let mut fake = Fake::green();
+    fake.ci = red();
+    tick(&f, &mut fake);
+    let old = read_scan(live).unwrap();
+    for timeout in [false, true] {
+        let mut fake = Fake::green();
+        fake.fetch = Err("offline".into());
+        fake.timeout = timeout;
+        assert_eq!(skip_reason(&tick(&f, &mut fake)), "fetch-failed");
+        assert_eq!(fake.waits, if timeout { vec![] } else { vec![5] });
+        assert_eq!(
+            fake.calls.iter().filter(|c| *c == "fetch").count(),
+            if timeout { 1 } else { 2 }
+        );
+        assert_untouched(&fake);
+        let mut scan = read_scan(live).unwrap();
+        let line = crate::dev_build::behind_main_line(Some(0), Some(&scan)).unwrap();
+        assert!(line.contains("could not fetch main at "));
+        scan.unavailable = None;
+        assert_eq!(scan, old);
+    }
+    let mut fake = Fake::green();
+    fake.fetch_once = true;
+    tick(&f, &mut fake);
+    assert_eq!(fake.waits, [5]);
+    assert!(fake.called("spawn"));
+    assert!(read_scan(live).unwrap().unavailable.is_none());
+}
+
+#[test]
+fn bug_3144_clears() {
+    let f = fixture();
+    let live = &f.layout.live_dir;
+    fs::write(live.join(SCAN_FILE), r#"{"at":"then","tip":"abc"}"#).unwrap();
+    assert!(read_scan(live).unwrap().unavailable.is_none());
+    let mut fake = Fake::green();
+    fake.forge_failures = 3;
+    tick(&f, &mut fake);
+    assert!(read_scan(live).unwrap().unavailable.is_some());
+    fake.ci = pending();
+    assert_eq!(skip_reason(&tick(&f, &mut fake)), "ci-pending");
+    assert!(read_scan(live).unwrap().unavailable.is_none());
 }
