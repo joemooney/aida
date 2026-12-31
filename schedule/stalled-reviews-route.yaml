@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: approved heads land one at a time in order; 6794 landed 21:39, 6792 in full CI, batch 6809 next
+due_since: 2026-12-31T05:10:52.370637423Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-31T05:01:06.324942030Z
+  job: stalled-reviews
+  error: 'exit 1: '
