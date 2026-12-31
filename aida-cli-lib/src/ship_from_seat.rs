@@ -3133,11 +3133,20 @@ fn finish_published(
         if std::fs::read_to_string(&receipt).is_ok_and(|state| state == "delivered") {
             return Ok(());
         }
-        let head = forge.change_metadata(pr, &mut crate::network_retry::NoopSink)?;
+        // trace:BUG-3164 | ai:claude
+        let own = match forge.kind() {
+            crate::forge::ForgeKind::GitLab => Some(origin_request(main, branch)?),
+            _ => None,
+        };
+        let (forge, change): (&dyn crate::forge::Forge, _) = match &own {
+            Some((forge, found)) => (forge, found),
+            None => (&*forge, &change),
+        };
+        let head = forge.change_metadata(change.id, &mut crate::network_retry::NoopSink)?;
         require_publication_change(branch, &head.head_ref, head.is_cross_repository)?;
         // Reserve before posting because an error can leave delivery ambiguous.
         std::fs::File::create_new(&receipt).context("a prior notice attempt may have posted")?;
-        forge.comment(&change, &format!("Published commit `{tip}`. {note}"))?;
+        forge.comment(change, &format!("Published commit `{tip}`. {note}"))?;
         Ok(aida_core::fs_atomic::write_atomic(&receipt, "delivered")?)
     })();
     (deps.after_open)(main, branch);
@@ -3158,6 +3167,22 @@ fn finish_published(
         );
     }
     Ok(())
+}
+
+/// The open request of `branch` in the GitLab project that `origin` names, with
+/// a client bound to it. A number counts only in the project it came from, and
+/// `glab` alone would pick one, in a fork often the upstream.
+// trace:BUG-3164 | ai:claude
+pub(crate) fn origin_request(
+    main: &Path,
+    branch: &str,
+) -> Result<(crate::forge::GitLabForge, crate::forge::ChangeRef)> {
+    use crate::forge::Forge as _;
+    let forge = crate::forge::GitLabForge::for_review(main)?;
+    match forge.change_for_branch(branch)? {
+        crate::forge::ChangeLookup::Found(change) => Ok((forge, change)),
+        other => anyhow::bail!("no open request of `{branch}` in origin's project: {other:?}"),
+    }
 }
 
 /// D2 (BUG-2696): `title` with its single-spec trailer switched to the form

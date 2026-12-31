@@ -2639,7 +2639,7 @@ fn resolve_comparison_endpoints_with_pr_context(
     Ok(("workspace".to_string(), head_sha, None, None, None))
 }
 
-/// The origin's forge client, pinned to the origin repository on GitHub. It
+/// The origin's forge client, pinned to the origin repository. It
 /// reads `--pr` metadata and posts `--post-comment`, so no raw forge CLI or
 /// HTTP call with ambient tokens is made here.
 // trace:TASK-3862 STORY-3120 | ai:claude
@@ -2648,6 +2648,10 @@ fn pr_forge(project_root: &Path) -> Result<Box<dyn crate::forge::Forge>> {
     Ok(match forge.forge_kind() {
         crate::forge::ForgeKind::GitHub => {
             Box::new(crate::forge::GitHubForge::for_review(project_root)?)
+        }
+        // trace:BUG-3164 | ai:claude
+        crate::forge::ForgeKind::GitLab => {
+            Box::new(crate::forge::GitLabForge::for_review(project_root)?)
         }
         kind => crate::forge::forge_for_kind(project_root, kind),
     })

@@ -545,7 +545,15 @@ pub(crate) fn announce(main: &Path, spec: &str, branch: &str, text: &str, pr: Op
             base: String::new(),
             title: None,
         };
-        if let Err(e) = crate::forge::forge_for_open_change(main).comment(&change, text) {
+        // trace:BUG-3164 | ai:claude
+        use crate::forge::Forge as _;
+        let forge = crate::forge::forge_for_open_change(main);
+        let posted = match forge.kind() {
+            crate::forge::ForgeKind::GitLab => crate::ship_from_seat::origin_request(main, branch)
+                .and_then(|(forge, found)| forge.comment(&found, text)),
+            _ => forge.comment(&change, text),
+        };
+        if let Err(e) = posted {
             eprintln!("implementer: could not note the salvage on PR #{id}: {e:#}");
         }
     }
