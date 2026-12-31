@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-31T01:12:07.539689988Z
+modified_at: 2026-12-31T01:12:10.072764285Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18382c08
@@ -782,6 +782,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-31T01:12:07.164481380Z
   modified_at: 2026-12-31T01:12:07.164481380Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c9a7-88c7-7403-b177-c51e88c27e02
+  author: joe
+  content: 'PR 6799: review 1 of bcc405c2: exit code 45 alone taken for a refusal; date branch worked out too early; queue row and status taken back without comparing; forge error lost; planning child; dispatch lane''s folder; a mere claim counts as a lane'
+  created_at: 2026-12-31T01:12:09.671971067Z
+  modified_at: 2026-12-31T01:12:09.671971067Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
