@@ -203,6 +203,7 @@ pub struct SendMail<'a> {
     pub target: Option<Target<'a>>,
     pub subject: Option<String>,
     pub thread: Option<&'a str>,
+    pub allow_new_thread: bool,
     pub in_reply_to: Option<&'a str>,
     pub urgent: bool,
     pub intent: &'a str,
@@ -255,8 +256,9 @@ fn send_with_notes(at: &MailPlace, req: SendMail, notes: &mut Vec<Note>) -> Resu
     let mut fallback = None;
     let mut personal = None;
     let mut directory = || {
-        let result = RecipientDirectory::load_for_send(root, at.store_root);
-        if let Ok(d) = &result {
+        let mut result = RecipientDirectory::load_for_send(root, at.store_root);
+        if let Ok(d) = &mut result {
+            d.command_hints = req.words.queue_hint;
             notes.extend_from_slice(d.warnings());
         }
         result
@@ -346,7 +348,13 @@ fn send_with_notes(at: &MailPlace, req: SendMail, notes: &mut Vec<Note>) -> Resu
         }
     }
     let thread = match req.thread {
-        Some(t) => resolve_mailbox_thread(merged, t, true).map_err(|e| at.missing(t, e, false))?,
+        Some(t) => resolve_mailbox_thread(merged, t, req.allow_new_thread).map_err(|e| {
+            if e.is::<MailboxResolveFailure>() {
+                at.missing(t, e, false)
+            } else {
+                NotFound.refuse(e.context("thread not found"))
+            }
+        })?,
         None => parent
             .as_ref()
             .map_or_else(|| id.clone(), |m| m.thread_id.clone()),

@@ -353,7 +353,7 @@ longer decides whether a source can retire.
 
 Any MCP-speaking agent (Codex, Cursor, etc.) participates through two MCP tools:
 
-- **`send_message`** — the equivalent of `aida mailbox send`
+- **`send_message`** — sends a message to `to` or broadcasts it with `broadcast: true`. Omit `to` to reply to the sender. Shortened IDs are allowed. Unknown or ambiguous `in_reply_to` or `thread` values are refused.
 - **`read_inbox`** — the equivalent of `aida mailbox inbox`. A **non-marking read by default** (a peek); pass `mark_seen: true` to ack, or `unread: true` to return only the unread slice. With `mark_seen` the response carries `"ack": "requested"` (and `ack_count`): the ACK is committed only after that response was written and flushed, so the response can never claim it was committed. If the commit then fails, no second JSON-RPC message is sent; the server logs one line on stderr (no message IDs or bodies) and the messages stay unread for the next `read_inbox`. `"ack": "refused"` with an `ack_note` means nothing was planned (for example, the view was partial).
 
 This is what makes the mailbox *cross-vendor*: a Codex agent and a Claude agent exchange messages through the same substrate-resident mailbox.

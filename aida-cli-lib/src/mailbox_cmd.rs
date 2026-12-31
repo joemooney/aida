@@ -451,6 +451,7 @@ pub(crate) fn handle_mailbox_command<'a>(
                     to.as_deref().map(engine::Target::Named)
                 },
                 subject: subject.clone(),
+                allow_new_thread: true,
                 thread: thread.as_deref(),
                 in_reply_to: in_reply_to.as_deref(),
                 urgent: *urgent,
@@ -465,7 +466,7 @@ pub(crate) fn handle_mailbox_command<'a>(
                         explicit_report_to: true
                     }
                 ),
-                sender: Box::new(|| mail_sender(from.as_deref())),
+                sender: Box::new(|| mail_sender(from.as_deref(), None)),
                 provenance: mail_provenance,
                 words: SEND_WORDS,
                 reply_recipient: resolve_reply_recipient,
@@ -1142,13 +1143,29 @@ pub(crate) const SEND_WORDS: engine::Words = engine::Words {
 };
 
 // trace:BUG-1533 trace:BUG-1592 trace:STORY-2745 trace:STORY-2767 | ai:claude
-pub fn mail_sender(from: Option<&str>) -> engine::Sender {
-    let (name, source) = crate::resolve_mail_sender_identity(from);
+// A server serves a specific project. The CLI keeps its cwd and launch-seat fallback.
+// trace:STORY-4656 | ai:codex
+pub fn mail_sender(from: Option<&str>, root: Option<&std::path::Path>) -> engine::Sender {
+    let (name, source) = match root {
+        None => crate::resolve_mail_sender_identity(from),
+        Some(root) => {
+            let entry = crate::agent_handle::current_session_entry_in(
+                &crate::main_worktree_root_from(root),
+            );
+            crate::resolve_mail_sender_identity_with(
+                from,
+                entry.as_ref().and_then(crate::agent_handle::valid_handle),
+            )
+        }
+    };
     engine::Sender {
         name,
         source,
         role: crate::resolve_mail_sender_role(),
-        seat: crate::resolve_mail_sender_seat(),
+        seat: root.map_or_else(
+            crate::resolve_mail_sender_seat,
+            crate::resolve_mail_sender_seat_in,
+        ),
     }
 }
 
@@ -1159,7 +1176,7 @@ pub fn mail_provenance(root: &std::path::Path) -> engine::Provenance {
     )
 }
 
-pub(crate) fn mail_received(root: &std::path::Path, to: &aida_core::mailbox::Recipient) {
+pub fn mail_received(root: &std::path::Path, to: &aida_core::mailbox::Recipient) {
     // STORY-1226: the event fast-path for `on = ["MailReceived"]`
     // schedule jobs (mailbox-triage). Best-effort, never fails the send.
     // trace:STORY-1226 | ai:claude
@@ -2070,7 +2087,7 @@ fn print_left_out(count: usize) {
 /// A parent with no sender seat goes to its sender's role, else its id, the
 /// first that resolves. Returns the address used and its resolution.
 // trace:STORY-2745 | ai:claude
-pub(crate) fn resolve_reply_recipient(
+pub fn resolve_reply_recipient(
     directory: &crate::mailbox_resolver::RecipientDirectory,
     parent: &aida_core::mailbox::Message,
     queue_for_role: bool,
@@ -2097,9 +2114,14 @@ pub(crate) fn resolve_reply_recipient(
         }
     }
     anyhow::bail!(
-        "reply refused: the sender of {} is not reachable ({}); pass --to",
+        "reply refused: the sender of {} is not reachable ({}); pass {}",
         parent.id,
-        refusals.join("; ")
+        refusals.join("; "),
+        if directory.command_hints {
+            "--to"
+        } else {
+            "`to`"
+        }
     )
 }
 

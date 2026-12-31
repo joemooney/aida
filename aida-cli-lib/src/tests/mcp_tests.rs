@@ -6556,3 +6556,278 @@ fn story_1650_history_status_flow_mcp_collision_evidence() {
         .unwrap();
     assert_eq!(result["content"], json!([{"type": "text", "text": text}]));
 }
+
+// trace:STORY-4656 | ai:codex
+mod send_rules {
+    use super::*;
+    use crate::mailbox_store::{read_local_messages, write_message};
+    use crate::mailbox_view::tests::{mail, mail_repo};
+    use aida_core::mailbox::{Message, Recipient};
+
+    fn fixture(root: &Path) -> McpServer<'static> {
+        let server = mk_server(root);
+        crate::agent_registry::register_existing_agent(
+            root,
+            "claude",
+            std::process::id(),
+            "reviewer".into(),
+            None,
+            root.into(),
+            Some("sender".into()),
+            None,
+        )
+        .unwrap();
+        for id in ["parent-one", "parent-two"] {
+            let mut m = mail(id, "sender", 10, false);
+            m.to = Recipient::Broadcast;
+            m.thread_id = "conversation".into();
+            write_message(root, &m).unwrap();
+        }
+        server
+    }
+
+    fn refused(server: &McpServer, args: Value, reason: &str) {
+        let before = read_local_messages(&server.mailbox_root()).unwrap().len();
+        let err = server.tool_send_message(&args).unwrap_err();
+        assert!(
+            err.contains(reason) && !err.contains("--") && !err.contains("private-secret"),
+            "{args}: {err}"
+        );
+        if let Some(q) = args["in_reply_to"]
+            .as_str()
+            .filter(|_| reason == "not found" || reason == "ambiguous")
+        {
+            assert!(
+                err.starts_with(&format!(
+                    "in_reply_to '{q}' was not resolved; reply refused"
+                )),
+                "{err}"
+            );
+        }
+        assert_eq!(
+            read_local_messages(&server.mailbox_root()).unwrap().len(),
+            before
+        );
+    }
+
+    #[test]
+    fn story_4656_s5_refusals() {
+        let repo = mail_repo();
+        let server = fixture(&repo.main);
+        // (a,c) Main silently starts a thread or stores arbitrary thread text.
+        for field in ["in_reply_to", "thread"] {
+            for (q, reason) in [("missing", "not found"), ("parent-", "ambiguous")] {
+                refused(
+                    &server,
+                    json!({"body":"reply","broadcast":true,(field):q}),
+                    reason,
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn story_4656_s5_words() {
+        let repo = mail_repo();
+        let server = mk_server(&repo.main);
+        for (args, reason) in [
+            (
+                json!({"body":"hi"}),
+                "specify `to` (an agent) or `broadcast: true`",
+            ),
+            (
+                json!({"body":"hi","broadcast":true,"intent":"bad"}),
+                "invalid intent 'bad'; expected one of: fyi, request, handoff",
+            ),
+            (
+                json!({"body":"your tally","broadcast":true}),
+                "pass allow_second_person",
+            ),
+            (json!({"body":"hi","to":"implementer"}), "0 live"),
+            (
+                json!({"body":"hi","to":"unknown-agent"}),
+                "unknown recipient",
+            ),
+            (json!({"body":"hi","to":"seat:unknown"}), "seat"),
+        ] {
+            refused(&server, args, reason);
+        }
+        write_message(&repo.main, &mail("lost", "someone", 10, false)).unwrap();
+        refused(
+            &server,
+            json!({"body":"hi","in_reply_to":"lost"}),
+            "not reachable",
+        );
+    }
+
+    fn sent(args: Value) -> Message {
+        let repo = mail_repo();
+        let server = fixture(&repo.main);
+        let answer = server.tool_send_message(&args).unwrap();
+        let m = read_local_messages(&repo.main)
+            .unwrap()
+            .into_iter()
+            .find(|m| m.body == "reply")
+            .unwrap();
+        assert!(answer.starts_with(&format!("Message sent: {} (thread {})", m.id, m.thread_id)));
+        m
+    }
+
+    #[test]
+    fn story_4656_s5_prefix() {
+        // (b,c) Main stores both shortened IDs verbatim.
+        let m = sent(
+            json!({"body":"reply","to":"sender","in_reply_to":"parent-o","thread":"parent-t"}),
+        );
+        assert_eq!(m.in_reply_to.as_deref(), Some("parent-one"));
+        assert_eq!(m.thread_id, "conversation");
+    }
+
+    #[test]
+    fn story_4656_s5_recipient() {
+        // (d) Main demands to even for replies.
+        let m = sent(json!({"body":"reply","in_reply_to":"parent-one"}));
+        assert_eq!(m.to, Recipient::Agent("sender".into()));
+    }
+
+    #[test]
+    fn story_4656_s5_empty() {
+        // Main retains blank subject, parent and thread, rejects blank target and intent,
+        // and already falls back for a blank sender.
+        for field in ["to", "in_reply_to", "thread", "subject", "from", "intent"] {
+            for blank in ["", " \t"] {
+                let mut args = json!({"body":"reply","to":"sender"});
+                if field == "to" {
+                    args["in_reply_to"] = json!("parent-one");
+                }
+                args[field] = json!(blank);
+                let m = sent(args);
+                assert_eq!(m.subject, None);
+                assert!(!m.from.trim().is_empty());
+                assert_eq!(m.intent, aida_core::mailbox::Intent::Fyi);
+                if field != "to" {
+                    assert_eq!(m.thread_id, m.id);
+                    assert_eq!(m.in_reply_to, None);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn story_4656_s5_event() {
+        // (e) Main writes only the envelope.
+        let repo = mail_repo();
+        fixture(&repo.main)
+            .tool_send_message(&json!({"body":"reply","to":"sender"}))
+            .unwrap();
+        assert!(crate::events::read_all(&repo.main)
+            .iter()
+            .any(|e| matches!(&e.kind,crate::events::EventKind::MailReceived{to} if to=="sender")));
+    }
+
+    #[test]
+    fn story_4656_s5_seat() {
+        // (h) Main already uses the served registry, unlike the CLI.
+        assert_sender_seat_from_served_project(Some("integration"), Some("other"));
+    }
+
+    #[test]
+    fn story_4656_s5_parity() {
+        use crate::mailbox_cmd::{handle_mailbox_command, MailboxArgs};
+        let _env = crate::test_env::AgentSessionIsolation::apply(&[]);
+        let repo = mail_repo();
+        let server = fixture(&repo.main);
+        let cmd = crate::TEST_CLI
+            .try_parse_from([
+                "aida",
+                "mailbox",
+                "send",
+                "reply",
+                "--to",
+                "sender",
+                "--from",
+                "alice",
+                "--in-reply-to",
+                "parent-o",
+            ])
+            .unwrap();
+        let MailboxArgs { inner } = cmd.command.registered::<MailboxArgs>();
+        handle_mailbox_command(&inner, &repo.store).unwrap();
+        server
+            .tool_send_message(
+                &json!({"body":"reply","to":"sender","from":"alice","in_reply_to":"parent-o"}),
+            )
+            .unwrap();
+        let rows: Vec<_> = read_local_messages(&repo.main)
+            .unwrap()
+            .into_iter()
+            .filter(|m| m.body == "reply")
+            .map(|mut m| {
+                m.id.clear();
+                m.timestamp = 0;
+                json!(m)
+            })
+            .collect();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0], rows[1]);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn story_4656_s5_session() {
+        use crate::agent_registry::{self, AgentBinaryIdentity};
+        use std::os::unix::process::CommandExt;
+        const SID: &str = "story-4656-s5";
+        if aida_core::exec_context::Environment::capture()
+            .var("CLAUDE_CODE_SESSION_ID")
+            .ok()
+            != Some(SID)
+        {
+            let status = std::process::Command::new("bash")
+                .arg0("claude")
+                .args(["-c", r#""$@"; exit $?"#, "claude"])
+                .arg(crate::aida_bin::current_executable_path().unwrap())
+                .args(["story_4656_s5_session", "--nocapture"])
+                .env("AIDA_AGENT_TYPE", "claude")
+                .env("CLAUDE_CODE_SESSION_ID", SID)
+                .status()
+                .unwrap();
+            return assert!(status.success());
+        }
+        let repo = mail_repo();
+        let root = &repo.main;
+        let server = mk_server(root);
+        let binary = AgentBinaryIdentity::new("fixture".into(), "fixture".into());
+        let mut row =
+            agent_registry::touch_session_start_agent(root, root, Some(SID), &binary).unwrap();
+        let key = crate::agent_handle::mail_sender_session(root)
+            .unwrap()
+            .into_address();
+        write_message(root, &mail("private-secret", &key, 10, false)).unwrap();
+        let args = json!({"body":"first","broadcast":true,"in_reply_to":"private"});
+        server.tool_send_message(&args).unwrap();
+        row.id.push_str("-duplicate");
+        row.name = None;
+        agent_registry::write_entry(root, &row).unwrap();
+        server
+            .tool_send_message(&json!({"body":"second","broadcast":true}))
+            .unwrap();
+        let rows = read_local_messages(root).unwrap();
+        let stamp = |body: &str| {
+            rows.iter()
+                .find(|m| m.body == body)
+                .unwrap()
+                .from_session
+                .clone()
+        };
+        // (f) Main leaves both empty and accepts the hidden parent.
+        assert_eq!(stamp("second"), None);
+        assert_eq!(stamp("first"), Some(key));
+        refused(&server, args, "not found");
+        refused(
+            &server,
+            json!({"body":"third","broadcast":true,"thread":"private"}),
+            "not found",
+        );
+    }
+}
