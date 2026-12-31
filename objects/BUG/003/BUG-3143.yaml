@@ -30,12 +30,12 @@ description: |
 
   DECISION (agent, 2026-12-30 21:42): not noticed within ten minutes, but at the next review; the limit of three attempts stays.
   Why: the smaller change needs no watcher of its own, and the limit protects against endless paid reviews.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:16.139167Z
-modified_at: 2026-12-31T13:53:24.272294242Z
+modified_at: 2026-12-31T14:08:34.339907899Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:09aec7b9
@@ -576,6 +576,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2cc6e-5c23-71b1-8164-e84fb7e06291
+  author: joe
+  timestamp: 2026-12-31T14:08:34.339902231Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
