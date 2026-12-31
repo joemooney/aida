@@ -24,7 +24,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:20:24.589075959Z
-modified_at: 2026-12-31T07:38:40.713763209Z
+modified_at: 2026-12-31T08:17:55.908697787Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:235c5360
@@ -414,6 +414,21 @@ comments:
   modified_at: 2026-12-31T07:34:43.982142075Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb2d-572f-71f1-9802-76ed1791b0dc
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 85037992eb1989461621e5f4cc68cd706dbb4e7a and the pending changes. I read the merge-base diff against origin/main, the native diff against HEAD and the worktree status.
+    AC1: [evidence: behavioral-test] PASS. bug_3135_two_specs, bug_3135_preview, bug_3135_title_only, bug_3135_wrong_number and bug_3135_fetch exercise the command, request identity and commit coverage. queue_cmd/work.rs:1805 limits the maker to ambiguous backing specs on real pickup. review_gates.rs:1357 checks the head before counting.
+    AC2: [evidence: behavioral-test] PASS. bug_3135_log and bug_3135_log_shelved use real CLI logs. task_1993_review_watch_tests.rs:7472 checks three delays and the cap. At line 7520 the test checks the held marker and display status before checking that the next selection skips.
+    AC3: [evidence: behavioral-test] PASS. bug_3135_metadata and bug_3135_failed check the reason and command, including shell quoting. bug_3135_closed and bug_3135_shelved check the story, status, absence of a repeat command, no filing and an empty queue at bug_2404_add_output_identity_tests.rs:974.
+    AC4: [evidence: behavioral-test] PASS. bug_3135_single starts standalone review. bug_3135_two_specs reuses a queued story. bug_3135_force_shelved queues the existing story once and starts one lease. queue_cmd/work.rs:1816 and 1849 carry the force decision through both lookups.
+    Probe findings. Both lookups use the same case-insensitive title prefix and exact number. The maker checks the request number, branch and head. The shell-quoted branch test covers parentheses and a multiline error. Empty coverage, a single spec and multiple specs have separate command tests. Simultaneous inventory reads can still produce duplicate stories. A failed handoff can repair links on retry. The force path remains behind the existing terminal, archive and deferral checks at work.rs:160 and 188. No authority gates, contract clauses or existing assertions were removed. The watch helper checks the expected status at the caller of the log reader.
+    Validation. The first temporary fault harness used ignored tests which the isolation helper skipped. I removed the ignore flags and reran it. Omitting the hold failed both shelved tests while both Completed cases passed. Holding even with force and dropping force on reload each failed the forced case. The clean diff matched the saved one byte for byte. All 16 BUG-3135 tests, 63 CI guards, 37 Python ratchets, portability, store-writer checks, the CLI build and the fast gate passed. The lane refused cargo fmt and the standalone cargo-fmt workspace check passed.
+  created_at: 2026-12-31T08:17:55.908697787Z
+  modified_at: 2026-12-31T08:17:55.908697787Z
+  session_id: 01a2cb08d399
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c754-2be4-75f1-b37e-124bf8c4f169
   author: joe
