@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T04:15:36.195448396Z
-modified_at: 2026-12-31T10:50:07.489259284Z
+modified_at: 2026-12-31T11:38:16.760583912Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:298ea701
@@ -296,6 +296,23 @@ comments:
   modified_at: 2026-12-31T08:44:27.222731942Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cbe4-c59c-7be3-9dbf-e1a9ebd3cde0
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 407d772fd8afcfc9ed2cec9a910d9ca7bbee6e62 and the pending native-seat diff. The branch diff is empty before host publication. The temporary merge check against 3e7e53a2b35a43170561a58d77f78fd1a547fd3e showed no conflicts. No untracked files.
+
+    AC1 [evidence: documentation-inspection] PASS. workflow-patterns.md:138–214 contains the seven sections and 29 exact list points. The 50-row body accounts for 27 kept, 19 moved and 4 dropped. workflow-lessons.md:364 onward contains the 19 moved headings. The guide measures 16,966 bytes.
+
+    AC2 [evidence: behavioral-test] PASS. Both obsolete path entries are gone from scripts/doc-path-exceptions.json. The template checker, doc-path audit and 14 template-link tests passed, including the size and machine-detail cases.
+
+    AC3 [evidence: behavioral-test] PASS. I matched all 167 wiki links to headings or filenames and checked the nine memory exceptions. The review caught a duplicate section link and four obsolete internal references, now corrected. The hook test and stop-relay test passed. I checked literal syntax, exact spelling, mixed targets, repeated links, both two-point lessons, trailing newlines and mirror parity. No authority or contract changes.
+
+    AC4 [evidence: behavioral-test] PARTIAL. The build-free sync and check recipes used by the repository tests passed, including byte parity. The portable-pack Rust test passed separately. The lane runner refused make sync-templates, so the full Make targets remain for host validation. The discipline-sum check and guide refresh tests passed. All 53 fast checks passed on the pending changes with umask 022. The host must run the post-commit gate.
+  created_at: 2026-12-31T11:38:16.760583912Z
+  modified_at: 2026-12-31T11:38:16.760583912Z
+  session_id: 01a2cbb85b00
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c649-7b46-7101-9085-fce96ee575ce
   author: joe
