@@ -1354,7 +1354,8 @@ fn nearest_harness() -> Option<(usize, u32, &'static str)> {
         .min_by_key(|(depth, _, _)| *depth)
 }
 
-fn current_session_entry_in(root: &Path) -> Option<AgentRegistryEntry> {
+// trace:STORY-4656 | ai:codex
+pub(crate) fn current_session_entry_in(root: &Path) -> Option<AgentRegistryEntry> {
     if let Some((_, pid, vendor)) = nearest_harness() {
         return live_session_entries(root, |e| e.pid == pid && e.agent_type == vendor)
             .into_iter()
