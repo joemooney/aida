@@ -47,7 +47,7 @@ fn clone_with(config: &str, remotes: &[(&str, &str)], authoritative: bool) -> te
 }
 
 const ONE_HUB: &str = "[store.hubs]\ngithub = \"https://github.com/joemooney/aida.git\"\n";
-const TWO_HUBS: &str = "[store.hubs]\ngithub = \"https://github.com/joemooney/aida.git\"\ngitlab = \"ssh://git@gitlab.joemooney.com:2222/ai/aida.git\"\n";
+const TWO_HUBS: &str = "[store.hubs]\ngithub = \"https://github.com/joemooney/aida.git\"\ngitlab = \"ssh://git@gitlab.example.test:2222/ai/aida.git\"\n";
 
 #[test]
 fn one_hub_reached_by_a_remote_is_hub_cas_on_that_remote() {
