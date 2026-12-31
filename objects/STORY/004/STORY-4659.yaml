@@ -1,0 +1,52 @@
+id: 01a2c96a-4ae3-7481-9a42-8eadf9ddd204
+spec_id: STORY-4659
+agreed_id: STORY-4659
+title: The watchers ask the forge once per pass instead of several times per open pull request
+description: |
+  ORIGIN (agent, 2026-12-30 17:05): measured after a day on which new outside connections were refused for up to a minute at a time.
+
+  ## What happens
+  On the operator's computer AIDA starts `gh` about 50 times a minute, all day, with 7 open pull requests. The program's own log of forge calls (last hour, all projects of the computer): 2,988 calls, of these review watch 1,294, unnamed command calls 1,041, auto-train 634, main watch 19.
+
+  Counted from the running processes for 11 minutes (814 starts, scripts included):
+
+  | Who | Calls | What |
+  |---|---|---|
+  | review watch (`advisor loops worker`) | 365 | 224 `api`, 128 `pr view` (each open request about twice a minute), 13 `--version` |
+  | auto-train (`train-worker`) | 164 | 94 `api`, 48 `pr view`, 15 `browse --no-browser`, 7 `--version` |
+  | `notify check` | 70 | 33 `browse --no-browser`, only to learn the project's address, 29 `api`, 8 `--version` |
+  | `review --promote-approved-heads` | 14 | `api` |
+
+  Each call is a new connection. The number grows with the open requests, although most of them have not changed since the last pass. It costs processor time, the account's hourly allowance, and connections behind a home router.
+
+  ## Expected
+  A pass asks once for all open requests, and asks again only about what has changed.
+
+  ## Acceptance criteria
+  1. One list call per pass gives number, head, draft, labels, state and time of the last change for all open requests of the project. A single request is asked for only when that answer differs from the one of the pass before, or when something is about to be done with it.
+  2. A decision to land, to approve, to place or lift a hold never rests on the shared answer alone: head, state and checks are asked for again directly before the act, as today.
+  3. An empty or failed answer is no answer: nothing is concluded from it, and the next pass asks again.
+  4. A kept answer carries its time and is not used when it is older than one pass.
+  5. The checks of a head that are all finished are not asked for again while the head stays the same and no new run was started for it.
+  6. The project's address and the version of `gh` are learned once per process, not per pass.
+  7. With 7 unchanged open requests a quiet hour costs at most a fifth of the calls measured above for the same program; the numbers before and after stand in the pull request, from the log of forge calls.
+  8. How soon a new head, a new review or a finished check is acted on does not get longer.
+
+  ## Slices
+  Review watch first, then the train worker, then the address in `notify check`. A sketch comes before the first brief: where each call is made, what it is used for, and which decisions need a fresh answer.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T00:05:16.131187767Z
+modified_at: 2026-12-31T00:05:16.131187767Z
+req_type: Story
+filed_at:
+  code_sha: d827ef52ea6abf6a71db311efa8c3809e71d6124
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d827ef52ea6
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
