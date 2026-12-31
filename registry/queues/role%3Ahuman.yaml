@@ -516,3 +516,10 @@
   note: 'manual condition older than 14 days; manual:product: manual (waiting on product to decide)'
   added_at: 2026-12-31T09:25:35.118565454Z
   for_role: human
+- user_id: role:human
+  requirement_id: 01a284d5-f3e2-77f3-8b6f-35ccfa719656
+  position: 120000
+  added_by: aida:defer-resurface
+  note: 'manual condition older than 14 days; manual:joe: manual (waiting on joe to decide)'
+  added_at: 2026-12-31T17:23:12.633273357Z
+  for_role: human
