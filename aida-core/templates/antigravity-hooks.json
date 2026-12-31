@@ -30,7 +30,7 @@
     "Stop": [
       {
         "type": "command",
-        "command": "# trace:STORY-4551 | ai:codex\nif [ -n \"${AIDA_ROTATION_SEAT:-}\" ] && top=$(git rev-parse --show-toplevel 2>/dev/null) && p=$(python3 -I -S -c 'import sys; data = sys.stdin.buffer.read(131072); sys.exit(1) if len(data) == 131072 or b\"\\0\" in data else sys.stdout.buffer.write(data)' 2>/dev/null) && answer=$(cd \"$top\" && AIDA_HOOK_PAYLOAD=\"$p\" timeout 4 aida watch --stop-reminder) 2>/dev/null && [ -n \"$answer\" ]; then printf '%s\\n' \"$answer\"; else printf '{}\\n'; fi",
+        "command": "# trace:STORY-4551 | ai:codex\nif [ -n \"${AIDA_ROTATION_SEAT:-}\" ] && top=$(git rev-parse --show-toplevel 2>/dev/null) && answer=$(cd \"$top\" && timeout 4 aida watch --stop-reminder) 2>/dev/null && [ -n \"$answer\" ]; then printf '%s\\n' \"$answer\"; else printf '{}\\n'; fi",
         "timeout": 5
       }
     ]

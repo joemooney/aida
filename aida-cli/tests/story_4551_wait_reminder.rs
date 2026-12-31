@@ -67,6 +67,10 @@ fn check_stop(root: &Path, seat: Option<&str>, payload: Option<&str>, remind: bo
         cmd.env("AIDA_HOOK_PAYLOAD", payload);
     }
     let out = cmd.output().unwrap();
+    check_reply(out, remind);
+}
+
+fn check_reply(out: std::process::Output, remind: bool) {
     assert!(out.status.success() && out.stderr.is_empty(), "{out:?}");
     let text = String::from_utf8(out.stdout).unwrap();
     assert_eq!(text.lines().count(), 1);
@@ -163,8 +167,7 @@ fn story_4551_stop_template() {
     let hook = template["aida-wait-reminder"]["Stop"][0]["command"]
         .as_str()
         .unwrap();
-    let input = r#"{"fullyIdle":true,"continuationActive":false}"#;
-    fs::write(root.join("payload"), input).unwrap();
+    fs::write(root.join("payload"), IDLE).unwrap();
     let run = |seated: bool, expected: &str| {
         let mut cmd = Command::new("sh");
         cmd.current_dir(root.join(".aida"))
@@ -185,9 +188,10 @@ fn story_4551_stop_template() {
         format!(
             r#"#!/bin/sh
 touch called
-[ "$*" = "watch --stop-reminder" ] && [ "$AIDA_HOOK_PAYLOAD" = '{input}' ] || exit 1
+IFS= read -r event || [ -n "$event" ] || exit 1
+[ "$*" = "watch --stop-reminder" ] && [ "$event" = '{IDLE}' ] || exit 1
 echo '{{"decision":"continue"}}'
-"#
+"#,
         ),
     );
     run(false, "{}\n");
@@ -327,45 +331,123 @@ cat "$AIDA_AGENT_CONTEXT_FILE" > launch.txt
 }
 
 // trace:STORY-4551 | ai:codex
+const IDLE: &str = r#"{"fullyIdle":true,"continuationActive":false}"#;
+
 #[cfg(unix)]
-#[test]
-fn story_4551_s4_installed_stop_refuses_nul() {
-    let dir = project();
-    let root = dir.path();
+fn installed_stop(root: &Path, legacy: bool) -> Command {
+    use std::os::unix::fs::symlink;
     aida_core::scaffolding::codex_hooks::scaffold_antigravity_hooks(root, false).unwrap();
-    let installed = fs::read(root.join(".agents/hooks.json")).unwrap();
-    let hooks: serde_json::Value = serde_json::from_slice(&installed).unwrap();
+    let path = root.join(".agents/hooks.json");
+    if legacy {
+        // Stop command from main before the byte checks moved into aida.
+        let mut hooks: serde_json::Value =
+            serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        hooks["aida-wait-reminder"]["Stop"][0]["command"] = serde_json::json!(
+            r###"if [ -n "${AIDA_ROTATION_SEAT:-}" ] && top=$(git rev-parse --show-toplevel 2>/dev/null) && p=$(cat 2>/dev/null) && answer=$(cd "$top" && AIDA_HOOK_PAYLOAD="$p" timeout 4 aida watch --stop-reminder) 2>/dev/null && [ -n "$answer" ]; then printf '%s\n' "$answer"; else printf '{}\n'; fi"###
+        );
+        fs::write(&path, hooks.to_string()).unwrap();
+    }
+    let hooks: serde_json::Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
     let hook = hooks["aida-wait-reminder"]["Stop"][0]["command"]
         .as_str()
         .unwrap();
-    std::os::unix::fs::symlink(CLI, root.join("aida")).unwrap();
-    let valid = r#"{"fullyIdle":true,"continuationActive":false}"#;
-    for input in [
-        valid.to_owned(),
-        valid.replace("true", "tr\0ue"),
-        format!("\0{valid}"),
-        format!("{valid}\0"),
-    ] {
-        let payload = root.join("payload");
-        fs::write(&payload, &input).unwrap();
-        let out = Command::new("bash")
-            .current_dir(root.join(".agents"))
-            .env_clear()
-            .env("PATH", format!("{}:/usr/bin:/bin", root.display()))
-            .env("AIDA_ROTATION_SEAT", "product")
-            .args(["-c", hook])
-            .stdin(File::open(payload).unwrap())
-            .output()
-            .unwrap();
-        assert!(out.status.success() && out.stderr.is_empty(), "{out:?}");
-        if input == valid {
-            let reply: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-            assert_eq!(reply["decision"], "continue");
-            assert!(reply["reason"].as_str().unwrap().contains("--seat product"));
-        } else {
-            assert_eq!(out.stdout, b"{}\n", "{input:?}");
-        }
+    symlink(CLI, root.join("aida")).unwrap();
+    for tool in ["git", "timeout"] {
+        symlink(Path::new("/usr/bin").join(tool), root.join(tool)).unwrap();
     }
+    let mut cmd = Command::new("/bin/bash");
+    cmd.current_dir(root.join(".agents"))
+        .env_clear()
+        .env("PATH", root)
+        .env("AIDA_ROTATION_SEAT", "product")
+        .args(["-c", hook]);
+    if legacy {
+        cmd.env("PATH", format!("{}:/usr/bin", root.display()));
+    }
+    cmd
+}
+
+#[cfg(unix)]
+fn check_installed(input: &[u8], remind: bool, legacy: bool) {
+    let dir = project();
+    let root = dir.path();
+    let payload = root.join("payload");
+    fs::write(&payload, input).unwrap();
+    let out = installed_stop(root, legacy)
+        .stdin(File::open(payload).unwrap())
+        .output()
+        .unwrap();
+    check_reply(out, remind);
+}
+
+#[test]
+fn story_4551_s4_without_python_or_cat() {
+    check_installed(IDLE.as_bytes(), true, false);
+}
+
+#[test]
+fn story_4551_s4_trailing_line_feeds() {
+    for size in [131072, 131073] {
+        let mut input = IDLE.as_bytes().to_vec();
+        input.resize(size, b'\n');
+        check_installed(&input, true, false);
+    }
+}
+
+#[test]
+fn story_4551_s4_one_mib_limit() {
+    let mut input = IDLE.as_bytes().to_vec();
+    input.resize(1024 * 1024, b'\n');
+    check_installed(&input, true, false);
+    input.push(b'\n');
+    check_installed(&input, false, false);
+}
+
+#[test]
+fn story_4551_s4_installed_stop_refuses_nul() {
+    check_installed(IDLE.as_bytes(), true, false);
+    for input in [
+        IDLE.replace("true", "tr\0ue"),
+        format!("\0{IDLE}"),
+        format!("{IDLE}\0"),
+    ] {
+        check_installed(input.as_bytes(), false, false);
+    }
+}
+
+#[test]
+fn story_4551_s4_invalid_input() {
+    for input in [
+        &b"{\"fullyIdle\":true,\"continuationActive\":false,\"text\":\"\xff\"}"[..],
+        b"{",
+        b"",
+    ] {
+        check_installed(input, false, false);
+    }
+}
+
+#[test]
+fn story_4551_s4_legacy_hook() {
+    check_installed(IDLE.as_bytes(), true, true);
+}
+
+#[test]
+fn story_4551_s4_open_pipe_times_out() {
+    use std::io::Write;
+    use std::process::Stdio;
+    let dir = project();
+    let start = std::time::Instant::now();
+    let mut child = installed_stop(dir.path(), false)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut writer = child.stdin.take().unwrap();
+    writer.write_all(IDLE.as_bytes()).unwrap();
+    let out = child.wait_with_output().unwrap();
+    assert!(start.elapsed().as_secs_f64() < 5.0);
+    check_reply(out, false);
 }
 
 // trace:STORY-4551 | ai:codex

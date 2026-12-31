@@ -1780,7 +1780,34 @@ pub(crate) fn stop_reminder(env: &aida_core::exec_context::Environment) {
     let reply = || -> Option<serde_json::Value> {
         let seat = env.var(crate::agent_rotation::SEAT_ENV).ok()?;
         let seat = crate::seat_rotation::sanitize_seat(seat).ok()?;
-        let payload = env.var("AIDA_HOOK_PAYLOAD").ok()?;
+        // trace:STORY-4551 | ai:codex
+        const LIMIT: usize = 1024 * 1024;
+        let mut bytes;
+        let payload = if let Some(value) = env.get("AIDA_HOOK_PAYLOAD") {
+            value.to_str()?.as_bytes()
+        } else {
+            use std::io::IsTerminal;
+            let stdin = std::io::stdin().lock();
+            if stdin.is_terminal() {
+                return None;
+            }
+            // Read directly from the descriptor so buffering cannot read past the limit.
+            bytes = vec![0; LIMIT + 1];
+            let mut used = 0;
+            while used < bytes.len() {
+                match rustix::io::read(&stdin, &mut bytes[used..]) {
+                    Ok(0) => break,
+                    Ok(n) => used += n,
+                    Err(rustix::io::Errno::INTR) => continue,
+                    Err(_) => return None,
+                }
+            }
+            &bytes[..used]
+        };
+        if payload.len() > LIMIT || payload.contains(&0) {
+            return None;
+        }
+        let payload = std::str::from_utf8(payload).ok()?;
         // Serde also accepts positional arrays for structs. Stop requires named fields.
         if !payload.trim_start().starts_with('{') {
             return None;
