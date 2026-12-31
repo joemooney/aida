@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-31T14:23:38.854518755Z
+modified_at: 2026-12-31T14:36:49.441129023Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18382c08
@@ -1378,6 +1378,12 @@ history:
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2cc88-65ad-74c0-88f1-2a5de9042d62
+  author: joe
+  timestamp: 2026-12-31T14:37:00.717753261Z
+  session_id: 01a2cc7f4c7d
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 8f229cc2473f9291bf82f041bb8d3e54594ea2f1
   branch: main
@@ -1392,9 +1398,24 @@ failure_reason:
   phase_index: 3
   kind: verdict:request-changes
   detail: |-
-    STORY-4658 round 4. Reviewed all 120,925 bytes from protected main ae207d172123b9abfc82d0a0de1da2e308a94df3 to landed tree f19463af4fe55c606b9b2923b3a04ccc32a9d45a against merge base 8d2fde47ffbc0bfb63f7f4b6f3d63660300df097. The head is three commits behind. The intervening agent_launch.rs vendor and wake edits do not affect either finding. CI pending at review time. Fast gates passed and fast compile was running. Source inspection and reported tests only.
-    PASS drain and dispatch. The personal queue check still precedes the role upsert. The writer lock covers both snapshots and the add. Late refusal compares the whole row before restoring or removing it and publishes after unlocking. Paused members are excluded from subsequent selection and failure counts. The tick and runner check impl, the deferred path retains Pending, and take continues. The reported four-door, replacement, publication and exit controls cover these paths.
-    PASS queue and agent admission, pause-file handling and review routing. PARTIAL direct session admission. A UUID beginning with a letter and ending in twelve digits can hide an open MR. Main checks the resolved ID first. The PR reuses the UUID lookup's negative for the display ID. The previous reviewed head b14dc955ce7c96fff882cb1631e599b149b23a41 already failed both checks. Its session_start.rs:2470 and project_pause.rs:193–194 use the same negative and its three substantive subjects already declared completion. The title still declares completion. STORY-4658 is Approved.
+    STORY-4658 round 5. Request changes. Two running-project regressions affect interactive planning. A fresh session ID suppresses the resume picker and the forced role overrides personal queue routing. Both already failed at 5359917971446bbffd8d80d3fa84c2d8793cce4b (yes for both, identical drain_gate.rs:1370 and unchanged role and session resolvers). The completing title and subjects also already failed there (yes, same title and four completing subjects). The new UUID fix addresses the previous negative lookup. All seven findings are below. The spec is Approved.
+    Reviewed all 123568 bytes against protected main b232ba2551cecc50d275cf16090f35293ab59d50 and landed tree 6082e8bc30985a24962245f4321585bad67d5d30, with attribution against merge base 8d2fde47ffbc0bfb63f7f4b6f3d63660300df097. Four commits behind. The intervening agent_launch.rs changes concern seat support and mail guidance. No finding depends on them. CI pending at review time. Source inspection and reported tests only.
+    STORY-4658 round 5 — PARTIAL
+    Slice 1
+    1. Shared admission at each entry — verified by queue_cmd/work.rs:5609,5791, agent_launch.rs:5526, session_start.rs:2442–2477, phase_gates.rs:109 and dispatch.rs:1259,2906. See the advisory marker exception below.
+    2. Running project and forge count — unverified. story_4658_counts covers direct starts. The planning child changes both session selection and role even without a pause (findings 1–2).
+    3. Pause, explanation, status, queue place and restart — unverified. story_4658_plan, story_4658_rollback and story_4658_pending cover ordinary cases. Findings 3, 4 and 6 expose exceptions.
+    4. Reviews, landings and work under way — verified by story_4658_review, story_4658_mixed, story_4658_dispatch_forge, unchanged landing routes and the resolved-ID retry at project_pause.rs:193–198. The round-five UUID test covers both shapes and both doors.
+    5. Unreadable, invalid or unknown-version file — unverified. story_4658_read, story_4658_unreadable and story_4658_four_doors cover ordinary refusals. The same advisory exception applies to State::Unreadable.
+    6. Unavailable forge without a lane — verified by story_4658_dispatch_forge, story_4658_uuid_refused and project_pause.rs:108–121 for ordinary refusal paths. The advisory exception can skip the lookup.
+    7. Main checkout from linked tree or seat clone — verified by story_4658_linked_checkout, story_4658_clone_binding and project_pause.rs:66–83.
+    8. Ignore paused.json on new and existing projects — verified by gitignore_entries.rs:280, tests/init_cmd_init_roster_tests_inline_tests.rs:57 and tests/bug_3113.rs:62–75,151–217.
+    Slice 2
+    1. Pre-queue check, skip and continue, no marks or failures, zero exit, count and reread — unverified. story_4658_three, story_4658_lift, story_4658_mixed and story_4658_plan_child cover the normal path. Findings 4–6 cover rollback and missing sidecar.
+    2. Pending impl across vendors and continued take — unverified. story_4658_pending, story_4658_after_claim, story_4658_codex_waits, story_4658_codex_fails and story_4658_take cover normal cases. Finding 3 admits an impl on an advisory marker.
+    3. Four entry points tested — verified by cargo test -p aida-cli-lib story_4658_four_doors and the shared state checks in project_pause.rs. The drain arm exercises admission directly.
+    Desk rollout — unverified. The worksheet gives a deployment ordering condition. The desk is outside this diff.
+    Test references identify source evidence and reported runs. No local builds or tests.
   recovery_hint: address the review findings, move STORY-4658 back to In Progress, and clear the PR hold only after approval
   shelved_by: advisor
-  shelved_at: 2026-12-31T13:48:41.347289631Z
+  shelved_at: 2026-12-31T14:36:49.441129023Z
