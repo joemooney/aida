@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-31T18:32:55.295240183Z
+modified_at: 2026-12-31T20:19:05.766789088Z
 req_type: Story
 tags:
 - antigravity
@@ -881,6 +881,26 @@ comments:
     A reference merge (commit 0269fa4a3e4d, `(Refs STORY-4551)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-31T18:30:33.754408076Z
   modified_at: 2026-12-31T18:30:33.754408076Z
+- id: 01a2cdc1-97b4-7ac1-97c4-512504eb7798
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 2131e46c03f0ae9b8ae85eb5ee14771773ce1d11 and the six-file native lane diff against HEAD. The merge-base diff is empty at this base. No untracked additions remain.
+
+    AC4: [evidence: behavioral-test] The installed Stop command in aida-core/templates/antigravity-hooks.json:33 rejects raw NUL before shell substitution. The real CLI test at aida-cli/tests/story_4551_wait_reminder.rs:332 checked leading, interior and trailing NUL and the valid idle event without a lock. The valid event produced the product reminder. The other hooks match the base bytes. The wrapper uses isolated Python 3 and returns an empty object if byte validation fails. It preserves the four-second CLI timeout and five-second hook limit.
+
+    AC4: [evidence: behavioral-test] The preview at aida-cli-lib/src/agent_launch.rs:7532 uses the same validated plan seat as the real unsupervised launch at :8531. The comparison at aida-cli/tests/story_4551_wait_reminder.rs:373 checked zero or one seat line across all 12 cases. The three independent fault runs caught dropped NUL, an omitted seat and an invented seat. Both tests passed in the clean control. The restored sources match the originals and git grep found no switches.
+
+    AC4: [evidence: documentation-inspection] The help at aida-cli-lib/src/agent_launch_args.rs:1346 and the guide at docs/cli/06-roles-sessions.md:527 distinguish the rotation default from explicit product seating. The golden help test passed for all three vendor commands and their catalog entries.
+
+    The wrapper delegates JSON parsing to the existing CLI, which checks object shape and rejects malformed fields. I checked the raw byte boundary, the absence of a seat, the effect of suppressed context and the preview's use of the shared environment key. The changed paths only report the seat and filter input. They add no grant or rotation authority. The portability guard required an explicit Unix annotation for the Bash fixture. The resulting guard and all 53 fast gates passed. Template sync and validation passed in a disposable tracked copy due to the read-only portable pack in the lane.
+
+    Two default-thread filtered runs timed out in task_4346_thread_lock_linked_to_a_watcher_lock_skips_only_that_session. Three isolated base runs passed. The same filter with four threads passed 1,191 tests with three ignored. The protocol gate had eight passes and the known BUG-3125 writer scan refusal in awaiting_notice_tracks_real_lease_through_session_end. Product owns the host run. Rotation and the manual Antigravity checks remain open.
+  created_at: 2026-12-31T20:19:05.766789088Z
+  modified_at: 2026-12-31T20:19:05.766789088Z
+  session_id: 01a2cd600eea
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
   author: joe
