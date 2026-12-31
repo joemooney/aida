@@ -13,12 +13,12 @@ description: |-
   - [ ] The free space is what a user can write (reserved blocks not counted), as df shows it.
   - [ ] The growth warning says which file system grows.
   - [ ] No new long walk: file system numbers only.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T19:42:01.425858611Z
-modified_at: 2026-12-31T16:31:48.943626461Z
+modified_at: 2026-12-31T16:48:04.201351918Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4087b618
@@ -217,6 +217,12 @@ comments:
   modified_at: 2026-12-31T16:31:48.943626461Z
   session_id: 01a2cc80dec9
   harness_version: codex-cli 0.180.0
+- id: 01a2cd00-6269-7ee2-b74d-802d19283f2c
+  author: aida-publication-done
+  content: Implementer push 17f08bc4c169 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-31T16:48:04.201350468Z
+  modified_at: 2026-12-31T16:48:04.201350468Z
+  session_id: 01a2cc80dec9
 history:
 - id: 01a2c882-3232-73e3-875c-3d8f95c24086
   author: joe
@@ -290,6 +296,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2cd00-6269-7ee2-b74d-8016c4fc97f9
+  author: aida-publication-done
+  timestamp: 2026-12-31T16:48:04.201347921Z
+  session_id: 01a2cc80dec9
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 2d53cceecc85bfbb273882c416d8426ca7b2c9cd
   branch: main
