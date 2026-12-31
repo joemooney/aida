@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-30T13:03:32.216743859Z
+modified_at: 2026-12-31T04:54:53.669215571Z
 req_type: Story
 tags:
 - antigravity
@@ -575,6 +575,14 @@ comments:
   created_at: 2026-12-30T13:03:32.216743859Z
   modified_at: 2026-12-30T13:03:32.216743859Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ca73-7670-70a1-82df-70f8a5836623
+  author: joe
+  content: |
+    Joined here (STORY-4657, 2026-12-30): an Antigravity session as ADVISOR. Only after slice 2 is on main and a product seat there has worked for a week, and only when a person has decided whether a session without containment may hold that seat, and with which limits. The limits have to hold through the grant and its role, not through the name of the vendor. Until then it is refused with one plain sentence.
+  created_at: 2026-12-31T04:54:53.669215571Z
+  modified_at: 2026-12-31T04:54:53.669215571Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
