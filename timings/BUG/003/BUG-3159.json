@@ -1,0 +1,182 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3159",
+  "publishes": [
+    {
+      "at": "2026-12-31T12:47:15.063834028Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-31T04:36:07.820742603Z",
+      "spec": "BUG-3159",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T06:38:41.948095614Z",
+      "spec": "BUG-3159",
+      "seat": "product",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-31T08:13:09.717744122Z",
+      "spec": "BUG-3159",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6818,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "5a69771be6aae9effe641cc87dff3ab2c2a03275"
+      }
+    },
+    {
+      "ts": "2026-12-31T08:13:22.448561250Z",
+      "spec": "BUG-3159",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1, PR 6818 at 5a69771be6aa. Request changes for history label collisions, lost schedule wakes and premature completion. Reviewed the full 4ccd839d8a23 landed diff against main 09cf9debca463686ca5a7dccdf09e909a44a0f8b and attributed changes against 9ce4d4bfae57. The head is three commits behind. No finding depends on intervening base edits. CI pending at review time. Fast gates and compile were running, merge-hold-gate passed. Source review and author evidence only. All four specs are in-progress.\n\nPASS TASK-4424\nac51dfb3 plain and restricted unknown declarations — verified by cargo test -p aida-cli-lib task_4424_unknown_modules_in_lib fixture assertions for file, line and name.\nacdec372 real lib.rs — verified by the five declarations at lines 159–171, shared DEV list and reported cargo test -p aida-cli-lib story_3962_d3 result.\nMust-fail removal — verified by the author's skip-lib.rs fault report and the fixture's exact error vector. The worksheet says “goes green” but the named must-fail check requires red and the PR reports red.\nac4eb16b make check-ci-fast — verified by the PR's 53 fast source gates and head-bound fast_gate=pass report. Hosted checks pending.\n\nPASS BUG-3159\nGitHub and GitLab independent of caller directory — verified by cargo test -p aida-cli-lib alias_answers_the_cross_cutting_gates_as_queue_work_does using isolated children and temporary Git origins.\nPlain write without forge — verified by cargo test -p aida-cli-lib bug_3159_without_a_forge_the_policy_is_that_of_a_plain_write and pr_cmd/mod.rs:3505–3510.\nPolicy divergence is red — verified by whole CmdPolicy equality and both reported pr state policy fault checks.\nProgram unchanged — verified by the alias-only test diff and unchanged pr_cli_policy and queue_cli_policy.\n\nPARTIAL BUG-3048\nUnique labels including old cache and deletion — unverified. The supplied cargo test -p aida-cli-lib bug_3048 fixtures cover single collisions. A third holder can collide with a fallback.\nNo cache build or refresh — verified by history.rs:2214–2234 using snapshot_id_collisions and open_existing_snapshot.\nNo additional lookup per row — verified by in-memory ownership checks, one current object read per ID and one collision scan in the fixture counters.\n\nPARTIAL STORY-4652\nDefault behavior — verified by cargo test -p aida-cli-lib story_4652_without_setting and the empty-setting path retaining newest-event selection.\nSuppression and first later wake — unverified. cargo test -p aida-cli-lib story_4652_suppressed_failure covers the fixed binding and boundary. A new binding can inherit the previous pause. Suppressed evidence is missing and a later tick can replace the opening trip.\nStep advancement and final repeat — unverified. cargo test -p aida-cli-lib story_4652_steps covers simple names. A name containing the trigger separator prevents advancement.\nSuccess resets and next failure wakes — unverified. cargo test -p aida-cli-lib story_4652_success_resets observes success before another run. Two manual runs can hide success and consume the next failure.\nVisible pause and deadline — unverified. cargo test -p aida-cli-lib story_4652_listings checks the text and step, but a seconds-long pause displays an earlier deadline.\nInvalid value named and ordinary behavior retained — unverified. cargo test -p aida-cli-lib story_4652_bad_values checks standalone settings. A same-name extension hides the warning after merge.\n\nThe PR title completes all four specs. The only commit references STORY-4652. Keep BUG-3048 and STORY-4652 open with Refs trailers if the claimed gaps remain.",
+        "recovery_hint": "address the review findings, move BUG-3159 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-31T08:15:03.167617210Z",
+      "spec": "BUG-3159",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T08:15:03.190891790Z",
+      "spec": "BUG-3159",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T10:54:29.230885879Z",
+      "spec": "BUG-3159",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6818,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "8da7f94f953a89a2316c902b1e7eddc66728e05d"
+      }
+    },
+    {
+      "ts": "2026-12-31T10:54:41.996364315Z",
+      "spec": "BUG-3159",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2, PR 6818 at 8da7f94f953a89a2316c902b1e7eddc66728e05d. Request changes for STORY-4652 and its completion markers. Reviewed the full landed diff for 3d32f24be5bd79875091131a3e21f580192ee2d1 against main 407d772fd8afcfc9ed2cec9a910d9ca7bbee6e62 and checked attribution against merge base a079b43f41f7021cad6d96264f5271043afa86e3. The head is five commits behind. Neither finding depends on the intervening history or queue test edits. CI pending at review time. Fast gates and compile were running and merge-hold-gate awaited clearance. Source review and author test evidence only.\nPASS TASK-4424. The shared DEV list drives both checks. The scan_dir fixture requires file, line and name for both requested forms, and the five landed declarations match the allow-list. The author reports both fault checks and fast gates passed.\nPASS BUG-3159. Exact child processes isolate the two forge origins and local-path control. Numeric and explicit aliases use the registered queue policy comparison, and the local case pins all four plain-write fields. The author reports both forge mutations failed. This fix changes tests only.\nPASS BUG-3048. The ownership loop resolves the fallback chain across event JSON, digest and flow. Repeated rows for one ID keep their label. The older-cache and deleted-holder fixtures check one current read per distinct ID and one collision scan. The loop uses in-memory rows and performs no cache refresh.\nPARTIAL STORY-4652. The ordinary route, standalone failure suppression, step cap, intervening local success, watched-name change, separator, combined warnings and paused listings match the reviewed fixtures and advisor ruling. A failure attached to an existing interval mark is acknowledged without starting a pause. The title and head subject claim completion. STORY-4652 is Done, so the advisor should return it to In Progress before any partial Refs landing under BUG-2696.",
+        "recovery_hint": "address the review findings, move BUG-3159 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-31T10:54:58.000029903Z",
+      "spec": "BUG-3159",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T11:51:18.524399552Z",
+      "spec": "BUG-3159",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6822,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "47678348627684983872a5e9cd936e5c75fa83b3"
+      }
+    },
+    {
+      "ts": "2026-12-31T11:51:37.752283964Z",
+      "spec": "BUG-3159",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1, PR 6822. Request changes for TASK-4424's conflicting mutation requirement and completing trailers. Reviewed the full landed diff a26f6fa24d73b849c4cab95d3ca6b91fefc62ff7 against main 8d2fde47ffbc0bfb63f7f4b6f3d63660300df097, attributed to the four-file change from 3e7e53a2b35a43170561a58d77f78fd1a547fd3e. The head is one commit behind. No finding depends on intervening base changes. CI pending at review time, fast gates and compile running, merge-hold-gate passed. Source inspection and PR evidence only. All three specs are In Progress.\n\nTASK-4424 (TASK-b6b1278890774ef993d2ebc327862470-2212) — partial\nac51dfb3 verified by cargo test -p aida-cli-lib task_4424_unknown_modules_in_lib, exact diagnostics at lines 1 and 3 for plain and restricted declarations and three negative controls.\nacdec372 verified by cargo test -p aida-cli-lib story_3962_d3_core_names_no_dev_module, the implementer report and the five matching declarations in lib.rs:159–171.\nMust-fail unverified. The PR names the fault and reports a red fixture. The worksheet explicitly requires green.\nac4eb16b verified by the PR's 53 passing fast source gates on 0038b7223858 and its identical test changes. The only difference in these four files is cfg(test) on diff_modified. Exact-head CI remains pending.\n\nBUG-3159 — pass\nacbbb982 verified by cargo test -p aida-cli-lib alias_answers_the_cross_cutting_gates_as_queue_work_does. An isolated child initializes separate GitHub and GitLab projects and changes directory before policy resolution.\nac06d55c verified by cargo test -p aida-cli-lib bug_3159_without_a_forge_the_policy_is_that_of_a_plain_write, asserting all four policy fields for ../local.git.\nac488889 verified by the equality assertion for numeric and explicit IDs and the PR's two red forge-policy fault runs.\nac0e8c3c verified by the diff. The alias changes are confined to task_1715_pr_review_alias_tests.rs.\n\nBUG-3048 (BUG-b6b1278890774ef993d2ebc327862470-771) — pass with a deferred test gap\naca8d408 verified by cargo test -p aida-cli-lib bug_3048_ and the reported fault checks. Older cache, deleted holder, three holders, repeated IDs, canonical display and two- and three-pass chains are covered. The ownership loop settles cascading collisions in event, digest and flow rows.\naca5c1c6 verified by source inspection of history.rs:2214–2264 and cached_git_backend.rs:511–524. The requirements snapshot uses a read-only connection and the loop works in memory. The separate history index has its existing maintenance behavior. A post-query stale-cache assertion is missing.\nacc05ecb verified by cargo test -p aida-cli-lib bug_3048_ and the current-object and snapshot counters. The loop adds no store lookup per event.",
+        "recovery_hint": "address the review findings, move BUG-3159 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-31T11:53:04.687508864Z",
+      "spec": "BUG-3159",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T11:53:04.708367936Z",
+      "spec": "BUG-3159",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T12:00:37.950831586Z",
+      "spec": "BUG-3159",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6822,
+        "verdict": "APPROVED",
+        "reviewed_sha": "47678348627684983872a5e9cd936e5c75fa83b3"
+      }
+    },
+    {
+      "ts": "2026-12-31T12:47:14.798622603Z",
+      "spec": "BUG-3159",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-31T12:47:14.800597247Z",
+      "spec": "BUG-3159",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
