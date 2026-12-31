@@ -35,16 +35,19 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:16.139167Z
-modified_at: 2026-12-31T15:32:45.498630145Z
+modified_at: 2026-12-31T15:37:15.667080138Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:09aec7b9
+- deferred-comment:finding-hash:215ca0bf
 - deferred-comment:finding-hash:51b162f3
 - deferred-comment:finding-hash:5873029f
 - deferred-comment:finding-hash:6ba6fe4c
 - deferred-comment:finding-hash:9e6525a9
+- deferred-comment:finding-hash:a5595c65
 - deferred-comment:finding-hash:a688a8a5
 - deferred-comment:finding-hash:bed8905d
+- deferred-comment:finding-hash:bf1a8e72
 - deferred-comment:finding-hash:c2bfa81a
 - deferred-comment:finding-hash:e046daca
 - deferred-comment:finding-hash:e79707fe
@@ -469,6 +472,45 @@ comments:
   created_at: 2026-12-31T15:32:45.498630145Z
   modified_at: 2026-12-31T15:32:45.498630145Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ccbf-8d5c-7632-89e6-7c08a8aa8c9d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a5595c65
+
+    from-review:PR-6830
+    Reviewed sha: 659491430b4c4d6c1d2477a3cc41ea3ac49ea278
+
+    BUG-3143 status: `aida show BUG-3143` still says done, from the earlier publication 5723b6d29520 of the replaced PR 6807. This PR leaves part 2 open (a direct start's leftover lease, and the tests with the real starter). A (Refs BUG-3143) commit can complete a done spec when it lands (BUG-2696 rule, aida-cli-lib/src/db_reconcile.rs). Advisor: set BUG-3143 back to in-progress before this PR lands.
+  created_at: 2026-12-31T15:37:15.356260180Z
+  modified_at: 2026-12-31T15:37:15.356260180Z
+  session_id: 01a2ccbc714f
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ccbf-8df5-7692-9cf5-2944c2f13565
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:215ca0bf
+
+    from-review:PR-6830
+    Reviewed sha: 659491430b4c4d6c1d2477a3cc41ea3ac49ea278
+
+    aida-cli-lib/src/review_draft.rs starter_gone treats an absent pickup marker as proof that the starter ended. The marker can also be absent while the starter lives: `aida review record --pr N` clears it whoever holds it (review_commands.rs clear_review_markers_for_verdict), `aida review claim --release` clears it, and merge_gate can clear it after the TTL when no ownership record is attributable. If that happens between the reviewer's exit and LaunchDraft::collect (up to about 5 minutes of forge retries), and the review lease is already judged ended, a pickup could copy the draft and remove the checkout before the starter collects it. This was found by reading; the full interleaving was not reproduced, and the lease, holder and conclusive-verdict checks narrow it further. The bytes survive in .aida/review-left. Main 2d9c100c71f6 kept the checkout whenever a draft was there. The PR states 'none = gone' as its rule. Part 2 already rereads the marker with the lease, so it is the place to require a second fact, such as the lease receipt, when there is no marker.
+  created_at: 2026-12-31T15:37:15.509918835Z
+  modified_at: 2026-12-31T15:37:15.509918835Z
+  session_id: 01a2ccbc714f
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ccbf-8e93-7552-9e7c-d8124e869cb2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bf1a8e72
+
+    from-review:PR-6830
+    Reviewed sha: 659491430b4c4d6c1d2477a3cc41ea3ac49ea278
+
+    The second starter_gone check, after save_left and before the checkout is removed, has no test in either path (aida-cli-lib/src/queue_cmd/work.rs, review_worktree_retirement and retained_review_tree). The living-starter cases stop at the first check, so dropping the recheck would leave the bug_3143 tests green. Add a case where a live marker appears during the copy.
+  created_at: 2026-12-31T15:37:15.667076221Z
+  modified_at: 2026-12-31T15:37:15.667076221Z
+  session_id: 01a2ccbc714f
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c810-3e08-7720-8ff1-edfc15e65703
