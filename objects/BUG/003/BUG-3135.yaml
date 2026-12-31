@@ -24,7 +24,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:20:24.589075959Z
-modified_at: 2026-12-31T08:35:37.109829771Z
+modified_at: 2026-12-31T08:36:17.302970378Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:235c5360
@@ -454,6 +454,13 @@ comments:
   created_at: 2026-12-31T08:35:37.109826415Z
   modified_at: 2026-12-31T08:35:37.109826415Z
   session_id: 01a2cb39ea75
+- id: 01a2cb3e-266f-7b21-8061-be906c8ede1a
+  author: joe
+  content: 'ADVISOR 2026-12-31: round 4 approved at bc736716. One deferred point stays with this spec as a note, no new spec: when the very first look at the request fails for a moment and no story exists, the error is dropped and the hint names a general <branch> instead of the lookup by number (pr_lookup.rs ~2987, queue_cmd/work.rs ~1881). To be taken along by whoever next works there.'
+  created_at: 2026-12-31T08:36:17.302970378Z
+  modified_at: 2026-12-31T08:36:17.302970378Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c754-2be4-75f1-b37e-124bf8c4f169
   author: joe
