@@ -15,6 +15,8 @@ pub(crate) fn lane_person(name: &str) -> Option<String> {
 }
 
 pub struct RecipientDirectory {
+    // trace:STORY-4656 | ai:codex
+    pub(crate) command_hints: bool,
     project: std::path::PathBuf,
     agents: Vec<AgentRegistryEntry>,
     roles: BTreeMap<String, String>,
@@ -301,6 +303,7 @@ impl RecipientDirectory {
             &aida_core::team::TeamRoster::load(store).entries(),
         );
         Ok(Self {
+            command_hints: true,
             project: project.to_path_buf(),
             agents,
             roles,
@@ -368,6 +371,7 @@ impl RecipientDirectory {
     // trace:STORY-1843 | ai:codex
     fn refusal_hint(&self, mention: bool) -> String {
         let hint = match &self.operator {
+            Some(person) if !self.command_hints => format!("mail the operator (person:{person})"),
             Some(person) => format!("mail the operator (--to person:{person})"),
             None => "contact the operator".to_string(),
         };
@@ -391,7 +395,11 @@ impl RecipientDirectory {
         target: &str,
         queue_for_role: bool,
     ) -> Result<ResolvedRecipient> {
-        self.resolve_with_context(target, false, queue_for_role, true)
+        if self.command_hints {
+            self.resolve_with_context(target, false, queue_for_role, true)
+        } else {
+            self.resolve(target)
+        }
     }
 
     pub(crate) fn resolve_mention(&self, target: &str) -> Result<ResolvedRecipient> {
@@ -539,7 +547,9 @@ impl RecipientDirectory {
             .filter_map(|s| crate::seat_rotation::sanitize_seat(&s).ok())
             .collect();
         let known_list = || {
-            if known.is_empty() {
+            if known.is_empty() && !self.command_hints {
+                "no seat is known yet".to_string()
+            } else if known.is_empty() {
                 "no seat is known yet; launch one with `aida agent new --seat <name>`".to_string()
             } else {
                 let names: Vec<String> = known
@@ -715,6 +725,9 @@ impl RecipientDirectory {
                 .ok_or_else(|| anyhow::anyhow!("send refused: '{target}' names no person"))?;
             let name = &address["person:".len()..];
             // trace:TASK-3810 | ai:codex
+            if !self.command_hints && !self.people.contains_key(name) {
+                bail!("send refused: unknown person '{name}'; {escape}");
+            }
             return self
                 .people
                 .get(name)
@@ -969,6 +982,7 @@ impl RecipientDirectory {
                 bail!("send refused: '{target}' has no live agent; {escape}")
             }
             // trace:TASK-3810 | ai:codex
+            [] if !self.command_hints => bail!("send refused: unknown recipient '{target}'; {escape}"),
             [] => bail!("send refused: unknown recipient '{target}'; enroll with `aida team set-role --role <ROLE> {}` or acquire a live node lease; {escape}", crate::shell_quote(target)),
             _ => bail!("send refused: ambiguous live recipient '{target}'; {escape}"),
         }
