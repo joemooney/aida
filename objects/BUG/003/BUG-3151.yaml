@@ -18,12 +18,12 @@ description: |
   - [ ] A failed post is one warning with the reason; the publication counts as done.
   - [ ] The first text of a new pull request ends with the line "Later rounds: see the comments headed 'Repair round'."; nothing else in it changes. Requests that are open already stay without it.
   - [ ] The preparation of a review hands the reviewer the newest such comment beside the text of the request, as a text by the lane and not as proof. A failed read is said, never silent.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T20:20:53.347987163Z
-modified_at: 2026-12-31T09:45:55.585666359Z
+modified_at: 2026-12-31T09:51:36.940984209Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:40f3bee8
@@ -374,6 +374,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2cb83-1bec-7732-a5aa-95f0f736ff9b
+  author: aida-session-start
+  timestamp: 2026-12-31T09:51:36.940979763Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 2d53cceecc85bfbb273882c416d8426ca7b2c9cd
   branch: main
