@@ -7,18 +7,17 @@ description: |-
   Reviewed sha: 3183f9af4a73425998cad79bff63c21a340d7d8e
 
   Message nit: QuotaExceeded's Display already names --challenger-agent for a challenger pass, and runner_failure (review_prepare.rs:1235) then appends '; or pick another with --challenger-agent', so the hint repeats. When no other confinement-verified vendor exists, Display renders 'pick another agent with , or retry'. Drop the duplicate suffix for QuotaExceeded and handle the empty list.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T18:19:06.000618056Z
-modified_at: 2026-12-10T19:51:48.175177107Z
+modified_at: 2026-12-31T04:53:49.206791251Z
 req_type: Task
 tags:
 - carried-from:TASK-3972
 - finding-hash:d4061aca
 - from-review:TASK-3972
-- track:integration
 relationships:
 - rel_type: References
   target_id: 01a22604-1ea4-7191-9956-e10883aedbc2
@@ -180,6 +179,24 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2ca72-771f-7842-a806-4241bf71783f
+  author: joe
+  timestamp: 2026-12-31T04:53:48.959988749Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+- id: 01a2ca72-7816-78e2-9be8-1fd5d2ba3fd0
+  author: joe
+  timestamp: 2026-12-31T04:53:49.206781441Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: carried-from:TASK-3972, finding-hash:d4061aca, from-review:TASK-3972, track:integration
+    new_value: carried-from:TASK-3972, finding-hash:d4061aca, from-review:TASK-3972
 execution_mode: drain
 filed_at:
   code_sha: 3183f9af4a73425998cad79bff63c21a340d7d8e
@@ -189,3 +206,6 @@ filed_at:
   aida_build_sha: 85335f6782d
   vendor: claude
   session: 01a2288592c4
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-31T04:53:48.790799631Z
