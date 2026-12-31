@@ -1,0 +1,36 @@
+id: 01a2cdda-7ae8-7152-a432-c4bf9c2f2b98
+spec_id: BUG-3169
+agreed_id: BUG-3169
+title: A session started with --base is published against the default branch
+description: |-
+  ORIGIN (agent, 2026-12-31): question of another project (ho-6848cb32), answered from the code of main da0165e2a05.
+
+  ## Problem
+  `aida queue work <ID> --base <BRANCH>` starts a session from another branch than the default one. Publishing does not know it: `open_seat_pr` (aida-cli-lib/src/ship_from_seat.rs, about line 3345) takes the default branch, or `integration` on the integration track. The request is then opened against the default branch and carries all commits of the base branch too.
+  Also, with a `--path` that is not a seat location a Codex seat gets a linked worktree (`default_clone_fallback` in seat_clone.rs). It works, but at the end `aida ship -m` refuses ("no native publication lease"), after the work is done.
+
+  ## Change wanted
+  The base a session was started from is known to the publication, and a seat that can not publish says so before the work starts.
+
+  ## Acceptance
+  - [ ] A session started with an explicit `--base` that is not the default branch opens its request against that branch; or, when the base is not on the forge, the publication refuses with the reason and pushes nothing. Shown for GitHub and GitLab with a made-up forge.
+  - [ ] A session without `--base`, one on the integration track and a stacked one open against the same branch as today.
+  - [ ] A later round of the same request does not change its target.
+  - [ ] A contained Codex pickup that would get a linked worktree because of `--path` says before the launch that it can not publish by itself, and what to change.
+  - [ ] No command merges such a request without `--allow-stacked-base`, as today.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T20:46:17.320148956Z
+modified_at: 2026-12-31T20:46:17.320148956Z
+req_type: Bug
+filed_at:
+  code_sha: 57ab1b8e8207c80d59568a3965f7d6420e993484
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 57ab1b8e820
+  vendor: claude
+  session: 01a2ccec-ae85-70d2-a914-49b512a6785f
+  harness_version: 2.1.358 (Claude Code)
