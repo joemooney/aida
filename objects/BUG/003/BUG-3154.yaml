@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T22:32:30.156253896Z
-modified_at: 2026-12-30T23:30:43.369535936Z
+modified_at: 2026-12-31T02:37:25.767426427Z
 req_type: Bug
 comments:
 - id: 01a2c923-c190-71b1-89ee-c79cf761d070
@@ -36,6 +36,33 @@ comments:
   modified_at: 2026-12-30T23:30:43.369535936Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c9f5-9a29-7971-af9e-7d739184b1d9
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: cddb4dc0acd143814307fb97d65893b5c52ac763 and the pending native diff on bug-3154-ask-head-again. HEAD matches the local origin/main. The host will create the commit. I checked the merge-base diff, git diff HEAD and untracked files. Only the three intended tracked files are pending.
+
+    PASS BUG-3154
+    AC1: [evidence: behavioral-test] queue_cmd/work.rs:9263 and review_draft.rs:246. bug_3154_no_answer, bug_3154_no_head and bug_3154_advanced distinguished failed calls, empty answers and a different head. The changed head stopped at the third question.
+    AC2: [evidence: behavioral-test] queue_cmd/work.rs:8832 and :9255. bug_3154_pauses and bug_3154_shared_pauses checked the 350-second schedule and its single budget through a real recording failure. bug_3154_no_draft counted one lookup. Tests use zero delays.
+    AC2 lifecycle: [evidence: manual-inspection] I traced marker ownership through review_watch.rs:2599 and gate/review_marker.rs:470, lease completion through queue_cmd/work.rs:8126 and ownership/reader.rs:481, grant validation through review_draft.rs:580 and :677, and watch reconciliation through review_watch.rs:1096. The starter stays live through the wait and retains the marker and lease. Existing deadlines still apply. The remote claim ages separately. I inspected these lifetimes without a wall-clock wait.
+    AC3: [evidence: behavioral-test] queue_cmd/work.rs:8866 and review_commands.rs:3209, :3346. The retry refreshes the checks, and the recorder still verifies the current SHA. bug_3154_advanced and bug_3154_exhausted refused with zero records.
+    AC4: [evidence: behavioral-test] bug_2149_2150_standalone_reviewer_tests.rs:1517 and :1579. Ten failed questions preserved the original draft bytes and reported the last forge failure without claiming movement.
+    AC5: [evidence: behavioral-test] bug_2149_2150_standalone_reviewer_tests.rs:1554 and :1568. The real launcher recorded one approval round after two failures and refused after the same failures followed by another head.
+
+    Deep pass
+    1. I checked the pinned SHA against launch validation, candidate verification and the recovery template. The exact match stays mandatory before the recorder's existing SHA checks.
+    2. Pinned JSON parsing trims whitespace, treats empty or absent head fields as missing and rejects wrong change URLs. Existing draft validation still checks the original bytes and binding.
+    3. Zero drafts take one legacy read. One valid draft starts the counter. Every repeated recording shares the remaining pauses. The test fixture's raw ledger count included a phase-three handshake, so I corrected the assertion to count review rounds.
+    4. I traced blank heads, changed heads, malformed answers and an exhausted retry. The draft lock still surrounds the read and the recorder. A grant already near expiry may expire during the wait.
+    5. Only the standalone launcher can enter this path. It must pass child and parent grant checks, the legacy conflict check and fresh pinned recorder reads. No new authority or bypass. Existing tests remain enabled. All six fault cases failed their named tests, all six controls passed, and the saved and restored diffs matched.
+    6. The launch draft contract and grant checks retain their existing validation. No contract clauses changed.
+
+    The CLI build, formatting, portability, 37 Python checks, store-writer check and 61 CI guards passed. The parallel reader gate failed the FIFO writer timing check in bug_3078_s2a_a_replaced_log_returns_at_once. The base passed it three times. The full targeted serial gate passed all 710 tests. All seven BUG-3154 tests passed again on the clean code. make check-ci-fast passed in the native lane with umask 022. The host's commit and CI at the published head are pending.
+  created_at: 2026-12-31T02:37:25.767426427Z
+  modified_at: 2026-12-31T02:37:25.767426427Z
+  session_id: 01a2c946d69f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c947-8e92-7213-9815-853962e762e4
   author: aida-session-start

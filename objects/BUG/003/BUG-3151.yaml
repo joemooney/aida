@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T20:20:53.347987163Z
-modified_at: 2026-12-30T21:49:17.067434624Z
+modified_at: 2026-12-31T02:39:55.870724541Z
 req_type: Bug
 comments:
 - id: 01a2c8a0-b2da-7093-9872-cfb1b017a85d
@@ -42,6 +42,13 @@ comments:
   modified_at: 2026-12-30T21:16:27.903357930Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c9f7-e457-73f2-96a2-07701ff6b6fa
+  author: dirtlab
+  content: "## Implementer self-review\nReviewed HEAD: 72c9f92608fab725d90eaadc1c8271e957d04e41 and the pending native-seat diff, including the untracked lane_text.rs. The branch matched origin/main at pickup. Host publication supplies the commit.\n\nAC1: [evidence: behavioral-test] bug_3151_publication covers the new and open paths on both providers, an empty body, trailers, stale metadata, a failed edit and a first-parent merge. ship_from_seat.rs:3017,3251,3263.\nAC2: [evidence: behavioral-test] bug_3151_rounds covers edited, missing, duplicate and reversed marks, including either missing boundary. lane_text.rs:33.\nAC3: [evidence: behavioral-test] bug_3151_publication checks the second publication emits no edit, and bug_3151_rounds checks repeated appends. \nAC4: [evidence: behavioral-test] bug_3151_publication compares the full body including the seat note and gate. bug_3151_no_gate_in_lane_text exercises the real gate writer on hostile spellings.\n\nCross-references and formats checked against forge.rs:8025,8133, pr_ship.rs:244, review_prompt.rs:148, plan_cmd.rs:255 and the commit-based squash paths. CRLF, absent final newline and 16 KiB of Unicode are covered. Multiple pairs require the generated repair heading for replacement. Corrected the injection assertion to distinguish the host's closing mark from lane content. No new authority path. The existing ownership check, forge branch, repository and head checks precede every write. The existing bug_2633_body_edit_checks_forge_head_before_mutating covers foreign and missing evidence. No contract clauses changed. A concurrent person editing the PR between the forge read and write remains a risk because the provider edit has no body compare-and-swap.\n\nThe seven independent fault runs each failed as expected. Restored files match the saved diff and new module. Three clean tests, 61 guards and 53 fast gates passed. The only wider failure was task_2155_fast_gate_job_ends_on_blocked_signals at lane_job.rs:3201, reproduced three times on the unmodified base. The runner rebuilt snapshots, timed out on the first test compilation and refused standalone cargo fmt. The fast gate ran the workspace formatting check successfully. The regenerated store-writers.toml adds only the repair_text caller at line 2452. The host must perform the final fetch, merge-tree check and publication."
+  created_at: 2026-12-31T02:39:55.870724541Z
+  modified_at: 2026-12-31T02:39:55.870724541Z
+  session_id: 01a2c8ed25da
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c8a0-a499-7e40-89ed-5ef8433f7e46
   author: joe
