@@ -5,4 +5,22 @@ last_by:
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 6791 in full CI since 18:55; the line lands one at a time
+note: |
+  This run did not read every open change.
+
+  Cut short: skipped PRs 6800.
+
+  rule on the hold on #6792, then land it (#6792 is approved at d662577b but held, and has not landed for 57 min: rework hold: CHANGES REQUESTED for PR-6792 at 5951fe83fcd9 (covered specs are missing; human clear required))
+  land #6801 (the reconciler shows STALE-CI-BASE: update branch from base) (#6801 is approved at db693ccd and has not landed for 24 min (approved at db693ccd2b76))
+due_since: 2026-12-31T02:49:44.768226378Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-31T02:49:44Z
+  job: throughput-guard
+  error: |
+    This run did not read every open change.
+
+    Cut short: skipped PRs 6800.
+
+    rule on the hold on #6792, then land it (#6792 is approved at d662577b but held, and has not landed for 57 min: rework hold: CHANGES REQUESTED for PR-6792 at 5951fe83fcd9 (covered specs are missing; human clear required))
+    land #6801 (the reconciler shows STALE-CI-BASE: update branch from base) (#6801 is approved at db693ccd and has not landed for 24 min (approved at db693ccd2b76))
