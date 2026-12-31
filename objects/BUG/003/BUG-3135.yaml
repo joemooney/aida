@@ -24,7 +24,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:20:24.589075959Z
-modified_at: 2026-12-31T07:11:38.438045698Z
+modified_at: 2026-12-31T07:14:39.280494431Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:235c5360
@@ -325,6 +325,13 @@ comments:
     The title stays "(BUG-3135)". NOTHING ELSE: about 2 program and 15 test lines, no clean-up, no merge of main unless there is a conflict. Gates: the source guards, the BUG-3135 tests, `make check-ci-fast`.
   created_at: 2026-12-31T07:11:38.438045698Z
   modified_at: 2026-12-31T07:11:38.438045698Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2caf3-7628-7103-9688-6df620cab739
+  author: joe
+  content: 'ADVISOR 2026-12-31: brief of round 4 (the last) signed, sha 12c55c78fe52.'
+  created_at: 2026-12-31T07:14:39.280494431Z
+  modified_at: 2026-12-31T07:14:39.280494431Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
