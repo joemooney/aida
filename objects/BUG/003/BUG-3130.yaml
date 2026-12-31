@@ -17,12 +17,12 @@ description: |
   3. How the drive goes on with such a request (stop for a person, or ask the lane once more whether the work is finished) is decided on the spec before the code; a drive never waits without an end.
   4. A draft of an earlier attempt that is used again is marked ready as today, and `review:draft-only` stays as it is.
   5. A later commit of a lane on top of the host's commit ends the exception, as in BUG-3109.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T11:42:43.145976364Z
-modified_at: 2026-12-31T03:11:00.396493731Z
+modified_at: 2026-12-31T03:23:32.546765840Z
 req_type: Bug
 comments:
 - id: 01a2c6c3-b400-7ad2-b24a-8a1aa0dd53f8
@@ -60,6 +60,12 @@ comments:
   modified_at: 2026-12-31T03:11:00.396493731Z
   session_id: 01a2c98c2655
   harness_version: codex-cli 0.167.0
+- id: 01a2ca1f-d142-7e81-bb10-2a5bfea8a3d6
+  author: aida-publication-done
+  content: Implementer push 32f11bb67a00 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-31T03:23:32.546764909Z
+  modified_at: 2026-12-31T03:23:32.546764909Z
+  session_id: 01a2c98c2655
 history:
 - id: 01a2c6c3-bef1-7010-85c0-4f6501eef941
   author: joe
@@ -77,6 +83,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2ca1f-d142-7e81-bb10-2a412469f005
+  author: aida-publication-done
+  timestamp: 2026-12-31T03:23:32.546762499Z
+  session_id: 01a2c98c2655
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 0e6ed2251a3775f1d1a8ff1f47a75e7a47aa36d4
   branch: main
