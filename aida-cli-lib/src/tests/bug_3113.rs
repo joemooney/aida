@@ -296,22 +296,43 @@ fn bug_3113_no_regular_file() {
             .or_else(|_| fs::remove_dir(&path))
             .unwrap();
     }
-    fs::write(&path, OLD).unwrap();
-    let inner = root.join(".aida/.gitignore");
-    let _ = fs::remove_file(&inner);
-    assert!(Command::new("mkfifo")
-        .arg(&inner)
-        .status()
-        .unwrap()
-        .success());
-    // Git itself waits for this one; the question has a time limit.
+}
+
+// Git itself waits for this pipe; the question to it has a time limit. Each
+// command waits that limit out once, so the three run at the same time.
+#[test]
+fn bug_3113_git_does_not_answer() {
     let silent = "git did not answer; the rule for .aida was not checked";
-    for args in [
+    let commands = [
         "scaffold apply --dry-run",
         "scaffold apply",
         "doctor check local-files",
-    ] {
-        assert_eq!(limited(args).1.matches(silent).count(), 1, "{args}");
+    ];
+    let (tx, rx) = std::sync::mpsc::channel();
+    for args in commands {
+        let tx = tx.clone();
+        std::thread::spawn(move || {
+            let (_home, root) = project();
+            let path = root.join(".gitignore");
+            fs::write(&path, OLD).unwrap();
+            let inner = root.join(".aida/.gitignore");
+            let _ = fs::remove_file(&inner);
+            let made = Command::new("mkfifo").arg(&inner).status().unwrap();
+            assert!(made.success());
+            assert_eq!(cli(&root, args).1.matches(silent).count(), 1, "{args}");
+            assert_eq!(fs::read_to_string(&path).unwrap(), OLD);
+            tx.send(args).unwrap();
+        });
     }
-    assert_eq!(fs::read_to_string(&path).unwrap(), OLD);
+    drop(tx);
+    let limit = std::time::Instant::now() + std::time::Duration::from_secs(25);
+    let mut done: Vec<_> = std::iter::from_fn(|| {
+        rx.recv_timeout(limit.saturating_duration_since(std::time::Instant::now()))
+            .ok()
+    })
+    .collect();
+    done.sort();
+    let mut expected = commands.to_vec();
+    expected.sort();
+    assert_eq!(done, expected, "one waits or failed, see above");
 }
