@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-31T15:54:09.616518115Z
+last_run: 2026-12-31T17:01:28.075069692Z
 last_by:
   seat: advisor
-  session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  session: 01a2ccec-ae85-70d2-a914-49b512a6785f
   vendor: claude
 result: done
-note: 3+2 lanes, load and disk seen 08:33, all moving
-due_since: 2026-12-31T16:54:25.238345103Z
-due_reason: every 1h
+note: '7 lanes alive (5 dell1, 2 dell2), logs under a minute old; 8 open PRs: 2 ready (6833 approved, CI; 6831 in review), 6 drafts in rework; oldest stall BUG-3118, waits for a Claude lane; one question open for the operator'
