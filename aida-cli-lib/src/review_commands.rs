@@ -2612,14 +2612,15 @@ pub(crate) fn handle_review_claim(
 
 /// `aida review record`'s CLI entry point. Resolves the write root exactly
 /// ONCE (drive root, falling back to the found project root) and hands it to
-/// [`handle_review_record_at`] — the ambient env is read here and nowhere
-/// else in the recording path. BUG-1536: the previous shape resolved this
-/// root here AND separately, deeper in the call, at the merge-hold write
-/// site (preferring `AIDA_PROJECT_ROOT`) — two independent ambient reads that
-/// could and did disagree (a seat shell has `AIDA_PROJECT_ROOT` set to the
-/// real repo; pointing only `AIDA_DRIVE_ROOT` at a tempdir left the merge
-/// hold + forge label call resolving against the real repo). A single
-/// resolved root threaded explicitly through the whole call cannot diverge.
+/// [`handle_review_record_context_with_policy_at`] — the ambient env is read
+/// here and nowhere else in the recording path. BUG-1536: the previous shape
+/// resolved this root here AND separately, deeper in the call, at the
+/// merge-hold write site (preferring `AIDA_PROJECT_ROOT`) — two independent
+/// ambient reads that could and did disagree (a seat shell has
+/// `AIDA_PROJECT_ROOT` set to the real repo; pointing only `AIDA_DRIVE_ROOT` at
+/// a tempdir left the merge hold + forge label call resolving against the real
+/// repo). A single resolved root threaded explicitly through the whole call
+/// cannot diverge.
 // trace:BUG-1536 | ai:claude
 pub(crate) fn handle_review_record(
     spec: &str,
@@ -2791,6 +2792,7 @@ pub(crate) fn verified_review_sha(
 /// convention — that nothing the call does can escape it. `handle_review_record`
 /// is the only caller that resolves `project_root` from the environment.
 // trace:BUG-1536 | ai:claude
+#[cfg(test)]
 pub(crate) fn handle_review_record_at(
     project_root: std::path::PathBuf,
     spec: &str,
@@ -2952,6 +2954,7 @@ pub(crate) fn handle_review_record_fixture_at(
 }
 
 // trace:BUG-2517 | ai:codex
+#[cfg(test)]
 pub(crate) fn handle_review_record_with_head_at(
     project_root: std::path::PathBuf,
     spec: &str,
@@ -2983,6 +2986,7 @@ pub(crate) fn handle_review_record_with_head_at(
 
 // The context is constructed only by the parent holding the launch receipt;
 // child JSON never supplies authority. trace:BUG-2564 | ai:codex
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 fn handle_review_record_context_at(
     project_root: std::path::PathBuf,
@@ -3072,7 +3076,8 @@ fn review_record_label(spec: &str, forge: forge::ForgeKind) -> std::borrow::Cow<
     }
     spec.into()
 }
-/// [`handle_review_record_context_at`] under a caller-held policy snapshot
+/// Record one review verdict under `project_root`: the verdict, its findings,
+/// the merge hold and the ledger event, under a caller-held policy snapshot
 /// (`None` reads it here, once). `findings` are the raw reviewer findings:
 /// the snapshot is applied to them exactly once, below.
 // trace:STORY-2913 | ai:claude
@@ -3201,7 +3206,10 @@ fn handle_review_record_context_with_policy_at(
     if let Some(rejection) =
         crate::gate::seat_authority::grant_check(&project_root).rejection_sentence()
     {
-        anyhow::bail!("refused: review record. {rejection}.");
+        return Err(crate::gate::review_verdict::with_approval_routes(
+            kind,
+            anyhow::anyhow!("refused: review record. {rejection}."),
+        ));
     }
 
     // A launch envelope describes the launch, not the change's current head.
@@ -3243,14 +3251,20 @@ fn handle_review_record_context_with_policy_at(
     // (BUG-1693); the outcome is stamped into the attestation below so the
     // ship gate can tell a floor-passed human from an unattested label.
     // trace:BUG-1918 | ai:claude
-    let human_at_tty =
-        recorded_by == REVIEW_OPERATOR_RECORDED_BY && review_operator_tty_floor(&project_root)?;
+    let human_at_tty = recorded_by == REVIEW_OPERATOR_RECORDED_BY
+        && review_operator_tty_floor(&project_root)
+            .map_err(|e| crate::gate::review_verdict::with_approval_routes(kind, e))?;
     if !crate::gate::rework_hold_release::record_seat_allowed(
         launch_context
             .map(|c| c.grant().seat.as_str())
             .or(crate::gate::seat_authority::current_seat(&project_root).as_deref()),
     ) {
-        anyhow::bail!("refused: implementer seat cannot record a review verdict (self-review)");
+        return Err(crate::gate::review_verdict::with_approval_routes(
+            kind,
+            anyhow::anyhow!(
+                "refused: implementer seat cannot record a review verdict (self-review)"
+            ),
+        ));
     }
     // BUG-1918: an approval is refused when THIS session is bound to
     // authoring the work under review — by a lease it holds or once held, its
@@ -3260,6 +3274,19 @@ fn handle_review_record_context_with_policy_at(
     let recorder_grant = launch_context
         .map(|c| c.grant().clone())
         .or_else(|| crate::gate::seat_authority::current_grant(&project_root));
+    // trace:BUG-3123 | ai:claude — an approval is asked of the validated
+    // grant's seat; a person at the terminal approves by a receipt.
+    if kind.approves()
+        && !human_at_tty
+        && !crate::gate::rework_hold_release::record_kind_allowed(
+            recorder_grant.as_ref().map(|g| g.seat.as_str()),
+            kind,
+        )
+    {
+        anyhow::bail!(crate::gate::review_verdict::approval_seat_refusal(
+            recorder_grant.as_ref().map(|g| g.seat.as_str())
+        ));
+    }
     let recorder = launch_context.map(|c| c.identity()).unwrap_or_else(|| {
         crate::gate::review_authority::RecorderIdentity::current(
             &crate::gate::review_authority::visible_leases(&project_root),
@@ -3267,6 +3294,7 @@ fn handle_review_record_context_with_policy_at(
     });
     let approving = kind == crate::gate::review_verdict::VerdictKind::Approved;
     let mut solo_human = false;
+    let mut reviewed_work = (Vec::new(), None);
     if approving {
         // BUG-1918: an approval must name WHO recorded it — a session id or a
         // process — or the ship gate can never tell it from the author's.
@@ -3314,6 +3342,7 @@ fn handle_review_record_context_with_policy_at(
             &subjects,
             author_branch.as_deref(),
         );
+        reviewed_work = (subjects.clone(), author_branch);
         // STORY-1655: the solo mode is consulted only when the author gate
         // would refuse, so its warnings never touch an independent approval.
         // trace:STORY-1655 | ai:claude
@@ -3392,11 +3421,12 @@ fn handle_review_record_context_with_policy_at(
             .unwrap_or_default(),
     })
     .context("could not serialize the review recorder attestation")?;
-    let attestation = replay_record
+    let copied = replay_record
         .as_ref()
         .and_then(|r| r.get(crate::gate::review_verdict::ATTESTATION_KEY))
-        .cloned()
-        .unwrap_or(attestation);
+        .cloned();
+    let replays_approval = approving && copied.is_some();
+    let attestation = copied.unwrap_or(attestation);
 
     // STORY-1416 criterion 1b: recording a verdict for a PR surfaces the
     // standing marker (its text and who placed it) and any prior verdict
@@ -3497,6 +3527,17 @@ fn handle_review_record_context_with_policy_at(
     verdict_obj.remove("reviewer_draft");
     if let Some(stamp) = launch_context.and_then(|c| c.handoff_stamp()) {
         verdict_obj.insert("reviewer_draft".into(), stamp);
+    }
+    // trace:BUG-3123 | ai:claude — a replay writes an attestation it copied:
+    // the ship check judges the finished record before anything is written.
+    if replays_approval {
+        crate::gate::approval::ensure_replay_ships(
+            &project_root,
+            &verdict_obj,
+            resolved_sha.as_deref(),
+            &reviewed_work.0,
+            reviewed_work.1.as_deref(),
+        )?;
     }
     let outcome = crate::gate::review_verdict::record_outcome(record_before.as_ref(), &verdict_obj);
     let recorded_sha = verdict_obj
@@ -3903,7 +3944,13 @@ pub(crate) const REVIEW_OPERATOR_RECORDED_BY: &str = "aida review record (operat
 /// with `solo_review::with_test_human_terminal`.
 // trace:BUG-1918 | ai:claude
 fn review_operator_tty_floor(project_root: &std::path::Path) -> Result<bool> {
-    #[cfg(not(test))]
+    // TASK-1808: a test can seat a human at the terminal; BUG-3123: or meet
+    // the refusal below as a session without one.
+    // trace:TASK-1955 | ai:claude (TASK-1808)
+    #[cfg(test)]
+    if !crate::gate::solo_review::test_terminal_refused() {
+        return Ok(crate::gate::solo_review::test_human_at_terminal());
+    }
     {
         // BUG-1978: the refusal decision is unchanged; only its wording now
         // distinguishes a granted agent seat that never identified itself.
@@ -3919,13 +3966,6 @@ fn review_operator_tty_floor(project_root: &std::path::Path) -> Result<bool> {
             );
         }
         Ok(true)
-    }
-    #[cfg(test)]
-    {
-        // TASK-1808: a test can seat a human at the terminal.
-        // trace:TASK-1955 | ai:claude (TASK-1808)
-        let _ = project_root;
-        Ok(crate::gate::solo_review::test_human_at_terminal())
     }
 }
 

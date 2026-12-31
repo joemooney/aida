@@ -1632,6 +1632,7 @@ pub(crate) fn write_human_receipt(
     write_human_receipt_policy(&dir, sha, subject, identity, solo_human, carry_eligible)
 }
 
+#[cfg(test)]
 pub(crate) fn write_human_receipt_in(
     dir: &Path,
     sha: &str,
@@ -1644,6 +1645,7 @@ pub(crate) fn write_human_receipt_in(
 /// [`write_human_receipt_in`], recording whether the approval was a
 /// solo-human self-approval.
 // trace:STORY-1655 | ai:claude
+#[cfg(test)]
 pub(crate) fn write_human_receipt_as(
     dir: &Path,
     sha: &str,
@@ -1696,6 +1698,7 @@ pub(crate) fn human_receipt_in(dir: &Path, id: &str, sha: &str) -> Option<HumanR
 }
 
 /// Does receipt `id` exist and vouch for exactly `sha`?
+#[cfg(test)]
 pub(crate) fn human_receipt_valid_in(dir: &Path, id: &str, sha: &str) -> bool {
     human_receipt_in(dir, id, sha).is_some()
 }
@@ -1705,14 +1708,26 @@ pub(crate) fn human_receipt_valid_in(dir: &Path, id: &str, sha: &str) -> bool {
 /// BUG-1918: the authority keys (see
 /// [`crate::review_verdict::RecorderAttestation::authority_key`]) of every
 /// attested approval among `candidates` whose authority re-validates against
-/// its durable store — the seat grant was valid for that (non-implementer)
-/// seat at the verdict's `recorded_at`, or the human-review receipt exists
-/// for the attested commit — each mapped to the recorder identity the ship
+/// its durable store — the seat grant was valid for that seat at the
+/// verdict's `recorded_at`, or the human-review receipt exists for the
+/// attested commit (the proof a person's receipt key needs, also when a grant
+/// is named) — each mapped to the recorder identity the ship
 /// gate checks against the author sessions: the receipt's own copy for a
 /// human approval, the attestation's for a seat grant.
 pub(crate) fn verified_authority_keys(
     project_root: &Path,
     candidates: &[crate::gate::review_verdict::RecordedVerdict],
+) -> std::collections::BTreeMap<String, Vec<String>> {
+    verified_authority_keys_as(project_root, candidates, None)
+}
+
+/// [`verified_authority_keys`], with each key chosen under `landed` (see
+/// [`crate::gate::review_verdict::LandedSeatRule`]).
+// trace:BUG-3123 | ai:claude
+pub(crate) fn verified_authority_keys_as(
+    project_root: &Path,
+    candidates: &[crate::gate::review_verdict::RecordedVerdict],
+    landed: Option<&crate::gate::review_verdict::LandedSeatRule>,
 ) -> std::collections::BTreeMap<String, Vec<String>> {
     let mut out = std::collections::BTreeMap::new();
     for v in candidates {
@@ -1733,11 +1748,14 @@ pub(crate) fn verified_authority_keys(
             }
             continue;
         }
-        let Some(key) = att.authority_key(v.recorded_at.as_deref()) else {
+        let Some(key) = att.authority_key_as(v.recorded_at.as_deref(), landed) else {
             continue;
         };
+        // trace:BUG-3123 | ai:claude — the key's kind chooses the proof: a
+        // person's receipt key is proved by the receipt, also beside a grant.
+        let by_grant = key.starts_with("grant:");
         let identity = match (att.grant_id.as_deref(), att.seat.as_deref()) {
-            (Some(grant), Some(seat)) => v
+            (Some(grant), Some(seat)) if by_grant => v
                 .recorded_at
                 .as_deref()
                 .and_then(|t| chrono::DateTime::parse_from_rfc3339(t.trim()).ok())
@@ -1825,3 +1843,7 @@ mod bug_2199_refs_authorship_tests;
 #[cfg(test)]
 #[path = "tests/bug_2419_pid_namespace_identity_tests.rs"]
 mod bug_2419_pid_namespace_identity_tests;
+
+#[cfg(test)]
+#[path = "tests/bug_3123_approval_seat_tests.rs"]
+mod bug_3123_approval_seat_tests;

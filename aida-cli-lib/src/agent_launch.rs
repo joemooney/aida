@@ -1540,6 +1540,7 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
                 uncontained: Some(*uncontained),
                 ..AgentDefaultFlagOptions::new(!*no_default_flags, extra_flags.clone(), None)
                     .with_effort(effort.clone())
+                    .seated(seat.clone()) // trace:STORY-4551 | ai:claude
                     .delegating(delegate_seats.clone())
                     .declaring_git_policy(git_read_only)
             },
@@ -1930,7 +1931,7 @@ pub(crate) struct AgentLaunchPlan {
     pub(crate) seat: Option<String>,
     pub(crate) current_spec: Option<String>,
     pub(crate) name: String,
-    /// SPIKE-34: id of the lease created by `prepare_agent_launch` when
+    /// SPIKE-34: id of the lease created by `prepare_agent_launch_attempt` when
     /// `--spec` was supplied. None otherwise. Lets the `--bg` dispatch
     /// path attach Claude Code's sessionId back to the AIDA manifest so
     /// `aida status` cross-references the right pair. trace:SPIKE-34
@@ -3211,6 +3212,11 @@ pub(crate) fn agent_new_antigravity(
     name: Option<String>,
     description: Option<String>,
 ) -> Result<()> {
+    // trace:BUG-2908 | ai:codex
+    let vendor = session::HeadlessVendor::Agy.profile();
+    // Before the containment question, before a grant is asked for.
+    // trace:STORY-4551 | ai:claude
+    crate::vendors::refuse_seat_role(vendor, role.as_deref(), flag_options.seat.as_deref())?;
     // trace:TASK-4292 | ai:codex
     let uncontained = flag_options.uncontained == Some(true);
     use crate::launch_defaults::{configured_containment, uncontained_seat_hint};
@@ -3242,8 +3248,6 @@ pub(crate) fn agent_new_antigravity(
         prompt_style: session::HeadlessVendor::Agy.profile().interactive_prompt,
         contained: false,
     })?;
-    // trace:BUG-2908 | ai:codex
-    let vendor = session::HeadlessVendor::Agy.profile();
     // Vendor validation has already refused --bg.
     let may_ask = !uncontained
         && flag_options.use_config_defaults
@@ -3330,6 +3334,9 @@ pub(crate) fn agent_new_antigravity(
             return Ok(());
         }
     };
+    // The picker offers no advisor here; a picked role is checked anyway.
+    // trace:STORY-4551 | ai:claude
+    crate::vendors::refuse_seat_role(vendor, role.as_deref(), flag_options.seat.as_deref())?;
     // The picker has now resolved the child seat; never report the raw CLI role.
     // trace:STORY-1486 | ai:codex
     crate::launch_permission_profile::print_git_policy(
@@ -3471,6 +3478,18 @@ pub(crate) fn agent_new_with_config_wake(
     let config_rotate = flag_options.use_config_defaults
         && crate::agent_rotation::rotation_supported(config.agent_type)
         && load_agents_tool_bool(&project_root, config.agent_type, "rotate")?.unwrap_or(false);
+    // An old `rotate = true` never fails a start it can not apply to.
+    // trace:STORY-4551 | ai:claude
+    if !crate::agent_rotation::rotation_supported(config.agent_type)
+        && load_agents_tool_bool(&project_root, config.agent_type, "rotate").ok()
+            == Some(Some(true))
+    {
+        eprintln!(
+            "  rotation: off; `rotate = true` in [agents.{}] has no effect, this session can not \
+             be supervised across rotations yet",
+            config.agent_type
+        );
+    }
     let mut rotate = crate::agent_rotation::rotation_enabled(
         config.agent_type,
         explicit_rotate,
@@ -3667,7 +3686,8 @@ pub(crate) fn agent_new_with_config_wake(
     // [focus] out_of_scope policy (warn nudges + proceeds, block refuses without
     // --force, off silent). Runs AFTER the `--show-context` preview return (a
     // dry preview is never blocked) and before the worktree/lease/status-flip
-    // side effects of `prepare_agent_launch`. trace:STORY-717 | ai:claude
+    // side effects of `prepare_agent_launch_attempt`.
+    // trace:STORY-717 | ai:claude
     if let Some(spec_id) = spec.as_deref() {
         // BUG-653: an epic isn't directly implementable — give the
         // epic-appropriate message before the readiness gate dead-ends.
@@ -3762,6 +3782,19 @@ pub(crate) fn agent_new_with_config_wake(
     }
     if let Some(role) = &plan.role {
         eprintln!("  {}: {}", "role".bold(), role.cyan());
+    }
+    // trace:STORY-4551 | ai:claude
+    if let Some(seat) = plan
+        .seat
+        .as_deref()
+        .filter(|_| crate::vendors::product_seat_only_named(config.agent_type))
+    {
+        eprintln!(
+            "  {}: {} (role {}, no containment)",
+            "seat".bold(),
+            seat.cyan(),
+            plan.role.as_deref().unwrap_or("(none)")
+        );
     }
     if plan.role_instance == RoleInstanceKind::Companion {
         eprintln!(
@@ -5249,6 +5282,7 @@ fn agent_launch_lease_is_active(project_root: &std::path::Path, lease: &SessionL
     )
 }
 
+#[cfg(test)]
 pub(crate) fn prepare_agent_launch(
     project_root: &std::path::Path,
     role: Option<String>,
@@ -6174,15 +6208,16 @@ pub(crate) fn pr_state_for_spec(project_root: &std::path::Path, spec: &str) -> O
     Some(format!("PR-{number} {state} — {title}"))
 }
 
-/// BUG-408: the dry counterpart of `prepare_agent_launch`. Computes what the
-/// launch plan WOULD be — resolved role, generated stable name, current spec —
-/// WITHOUT any side effects: no `session_start`, so no worktree is created, no
-/// lease is written, and the spec's status is not flipped to InProgress. Used
-/// by `--show-context`, which is a pure preview. The working directory is
-/// reported as the project root (the dedicated worktree only exists after a
-/// real launch); the preview banner makes that explicit. `generate_or_validate_name`
-/// runs with `reserve: false` here, so it inspects the registry and handle
-/// reservations to pick a unique name but reserves nothing.
+/// BUG-408: the dry counterpart of `prepare_agent_launch_attempt`. Computes
+/// what the launch plan WOULD be — resolved role, generated stable name,
+/// current spec — WITHOUT any side effects: no `session_start`, so no worktree
+/// is created, no lease is written, and the spec's status is not flipped to
+/// InProgress. Used by `--show-context`, which is a pure preview. The working
+/// directory is reported as the project root (the dedicated worktree only
+/// exists after a real launch); the preview banner makes that explicit.
+/// `generate_or_validate_name` runs with `reserve: false` here, so it inspects
+/// the registry and handle reservations to pick a unique name but reserves
+/// nothing.
 /// trace:BUG-408 | ai:claude
 pub(crate) fn prepare_agent_launch_dry(
     project_root: &std::path::Path,
@@ -6257,19 +6292,6 @@ fn prepare_agent_launch_dry_at(
     Ok(plan)
 }
 
-/// BUG-408: shared `--show-context` preview for both the foreground and `--bg`
-/// launch paths. Builds a dry plan, renders the launch-context snapshot, and
-/// prints a preview banner + the body. No session is started, no worktree or
-/// lease is created, and the spec status is untouched. trace:BUG-408 | ai:claude
-pub(crate) fn print_dry_launch_context(
-    project_root: &std::path::Path,
-    role: Option<String>,
-    spec: Option<String>,
-    config: &AgentLaunchConfig,
-    name: Option<String>,
-) -> Result<()> {
-    preview_context(project_root, role, spec, config, name, None, true).map(drop)
-}
 // trace:BUG-2168 | ai:codex
 fn preview_context(
     project_root: &std::path::Path,
@@ -6457,9 +6479,16 @@ fresh `aida agent new ... --spec NEXT-ID` session.\n"
     // AIDA_USER the launcher exports for the spawned agent, per BUG-558).
     // trace:STORY-619 | ai:claude
     out.push_str("## Mailbox\n\n");
-    out.push_str(&render_launch_mailbox_section(
+    // A seat with no live wake waits by a command of its own.
+    // trace:STORY-4551 | ai:claude
+    let wait_seat = plan
+        .seat
+        .as_deref()
+        .filter(|_| crate::mail_wake::waits_by_own_command(config.agent_type));
+    out.push_str(&render_launch_mailbox_section_for(
         &plan.project_root,
         &plan.name,
+        wait_seat,
     ));
     out.push('\n');
 
@@ -6593,6 +6622,17 @@ pub(crate) fn render_launch_mailbox_section(
     project_root: &std::path::Path,
     agent_name: &str,
 ) -> String {
+    render_launch_mailbox_section_for(project_root, agent_name, None)
+}
+
+/// [`render_launch_mailbox_section`] for a session that holds `wait_seat` and
+/// has no live wake: its guidance is the wait it starts itself.
+// trace:STORY-4551 | ai:claude
+pub(crate) fn render_launch_mailbox_section_for(
+    project_root: &std::path::Path,
+    agent_name: &str,
+    wait_seat: Option<&str>,
+) -> String {
     let mut out = String::new();
 
     // The orphan-store worktree (canonical mailbox layer) lives at
@@ -6633,6 +6673,10 @@ pub(crate) fn render_launch_mailbox_section(
         ));
     }
 
+    if let Some(seat) = wait_seat {
+        out.push_str(&seat_wait_guidance(seat));
+        return out;
+    }
     // Always include the guidance — only Claude Code gets the auto-hook, so every
     // other vendor relies on this line to know the mailbox exists and how to
     // wait outside the model until it becomes actionable.
@@ -6647,6 +6691,16 @@ ScheduleWakeup mailbox polls.\n",
     );
 
     out
+}
+
+/// The three sentences that tell a seat without a live wake how it waits.
+// trace:STORY-4551 | ai:claude
+pub(crate) fn seat_wait_guidance(seat: &str) -> String {
+    format!(
+        "Start `aida watch --until-wake --seat {seat}` as a background command and end your \
+turn. When it ends, read what it printed, act on it, and start it again with the command \
+in its last line. Never ask for mail in a loop.\n"
+    )
 }
 
 /// STORY-1226: build the launch-context `## Due Jobs` body for a spawned seat.
@@ -9497,3 +9551,8 @@ mod bug_2385_vendor_routing_tests;
 #[cfg(test)]
 #[path = "tests/bug_2467_delegator_launch_tests.rs"]
 mod bug_2467_delegator_launch_tests;
+
+// trace:STORY-4551 | ai:claude
+#[cfg(test)]
+#[path = "tests/story_4551_agy_product_seat_tests.rs"]
+mod story_4551_agy_product_seat_tests;

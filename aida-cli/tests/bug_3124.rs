@@ -231,7 +231,14 @@ fn gitignore(root: &Path, outside: Option<&Path>, missing: bool) {
             assert!(after.contains("!.aida/discipline/**"), "{cmd}: {text}");
         } else {
             assert_eq!(after, own, "{cmd}: {text}");
-            assert!(!text.contains(".gitignore"), "{cmd}: {text}");
+            let words: Vec<_> = text.lines().filter(|l| l.contains(".gitignore")).collect();
+            // Git does not read a linked file: init says once that the rule is missing.
+            // trace:BUG-3113 | ai:claude
+            let said: &[&str] = match outside {
+                Some(_) if cmd == "init --refresh" => &[".gitignore lacks the rule for .aida. `.gitignore` is a link and is not written; add the line .aida/* to it by hand"],
+                _ => &[],
+            };
+            assert_eq!(words, said, "{cmd}: {text}");
         }
         assert_eq!(ignore.is_symlink(), outside.is_some());
     }

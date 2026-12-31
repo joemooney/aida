@@ -292,6 +292,16 @@ enum Decision {
     Unavailable,
 }
 
+// trace:BUG-3157 | ai:codex
+fn pause(duration: Duration) {
+    #[cfg(test)]
+    PAUSES.with(|pauses| {
+        let (calls, total) = pauses.get();
+        pauses.set((calls + 1, total + duration));
+    });
+    std::thread::sleep(duration);
+}
+
 /// Take the lock file without blocking: one try, then retries every
 /// [`POLL`] until `deadline`. Nothing slow runs under it, so contention is
 /// short; a holder that stalls costs a caller at most its own wait budget.
@@ -318,7 +328,7 @@ fn decision_lock(lock_path: &Path, deadline: Instant) -> Decision {
         if now >= deadline {
             return Decision::Busy;
         }
-        std::thread::sleep(POLL.min(deadline - now));
+        pause(POLL.min(deadline - now));
     }
 }
 
@@ -451,7 +461,7 @@ fn coalesce_with_environment(
                     gave_up(budget);
                     return run().map(|()| Turn::Ran);
                 }
-                std::thread::sleep(POLL.min(remaining));
+                pause(POLL.min(remaining));
                 continue;
             }
             None => {}
@@ -863,6 +873,8 @@ pub(crate) fn record_reconcile_if_unchanged(
 
 #[cfg(test)]
 thread_local! {
+    // trace:BUG-3157 | ai:codex
+    static PAUSES: std::cell::Cell<(usize, Duration)> = const { std::cell::Cell::new((0, Duration::ZERO)) };
     /// Code-derived reconciles run on this thread (test observation only).
     static RECONCILE_RUNS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static WAITING_RUNS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };

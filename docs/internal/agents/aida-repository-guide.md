@@ -725,7 +725,7 @@ entirely.
 a lexical `Path::starts_with` that made a doctor check cry wolf on an already-trusted directory, a
 `?` that turned a fail-open guard into a fleet-wide launch abort, and a wrong-type TOML read that
 silently defaulted `[agents] mcp` to `off` against its own documented contract. None were visible
-from my own reading of the diff. See [[feedback_proxy_reviewer_with_independence_rule]].
+from my own reading of the diff. See “Reviews” in `.aida/discipline/workflow-patterns.md`.
 
 **Do NOT add `nohup` or a trailing `&` inside a `run_in_background` Bash call (2026-09-28).** Run
 `codex exec` in the FOREGROUND of the backgrounded tool call. With `nohup ... &` the wrapper shell
@@ -800,7 +800,7 @@ That returns the full log of a **finished** job while sibling matrix legs are st
 
 It is also another instance of asking a surface that doesn't own the concept: `gh run view` owns runs, not jobs. Same family as [[feedback_null_grep_for_invented_terms_is_not_absence]] and [[feedback_check_ignore_names_the_winner]].
 
-Related: [[feedback_verify_ci_green_before_merge]], [[feedback_gh_run_rerun_is_not_fresh_ci]], [[feedback_read_the_verdict_not_just_the_check_rollup]].
+Related: [[feedback_verify_ci_green_before_merge]], [[feedback_gh_run_rerun_is_not_fresh_ci]], “Reviews” in `.aida/discipline/workflow-patterns.md`.
 
 ### reference_git_push_dry_run_still_pushes_the_mirror
 
@@ -913,7 +913,7 @@ See [the architecture overview](../../../OVERVIEW.md#canonical-gate-ledger).
 `aida merge-hold clear <pr>` still requires a human at an interactive terminal.
 There is one recorded exception: `aida merge-hold auto-release [<pr>]` releases
 nonlegacy Rework-only holds when the current head has a supported APPROVED
-record, a valid non-implementer reviewer grant, and retained refusal rounds
+record, a valid reviewer or advisor grant, and retained refusal rounds
 strictly older than the approval. The review-record handler tries the same
 release after its verified APPROVED write. Any seat may invoke a retry; there
 is no override flag. Today's record-time seat check is shared; the pending
@@ -945,7 +945,7 @@ clear the hold at a terminal and confirm the required gate is green before
 shipping. Automatic release does not merge a PR or bypass any ship gate.
 <!-- trace:STORY-1687 | ai:codex -->
 
-Pairs with [[feedback_recording_a_verdict_blocks_your_own_merge]] and [[feedback_proxy_reviewer_with_independence_rule]].
+Pairs with [[feedback_recording_a_verdict_blocks_your_own_merge]] and “Reviews” in `.aida/discipline/workflow-patterns.md`.
 
 ### reference_merged_spec_needs_queue_done_then_aida_pull
 
@@ -1058,7 +1058,7 @@ silence, which looks exactly like "still running" or "nothing wrong". Bracketed:
 suite predicates on `^test result` / `^failures:`, never on the absence of an error string.
 
 Related: [[feedback_suite_log_predicates_must_anchor_on_harness_lines]],
-[[feedback_never_conclude_from_truncated_command_output]].
+“Evidence and measuring” in `.aida/discipline/workflow-patterns.md`.
 
 ### reference_run_user_tmpfs_is_only_7g
 
@@ -1105,6 +1105,6 @@ failures (`failed to push some refs`, `untracked working tree files would be ove
 their own tempdirs. Four of them appeared in the green run above.
 
 Related: [[feedback_suite_log_predicates_must_anchor_on_harness_lines]],
-[[feedback_never_conclude_from_truncated_command_output]],
+“Evidence and measuring” in `.aida/discipline/workflow-patterns.md`,
 [[feedback_source_scanning_guards_need_the_full_suite]].
 

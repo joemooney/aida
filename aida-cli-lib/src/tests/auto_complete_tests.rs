@@ -501,6 +501,8 @@ struct MockPhaseDriver {
     /// PR (branch pushed, PR withheld for a manual gate). The drain reports
     /// a clean `Held` outcome, not a phase-1 failure.
     held: Option<String>,
+    draft: Option<u64>,
+    forge: crate::forge::ForgeKind,
     /// TASK-358: how many times `mark_implementer_lease_escalated` was
     /// called. The `--escalate-blocks` path stamps it once before
     /// `finish_escalated`; the `--escalate-defaults` resume path and
@@ -640,6 +642,8 @@ impl MockPhaseDriver {
             inconclusive: None,
             inconclusive_retry_hint: None,
             held: None,
+            draft: None,
+            forge: crate::forge::ForgeKind::GitHub,
             mark_escalated_calls: 0,
             shelve_succeeds: false,
             handoff_calls: Vec::new(),
@@ -1004,6 +1008,7 @@ impl PhaseDriver for MockPhaseDriver {
         }
         if let Some(reason) = &self.held {
             return Ok(ImplementerOutcome::Held {
+                draft: self.draft,
                 reason: Some(reason.clone()),
                 branch: "held-branch".to_string(),
             });
@@ -1135,7 +1140,7 @@ impl PhaseDriver for MockPhaseDriver {
             pr_number: self.pr_number,
             implementer_session: Some("019e2f423e7c".to_string()),
             ci_run_id: Some("9988776655".to_string()),
-            forge: crate::forge::ForgeKind::GitHub,
+            forge: self.forge,
         }
     }
     fn reconcile_failure(&mut self, _phase: Phase, _failure: &PhaseFailure) -> PhaseReconcile {
@@ -3194,7 +3199,10 @@ fn drain_batch_held_pauses_without_shipping() {
                 fast_gate_pending: false,
                 inconclusive_reason: None,
                 shelved_reason: None,
-                held_reason: Some("PR held on `story-306` — SPIKE-7 smoke".to_string()),
+                held_reason: Some(Hold {
+                    summary: "PR held on `story-306` — SPIKE-7 smoke".into(),
+                    draft: None,
+                }),
                 no_change: false,
             }
         }
@@ -5921,7 +5929,9 @@ impl BatchDriver for MockPipelinedBatchDriver {
     fn run_spec(&mut self, spec: &str) -> OrchestrationResult {
         self.events.push(format!("run:{spec}"));
         self.heads.retain(|h| h != spec);
-        ok_result()
+        self.through_ci_by_spec
+            .remove(spec)
+            .unwrap_or_else(ok_result)
     }
 }
 
@@ -6889,7 +6899,10 @@ fn drain_batch_pipelined_records_held_and_inconclusive_members_after_a_latched_h
     let mut driver =
         MockPipelinedBatchDriver::new(&["A", "B", "C", "D"], 3).failing_finish("A", Phase::Merge);
     let mut held = ok_result();
-    held.held_reason = Some("held for smoke".to_string());
+    held.held_reason = Some(Hold {
+        summary: "held for smoke".into(),
+        draft: None,
+    });
     driver.through_ci_by_spec.insert("B".to_string(), held);
     let mut inconclusive = ok_result();
     inconclusive.inconclusive_reason = Some("gh api unreachable".to_string());
@@ -6932,7 +6945,10 @@ fn drain_batch_pipelined_records_an_unshelvable_finish_after_a_latched_halt() {
     let mut driver =
         MockPipelinedBatchDriver::new(&["A", "B", "C", "D"], 3).failing_finish("B", Phase::Merge);
     let mut held = ok_result();
-    held.held_reason = Some("held for smoke".to_string());
+    held.held_reason = Some(Hold {
+        summary: "held for smoke".into(),
+        draft: None,
+    });
     driver.through_ci_by_spec.insert("A".to_string(), held);
     let result = drain_batch_pipelined_with_caps(
         &mut driver,
@@ -7947,6 +7963,7 @@ fn impl_outcome(step: ImplStep) -> Result<ImplementerOutcome, PhaseFailure> {
             retry_hint: None,
         }),
         ImplStep::Held(reason) => Ok(ImplementerOutcome::Held {
+            draft: None,
             reason: Some(reason),
             branch: "held-branch".to_string(),
         }),
@@ -8734,4 +8751,113 @@ fn task_3749_single_branch_no_change_pauses_without_commit_or_cluster() {
     assert!(result.committed.is_empty());
     assert!(driver.branch_commits.is_empty());
     assert_eq!(driver.cluster_finishes, 0);
+}
+
+// trace:BUG-3130 | ai:codex
+#[test]
+fn bug_3130_g_h_orchestration() {
+    use crate::forge::ForgeKind::{GitHub, GitLab};
+    if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+        let text = String::from_utf8(out.stderr).unwrap();
+        for ready in ["gh pr ready 77", "glab mr update 77 --ready"] {
+            let line = format!("PR-77 stays a draft: the lane did not declare its work finished. Read it, then `{ready}` and `aida queue work PR-77 --role reviewer`.");
+            assert!(text.lines().any(|s| s == line), "{text}");
+        }
+        assert_eq!(text.matches("create").count(), 1, "{text}");
+        assert!(text.contains("ready for review when you are — run your gate, then `gh pr create` and `aida queue work PR-N --role reviewer`"));
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    crate::test_git::commit_fixture(tmp.path());
+    for (forge, draft) in [(GitHub, Some(77)), (GitLab, Some(77)), (GitHub, None)] {
+        let mut driver = MockPhaseDriver::holding_at_implementer("smoke");
+        driver.forge = forge;
+        driver.draft = draft;
+        driver.rework_no_op = draft.is_some();
+        let result = orchestrate(
+            &mut driver,
+            "BUG-3130",
+            AutoCompleteVariant::Full,
+            false,
+            EscalateMode::Blocks,
+        );
+        assert_eq!(result.exit_code, 0);
+        assert!(result.failed_phase.is_none() && result.failure.is_none());
+        assert_eq!(driver.calls, [Phase::Implementer]);
+        if draft.is_none() {
+            assert_eq!(
+                result.held_reason.as_ref().map(|h| h.summary.as_str()),
+                Some("PR held on `held-branch` — smoke")
+            );
+        }
+    }
+}
+
+// trace:BUG-3130 | ai:codex
+fn draft_result() -> OrchestrationResult {
+    let mut driver = MockPhaseDriver::holding_at_implementer("smoke");
+    driver.draft = Some(77);
+    let result = orchestrate(
+        &mut driver,
+        "A",
+        AutoCompleteVariant::Full,
+        false,
+        EscalateMode::Blocks,
+    );
+    assert_eq!(driver.calls, [Phase::Implementer]);
+    result
+}
+
+#[test]
+fn bug_3130_d_batch() {
+    for depth in [1, 2] {
+        let mut driver = MockPipelinedBatchDriver::new(&["A", "B"], depth);
+        driver.via_sidecar = true;
+        let held = draft_result();
+        let reason = &held.held_reason.as_ref().unwrap().summary;
+        assert_eq!(
+            reason,
+            "PR-77 stays a draft: the lane did not declare its work finished."
+        );
+        driver.through_ci_by_spec.insert("A".into(), held.clone());
+        let result = drain_batch_pipelined_with_caps(
+            &mut driver,
+            None,
+            None,
+            &crate::drain_caps::DrainCaps::default(),
+            std::time::Instant::now(),
+            &mut None,
+        );
+        assert_eq!(result.shipped, ["B"]);
+        assert_eq!(result.skipped, [("A".into(), reason.clone())]);
+        assert_eq!(result.outcome, BatchDrainOutcome::DrainedWithShelved);
+        assert_eq!(result.exit_code, 2);
+        if depth == 2 {
+            assert_eq!(
+                driver.events,
+                ["start:A", "start:B", "wait:1", "wait:2", "finish:B"]
+            );
+        } else {
+            assert_eq!(driver.events, ["run:A", "run:B"]);
+        }
+    }
+}
+
+#[test]
+fn bug_3130_d_legacy_hold() {
+    let mut json = crate::pipelined_child_result_sidecar_json(&draft_result());
+    assert_eq!(json["held_draft"], 77);
+    assert_eq!(
+        json["held_reason"],
+        "PR-77 stays a draft: the lane did not declare its work finished."
+    );
+    json.as_object_mut().unwrap().remove("held_draft");
+    let held = crate::parse_pipelined_child_result_sidecar(&json).unwrap();
+    assert_eq!(held.held_reason.as_ref().unwrap().draft, None);
+    let mut driver = MockPipelinedBatchDriver::new(&["A", "B"], 1);
+    driver.through_ci_by_spec.insert("A".into(), held);
+    let result = drain_batch(&mut driver, None, None);
+    assert_eq!(result.outcome, BatchDrainOutcome::Held);
+    assert!(result.shipped.is_empty());
+    assert_eq!(driver.events, ["run:A"]);
 }

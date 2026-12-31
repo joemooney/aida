@@ -104,7 +104,7 @@ Each signal points at one kind of follow-up:
 
   A subcommand with >20% error rate is either confusingly designed or has
   a missing flag pattern. Each row is a candidate for a UX TASK
-  (per `feedback_failed_flag_attempts_are_ux_signals`).
+  (per “Failed flag attempts are signals”).
 
 - **Orchestrator-fix candidates** — which phase fails most:
 

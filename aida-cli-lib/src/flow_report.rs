@@ -2,7 +2,7 @@
 // trace:STORY-2699 | ai:codex
 use anyhow::{Context, Result};
 use chrono::{DateTime, Utc};
-use clap::{CommandFactory, FromArgMatches};
+use clap::FromArgMatches;
 use serde_json::{json, Value};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -615,8 +615,4 @@ mod tests {
         let counts = stale.map(|t| read_history(t.path()).map_or(0, |h| h.lines().count()));
         assert_eq!(counts, [2, 2, 2]);
     }
-}
-
-pub(crate) fn command() -> clap::Command {
-    FlowArgs::command().version(env!("CARGO_PKG_VERSION"))
 }

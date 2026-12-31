@@ -44,11 +44,74 @@ pub(crate) fn disk_headroom_light_report(project_root: &std::path::Path) -> Doct
             (reclaimable, top)
         },
     );
+    // trace:BUG-3148 | ai:codex
+    add_other_disks(&mut report, cfg.as_ref(), de::other_folders(), de::fs_stats);
     // Outside the injected halves: the walk is host state, measured once per run.
     // trace:TASK-3910 | ai:claude
     report.findings.extend(ci_cache_findings(cfg.as_ref()));
     report.total = report.findings.len();
     report
+}
+
+// trace:BUG-3148 | ai:codex
+pub(super) fn add_other_disks(
+    report: &mut DoctorReport,
+    cfg: Option<&toml::Value>,
+    folders: Vec<de::Folder>,
+    stats: impl Fn(&std::path::Path) -> Option<FsStats>,
+) {
+    const GIB: u64 = 1 << 30;
+    report.disk_stuck = crate::maintenance_schedule::disk_stuck_detail(&report.findings);
+    let fixed = crate::kernel::config_lookup(cfg, "doctor", "disk_headroom")
+        .and_then(|d| d.get("other_min_free_gib"))
+        .and_then(|v| v.as_integer())
+        .and_then(|v| u64::try_from(v).ok());
+    if fixed == Some(0) {
+        return;
+    }
+    let Some(status) = report.disk_status.as_mut() else {
+        return;
+    };
+    let added = de::other_filesystems(&mut status.filesystems, folders, stats);
+    for row in status.filesystems.iter().filter(|r| r.folders.len() > 1) {
+        let id = disk_headroom_finding_id(row.role);
+        if let Some(f) = report.findings.iter_mut().find(|f| f.id == id) {
+            let also = row.also();
+            f.summary.push_str(&format!(" On the same disk: {also}"));
+        }
+    }
+    for (fs, paths) in added {
+        let floor = fixed.map_or_else(
+            || (fs.total as u128 * 15 / 100).min(100 * GIB as u128) as u64,
+            |gib| gib.saturating_mul(GIB),
+        );
+        let (role, path) = &paths[0];
+        let mut row = de::FsStatus::new(role, path, fs);
+        row.other_floor = Some(floor);
+        row.folders = paths.clone();
+        if fs.avail < floor {
+            let names = paths
+                .iter()
+                .map(|(name, path)| format!("{name} ({})", path.display()))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let free = crate::worktree_reclaim::human_bytes(fs.avail);
+            let limit = crate::worktree_reclaim::human_bytes(floor);
+            let low = format!("{free} free, below the {limit} floor");
+            report.disk_alerts.push(format!("{}: {low}", row.names()));
+            report.findings.push(DoctorFinding {
+                category: DISK_HEADROOM_CATEGORY.into(),
+                id: format!("disk-headroom-{role}"),
+                summary: format!(
+                    "{names}: {low} (`[doctor.disk_headroom] other_min_free_gib`)"
+                ),
+                action: "This project's build caches are on another disk. Nothing is reclaimed automatically. aida deletes nothing here.".into(),
+                safe_heal: false,
+            });
+        }
+        status.filesystems.push(row);
+    }
+    report.total = report.findings.len();
 }
 
 /// Reclaim unheld, ended lane overlays first, then worktree caches with the existing

@@ -1295,12 +1295,50 @@ pub(crate) fn top_consumers(main_root: &Path, limit: usize) -> Vec<(PathBuf, u64
 // trace:STORY-1916 | ai:claude
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub(crate) struct FsStatus {
-    /// `project` or `build-cache`.
     pub role: &'static str,
     pub path: String,
     pub free_bytes: u64,
     pub total_bytes: u64,
     pub used_pct: u8,
+    // trace:BUG-3148 | ai:codex
+    #[serde(serialize_with = "serialize_folders")]
+    pub folders: Vec<Folder>,
+    #[serde(skip)]
+    pub other_floor: Option<u64>,
+    #[serde(skip)]
+    pub dev: u64,
+}
+
+fn serialize_folders<S: serde::Serializer>(folders: &[Folder], s: S) -> Result<S::Ok, S::Error> {
+    let folder =
+        |(name, path): &Folder| serde_json::json!({"name": name, "path": path.to_string_lossy()});
+    s.collect_seq(folders.iter().map(folder))
+}
+
+impl FsStatus {
+    pub(crate) fn names(&self) -> String {
+        let names: Vec<_> = self.folders.iter().map(|f| f.0).collect();
+        names.join(", ")
+    }
+
+    pub(crate) fn also(&self) -> String {
+        let label = |(name, path): &Folder| format!("{name} ({})", path.display());
+        let labels: Vec<_> = self.folders.iter().skip(1).map(label).collect();
+        labels.join(", ")
+    }
+
+    pub(crate) fn new(role: &'static str, path: &Path, stats: FsStats) -> Self {
+        Self {
+            role,
+            path: path.display().to_string(),
+            free_bytes: stats.avail,
+            total_bytes: stats.total,
+            used_pct: stats.used_pct(),
+            folders: vec![(role, path.into())],
+            other_floor: None,
+            dev: stats.dev,
+        }
+    }
 }
 
 /// The guard at a glance.
@@ -1338,6 +1376,42 @@ pub(crate) fn probe_paths(
     out
 }
 
+// trace:BUG-3148 | ai:codex
+pub(crate) type Folder = (&'static str, PathBuf);
+
+pub(crate) fn other_folders() -> Vec<Folder> {
+    let env = aida_core::exec_context::Environment::capture();
+    let mut folders = Vec::new();
+    if let Some(home) = crate::home_dir() {
+        folders.push(("home", home.clone()));
+        folders.push(("aida-home", home.join(".aida")));
+        folders.extend(crate::vendors::host_diagnostics::data_folders(&home, &env));
+    }
+    folders.push(("temp", std::env::temp_dir()));
+    folders
+}
+
+pub(crate) fn other_filesystems(
+    monitored: &mut [FsStatus],
+    folders: Vec<Folder>,
+    stats: impl Fn(&Path) -> Option<FsStats>,
+) -> Vec<(FsStats, Vec<Folder>)> {
+    let mut groups: Vec<(FsStats, Vec<Folder>)> = Vec::new();
+    for folder in folders {
+        let Some(s) = stats(&folder.1) else { continue };
+        if let Some(row) = monitored.iter_mut().find(|fs| fs.dev == s.dev) {
+            row.folders.push(folder);
+            continue;
+        }
+        if let Some((_, paths)) = groups.iter_mut().find(|(fs, _)| fs.dev == s.dev) {
+            paths.push(folder);
+        } else {
+            groups.push((s, vec![folder]));
+        }
+    }
+    groups
+}
+
 /// Gather the status block.
 // trace:STORY-1916 | ai:claude
 pub(crate) fn status(main_root: &Path, floor_gib: u64, cfg: EmergencyConfig) -> DiskStatus {
@@ -1345,13 +1419,7 @@ pub(crate) fn status(main_root: &Path, floor_gib: u64, cfg: EmergencyConfig) -> 
     DiskStatus {
         filesystems: probe_paths(main_root, fs_stats)
             .into_iter()
-            .map(|(role, path, s)| FsStatus {
-                role,
-                path: path.display().to_string(),
-                free_bytes: s.avail,
-                total_bytes: s.total,
-                used_pct: s.used_pct(),
-            })
+            .map(|(role, path, s)| FsStatus::new(role, &path, s))
             .collect(),
         floor_gib,
         emergency: cfg,
@@ -1367,8 +1435,14 @@ pub(crate) fn status(main_root: &Path, floor_gib: u64, cfg: EmergencyConfig) -> 
 pub(crate) fn render_status(s: &DiskStatus) -> String {
     let mut out = String::from("\n  disk guard\n");
     for fs in &s.filesystems {
+        let mut floor = fs.other_floor.map_or_else(String::new, |bytes| {
+            format!("  floor {}", human_bytes(bytes))
+        });
+        if fs.folders.len() > 1 {
+            floor.push_str(&format!("  also: {}", fs.also()));
+        }
         out.push_str(&format!(
-            "    {:<12} {} free of {} ({}% used)  {}\n",
+            "    {:<12} {} free of {} ({}% used)  {}{floor}\n",
             fs.role,
             human_bytes(fs.free_bytes),
             human_bytes(fs.total_bytes),
@@ -1376,7 +1450,10 @@ pub(crate) fn render_status(s: &DiskStatus) -> String {
             fs.path
         ));
     }
-    out.push_str(&format!("    floor        {} GiB free\n", s.floor_gib));
+    out.push_str(&format!(
+        "    floor        {} GiB free (project and build-cache)\n",
+        s.floor_gib
+    ));
     let growth = render_growth(s.growth_gib_per_day);
     out.push_str(&format!("    24h growth   {growth}\n"));
     if s.emergency.enabled() {
@@ -1788,6 +1865,7 @@ pub(crate) fn run_emergency_probed_with_dev(
 /// device — each re-checked and re-validated for freshness/terminal state at
 /// the delete site and ledgered like every other emergency delete.
 // trace:TASK-2325 | ai:claude
+#[cfg(test)]
 fn scratch_at_hard_ceiling(
     main_root: &Path,
     cfg: &EmergencyConfig,

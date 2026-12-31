@@ -11,7 +11,7 @@ fn story_4656_s3_refusals() {
         project_root: root,
         store_root: &root.join(".aida-store"),
         archive_hint: |_, id| Some(id.into()),
-        audience: ResolvedAudience::from_facts(&unbound_facts("reader", None, None)),
+        audience: |_| ResolvedAudience::from_facts(&unbound_facts("reader", None, None)),
     };
     for id in ["twin-a", "twin-b", "gone"] {
         let mut msg = mail(id, "reader", 1, false);
@@ -24,9 +24,13 @@ fn story_4656_s3_refusals() {
     let before = files();
     let request = |message| Mutation {
         message,
-        actor: "reader".into(),
-        operator: "other".into(),
+        actor: || "reader".into(),
+        operator: || "other".into(),
     };
+    let mut unknown = request("missing");
+    unknown.actor = || panic!("early actor");
+    let error = super::retract(&at, &RetractMail(unknown)).err().unwrap();
+    assert_eq!(error.kind, NotFound);
     let retract = |id| retract(&at, &RetractMail(request(id))).err().unwrap().kind;
     let delete = |id| delete(&at, &DeleteMail(request(id))).err().unwrap().kind;
     for (id, kind) in [("missing", NotFound), ("twin", Ambiguous)] {

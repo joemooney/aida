@@ -22,4 +22,4 @@ A spec passes through 6+ distinct lifecycle states. Conflating them under a fuzz
 
 **How to apply:** Default "ship" to mean **merged to the main branch**. For earlier states use the precise verb ("PR opened for TASK-12", "TASK-12 is reviewed, waiting on merge"). For "out to users with a version", say **released** — a merge does not auto-release. The `done` vs `completed` distinction is load-bearing: `done` = work finished on a branch; `completed` = merged to the default branch (AIDA auto-bumps it).
 
-Composes with [[run-help-before-suggesting-flags]] and [[verify-before-filing]] — same family: precision over assumption.
+Composes with [[feedback_run_help_before_suggesting_flags]] and [[feedback_verify_before_filing]] — same family: precision over assumption.

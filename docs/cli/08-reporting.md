@@ -94,8 +94,8 @@ clearance record, removes the active label, and adds the clearance label.
 `aida merge-hold auto-release [<pr>]` is the narrow automatic exception. It
 runs after a verified APPROVED `aida review record` write and can also be
 retried by any seat. It requires nonlegacy Rework as the primary and every
-absorbed kind, a current-head approval under a revalidated non-implementer
-reviewer grant, and strictly earlier retained refusal rounds. Missing or
+absorbed kind, a current-head approval under a revalidated reviewer or
+advisor grant, and strictly earlier retained refusal rounds. Missing or
 ambiguous evidence refuses with a reason. It has no override flag.
 
 Every covered spec is read from canonical storage. Sensitive title/tag terms
