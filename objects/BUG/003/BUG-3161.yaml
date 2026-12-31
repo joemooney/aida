@@ -3,27 +3,25 @@ spec_id: BUG-3161
 agreed_id: BUG-3161
 title: 'aida human --short does the whole work on reviews first and throws it away: too slow for a page that asks all projects'
 description: |
-  ORIGIN (agent, 2026-12-31): filed by another program from its own measurement; text corrected by product after measuring again.
+  ORIGIN (agent, 2026-12-31): filed by another program from its own measurement; text corrected by product after measuring again, twice.
 
   ## What is wrong
-  `aida human` needs 24 to 29 seconds in a project with 11,600 specs (`aida list` about 1 second). A page that asks all projects gives each 6 seconds and shows the largest ones as "not known".
+  `aida human` needs 15 to 29 seconds in a project with 11,600 specs. A page that asks all projects gives each 6 seconds and shows the largest ones as "not known".
 
-  Measured with a trace of the system calls:
-  - Reading the whole store, 11,584 object files, is the smaller part: 8 of 71 traced seconds.
-  - The rest is the section on reviews: 200 started programs, among them 26 times `git worktree list`, 26 branch questions, 17 merge-base questions, and questions to the forge.
-  - There is no form for programs: `--format json` is refused, `--format toon` prints the text a person gets.
-  - `--short` prints only the IDs of two groups (specs held by a rule for a person; specs routed to a person). It needs none of the work on reviews, but does it first and throws it away.
+  Measured on the same computer at low load: `aida human --short` 14.7 seconds; `aida burndown explain`, which reads the same store and works out the same groups, 2.6 seconds. So about 12 of the 15 seconds are the sections on reviews and decisions: about 200 started programs, among them 26 times `git worktree list`, 26 branch questions, 17 merge-base questions, and questions to the forge. `--short` prints none of it: it does the work first and throws it away.
 
   ## Limits of --short
   It leaves out waiting reviews and pending decisions, today and afterwards. An empty short answer does NOT mean that nothing needs a person, and no page may show it so.
 
   ## Acceptance Criteria
-  - [ ] `aida human --short` and `aida list human --short` do no work for reviews and pending decisions: no question to the forge, no branch or worktree question for a review. Their output is byte for byte the same as before.
-  - [ ] With a fresh cache the short answer takes the specs from the cache and reads from the store files only the open ones; a test bounds the number of object files read by the number of open specs.
-  - [ ] With a stale cache the answer names the same IDs as the whole store, or the cache is refreshed once first. It never names fewer without saying so.
+  - [ ] `aida human --short` and `aida list human --short` do no work for reviews, pending decisions and findings: no question to the forge, no branch or worktree question for a review. Their output is byte for byte the same as before.
+  - [ ] When the store can not be read, the short form ends with an error and a code that is not 0. It never prints an empty list with code 0 for that.
   - [ ] Another store given with `-p` behaves as today.
   - [ ] The help text of `--short` says that reviews and pending decisions are not in it.
   - [ ] The full view is unchanged.
+
+  DECISION (agent, 2026-12-31 06:05): the two criteria on reading from the cache are taken out.
+  Why: the whole read is 2.6 seconds, inside the 6 seconds; a second way to the same list could name fewer specs without anybody seeing it.
 
   ## Not here
   The full view stays slow (the same worktree list 26 times). That is a matter of its own, not filed.
@@ -32,7 +30,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T07:05:43.910408123Z
-modified_at: 2026-12-31T08:26:17.007112053Z
+modified_at: 2026-12-31T12:53:55.053211555Z
 req_type: Bug
 comments:
 - id: 01a2cb30-644e-7ed2-a9cf-5d4c9cb5ac52
@@ -104,6 +102,61 @@ history:
       - [ ] Another store given with `-p` behaves as today.
       - [ ] The help text of `--short` says that reviews and pending decisions are not in it.
       - [ ] The full view is unchanged.
+
+      ## Not here
+      The full view stays slow (the same worktree list 26 times). That is a matter of its own, not filed.
+- id: 01a2cc2a-02ed-7583-af59-c0219e5245f6
+  author: joe
+  timestamp: 2026-12-31T12:53:55.053210434Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-31): filed by another program from its own measurement; text corrected by product after measuring again.
+
+      ## What is wrong
+      `aida human` needs 24 to 29 seconds in a project with 11,600 specs (`aida list` about 1 second). A page that asks all projects gives each 6 seconds and shows the largest ones as "not known".
+
+      Measured with a trace of the system calls:
+      - Reading the whole store, 11,584 object files, is the smaller part: 8 of 71 traced seconds.
+      - The rest is the section on reviews: 200 started programs, among them 26 times `git worktree list`, 26 branch questions, 17 merge-base questions, and questions to the forge.
+      - There is no form for programs: `--format json` is refused, `--format toon` prints the text a person gets.
+      - `--short` prints only the IDs of two groups (specs held by a rule for a person; specs routed to a person). It needs none of the work on reviews, but does it first and throws it away.
+
+      ## Limits of --short
+      It leaves out waiting reviews and pending decisions, today and afterwards. An empty short answer does NOT mean that nothing needs a person, and no page may show it so.
+
+      ## Acceptance Criteria
+      - [ ] `aida human --short` and `aida list human --short` do no work for reviews and pending decisions: no question to the forge, no branch or worktree question for a review. Their output is byte for byte the same as before.
+      - [ ] With a fresh cache the short answer takes the specs from the cache and reads from the store files only the open ones; a test bounds the number of object files read by the number of open specs.
+      - [ ] With a stale cache the answer names the same IDs as the whole store, or the cache is refreshed once first. It never names fewer without saying so.
+      - [ ] Another store given with `-p` behaves as today.
+      - [ ] The help text of `--short` says that reviews and pending decisions are not in it.
+      - [ ] The full view is unchanged.
+
+      ## Not here
+      The full view stays slow (the same worktree list 26 times). That is a matter of its own, not filed.
+    new_value: |
+      ORIGIN (agent, 2026-12-31): filed by another program from its own measurement; text corrected by product after measuring again, twice.
+
+      ## What is wrong
+      `aida human` needs 15 to 29 seconds in a project with 11,600 specs. A page that asks all projects gives each 6 seconds and shows the largest ones as "not known".
+
+      Measured on the same computer at low load: `aida human --short` 14.7 seconds; `aida burndown explain`, which reads the same store and works out the same groups, 2.6 seconds. So about 12 of the 15 seconds are the sections on reviews and decisions: about 200 started programs, among them 26 times `git worktree list`, 26 branch questions, 17 merge-base questions, and questions to the forge. `--short` prints none of it: it does the work first and throws it away.
+
+      ## Limits of --short
+      It leaves out waiting reviews and pending decisions, today and afterwards. An empty short answer does NOT mean that nothing needs a person, and no page may show it so.
+
+      ## Acceptance Criteria
+      - [ ] `aida human --short` and `aida list human --short` do no work for reviews, pending decisions and findings: no question to the forge, no branch or worktree question for a review. Their output is byte for byte the same as before.
+      - [ ] When the store can not be read, the short form ends with an error and a code that is not 0. It never prints an empty list with code 0 for that.
+      - [ ] Another store given with `-p` behaves as today.
+      - [ ] The help text of `--short` says that reviews and pending decisions are not in it.
+      - [ ] The full view is unchanged.
+
+      DECISION (agent, 2026-12-31 06:05): the two criteria on reading from the cache are taken out.
+      Why: the whole read is 2.6 seconds, inside the 6 seconds; a second way to the same list could name fewer specs without anybody seeing it.
 
       ## Not here
       The full view stays slow (the same worktree list 26 times). That is a matter of its own, not filed.
