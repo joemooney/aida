@@ -1,8 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-31T04:03:05.942256092Z
+last_run: 2026-12-31T05:04:01.594881870Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: no blocked relay; 6800 in full CI, 8 approved wait, 6759 and 6804 in review; dell1 6, dell2 2 lanes; next look 21:33
+note: 8 lanes, seats alive, no blocked relay
