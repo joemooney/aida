@@ -68,6 +68,24 @@ def meta(n):
         (r/'transport.json').write_text(json.dumps(s))
     return s['prs'][str(n)]
 with (r/'transport-calls').open('a') as f: f.write(' '.join(a)+'\n')
+# trace:BUG-3162 | ai:codex
+if s.get('count_look'):
+    if a==['browse','--no-browser']: print('https://github.com/fixture/train'); sys.exit(0)
+    if a[:2]==['api','repos/{owner}/{repo}/actions/workflows?per_page=100']:
+        emit(dict(workflows=[dict(id=i,name='wf'+str(i)) for i in range(7)]))
+    if '/actions/workflows/' in a[-1]: emit(dict(workflow_runs=[]))
+    if '/actions/runs/' in a[-1]:
+        i=int(a[-1].split('/')[-1])
+        emit(dict(id=i,workflow_id=i,head_sha=meta(11)['headRefOid'],status='completed',run_attempt=1))
+    if '/check-runs?' in a[-1]:
+        names=['Build (ubuntu-latest)','merge-hold-gate']+['job'+str(i) for i in range(4)]
+        emit(dict(total_count=6,check_runs=[dict(name=name,head_sha=meta(11)['headRefOid'],
+            status='completed',conclusion=s.get('ci','success'),details_url='https://github.com/fixture/train/actions/runs/'+str(i))
+            for i,name in enumerate(names,1)]))
+    if a[:2]==['pr','list'] and 'number,headRefOid,headRefName,baseRefName,isDraft,state,author,title' in a:
+        emit(list(s['prs'].values()))
+    if a[:2]==['api','rate_limit']: emit(dict(resources=dict(core=dict(remaining=90,limit=100))))
+    if a[:2]==['api','repos/{owner}/{repo}']: emit(dict(default_branch='main'))
 if a[:2]==['pr','create']:
     def opt(n): return a[a.index(n)+1]
     branch=opt('--head') if '--head' in a else opt('--branch')

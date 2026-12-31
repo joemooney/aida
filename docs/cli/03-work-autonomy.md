@@ -633,7 +633,9 @@ enabled = true
 
 <!-- trace:STORY-2856 | ai:codex -->
 `aida notify check` also monitors required GitHub workflows for consecutive
-zero-job startup failures. Auto-train runs the same monitor each discovery pass.
+zero-job startup failures. Auto-train waits at least ten minutes after a
+completed scan and retries failed or budget-limited scans on the next pass.
+<!-- trace:BUG-3162 | ai:codex -->
 See the [startup failure runbook](../advanced/ci-startup-failure.md) for thresholds,
 push transport configuration, backoff and recovery notices.
 

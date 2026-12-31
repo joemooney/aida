@@ -7,8 +7,16 @@ without ever starting a job. This can leave required checks absent and prevent
 approved PRs from landing. The failure may be external; do not assume a cause
 from an empty jobs list.
 
-The supervised auto-train checks on each discovery pass. `aida notify check`
-also performs the check; a host without auto-train should schedule that command
+<!-- trace:BUG-3162 | ai:codex -->
+The supervised auto-train waits at least ten minutes after a completed check
+before it checks again. A failed or budget-limited scan retries on the next
+pass. Only the operator's alert and all-clear can arrive later, by up to ten
+minutes. With the default thresholds, the alert for three consecutive failed
+starts or a run queued for more than ten minutes can arrive about twenty
+minutes after the limit instead of thirteen. The monitor never supplies CI
+credit. Landing neither waits for an alert nor depends on an all-clear.
+
+`aida notify check` checks every time. A host without auto-train should schedule that command
 at least every three minutes. Passive notification hooks do not query Actions.
 Only GitHub is supported by this monitor.
 

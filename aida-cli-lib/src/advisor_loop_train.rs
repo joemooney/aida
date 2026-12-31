@@ -156,7 +156,9 @@ pub(super) fn run(root: &Path) -> Result<()> {
 /// train never holds it. Evidence that cannot be read counts as wanted: the
 /// full pass then judges (and reports) that change exactly as before.
 // trace:BUG-2769 trace:TASK-3917 | ai:claude
-fn train_wanted(root: &Path, refused: &mut Refusals) -> Result<bool> {
+pub(crate) fn train_wanted(root: &Path, refused: &mut Refusals) -> Result<bool> {
+    // trace:BUG-3162 | ai:codex
+    let _look = crate::forge_lookup::LookScope::enter();
     use crate::pr_train::{AutomaticPrescan, MemberGateError::Refused};
     let main = crate::main_worktree_root_from(root);
     if crate::pr_train::automatic_recovery_needed(&main)? {
@@ -204,7 +206,7 @@ const REJUDGE: std::time::Duration = std::time::Duration::from_secs(600);
 /// discovery listing on the shared forge budget, not a member gate per change.
 /// Unreadable evidence is never kept. trace:TASK-3917 | ai:claude
 #[derive(Default)]
-pub(super) struct Refusals(std::collections::HashMap<u64, (String, std::time::Instant)>);
+pub(crate) struct Refusals(std::collections::HashMap<u64, (String, std::time::Instant)>);
 
 /// Whether `judge` admits any change (or cannot read its evidence), asking
 /// only about changes with no refusal at their head within `window`.
@@ -315,18 +317,24 @@ fn long_hold_line(held: std::time::Duration, phase: &str) -> Option<String> {
 // The claim is taken only for a pass the unclaimed pre-scan wants, and given
 // up when that pass returns: idle polls hold nothing, so a waiting manual
 // train, land or ship is admitted at once. trace:BUG-2769 | ai:claude
-pub(super) fn run_passes(
+pub(crate) fn run_passes(
     root: &Path,
     idle_seconds: u64,
     mut wanted: impl FnMut() -> Result<bool>,
     mut pass: impl FnMut() -> Result<()>,
 ) -> Result<()> {
     let mut admission: Option<crate::admission_owner::Claim> = None;
+    let mut monitored = None;
     loop {
         train_service::check_controller(root)?;
-        // trace:STORY-2856 | ai:codex
-        if let Err(error) = crate::ci_startup_monitor::check(root) {
-            eprintln!("auto-train: startup monitor unavailable: {error:#}");
+        // trace:STORY-2856 trace:BUG-3162 | ai:codex
+        use crate::ci_startup_monitor::now;
+        if monitored.is_none_or(|at| now() - at >= std::time::Duration::from_secs(600)) {
+            match crate::ci_startup_monitor::check(root) {
+                Ok(true) => monitored = Some(now()),
+                Ok(false) => {}
+                Err(error) => eprintln!("auto-train: startup monitor unavailable: {error:#}"),
+            }
         }
         let stand_down = crate::gate::landing_merge::train_stand_down(root);
         // Nothing to assemble: no claim, no pass. A stand-down still reaches

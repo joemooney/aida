@@ -48,7 +48,7 @@ impl std::error::Error for LoopWait {}
 #[path = "review_watch_service.rs"]
 pub(crate) mod service;
 #[path = "advisor_loop_train.rs"]
-mod train;
+pub(crate) mod train;
 #[allow(dead_code)] // Shared engine also contains review-watch-only entry points.
 #[path = "review_watch_train_service.rs"]
 pub(crate) mod train_service;
@@ -3977,12 +3977,9 @@ pub(crate) fn run_with_program(
                 if args.once {
                     return Err(error);
                 }
-                idle_yielding(
-                    &root,
-                    &store,
-                    throttle_delay(args.interval, &error),
-                    &mut admission,
-                )?;
+                let delay = throttle_delay(args.interval, &error);
+                drop(_rate); // trace:BUG-3162 | ai:codex
+                idle_yielding(&root, &store, delay, &mut admission)?;
                 continue;
             }
             Err(error) if !args.once => {
@@ -4067,12 +4064,9 @@ pub(crate) fn run_with_program(
             if args.once || !error.is::<forge::WatchThrottle>() {
                 return Err(error);
             }
-            idle_yielding(
-                &root,
-                &store,
-                throttle_delay(args.interval, &error),
-                &mut admission,
-            )?;
+            let delay = throttle_delay(args.interval, &error);
+            drop(_rate); // trace:BUG-3162 | ai:codex
+            idle_yielding(&root, &store, delay, &mut admission)?;
             continue;
         }
         // Synchronous setup/spawn errors are dispatch failures too: an idle
@@ -4397,6 +4391,7 @@ fn idle_yielding(
 ) -> Result<()> {
     #[cfg(test)]
     if TEST_IDLE.get() {
+        forge::check_rate()?;
         anyhow::bail!("idle {seconds}");
     }
     for slice in 1..=seconds {

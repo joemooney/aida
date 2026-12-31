@@ -1034,11 +1034,19 @@ fn fetch_pinned_change_with(
 ) -> Result<PinnedChange, String> {
     let (cli, args) = pinned_change_command(pin, pr)
         .ok_or_else(|| "no forge to read a change from (pure-git)".to_string())?;
-    let (ok, stdout) = runner(project_root, cli, &args)?;
-    if !ok {
-        return Err(format!("`{cli} {}` failed", args.join(" ")));
-    }
-    parse_pinned_change(pin, pr, &stdout)
+    // trace:BUG-3162 | ai:codex
+    crate::forge_lookup::look_read(
+        |look| &mut look.labels,
+        project_root,
+        || format!("{}#{pr}", pin.repo_arg()),
+        || {
+            let (ok, stdout) = runner(project_root, cli, &args)?;
+            if !ok {
+                return Err(format!("`{cli} {}` failed", args.join(" ")));
+            }
+            parse_pinned_change(pin, pr, &stdout)
+        },
+    )
 }
 
 fn parse_pinned_change(pin: &PinnedRepo, pr: u64, json: &str) -> Result<PinnedChange, String> {

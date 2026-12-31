@@ -4,6 +4,66 @@ use crate::forge_calls::{record, tracks};
 use crate::{command_output_with_timeout, resolve_forge_binary, RetryEtxtbsy};
 use std::time::{Duration, Instant};
 
+// trace:BUG-3162 | ai:codex
+// The transports differ, but both metadata readers and both CI readers
+// return the same parsed evidence. Only successful reads enter this scope.
+type Answers<T> = std::collections::HashMap<(std::path::PathBuf, String), (Instant, T)>;
+
+#[derive(Default)]
+pub(crate) struct Look {
+    pub metadata: Answers<crate::forge::ChangeMetadata>,
+    pub changes: Answers<crate::review_watch::forge::Change>,
+    pub labels: Answers<crate::merge_hold::PinnedChange>,
+    pub checks: Answers<crate::forge::CommitChecks>,
+}
+
+thread_local! {
+    static LOOK: std::cell::RefCell<Option<Look>> = const { std::cell::RefCell::new(None) };
+}
+
+pub(crate) struct LookScope(Option<Look>);
+
+impl LookScope {
+    pub(crate) fn enter() -> Self {
+        Self(LOOK.replace(Some(Look::default())))
+    }
+}
+
+impl Drop for LookScope {
+    fn drop(&mut self) {
+        LOOK.replace(self.0.take());
+    }
+}
+
+pub(crate) fn look_read<T: Clone, E>(
+    select: fn(&mut Look) -> &mut Answers<T>,
+    root: &std::path::Path,
+    question: impl FnOnce() -> String,
+    read: impl FnOnce() -> Result<T, E>,
+) -> Result<T, E> {
+    if LOOK.with_borrow(Option::is_none) {
+        return read();
+    }
+    let key = (root.to_owned(), question());
+    let cached = LOOK.with_borrow_mut(|look| {
+        select(look.as_mut()?)
+            .get(&key)
+            .filter(|(at, _)| at.elapsed() < Duration::from_secs(60))
+            .map(|(_, answer)| answer.clone())
+    });
+    if let Some(answer) = cached {
+        return Ok(answer);
+    }
+    let at = Instant::now();
+    let answer = read()?;
+    LOOK.with_borrow_mut(|look| {
+        if let Some(look) = look {
+            select(look).insert(key, (at, answer.clone()));
+        }
+    });
+    Ok(answer)
+}
+
 /// BUG-1594: the message a forge lookup carries when the scoped
 /// [`with_forge_lookup_timeout`] ceiling killed it. Rendered by `aida show`
 /// as "timed out" rather than a generic unreachable so the output says
@@ -164,6 +224,35 @@ pub(crate) fn forge_lookup_output(
             }
         }
     }
+}
+
+// trace:BUG-3162 | ai:codex
+#[test]
+fn bug_3162_look_expires() {
+    let _scope = LookScope::enter();
+    let root = std::path::Path::new(".");
+    let read = |id| {
+        look_read(
+            |look| &mut look.checks,
+            root,
+            || "head".into(),
+            || {
+                Ok::<_, ()>(crate::forge::CommitChecks {
+                    sha: id,
+                    checks: vec![],
+                })
+            },
+        )
+        .unwrap()
+        .sha
+    };
+    assert_eq!(read("first".into()), "first");
+    assert_eq!(read("second".into()), "first");
+    LOOK.with_borrow_mut(|look| {
+        let answers = &mut look.as_mut().unwrap().checks;
+        answers.values_mut().next().unwrap().0 -= Duration::from_secs(60);
+    });
+    assert_eq!(read("third".into()), "third");
 }
 
 /// Resolve the `glab` (GitLab CLI) binary, mirroring `resolve_gh_binary`'s
