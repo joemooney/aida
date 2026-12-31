@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-31T04:00:24.562863289Z
+last_run: 2026-12-31T04:21:58.163452231Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: approved heads wait for their turn; 6759 is in review
-due_since: 2026-12-31T04:18:53.135503199Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-31T04:10:33.295341544Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: approved heads wait for their turn; no review is open
