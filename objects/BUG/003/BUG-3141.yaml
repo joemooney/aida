@@ -36,7 +36,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:24:45.729008235Z
-modified_at: 2026-12-31T11:40:13.024160284Z
+modified_at: 2026-12-31T11:40:14.069986163Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:56b7a3fd
@@ -311,6 +311,18 @@ comments:
     Nothing else. Aim at 25 program and 80 test lines, stop above 75 or 240. The title stays "(BUG-3141)" when both are met; the PR text brought up to date.
   created_at: 2026-12-31T09:54:13.694331611Z
   modified_at: 2026-12-31T09:54:13.694331611Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cbe6-8f18-7b13-87fb-1e77c84ff85b
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-31 on review 3 of PR 6814 (c2f28b54, BUG-3141). Round 4 of 4, the last one, small, by hand. The finding is true: on main an existing `.gitignore` was never read whole, now it is, twice as text. A case for the laboratory, but the older rule was made on purpose and is cheap to keep.
+    THE CHANGE: one function beside `shared_entries` that takes the opened file and gives back only what is needed: the lines of at most 256 bytes that are valid UTF-8 (as one text), and whether the file ends with a line break. It reads through a buffer in pieces and drops a longer line while reading, without collecting it. `append_rule` and `reinit_gitignore` both use it; nowhere is the file read whole or turned into text with replacement characters. The size of what is kept is limited too (1 MiB of short lines; beyond it: the line with the reason and the lines to add by hand, nothing is written). The comment above `append_rule` says the old rule again.
+    `names it`, the bytes that are appended, the checks for a plain file with one link: unchanged.
+    TESTS: the function alone with a made-up reader that delivers a line of many megabytes piece by piece and fails when more than a small buffer is asked at once or kept (no large file, no memory limit): the short lines before and after it are found, the end is right; a file with bytes that are no UTF-8 in one line: the other lines count, `scaffold apply` appends the block. MUST FAIL: the long line collected.
+    Aim at 30 program and 50 test lines.
+  created_at: 2026-12-31T11:40:14.069986163Z
+  modified_at: 2026-12-31T11:40:14.069986163Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
