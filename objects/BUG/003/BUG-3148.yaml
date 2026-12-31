@@ -7,12 +7,12 @@ description: |-
   `aida doctor check disk-headroom` and its scheduled guard measure two folders only: the checkout and its build folder. On a computer where those lie on disks of their own, the disk with the home folder, the user's agent transcripts, `~/.aida`, `~/.cache` and `/tmp` can fill up and nobody is told. Seen on 2026-12-30: home disk 93 % full with 63 GB free, the guard reported 278 GB and 508 GB free on the other two; a person noticed it.
 
   ## Acceptance
-  - [ ] The check names every file system on which aida or an agent writes: checkout, build folder, home folder, `~/.aida`, the vendors' transcript folders, the temporary folder; each file system once, with the folders that lie on it.
-  - [ ] A file system below the floor is a finding that names the disk and its folders. Default floor for the added ones: 100 GiB or 15 percent of its size, whichever is smaller; `[doctor.disk_headroom]` can change or switch it off.
-  - [ ] Automatic reclaiming runs only when it can free something on the disk that is low; otherwise the finding says that the caches of the project lie elsewhere.
-  - [ ] The free space is what a user can write (reserved blocks not counted), as df shows it.
-  - [ ] The growth warning says which file system grows.
-  - [ ] No new long walk: file system numbers only.
+  - [x] The check names every file system on which aida or an agent writes: checkout, build folder, home folder, `~/.aida`, the vendors' transcript folders, the temporary folder; each file system once, with the folders that lie on it.
+  - [x] A file system below the floor is a finding that names the disk and its folders. Default floor for the added ones: 100 GiB or 15 percent of its size, whichever is smaller; `[doctor.disk_headroom]` can change or switch it off.
+  - [x] Automatic reclaiming runs only when it can free something on the disk that is low; otherwise the finding says that the caches of the project lie elsewhere.
+  - [x] The free space is what a user can write (reserved blocks not counted), as df shows it.
+  - [x] The growth warning says which file system grows.
+  - [x] No new long walk: file system numbers only.
 status: Done
 priority: High
 owner: joe.mooney@gmail.com
@@ -296,6 +296,35 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2ccff-75b3-77b0-87eb-6d6dda94d595
+  author: joe
+  timestamp: 2026-12-31T16:47:03.603378482Z
+  session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |-
+      ## What is wrong
+      `aida doctor check disk-headroom` and its scheduled guard measure two folders only: the checkout and its build folder. On a computer where those lie on disks of their own, the disk with the home folder, the user's agent transcripts, `~/.aida`, `~/.cache` and `/tmp` can fill up and nobody is told. Seen on 2026-12-30: home disk 93 % full with 63 GB free, the guard reported 278 GB and 508 GB free on the other two; a person noticed it.
+
+      ## Acceptance
+      - [ ] The check names every file system on which aida or an agent writes: checkout, build folder, home folder, `~/.aida`, the vendors' transcript folders, the temporary folder; each file system once, with the folders that lie on it.
+      - [ ] A file system below the floor is a finding that names the disk and its folders. Default floor for the added ones: 100 GiB or 15 percent of its size, whichever is smaller; `[doctor.disk_headroom]` can change or switch it off.
+      - [ ] Automatic reclaiming runs only when it can free something on the disk that is low; otherwise the finding says that the caches of the project lie elsewhere.
+      - [ ] The free space is what a user can write (reserved blocks not counted), as df shows it.
+      - [ ] The growth warning says which file system grows.
+      - [ ] No new long walk: file system numbers only.
+    new_value: |-
+      ## What is wrong
+      `aida doctor check disk-headroom` and its scheduled guard measure two folders only: the checkout and its build folder. On a computer where those lie on disks of their own, the disk with the home folder, the user's agent transcripts, `~/.aida`, `~/.cache` and `/tmp` can fill up and nobody is told. Seen on 2026-12-30: home disk 93 % full with 63 GB free, the guard reported 278 GB and 508 GB free on the other two; a person noticed it.
+
+      ## Acceptance
+      - [x] The check names every file system on which aida or an agent writes: checkout, build folder, home folder, `~/.aida`, the vendors' transcript folders, the temporary folder; each file system once, with the folders that lie on it.
+      - [x] A file system below the floor is a finding that names the disk and its folders. Default floor for the added ones: 100 GiB or 15 percent of its size, whichever is smaller; `[doctor.disk_headroom]` can change or switch it off.
+      - [x] Automatic reclaiming runs only when it can free something on the disk that is low; otherwise the finding says that the caches of the project lie elsewhere.
+      - [x] The free space is what a user can write (reserved blocks not counted), as df shows it.
+      - [x] The growth warning says which file system grows.
+      - [x] No new long walk: file system numbers only.
 - id: 01a2cd00-6269-7ee2-b74d-8016c4fc97f9
   author: aida-publication-done
   timestamp: 2026-12-31T16:48:04.201347921Z
