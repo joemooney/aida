@@ -17,12 +17,12 @@ description: |
   3. How the drive goes on with such a request (stop for a person, or ask the lane once more whether the work is finished) is decided on the spec before the code; a drive never waits without an end.
   4. A draft of an earlier attempt that is used again is marked ready as today, and `review:draft-only` stays as it is.
   5. A later commit of a lane on top of the host's commit ends the exception, as in BUG-3109.
-status: Done
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T11:42:43.145976364Z
-modified_at: 2026-12-31T06:26:16.638587921Z
+modified_at: 2026-12-31T09:41:34.187622869Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:309f9caf
@@ -326,6 +326,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2cb79-e96b-7943-9994-0e67115f4456
+  author: joe
+  timestamp: 2026-12-31T09:41:34.187603545Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
 filed_at:
   code_sha: 0e6ed2251a3775f1d1a8ff1f47a75e7a47aa36d4
   branch: main
@@ -335,3 +344,6 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-31T09:41:33.902411240Z
