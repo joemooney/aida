@@ -25,20 +25,25 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586Z
-modified_at: 2026-12-31T03:50:09.780457776Z
+modified_at: 2026-12-31T04:06:35.319207808Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
+- deferred-comment:finding-hash:07bfe37a
+- deferred-comment:finding-hash:19d8b9d4
 - deferred-comment:finding-hash:1eec24ec
 - deferred-comment:finding-hash:2ad8ac54
 - deferred-comment:finding-hash:4869164b
 - deferred-comment:finding-hash:5482ba0f
+- deferred-comment:finding-hash:5748df8b
 - deferred-comment:finding-hash:70a20b55
 - deferred-comment:finding-hash:7bfa8aa6
 - deferred-comment:finding-hash:7f1cab8e
 - deferred-comment:finding-hash:8fe8a911
+- deferred-comment:finding-hash:9523e92d
 - deferred-comment:finding-hash:986bc9d6
 - deferred-comment:finding-hash:cb631175
+- deferred-comment:finding-hash:d45894c1
 - deferred-comment:finding-hash:e61843c7
 comments:
 - id: 01a299ca-f356-7f80-a6b0-9d27e46ce616
@@ -807,6 +812,66 @@ comments:
   created_at: 2026-12-31T03:50:09.780447708Z
   modified_at: 2026-12-31T03:50:09.780447708Z
   session_id: 01a2c8fc96de
+- id: 01a2ca47-36a8-7052-86f1-8cda2c7f5ab1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9523e92d
+
+    from-review:PR-6759
+    Reviewed sha: 0b53de6011476c17186ec2cf0bedf939f9a023cc
+
+    STORY-4458, point 4. “the lock waits together at most 60 s, then ‘left for the next run’.” At 59 seconds accumulated, a further busy grant starts a full two-second wait in grant_retire.rs:378–398 and seat_authority.rs:5296–5323. It returns near 61 seconds as busy. The existing m seam already allows a one-second budget to spend two seconds. Bound each attempt by the remaining budget, including the sleep, and assert elapsed time in the reduced-budget case.
+  created_at: 2026-12-31T04:06:34.408871212Z
+  modified_at: 2026-12-31T04:06:34.408871212Z
+  session_id: 01a2ca42c89e
+- id: 01a2ca47-3768-77f0-b47a-cf7bce60d093
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d45894c1
+
+    from-review:PR-6759
+    Reviewed sha: 0b53de6011476c17186ec2cf0bedf939f9a023cc
+
+    STORY-4458, points 4 and 5. “a run always ends” and “a lock error that is not ‘busy’: each counted and named.” Put a FIFO with no reader at session-grant-locks/<eligible-id>.lock. The call at grant_retire.rs:397 enters seat_authority.rs:5302–5310, where the write-only open lacks O_NONBLOCK and precedes the deadline. The run hangs holding .run.lock instead of naming a lock error and continuing. Test o covers only the run lock. Use a nonblocking record-lock open with a regular-file check and cover this case with a watchdog.
+  created_at: 2026-12-31T04:06:34.600283907Z
+  modified_at: 2026-12-31T04:06:34.600283907Z
+  session_id: 01a2ca42c89e
+- id: 01a2ca47-3832-7721-aa63-1cd9dd859a4a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:07bfe37a
+
+    from-review:PR-6759
+    Reviewed sha: 0b53de6011476c17186ec2cf0bedf939f9a023cc
+
+    STORY-4458, point 2. “preview and run name the same records, parents included.” Use an otherwise eligible child and parent with an empty mode-0755 child shard under a private archive. grant_retire.rs:383–393 treats the missing target as movable and can also list the parent. The run refuses that shard at lines 437–443 and 171–184. The same mismatch occurs for a shard symlink to an empty directory because symlink_metadata only protects the last component. Check existing directory preconditions read-only in preview before predicting moves. Main has no preview or mover.
+  created_at: 2026-12-31T04:06:34.802807583Z
+  modified_at: 2026-12-31T04:06:34.802807583Z
+  session_id: 01a2ca42c89e
+- id: 01a2ca47-3930-7ad2-9a20-14c9427b96fb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5748df8b
+
+    from-review:PR-6759
+    Reviewed sha: 0b53de6011476c17186ec2cf0bedf939f9a023cc
+
+    STORY-4458, point 7. “no link is followed.” Make session-grants-archive a symlink to a directory with one canonical file in its matching shard. grant_retire.rs:484 follows the archive root and reports (1, true), although open_archive refuses the same root. A dangling root link gives (0, true). Distinguish genuine absence from a refused archive and report incomplete for a link. Main has no archive count.
+  created_at: 2026-12-31T04:06:35.056417261Z
+  modified_at: 2026-12-31T04:06:35.056417261Z
+  session_id: 01a2ca42c89e
+- id: 01a2ca47-3a37-7563-a147-2c04d2a7a491
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:19d8b9d4
+
+    from-review:PR-6759
+    Reviewed sha: 0b53de6011476c17186ec2cf0bedf939f9a023cc
+
+    STORY-4458, point 3. “Every id, one per line, in both modes.” Give the run an eligible 00 record and a later eligible ff record with an invalid ff shard. The first rename succeeds. grant_retire.rs:437–443, 468–470 returns only a count and error, and mandate.rs:1446 returns before rendering either report. The operator cannot identify the moved record from text or JSON. Preserve the partial report alongside a nonzero failure.
+  created_at: 2026-12-31T04:06:35.319203896Z
+  modified_at: 2026-12-31T04:06:35.319203896Z
+  session_id: 01a2ca42c89e
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
   author: joe
