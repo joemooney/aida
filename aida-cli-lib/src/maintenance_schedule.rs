@@ -63,6 +63,7 @@ type Backend<'a> = Option<&'a CachedGitBackend>;
 #[derive(Clone, Copy)]
 pub(crate) enum Reader<'a> {
     Full(Backend<'a>),
+    Due(Backend<'a>), // trace:STORY-4652 | ai:codex
     Notice,
 }
 
@@ -114,6 +115,9 @@ struct JobConfig {
     /// failure; a bare `"CronJobFailed"` still matches every job's failure.
     #[serde(default)]
     on: Vec<String>,
+    // trace:STORY-4652 | ai:codex
+    #[serde(default)]
+    repeat_after: Option<toml::Value>,
     /// Typed predicate over the substrate snapshot.
     #[serde(default)]
     when: Option<String>,
@@ -279,6 +283,7 @@ pub(crate) struct Task {
     pub prompt: Option<String>,
     interval: Option<Duration>,
     on: Vec<EventTrigger>,
+    repeat_after: Vec<Duration>,
     when: Option<Expr>,
     when_raw: Option<String>,
     /// `while` gate on the interval trigger.
@@ -496,6 +501,19 @@ fn valid_due_mark(task: &Task, ledger: &JobLedger) -> bool {
     })
 }
 
+// trace:STORY-4652 | ai:codex
+fn pause(task: &Task, ledger: Option<&JobLedger>, now: DateTime<Utc>) -> Option<String> {
+    let repeat = ledger?.repeat.as_ref()?;
+    let count = task.repeat_after.len();
+    (count > 0 && now < repeat.until).then(|| {
+        format!(
+            "paused until {} (step {} of {count})",
+            repeat.until.with_timezone(&Local).format("%Y-%m-%d %H:%M"),
+            repeat.step.min(count - 1) + 1
+        )
+    })
+}
+
 fn clear_due_mark(ledger: &mut JobLedger) {
     ledger.due_since = None;
     ledger.due_reason = None;
@@ -512,6 +530,8 @@ pub(crate) struct DueJob {
     pub seats: Vec<String>,
     pub schedule: String,
     pub reason: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub paused: Option<String>,
     pub prompt: Option<String>,
     pub command: Option<String>,
     pub last_run: Option<DateTime<Utc>>,
@@ -536,6 +556,9 @@ impl DueJob {
             .or_else(|| self.command.as_ref().map(|c| format!("run: {c}")))
             .unwrap_or_default();
         let mut line = format!("{} ({}, {}) → {}", self.name, self.reason, last, what);
+        if let Some(pause) = &self.paused {
+            line.push_str(&format!(" ({pause})"));
+        }
         if let Some(failure) = &self.failure {
             line.push_str(&format!("\n  trip evidence: {}", failure.trip_id));
             // trace:BUG-1655 | ai:claude
@@ -909,6 +932,7 @@ fn build_config(raw: ScheduleConfig, source: JobSource) -> Result<Option<LoadedS
                 prompt: None,
                 interval: None,
                 on: Vec::new(),
+                repeat_after: Vec::new(),
                 when: None,
                 when_raw: None,
                 while_: None,
@@ -1022,6 +1046,27 @@ fn build_task(job: JobConfig, source: JobSource) -> Result<Task> {
         .iter()
         .map(|raw| EventTrigger::parse(&name, raw))
         .collect::<Result<Vec<_>>>()?;
+    // trace:STORY-4652 | ai:codex
+    let mut note = None;
+    let mut repeat_after = Vec::new();
+    if let Some(value) = &job.repeat_after {
+        let valid = kind == JobKind::Seat
+            && matches!(on.as_slice(), [t] if t.kind == "CronJobFailed" && t.job.is_some());
+        let durations = value.as_array().and_then(|list| {
+            list.iter()
+                .map(|v| parse_duration(v.as_str()?).ok())
+                .collect::<Option<Vec<_>>>()
+        });
+        match durations {
+            Some(list) if valid && !list.is_empty() => repeat_after = list,
+            _ => {
+                note = Some(format!(
+                "{name}: ignoring repeat_after = {value}, expected a nonempty list of durations \
+                 for a seat job with one CronJobFailed:<job> trigger"
+            ))
+            }
+        }
+    }
     let when = job
         .when
         .as_deref()
@@ -1063,6 +1108,7 @@ fn build_task(job: JobConfig, source: JobSource) -> Result<Task> {
         prompt: job.prompt,
         interval,
         on,
+        repeat_after,
         when,
         when_raw: job.when,
         while_,
@@ -1079,7 +1125,7 @@ fn build_task(job: JobConfig, source: JobSource) -> Result<Task> {
         problem,
         invalid_command,
         extension,
-        note: None,
+        note,
     })
 }
 
@@ -1416,6 +1462,7 @@ fn bridge_tasks(every: Option<&str>) -> Result<Vec<Task>> {
             prompt: None,
             interval: Some(every),
             on: Vec::new(),
+            repeat_after: None,
             when: None,
             while_: None,
             quiet_hours: None,
@@ -1442,6 +1489,7 @@ fn bridge_tasks(every: Option<&str>) -> Result<Vec<Task>> {
             )),
             interval: None,
             on: vec![format!("CronJobFailed:{BRIDGE_JOB}")],
+            repeat_after: None,
             when: None,
             while_: None,
             quiet_hours: None,
@@ -1805,6 +1853,25 @@ where
 
         let mut continue_on = false;
         if !task.on.is_empty() {
+            // trace:STORY-4652 | ai:codex
+            let mut until = None;
+            if !task.repeat_after.is_empty() {
+                let watched = task.on[0].job.as_deref().unwrap();
+                let success = staged_ledgers
+                    .get(watched)
+                    .filter(|l| l.result.as_deref() == Some("ok"))
+                    .and_then(|l| l.last_run);
+                if let Some(staged) = staged_ledgers.get_mut(&task.name) {
+                    let reset = staged
+                        .repeat
+                        .as_ref()
+                        .is_some_and(|p| success > Some(p.since));
+                    if reset {
+                        staged.repeat = None;
+                    }
+                    until = staged.repeat.as_ref().map(|p| p.until);
+                }
+            }
             let cursor = local.and_then(|s| s.last_seen_event_ts).or(last_run);
             // Advisor review round 1 (#1946): a job seen for the first time
             // (no cursor, no last_run) must not replay every historical
@@ -1821,6 +1888,7 @@ where
             }
             let mut newest: Option<DateTime<Utc>> = None;
             let mut kind_hit: Option<String> = None;
+            let mut selected = None;
             let mut due_failure: Option<schedule_ledger::RoutedFailure> = None;
             let scan: &[Event] = if continue_on { &[] } else { events };
             for ev in scan {
@@ -1843,8 +1911,16 @@ where
                         continue;
                     }
                 }
-                if newest.is_none_or(|n| ev.ts > n) {
-                    newest = Some(ev.ts);
+                newest = Some(newest.map_or(ev.ts, |n| n.max(ev.ts)));
+                if until.is_some_and(|end| ev.ts <= end) {
+                    continue;
+                }
+                // Keep the first failure after a pause, otherwise the newest.
+                let earlier = selected.is_some_and(|t| ev.ts < t);
+                let later = selected.is_some_and(|t| ev.ts > t);
+                if selected.is_none() || (earlier && until.is_some()) || (later && until.is_none())
+                {
+                    selected = Some(ev.ts);
                     kind_hit = Some(trigger.to_string());
                     due_failure = match &ev.kind {
                         EventKind::CronJobFailed {
@@ -1868,13 +1944,15 @@ where
                     };
                 }
             }
-            if let (Some(ts), Some(kind)) = (newest, kind_hit) {
+            if let Some(ts) = newest {
                 state
                     .tasks
                     .entry(task.name.clone())
                     .or_default()
                     .last_seen_event_ts = Some(ts);
                 touched = true;
+            }
+            if let Some(kind) = kind_hit {
                 triggers.push(Trigger::Event(kind));
                 // The matched event is retained until `schedule done`; this is
                 // the actual pickup artifact, not a pointer to mutable latest.
@@ -2347,6 +2425,7 @@ pub(crate) fn done(project_root: &Path, job: &str, note: Option<&str>) -> Result
         note,
         seat.as_ref().map(|s| s.as_deref()).map_err(String::as_str),
         crate::autopilot::current_headless(),
+        Utc::now(),
     )
 }
 
@@ -2382,6 +2461,7 @@ fn done_as(
     note: Option<&str>,
     seat: std::result::Result<Option<&str>, &str>,
     headless: bool,
+    now: DateTime<Utc>,
 ) -> Result<()> {
     // Resolve the listed job before applying its host skip, so it still
     // takes precedence over a later entry or a built-in route of the same name.
@@ -2422,13 +2502,29 @@ fn done_as(
             );
         }
     }
-    let now = Utc::now();
     let by = reporter(task.as_ref());
     schedule_ledger::write_cas(&store, job, |l| {
         l.last_run = Some(now);
         l.last_by = Some(by.clone());
         l.result = Some("done".to_string());
         l.note = note.map(str::to_string);
+        if !found.repeat_after.is_empty() && l.due_since.is_some() {
+            let event = Trigger::Event(found.on[0].to_string()).label();
+            if l.due_reason
+                .as_deref()
+                .is_some_and(|r| r.split(Trigger::JOIN).any(|part| part == event))
+            {
+                let step = l.repeat.as_ref().map_or(0, |p| p.step.saturating_add(1));
+                let step = step.min(found.repeat_after.len() - 1);
+                l.repeat = now
+                    .checked_add_signed(found.repeat_after[step])
+                    .map(|until| schedule_ledger::Repeat {
+                        step,
+                        since: now,
+                        until,
+                    });
+            }
+        }
         clear_due_mark(l);
     })?;
     let mut state = load_state(project_root)?;
@@ -2488,6 +2584,8 @@ struct StatusRow {
     last_by: Option<String>,
     next_due: String,
     due_reason: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    paused: Option<String>,
     source: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     problem: Option<String>,
@@ -2668,6 +2766,7 @@ fn status_row(
             }
         }),
         due_reason: reason,
+        paused: pause(task, ledger, now),
         source: task.source.as_str(),
         problem,
         detail: None,
@@ -2764,6 +2863,7 @@ fn legacy_tasks(project_root: &Path) -> Vec<Task> {
             prompt: Some(format!("files TASK \"{}\" on `aida pull`", s.title)),
             interval: crate::schedule::parse_cadence(&s.cadence).ok(),
             on: Vec::new(),
+            repeat_after: Vec::new(),
             when: None,
             when_raw: None,
             while_: None,
@@ -2935,6 +3035,13 @@ fn schedule_notes(rows: &[StatusRow], status: bool) -> Result<()> {
             "\nnote: {} {}",
             row.name,
             printable(row.note.as_deref().unwrap_or_default())
+        );
+    }
+    for row in rows.iter().filter(|r| r.paused.is_some()) {
+        println!(
+            "\n{} {}",
+            row.name,
+            row.paused.as_deref().unwrap_or_default()
         );
     }
     if rows.iter().any(|r| r.kind == "fires_task") {
@@ -3120,6 +3227,7 @@ fn builtin_routed_seat_task(store: &Path, name: &str) -> Option<Task> {
         command: None,
         prompt: Some(prompt),
         interval: None,
+        repeat_after: Vec::new(),
         on: vec![EventTrigger {
             kind: "CronJobFired".to_string(),
             job: Some(name.to_string()),
@@ -3196,9 +3304,11 @@ fn scheduled_due(
     // The notice only sees a gated job after the tick has flagged it.
     let gate = match reader {
         Reader::Notice => None,
-        Reader::Full(backend) => Some(listing_gate(&tasks, &state, &ledgers, now, move |fields| {
-            listing_snapshot(project_root, fields, backend)
-        })),
+        Reader::Full(backend) | Reader::Due(backend) => {
+            Some(listing_gate(&tasks, &state, &ledgers, now, move |fields| {
+                listing_snapshot(project_root, fields, backend)
+            }))
+        }
     };
     let mut out = Vec::new();
     for task in &tasks {
@@ -3207,9 +3317,14 @@ fn scheduled_due(
         }
         let ledger = ledgers.get(&task.name);
         let local = state.tasks.get(&task.name);
-        let Ok(Some(reason)) = due_reason(task, ledger, local, now, |expr| {
+        let paused = pause(task, ledger, now);
+        let reason = due_reason(task, ledger, local, now, |expr| {
             gate.as_ref().map_or(Ok(false), |evaluate| evaluate(expr))
-        }) else {
+        })
+        .ok()
+        .flatten();
+        let show_pause = matches!(reader, Reader::Due(_)) && paused.is_some() && task.enabled;
+        let Some(reason) = reason.or_else(|| show_pause.then(|| "paused".into())) else {
             continue;
         };
         let mark = ledger.filter(|l| valid_due_mark(task, l));
@@ -3223,6 +3338,7 @@ fn scheduled_due(
             seats: task.seats.clone(),
             schedule: task.schedule_summary(),
             reason,
+            paused,
             prompt: task.prompt.clone(),
             command: task.command.as_ref().map(|c| format!("aida {}", c.display)),
             last_run: effective_last_run(ledger, local),
@@ -3283,6 +3399,7 @@ pub(crate) fn mandate_renewal_job(
         seats: vec!["advisor".into(), "operator".into()],
         schedule: "before mandate expiry".into(),
         reason: "expires within 60m".into(),
+        paused: None,
         prompt: Some(format!("Ask the operator at a human terminal: {prompt}")),
         command: None,
         last_run: None,
@@ -3343,7 +3460,7 @@ pub(crate) fn render_due_jobs_block(due: &[DueJob], seat: &str) -> String {
 /// `aida schedule due [--seat <role>] [--json]`.
 // trace:STORY-1226 | ai:claude
 fn due(project_root: &Path, seat: Option<&str>, json: bool, backend: Backend<'_>) -> Result<()> {
-    let due = collect_due(project_root, seat, seat.is_none(), Reader::Full(backend));
+    let due = collect_due(project_root, seat, seat.is_none(), Reader::Due(backend));
     if json {
         println!("{}", serde_json::to_string_pretty(&due)?);
         return Ok(());
@@ -3366,7 +3483,10 @@ fn due(project_root: &Path, seat: Option<&str>, json: bool, backend: Backend<'_>
         };
         println!("{} {}", job.line(now), tag);
     }
-    if due.iter().any(|j| j.kind == JobKind::Seat) {
+    if due
+        .iter()
+        .any(|j| j.kind == JobKind::Seat && j.reason != "paused")
+    {
         println!("\nReport a finished seat job with `aida schedule done <job>`.");
     }
     Ok(())
@@ -5706,6 +5826,7 @@ pub(super) fn bug_1745_failure_trip(
         prompt: None,
         interval: None,
         on: Vec::new(),
+        repeat_after: Vec::new(),
         when: None,
         when_raw: None,
         while_: None,
