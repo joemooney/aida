@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2c80e-646b-73d1-ba97-79bea0afa7dd
+  position: -2695000
+  added_by: role:implementer
+  note: 'PR 6807: first review: a left draft may be taken while its starting program still lives; the first start of round 2 stopped at a line limit that was too small'
+  added_at: 2026-12-31T10:56:15.284995265Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c89c-dde3-7ef1-9b81-c7d5699fed83
   position: -2694000
   added_by: role:implementer
@@ -46,13 +53,6 @@
   added_by: role:implementer
   note: 'PR 6798: third review: a review story in Needs Attention is not held and named; the first start of round 4 found that a forced pickup comes there too'
   added_at: 2026-12-31T07:34:45.386267341Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2c80e-646b-73d1-ba97-79bea0afa7dd
-  position: -2684000
-  added_by: role:implementer
-  note: 'PR 6807: first review: a left draft may be put aside only when its starting program is proven gone; no line for an older head; the old advice to delete goes'
-  added_at: 2026-12-31T06:58:18.113249203Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2c80f-00b6-76f0-80a5-9ca60cba82d0
