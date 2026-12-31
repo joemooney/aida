@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3098",
+  "publishes": [
+    {
+      "at": "2026-12-31T07:25:22.977106728Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-29T18:10:47.958431883Z",
+      "spec": "BUG-3098",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T14:25:55.515271146Z",
+      "spec": "BUG-3098",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6779,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "2d0e79a84bb75efbfaf73f7dca8bb2a2387a8c05"
+      }
+    },
+    {
+      "ts": "2026-12-30T14:26:07.909259017Z",
+      "spec": "BUG-3098",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 · Request changes. BUG-3086 FAIL. BUG-3098 PASS. Reviewed the full landed diff against protected main 48ef6170e9a5c003d943489fe9a6cc4132a0c674, tree f299b2b5fa1408cee414e5494638325760dde588, and attributed the changes from merge base 0e6ed2251a3. The head is five commits behind. The intervening commits did not change the four reviewed files. Fast CI passed at the reviewed head. Evidence below uses source inspection and the PR's reported test and mutation results. No local tests run.\n\nBUG-3086 (BUG-b6b1278890774ef993d2ebc327862470-809). Applied the December 29 advisor ruling on failed or refused pushes.\nacd9a30a verified by bug_3086_refill_offline_is_not_spent and its shared-counter twin. The PR reports FAQ-2 twice on 0e6ed2251a3. The two fixtures share a bare hub, assert equal ranges and check uniqueness across both stores.\nac75a57c verified by the refill and blocks-only tests, the two explicit claim tests and the publication test. The guard checks the recorded claim against tracking registry contents. The fallback names the block and aida push, and the refusal preserves HEAD, registry bytes and cursor.\nac0ca53b unverified. The published old block dispenses offline in bug_3086_unpublished_refill. The no-remote behavior regresses in two paths described below.\naccfe8d7 unverified. The new tests exercise the failed push policies and offline spending of a published block. The existing no-remote test covers a fresh automatic claim, with neither a prior rollback nor an explicit claim. The supplied untraced list leaves the no-remote regression paths uncovered.\nBUG-3098\naccc702c verified by requirements_cli.rs:3545–3563 and db_block.rs:1304–1333. Exhaustion reselects through the guard before the next dispense. The delegated path stops at its own block.\nacdf96b8 verified by bug_3098_skip_into_refused_block_gives_node_local_id and bug_3098_skip_into_refused_block_refuses_blocks_only. Both use real add, skip FAQ-5, check the outcome and preserve next=6. The shared counter has a separate fallback case.\nac8b73cd verified by bug_3098_skip_into_published_block_gives_short_id, which asserts FAQ-6. The separate later-block test also checks that a refused first block stays untouched.\nac0642d8 verified by the reported guard-only-on-first-block mutation, which failed both policy tests and the shared-counter test. The assertions detect a spent FAQ-6 or a moved cursor.\n\nThe PR title and sole commit subject both complete BUG-3086. Its status is done. The advisor should restore in-progress before any partial landing under BUG-2696. BUG-3098 is in-progress and its completion is supported.",
+        "recovery_hint": "address the review findings, move BUG-3098 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-30T14:26:39.693880882Z",
+      "spec": "BUG-3098",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T14:26:39.714388555Z",
+      "spec": "BUG-3098",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T20:34:36.522461976Z",
+      "spec": "BUG-3098",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6779,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "f1a18062bd2c3f601b5a264f66f152a75eaaa0e0"
+      }
+    },
+    {
+      "ts": "2026-12-30T20:35:02.839641771Z",
+      "spec": "BUG-3098",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2. BUG-3086 PARTIAL. BUG-3098 PASS. Reviewed the full landed diff against protected main 9113063ab7879df11478807a2365b59c5d32d79c, tree cf013010fb824460502cc91ef0dc7eb6e0711256, and checked attribution from merge base 0e6ed2251a3. The head is 16 commits behind. The intervening changes leave the relevant allocation paths intact. CI pending at review time. Fast gates passed, compile and hold gate pending. Source review and author-reported runs only.\n\nBUG-3086 acd9a30a PASS. The two-clone bare-hub proof reports FAQ-2 twice on main, including shared scope. ac75a57c PASS under the December 29 advisor ruling. The four failure paths record retained claims and the guard compares the claim against tracking refs. The CLI tests exercise fallback, blocks-only refusal with aida push, and publication without a cursor gap. The December 30 rollback cases now pass by inspection. Verified removal requires ancestry exit 1 and compare-delete by SHA. The held-index fixture keeps the record. Explicit no-remote claims preserve the error and remain spendable. ac0ca53b FAIL for a configured origin with no tracking ref after a failed push. The later ruling covers failed pushes and changes acceptance 2 explicitly. Acceptance 3 still promises unchanged behavior without a tracking ref. The distinction matters because the safe refusal changes the previous short-ID result. BUG-3086 is in-progress. accfe8d7 PARTIAL for the missing-ref fixture.\n\nBUG-3098 PASS on all four rows. The loop reselects through spendable_block after exhaustion. The CLI fixtures skip occupied FAQ-5, retain the refused cursor at 6 under both policies and issue FAQ-6 when published. The shared-counter and pass-over cases cover alternate selection. The author reports the boundary-check mutation fails the three refusal tests in cargo test -p aida-cli --test bug_2017_allocation_policy.",
+        "recovery_hint": "address the review findings, move BUG-3098 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-30T21:26:33.160201307Z",
+      "spec": "BUG-3098",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6779,
+        "verdict": "APPROVED",
+        "reviewed_sha": "7c589e9fdab1639e86109cc25d0478edbe79b62a"
+      }
+    },
+    {
+      "ts": "2026-12-31T03:35:14.908994766Z",
+      "spec": "BUG-3098",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6779,
+        "verdict": "APPROVED",
+        "reviewed_sha": "c65f5b8c361c306cd31dd77a3735853a0cb35015"
+      }
+    },
+    {
+      "ts": "2026-12-31T07:25:22.404890219Z",
+      "spec": "BUG-3098",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-31T07:25:22.409318316Z",
+      "spec": "BUG-3098",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
