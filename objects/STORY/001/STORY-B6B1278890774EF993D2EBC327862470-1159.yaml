@@ -25,12 +25,12 @@ description: |
 
   ## Rules
   Grant, rotation and containment code: probe, then a sketch with real line counts, then advisor sign-off, then slices of at most 300 changed lines; clean independent approvals only. `--bg` is not needed. Caller: STORY-122 in aida-extensions.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-31T07:21:28.808535778Z
+modified_at: 2026-12-31T08:10:48.696262117Z
 req_type: Story
 tags:
 - antigravity
@@ -727,6 +727,13 @@ history:
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2cb26-d1f8-7680-8fee-be4ae59e028d
+  author: aida-session-start
+  timestamp: 2026-12-31T08:10:48.696260470Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: guided
 filed_at:
   code_sha: b927a2be7cd3402c2a10e3a460fb8f9cda035194
