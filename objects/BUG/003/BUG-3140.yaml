@@ -13,12 +13,12 @@ description: |
   - No address with a password in it is shown.
   - Nothing is started or refused otherwise than today.
   - A test joins the case of the reserved path in `task_2300_default_origin_failure_falls_back_and_cleans_clone_resources` with a clone that runs out of time.
-status: Approved
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:08:59.047575671Z
-modified_at: 2026-12-31T07:08:53.756022945Z
+modified_at: 2026-12-31T07:09:30.678575758Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -75,6 +75,15 @@ history:
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2caee-b2b6-7c52-81da-8bd591757ba0
+  author: aida-pr-open
+  timestamp: 2026-12-31T07:09:30.678571004Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
