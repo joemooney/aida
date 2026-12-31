@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:56.150216752Z
-modified_at: 2026-12-31T04:39:54.191986991Z
+modified_at: 2026-12-31T04:40:52.296864192Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -58,6 +58,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3144-ask-again` at head `a136d0e17034e21879205fc6fed2e8dee4a89d79`.'
   created_at: 2026-12-31T04:39:54.191978202Z
   modified_at: 2026-12-31T04:39:54.191978202Z
+  session_id: 01a2c9a75eb9
+- id: 01a2ca66-9d48-7f81-b5f4-27750d1a3641
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3144-ask-again` at head `unavailable`.'
+  created_at: 2026-12-31T04:40:52.296856361Z
+  modified_at: 2026-12-31T04:40:52.296856361Z
   session_id: 01a2c9a75eb9
 history:
 - id: 01a2c810-4820-71d1-8ecc-a88c18ff7de4
