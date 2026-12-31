@@ -1709,6 +1709,9 @@ source = "agent-launcher"
 #[clap(name = "watch")]
 pub(crate) struct WatchArgs {
     // trace:STORY-4551 | ai:codex
+    #[clap(long, hide = true, conflicts_with = "until_wake")]
+    stop_reminder: bool,
+
     /// Resume this seat's wait and exit 20s after the first matching wake
     #[clap(long, conflicts_with_all = ["once", "backlog", "all", "verbose", "json"])]
     until_wake: bool,
@@ -1763,6 +1766,43 @@ pub(crate) struct WatchArgs {
 // trace:STORY-4551 | ai:codex
 pub(crate) mod wait;
 
+// trace:STORY-4551 | ai:codex
+pub(crate) fn stop_reminder(env: &aida_core::exec_context::Environment) {
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Stop {
+        fully_idle: bool,
+        continuation_active: bool,
+    }
+
+    let reply = || -> Option<serde_json::Value> {
+        let seat = env.var(crate::agent_rotation::SEAT_ENV).ok()?;
+        let seat = crate::seat_rotation::sanitize_seat(seat).ok()?;
+        let payload = env.var("AIDA_HOOK_PAYLOAD").ok()?;
+        // Serde also accepts positional arrays for structs. Stop requires named fields.
+        if !payload.trim_start().starts_with('{') {
+            return None;
+        }
+        let stop: Stop = serde_json::from_str(payload).ok()?;
+        if !stop.fully_idle || stop.continuation_active {
+            return None;
+        }
+        let root = crate::kernel::find_project_root().ok()?;
+        if wait::checked_wait_running(&root, &seat).ok()? {
+            return None;
+        }
+        Some(serde_json::json!({
+            "decision": "continue",
+            "reason": format!("Your wait for mail is not running. Start this as a background command and end your turn: aida watch --until-wake --seat {seat}")
+        }))
+    };
+    let _ = writeln!(
+        std::io::stdout(),
+        "{}",
+        reply().unwrap_or_else(|| serde_json::json!({}))
+    );
+}
+
 // `aida watch` is a read-only consumer of the slice-1 `.aida/events.jsonl`
 // stream (STORY-712): it tails the file, classifies each event in cheap
 // code, and wakes only on actionable verbs. It touches no store/backend, so
@@ -1774,6 +1814,10 @@ fn run_watch(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> a
     use crate::output_format::output_format_is_json;
     use crate::watch;
     let args = <WatchArgs as clap::FromArgMatches>::from_arg_matches(matches)?;
+    if args.stop_reminder {
+        stop_reminder(&aida_core::exec_context::Environment::capture());
+        return Ok(());
+    }
     let WatchArgs {
         emit_wakes: _,
         all,
