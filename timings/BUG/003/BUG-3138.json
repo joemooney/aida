@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3138",
+  "publishes": [
+    {
+      "at": "2026-12-31T08:22:46.578169329Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-30T16:41:51.609210726Z",
+      "spec": "BUG-3138",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T06:56:00.325436565Z",
+      "spec": "BUG-3138",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6813,
+        "verdict": "APPROVED",
+        "reviewed_sha": "3c2bf39d0725ef27b7c458cec5143eea6cb73e63"
+      }
+    },
+    {
+      "ts": "2026-12-31T07:18:21.594716488Z",
+      "spec": "BUG-3138",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6815,
+        "verdict": "APPROVED",
+        "reviewed_sha": "a18b39292f3cdc4df193a1bc32d6b9acee9d443c"
+      }
+    },
+    {
+      "ts": "2026-12-31T08:22:46.099323552Z",
+      "spec": "BUG-3138",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Done",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-31T08:22:46.102305817Z",
+      "spec": "BUG-3138",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
