@@ -36,7 +36,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:24:45.729008235Z
-modified_at: 2026-12-31T11:39:00.744800855Z
+modified_at: 2026-12-31T11:40:13.024160284Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:56b7a3fd
@@ -643,6 +643,12 @@ history:
   author: joe
   timestamp: 2026-12-31T11:39:01.133249758Z
   session_id: 01a2cbe2a101
+  changes: []
+- id: 01a2cbe6-8a40-71f2-a001-2b71e2455f59
+  author: joe
+  timestamp: 2026-12-31T11:40:13.248097761Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
