@@ -24,8 +24,11 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:20:24.589075959Z
-modified_at: 2026-12-31T06:50:02.567884290Z
+modified_at: 2026-12-31T07:04:55.637856139Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:235c5360
+- deferred-comment:finding-hash:5e543c59
 relationships:
 - rel_type:
     custom: implemented-by
@@ -275,6 +278,30 @@ comments:
   created_at: 2026-12-31T06:50:02.567880074Z
   modified_at: 2026-12-31T06:50:02.567880074Z
   session_id: 01a2ca71487a
+- id: 01a2caea-7f97-77c0-b17b-35484500f566
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:235c5360
+
+    from-review:BUG-3135
+    Reviewed sha: ad098992af4e665c8503ece7685af31ac6923b63
+
+    BUG-3135 advisor sign-off, comment 0, “a review story that exists but is closed or shelved is named with its status, no second one is made, and the watch does not try again.” Use the bug_3135_closed fixture with an existing Review PR-42 story in NeedsAttention, open PR-42 and TASK-77 and BUG-8 in its commits. Run queue work PR-42 --role reviewer without force. Expect the story ID and NeedsAttention in a held refusal with no retry. leases.rs:3981–3993,4090–4100 defines shelving as NeedsAttention. queue_cmd/work.rs:1758–1785 filters the story out via pickability.rs:125. The new check at work.rs:1816–1819 only tests terminal, archived and deferred. lifecycle.rs:359 excludes NeedsAttention. The maker can repair links and queue the shelved story at review_gates.rs:1485–1514. The reload still excludes it and work.rs:1828–1851 emits REVIEW_STORY_RETRY. review_watch.rs:1935–1941,1954–1992 schedules another pickup. Main 78bb296a returned ambiguity before calling the maker. Handle a shelved story before filing and exercise the watch with NeedsAttention alongside Completed.
+  created_at: 2026-12-31T07:04:55.447142777Z
+  modified_at: 2026-12-31T07:04:55.447142777Z
+  session_id: 01a2cae4829a
+- id: 01a2caea-8055-7782-9806-bd5a118e47fc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5e543c59
+
+    from-review:BUG-3135
+    Reviewed sha: ad098992af4e665c8503ece7685af31ac6923b63
+
+    Deferred follow-up for the advisor. aida show BUG-3135 reports done. If landing a partial fix, set BUG-3135 back to in-progress before landing because BUG-2696 in db_reconcile.rs can complete a done spec even with a Refs trailer.
+  created_at: 2026-12-31T07:04:55.637852270Z
+  modified_at: 2026-12-31T07:04:55.637852270Z
+  session_id: 01a2cae4829a
 history:
 - id: 01a2c754-2be4-75f1-b37e-124bf8c4f169
   author: joe
