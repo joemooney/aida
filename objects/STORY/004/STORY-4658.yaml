@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-31T14:38:19.072285108Z
+modified_at: 2026-12-31T14:38:20.441227918Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18382c08
@@ -1030,6 +1030,19 @@ comments:
   content: 'ADVISOR 2026-12-31: the operator allowed one more review for PR 6799, only for the small repair of round 5 (confirmed 07:22). No sixth.'
   created_at: 2026-12-31T14:23:38.854518755Z
   modified_at: 2026-12-31T14:23:38.854518755Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc89-9e83-7a32-a703-e32a0b448929
+  author: joe
+  content: |-
+    ADVISOR 2026-12-31: PR 6799 (04a561f5) is PARKED after its fifth review, the last one the operator had allowed. No further push, no new review, no lane for it until the operator decides.
+    The review is right to hold it. Two of its findings change projects that are NOT paused:
+     1. drain_gate.rs:1370 passes `--session-id` to the plan step, so a person at a terminal is no longer offered the earlier conversation.
+     2. the same line passes `--role implementer` always, so a row routed to another role loses its role and can fail at the delegation check.
+    Four more concern the pause itself: a claim made through MCP counts as a lane; the queue order among equal positions changes when a start is taken back; a pause signal is lost when the results folder can not be written; a refused restoration is not reported.
+    What is on main from part 1 stays as it is. If the work goes on, it does so in small separate parts, smallest first, and never with a change to the running, unpaused way.
+  created_at: 2026-12-31T14:38:20.441227918Z
+  modified_at: 2026-12-31T14:38:20.441227918Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
