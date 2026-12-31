@@ -217,15 +217,26 @@ mod init_minimal_tests;
 
 #[derive(Default)]
 pub(crate) struct DisciplinePackScaffoldReport {
+    skipped: usize,
+    pub(crate) replaced: usize,
     pub(crate) written: usize,
     pub(crate) relocated: usize,
     pub(crate) written_paths: Vec<std::path::PathBuf>,
     pub(crate) relocated_paths: Vec<std::path::PathBuf>,
 }
 
+impl DisciplinePackScaffoldReport {
+    fn skip(&mut self, root: &Path, path: &Path, error: impl std::fmt::Display) {
+        self.skipped += 1;
+        if self.skipped <= 3 {
+            let relative = path.strip_prefix(root).unwrap_or(path);
+            eprintln!("{} was left alone: {error}", relative.display());
+        }
+    }
+}
+
 /// Scaffold the discipline pack — every embedded `.aida/discipline/*`
-/// template — into `<root>/.aida/discipline/`. Idempotent: an existing
-/// canonical file is left alone even under refresh.
+/// template — into `<root>/.aida/discipline/`. Refresh only known, unedited versions.
 ///
 /// Migration: a previous `<root>/docs/aida/discipline/` pack is moved into the
 /// canonical directory first. Existing destination files are never overwritten,
@@ -250,24 +261,26 @@ pub(crate) fn ensure_discipline_pack_scaffold(
     pack.sort_by(|a, b| a.0.cmp(b.0));
 
     let dir = root.join(".aida").join("discipline");
-    std::fs::create_dir_all(&dir)?;
     let mut report = DisciplinePackScaffoldReport::default();
     let old_dir = root.join("docs").join("aida").join("discipline");
-    if old_dir.is_dir() {
+    if let Err(error) = check_pack_path(root, &old_dir) {
+        report.skip(root, &old_dir, error);
+    } else if check_pack_path(root, &dir).is_ok() && old_dir.is_dir() {
         let mut old_entries = Vec::new();
         for entry in std::fs::read_dir(&old_dir)? {
             old_entries.push(entry?.path());
         }
         old_entries.sort();
         for old_path in old_entries {
-            if !old_path.is_file() {
+            let kind = old_path.symlink_metadata()?.file_type();
+            if kind.is_symlink() {
+                report.skip(root, &old_path, "symlink");
+            }
+            if !kind.is_file() {
                 continue;
             }
-            let Some(name) = old_path.file_name() else {
-                continue;
-            };
-            let dest = dir.join(name);
-            if dest.exists() {
+            let dest = dir.join(old_path.strip_prefix(&old_dir)?);
+            if dest.symlink_metadata().is_ok() {
                 continue;
             }
             create_parent_dirs(&dest)?;
@@ -295,26 +308,99 @@ fn create_parent_dirs(path: &std::path::Path) -> Result<()> {
     Ok(())
 }
 
-/// Write each missing `(relative name, content)` pack entry under `dir`,
-/// creating nested parent directories; existing files are left alone.
+// trace:BUG-3124 | ai:codex
+use std::path::Path;
+
+pub(crate) fn check_pack_path(root: &Path, path: &Path) -> Result<()> {
+    let mut part = root.to_owned();
+    for component in path.strip_prefix(root)? {
+        part.push(component);
+        anyhow::ensure!(!part.is_symlink(), "symlink at {}", part.display());
+    }
+    Ok(())
+}
+
+fn update_guide(
+    root: &Path,
+    dest: &Path,
+    name: &str,
+    current: &str,
+    before_rename: impl FnOnce(),
+) -> Result<Option<bool>> {
+    use sha2::{Digest, Sha256};
+    use std::io::Write;
+    check_pack_path(root, dest)?;
+    let metadata = match dest.symlink_metadata() {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            create_parent_dirs(dest)?;
+            std::fs::File::create_new(dest)?.write_all(current.as_bytes())?;
+            return Ok(Some(false));
+        }
+        other => other?,
+    };
+    anyhow::ensure!(metadata.is_file(), "not a regular file");
+    let old = std::fs::read(dest)?;
+    if old == current.as_bytes() {
+        return Ok(None);
+    }
+    let entry = format!("{:x} {name}", Sha256::digest(&old));
+    let relative = dest.strip_prefix(root)?;
+    anyhow::ensure!(
+        include_str!("../../aida-core/templates/discipline-known-sums.txt")
+            .lines()
+            .any(|line| line == entry),
+        "it is not a version this aida knows (your own changes, or a newer aida); compare: aida scaffold diff {}",
+        relative.display()
+    );
+    let mut temp = tempfile::NamedTempFile::new_in(dest.parent().unwrap())?;
+    temp.write_all(current.as_bytes())?;
+    temp.as_file().set_permissions(metadata.permissions())?;
+    before_rename();
+    check_pack_path(root, dest)?;
+    let latest = dest.symlink_metadata()?;
+    anyhow::ensure!(
+        latest.is_file()
+            && latest.permissions() == metadata.permissions()
+            && std::fs::read(dest)? == old,
+        "changed during refresh"
+    );
+    temp.persist(dest)?;
+    Ok(Some(true))
+}
+
 // trace:STORY-1693 | ai:claude
 pub(crate) fn write_discipline_pack_entries(
-    root: &std::path::Path,
-    dir: &std::path::Path,
+    root: &Path,
+    dir: &Path,
     pack: &[(&str, &str)],
     report: &mut DisciplinePackScaffoldReport,
 ) -> Result<()> {
     for (name, content) in pack {
         let dest = dir.join(name);
-        if dest.exists() {
-            continue;
+        let relative = dest.strip_prefix(root)?;
+        match update_guide(root, &dest, name, &format!("{content}\n"), || {}) {
+            Ok(None) => continue,
+            Ok(Some(replaced)) => {
+                if replaced {
+                    report.replaced += 1;
+                    println!("Updated {}", relative.display());
+                }
+                report.written += 1;
+                report.written_paths.push(relative.to_owned());
+            }
+            Err(error) => report.skip(root, &dest, error),
         }
-        create_parent_dirs(&dest)?;
-        std::fs::write(&dest, format!("{content}\n"))?;
-        report.written += 1;
-        report
-            .written_paths
-            .push(dest.strip_prefix(root).unwrap_or(&dest).to_path_buf());
+    }
+    if report.skipped > 3 {
+        eprintln!("and {} more", report.skipped - 3);
+    }
+    if report.replaced > 0 {
+        let tracked = aida_core::git_ops::host_git_command(root)
+            .args(["ls-files", "--error-unmatch", "--", ".aida/discipline"])
+            .output()
+            .is_ok_and(|out| out.status.success());
+        let commit = if tracked { " and commit them" } else { "" };
+        println!("The discipline texts were updated in the working tree; look at them with git diff{commit}.");
     }
     Ok(())
 }
@@ -917,3 +1003,56 @@ pub(crate) fn report_and_prune_obe_scaffold(
 #[cfg(test)]
 #[path = "tests/bug_298_prune_tests.rs"]
 mod bug_298_prune_tests;
+
+// trace:BUG-3124 | ai:codex
+#[cfg(test)]
+mod guide_tests {
+    use super::*;
+    #[test]
+    fn bug_3124_second_read_preserves_concurrent_change() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = tempfile::tempdir().unwrap();
+        let name = "substrate-as-bouncer.md";
+        let dest = root.path().join(name);
+        let old = include_bytes!("../../aida-cli/tests/fixtures/bug_3124/old.txt");
+        let set =
+            |mode| std::fs::set_permissions(&dest, std::fs::Permissions::from_mode(mode)).unwrap();
+        for (mode, expected) in [(0o600, &b"editor"[..]), (0o640, &old[..])] {
+            std::fs::write(&dest, old).unwrap();
+            set(0o600);
+            let error = update_guide(root.path(), &dest, name, "new", || {
+                if mode != 0o600 {
+                    set(mode);
+                } else {
+                    std::fs::write(&dest, "editor").unwrap();
+                }
+            })
+            .unwrap_err();
+            assert!(error.to_string().contains("changed during refresh"));
+            assert_eq!(root.path().read_dir().unwrap().count(), 1);
+            assert_eq!(dest.metadata().unwrap().permissions().mode() & 0o777, mode);
+            assert_eq!(std::fs::read(&dest).unwrap(), expected);
+        }
+    }
+
+    #[test]
+    fn bug_3124_two_line_ends() {
+        use std::io::Read;
+        // The master from main 5db0b2b1b17, stored compressed for offline tests.
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../aida-cli/tests/fixtures/bug_3124/advisor-role.md.gz");
+        let file = std::fs::File::open(path).unwrap();
+        let mut master = String::new();
+        flate2::read::GzDecoder::new(file)
+            .read_to_string(&mut master)
+            .unwrap();
+        assert!(master.ends_with("\n\n"));
+        let root = tempfile::tempdir().unwrap();
+        let name = "advisor-role.md";
+        let dest = root.path().join(name);
+        std::fs::write(&dest, format!("{}\n", master.trim_end())).unwrap();
+        let result = update_guide(root.path(), &dest, name, "current", || {}).unwrap();
+        assert_eq!(result, Some(true));
+        assert_eq!(std::fs::read_to_string(dest).unwrap(), "current");
+    }
+}
