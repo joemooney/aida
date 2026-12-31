@@ -1,0 +1,33 @@
+id: 01a2ca4d-ee28-7f43-b8e9-fd67e109d8ff
+spec_id: BUG-3158
+agreed_id: BUG-3158
+title: 'Asking for the mandate''s state reads every session grant first: programs time out and call a valid mandate unknown'
+description: |-
+  `aida mandate status --format json` (and the plain text form) reads every session grant record in `~/.aida/session-grants` one after the other before it prints anything (`operator_grant_inventory`, called from `operator_status_report` in mandate.rs). Measured on a computer with 18,671 records: no answer after 60 s, three times out of three, one call at a time, with about 1 s of CPU; the process waits for the disk. `aida mandate status --line` answers in 0.1 s, because it reads only the mandate.
+
+  Programs that only want to know whether a mandate is active run into their own time limit and then report the mandate as unknown or missing, although it is valid.
+
+  Putting old grants away (STORY-4458) makes the pile smaller, but the question "is a mandate active" must not depend on the number of grants at all.
+
+  ## Acceptance Criteria
+  - [ ] A program can get the state of the mandate as JSON (active or not, scopes, person, end, gates) without one grant record being read; a test counts the reads.
+  - [ ] The form of the JSON that callers read today keeps its keys; a part that was not read is marked as not read, never shown as empty or zero.
+  - [ ] The person's plain `aida mandate status` prints the mandate first and the grants after it, so the answer is there at once.
+  - [ ] The help names which form is quick.
+  - [ ] Nothing changes in who may start, renew or stop a mandate or in how it is checked.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T04:13:54.600508966Z
+modified_at: 2026-12-31T04:13:54.600508966Z
+req_type: Bug
+filed_at:
+  code_sha: 1a1bdf02942b6e1a7b6cabbae86f9b07e87bcde9
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 1a1bdf02942
+  vendor: claude
+  session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
