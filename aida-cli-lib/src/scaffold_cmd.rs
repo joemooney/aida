@@ -1587,7 +1587,9 @@ fn print_scaffold_diffs(
             Ok(actual) => {
                 aida_core::aida_managed_diff_slice(&artifact.path, &artifact.content, actual)
             }
-            Err(_) => {
+            // trace:BUG-3138 | ai:codex
+            Err(error) => {
+                use std::io::ErrorKind::{InvalidData, NotFound};
                 // Single-file mode: explicit user asked for this path → surface.
                 // Bulk mode also reports a missing README seed: status marks
                 // it missing and upgrade creates it, without replacing any
@@ -1597,15 +1599,26 @@ fn print_scaffold_diffs(
                 let surface = artifacts.len() == 1
                     || matches!(category, aida_core::FileCategory::Template)
                     || aida_core::scaffolding::is_user_owned_seed(&artifact.path);
-                if !surface {
+                if error.kind() == NotFound && !surface {
                     continue;
                 }
                 if list_only {
                     println!("{}", artifact.path.display());
                 } else {
+                    let reason = match error.kind() {
+                        NotFound => match full_path.symlink_metadata() {
+                            Ok(_) => "is a link that points nowhere".to_owned(),
+                            Err(e) if e.kind() == NotFound => "is missing on disk".to_owned(),
+                            Err(e) => format!("can not be read: {e}"),
+                        },
+                        InvalidData => {
+                            "is not a text file (not UTF-8); it can not be compared".to_owned()
+                        }
+                        _ => format!("can not be read: {error}"),
+                    };
                     println!(
                         "{}",
-                        format!("# {} is missing on disk", artifact.path.display()).yellow()
+                        format!("# {} {reason}", artifact.path.display()).yellow()
                     );
                 }
                 any_drift = true;
@@ -1649,7 +1662,13 @@ fn print_scaffold_diffs(
                     "{}",
                     format!("+++ b/{}  (on disk)", artifact.path.display()).green()
                 );
-                render_unified_diff(&expected, &actual, context_lines);
+                render_unified_diff(
+                    &expected,
+                    &actual,
+                    context_lines,
+                    true,
+                    &mut std::io::stdout().lock(),
+                )?;
             }
             DiffSlice::SliceDiff {
                 expected,
@@ -1675,7 +1694,13 @@ fn print_scaffold_diffs(
                     format!("+++ b/{}  (on disk)", artifact.path.display()).green()
                 );
                 println!("{}", format!("# {}", note).dimmed());
-                render_unified_diff(&expected, &actual, context_lines);
+                render_unified_diff(
+                    &expected,
+                    &actual,
+                    context_lines,
+                    false,
+                    &mut std::io::stdout().lock(),
+                )?;
             }
         }
     }
@@ -1686,8 +1711,15 @@ fn print_scaffold_diffs(
     Ok(any_drift)
 }
 
-/// Render a unified diff of two strings to stdout with git-style coloring.
-fn render_unified_diff(expected: &str, actual: &str, context_lines: usize) {
+/// Render a unified diff of two strings with git-style coloring.
+// trace:BUG-3138 | ai:codex
+fn render_unified_diff(
+    expected: &str,
+    actual: &str,
+    context_lines: usize,
+    whole_file: bool,
+    out: &mut impl std::io::Write,
+) -> Result<()> {
     use similar::{ChangeTag, TextDiff};
     let diff = TextDiff::configure()
         .algorithm(similar::Algorithm::Myers)
@@ -1697,16 +1729,38 @@ fn render_unified_diff(expected: &str, actual: &str, context_lines: usize) {
         .context_radius(context_lines)
         .iter_hunks()
     {
-        println!("{}", format!("{}", hunk.header()).cyan());
+        writeln!(out, "{}", format!("{}", hunk.header()).cyan())?;
         for change in hunk.iter_changes() {
             let line = change.value();
             let line = line.strip_suffix('\n').unwrap_or(line);
             match change.tag() {
-                ChangeTag::Delete => println!("{}", format!("-{}", line).red()),
-                ChangeTag::Insert => println!("{}", format!("+{}", line).green()),
-                ChangeTag::Equal => println!(" {}", line),
+                ChangeTag::Delete => writeln!(out, "{}", format!("-{}", line).red())?,
+                ChangeTag::Insert => writeln!(out, "{}", format!("+{}", line).green())?,
+                ChangeTag::Equal => writeln!(out, " {}", line)?,
+            }
+            if whole_file && change.missing_newline() {
+                writeln!(out, "\\ No newline at end of file")?;
             }
         }
+    }
+    Ok(())
+}
+
+// trace:BUG-3138 | ai:codex
+#[test]
+fn bug_3138_template_end() {
+    // Hunk bodies from diff -u for the same pairs.
+    let marker = "\\ No newline at end of file\n";
+    let cases = [
+        ("same", "same\n", format!("-same\n{marker}+same\n")),
+        ("old", "new", format!("-old\n{marker}+new\n{marker}")),
+        ("old\n", "new\n", "-old\n+new\n".to_owned()),
+    ];
+    for (expected, actual, body) in cases {
+        let mut rendered = Vec::new();
+        render_unified_diff(expected, actual, 3, true, &mut rendered).unwrap();
+        let text = String::from_utf8(rendered).unwrap();
+        assert_eq!(text.split_once("@@\n").unwrap().1, body);
     }
 }
 
