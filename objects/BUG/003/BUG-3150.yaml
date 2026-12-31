@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T20:15:04.017876831Z
-modified_at: 2026-12-31T19:34:51.402719798Z
+modified_at: 2026-12-31T19:34:55.159641348Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:22ba4437
@@ -276,6 +276,24 @@ comments:
   content: 'Advisor ruling: PR 6806: As in brief-BUG-3150-s1-r2.md: without the lock only commits and blobs are read and only the private ref is written; tests by handshake.'
   created_at: 2026-12-31T19:34:47.378359357Z
   modified_at: 2026-12-31T19:34:47.378359357Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cd99-22f4-7cc1-bf7e-eacab8d7f12b
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6806):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: d05052011f13
+    Recorded: 2026-12-31T18:55:14.025378494+00:00
+    Findings:
+    1. BUG-3150 AC4 “Work that a broken-off earlier pull left behind is still done by the next pull, also without news.” The repair can commit a spec version from an aborted transaction. Start with test b's equal tips, completed TASK-2 and linked SPIKE-1 missing its lock. After the clean check at evidence.rs:566, let a concurrent remote reconcile merge a second hub that changes only SPIKE-1's title and conflicts on an unrelated non-mergeable path. Read the temporary title at :231–242, then let merge_union_onto abort and restore the original file before hash-object reopens the path (:251–269). The restored file hashes to the listed blob, so :331–333 caches the temporary text under that blob. HEAD and branch are unchanged, so git_ops.rs:2726 accepts the prepared gate. The candidate lookup reuses the cached row and hypothesis.rs:509–511 clones it; evidence.rs:618–644 writes and commits it. Expected only the missing lock on the original row. The temporary title replaces the committed title, even though the merge failed. On 2131e46c03f0 the entire preflight was inside the same store lock as remote_create.rs:2864–2926, so the merge could not interleave. Load unlocked evidence directly from pinned blobs or verify the exact bytes retained. Add a regression restoring the file between read and hash and asserting the full repaired object. C2 changes the file before both reads and misses this case.
+    2. BUG-3150 AC5 “With news: same result as before, same output.” The new unlocked prepare_store_pull at git_ops.rs:2694 calls EvidenceGate::graphs, whose tracked_changes at evidence.rs:421–431 runs git status with optional index updates enabled. With a stale stat cache, pause that status while it holds index.lock to refresh the index. A concurrent pull already holding the store lock can reach its fast-forward publication in git_ops/private_rebase.rs:76–117. Its read-tree needs the same index lock and fails, aborting the ref update instead of landing the news. On 2131e46c03f0 the evidence status was serialized behind the writer. The new preliminary has_changes_checked already sets GIT_OPTIONAL_LOCKS=0 at git_ops.rs:4304, but this second probe does not. Skip the worktree probe for unlocked preparation or suppress optional writes and cover concurrent publication.
+    3. BUG-3150 AC5 “With news: same result as before, same output.” Two pulls with different flags, such as --store-only with and without --no-gate, use different coalescing keys at store_push_pull.rs:2869–2876. Both now fetch before the lock at :2837–2845. With origin/aida-store advancing from A to B, both fetches can read the old tracking ref A before either updates it. The UUID destinations in git_ops.rs:2433–2442 still allow Git's configured origin tracking update. If the first fetch updates origin/aida-store to B before the second's expected-A update, the latter gets a ref-lock/old-value failure. Step::Prepared(Err) at :2709–2725 immediately fails the leg. On 2131e46c03f0 the second fetch ran after the first completed under the store lock and saw B. Isolate the tracking updates or retry this collision and test overlapping fetches with an advancing remote. Test e explicitly starts without news.
+    4. BUG-3150 AC5 “With news: same result as before, same output.” In the standalone store supported by test d, start on a local twin branch absent on origin. Let another holder switch to aida-store while the pull is fetching twin, with news on origin/aida-store. The fetch fails before git_ops.rs:2687–2695 captures HEAD. After the lock is acquired, store_push_pull.rs:2699–2725 reads the new branch but propagates the old fetch error without comparing it. On 2131e46c03f0 branch selection followed lock acquisition, so it fetched aida-store and landed the news. Preserve the attempted branch on fetch failure and retry on a branch change within the existing bound. Test d and d2 only exercise successful fetches.
+    5. BUG-3150 test reliability. The PR reports false timeouts in a, c and g under the 507-test run. The fixed 15-second budget at :97–105 includes all Git subprocesses and scheduler delays. Test h at :400–412 also assumes the pull reaches the commit during a 1.5-second sleep, so a slow run can pass the unlocked-commit mutation without testing exclusion. Coordinate the holder and the attempted write with a bounded handshake and keep a separate deadlock watchdog with room for shard load.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-31T19:34:54.964786031Z
+  modified_at: 2026-12-31T19:34:54.964786031Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
