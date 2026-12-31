@@ -21,7 +21,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T02:42:41.889365886Z
-modified_at: 2026-12-31T04:41:35.132594167Z
+modified_at: 2026-12-31T05:44:28.174260958Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -33,6 +33,13 @@ comments:
   content: 'ADVISOR 2026-12-30: brief signed, sha 4c2bfd9acd30 (batch 2).'
   created_at: 2026-12-31T04:41:35.132594167Z
   modified_at: 2026-12-31T04:41:35.132594167Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2caa0-d869-7460-99ed-09fde2723a6b
+  author: joe
+  content: 'ADVISOR 2026-12-30: made in batch 2, one lane for STORY-4652, TASK-4424, BUG-3159 and BUG-3048; joint brief signed, sha f8d8fd0a57e5. The single brief''s build and publish lines no longer apply.'
+  created_at: 2026-12-31T05:44:28.174260958Z
+  modified_at: 2026-12-31T05:44:28.174260958Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
