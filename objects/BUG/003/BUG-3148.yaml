@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T19:42:01.425858611Z
-modified_at: 2026-12-31T09:26:59.743604513Z
+modified_at: 2026-12-31T09:41:17.214123224Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4087b618
@@ -140,6 +140,12 @@ comments:
   modified_at: 2026-12-31T09:26:59.743604513Z
   session_id: 01a2ca6d52f4
   harness_version: codex-cli 0.180.0
+- id: 01a2cb79-a71e-7b72-94f0-ec8cdb06a633
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3148-names-and-links` at head `b7a6b25ad596dcb0c4c157bba3e1e410269e61f7`.'
+  created_at: 2026-12-31T09:41:17.214116919Z
+  modified_at: 2026-12-31T09:41:17.214116919Z
+  session_id: 01a2ca6d52f4
 history:
 - id: 01a2c882-3232-73e3-875c-3d8f95c24086
   author: joe
