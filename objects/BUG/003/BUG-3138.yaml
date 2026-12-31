@@ -21,8 +21,10 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T16:39:22.654557527Z
-modified_at: 2026-12-31T06:52:34.101825490Z
+modified_at: 2026-12-31T06:55:55.261705292Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:34f99eba
 relationships:
 - rel_type:
     custom: implemented-by
@@ -73,6 +75,18 @@ comments:
   created_at: 2026-12-31T06:52:34.101817101Z
   modified_at: 2026-12-31T06:52:34.101817101Z
   session_id: 01a2ca5e665c
+- id: 01a2cae2-417d-70c2-ae4c-f4063f1de6f4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:34f99eba
+
+    from-review:BUG-3138
+    Reviewed sha: 3c2bf39d0725ef27b7c458cec5143eea6cb73e63
+
+    Clarify docs/cli/07-project-setup.md:62. The marker appears in rendered whole-file hunks. Removing only the final LF from .claude/commands/aida-commit.md still yields a clean comparison because aida-core/src/scaffolding/mod.rs:253,466 trims trailing whitespace. The explicit discipline guide comparison detects this edit.
+  created_at: 2026-12-31T06:55:55.261700596Z
+  modified_at: 2026-12-31T06:55:55.261700596Z
+  session_id: 01a2cade19ce
 history:
 - id: 01a2c7d4-54af-7b92-9fd9-1aee6f51d508
   author: joe
