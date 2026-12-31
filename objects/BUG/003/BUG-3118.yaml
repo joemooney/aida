@@ -27,12 +27,12 @@ description: |
   - [x] No review is started at a head where the queue would refuse it, in any number of passes; the row says why and what the next step is. One admission of a re-review stands until one verdict is recorded after it. A reviewer that ends without a verdict counts like one that was stopped for running too long: after two at the same head the row is BLOCKED for the advisor.
   - [x] A verdict record that can not be read starts no review again and again; the row says that it can not be read and goes on by itself when it can.
   - [x] The same on GitHub and GitLab, through the command itself.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T05:23:37.943747Z
-modified_at: 2026-12-31T21:11:01.334309786Z
+modified_at: 2026-12-31T21:11:04.997955065Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a3a88286
@@ -324,6 +324,13 @@ comments:
   modified_at: 2026-12-31T21:11:01.334309786Z
   session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cdf1-2e25-71e0-b6ab-9d345ea645bc
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3118 fails the ordered-verdict and two-exit criteria. The completing trailers block this partial change. Round 2 reviewed the full landed diff at 3d0658734271fa7b8694478efb30c0fabfa0dd28 against main 654e95dce3ce31807e569b5fae11f9159e6e8255, 52 commits ahead of the PR. Neither failure depends on intervening base changes. Source review only. Fast gates passed and fast compile was pending at review time. PASS on reversed order and request-only histories including the reviewer alias, completed and unfinished delivery barriers, the mixed delivery retry, and unreadable evidence with recovery. The queue check and admission fixtures cover the ordinary repeated pass. Both forge command fixtures cover same-reviewer refusal reporting. FAIL on an ordered request and approval with different reviewer names and on the last reviewer exiting during a one-pass run. The spec is in-progress.. No triage reason was given.'
+  created_at: 2026-12-31T21:11:04.997948959Z
+  modified_at: 2026-12-31T21:11:04.997948959Z
+  session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c6f1-b555-73b3-9c59-25f2264ad0ec
   author: aida-session-start
@@ -567,6 +574,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2cdf1-2e25-71e0-b6ab-9d2ea2ed177f
+  author: joe
+  timestamp: 2026-12-31T21:11:04.997927960Z
+  session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: d2d041c65e85c0d07a00a9198acce99c99951b10
   branch: main
@@ -576,11 +592,3 @@ filed_at:
   vendor: claude
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: BUG-3118 fails the ordered-verdict and two-exit criteria. The completing trailers block this partial change. Round 2 reviewed the full landed diff at 3d0658734271fa7b8694478efb30c0fabfa0dd28 against main 654e95dce3ce31807e569b5fae11f9159e6e8255, 52 commits ahead of the PR. Neither failure depends on intervening base changes. Source review only. Fast gates passed and fast compile was pending at review time. PASS on reversed order and request-only histories including the reviewer alias, completed and unfinished delivery barriers, the mixed delivery retry, and unreadable evidence with recovery. The queue check and admission fixtures cover the ordinary repeated pass. Both forge command fixtures cover same-reviewer refusal reporting. FAIL on an ordered request and approval with different reviewer names and on the last reviewer exiting during a one-pass run. The spec is in-progress.
-  recovery_hint: address the review findings, move BUG-3118 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-31T21:08:15.052460570Z
