@@ -29,13 +29,23 @@ description: |
   ## Tests
   Through the real pass of the watch with a made-up forge: title and commits differ, no reviewer starts and the line is there once; they agree, the reviewer starts; the title is corrected, the next pass starts it; commits without a spec ID fall back to the branch name as today.
   Must fail: the question before the start taken out.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T11:46:00.801874825Z
-modified_at: 2026-12-31T11:46:00.801874825Z
+modified_at: 2026-12-31T11:48:16.936773257Z
 req_type: Bug
+history:
+- id: 01a2cbed-eba8-76a1-9acf-fae2ad811817
+  author: joe
+  timestamp: 2026-12-31T11:48:16.936758079Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 32e144763cd6699c39f7f4b6584f95fab242ebc5
   branch: main
