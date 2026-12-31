@@ -24,7 +24,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:20:24.589075959Z
-modified_at: 2026-12-31T04:47:47.606110765Z
+modified_at: 2026-12-31T04:47:49.205986049Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -234,6 +234,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-31T04:47:47.270358710Z
   modified_at: 2026-12-31T04:47:47.270358710Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ca6c-f8b5-7c60-9be6-343e9a58f17f
+  author: joe
+  content: 'PR 6798: second review: the test changes the folder without the guard; the specs must come from the request''s own head commit; the reason on one line; no status change by the branch name'
+  created_at: 2026-12-31T04:47:48.917843138Z
+  modified_at: 2026-12-31T04:47:48.917843138Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
