@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-31T05:26:09.294179174Z
+modified_at: 2026-12-31T05:27:08.464426611Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5f1daa90
@@ -487,6 +487,18 @@ comments:
   created_at: 2026-12-31T05:26:09.294174826Z
   modified_at: 2026-12-31T05:26:09.294174826Z
   session_id: 01a2ca8c2a0e
+- id: 01a2ca90-fb30-7f40-8aeb-6d02d32f1c62
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on review 1 of PR 6810 (e47bc866, BUG-3108 slice 2). Round 2 of 4, codex, one commit on the same branch. All three points are true and small.
+    1. THE FILE LEAVES THE CHECKOUT. It stands in the common Git directory, in the folder `aida-cache` that AIDA uses there already, not in `.aida/cache`. So it can never make a checkout look changed, whatever the ignore rules say. `Kept::open` has this directory already (`common`). The condition that `.aida` exists stays. Can it not be written there (a sandboxed worktree), nothing is kept and nothing is said, as now. Test: a project with a tracked config and NO ignore rule: the line shows no change mark after two calls with the time over; `git status` is empty.
+    2. AGE COUNTS WHEN THE VALUE IS USED. After the wait for the client's data on stdin and before the first kept value is shown the age is checked once more, with the same limit. Test: a kept zero of 4.9 seconds, the wait held, urgent mail in between: the line shows the mail. The clock given by hand, no real waiting.
+    3. The row in docs/internal/agents/statusline-contract.md says what is read fresh each time and what is up to `keep_seconds` old.
+    The store-writers entry follows the new place as its gate prescribes. Aim at 15 program and 50 test lines; the title stays "Refs BUG-3108". Measure the forty calls once more.
+  created_at: 2026-12-31T05:27:08.464426611Z
+  modified_at: 2026-12-31T05:27:08.464426611Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c387-f4ab-7670-aec5-4219cdd17e31
   author: joe
