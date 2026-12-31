@@ -1,8 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-31T02:51:40.255825738Z
+last_run: 2026-12-31T03:03:10.566193406Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 6796 landed 19:47, 6767 has its turn
+note: '6792: hold''s release condition met (approved at d662577b); the landing script clears it in the deputy at its turn'
