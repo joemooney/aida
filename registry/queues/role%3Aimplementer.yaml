@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2cbba-5afe-75c3-adf1-c2fb594ec36d
+  position: -2698000
+  added_by: role:implementer
+  note: 'PR 6825: first review: a refused branch update is written again for ever, a failed readiness is not stored, the line of a stopped pass loses its counts'
+  added_at: 2026-12-31T13:37:00.141950416Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c80e-646b-73d1-ba97-79bea0afa7dd
   position: -2697000
   added_by: role:implementer
