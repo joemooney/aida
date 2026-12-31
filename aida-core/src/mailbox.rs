@@ -188,6 +188,18 @@ pub fn second_person_multicast_refusal(
     body: &str,
     now_ms: i64,
 ) -> Option<String> {
+    second_person_refusal_with_visibility(existing, from, to, body, now_ms, |_| true)
+}
+
+// trace:STORY-4656 | ai:codex
+pub fn second_person_refusal_with_visibility(
+    existing: &[Message],
+    from: &str,
+    to: &Recipient,
+    body: &str,
+    now_ms: i64,
+    visible: impl FnOnce(&Message) -> bool,
+) -> Option<String> {
     let terms = second_person_terms(body);
     if terms.is_empty() {
         return None;
@@ -212,12 +224,13 @@ pub fn second_person_multicast_refusal(
             && normalize_body(&m.body) == wanted
     })?;
     let other = match &sibling.to {
-        Recipient::Agent(a) => a.clone(),
-        Recipient::Broadcast => "all".to_string(),
+        _ if !visible(sibling) => "another recipient".to_string(),
+        Recipient::Agent(a) => format!("'{a}'"),
+        Recipient::Broadcast => "'all'".to_string(),
     };
     Some(format!(
         "this body addresses its reader as {words} and the same body was already sent to \
-         '{other}', so each reader would take the other's claim as its own"
+         {other}, so each reader would take the other's claim as its own"
     ))
 }
 

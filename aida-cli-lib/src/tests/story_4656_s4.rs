@@ -17,6 +17,7 @@ fn request() -> SendMail<'static> {
     SendMail {
         target: None,
         subject: None,
+        allow_new_thread: true,
         thread: None,
         in_reply_to: None,
         urgent: false,
