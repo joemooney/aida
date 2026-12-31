@@ -29,8 +29,13 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T10:24:00.613000203Z
-modified_at: 2026-12-31T04:56:05.926577709Z
+modified_at: 2026-12-31T04:59:21.600781171Z
 req_type: Bug
+relationships:
+- rel_type: Supersedes
+  target_id: 01a2c626-2e27-7723-8bae-af9506db18b0
+  created_at: 2026-12-31T04:59:21.394218594Z
+  created_by: joe
 comments:
 - id: 01a2c6e0-eee7-74a1-bfcb-958a14b180d9
   author: joe
@@ -109,6 +114,12 @@ history:
       - [ ] A scope in the shape of a spec ID that names no spec gives one line on stderr: `BUG-62 names no spec here; the claim holds only this text`. The command goes on with exit code 0.
       - [ ] No line for other free text, for a review scope, for an ID that exists in any of its forms, or when there is no store or it can not be read.
       - [ ] Tests start from the command line; must-fail: the line left out, and the line printed for an unreadable store.
+- id: 01a2ca77-98a6-7851-8184-0367286ce3a4
+  author: joe
+  timestamp: 2026-12-31T04:59:25.222683684Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 filed_at:
   code_sha: dd8b389bddce70fdf53c27c9fb916076bd3b3aaa
   branch: main
