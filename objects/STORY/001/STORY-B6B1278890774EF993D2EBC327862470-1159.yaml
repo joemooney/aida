@@ -25,12 +25,12 @@ description: |
 
   ## Rules
   Grant, rotation and containment code: probe, then a sketch with real line counts, then advisor sign-off, then slices of at most 300 changed lines; clean independent approvals only. `--bg` is not needed. Caller: STORY-122 in aida-extensions.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-31T13:38:12.273150249Z
+modified_at: 2026-12-31T15:28:12.776459621Z
 req_type: Story
 tags:
 - antigravity
@@ -698,6 +698,32 @@ comments:
     A reference merge (commit c5a78e1014f0, `(Refs STORY-4551)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-31T13:38:12.273142588Z
   modified_at: 2026-12-31T13:38:12.273142588Z
+- id: 01a2ccb7-05cb-7423-9a71-cbb08205d9d8
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 59a1d0433e10e3ea44877034d9848f18f7ecb4ce and the native lane's uncommitted slice 3. The merge-base diff is empty at the base. I reviewed the working diff and the new binary test file.
+
+    AC4: [evidence: behavioral-test] The 16-case truth table and refusal tests in aida-cli/tests/story_4551_wait_reminder.rs:89 and :130 exercise watch.rs:1770 and watch/wait.rs:99. The CLI returns one JSON line. Its early entry at cli_entry.rs:149 bypasses ordinary telemetry and child setup. The Stop struct has two booleans. The privacy test checks stdout, stderr and the files under .aida. A missing lock permits a reminder. A failed lock check suppresses it.
+
+    AC4: [evidence: behavioral-test] The shell test at story_4551_wait_reminder.rs:155 runs the Stop command from aida-core/templates/antigravity-hooks.json:29 with a fake CLI, a missing CLI, a failing CLI and a timeout. The rotation block matches the base. The 80 and 200 column test at :205 exercises agent_registry_root.rs:482. The preview comparison at :274 reads the actual context through a stand-in agy. It covers both previews with and without an explicit product seat and the common guidance in agent_launch.rs:6661.
+
+    AC4: [evidence: documentation-inspection] docs/cli/06-roles-sessions.md:517, docs/internal/agents/seat-parity.md:12 and :16 and agent_launch_args.rs:1347 describe the product seat, background wait, advisor refusal and lack of rotation. The generated help catalog includes the hidden option. The regular watch help retains its visible JSON option.
+
+    The input review caught positional arrays accepted by Serde. I added an object check and tests for arrays and duplicate fields. Seat sanitization matches the launcher. Missing, malformed and unreadable evidence returns an empty object. The table groups missing waits by handle after column selection. The schedule caller discards the retained indices. No grant, mandate or approval action is reachable through this reminder, and no test was relaxed. The five independent faults failed their expected assertions. The no-fault run passed and the original diff matched after cleanup.
+
+    Two existing tests observed a held lock after a worker joined. The shared wait now releases its lock explicitly after the last line at watch/wait.rs:339, and the probe releases a free lock at :108. This addresses the possibility of a fork retaining the file description until exec. The tests retain their original assertions.
+
+    The full-screen restart with a live agy remains a human check. The CLI tests use a stand-in and a real pseudo-terminal. The other acceptance items are outside this slice. Rotation and transcript work remain open.
+
+    Validation on the final sources passed portability, all 37 ratchet tests, store-writer inventory, CLI build, workspace formatting, 1,100 filtered library tests with one ignored, five new integration tests, 13 existing hook tests, 63 CI guards and 53 fast gates. The template sync hit the read-only .agents directory in the lane. It passed on a disposable copy. Template checks passed in both locations.
+
+    Publication is blocked by the protocol gate. The two launch-profile tests passed and eight of nine protocol tests passed. awaiting_notice_tracks_real_lease_through_session_end reaches session end at aida-cli/tests/task_1283_protocol_cli.rs:750. The fresh mail-retention scan at aida-core/src/mailbox_lifecycle/activation.rs:853 refused an unreadable writer executable. The failure repeated in three normal runs and a single-threaded run. The last three reported process 138077. The host needs to restore process visibility or wait for the writer to exit before rerunning the required gate. The worktree is uncommitted.
+  created_at: 2026-12-31T15:27:56.134249858Z
+  modified_at: 2026-12-31T15:27:56.134249858Z
+  session_id: 01a2cc2b4dd3
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
   author: joe
@@ -859,6 +885,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2ccb7-4718-7560-9ac4-d4072c529cac
+  author: dirtlab
+  timestamp: 2026-12-31T15:28:13.080894306Z
+  session_id: 01a2cc2b4dd3
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: guided
 filed_at:
   code_sha: b927a2be7cd3402c2a10e3a460fb8f9cda035194
@@ -868,3 +903,8 @@ filed_at:
   aida_build_sha: b927a2be7cd
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+attention_reason:
+  category: blocked-dependency
+  detail: Slice 3 is implemented and remains uncommitted. The mandatory protocol test awaiting_notice_tracks_real_lease_through_session_end failed four times including a single-threaded run. Session end refused because the mail-retention scan found an unreadable writer executable. The last three runs reported process 138077. Host intervention is needed to restore writer visibility or let the process exit before rerunning the protocol gate. The final library, reminder, hook, CI guard and fast gates passed. The self-review records the evidence.
+  raised_by: implementer
+  raised_at: 2026-12-31T15:28:12.776459621Z
