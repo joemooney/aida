@@ -27,12 +27,12 @@ description: |
 
   DECISION (agent, 2026-12-30): no late recording; a new review instead.
   Why: the case is rare, a new review costs about 20 minutes, and a second way to record a verdict would be trust code to guard for ever.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:16.139167678Z
-modified_at: 2026-12-31T00:49:30.624090961Z
+modified_at: 2026-12-31T01:01:46.872281252Z
 req_type: Bug
 comments:
 - id: 01a2c8d3-041a-73b0-872b-6f516d497698
@@ -189,6 +189,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c99e-07f8-7ff0-9411-e3ac19fbb421
+  author: lane-recovery
+  timestamp: 2026-12-31T01:01:46.872280559Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
