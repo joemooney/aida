@@ -538,6 +538,7 @@ pub(crate) fn announce(main: &Path, spec: &str, branch: &str, text: &str, pr: Op
         eprintln!("implementer: could not note the salvage on {spec}: {e:#}");
     }
     if let Some(id) = pr {
+        let mut told = format!("PR #{id}");
         let change = crate::forge::ChangeRef {
             id,
             url: String::new(),
@@ -545,8 +546,21 @@ pub(crate) fn announce(main: &Path, spec: &str, branch: &str, text: &str, pr: Op
             base: String::new(),
             title: None,
         };
-        if let Err(e) = crate::forge::forge_for_open_change(main).comment(&change, text) {
-            eprintln!("implementer: could not note the salvage on PR #{id}: {e:#}");
+        // trace:BUG-3164 | ai:claude
+        use crate::forge::Forge as _;
+        let forge = crate::forge::forge_for_open_change(main);
+        let posted = match forge.kind() {
+            crate::forge::ForgeKind::GitLab => {
+                told = "its request".into();
+                crate::ship_from_seat::origin_request(main, branch).and_then(|(forge, found)| {
+                    told = format!("PR #{}", found.id);
+                    forge.comment(&found, text)
+                })
+            }
+            _ => forge.comment(&change, text),
+        };
+        if let Err(e) = posted {
+            eprintln!("implementer: could not note the salvage on {told}: {e:#}");
         }
     }
 }

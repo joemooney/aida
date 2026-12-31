@@ -3324,7 +3324,7 @@ enabled = true
         Path::new("/"),
         &bad,
         &BTreeMap::new(),
-        None,
+        &ScheduleState::default(),
         at(12),
         &|_| unreachable!(),
     );
@@ -3608,7 +3608,7 @@ fn bug_2142_unknown_command_loads_as_an_invalid_job_not_a_registry_error() {
         Path::new("/"),
         bad,
         &BTreeMap::new(),
-        None,
+        &ScheduleState::default(),
         at(12),
         &|_| unreachable!(),
     );
@@ -5109,16 +5109,7 @@ fn bug_3076_single_snapshot_after_interval() {
         });
         tasks
             .iter()
-            .map(|t| {
-                status_row(
-                    tmp.path(),
-                    t,
-                    &ledgers,
-                    state.tasks.get(&t.name),
-                    now,
-                    &gate,
-                )
-            })
+            .map(|t| status_row(tmp.path(), t, &ledgers, &state, now, &gate))
             .collect::<Vec<_>>()
     };
     let plain = seat_task("plain", &["advisor"], Some("1h"), &[]);
@@ -6978,4 +6969,263 @@ fn story_4652_interval_only() {
 #[test]
 fn story_4652_interval_other() {
     assert!(story_4652_interval(Some("other-check")).is_none());
+}
+
+// trace:STORY-4652 | ai:codex
+#[test]
+fn story_4652_p2_success_before_done() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    for old in [false, true] {
+        let dir = story_4652_project(REPEAT);
+        let root = dir.path();
+        if old {
+            story_4652_tick(root, 1, false);
+            story_4652_done(root, 1);
+        }
+        let time = |minute| at(2) + Duration::minutes(minute);
+        let failure = story_4652_run(root, time(5), 1).unwrap();
+        let jobs = load_registry(root).unwrap().unwrap().tasks;
+        let scan = if old { time(5) } else { time(12) };
+        if !old {
+            story_4652_run(root, time(10), 0);
+        }
+        let mark = story_4652_scan(root, scan, jobs.clone(), &[failure]);
+        assert_eq!(mark.due_since, Some(scan));
+        if old {
+            assert!(mark.repeat.is_some());
+            story_4652_run(root, time(10), 0);
+        }
+        super::done_as(root, "route", None, Ok(Some("advisor")), false, time(15)).unwrap();
+        let next = story_4652_run(root, time(20), 2).unwrap();
+        assert!(schedule_ledger::load(&store_root(root), "route")
+            .unwrap()
+            .repeat
+            .is_none());
+        let wake = story_4652_scan(root, time(21), jobs, &[next]);
+        assert_eq!(wake.due_since, Some(time(21)));
+        assert_eq!(story_4652_done(root, 3).repeat.unwrap().step, 0);
+    }
+}
+
+#[test]
+fn story_4652_p2_bad_date() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let dir = story_4652_project("repeat_after = ['1h', '1000000000d']");
+    let root = dir.path();
+    let jobs = load_registry(root).unwrap().unwrap().tasks;
+    let note = jobs[1].note.as_ref().unwrap();
+    assert!(note.contains("route: ignoring repeat_after") && note.contains("1000000000d"));
+    assert!(story_4652_tick(root, 1, false).due_since.is_some());
+    assert!(story_4652_done(root, 1).repeat.is_none());
+    assert!(story_4652_tick(root, 2, false).due_since.is_some());
+}
+
+#[test]
+fn story_4652_p2_throughput_guard() {
+    use crate::land::stalls;
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let route = stalls::route_job_name("advisor");
+    let config = format!("on = ['CronJobFailed:throughput-guard']\n{REPEAT}");
+    bug_3093_config(root, &[(&route, &config)]);
+    let done = |hour| {
+        super::done_as(root, &route, None, Ok(Some("advisor")), false, at(hour)).unwrap();
+        schedule_ledger::load(&store_root(root), &route)
+            .unwrap()
+            .repeat
+    };
+    let mut mark = bug_3093_failure(&route, "on CronJobFailed:throughput-guard");
+    mark.due_failure.as_mut().unwrap().job = Some("throughput-guard".into());
+    schedule_ledger::save(&store_root(root), &mark).unwrap();
+    let pause = done(1);
+    assert!(pause.is_some());
+    let mut memory = stalls::Memory::default();
+    let policy = stalls::Policy::default();
+    let mut report = stalls::build_report(&Default::default(), &policy, &mut memory, at(2));
+    report.stuck.push(stalls::Item {
+        key: "stall".into(),
+        class: stalls::Class::StuckMerge,
+        pr: Some(1),
+        seat: "advisor".into(),
+        age_mins: Some(60),
+        summary: "waiting".into(),
+        action: "check".into(),
+    });
+    stalls::route_with(root, &report, &mut memory, &policy, at(2), &|_, _| Ok(()));
+    let guard = schedule_ledger::load(&store_root(root), &route).unwrap();
+    assert_eq!(
+        guard.due_failure.unwrap().job.as_deref(),
+        Some("throughput-guard")
+    );
+    assert_eq!(done(2), pause);
+}
+
+#[test]
+fn story_4652_p2_concurrent_done() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let dir = story_4652_project(REPEAT);
+    let root = dir.path();
+    let store = store_root(root);
+    story_4652_tick(root, 1, false);
+    story_4652_done(root, 1);
+    story_4652_tick(root, 3, false);
+    let base = schedule_ledger::load_all(&store);
+    let mut watched = JobLedger::new("route-check");
+    watched.result = Some("ok".into());
+    watched.last_run = Some(at(4));
+    schedule_ledger::save(&store, &watched).unwrap();
+    let jobs = load_registry(root).unwrap().unwrap().tasks;
+    assert!(story_4652_scan(root, at(4), jobs, &[]).repeat.is_none());
+    let next = schedule_ledger::load_all(&store);
+    schedule_ledger::save(&store, &base["route"]).unwrap();
+    watched.result = Some("failed:1".into());
+    schedule_ledger::save(&store, &watched).unwrap();
+    let newer = story_4652_done(root, 4);
+    assert_ne!(newer.repeat, base["route"].repeat);
+    for staged in [&next, &base] {
+        schedule_ledger::write_batch_cas_opts(&store, &base, staged, false).unwrap();
+        assert_eq!(
+            schedule_ledger::load(&store, "route").unwrap().repeat,
+            newer.repeat
+        );
+    }
+}
+
+#[test]
+fn story_4652_p2_listing_success() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    bug_3076_project(root, &[]);
+    let line = story_4652_pause_line(root);
+    let now = Utc.with_ymd_and_hms(2099, 1, 1, 12, 0, 14).unwrap();
+    assert!(bug_3076_cli(root, &["due"]).contains(&line));
+    for local in [false, true] {
+        story_4652_run(root, now, 0);
+        if local {
+            story_4652_run(root, now + Duration::seconds(1), 1);
+        } else {
+            save_state(root, &ScheduleState::default()).unwrap();
+        }
+        for command in ["list", "status", "due"] {
+            assert!(!bug_3076_cli(root, &[command]).contains("paused until"));
+        }
+    }
+}
+
+#[test]
+fn story_4652_p2_quiet() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    bug_3076_project(root, &[]);
+    story_4652_config(root, REPEAT);
+    let now = Utc::now();
+    story_4652_run(root, now - Duration::minutes(6), 1);
+    let mut mark = bug_3093_failure("route", "on CronJobFailed:route-check");
+    mark.due_failure.as_mut().unwrap().job = Some("route-check".into());
+    schedule_ledger::save(&store_root(root), &mark).unwrap();
+    super::done_as(
+        root,
+        "route",
+        None,
+        Ok(Some("advisor")),
+        false,
+        now - Duration::minutes(5),
+    )
+    .unwrap();
+    let local = now.with_timezone(&Local);
+    let start = local - Duration::hours(1);
+    let end = local + Duration::hours(1);
+    story_4652_config(
+        root,
+        &format!(
+            "{REPEAT}\nquiet_hours = '{}-{}'",
+            start.format("%H:%M"),
+            end.format("%H:%M")
+        ),
+    );
+    let mut jobs = load_registry(root).unwrap().unwrap().tasks;
+    jobs.remove(0);
+    let mut trip = due_mail_tests::trip("route", "quiet", 0);
+    trip.ts = now;
+    let fired = events::read_all(root).len();
+    let mail = due_mail_tests::mail(root).len();
+    let mut mark = story_4652_scan(root, now, jobs.clone(), &[trip]);
+    assert!(mark.due_since.is_none());
+    assert!(bug_3076_cli(root, &["due"]).contains("paused until"));
+    mark.due_since = Some(now);
+    mark.due_reason = Some("on CronJobFailed:route-check".into());
+    mark.due_failure = bug_3093_failure("route", "").due_failure;
+    schedule_ledger::save(&store_root(root), &mark).unwrap();
+    story_4652_scan(root, now, jobs, &[]);
+    let due = bug_3076_cli(root, &["due"]);
+    assert!(!due.contains("route ("), "{due}");
+    assert_eq!(events::read_all(root).len(), fired);
+    assert_eq!(due_mail_tests::mail(root).len(), mail);
+}
+
+#[test]
+fn story_4652_p2_printable() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    bug_3076_project(root, &[]);
+    story_4652_pause_line(root);
+    let mut ledger = schedule_ledger::load(&store_root(root), "route-check").unwrap();
+    let result = "failed\n\x1b[31m";
+    ledger.result = Some(result.into());
+    schedule_ledger::save(&store_root(root), &ledger).unwrap();
+    for command in ["list", "status", "due"] {
+        let text = bug_3076_cli(root, &[command]);
+        assert!(
+            text.contains(&format!("route-check last: {}", printable(result))),
+            "{text}"
+        );
+        let json = bug_3076_cli(root, &[command, "--json"]);
+        let rows: Vec<serde_json::Value> = serde_json::from_str(&json).unwrap();
+        assert!(rows
+            .iter()
+            .any(|row| row["paused"].as_str().is_some_and(|s| s.contains(result))));
+    }
+}
+
+#[test]
+fn story_4652_p2_label_only() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let dir = story_4652_project(REPEAT);
+    let root = dir.path();
+    story_4652_bind(root, "disk + cache", REPEAT);
+    for (step, reason) in [
+        "on CronJobFailed:disk + cache",
+        "every 1h + on CronJobFailed:disk + cache + when",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut mark = bug_3093_failure("route", reason);
+        mark.due_failure.as_mut().unwrap().job = None;
+        mark.repeat = schedule_ledger::load(&store_root(root), "route")
+            .unwrap()
+            .repeat;
+        schedule_ledger::save(&store_root(root), &mark).unwrap();
+        assert_eq!(story_4652_done(root, 10).repeat.unwrap().step, step);
+    }
 }

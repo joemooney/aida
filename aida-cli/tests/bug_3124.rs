@@ -250,7 +250,7 @@ fn gitignore(root: &Path, outside: Option<&Path>, missing: bool) {
             // trace:BUG-3113 | ai:claude
             let said: &[&str] = match outside {
                 _ if shared => &["  Done updated .gitignore"],
-                Some(_) if cmd == "init --refresh" => &[".gitignore lacks the rule for .aida. `.gitignore` is a link and is not written; add the line .aida/* to it by hand"],
+                Some(_) if cmd == "init --refresh" => &[".gitignore lacks the rule for .aida. `.gitignore` is a link and git does not read it; put a regular file in its place, with the line .aida/*"],
                 _ => &[],
             };
             assert_eq!(words, said, "{cmd}: {text}");

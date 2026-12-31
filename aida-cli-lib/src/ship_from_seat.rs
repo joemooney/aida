@@ -3122,22 +3122,36 @@ fn finish_published(
         }
     };
     let pr = change.id;
+    let mut told = format!(" for PR-{pr}");
     // trace:BUG-2821 | ai:codex
     let notice = (|| -> Result<()> {
         let Some(note) = pending_note.filter(|_| pr != 0) else {
             return Ok(());
         };
+        // trace:BUG-3164 | ai:claude
+        let own = match forge.kind() {
+            crate::forge::ForgeKind::GitLab => {
+                told.clear();
+                Some(origin_request(main, branch)?)
+            }
+            _ => None,
+        };
+        let (forge, change): (&dyn crate::forge::Forge, _) = match &own {
+            Some((forge, found)) => (forge, found),
+            None => (&*forge, &change),
+        };
+        told = format!(" for PR-{}", change.id);
         let dir = crate::lane_job::results_dir(main, "published-notices");
         std::fs::create_dir_all(&dir)?;
-        let receipt = dir.join(format!("{pr}-{tip}"));
+        let receipt = dir.join(format!("{}-{tip}", change.id));
         if std::fs::read_to_string(&receipt).is_ok_and(|state| state == "delivered") {
             return Ok(());
         }
-        let head = forge.change_metadata(pr, &mut crate::network_retry::NoopSink)?;
+        let head = forge.change_metadata(change.id, &mut crate::network_retry::NoopSink)?;
         require_publication_change(branch, &head.head_ref, head.is_cross_repository)?;
         // Reserve before posting because an error can leave delivery ambiguous.
         std::fs::File::create_new(&receipt).context("a prior notice attempt may have posted")?;
-        forge.comment(&change, &format!("Published commit `{tip}`. {note}"))?;
+        forge.comment(change, &format!("Published commit `{tip}`. {note}"))?;
         Ok(aida_core::fs_atomic::write_atomic(&receipt, "delivered")?)
     })();
     (deps.after_open)(main, branch);
@@ -3152,12 +3166,25 @@ fn finish_published(
     );
     if let Err(error) = notice {
         eprintln!(
-            "warning: published, notice failed for PR-{pr} at {tip}: {error:#}. \
+            "warning: published, notice failed{told} at {tip}: {error:#}. \
              Check the PR before posting the notice manually. {}",
             pending_note.unwrap_or_default()
         );
     }
     Ok(())
+}
+
+/// The open request of `branch` in the GitLab project that `origin` names, with
+/// a client bound to it. A number counts only in the project it came from, and
+/// `glab` alone would pick one, in a fork often the upstream.
+// trace:BUG-3164 | ai:claude
+pub(crate) fn origin_request(
+    main: &Path,
+    branch: &str,
+) -> Result<(crate::forge::GitLabForge, crate::forge::ChangeRef)> {
+    let forge = crate::forge::GitLabForge::for_review(main)?;
+    let change = forge.own_open_request(branch)?;
+    Ok((forge, change))
 }
 
 /// D2 (BUG-2696): `title` with its single-spec trailer switched to the form
