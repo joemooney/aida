@@ -1,9 +1,9 @@
 - user_id: role:implementer
   requirement_id: 01a2c9a2-37ec-7c03-b5ab-0ae29afffbb6
-  position: -2705000
+  position: -2706000
   added_by: role:implementer
   note: 'PR 6840: review of 27f961db: the reason ''no result'' is lost in the scheduler, the batch says phase 2 failed and asks to repair the spec'
-  added_at: 2026-12-31T20:59:36.037041373Z
+  added_at: 2026-12-31T21:05:40.385085318Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2cbba-5afe-75c3-adf1-c2fb594ec36d
