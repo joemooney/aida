@@ -1,7 +1,7 @@
 id: 01a2cb20-1de6-7221-adb8-4241dda4f935
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-890
-title: 'Review PR-6818: [AI:codex] chore(batch): four small changes from one lane (Refs STORY-4652)'
-description: |
+title: 'Review PR-6818: [AI:codex] chore(batch): four small changes from one lane (TASK-4424, BUG-3159, BUG-3048, STORY-4652)'
+description: |-
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2cad1`) for branch `batch-2-four-small`.
 
   - PR: <https://github.com/joemooney/aida/pull/6818>
@@ -18,6 +18,10 @@ description: |
   - Generate a structured review prompt with `aida review prompt --pr 6818` and verify each spec's acceptance criteria.
   - Approve and merge, or request changes by spec id.
   - Mark this story `completed` once the PR is merged.
+
+
+  ## This request completes FOUR specs
+  TASK-4424, BUG-3159, BUG-3048 and STORY-4652. Judge the diff against the acceptance of each of the four; the table in the request names the files of each.
 status: Draft
 priority: Medium
 owner: ''
@@ -39,6 +43,54 @@ history:
   timestamp: 2026-12-31T08:04:01.418724285Z
   session_id: 01a2cad18eb8
   changes: []
+- id: 01a2cb22-3582-79f1-8e32-09adb7627b6b
+  author: joe
+  timestamp: 2026-12-31T08:05:46.498691434Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: title
+    old_value: 'Review PR-6818: [AI:codex] chore(batch): four small changes from one lane (Refs STORY-4652)'
+    new_value: 'Review PR-6818: [AI:codex] chore(batch): four small changes from one lane (TASK-4424, BUG-3159, BUG-3048, STORY-4652)'
+  - field_name: description
+    old_value: |
+      Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2cad1`) for branch `batch-2-four-small`.
+
+      - PR: <https://github.com/joemooney/aida/pull/6818>
+      - Branch: `batch-2-four-small` → `main`
+
+      ## Slice of (Refs only — not completed by this PR)
+
+      Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+      - STORY-4652
+
+      ## Acceptance
+
+      - Generate a structured review prompt with `aida review prompt --pr 6818` and verify each spec's acceptance criteria.
+      - Approve and merge, or request changes by spec id.
+      - Mark this story `completed` once the PR is merged.
+    new_value: |-
+      Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2cad1`) for branch `batch-2-four-small`.
+
+      - PR: <https://github.com/joemooney/aida/pull/6818>
+      - Branch: `batch-2-four-small` → `main`
+
+      ## Slice of (Refs only — not completed by this PR)
+
+      Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+      - STORY-4652
+
+      ## Acceptance
+
+      - Generate a structured review prompt with `aida review prompt --pr 6818` and verify each spec's acceptance criteria.
+      - Approve and merge, or request changes by spec id.
+      - Mark this story `completed` once the PR is merged.
+
+
+      ## This request completes FOUR specs
+      TASK-4424, BUG-3159, BUG-3048 and STORY-4652. Judge the diff against the acceptance of each of the four; the table in the request names the files of each.
 filed_at:
   code_sha: a407c2c042877770e88e09a1038cde596fdb1ffa
   branch: main
