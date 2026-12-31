@@ -2411,6 +2411,8 @@ fn bug_3144_provisional_budget() {
         set_provisional(&f, 2);
         let mut fake = Fake::green();
         fake.not_ancestor = vec![(PROV.into(), TARGET.into())];
+        // No older commit answers in its place: the target is asked again.
+        fake.line = vec![TARGET.into()];
         fake.forge_failures = 1;
         fake.costs = [0, 10, late].into();
         let outcome = tick(&f, &mut fake);
