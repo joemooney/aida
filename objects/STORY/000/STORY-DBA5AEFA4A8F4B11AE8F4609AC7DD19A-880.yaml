@@ -1,0 +1,34 @@
+id: 01a2ca04-55de-7a11-8f8f-66b4d3371073
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-880
+title: 'Review PR-6804: [AI:codex] fix(lanes): a repair round''s text reaches the pull request (BUG-3151)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2c8ed`) for branch `bug-3151-repair-text`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6804>
+  - Branch: `bug-3151-repair-text` → `main`
+
+  ## Covers
+
+  - BUG-3151
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6804` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T02:53:31.486396147Z
+modified_at: 2026-12-31T02:53:31.486396147Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 1a1bdf02942b6e1a7b6cabbae86f9b07e87bcde9
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 1a1bdf02942
+  session: 01a2c8ed25da
