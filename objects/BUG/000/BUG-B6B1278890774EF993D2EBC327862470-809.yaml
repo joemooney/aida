@@ -16,12 +16,12 @@ description: |-
   2. In that case the add gives the same answer as in single-hub mode: a node-local ID with the reason; under `blocks-only` a refusal with the next command. The check: the claim is not in `registry/blocks.yaml` on this clone's remote-tracking ref of the store.
   3. A store without a remote: as today. A remote that is set but of which this clone knows no store ref yet: as today, unless this clone's own push of the claim failed or was refused; then the claim is not spent until the remote has it. (Corrected 2026-12-30.) A published block: as today, also offline.
   4. The two covered cases above are held by one test each.
-status: Approved
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T23:27:29.679779Z
-modified_at: 2026-12-30T23:57:23.419023464Z
+modified_at: 2026-12-31T07:25:38.910581028Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1bfde7e7
@@ -438,6 +438,15 @@ history:
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2cafd-78de-7190-a28d-263aedca5a57
+  author: joe
+  timestamp: 2026-12-31T07:25:38.910573336Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 filed_at:
   code_sha: f883abcd11f7aa8f56c7f5fc946353c370cc01c6
   branch: main
@@ -447,3 +456,6 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-31T07:25:38.582107324Z
