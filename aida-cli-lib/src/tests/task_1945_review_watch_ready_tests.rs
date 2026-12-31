@@ -28,6 +28,7 @@ fn change(behind: u64, overlap: bool) -> forge::Change {
         conflict: None,
         behind: Some(behind),
         head_branch: None,
+        title: None,
     }
 }
 

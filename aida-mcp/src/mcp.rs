@@ -1254,6 +1254,9 @@ impl<'a> McpServer<'a> {
             );
         }
 
+        // Keep the engine's ID refusal code through the common result envelope.
+        // trace:STORY-4656 | ai:codex
+        let mut send_code = None;
         let result = match tool_name {
             // Spec-graph tools
             "list_requirements" => self.tool_list_requirements(&arguments),
@@ -1264,7 +1267,10 @@ impl<'a> McpServer<'a> {
             "add_comment" => self.tool_add_comment(&arguments),
             "add_relationship" => self.tool_add_relationship(&arguments),
             "query_graph" => self.tool_query_graph(&arguments),
-            "send_message" => self.tool_send_message(&arguments),
+            "send_message" => self.tool_send_message(&arguments).map_err(|e| {
+                send_code = Some(e.code);
+                e.message
+            }),
             "read_inbox" => self
                 .tool_read_inbox_planned(&arguments)
                 .map(|(text, plan)| {
@@ -1386,7 +1392,11 @@ impl<'a> McpServer<'a> {
             Err(e) => JsonRpcResponse::success(
                 id.clone(),
                 cache_labelled_result(
-                    McpError::classify(tool_name, &e).to_result_value(),
+                    match send_code {
+                        Some(code) => McpError::new(tool_name, code, e),
+                        None => McpError::classify(tool_name, &e),
+                    }
+                    .to_result_value(),
                     &cache_scope,
                 ),
             ),
@@ -2940,176 +2950,78 @@ impl<'a> McpServer<'a> {
     /// peer message into the local layer. `to` a specific agent or
     /// `broadcast: true` to all; `from` defaults to this server's identity.
     // trace:STORY-493 trace:TASK-604 | ai:claude
-    fn tool_send_message(&self, args: &Value) -> Result<String, String> {
-        use aida_core::mailbox::{Message, Recipient};
-        let body = args
-            .get("body")
-            .and_then(|v| v.as_str())
-            .ok_or("Missing required parameter: body")?;
-        let broadcast = args
-            .get("broadcast")
-            .and_then(|v| v.as_bool())
-            .unwrap_or(false);
-        // Same canonical address and liveness refusal as the CLI.
-        // trace:STORY-1843 | ai:codex
-        let mut routing_warnings = Vec::new();
-        let resolution = if broadcast {
-            None
-        } else {
-            let target = args
-                .get("to")
-                .and_then(|v| v.as_str())
-                .ok_or("specify `to` (an agent) or `broadcast: true`")?;
-            let directory = aida_cli_lib::mailbox_resolver::RecipientDirectory::load_for_send(
-                &self.mailbox_root(),
-                &self.mailbox_store_root(),
-            )
-            .map_err(|e| e.to_string())?;
-            routing_warnings = directory.warnings().to_vec();
-            Some(directory.resolve(target).map_err(|error| {
-                if routing_warnings.is_empty() {
-                    error.to_string()
-                } else {
-                    format!("{error}\n{}", routing_warnings.join("\n"))
-                }
-            })?)
+    // trace:STORY-4656 | ai:codex
+    fn tool_send_message(&self, args: &Value) -> Result<String, McpError> {
+        use aida_cli_lib::mailbox_engine::{self, MailPlace, RefusalKind, SendMail, Target, Words};
+        use aida_cli_lib::{mail_provenance, mail_received, mail_sender, resolve_reply_recipient};
+        const WORDS: Words = Words {
+            missing_target: "specify `to` (an agent) or `broadcast: true`",
+            bad_reply: |q| format!("in_reply_to '{q}' was not resolved; reply refused"),
+            bad_intent: |i| format!("invalid intent '{i}'; expected one of: fyi, request, handoff"),
+            second_person: "pass allow_second_person: true if the reader really is meant as you.",
+            queue_hint: false,
         };
-        let recipient = resolution
-            .as_ref()
-            .map(|r| Recipient::Agent(r.address.clone()))
-            .unwrap_or(Recipient::Broadcast);
-        // trace:BUG-1533 | ai:claude — mirror the CLI's `--from` resolution:
-        // an explicit `from` argument wins, else the same session-identity
-        // precedence (agent name / AIDA_USER / role) as the CLI, never the
-        // BUG-89 queue-key order.
-        let explicit_from = args.get("from").and_then(|v| v.as_str());
-        let (from, from_source) = aida_cli_lib::resolve_mail_sender_identity(explicit_from);
-        // trace:BUG-1592 | ai:claude
-        let from_role = aida_cli_lib::resolve_mail_sender_role();
-        let id = uuid::Uuid::new_v4().to_string();
-        // BUG-557: mirror the CLI fix — `in_reply_to` must attach the reply to
-        // the target's thread, not open a new one. Precedence: explicit
-        // `thread` > the reply target's thread > a fresh thread. Resolved
-        // against the same logical snapshot `read_inbox` lists (STORY-1843),
-        // so every ID it returned resolves; a dangling reference falls back
-        // to a fresh thread. trace:BUG-557 trace:STORY-1843 | ai:claude
-        let in_reply_to = args
-            .get("in_reply_to")
-            .and_then(|v| v.as_str())
-            .map(str::to_string);
-        let thread_id = if let Some(t) = args.get("thread").and_then(|v| v.as_str()) {
-            t.to_string()
-        } else if let Some(target) = in_reply_to.as_deref() {
-            let book = aida_cli_lib::mailbox_view::addressable_for(
-                &self.mailbox_root(),
-                &self.mailbox_root().join(".aida-store"),
-                &aida_cli_lib::mailbox_view::own_audience_in(&self.mailbox_root()),
-            );
-            aida_core::mailbox::reply_target_thread(target, book.messages())
-                .unwrap_or_else(|| id.clone())
-        } else {
-            id.clone()
+        let body = args.get("body").and_then(Value::as_str).ok_or_else(|| {
+            McpError::classify("send_message", "Missing required parameter: body")
+        })?;
+        let field = |key: &str| {
+            args.get(key)
+                .and_then(Value::as_str)
+                .filter(|s| !s.trim().is_empty())
         };
-        // STORY-539: light urgency flag, mirroring the CLI `--urgent`.
-        let urgent = args
-            .get("urgent")
-            .and_then(|v| v.as_bool())
-            .unwrap_or(false);
-        // TASK-782: intent marker, mirroring the CLI `--intent`. Default fyi;
-        // an unrecognized token is a hard error (parity with the CLI flag).
-        let intent = match args.get("intent").and_then(|v| v.as_str()) {
-            Some(s) => aida_core::mailbox::Intent::parse(s).ok_or_else(|| {
-                format!("invalid intent '{s}'; expected one of: fyi, request, handoff")
-            })?,
-            None => aida_core::mailbox::Intent::default(),
+        let flag = |key: &str| args.get(key).and_then(Value::as_bool).unwrap_or(false);
+        let home = aida_cli_lib::mailbox_store::mailbox_home(&self.project_root);
+        let root = home.root();
+        let at = MailPlace {
+            project_root: root,
+            store_root: &self.mailbox_store_root(),
+            audience: aida_cli_lib::mailbox_view::own_audience_in,
+            archive_hint: |_, _| None,
         };
-        // trace:BUG-1461 | ai:claude — mirror the CLI `--subject` flag (BUG-1231),
-        // which the MCP schema/handler had never picked up.
-        let subject = args
-            .get("subject")
-            .and_then(|v| v.as_str())
-            .map(str::to_string);
-        // trace:BUG-1534 | ai:claude — same send-time guard as the CLI: a
-        // second-person body more than one seat reads is refused.
-        let allow_second_person = args
-            .get("allow_second_person")
-            .and_then(|v| v.as_bool())
-            .unwrap_or(false);
-        if !allow_second_person && !aida_core::mailbox::second_person_terms(body).is_empty() {
-            let local = aida_cli_lib::mailbox_store::read_local_messages(&self.mailbox_root())
-                .map_err(|e| e.to_string())?;
-            let canonical =
-                aida_cli_lib::mailbox_store::read_canonical_messages(&self.mailbox_store_root())
-                    .unwrap_or_default();
-            let recent = aida_core::mailbox::merge_dedup(&local, &canonical);
-            if let Some(reason) = aida_core::mailbox::second_person_multicast_refusal(
-                &recent,
-                &from,
-                &recipient,
-                body,
-                chrono::Utc::now().timestamp_millis(),
-            ) {
-                return Err(format!(
-                    "send refused: {reason}. Name the seat whose claim it is, or write one body per recipient; pass allow_second_person: true if the reader really is meant as you."
-                ));
-            }
-        }
-        let relayed_from = args
-            .get("relayed_from")
-            .and_then(|v| v.as_str())
-            .map(str::trim)
-            .filter(|r| !r.is_empty())
-            .map(str::to_string);
-        let mailbox_root = self.mailbox_root();
-        let msg = Message {
-            subject,
-            id: id.clone(),
-            thread_id: thread_id.clone(),
-            from,
-            to: recipient,
-            timestamp: chrono::Utc::now().timestamp_millis(),
-            in_reply_to,
-            body: body.to_string(),
-            urgent,
-            intent,
-            retracted: false,
-            deleted: false,
-            archived: false,
-            from_source,
-            from_role,
-            from_seat: aida_cli_lib::resolve_mail_sender_seat_in(&mailbox_root), // trace:STORY-2767 | ai:codex
-            from_session: None,
-            from_vendor: aida_cli_lib::resolve_mail_sender_vendor_in(&mailbox_root), // trace:STORY-2767 | ai:claude
-            relayed_from,
+        let req = SendMail {
+            target: if flag("broadcast") {
+                Some(Target::Broadcast)
+            } else {
+                field("to").map(Target::Named)
+            },
+            subject: field("subject").map(str::to_owned),
+            allow_new_thread: false,
+            thread: field("thread"),
+            in_reply_to: field("in_reply_to"),
+            urgent: flag("urgent"),
+            intent: field("intent").unwrap_or("fyi"),
+            relayed_from: field("relayed_from"),
+            allow_second_person: flag("allow_second_person"),
+            queue_for_role: false,
+            lane: false,
+            explicit_report_to: false,
+            sender: Box::new(|| mail_sender(field("from"), Some(root))),
+            provenance: mail_provenance,
+            words: WORDS,
+            body: Box::new(|_| Ok(body.to_owned())),
+            reply_recipient: resolve_reply_recipient,
+            received: mail_received,
         };
-        // A role send records its send-time cohort, as on the CLI.
-        // trace:STORY-1843 | ai:claude
-        let (deliveries, delivery_warnings) = match &resolution {
-            Some(r) => {
-                aida_cli_lib::mailbox_resolver::delivery_sidecar(r, &id, msg.timestamp, false)
-                    .map_err(|e| e.to_string())?
-            }
-            None => (None, Vec::new()),
+        let lines = |first, notes: Vec<String>| {
+            std::iter::once(first)
+                .chain(notes)
+                .collect::<Vec<_>>()
+                .join("\n")
         };
-        aida_cli_lib::mailbox_store::write_message_with_deliveries(
-            &mailbox_root,
-            &msg,
-            deliveries.as_ref(),
-        )
-        .map_err(|e| e.to_string())?;
-        routing_warnings.extend(delivery_warnings);
-        if let Some(note) = resolution.and_then(|r| r.reader_notice) {
-            routing_warnings.push(note);
-        }
-        // trace:BUG-B6B1278890774EF993D2EBC327862470-031 | ai:claude
-        routing_warnings
-            .extend(aida_cli_lib::mailbox_store::mailbox_home(&self.project_root).send_note());
-        let notice = if routing_warnings.is_empty() {
-            String::new()
-        } else {
-            format!("\n{}", routing_warnings.join("\n"))
-        };
-        Ok(format!("Message sent: {id} (thread {thread_id}){notice}"))
+        let mut sent = mailbox_engine::send(&at, req).map_err(|r| {
+            let message = lines(format!("{:#}", r.cause), r.notes);
+            let code = match r.kind {
+                RefusalKind::Ambiguous => McpErrorCode::InvalidArg,
+                RefusalKind::NotFound => McpErrorCode::NotFound,
+                _ => return McpError::classify("send_message", &message),
+            };
+            McpError::new("send_message", code, message)
+        })?;
+        sent.notes.extend(home.send_note());
+        Ok(lines(
+            format!("Message sent: {} (thread {})", sent.id, sent.thread),
+            sent.notes,
+        ))
     }
 
     /// MCP parity for `aida mailbox inbox` (STORY-493): an agent's inbox —

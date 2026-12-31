@@ -267,6 +267,7 @@ pub(crate) fn agent_ls_in(
     );
     let mut rows = Vec::new();
     let mut warnings = std::collections::BTreeMap::new();
+    let mut missing_waits = Vec::new(); // trace:STORY-4551 | ai:codex
     if !table {
         println!("{}", pipe_row(&TITLES, ""));
     }
@@ -363,6 +364,12 @@ pub(crate) fn agent_ls_in(
             };
             let role = agent.role.as_deref().unwrap_or("(none)");
             let spec = agent.current_spec.as_deref().unwrap_or("(none)");
+            let wait = crate::mail_wake::seat_wait_state(
+                &project_root,
+                &agent.agent_type,
+                agent.seat.as_deref(),
+                &agent.worktree_path,
+            );
             let row = vec![
                 identity,
                 pid_str,
@@ -380,13 +387,9 @@ pub(crate) fn agent_ls_in(
                 format!("({elapsed})"),
                 cpu,
                 // trace:STORY-4551 | ai:claude
-                crate::mail_wake::seat_wait_state(
-                    &project_root,
-                    &agent.agent_type,
-                    agent.seat.as_deref(),
-                    &agent.worktree_path,
-                )
-                .unwrap_or_else(|| crate::mail_wake::wake_cell(&agent.agent_type, agent.mail_wake))
+                wait.unwrap_or_else(|| {
+                    crate::mail_wake::wake_cell(&agent.agent_type, agent.mail_wake)
+                })
                 .to_string(),
                 desc.to_string(),
                 agent.worktree_path.display().to_string(),
@@ -398,6 +401,9 @@ pub(crate) fn agent_ls_in(
                     format!("seat:{seat}")
                 };
                 let handle = ls_handle_cell(agent.name.as_deref());
+                if wait == Some(crate::mail_wake::NOT_WAITING) {
+                    missing_waits.push(handle.clone());
+                }
                 let split = rotated.find("  rotated ").unwrap_or(rotated.len());
                 let (containment, rotation) = rotated.split_at(split);
                 for note in [paused.as_str(), &seat, containment, rotation, &advisor] {
@@ -412,7 +418,12 @@ pub(crate) fn agent_ls_in(
         }
     }
     if table {
-        for line in agent_table(&rows, warnings, crate::markdown_render::terminal_width()) {
+        for line in agent_table(
+            &rows,
+            warnings,
+            &missing_waits,
+            crate::markdown_render::terminal_width(),
+        ) {
             println!("{line}");
         }
     }
@@ -451,7 +462,12 @@ fn add_note(notes: &mut Warnings, note: &str, handle: &str) {
     }
 }
 
-fn agent_table(rows: &[Vec<String>], notes: Warnings, width: usize) -> Vec<String> {
+fn agent_table(
+    rows: &[Vec<String>],
+    mut notes: Warnings,
+    missing_waits: &[String],
+    width: usize,
+) -> Vec<String> {
     let order = [0, 0, 1, 6, 0, 8, 4, 0, 9, 3, 7, 5, 2];
     let columns = TITLES.iter().enumerate().filter_map(|(i, &title)| {
         let rank = order[i];
@@ -461,7 +477,13 @@ fn agent_table(rows: &[Vec<String>], notes: Warnings, width: usize) -> Vec<Strin
             });
         (!hidden).then_some((i, title, (rank != 0).then_some(rank)))
     });
-    let mut lines = crate::human_table::render(columns, rows, width);
+    let (mut lines, retained) = crate::human_table::render(columns, rows, width);
+    // trace:STORY-4551 | ai:codex
+    if !retained.iter().any(|&i| TITLES[i] == "WAKE") {
+        for handle in missing_waits {
+            add_note(&mut notes, crate::mail_wake::NOT_WAITING, handle);
+        }
+    }
     for (note, handles) in notes {
         lines.push(format!("{note}: {}", handles.join(", ")));
     }
@@ -1517,7 +1539,7 @@ fn story_4483_agent_table() {
         "Cy 103 pts/3 process advisor (none) repo busy (4m) 2s - Testing demo-gamma",
     ]
     .map(|s| s.split_whitespace().map(String::from).collect());
-    let table = |w| agent_table(&rows, Warnings::new(), w);
+    let table = |w| agent_table(&rows, Warnings::new(), &[], w);
     assert_eq!(
         table(160).join("\n"),
         "╭────────┬─────┬───────┬─────────┬───────┬────────┬──────┬─────┬──────────┬────────────╮
@@ -1546,7 +1568,7 @@ fn story_4483_agent_table() {
     let full = [vec!["abcdefgh".to_string(); 13]];
     let drops = "TTY WORKTREE CPU SCOPE DESC KIND WAKE SPEC AGE";
     for (i, title) in drops.split_whitespace().enumerate() {
-        let lines = agent_table(&full, Warnings::new(), 1 + (12 - i) * 11);
+        let lines = agent_table(&full, Warnings::new(), &[], 1 + (12 - i) * 11);
         assert!(!lines[1].contains(title));
         assert_eq!(lines[1].matches('│').count(), 13 - i);
     }
@@ -1554,7 +1576,7 @@ fn story_4483_agent_table() {
     for handle in ["Ada", "Bo"] {
         add_note(&mut notes, "  ⚠ advisor unreachable: timeout", handle);
     }
-    let lines = agent_table(&rows, notes, 100);
+    let lines = agent_table(&rows, notes, &[], 100);
     assert_eq!(lines[..7], table(160));
     assert_eq!(table(27)[0], "HANDLE: Ada");
     assert_eq!(lines[7..], ["⚠ advisor unreachable: timeout: Ada, Bo"]);

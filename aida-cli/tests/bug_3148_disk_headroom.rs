@@ -72,7 +72,7 @@ fn bug_3148_command_temp_disk() {
             let summary = f["summary"].as_str().unwrap();
             assert!(summary.contains(path));
             let row = row.unwrap();
-            assert_eq!(row.as_object().unwrap().len(), 6);
+            assert_eq!(row.as_object().unwrap().len(), 7);
             if linked {
                 assert_eq!(rows.len(), 2);
                 for (name, link) in &links {

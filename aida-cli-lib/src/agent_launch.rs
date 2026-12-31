@@ -3572,31 +3572,22 @@ pub(crate) fn agent_new_with_config_wake(
     // to the full launch path, creating the worktree + lease + flipping the spec
     // to InProgress before printing — the opposite of a dry preview.
     // trace:BUG-408 | ai:claude
-    if context.show {
-        return preview_context(&project_root, role, spec, &config, name, cwd, true).map(drop);
-    }
-    // TASK-1467: `--show-prompt` is a narrower dry preview than `--no-exec` —
-    // just the initial prompt that would be sent, explicit or generated.
-    // Same dry plan, same "no side effects" contract, checked before
-    // `--no-exec` so `--show-prompt --no-exec` degrades to the narrower ask.
-    if show_prompt {
-        let plan =
+    // trace:STORY-4551 | ai:codex
+    if context.show || show_prompt || noexec {
+        let mut plan =
             prepare_agent_launch_dry_at(&project_root, role, spec, config.agent_type, name, cwd)?;
+        plan.seat = seat;
+        if context.show {
+            return preview_context(&config, &plan, true).map(drop);
+        }
         config.default_args.extend(agent_seed_session_args(
             config.agent_type,
             plan.native_session_id.as_deref(),
         ));
         let prompt_args = agent_initial_prompt_args(&config, &plan, &prompt);
-        return print_agent_show_prompt(&prompt, &prompt_args);
-    }
-    if noexec {
-        let plan =
-            prepare_agent_launch_dry_at(&project_root, role, spec, config.agent_type, name, cwd)?;
-        config.default_args.extend(agent_seed_session_args(
-            config.agent_type,
-            plan.native_session_id.as_deref(),
-        ));
-        let prompt_args = agent_initial_prompt_args(&config, &plan, &prompt);
+        if show_prompt {
+            return print_agent_show_prompt(&prompt, &prompt_args);
+        }
         return print_agent_launch_noexec(
             &binary,
             &config,
@@ -4036,29 +4027,22 @@ pub(crate) fn agent_new_bg_dispatch(
     // to the full launch path, creating the worktree + lease + flipping the spec
     // to InProgress before printing — the opposite of a dry preview.
     // trace:BUG-408 | ai:claude
-    if context.show {
-        return preview_context(&project_root, role, spec, &config, name, cwd, false).map(drop);
-    }
-    // TASK-1467: see the foreground path's comment — same narrower-preview-first
-    // ordering and no-side-effects contract for the `--bg` dispatch.
-    if show_prompt {
-        let plan =
+    // trace:STORY-4551 | ai:codex
+    if context.show || show_prompt || noexec {
+        let mut plan =
             prepare_agent_launch_dry_at(&project_root, role, spec, config.agent_type, name, cwd)?;
+        plan.seat = seat;
+        if context.show {
+            return preview_context(&config, &plan, false).map(drop);
+        }
         config.default_args.extend(agent_seed_session_args(
             config.agent_type,
             plan.native_session_id.as_deref(),
         ));
         let prompt_args = agent_initial_prompt_args(&config, &plan, &prompt);
-        return print_agent_show_prompt(&prompt, &prompt_args);
-    }
-    if noexec {
-        let plan =
-            prepare_agent_launch_dry_at(&project_root, role, spec, config.agent_type, name, cwd)?;
-        config.default_args.extend(agent_seed_session_args(
-            config.agent_type,
-            plan.native_session_id.as_deref(),
-        ));
-        let prompt_args = agent_initial_prompt_args(&config, &plan, &prompt);
+        if show_prompt {
+            return print_agent_show_prompt(&prompt, &prompt_args);
+        }
         return print_agent_launch_noexec(
             &binary,
             &config,
@@ -6294,20 +6278,16 @@ fn prepare_agent_launch_dry_at(
 
 // trace:BUG-2168 | ai:codex
 fn preview_context(
-    project_root: &std::path::Path,
-    role: Option<String>,
-    spec: Option<String>,
     config: &AgentLaunchConfig,
-    name: Option<String>,
-    cwd: Option<&std::path::Path>,
+    plan: &AgentLaunchPlan,
     interactive: bool,
 ) -> Result<String> {
-    let plan = prepare_agent_launch_dry_at(project_root, role, spec, config.agent_type, name, cwd)?;
+    let project_root = &plan.project_root;
     let token = std::env::var("AIDA_AGENT_REGISTRY_TOKEN")
         .ok()
         .filter(|s| !s.trim().is_empty())
         .unwrap_or_else(|| Uuid::now_v7().to_string());
-    let body = render_agent_launch_context_for(config, &plan, &token, interactive)?;
+    let body = render_agent_launch_context_for(config, plan, &token, interactive)?;
     println!(
         "# DRY PREVIEW — no session was started.\n\
          A dedicated worktree + lease are created (and the spec flips to InProgress) \
@@ -6673,24 +6653,26 @@ pub(crate) fn render_launch_mailbox_section_for(
         ));
     }
 
+    out.push_str(&mail_guidance(wait_seat));
+    out
+}
+
+// trace:STORY-4551 | ai:codex
+fn mail_guidance(wait_seat: Option<&str>) -> String {
     if let Some(seat) = wait_seat {
-        out.push_str(&seat_wait_guidance(seat));
-        return out;
+        return seat_wait_guidance(seat);
     }
     // Always include the guidance — only Claude Code gets the auto-hook, so every
     // other vendor relies on this line to know the mailbox exists and how to
     // wait outside the model until it becomes actionable.
-    out.push_str(
-        "Other agents send you mail here. Only Claude Code auto-surfaces new mail; \
+    "Other agents send you mail here. Only Claude Code auto-surfaces new mail; \
 every other vendor must use a shell/event-driven wait. Check your inbox with \
 `aida mailbox inbox` (reads + acks) or `aida mailbox notice` (ambient, \
 non-marking peek). For unattended waiting, keep the model asleep behind a \
 `Monitor` over `aida watch --emit-wakes` or a background shell wait around \
 `aida awaiting --notice`; never create model-side CronCreate, /loop, or \
-ScheduleWakeup mailbox polls.\n",
-    );
-
-    out
+ScheduleWakeup mailbox polls.\n"
+        .to_owned()
 }
 
 /// The three sentences that tell a seat without a live wake how it waits.
@@ -7035,6 +7017,11 @@ pub(crate) fn render_agent_launch_noexec(
             path.display()
         )),
         None => out.push_str("launch_context_snapshot: (disabled — --no-context)\n"),
+    }
+
+    // trace:STORY-4551 | ai:codex
+    if context_path.is_some() && crate::mail_wake::waits_by_own_command(config.agent_type) {
+        out.push_str(&mail_guidance(plan.seat.as_deref()));
     }
 
     // TASK-1467: the AIDA_* environment the child process would see, mirroring
@@ -9296,8 +9283,10 @@ mod task_1806_launch_mandate_tests {
         let opts = AgentContextOptions::new(true, false);
         let ctx = prepare_agent_launch_context(&config, &plan, opts, false).unwrap();
         let real = std::fs::read_to_string(ctx.unwrap().path).unwrap();
-        let preview =
-            preview_context(project.path(), role, None, &config, name, None, false).unwrap();
+        let dry =
+            prepare_agent_launch_dry_at(project.path(), role, None, config.agent_type, name, None)
+                .unwrap();
+        let preview = preview_context(&config, &dry, false).unwrap();
         assert_eq!(
             preview.split("## Role Guidance").nth(1),
             real.split("## Role Guidance").nth(1)

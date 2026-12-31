@@ -43,7 +43,7 @@ fn creates_gitignore_with_both_blocks() {
 fn idempotent_when_both_blocks_present() {
     let tmp = TempDir::new().unwrap();
     let path = tmp.path().join(".gitignore");
-    let original = "target/\n.aida-store/\n.aida/*\n!.aida/config.toml\n!.aida/discipline/\n!.aida/discipline/**\n!.aida/project.toml\nCLAUDE.local.md\n.claude/rules/aida-specs/\ndocs/plans/_draft/\n.claude/settings.local.json\n.agents/hooks/\n.agents/hooks.json\n";
+    let original = "target/\n.aida-store/\n.aida/*\n!.aida/config.toml\n!.aida/discipline/\n!.aida/discipline/**\n!.aida/project.toml\nCLAUDE.local.md\n.claude/rules/aida-specs/\ndocs/plans/_draft/\n.claude/settings.local.json\n.agents/hooks/\n.agents/hooks.json\n!.aida/reserved-paths.toml\n!.aida/review-rules.toml\n!.aida/regen-check-map.toml\n";
     std::fs::write(&path, original).unwrap();
     let updated = add_aida_gitignore_entries(tmp.path(), ".aida-store").unwrap();
     assert!(
@@ -100,7 +100,7 @@ fn appends_project_manifest_allow_line_when_missing() {
 fn appends_settings_local_when_missing() {
     let tmp = TempDir::new().unwrap();
     let path = tmp.path().join(".gitignore");
-    let original = "target/\n.aida-store/\n.aida-store\n.aida/*\n!.aida/config.toml\n!.aida/project.toml\nCLAUDE.local.md\n.claude/rules/aida-specs/\ndocs/plans/_draft/\n";
+    let original = "target/\n.aida-store/\n.aida-store\n.aida/*\n!.aida/config.toml\n!.aida/project.toml\nCLAUDE.local.md\n.claude/rules/aida-specs/\ndocs/plans/_draft/\n!.aida/reserved-paths.toml\n!.aida/review-rules.toml\n!.aida/regen-check-map.toml\n";
     std::fs::write(&path, original).unwrap();
     let updated = add_aida_gitignore_entries(tmp.path(), ".aida-store").unwrap();
     assert!(

@@ -147,6 +147,7 @@ pub(super) fn forge_update(
     if out.status.success() {
         return Ok(());
     }
+    forge::rate_refusal(&out); // trace:BUG-3162 | ai:codex
     let stderr = String::from_utf8_lossy(&out.stderr);
     let stderr = stderr.trim();
     Err(if update_refused_for_conflict(stderr) {

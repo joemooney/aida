@@ -408,10 +408,12 @@ pub(crate) fn render_doctor_report_toon(report: &DoctorReport) -> String {
                     f.total_bytes.to_string(),
                     f.used_pct.to_string(),
                     f.names(),
+                    f.growth_gib_per_day
+                        .map_or_else(|| "unknown".into(), |r| format!("{r:.1}")),
                 ]
             })
             .collect::<Vec<_>>();
-        let columns = "role,path,free_bytes,total_bytes,used_pct,folders";
+        let columns = "role,path,free_bytes,total_bytes,used_pct,folders,growth_gib_per_day";
         let fields = columns.split(',').collect::<Vec<_>>();
         blocks.push(table_raw("disk_filesystems", &fields, &rows));
         blocks.push(scalar("disk_floor_gib", &d.floor_gib.to_string()));

@@ -4,6 +4,10 @@ fn task_3902_session_hygiene_dry_run_preserves_unshipped_markers() {
     let (_tmp, root) = primary_checkout();
     let mut ambient = crate::test_env::AmbientGuard::hermetic(&root, None);
     ambient.unset_key(crate::events::EVENTS_DISABLE_ENV);
+    // Detection needs an answered listing. trace:BUG-3162 | ai:codex
+    let gh = root.join(".aida/gh");
+    crate::test_exec::write_executable(&gh, "#!/bin/sh\n[ \"$1 $2\" = 'pr list' ] && echo '[]'\n");
+    ambient.set_key("AIDA_TEST_GH_BINARY", gh.to_str().unwrap());
     let branch = "task-3902-work";
     git(&root, &["checkout", "-qb", branch]);
     let output = crate::test_git::git_command()

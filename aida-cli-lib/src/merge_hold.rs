@@ -1643,6 +1643,7 @@ fn read_forge_cli(
     let out =
         crate::forge_lookup::deadline_output(cmd, std::process::Command::output_retrying_etxtbsy)
             .map_err(|e| format!("could not run {cli}: {e}"))?;
+    crate::review_watch::forge::rate_refusal(&out); // trace:BUG-3162 | ai:codex
     Ok((
         out.status.success(),
         String::from_utf8_lossy(&out.stdout).to_string(),

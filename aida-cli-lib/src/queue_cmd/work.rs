@@ -4220,20 +4220,30 @@ pub(crate) fn preflight_queue_work_branch(
     preflight_queue_work_branch_adopting(root, branch, None)
 }
 
+/// Where the checkout of a review of `branch` is made.
+// trace:BUG-2684 trace:BUG-3143 | ai:claude
+pub(crate) fn default_review_checkouts(
+    root: &std::path::Path,
+    branch: &str,
+) -> Result<[std::path::PathBuf; 2]> {
+    let configured = crate::session_start::pickup_worktree_path(root, branch)?;
+    let name = configured
+        .file_name()
+        .context("review worktree has no name")?;
+    let sibling = crate::dispatch::worktrees_root(root).join(name);
+    Ok([configured, sibling])
+}
+
 // trace:BUG-2684 | ai:codex
 fn is_default_review_worktree(
     root: &std::path::Path,
     branch: &str,
     path: &std::path::Path,
 ) -> Result<bool> {
-    let configured = crate::session_start::pickup_worktree_path(root, branch)?;
-    let name = configured
-        .file_name()
-        .context("review worktree has no name")?;
-    let sibling = crate::dispatch::worktrees_root(root).join(name);
+    let checkouts = default_review_checkouts(root, branch)?;
     let canonical = crate::worktree::canonical_or_self;
     Ok(canonical(path) != canonical(root)
-        && [configured, sibling].iter().any(|candidate| {
+        && checkouts.iter().any(|candidate| {
             // A symlink at the worktree leaf cannot establish ownership.
             candidate.symlink_metadata().is_ok_and(|m| m.is_dir())
                 && canonical(candidate) == canonical(path)
@@ -4373,23 +4383,13 @@ fn review_worktree_retirement(
     } else {
         None
     };
-    // A retained tree may hold the only copy of a reviewer draft the parent
-    // failed to record; next-head pickup must not discard it.
-    // trace:BUG-2684 | ai:claude
-    if let Some(why) = crate::review_draft::unconsumed_draft_retention(&path) {
-        anyhow::bail!(
-            "branch `{branch}` is held by worktree {} before pickup setup. \
-             Keep this checkout: {why}.",
-            path.display()
-        );
-    }
     if !retire {
         return Ok(Some(path));
     }
     let branch_tip = crate::session_reap::resolve_local_branch_tip(root, &branch)
         .context("cannot resolve review branch before retirement")?;
+    let head = crate::pr_lease_takeover::fetch_review_head(root, forge, n)?;
     if reclaim.is_none() {
-        let head = crate::pr_lease_takeover::fetch_review_head(root, forge, n)?;
         anyhow::ensure!(
             crate::seat_clone::remote_missing_commits_with_review_head(
                 root,
@@ -4426,6 +4426,31 @@ fn review_worktree_retirement(
         },
         "review lease ownership changed before retirement"
     );
+    anyhow::ensure!(
+        crate::session_reap::resolve_local_branch_tip(root, &branch).as_deref()
+            == Some(branch_tip.as_str()),
+        "review branch changed before retirement"
+    );
+    aida_core::worktree_holders::check_worktree_removal(&path)?;
+    // trace:BUG-3143 | ai:codex
+    let label = crate::session_start::format_review_label(forge, n);
+    // trace:BUG-3143 | ai:claude
+    let starter_kept = || {
+        crate::review_draft::unconsumed_draft_retention(&path)
+            .filter(|_| !crate::review_draft::starter_gone(root, n))
+    };
+    let save = || {
+        let error = crate::review_draft::save_left(root, &path, &label, &head).err()?;
+        let why = crate::review_draft::unconsumed_draft_retention(&path);
+        Some(why.unwrap_or_else(|| error.to_string()))
+    };
+    if let Some(why) = starter_kept().or_else(save).or_else(starter_kept) {
+        anyhow::bail!(
+            "branch `{branch}` is held by worktree {} before pickup setup. \
+             Keep this checkout: {why}.",
+            path.display()
+        );
+    }
     // trace:STORY-2325 | ai:codex
     if let Some(lease) = reclaim {
         crate::ownership::reader::journal_review_reclaim(root, lease).with_context(|| {
@@ -4435,12 +4460,6 @@ fn review_worktree_retirement(
             )
         })?;
     }
-    anyhow::ensure!(
-        crate::session_reap::resolve_local_branch_tip(root, &branch).as_deref()
-            == Some(branch_tip.as_str()),
-        "review branch changed before retirement"
-    );
-    aida_core::worktree_holders::check_worktree_removal(&path)?;
     aida_core::mailbox_lifecycle::guard::remove_worktree_retained(
         root,
         &path,
@@ -4614,14 +4633,24 @@ fn retained_review_tree(
     {
         return Ok(Some("checkout moved past its recorded review head".into()));
     }
-    if let Some(why) = crate::review_draft::unconsumed_draft_retention(&path) {
-        return Ok(Some(why));
-    }
     // BUG-2176: collect this PR's legacy marker onto the ledger before the
     // tree goes; any marker that remains keeps the tree.
     if !crate::merge_hold::preserve_review_worktree_holds(root, &path, n, lease.started_at.into())?
     {
         return Ok(Some("merge-hold".into()));
+    }
+    // trace:BUG-3143 | ai:codex
+    if let Some(why) = crate::review_draft::unconsumed_draft_retention(&path) {
+        // trace:BUG-3143 | ai:claude
+        let gone = || crate::review_draft::starter_gone(root, n);
+        if !crate::ownership::reader::review_lease_ended(root, lease) || !gone() {
+            return Ok(Some(why));
+        }
+        crate::session_end::guard_remote_commits(root, lease, false)?;
+        let label = crate::session_start::format_review_label(forge, n);
+        if crate::review_draft::save_left(root, &path, &label, pr_head).is_err() || !gone() {
+            return Ok(Some(why));
+        }
     }
     end(lease)?;
     Ok(path
@@ -9427,9 +9456,9 @@ pub(crate) fn review_scope_forge(
 }
 
 /// A draft whose recording failed for good stays in the reviewer's
-/// checkout, and pickup refuses a new review of the PR while it is there
-/// (BUG-2684). No command records a kept draft once this launch's grant
-/// ends, so say where it is and that removing it discards it.
+/// checkout. No command records it once this launch's grant ends; the next
+/// review of the change puts it aside by itself, so say where it is.
+// trace:BUG-3143 | ai:claude
 // trace:BUG-2993 | ai:claude
 pub(crate) fn draft_handoff_refusal(
     e: &anyhow::Error,
@@ -9440,7 +9469,7 @@ pub(crate) fn draft_handoff_refusal(
     if !kept.is_empty() {
         let paths: Vec<String> = kept.iter().map(|p| p.display().to_string()).collect();
         why.push_str(&format!(
-            "; the reviewer's draft (verdict and findings) is kept at {kept}. No command records a kept draft yet, and a new review of PR-{pr} is refused while it is there: read it first; removing its draft folder discards it, and only then can `aida queue work PR-{pr} --role reviewer` run a fresh review",
+            "; the reviewer's draft (verdict and findings) is kept at {kept}. It is not a verdict; the next review of PR-{pr} puts it aside by itself, as unproven findings, before it starts",
             kept = paths.join(", ")
         ));
     }

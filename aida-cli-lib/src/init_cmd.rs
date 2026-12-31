@@ -315,8 +315,7 @@ pub(crate) fn ensure_plan_template_scaffold(
 /// Out of scope by design: user content, the `.aida-store/` worktree (it's a
 /// separate orphan branch with its own commits), `.aida/cache.db` and other
 /// runtime state (gitignored by the deny-by-default `.aida/*` rule).
-/// `.aida/config.toml` and `.aida/project.toml` are the tracked exceptions
-/// under `.aida/`.
+/// This list limits automatic commits independently of the Git ignore rules.
 // trace:TASK-631 | ai:claude
 pub(crate) fn init_scaffold_candidate_paths() -> &'static [&'static str] {
     &[
@@ -3049,6 +3048,8 @@ enabled = true
 # name = "performance-guard-route"
 # seats = ["advisor"]
 # on = ["CronJobFailed:performance-guard"]
+# Optional after done, for one named failure only. A success resets the pauses.
+# repeat_after = ["1h", "2h", "4h", "8h", "1d"]
 # prompt = "A performance budget was breached. Use the routed trip evidence and its matching entry at .aida-store/schedule/performance-guard.yaml to confirm the budget in force, then decide: real regression, or a budget that needs changing deliberately."
 # enabled = false
 
@@ -3550,7 +3551,7 @@ pub(crate) fn handle_init_distributed_worktree(
         }
         maybe_repair_codex_hooks_on_reinit(&cwd, agent, no_hooks)?;
         // trace:BUG-3113 | ai:codex
-        crate::gitignore_entries::hint_missing_rule(&cwd);
+        crate::gitignore_entries::reinit_gitignore(&cwd)?;
         eprintln!(
             "{} AIDA distributed mode is already initialized (.aida/config.toml exists).",
             "!".yellow()
@@ -4730,7 +4731,7 @@ pub(crate) fn handle_init_distributed_sibling(
     if sibling_init_marker_exists(&cwd) && !force {
         maybe_repair_codex_hooks_on_reinit(&cwd, agent, no_hooks)?;
         // trace:BUG-3113 | ai:codex
-        crate::gitignore_entries::hint_missing_rule(&cwd);
+        crate::gitignore_entries::reinit_gitignore(&cwd)?;
         eprintln!(
             "{} AIDA distributed mode is already initialized (.aida/config.toml exists).",
             "!".yellow()

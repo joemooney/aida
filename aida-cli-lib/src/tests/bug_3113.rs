@@ -2,6 +2,10 @@
 use std::{fs, path::Path, process::Command};
 use tempfile::TempDir;
 
+// trace:BUG-3141 | ai:codex
+#[path = "bug_3141.rs"]
+mod bug_3141;
+
 const OLD: &str = ".aida/cache.db\n# user  \r\nbuild/";
 const ADDED: &str = "  ~ .gitignore (added the rule for .aida)";
 const RULE: &str = ".aida/*\n!.aida/config.toml\n";
@@ -106,7 +110,8 @@ fn bug_3113_reinit() {
         let err = cli(&root, "init").1;
         assert!(err.contains("already initialized"), "{err}");
         assert_eq!(err.contains(hint), content == OLD);
-        assert_eq!(fs::read_to_string(&path).unwrap(), content);
+        let updated = fs::read_to_string(&path).unwrap();
+        assert_eq!(updated == content, content == OLD);
     }
 }
 

@@ -98,6 +98,8 @@ docker/.env
 # Project-level command aliases are shareable across the team. trace:TASK-877
 !.aida/aliases.toml
 !.aida/reserved-paths.toml
+!.aida/review-rules.toml
+!.aida/regen-check-map.toml
 !.aida/docker-compose.dev.yml
 !.aida/setup.sh
 .antigravitycli/

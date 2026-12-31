@@ -142,6 +142,12 @@ pub fn main_entry() {
         crate::launch_sequence::retain_report_pipe(&environment)
     };
     let argv: Vec<std::ffi::OsString> = std::env::args_os().collect();
+    // Keep the private Stop payload out of identity, telemetry and child processes.
+    // trace:STORY-4551 | ai:codex
+    if matches!(argv.as_slice(), [_, watch, flag] if watch == "watch" && flag == "--stop-reminder")
+    {
+        return crate::watch::stop_reminder(&environment);
+    }
     // Resolve the retired UI before project or process setup. Its trailing
     // arguments are opaque, including non-UTF-8 paths. trace:TASK-4385 | ai:codex
     if matches!(argv.as_slice(), [_, review, ui, ..] if review == "review" && ui == "ui") {

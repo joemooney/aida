@@ -630,6 +630,7 @@ fn a_change_from_a_forge_without_a_check_rollup_has_no_checks_and_keeps_its_titl
         conflict: None,
         behind: None,
         head_branch: Some("feature".into()),
+        title: None,
     };
     let pr = plain_change(change, "feat(x): a change (STORY-1)".into());
     // "No check has reported", not "unknown": the change is derived.
