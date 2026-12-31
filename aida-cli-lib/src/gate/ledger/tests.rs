@@ -3928,4 +3928,42 @@ mod bug_3147 {
             [3]
         );
     }
+
+    #[test]
+    fn changed_ledger() {
+        let (_tmp, root) = root();
+        let heads = [1, 2].map(|pr| format!("{pr:040x}"));
+        // Both approvals stand in the ledger of PR 1.
+        let ledger = |second: &str| {
+            let mut last = event(1, &heads[1], second);
+            last.seq = 2;
+            let lines = [event(1, &heads[0], "approved"), last];
+            let lines = lines.map(|e| serde_json::to_string(&e).unwrap());
+            fs::create_dir_all(ledger_dir(&root)).unwrap();
+            let file = store::ledger_file(&root, ChangeKey::pr(1));
+            fs::write(file, lines.join("\n")).unwrap();
+        };
+        ledger("approved");
+        for (pr, head) in (1..).zip(&heads) {
+            marker(&root, pr, Some(head));
+        }
+        let approved = |probe: &dyn Fn()| {
+            let holds = collect_held_prs_with(&root, &|_, sha| {
+                probe();
+                Some(vec![sha.into()])
+            });
+            holds
+                .iter()
+                .map(|h| (h.pr, h.approved_at_head, h.changed_paths.clone()))
+                .collect::<Vec<_>>()
+        };
+        let paths = |i: usize| Some(vec![heads[i].clone()]);
+        // The refusal of the second head comes while the first one's paths are looked up:
+        // this collection keeps the evidence it began with, the next one sees the refusal.
+        assert_eq!(
+            approved(&|| ledger("request-changes")),
+            [(1, true, paths(0)), (2, true, paths(1))]
+        );
+        assert_eq!(approved(&|| ()), [(1, true, paths(0)), (2, false, None)]);
+    }
 }
