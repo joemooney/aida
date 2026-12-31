@@ -4125,9 +4125,16 @@ pub(crate) fn review_pr_subject_from_forge(
     n: u64,
 ) -> Result<ReviewPrSubject> {
     if let Some(subject) = WATCH_SUBJECT.with_borrow(|listed| {
-        let change = listed.as_ref().filter(|c| c.id == n && !c.base.is_empty())?;
+        let change = listed
+            .as_ref()
+            .filter(|c| c.id == n && !c.base.is_empty())?;
         let branch = change.head_branch.as_ref().filter(|b| !b.is_empty())?;
-        Some(subject_from_refs(project_root, branch.clone(), &change.base, &change.head))
+        Some(subject_from_refs(
+            project_root,
+            branch.clone(),
+            &change.base,
+            &change.head,
+        ))
     }) {
         return Ok(subject);
     }
