@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:10:43.336454202Z
-modified_at: 2026-12-31T07:54:18.930925108Z
+modified_at: 2026-12-31T07:54:23.707365343Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -168,6 +168,23 @@ comments:
   content: 'Advisor ruling: PR 6764: Search the files for the open heads, read only the specs of the events found there; as in brief-BUG-3106-r2.md.'
   created_at: 2026-12-31T07:54:14.586498715Z
   modified_at: 2026-12-31T07:54:14.586498715Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb17-c90e-7f61-9407-975a262f89d0
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3106):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: b68f5cfb4be4
+    Recorded: 2026-12-30T07:24:00.827521755+00:00
+    Findings:
+    1. BUG-3106 — aida-cli-lib/src/review_watch.rs:4843 and gate/ledger/bindings.rs:340 scan the caller's checkout for bindings. Run the pass from a linked worktree with no local gate-ledger, using the new fixture with PR-62 titled "fix (Refs STORY-7)" and its STORY-9 binding and attested current-head approval in the primary checkout. Main c2eafd3f8d4769c22771492b59d66da73009f45f enumerates the shared keys via project::recorded_keys and ledger::store_root, so the STORY-9 approval counts. The new scan returns an empty map on NotFound, the title prevents fallback, and PR-62 loses its STORY-9 line. With the original untitled PR-62 the same mistake forces the full read. Resolve the shared store before listing and test a linked worktree with both title and binding present.
+    2. BUG-3106 — aida-cli-lib/src/review_watch.rs:4943–4954 and 4847–4851 discard commit trailers. The advisor asks for "the commit/PR spec trailer AND the gate-ledger binding, both." Use an open PR titled "fix (Refs STORY-7)" with a commit "fix (BUG-8)", a branch covering BUG-8, no binding and an attested BUG-8-only approval at the current head, as in the PR-61 fixture. pr_service::pr_gate_subject and review_commands::review_subject include the commit's BUG-8. Main c2eafd3f8d4769c22771492b59d66da73009f45f indexes the approval and promotes when FAST settles. The new map selects STORY-7 alone, so preflight returns no line and never requests FULL. Include covered commit IDs or fall back when the set is incomplete. Test mixed title and commit sources.
+    3. BUG-3106 — aida-cli-lib/src/gate/ledger/bindings.rs:340–361 and review_watch.rs:4843–4854 silently lose a recoverable binding. In the new fixture give PR-62 the title "fix (Refs STORY-7)" and remove only bindings/STORY-9/PR-62, retaining by-spec/STORY-9.json and the current-head STORY-9 approval. Main c2eafd3f8d4769c22771492b59d66da73009f45f enumerates STORY-9 and project::spec_changes detects the missing binding via checked::binding_lost, as covered by bug_2531_only_evidence_of_a_lost_binding_asks_for_a_full_read. The new reverse scan never asks for STORY-9, since the title alone satisfies the nonempty check. The expected STORY-9 outcome vanishes without the fallback diagnostic. Detect incomplete bindings against the index and exercise this case through promotion.
+    4. BUG-3106 — The completing trailer (BUG-3106) in the PR title and commit b68f5cfb4be4d04fe24d3b8c48c084f165e73bcb would close the in-progress bug despite the unmet condition "Show that every spec approval that counts today for an open change still counts." If delivering the current partial behavior, change both trailers to (Refs BUG-3106) and verify the resulting title and subjects. Otherwise resolve the approval regressions before completion.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-31T07:54:23.374857660Z
+  modified_at: 2026-12-31T07:54:23.374857660Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
