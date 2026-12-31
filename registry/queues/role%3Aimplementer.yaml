@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2c336-4488-7123-87ce-35c3f1c03c25
+  position: -2687000
+  added_by: role:implementer
+  note: 'PR 6764: review of b68f5cfb: approvals that neither title nor binding names are lost; a linked worktree looks at the wrong store'
+  added_at: 2026-12-31T07:54:27.674640630Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c752-d68d-7941-92ab-1b143a0a6a4f
   position: -2686000
   added_by: role:implementer
