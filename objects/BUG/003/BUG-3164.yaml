@@ -1,7 +1,7 @@
 id: 01a2cc6e-ab9e-75d1-89d3-e69e311d2893
 spec_id: BUG-3164
 agreed_id: BUG-3164
-title: Text of a reviewer is sent to the provider as text, never as a command
+title: 'Review report on a request: sent as text, and to origin''s project'
 description: |
   ORIGIN (agent, 2026-12-31): seen while the text of a lane was made harmless (BUG-3151); the text of a reviewer goes to the provider on a way of its own.
 
@@ -11,10 +11,11 @@ description: |
   Looked at in the code: the comments with single findings already refuse such text on GitLab (reason `quick_action_in_body`). The report comment of `aida review prepare --post-comment` puts all text of a model into code spans or fenced blocks, where the provider normally runs nothing, but its rules for fences are not the ones of the provider. So this is a second lock, not an open door.
 
   ## Change wanted
-  Text of a reviewer is sent as text, never as a command: the report comment uses the function that does it for the text of a lane (`pr_ship::without_commands`, BUG-3151). No second function. The comments with single findings stay as they are.
+  Text of a reviewer is sent as text, never as a command: the report comment uses the function that does it for the text of a lane (`pr_ship::without_commands`, BUG-3151). No second function. The comments with single findings stay as they are. On GitLab the client of this command is bound to origin's project, as it is on GitHub.
 
   ## Acceptance
   - [ ] The report comment goes through the function before it is sent, the same for GitHub and GitLab.
+  - [ ] On GitLab the report comment and the metadata read before it go to the project and host that origin names, never to the one glab picks (in a fork often the upstream). GitHub has this already.
   - [ ] A too long report comment still keeps the limit, the added characters counted.
   - [ ] The comments with single findings still refuse such text on GitLab.
   - [ ] The test of the posted report compares the text that is handed to the provider. With the call taken out it is red.
@@ -23,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T14:08:54.686367095Z
-modified_at: 2026-12-31T14:15:30.227925526Z
+modified_at: 2026-12-31T14:50:12.952802772Z
 req_type: Bug
 history:
 - id: 01a2cc72-e234-7780-bc1d-7445ce23a888
@@ -76,6 +77,49 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2cc94-7c58-7670-881b-03b656d8819f
+  author: joe
+  timestamp: 2026-12-31T14:50:12.952800777Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: title
+    old_value: Text of a reviewer is sent to the provider as text, never as a command
+    new_value: 'Review report on a request: sent as text, and to origin''s project'
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-31): seen while the text of a lane was made harmless (BUG-3151); the text of a reviewer goes to the provider on a way of its own.
+
+      ## Problem
+      The host posts the text of a reviewer on a pull request with its own account. That text is written by a model. It must be shown as text and must never be read by the provider as an order.
+
+      Looked at in the code: the comments with single findings already refuse such text on GitLab (reason `quick_action_in_body`). The report comment of `aida review prepare --post-comment` puts all text of a model into code spans or fenced blocks, where the provider normally runs nothing, but its rules for fences are not the ones of the provider. So this is a second lock, not an open door.
+
+      ## Change wanted
+      Text of a reviewer is sent as text, never as a command: the report comment uses the function that does it for the text of a lane (`pr_ship::without_commands`, BUG-3151). No second function. The comments with single findings stay as they are.
+
+      ## Acceptance
+      - [ ] The report comment goes through the function before it is sent, the same for GitHub and GitLab.
+      - [ ] A too long report comment still keeps the limit, the added characters counted.
+      - [ ] The comments with single findings still refuse such text on GitLab.
+      - [ ] The test of the posted report compares the text that is handed to the provider. With the call taken out it is red.
+    new_value: |
+      ORIGIN (agent, 2026-12-31): seen while the text of a lane was made harmless (BUG-3151); the text of a reviewer goes to the provider on a way of its own.
+
+      ## Problem
+      The host posts the text of a reviewer on a pull request with its own account. That text is written by a model. It must be shown as text and must never be read by the provider as an order.
+
+      Looked at in the code: the comments with single findings already refuse such text on GitLab (reason `quick_action_in_body`). The report comment of `aida review prepare --post-comment` puts all text of a model into code spans or fenced blocks, where the provider normally runs nothing, but its rules for fences are not the ones of the provider. So this is a second lock, not an open door.
+
+      ## Change wanted
+      Text of a reviewer is sent as text, never as a command: the report comment uses the function that does it for the text of a lane (`pr_ship::without_commands`, BUG-3151). No second function. The comments with single findings stay as they are. On GitLab the client of this command is bound to origin's project, as it is on GitHub.
+
+      ## Acceptance
+      - [ ] The report comment goes through the function before it is sent, the same for GitHub and GitLab.
+      - [ ] On GitLab the report comment and the metadata read before it go to the project and host that origin names, never to the one glab picks (in a fork often the upstream). GitHub has this already.
+      - [ ] A too long report comment still keeps the limit, the added characters counted.
+      - [ ] The comments with single findings still refuse such text on GitLab.
+      - [ ] The test of the posted report compares the text that is handed to the provider. With the call taken out it is red.
 filed_at:
   code_sha: ae207d172123b9abfc82d0a0de1da2e308a94df3
   branch: main
