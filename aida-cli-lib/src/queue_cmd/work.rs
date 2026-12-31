@@ -8818,21 +8818,20 @@ pub(crate) fn run_standalone_reviewer(
     // review verdict` and `aida pr ship` read: the launcher is the ledger's
     // only writer for a contained seat. trace:BUG-2149 | ai:claude
     // trace:STORY-b6b1278890774ef993d2ebc327862470-080 | ai:claude
-    let head_sha = standalone_review_pr_head(project_root, pr);
-    // trace:BUG-2187 | ai:claude
-    let record_template =
-        reviewer_summary::review_record_template(&pr_spec_ids, pr, head_sha.as_deref());
-    let checks = StandaloneVerdictChecks {
+    // trace:BUG-3154 | ai:codex
+    let mut checks = StandaloneVerdictChecks {
         project_root,
         pr,
-        head_sha,
+        head_sha: None,
         launcher_grant,
         child_grant,
     };
     let draft_recorded = match &draft {
         None => Ok(None),
         Some(launch_draft) => launch_draft.collect(|data| {
-            launch_draft.validate_current_head(checks.head_sha.as_deref())?;
+            let mut pauses = DRAFT_HEAD_PAUSES.iter();
+            let mut refresh_head = || draft_head(project_root, pr, launch_draft, &mut pauses);
+            checks.head_sha = Some(refresh_head()?);
             let reviewer = crate::review_draft::VerifiedReviewer::from_launch(
                 project_root,
                 checks
@@ -8864,12 +8863,10 @@ pub(crate) fn run_standalone_reviewer(
             let mut attempt = 0;
             loop {
                 attempt += 1;
+                if attempt > 1 {
+                    checks.head_sha = Some(refresh_head()?);
+                }
                 let tried = (|| -> Result<crate::gate::review_verdict::CollectedVerdict> {
-                    if attempt > 1 {
-                        launch_draft.validate_current_head(
-                            standalone_review_pr_head(project_root, pr).as_deref(),
-                        )?;
-                    }
                     for spec in &labels {
                         crate::record_reviewer_draft(
                             project_root.to_path_buf(),
@@ -8906,6 +8903,7 @@ pub(crate) fn run_standalone_reviewer(
             if let Some(recorded) = recorded {
                 return Ok(recorded);
             }
+            checks.head_sha = standalone_review_pr_head(project_root, pr);
             crate::gate::review_verdict::collect_standalone_verdict(
                 project_root,
                 worktree,
@@ -8915,6 +8913,9 @@ pub(crate) fn run_standalone_reviewer(
                 &checks,
             )
         });
+    // trace:BUG-2187 | ai:claude
+    let record_template =
+        reviewer_summary::review_record_template(&pr_spec_ids, pr, checks.head_sha.as_deref());
     match &collected {
         Ok(c) if c.collected_from_worktree && !quiet => eprintln!(
             "  {} collected the reviewer's verdict from {} onto the PR-{pr} gate ledger",
@@ -9248,6 +9249,49 @@ pub(crate) fn launch_review_pr_head(
         return Ok(Some(sha.to_string()));
     }
     launch_review_pr_head_from_forge(project_root, pr)
+}
+
+// trace:BUG-3154 | ai:codex
+const DRAFT_HEAD_PAUSES: [u64; 9] = [5, 10, 20, 30, 45, 60, 60, 60, 60];
+
+#[test]
+fn bug_3154_pauses() {
+    assert!(DRAFT_HEAD_PAUSES.iter().sum::<u64>() >= 300);
+    assert!(DRAFT_HEAD_PAUSES.iter().all(|&s| s <= 60));
+}
+
+fn draft_head(
+    root: &std::path::Path,
+    pr: u64,
+    draft: &crate::review_draft::LaunchDraft,
+    pauses: &mut std::slice::Iter<'_, u64>,
+) -> Result<String> {
+    let mut waiting = false;
+    let result = loop {
+        let reason = match launch_review_pr_head(root, pr) {
+            Ok(Some(head)) => break draft.validate_current_head(Some(&head)).map(|()| head),
+            Ok(None) => break Err(anyhow::anyhow!("no forge to check PR-{pr}'s head")),
+            Err(reason) => reason,
+        };
+        let Some(&seconds) = pauses.next() else {
+            let minutes = DRAFT_HEAD_PAUSES.iter().sum::<u64>() / 60;
+            break Err(anyhow::anyhow!(
+                "the forge did not answer with a head for about {minutes} minutes ({reason:#}); \
+                 the head is not known to have moved"
+            ));
+        };
+        if !waiting {
+            eprintln!("PR-{pr}: waiting for the forge to confirm the reviewed head");
+            waiting = true;
+        }
+        if !cfg!(test) {
+            std::thread::sleep(std::time::Duration::from_secs(seconds));
+        }
+    };
+    if waiting {
+        eprintln!("PR-{pr}: finished waiting for the forge");
+    }
+    result
 }
 
 /// The forge read behind [`launch_review_pr_head`], without the test override.

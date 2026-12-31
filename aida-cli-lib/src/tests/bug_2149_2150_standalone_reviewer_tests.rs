@@ -1357,7 +1357,7 @@ fn launch_draft(
     verdict: &str,
     setup: impl Fn(&std::path::Path),
 ) -> (Result<()>, std::path::PathBuf) {
-    launch_draft_for(tmp, 59, "github.com", title, verdict, setup)
+    launch_draft_for(tmp, 59, "github.com", title, verdict, setup, None)
 }
 
 // trace:BUG-3020 | ai:codex
@@ -1368,6 +1368,7 @@ fn launch_draft_for(
     title: &str,
     verdict: &str,
     setup: impl Fn(&std::path::Path),
+    answers: Option<&str>,
 ) -> (Result<()>, std::path::PathBuf) {
     crate::with_review_pr_subject(
         crate::ReviewPrSubject {
@@ -1396,7 +1397,11 @@ fn launch_draft_for(
                 },
                 |l, env| {
                     let head = crate::resolve_commit_sha(l.project, "HEAD").unwrap();
-                    env.set_key("AIDA_TEST_PR_HEAD_SHA", &head);
+                    if answers.is_some() {
+                        env.unset_key("AIDA_TEST_PR_HEAD_SHA");
+                    } else {
+                        env.set_key("AIDA_TEST_PR_HEAD_SHA", &head);
+                    }
                     env.set_key("AIDA_OS_WRAP", "0");
                     env.unset_key("AIDA_STANDALONE_IMPLEMENTER");
                     env.unset_key("AIDA_AGENT_TYPE");
@@ -1409,9 +1414,30 @@ fn launch_draft_for(
                 "web_url":format!("https://{host}/aida-test/reviewer-fixture/-/merge_requests/{pr}"),"iid":pr,"sha":head,"description":"",
                 "headRefOid":head,"headRefName":"feature","baseRefName":"main","state":"OPEN",
                 "isDraft":false,"labels":[]});
+                    let answers = answers.unwrap_or_default();
+                    let count = tmp.path().join("questions");
                     crate::test_exec::write_executable(
                         &tmp.path().join("bin/gh"),
-                        format!("#!/bin/sh\nprintf '%s' '{metadata}'\n"),
+                        format!(
+                            r#"#!/bin/sh
+count='{count}'
+if [ -f "$count" ] && [ "$*" = "pr view 59 -R aida-test/reviewer-fixture --json url,state,headRefOid,labels" ]; then
+    n=$(cat "$count")
+    n=$((n+1))
+    echo "$n" > "$count"
+    case $(printf '%s' '{answers}' | cut -c "$n") in
+        !|m) exit 1 ;;
+        -) printf '%s' '{missing}'; exit 0 ;;
+        x) printf '%s' '{changed}'; exit 0 ;;
+        +) mv "$count" "$count.done" ;;
+    esac
+fi
+printf '%s' '{metadata}'
+"#,
+                            count = count.display(),
+                            missing = metadata.to_string().replace(&head, ""),
+                            changed = metadata.to_string().replace(&head, HEAD),
+                        ),
                     );
                     setup(l.project);
                     let data = serde_json::json!({"version":1,"pr":pr,"reviewed_sha":head,
@@ -1439,6 +1465,9 @@ def submit(draft):
     (launch / "draft.json").write_text(json.dumps(draft))
     return subprocess.run(command, shell=True, capture_output=True, text=True)
 draft = json.loads(r'''{data}''')
+if '{answers}' == 'missing':
+    pathlib.Path('{count}').write_text('0')
+    sys.exit(0)
 # An approval that carries an unresolved finding is refused while this
 # reviewer still runs, and nothing is accepted from it.
 if draft["verdict"] == "request-changes":
@@ -1451,13 +1480,127 @@ assert json.loads((launch / "draft.json").read_text())["findings"] == ["P3: rena
 accepted = submit(draft)
 assert accepted.returncode == 0, accepted
 assert json.loads((launch / "draft.json").read_text()) == draft
+if '{answers}':
+    pathlib.Path('{count}').write_text('0')
+    pathlib.Path('{count}.draft').write_bytes((launch / "draft.json").read_bytes())
 PY
-"#
+"#,
+                        count = count.display()
                     )
                 },
             )
         },
     )
+}
+
+// trace:BUG-3154 | ai:codex
+// Count pinned reads after the child exits. '+' ends the script before
+// the recorder's own checks. '!' fails, '-' omits the head, 'x' changes it.
+fn ask_head(answers: &str, questions: usize, refusal: Option<&str>) {
+    use crate::gate::ledger::project::verdict_records;
+    let tmp = tempfile::tempdir().unwrap();
+    let (result, root) = launch_draft_for(
+        &tmp,
+        59,
+        "github.com",
+        "change (STORY-77)",
+        "approved",
+        |_| {},
+        Some(answers),
+    );
+    let count = tmp.path().join(if refusal.is_some() {
+        "questions"
+    } else {
+        "questions.done"
+    });
+    let records = verdict_records(&root, "PR-59");
+    if let Some(reason) = refusal {
+        let error = result.unwrap_err().to_string();
+        assert!(error.contains(reason), "{error}");
+        assert!(records.is_empty());
+        if reason.contains("forge") {
+            assert!(error.contains("gh pr view 59") && error.contains("failed"));
+            assert!(error.contains("head is not known to have moved"));
+            assert!(!error.contains("advanced") && !error.contains("fresh review is required"));
+            let tree = tmp.path().join("reviewer-worktree");
+            let drafts = crate::review_draft::unconsumed_drafts(&tree).unwrap();
+            assert_eq!(drafts.len(), 1);
+            assert_eq!(
+                std::fs::read(&drafts[0]).unwrap(),
+                std::fs::read(tmp.path().join("questions.draft")).unwrap()
+            );
+        }
+    } else {
+        result.unwrap();
+        // The phase-3 handshake duplicates the same round in the ledger.
+        assert_eq!(
+            crate::gate::review_verdict::recorded_round_count(&root, "PR-59"),
+            1
+        );
+        let verdict = crate::gate::review_verdict::read_recorded_verdict(&root, "PR-59").unwrap();
+        assert!(verdict.kind.approves());
+        assert_eq!(
+            verdict.summary.as_deref(),
+            Some("data-only child complete rationale")
+        );
+    }
+    assert_eq!(
+        std::fs::read_to_string(count).unwrap().trim(),
+        questions.to_string()
+    );
+}
+
+#[test]
+fn bug_3154_no_answer() {
+    if !crate::test_env::run_path_isolated_test() {
+        ask_head("!!+", 3, None);
+    }
+}
+
+#[test]
+fn bug_3154_no_head() {
+    if !crate::test_env::run_path_isolated_test() {
+        ask_head("-+", 2, None);
+    }
+}
+
+#[test]
+fn bug_3154_advanced() {
+    if !crate::test_env::run_path_isolated_test() {
+        ask_head(
+            "!!x",
+            3,
+            Some("review head advanced; a fresh review is required"),
+        );
+    }
+}
+
+#[test]
+fn bug_3154_exhausted() {
+    if !crate::test_env::run_path_isolated_test() {
+        ask_head(
+            "!!!!!!!!!!",
+            10,
+            Some("forge did not answer with a head for about 5 minutes"),
+        );
+    }
+}
+
+#[test]
+fn bug_3154_shared_pauses() {
+    if !crate::test_env::run_path_isolated_test() {
+        // The first head succeeds, the recorder fails, then the retry
+        // misses once. With one fewer pause the last answer is unreachable.
+        ask_head("!!!!!!!!.!!+", 12, None);
+        ask_head("!!!!!!!!!.!!+", 12, Some("forge did not answer"));
+    }
+}
+
+#[test]
+fn bug_3154_no_draft() {
+    if !crate::test_env::run_path_isolated_test() {
+        ask_head("missing", 1, Some("without recording a verifiable verdict"));
+    }
 }
 
 #[test]
@@ -1495,6 +1638,7 @@ fn bug_3020_gitlab_refusal_is_held_and_answered_under_its_record() {
         "change (Refs STORY-77)",
         "request-changes",
         |_| std::os::unix::fs::symlink("gh", bin.join("glab")).unwrap(),
+        None,
     );
     result.unwrap();
     let hold = read_hold_record(&root, 13).unwrap();

@@ -242,10 +242,11 @@ impl LaunchDraft {
         submit_draft(self.launch_dir())
     }
 
+    // trace:BUG-3154 | ai:codex
     pub(crate) fn validate_current_head(&self, current: Option<&str>) -> Result<()> {
         ensure!(
             current == Some(self.head.as_str()),
-            "review head advanced or is missing; a fresh review is required"
+            "review head advanced; a fresh review is required"
         );
         Ok(())
     }
