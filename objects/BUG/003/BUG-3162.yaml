@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T10:51:57.566003826Z
-modified_at: 2026-12-31T13:23:33.050437321Z
+modified_at: 2026-12-31T13:25:22.750045371Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1a7c8aae
@@ -128,6 +128,13 @@ comments:
     Aim at 40 program and 130 test lines, stop above 120 or 390. Title stays "(Refs BUG-3162)".
   created_at: 2026-12-31T13:23:33.050437321Z
   modified_at: 2026-12-31T13:23:33.050437321Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc46-d1e0-7eb3-8332-10826cb5bdee
+  author: joe
+  content: 'ADVISOR 2026-12-31: brief of slice 1 round 2 signed, sha de20b44b674d (codex, any lane host, first in the queue).'
+  created_at: 2026-12-31T13:25:22.750045371Z
+  modified_at: 2026-12-31T13:25:22.750045371Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
