@@ -7528,6 +7528,10 @@ pub(crate) fn agent_launch_env_inputs(
     if let Some(role) = &plan.role {
         out.push(("AIDA_SESSION_ROLE", role.clone()));
     }
+    // trace:STORY-4551 | ai:codex
+    if let Some(seat) = &plan.seat {
+        out.push((crate::agent_rotation::SEAT_ENV, seat.clone()));
+    }
     if let Some(spec) = &plan.current_spec {
         out.push(("AIDA_SESSION_SCOPE", spec.clone()));
     }

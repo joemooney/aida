@@ -30,7 +30,7 @@
     "Stop": [
       {
         "type": "command",
-        "command": "if [ -n \"${AIDA_ROTATION_SEAT:-}\" ] && top=$(git rev-parse --show-toplevel 2>/dev/null) && p=$(cat 2>/dev/null) && answer=$(cd \"$top\" && AIDA_HOOK_PAYLOAD=\"$p\" timeout 4 aida watch --stop-reminder) 2>/dev/null && [ -n \"$answer\" ]; then printf '%s\\n' \"$answer\"; else printf '{}\\n'; fi",
+        "command": "# trace:STORY-4551 | ai:codex\nif [ -n \"${AIDA_ROTATION_SEAT:-}\" ] && top=$(git rev-parse --show-toplevel 2>/dev/null) && answer=$(cd \"$top\" && timeout 4 aida watch --stop-reminder) 2>/dev/null && [ -n \"$answer\" ]; then printf '%s\\n' \"$answer\"; else printf '{}\\n'; fi",
         "timeout": 5
       }
     ]
