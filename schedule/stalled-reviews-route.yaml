@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: approved heads wait for their turn; 6759 is in review
+due_since: 2026-12-31T04:18:53.135503199Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-31T04:10:33.295341544Z
+  job: stalled-reviews
+  error: 'exit 1: '
