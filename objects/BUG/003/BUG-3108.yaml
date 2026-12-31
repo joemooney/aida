@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-31T09:12:49.341251429Z
+modified_at: 2026-12-31T09:12:55.689710457Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5f1daa90
@@ -528,6 +528,22 @@ comments:
   content: 'Advisor ruling: PR 6810: advisor ruling 2026-12-30 on PR 6810, brief b0503de89586'
   created_at: 2026-12-31T09:12:49.190663133Z
   modified_at: 2026-12-31T09:12:49.190663133Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb5f-afd0-7a83-abdd-67279170b979
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6810):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: e47bc866805b
+    Recorded: 2026-12-31T05:26:00.150757589+00:00
+    Findings:
+    1. BUG-3108 — “What the line says is at most 5 s old” fails for an urgent mail count near expiry. Prime a complete empty inbox, then deliver urgent mail to the same audience. Start statusline --client claude with the cached zero 4.90 s old at Kept::open and hold stdin open without data. statusline_kept.rs:38–48 checks age once. statusline_cmd.rs:226 can then wait 200 ms, and line 441 uses the zero at age ≥5.10 s, suppressing the warning. save at line 598 cannot correct the rendered count. On 8b5639d8b0acedb0b1f34138cefcfc1b77b5b62f, lines 212 and 425 read the inbox after the wait and show mail:1. Recheck freshness at consumption after blocking work and account for observation time. Cover a near-expiry hit crossing the stdin wait, including drift and idle.
+    2. BUG-3108 — A clean main checkout with tracked .aida/config.toml, no store, no other runtime files and no ignore rule covering .aida/cache becomes dirty from statusline alone. On 8b5639d8b0acedb0b1f34138cefcfc1b77b5b62f the same render leaves this checkout clean. The new statusline_cmd.rs:598 and statusline_kept.rs:65–68 create an untracked statusline-parts.json after the first probe. The next probe after expiration sees it through main_checkout_drift.rs:130–131,169–174 and permanently shows ⌂! while the file exists. The fixture at bug_3108_statusline_tests.rs:27 explicitly excludes .aida/, hiding this case. Keep the cache outside tracked worktree content or skip persistence when the path would dirty Git. Verify clean status and no drift marker across expiry without that exclude.
+    3. BUG-3108 — Update the cadence row in docs/internal/agents/statusline-contract.md:29. It still says all AIDA fields are recomputed every render. The new statusline_cmd.rs:441,522–528,594–598 can reuse urgent mail, drift and idle counts. Match the new keep_seconds description in docs/cli/07-project-setup.md.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-31T09:12:55.504162166Z
+  modified_at: 2026-12-31T09:12:55.504162166Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
