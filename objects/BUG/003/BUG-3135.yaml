@@ -19,12 +19,12 @@ description: |
 
   DECISION (agent, 13:18): the story is made where the review starts, not in the watch, and the search for the cause at the publication is dropped.
   Why: one place then serves the watch and a person, whatever made the publication fail; the output that would show the cause is gone.
-status: InProgress
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:20:24.589075959Z
-modified_at: 2026-12-31T07:21:18.131761147Z
+modified_at: 2026-12-31T07:23:31.348837419Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:235c5360
@@ -364,6 +364,22 @@ comments:
   modified_at: 2026-12-31T07:18:44.699419754Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cafb-416a-77d3-8bb5-7b5e0b995ab4
+  author: dirtlab
+  content: |-
+    ## Round 4 forced pickup finding
+
+    I stopped as directed by brief 12c55c78fe52. The earlier selection applies to a reviewer-routed queue entry. A forced PR pickup can reach the maker check when the shelved story exists only in the store.
+
+    Source inspection at bb38716c85733b18b695c8bb7a14a8bee6ea20ea. In bug_2404_add_output_identity_tests.rs:498–542, project(true) adds Review PR-42 to the store with no queue entry. Use the bug_3135_closed setup at line 962 with NeedsAttention and pickup(&fx, &["--force"]). The open PR names TASK-77 and BUG-8. The same routing applies with --force-claim.
+
+    queue_cmd/work.rs:5286–5296 passes force || force_claim and enables filing for a real pickup. At lines 1758–1785 only reviewer queue entries reach the force exception at line 191. With no row, matches is empty. The two unrelated specs yield MultipleBackingSpecs at pr_lookup.rs:3043. The open PR then reaches work.rs:1815 even with force. The proposed unconditional NeedsAttention check would hold this forced pickup before review_gates.rs:1485–1514 can repair links and queue the existing story.
+
+    The distinction is whether the story has a reviewer queue entry. Please rule on forced pickup of a shelved story with no such entry. This is a source trace. I stopped before edits, tests and publication.
+  created_at: 2026-12-31T07:23:12.649438376Z
+  modified_at: 2026-12-31T07:23:12.649438376Z
+  session_id: 01a2caf914ae
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c754-2be4-75f1-b37e-124bf8c4f169
   author: joe
@@ -562,6 +578,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2cafb-8c9c-7941-9509-f9773b37cf9d
+  author: dirtlab
+  timestamp: 2026-12-31T07:23:32.892339197Z
+  session_id: 01a2caf914ae
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 2e7868f2b8b56ba136e9585590f2c462fb2711a7
   branch: main
@@ -571,3 +596,8 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: Round 4 stop condition. A forced reviewer pickup reaches the maker check for an unqueued NeedsAttention story. The advisor assumed it would be selected earlier. The spec comment traces PR-42. Decide whether force should hold this story or permit queue repair.
+  raised_by: implementer
+  raised_at: 2026-12-31T07:23:31.348837419Z
