@@ -34,8 +34,20 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T11:46:00.801874825Z
-modified_at: 2026-12-31T11:48:16.936773257Z
+modified_at: 2026-12-31T13:38:43.656062100Z
 req_type: Bug
+comments:
+- id: 01a2cc53-0a43-7351-8117-7234bac4b30a
+  author: joe
+  content: |-
+    ADVISOR SIGN-OFF 2026-12-31 on the sketch for BUG-3163 (question before the review whether its approval could be recorded). Signed, with "ANY spec of the title not covered = no review" (an approval for a part of the title does not land the request), test h for a batch, and two conditions:
+    1. THE KEPT ANSWER MUST NOT BECOME A TRAP. The rule also refuses when a spec of a commit does not resolve in the local store, for example a spec filed a minute ago on another machine. So the kept refusal is bound to head, title AND the state of the store (its commit), or it is judged again after a few minutes. Test: refused because the spec is unknown; the store learns it, same head, same title: the next pass starts the reviewer.
+    2. SOMEBODY MUST SEE IT. A request that is never reviewed is worse than one reviewed in vain. The reason stands where the watch reports a request's readiness today (`aida ps`, review_watch_ready, and the same line for a request that waits), and the author's side gets the ONE notice that a request with changes requested gets, by the existing way, not by a new one. If the existing way does not fit, say it on the spec before building. Test: the line is in the readiness report, one notice in three passes.
+    What stays: `review_record_refusal` unchanged; the recording keeps its own check; subjects that can not be read start the review as today. STRICT, Claude lane, medium. The brief carries these two points word for word.
+  created_at: 2026-12-31T13:38:43.656062100Z
+  modified_at: 2026-12-31T13:38:43.656062100Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2cbed-eba8-76a1-9acf-fae2ad811817
   author: joe
