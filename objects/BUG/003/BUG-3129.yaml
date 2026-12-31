@@ -20,12 +20,12 @@ description: |
   2. Doc comments, tests and the three guides use a made-up host (`gitlab.example.test`). Every test proves what it proved, port and group path included.
   3. .aida/config.toml, the changelog and dated plans stay as they are.
   4. The gate of BUG-3127 lets the server's address pass only where criterion 3 needs it.
-status: InProgress
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T11:09:11.332665861Z
-modified_at: 2026-12-31T04:56:20.766414943Z
+modified_at: 2026-12-31T05:38:07.252944261Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:089f9ab1
@@ -175,6 +175,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2ca9b-0714-76a2-a8df-a2f2ede9cf5b
+  author: joe
+  timestamp: 2026-12-31T05:38:07.252938707Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 filed_at:
   code_sha: dd8b389bddce70fdf53c27c9fb916076bd3b3aaa
   branch: main
@@ -186,4 +195,5 @@ filed_at:
   harness_version: 2.1.358 (Claude Code)
 implementation_info:
   implemented: false
+  completed_at: 2026-12-31T05:38:07.092713985Z
   reopened_at_sha: 27c000cd60767d86abbdc5860b2a5310bf72e121
