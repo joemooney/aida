@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586Z
-modified_at: 2026-12-31T04:07:46.731050459Z
+modified_at: 2026-12-31T04:15:04.558648417Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -896,6 +896,13 @@ comments:
     Go through the program once more for any other place where preview and run could differ, or where one bad record could stop all others, and name what you found in the PR text, also when it is nothing. Aim at 90 program and 220 test lines more. Never on a real grants folder, not even --dry-run.
   created_at: 2026-12-31T04:07:44.828456920Z
   modified_at: 2026-12-31T04:07:44.828456920Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ca4f-00c4-7f73-8749-415957ec6b7c
+  author: joe
+  content: 'ADVISOR 2026-12-30: brief of round 3 (2b) signed, sha 2d007dc52749.'
+  created_at: 2026-12-31T04:15:04.558648417Z
+  modified_at: 2026-12-31T04:15:04.558648417Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
