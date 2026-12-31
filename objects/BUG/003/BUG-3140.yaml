@@ -13,12 +13,12 @@ description: |
   - No address with a password in it is shown.
   - Nothing is started or refused otherwise than today.
   - A test joins the case of the reserved path in `task_2300_default_origin_failure_falls_back_and_cleans_clone_resources` with a clone that runs out of time.
-status: InProgress
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:08:59.047575671Z
-modified_at: 2026-12-31T04:43:50.251675527Z
+modified_at: 2026-12-31T05:25:38.139823917Z
 req_type: Bug
 comments:
 - id: 01a2ca68-c659-77a1-98f5-3a54ae96d1db
@@ -56,6 +56,13 @@ history:
   session_id: 01a2ca0fff6d
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2ca8f-98db-7941-9112-fa34f281cec7
+  author: lane-recovery
+  timestamp: 2026-12-31T05:25:38.139823387Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
