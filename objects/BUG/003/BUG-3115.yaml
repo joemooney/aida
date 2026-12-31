@@ -10,12 +10,12 @@ description: |
   ACCEPTANCE
   - [x] A lookup that failed is told apart from a branch that is not there: the refusal names the failed connection and says that a second try may work.
   - [x] A branch that really is not there is refused as today.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T03:56:36.489642348Z
-modified_at: 2026-12-31T01:10:24.172754129Z
+modified_at: 2026-12-31T01:10:26.670564223Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:303472d2
@@ -346,6 +346,15 @@ history:
       ACCEPTANCE
       - [x] A lookup that failed is told apart from a branch that is not there: the refusal names the failed connection and says that a second try may work.
       - [x] A branch that really is not there is refused as today.
+- id: 01a2c9a5-f66e-7321-a9a9-35f36198e282
+  author: joe
+  timestamp: 2026-12-31T01:10:26.670556826Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 5b78e0090afd622e3ab1a077372d34a94cebd955
   branch: main
