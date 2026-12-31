@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-04T15:39:15.141070572Z
-modified_at: 2026-12-27T13:04:43.529899103Z
+modified_at: 2026-12-31T04:58:35.762789649Z
 req_type: Story
 tags:
 - area:containment
@@ -49,6 +49,10 @@ relationships:
 - rel_type: Parent
   target_id: 01a1a957-cbd0-77c2-a90b-f672dac76f0f
   created_at: 2026-11-05T01:34:32.000393920Z
+- rel_type: Supersedes
+  target_id: 01a1a7b3-0b59-7e62-ae47-3c0283f551ac
+  created_at: 2026-12-31T04:58:35.568005824Z
+  created_by: joe
 comments:
 - id: 01a1a739-7d55-7222-bb7c-75d88ccb281e
   author: joe
@@ -362,6 +366,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Draft
+- id: 01a2ca76-e704-78e0-a78d-ef9597f7528b
+  author: joe
+  timestamp: 2026-12-31T04:58:39.748429596Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c19294416a9bc68dab12b910c0566ad80a7cc995
   branch: main
