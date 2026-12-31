@@ -12,7 +12,7 @@
 # routine completions. Best-effort: any error results in silent no-op
 # so Stop never fails because of this hook.
 #
-# Composes with feedback_worth_noting_means_note_it memory (proactive
+# Composes with the memory (proactive
 # instruction layer) — this hook is the reactive backstop.
 #
 # trace:TASK-496 | ai:claude
@@ -83,7 +83,7 @@ filing_count=$(printf '%s' "$recent" | grep -Eic 'aida add[^|]*--type|aida findi
 # (a single filing in a long tic-heavy stretch still warrants the safety-net sweep)
 if [ "${tic_count:-0}" -gt "${filing_count:-0}" ]; then
     cat <<'EOF'
-{"systemMessage": "Verbal-tic detected: 'worth noting' / 'should file' / similar phrases in recent transcript without a matching `aida add` or `aida findings` invocation. Consider running the aida-capture skill (`/aida-capture` in Claude Code, `$aida-capture` in Codex) to sweep for missed filings (substrate-side safety net per feedback_worth_noting_means_note_it). Silent when no triggers detected; this fired because triggers were present."}
+{"systemMessage": "Verbal-tic detected: 'worth noting' / 'should file' / similar phrases in recent transcript without a matching `aida add` or `aida findings` invocation. Consider running the aida-capture skill (`/aida-capture` in Claude Code, `$aida-capture` in Codex) to sweep for missed filings (substrate-side safety net). Silent when no triggers detected; this fired because triggers were present."}
 EOF
 fi
 

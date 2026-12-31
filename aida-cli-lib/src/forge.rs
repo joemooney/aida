@@ -6889,7 +6889,7 @@ pub(crate) fn is_full_commit_sha(sha: &str) -> bool {
 
 /// Bound on one commit-keyed CI API call.
 // trace:STORY-1689 | ai:claude
-const COMMIT_CI_API_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+pub(crate) const COMMIT_CI_API_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// Bound on one CI artifact download (a shard's JUnit reports and log).
 // trace:STORY-2912 | ai:claude
@@ -7051,6 +7051,15 @@ impl Drop for ReportRequestLimit {
     }
 }
 
+// trace:BUG-3144 | ai:codex
+pub(crate) fn with_commit_ci_deadline<T>(end: std::time::Instant, read: impl FnOnce() -> T) -> T {
+    crate::forge_lookup::with_forge_lookup_deadline_at(Some(end), read)
+}
+
+pub(crate) fn commit_ci_api_timeout() -> std::io::Result<std::time::Duration> {
+    crate::forge_lookup::remaining_call_budget(COMMIT_CI_API_TIMEOUT)
+}
+
 fn report_ci_api_read(cli: &Path, root: &Path, endpoint: &str) -> Result<Vec<u8>> {
     if let Some(left) = REPORT_REQUESTS.get() {
         let left = left
@@ -7059,6 +7068,12 @@ fn report_ci_api_read(cli: &Path, root: &Path, endpoint: &str) -> Result<Vec<u8>
         REPORT_REQUESTS.set(Some(left));
     }
     commit_ci_api_read(cli, root, endpoint, true)
+}
+
+// trace:BUG-3144 | ai:codex
+#[cfg(test)]
+thread_local! {
+    pub(crate) static API_CLOCK: std::cell::Cell<Option<std::time::Duration>> = const { std::cell::Cell::new(None) };
 }
 
 fn commit_ci_api_read(
@@ -7077,13 +7092,23 @@ fn commit_ci_api_read(
         .args(["api", "-X", "GET", endpoint])
         .current_dir(root)
         .stdin(std::process::Stdio::null());
-    let out =
-        crate::command_output_with_timeout(command, COMMIT_CI_API_TIMEOUT).with_context(|| {
-            format!(
-                "`{} api {endpoint}` timed out or failed to spawn",
-                cli.display()
-            )
-        })?;
+    let timeout = commit_ci_api_timeout()?;
+    let out = crate::command_output_with_timeout(command, timeout).with_context(|| {
+        format!(
+            "`{} api {endpoint}` timed out or failed to spawn",
+            cli.display()
+        )
+    })?;
+    #[cfg(test)]
+    if let Some(elapsed) = API_CLOCK.get() {
+        let cost = std::time::Duration::from_secs(27);
+        let spent = cost.min(timeout);
+        API_CLOCK.set(Some(elapsed + spent));
+        if let Some(end) = crate::forge_lookup::forge_lookup_deadline() {
+            crate::forge_lookup::set_forge_lookup_deadline_for_test(end - spent);
+        }
+        anyhow::ensure!(timeout >= cost, "request timed out");
+    }
     if watch_github && !out.status.success() {
         let diagnostic = String::from_utf8_lossy(&out.stderr).to_ascii_lowercase();
         if out.status.code() == Some(4)
