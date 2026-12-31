@@ -10,12 +10,12 @@ description: |-
   What the code says: the comment at the function (statusline_counts.rs 63 to 69) says that a partial view is shown by status, the notice and awaiting. So the status line itself says nothing. Not checked: whether those three really show it when their own read runs out of time too, and how often the deadline passes on a normal machine.
 
   Answer wanted: yes, with the place; or no, and then a proposal (for example a small mark in the status line for "not read in time"), without a longer deadline.
-status: Draft
+status: Rejected
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-28T23:05:00.700219585Z
-modified_at: 2026-12-31T04:58:00.845577674Z
+modified_at: 2026-12-31T04:58:04.225197741Z
 req_type: Spike
 comments:
 - id: 01a2ca76-5054-71f1-b747-ec38adc367d3
@@ -25,6 +25,16 @@ comments:
   modified_at: 2026-12-31T04:58:00.845577674Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+history:
+- id: 01a2ca76-5c41-7be0-a7cb-f71ea01a0b0e
+  author: joe
+  timestamp: 2026-12-31T04:58:04.225190441Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: f883abcd11f7aa8f56c7f5fc946353c370cc01c6
   branch: main
