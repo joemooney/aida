@@ -147,6 +147,7 @@ pub(super) fn forge_update(
     if out.status.success() {
         return Ok(());
     }
+    forge::rate_refusal(&out); // trace:BUG-3162 | ai:codex
     let stderr = String::from_utf8_lossy(&out.stderr);
     let stderr = stderr.trim();
     Err(if update_refused_for_conflict(stderr) {
@@ -315,7 +316,7 @@ fn attempt(
         return outcome;
     };
     let cause = bounded_diagnostic(&failure.cause);
-    if failure.transient && !retrying {
+    if failure.transient && (!retrying || forge::check_rate().is_err()) {
         outcome.refused = Some(cause);
         outcome.retry = true;
         return outcome;

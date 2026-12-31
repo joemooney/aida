@@ -128,6 +128,7 @@ fn change(id: u64, head: u64, overlap: bool) -> forge::Change {
         conflict: None,
         behind: Some(u64::from(overlap)),
         head_branch: None,
+        title: None,
     }
 }
 fn dispatch(action: Action) -> Attempt {
@@ -7549,4 +7550,413 @@ fn pickup_log(mut cmd: Command, store: &Store, key: &str, attempt: &Attempt) -> 
         assert!(reason.contains(REVIEW_STORY_RETRY) && reason.contains("unavailable"));
     }
     reason
+}
+
+// trace:BUG-3162 | ai:codex
+mod bug_3162 {
+    use super::*;
+    use crate::gate::{review_marker, review_verdict, seat_authority};
+    use serde_json::{json, Value};
+
+    struct Fixture {
+        _env: crate::test_env::AmbientGuard,
+        temp: tempfile::TempDir,
+        head: String,
+        repo: forge::Repository,
+    }
+
+    impl Fixture {
+        fn new() -> Self {
+            let temp = tempfile::tempdir().unwrap();
+            let root = temp.path();
+            let path = format!("{}:/usr/bin:/bin", root.display());
+            let gh = root.join("gh");
+            let env = crate::test_env::AmbientGuard::hermetic_with_seat_and(
+                root,
+                "advisor",
+                &["reviewer"],
+                &[
+                    ("PATH", Some(&path)),
+                    ("AIDA_TEST_GH_BINARY", gh.to_str()),
+                    ("GH_REPO", None),
+                ],
+            );
+            let base = crate::test_git::commit_fixture(root);
+            let git = |args: &[&str]| {
+                let out = crate::test_git::git_command()
+                    .current_dir(root)
+                    .args(args)
+                    .output()
+                    .unwrap();
+                assert!(out.status.success(), "{out:?}");
+                String::from_utf8(out.stdout).unwrap().trim().to_owned()
+            };
+            git(&[
+                "remote",
+                "add",
+                "origin",
+                "https://github.com/owner/repo.git",
+            ]);
+            git(&["checkout", "-qb", "topic"]);
+            git(&["commit", "--allow-empty", "-m", "change (BUG-81)"]);
+            let head = git(&["rev-parse", "HEAD"]);
+            git(&["checkout", "-q", "main"]);
+            git(&["update-ref", "refs/remotes/origin/main", &base]);
+            git(&["update-ref", "refs/pull/1/head", &head]);
+            crate::test_exec::write_executable(
+                &root.join("git"),
+                r#"#!/bin/sh
+if [ "$1" = fetch ]; then
+    shift 5
+    exec /usr/bin/git -c maintenance.auto=false -c gc.auto=0 fetch --no-write-fetch-head --no-tags -- . "$@"
+fi
+exec /usr/bin/git "$@"
+"#,
+            );
+            crate::test_exec::write_executable(
+                &gh,
+                r#"#!/usr/bin/python3
+import json, os, sys
+a = sys.argv[1:]
+if a == ["--version"]:
+    print("gh version 2.60.0")
+    sys.exit()
+open("calls","a").write(" ".join(a)+"\n")
+if a[:2] == ["api", "rate_limit"]:
+    print(open("budget").read())
+elif a[:2] == ["pr", "list"]:
+    if os.path.exists("refuse-list"):
+        sys.exit("GraphQL: API rate limit already exceeded")
+    print(open("rows").read())
+elif a[:2] == ["pr", "view"]:
+    if os.path.exists("refuse-view"):
+        sys.exit("API rate limit exceeded for account")
+    print(json.dumps(json.load(open("rows"))[int(a[2])-1]))
+elif "check-runs" in a[-1]:
+    print('{"total_count":0,"check_runs":[]}')
+elif "/status?" in a[-1]:
+    print(json.dumps({"sha":json.load(open("rows"))[0]["headRefOid"],"total_count":0,"statuses":[]}))
+else:
+    sys.exit(1)
+"#,
+            );
+            let repo = forge::Repository::load(root).unwrap();
+            std::fs::create_dir_all(root.join(".aida/review-verdicts")).unwrap();
+            let f = Self {
+                _env: env,
+                temp,
+                head,
+                repo,
+            };
+            f.budget(90, 90);
+            f.rows(1);
+            f
+        }
+
+        fn root(&self) -> &Path {
+            self.temp.path()
+        }
+
+        fn budget(&self, core: u64, graphql: u64) {
+            let data = json!({"resources":{"core":{"limit":100,"remaining":core},
+                "graphql":{"limit":100,"remaining":graphql}}});
+            std::fs::write(self.root().join("budget"), data.to_string()).unwrap();
+        }
+
+        fn rows(&self, count: u64) {
+            let rows: Vec<_> = (1..=count)
+                .map(|n| {
+                    json!({
+                        "number": n, "url":format!("https://github.com/owner/repo/pull/{n}"),
+                        "headRefOid":self.head, "headRefName":format!("topic-{n}"),
+                        "baseRefName":"main", "isDraft":n>13, "state":"OPEN",
+                        "author":{"login":"writer"}, "title":format!("change (BUG-{n})"),
+                        "labels":[], "statusCheckRollup":[], "mergeable":"MERGEABLE"
+                    })
+                })
+                .collect();
+            std::fs::write(self.root().join("rows"), json!(rows).to_string()).unwrap();
+        }
+
+        fn calls(&self) -> String {
+            let file = self.root().join("calls");
+            let calls = std::fs::read_to_string(&file).unwrap_or_default();
+            std::fs::write(file, "").unwrap();
+            calls
+        }
+
+        fn args(once: bool) -> ReviewWatchArgs {
+            ReviewWatchArgs {
+                once,
+                interval: 1,
+                control: None,
+                max_concurrent: None,
+                vendor: Some("codex".into()),
+                release: None,
+                launch_reservation: None,
+            }
+        }
+
+        fn watch(&self, once: bool) -> Result<()> {
+            run_with_program(&Self::args(once), self.root(), None).map(|_| ())
+        }
+
+        fn lease(&self, branch: &str, scope: &str) -> crate::leases::SessionLease {
+            let pid = std::process::id();
+            let lease: crate::leases::SessionLease = serde_json::from_value(json!({
+                "id":"abc123def456", "scope":scope, "slug":"fixture", "owner":"fixture",
+                "worktree_path":self.root(), "branch":branch, "started_at":chrono::Utc::now(),
+                "hostname":crate::coordination::hostname(), "role":"implementer", "active_pid":pid,
+                "active_pid_start_time":crate::process_probe::process_start_identity(pid),
+                "pid_namespace":crate::agent_registry::current_pid_namespace(),
+                "holder_record":serde_json::to_string(&aida_core::proc_identity::HolderRecord::capture(pid)).unwrap()
+            })).unwrap();
+            let path = crate::leases::lease_path(self.root(), &lease.id);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, toml::to_string(&lease).unwrap()).unwrap();
+            lease
+        }
+
+        fn verdict(&self, word: &str, identity: &str) {
+            let grant_id = seat_authority::test_support::mint_grant_for(
+                self.root(),
+                crate::test_env::HERMETIC_TEST_USER,
+                "reviewer",
+                &[],
+            );
+            let grant = seat_authority::read_grant(&grant_id).unwrap();
+            let attestation = review_verdict::RecorderAttestation {
+                sha: self.head.clone(),
+                seat: Some("reviewer".into()),
+                grant_id: Some(grant_id),
+                identity: vec![format!("session:{identity}")],
+                grant_binding: grant.binding.clone(),
+                ..Default::default()
+            };
+            write_verdict(
+                &self.root().join(".aida/review-verdicts/PR-1.json"),
+                &json!({
+                    "schema_version":1, "pr":1, "verdict":word, "head_sha":self.head,
+                    "recorded_by":"reviewer", "recorded_at":chrono::Utc::now().to_rfc3339(),
+                    "summary":"reviewed", "spec_ids":["BUG-81"], "findings":[],
+                    review_verdict::ATTESTATION_KEY:attestation
+                }),
+            );
+        }
+    }
+
+    #[test]
+    fn bug_3162_one_list() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let f = Fixture::new();
+        std::env::set_current_dir(f.root()).unwrap();
+        let _transport = crate::review_pr_transport_fixture();
+        f.lease("elsewhere", "BUG-99");
+        let (process, stdin, exit) = bug2703_review_process();
+        for n in 1..=13 {
+            let mut marker =
+                review_marker::Marker::for_this_process(n, Some(&f.head), None, "reviewer seat");
+            marker.pid = process.pid;
+            marker.pid_start = Some(process.start.clone());
+            review_marker::write(f.root(), &marker).unwrap();
+        }
+        for count in [13, 15] {
+            f.rows(count);
+            run(&Fixture::args(true)).unwrap();
+            let calls = f.calls();
+            assert_eq!(calls.lines().count(), 2, "{calls}");
+            assert!(!calls.contains("pr view"), "{calls}");
+            assert!(skipped_changes(f.root()).is_empty());
+        }
+        drop(stdin);
+        assert!(exit.join().unwrap().success());
+        f.rows(1);
+        std::fs::remove_file(crate::gate::review_marker::marker_path(f.root(), 1)).unwrap();
+        f.verdict("APPROVED", "independent");
+        run(&Fixture::args(true)).unwrap();
+        let calls = f.calls();
+        assert_eq!(
+            calls.matches("state,title,author,mergedAt").count(),
+            2,
+            "{calls}"
+        );
+        assert_eq!(calls.lines().count(), 7, "{calls}");
+        assert!(
+            calls.contains("check-runs") && calls.contains("/status?"),
+            "{calls}"
+        );
+    }
+
+    #[test]
+    fn bug_3162_deferred() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let f = Fixture::new();
+        f.rows(2);
+        let lease = f.lease("topic-1", "BUG-2");
+        f.watch(true).unwrap();
+        let skipped = skipped_changes(f.root());
+        assert_eq!(skipped.len(), 2);
+        for (_, _, reason, _) in skipped {
+            assert_eq!(
+                reason,
+                format!(
+                    "deferred: implementer lane live ({}, {})",
+                    lease.hostname, lease.id
+                )
+            );
+        }
+        assert!(!f.calls().contains("pr view"));
+    }
+
+    #[test]
+    fn bug_3162_readiness() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let f = Fixture::new();
+        let _transport = crate::review_pr_transport_fixture();
+        let mut change = f.repo.discover(f.root()).unwrap().remove(0);
+        change.behind = Some(0);
+        change.overlap = Some(false);
+        let live = ready::Live {
+            root: f.root(),
+            repo: &f.repo,
+        };
+        let read = || ready::evaluate(&change, &live).0.line(&change);
+        let lease = f.lease("topic-1", "BUG-81");
+        crate::gate::review_authority::record_authoring_lease(f.root(), &lease);
+        let mut lines = Vec::new();
+        for (word, identity) in [
+            ("", ""),
+            ("APPROVED", "independent"),
+            ("APPROVED", lease.id.as_str()),
+            ("request-changes", "independent"),
+        ] {
+            if !word.is_empty() {
+                f.verdict(word, identity);
+            }
+            let direct = read();
+            let _subject = crate::WatchSubject::enter(&change);
+            assert_eq!(read(), direct);
+            lines.push(direct);
+        }
+        assert!(lines[1].contains("no CI checks"), "{lines:?}");
+        assert_ne!(lines[1], lines[2]);
+        assert!(lines[3].contains("no approval"), "{lines:?}");
+    }
+
+    #[test]
+    fn bug_3162_land() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let f = Fixture::new();
+        let _transport = crate::review_pr_transport_fixture();
+        f.verdict("APPROVED", "independent");
+        let land = || {
+            f.calls();
+            let (_, decision) = crate::land::live_pass_with(f.root(), |prs, evidence| {
+                let decision = evidence.approval(&prs[0]).unwrap();
+                assert!(
+                    matches!(decision, crate::land::Approval::Approved(_)),
+                    "{decision:?}"
+                );
+                let _ = evidence.approval(&prs[0]).unwrap();
+                (vec![], format!("{decision:?}"))
+            })
+            .unwrap();
+            let calls = f.calls();
+            assert_eq!(calls.lines().count(), 2, "{calls}");
+            assert!(calls.contains("pr view 1"), "{calls}");
+            (decision, calls)
+        };
+        let before = land();
+        f.watch(true).unwrap();
+        assert_eq!(land(), before);
+        let listed = f.repo.discover(f.root()).unwrap().remove(0);
+        f.calls();
+        ready::live_approval(f.root(), &listed).unwrap();
+        let calls = f.calls();
+        assert_eq!(calls.matches("pr view 1").count(), 1, "{calls}");
+    }
+
+    #[test]
+    fn bug_3162_scope() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let f = Fixture::new();
+        let _transport = crate::review_pr_transport_fixture();
+        f.rows(2);
+        let change = f.repo.discover(f.root()).unwrap().remove(0);
+        let read = |id| crate::review_pr_subject_from_forge(f.root(), id);
+        let fail = || -> Result<()> {
+            let _guard = crate::WatchSubject::enter(&change);
+            assert_eq!(read(1)?.commit_subjects, ["change (BUG-81)"]);
+            assert_eq!(read(2)?.head_ref, "topic-2");
+            anyhow::bail!("fixture error")
+        };
+        assert_eq!(fail().unwrap_err().to_string(), "fixture error");
+        assert_eq!(read(1).unwrap().head_ref, "topic-1");
+        let calls = f.calls();
+        assert_eq!(calls.matches("pr view").count(), 2, "{calls}");
+    }
+
+    #[test]
+    fn bug_3162_rate_limit() {
+        if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+            let log = String::from_utf8_lossy(&out.stderr);
+            assert_eq!(log.matches("API rate limit").count(), 2, "{log}");
+            assert!(!log.contains("PR-2:"), "{log}");
+            return;
+        }
+        TEST_IDLE.set(true);
+        for refusal in ["refuse-list", "refuse-view"] {
+            let f = Fixture::new();
+            f.rows(13);
+            f.lease("elsewhere", "BUG-99");
+            std::fs::write(f.root().join(refusal), "").unwrap();
+            assert_eq!(f.watch(false).unwrap_err().to_string(), "idle 60");
+            let calls = f.calls();
+            let count = if refusal == "refuse-list" { 2 } else { 3 };
+            assert_eq!(calls.lines().count(), count, "{calls}");
+            let report: Value = serde_json::from_slice(
+                &std::fs::read(f.root().join(".aida/review-watch/last-pass.json")).unwrap(),
+            )
+            .unwrap();
+            assert!(report["stopped"]
+                .as_str()
+                .unwrap()
+                .contains("API rate limit"));
+            assert_eq!(report["refused"], 0);
+            assert_eq!(report["changes"], 0);
+            assert_eq!(report["dispatched"], 0);
+        }
+    }
+
+    #[test]
+    fn bug_3162_allowance() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let f = Fixture::new();
+        for (core, graphql, which) in [(90, 5, "graphql"), (5, 90, "core")] {
+            f.budget(core, graphql);
+            let reason = f.watch(true).unwrap_err().to_string();
+            assert!(reason.contains(which), "{reason}");
+            assert_eq!(f.calls().lines().count(), 1);
+        }
+        f.budget(90, 5);
+        assert!(crate::forge::watcher_backoff(
+            f.root(),
+            crate::forge::ForgeKind::GitHub,
+            Some(&f.repo)
+        )
+        .is_none());
+        assert_eq!(f.calls().lines().count(), 1);
+    }
 }

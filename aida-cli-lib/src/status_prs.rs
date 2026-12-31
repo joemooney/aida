@@ -3189,7 +3189,8 @@ pub(crate) fn collect_unshipped_work_items_bounded(
     let items: Vec<awaiting_you::UnshippedWorkItem> = candidates
         .into_iter()
         .map(|c| {
-            let first_seen = if emit_detected_events {
+            // trace:BUG-3162 | ai:codex
+            let first_seen = if emit_detected_events && (no_forge || pr_head_states.is_some()) {
                 record_unshipped_work_detected(project_root, &c.spec_id, &c.branch)
             } else {
                 String::new()
@@ -3531,6 +3532,49 @@ pub(crate) fn record_unshipped_work_detected(
 mod story_1043_unshipped_work_tests {
     use super::*;
     use crate::{branch_unshipped_patch_count_default, hostname, lease_path, leases_dir, slugify};
+
+    // trace:BUG-3162 | ai:codex
+    #[test]
+    fn bug_3162_unshipped() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let gh = executable_fake_gh(
+            root,
+            r#"#!/bin/sh
+if test -f answer; then echo '[]'; else exit 1; fi
+"#,
+        );
+        let path = format!("{}:/usr/bin:/bin", root.display());
+        let _env = crate::test_env::AmbientGuard::hermetic_with_seat_and(
+            root,
+            "advisor",
+            &[],
+            &[("PATH", Some(&path)), ("AIDA_TEST_GH_BINARY", gh.to_str())],
+        );
+        init_repo(root);
+        branch_with_commit(root, "story-1043-unshipped", "STORY-1043");
+        let scan = || {
+            collect_unshipped_work_items(root, &[summary("STORY-1043", "InProgress")], false, true)
+        };
+        let events = || {
+            events::read_all(root)
+                .iter()
+                .filter(|e| matches!(e.kind, events::EventKind::UnshippedWorkDetected { .. }))
+                .count()
+        };
+        let seen = root.join(".aida/unshipped-work-seen");
+        assert_eq!(scan()[0].pr_state, "unknown");
+        assert_eq!(events(), 0);
+        assert!(!seen.exists());
+        std::fs::write(root.join("answer"), "").unwrap();
+        assert_eq!(scan()[0].pr_state, "absent");
+        assert_eq!(scan()[0].pr_state, "absent");
+        assert_eq!(events(), 1);
+        assert_eq!(seen.read_dir().unwrap().count(), 1);
+    }
 
     fn git(root: &std::path::Path, args: &[&str]) {
         let output = crate::test_git::git_command()

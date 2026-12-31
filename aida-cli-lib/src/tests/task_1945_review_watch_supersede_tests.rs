@@ -25,6 +25,7 @@ fn change(id: u64, head: u64) -> forge::Change {
         conflict: None,
         behind: Some(0),
         head_branch: None,
+        title: None,
     }
 }
 fn until(what: &str, done: impl Fn() -> bool) {
