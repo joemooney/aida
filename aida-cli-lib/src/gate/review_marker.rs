@@ -357,7 +357,7 @@ fn redundant_claim(root: &Path, m: &Marker, head: Option<&str>) -> bool {
         && v.kind.approves()
         && v.attestation
             .as_ref()
-            .is_some_and(|a| a.authorizes(v.reviewed_sha.as_deref()))
+            .is_some_and(|a| a.authorizes(v.reviewed_sha.as_deref(), v.kind))
         // A legacy second identifies an interval, not an instant. Only a
         // verdict strictly before that interval proves a redundant claim.
         && v.recorded_at

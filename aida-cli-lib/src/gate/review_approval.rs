@@ -15,6 +15,19 @@ pub(crate) fn independent_approval_authorized(
     branch: Option<&str>,
     verdict: &crate::gate::review_verdict::RecordedVerdict,
 ) -> bool {
+    independent_approval_authorized_as(project_root, spec_ids, branch, verdict, None)
+}
+
+/// [`independent_approval_authorized`], with the seat of a landed record
+/// asked by `landed` (see [`crate::gate::review_verdict::LandedSeatRule`]).
+// trace:BUG-3123 | ai:claude
+pub(crate) fn independent_approval_authorized_as(
+    project_root: &std::path::Path,
+    spec_ids: &[String],
+    branch: Option<&str>,
+    verdict: &crate::gate::review_verdict::RecordedVerdict,
+    landed: Option<crate::gate::review_verdict::LandedSeatRule>,
+) -> bool {
     if !verdict.kind.approves() || verdict.is_closed() {
         return false;
     }
@@ -30,9 +43,10 @@ pub(crate) fn independent_approval_authorized(
     };
     let policy = crate::gate::ship::ShipApprovalPolicy {
         author_sessions,
-        verified_authority: crate::gate::review_authority::verified_authority_keys(
+        verified_authority: crate::gate::review_authority::verified_authority_keys_as(
             project_root,
             candidates,
+            landed.as_ref(),
         ),
         reviewed_committed_at: verdict
             .reviewed_sha
@@ -42,7 +56,7 @@ pub(crate) fn independent_approval_authorized(
         solo_human: false,
         verified_solo: Default::default(),
     };
-    crate::gate::ship::approval_authority_refusal(candidates, &policy).is_none()
+    crate::gate::ship::approval_authority_refusal_as(candidates, &policy, landed.as_ref()).is_none()
 }
 
 // trace:BUG-2398 | ai:codex
