@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-31T08:11:26.683933248Z
+modified_at: 2026-12-31T10:44:49.789165161Z
 req_type: Story
 tags:
 - antigravity
@@ -595,6 +595,37 @@ comments:
   modified_at: 2026-12-31T07:21:28.808535778Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cbb3-d3fd-72a1-befc-e23161a1ac03
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e6b58ea6877 (branch story-4551-agy-product, one commit, slice 2, partial).
+
+    Acceptance evidence for slice 2 (each item of the brief):
+    1. Seat for agy: `vendors/mod.rs` no longer refuses `--seat` for agy; `dispatch_agent_new` passes `.seated(seat)` to the agy options (agent_launch.rs ~1543). `refuse_seat_role` (vendors/mod.rs) runs `sanitize_seat` and allows only `--seat product` with `--role product`. Test (a) `story_4551_seat_reaches_child_row_and_grant`: AIDA_ROTATION_SEAT=product in the child, `seat = "product"` on the row, child grant seat product with the parent grant as parent. (e) `story_4551_only_the_product_seat_with_the_product_role`.
+    2. Advisor refused at the top of `agent_new_antigravity`, before the containment question and before any grant: (d) `story_4551_advisor_is_refused_before_anything` for advisor/Advisor/dialog, with and without a seat; no child, no row, no lease, no grant. The picker hides advisor for agy (`picker_hides_role`); a picked role is checked again.
+    3. `--rotate` refused with its reasons; a configured `rotate = true` prints one line and the start goes on: (f).
+    4. Grant: no new way; `preflight_agent_new_delegation` by role. (b) compares the agy refusal with the one the others get. Nothing in gate/ changed.
+    5. Containment unchanged; start line shows seat, role, "no containment".
+    6. Opening text: (g) three sentences for agy; Claude's and Codex's mailbox text byte for byte unchanged.
+    7. Mail state: (h) list text, JSON `mail_wait` (only on rows it applies to), and the new send line, lock held under the row's worktree and under the main root, and free.
+    (c) `story_4551_role_not_vendor_refuses_approval_and_mandate`: with a row and env naming claude/advisor, the child's grant (product) is refused by `record_kind_allowed` (BUG-3123 list) and by `ship_decision` with `NotAdvisor { seat: product }`; an advisor seat passes that check.
+    (i) `story_4551_implementer_without_a_seat_starts_as_before`.
+
+    Must-fail: one build with four switches; one run per fault, each failed as expected (advisor, alias, seat, lock), plus one run with no fault (9 passed). Switches taken out; git diff equals the saved diff; git grep finds none; folder gone; the new tests passed again on the clean code.
+
+    Probe findings and fixes:
+    - My first JSON change added `"mail_wait": null` to every row and broke `bug_3059::dead_launches_in_json_list` (exact JSON). Fixed: the field only appears on rows of a seat that waits by its own command.
+    - Probe 5 (authority): every new path refuses or only displays. A role that looks like advisor but is not caught (for example with an invisible character) still gets no advisor authority: the grant and the approval list compare the seat exactly. The list's lock probe takes the lock for a moment; a starting wait retries its lock for 10 s, so a listing can not make it quit.
+
+    Residual risks:
+    - Not covered for want of a person's terminal: typing "uncontained", the committed choice, the picker itself, a role taken from `aida role enter`.
+    - Headless agy (`aida queue work --vendor agy`) is not in this slice and was not changed.
+    - `bug_2151::resume_config_under_a_contained_parent_contains_claude` is red in this lane ("Not a directory"); it is red three times out of three on the base too.
+  created_at: 2026-12-31T10:44:49.789165161Z
+  modified_at: 2026-12-31T10:44:49.789165161Z
+  session_id: 01a2cb26591a
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
   author: joe
