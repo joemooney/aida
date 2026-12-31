@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T01:06:21.292594381Z
-modified_at: 2026-12-31T20:18:59.029495397Z
+modified_at: 2026-12-31T20:20:49.914877997Z
 req_type: Bug
 comments:
 - id: 01a2cc2a-b66c-7df0-9b57-0704ed978e53
@@ -59,6 +59,12 @@ comments:
   content: Implementer push 27f961dbf437 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-31T20:18:59.029492543Z
   modified_at: 2026-12-31T20:18:59.029492543Z
+  session_id: 01a2cd163627
+- id: 01a2cdc3-2c7a-78e3-9f8e-f1f82dd28ed2
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3155-no-result` at head `27f961dbf43776fba8682f4af9e03dfe34365576`.'
+  created_at: 2026-12-31T20:20:49.914872089Z
+  modified_at: 2026-12-31T20:20:49.914872089Z
   session_id: 01a2cd163627
 history:
 - id: 01a2cc2a-b15a-7da1-ae5e-5dab993b28aa
