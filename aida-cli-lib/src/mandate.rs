@@ -440,6 +440,7 @@ fn next_batch_object(out: &[u8]) -> std::result::Result<(Option<&[u8]>, &[u8]), 
 /// git history cannot be read or a stored version cannot be parsed.
 // trace:STORY-1698 | ai:claude
 // trace:TASK-1800 | ai:antigravity
+#[cfg(test)]
 pub(crate) fn store_history_versions_optional(
     store_root: &Path,
     spec_id: &str,

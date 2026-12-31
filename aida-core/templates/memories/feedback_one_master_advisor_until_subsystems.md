@@ -14,7 +14,7 @@ The current model: **one master advisor (the live advisor-role session); permiss
 
 ## What sibling agents (implementer Codex, reviewer Claude, …) decide autonomously
 
-- **Capture observations.** File specs, findings, comments, plan files. Always autonomous. *(See [[feedback_capture_over_concentration]].)*
+- **Capture observations.** File specs, findings, comments, plan files. Always autonomous. *(See [[Agents and seats]].)*
 - **Implement against approved acceptance.** When a spec's acceptance criteria are clear and the implementation path is bounded, ship without permission. Punt if uncertain.
 - **Add tests.** New test files, test infrastructure improvements, regression fixtures. Autonomous.
 - **Bug fixes** that don't change file formats, schemas, tool contracts, or how OTHER agents/subsystems interact. Autonomous.
@@ -55,7 +55,7 @@ Pre-PR-flag pattern: post a finding via `file_finding` (or comment on the spec) 
 
 ## Composes with
 
-- [[feedback_advocate_not_be_passive]] — the master ADVOCATES for the project's strategic interests; that advocacy includes saying "no, not yet" or "yes but with these constraints" on architecture proposals.
+- [[Seven responsibilities of the advisor]] — the master ADVOCATES for the project's strategic interests; that advocacy includes saying "no, not yet" or "yes but with these constraints" on architecture proposals.
 - [[feedback_self_test_via_dogfood_merge]] — multi-agent dogfood exposes coordination + conflict patterns. Each merge is also a coordination test.
 - [[feedback_pushback_on_overengineering]] — sibling agents may propose EPIC-shaped solutions; master pushes back to smallest-valuable-slice + revisit triggers.
 - SPIKE-10 + STORY-362/363/364/365 — the future state where this asymmetry decomposes into subsystem-scoped masters.

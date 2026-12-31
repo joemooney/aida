@@ -209,15 +209,16 @@ pub(crate) fn codex_home(home: &Path, env: &Environment) -> std::path::PathBuf {
 }
 
 // trace:BUG-3148 | ai:codex
-pub(crate) fn data_folders(home: &Path, env: &Environment) -> [(&'static str, PathBuf); 3] {
+pub(crate) fn data_folders(home: &Path, env: &Environment) -> [(&'static str, PathBuf); 5] {
     let claude = env.get("CLAUDE_CONFIG_DIR").filter(|v| !v.is_empty());
+    let claude = claude.map_or_else(|| home.join(".claude"), PathBuf::from);
+    let codex = codex_home(home, env);
     [
-        (
-            "claude",
-            claude.map_or_else(|| home.join(".claude"), PathBuf::from),
-        ),
-        ("codex", codex_home(home, env)),
+        ("claude", claude.clone()),
+        ("codex", codex.clone()),
         ("antigravity", home.join(".gemini/antigravity-cli")),
+        ("claude-projects", claude.join("projects")),
+        ("codex-sessions", codex.join("sessions")),
     ]
 }
 

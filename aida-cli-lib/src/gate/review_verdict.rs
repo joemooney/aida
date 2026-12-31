@@ -568,7 +568,7 @@ pub fn is_outstanding_refusal(verdict: &RecordedVerdict, spec_completed: bool) -
 /// no hold marker of its own.
 ///
 /// `aida awaiting`'s `held_prs` was built from `.aida/merge-holds/PR-<n>` only,
-/// and only `handle_review_record_at` writes those markers. Every other
+/// and only `handle_review_record` writes those markers. Every other
 /// producer of a verdict artifact — the reviewer skill's direct write adopted
 /// by `adopt_direct_write`, `stamp_pr_review_verdict`, a hand-edited file —
 /// armed nothing, so a `request-changes` recorded at a PR's exact head was
@@ -1777,6 +1777,7 @@ pub(crate) fn ledger_order_time(
 /// file that exists but does not parse is kept: it is evidence the reader
 /// must fail closed on, and the ledger does not paper over it.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-080 | ai:claude
+#[cfg(test)]
 pub(crate) fn current_verdict_body(
     start: &Path,
     key: &str,
@@ -1785,7 +1786,7 @@ pub(crate) fn current_verdict_body(
     choose_current(start, key, verdict_path(start, key), file_body).map(|c| c.body)
 }
 
-/// [`current_verdict_body`] for the verdict file at `path`
+/// The body a single-key reader weighs for the verdict file at `path`
 /// (`<root>/.aida/review-verdicts/<KEY>.json`); `None` when neither the file
 /// nor the ledger holds a record.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-080 | ai:claude
@@ -1817,7 +1818,7 @@ impl VerdictSource {
     }
 }
 
-/// The record a single-key reader weighs ([`current_verdict_body`]'s
+/// The record a single-key reader weighs ([`current_verdict_at`]'s
 /// choice), with where it came from and when it counts as written: the
 /// file's mtime, or the ledger event's primary-side order time
 /// ([`ledger_order_time`]).
@@ -3952,10 +3953,10 @@ pub fn collect_standalone_verdict(
 }
 
 /// BUG-1529 criterion 1: close a spec's outstanding refusal out when its
-/// reworked work merges. Called from the same place `auto_bump_done_to_completed`
-/// (and its stranded/stale-review siblings in `lib.rs`) already detect a
-/// Done→Completed transition, so this reuses their merge-detection rather than
-/// re-deriving it.
+/// reworked work merges. Called from the same place
+/// `auto_bump_done_to_completed_with` (and its stranded/stale-review siblings
+/// in `lib.rs`) already detect a Done→Completed transition, so this reuses
+/// their merge-detection rather than re-deriving it.
 ///
 /// Deliberately narrow:
 ///   - a no-op (`Ok(false)`) when there is no verdict file, when the recorded

@@ -289,7 +289,7 @@ The advisor owns its `aida mailbox inbox`. Read it, act on or record open items,
 
 **If a count stays high, trace its source before repeating the action.** Three inbox reads left `inbox:N` unchanged even though actual unread mail was already at zero. The statusline used `read_urgent_unread_count` via `build_notice` over `.aida/mailbox/`. That separate count ignored the read watermark, so reading mail could never clear it.
 
-**How to apply:** run an inbox pass each advisor session (or on a cadence). `aida mailbox inbox` advances the read-watermark (clears unread); `--peek` glances without consuming; `--unread` shows only new. There is NO delete-received verb (`retract`/`delete` are sender-side) — messages persist as an audit trail, so "clear" = mark-read, not delete. Surface unread mail in the cockpit so it can't rot again (EPIC-53, [[project_aida_is_a_probe_not_the_objective]]). Related: [[feedback_dialog_role_responsibilities]], [[feedback_advocate_not_be_passive]].
+**How to apply:** run an inbox pass each advisor session (or on a cadence). `aida mailbox inbox` advances the read-watermark (clears unread); `--peek` glances without consuming; `--unread` shows only new. There is NO delete-received verb (`retract`/`delete` are sender-side) — messages persist as an audit trail, so "clear" = mark-read, not delete. Surface unread mail in the cockpit so it can't rot again (EPIC-53). Related: [[feedback_dialog_role_responsibilities]], [[Seven responsibilities of the advisor]].
 
 **2026-09-18 escalation of this rule (product seat, 4 stale status mails):** the advisor sent CHANGES REQUESTED on #1946 (15:20) and #1949 (16:05) by mail; I never read the inbox and reported both PRs "at the advisor's gate" four times over six hours until the operator relayed the complaint. Hard rule now: **read `aida mailbox inbox --unread` BEFORE writing any status mail or "at your gate" claim, and after every merge/shelve notification.** `aida awaiting --notice` shows the unread count on every turn — a non-zero mail count means read first. The inbox marks messages read; `--peek`/notice do not.
 
@@ -304,7 +304,7 @@ The current model: **one master advisor (the live advisor-role session); permiss
 
 ## What sibling agents (implementer Codex, reviewer Claude, …) decide autonomously
 
-- **Capture observations.** File specs, findings, comments, plan files. Always autonomous. *(See [[feedback_capture_over_concentration]].)*
+- **Capture observations.** File specs, findings, comments, plan files. Always autonomous. *(See [[Agents and seats]].)*
 - **Implement against approved acceptance.** When a spec's acceptance criteria are clear and the implementation path is bounded, ship without permission. Punt if uncertain.
 - **Add tests.** New test files, test infrastructure improvements, regression fixtures. Autonomous.
 - **Bug fixes** that don't change file formats, schemas, tool contracts, or how OTHER agents/subsystems interact. Autonomous.
@@ -439,7 +439,7 @@ build, constraints, what's *buildable* and how).
 
 ## Composes with
 
-- [[feedback_advocate_not_be_passive]] — the master ADVOCATES for the project's strategic interests; that advocacy includes saying "no, not yet" or "yes but with these constraints" on architecture proposals.
+- [[Seven responsibilities of the advisor]] — the master ADVOCATES for the project's strategic interests; that advocacy includes saying "no, not yet" or "yes but with these constraints" on architecture proposals.
 - [[feedback_self_test_via_dogfood_merge]] — multi-agent dogfood exposes coordination + conflict patterns. Each merge is also a coordination test.
 - [[feedback_pushback_on_overengineering]] — sibling agents may propose EPIC-shaped solutions; master pushes back to smallest-valuable-slice + revisit triggers.
 - SPIKE-10 + STORY-362/363/364/365 — the future state where this asymmetry decomposes into subsystem-scoped masters.
@@ -457,5 +457,5 @@ build, constraints, what's *buildable* and how).
 - Require the test to go through the REAL path. A test that exercises a helper proves the helper works, not the surface — that was the second half of the same round-3 finding.
 - When a round's findings match your own previous advisory text, that is a brief-quality defect, not an implementer defect. Say so in the next brief and restate them as requirements.
 
-Related: [[feedback_refinements_must_be_acceptance_criteria]], [[feedback_precise_lifecycle_vocabulary]], [[feedback_explicit_paste_ready_prompts]].
+Related: [[feedback_refinements_must_be_acceptance_criteria]], [[feedback_precise_lifecycle_vocabulary]], [[Talking with the person]].
 

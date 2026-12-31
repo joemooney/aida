@@ -577,10 +577,7 @@ mod bug_3070 {
             .status
     }
 
-    fn end_session(existing: bool, reworked: bool) {
-        let Some(fx) = project(existing) else {
-            return;
-        };
+    fn register(fx: &Fixture, scope: &str) -> crate::SessionLease {
         let tree = fx._dir.path().join("seat");
         git(
             &fx.repo,
@@ -591,10 +588,17 @@ mod bug_3070 {
             tree.to_str().unwrap(),
             None,
             Some("feat"),
-            Some(SPEC),
+            Some(scope),
         )
         .unwrap();
-        let lease = crate::list_leases(&fx.repo).pop().unwrap();
+        crate::list_leases(&fx.repo).pop().unwrap()
+    }
+
+    fn end_session(existing: bool, reworked: bool) {
+        let Some(fx) = project(existing) else {
+            return;
+        };
+        let lease = register(&fx, SPEC);
         assert_eq!(status(&fx, SPEC), InProgress);
         if reworked {
             let backend =
@@ -661,6 +665,374 @@ mod bug_3070 {
         assert_eq!(status(&fx, SPEC), Approved);
         assert_eq!(status(&fx, SECOND), Approved);
         assert_eq!(status(&fx, NODE), Approved);
+    }
+
+    // trace:BUG-3135 | ai:codex
+    fn pickup(fx: &Fixture, flags: &[&str]) -> anyhow::Result<()> {
+        let argv = ["aida", "queue", "work", "PR-42", "--role", "reviewer"];
+        let cli = crate::TEST_CLI.try_parse_from(argv.into_iter().chain(flags.iter().copied()))?;
+        let args = cli.command.registered::<crate::queue_cmd::QueueArgs>();
+        let root = fx.repo.join(".aida-store");
+        crate::queue_cmd::handle_queue_command(&args.inner, &crate::Storage::new(&root), &root)
+    }
+
+    fn forge(fx: &Fixture, title: &str, branch: &str, list: &str) {
+        let head = crate::resolve_commit_sha(&fx.repo, "feat").unwrap();
+        git(&fx.repo, &["update-ref", "refs/pull/42/head", &head]);
+        git(
+            &fx.repo,
+            &[
+                "config",
+                &format!("url.{}.insteadOf", fx.repo.display()),
+                "https://github.com/acme/widget.git",
+            ],
+        );
+        let config = fx.repo.join(".aida/config.toml");
+        let toml = "store_path = \".aida-store\"\n[forge]\nprovider = \"github\"\n";
+        std::fs::write(config, toml).unwrap();
+        let gh = fx._dir.path().join("gh");
+        let script = std::fs::read_to_string(&gh).unwrap();
+        let responses = format!(
+            r#"case "$1 $2 $5" in
+            "pr view title,commits") echo '{title}'; exit 0 ;;
+            "pr view state,"*) echo '{{"state":"OPEN","title":"thing","headRefName":"{branch}","headRefOid":"{head}","baseRefName":"main"}}'; exit 0 ;;
+            "pr list "*) {list} ;;
+        esac
+        "#
+        );
+        crate::test_exec::write_executable(
+            &gh,
+            script.replace("case \" $* \" in", &format!("{responses}case \" $* \" in")),
+        );
+    }
+
+    const TWO: &str = "change (TASK-77)	change (BUG-8)";
+
+    fn add_task_91(fx: &Fixture) {
+        let db = crate::test_env::home_fixture_backend(&fx.repo.join(".aida-store")).unwrap();
+        let mut req = Requirement::new("unrelated".into(), String::new());
+        req.status = Approved;
+        req.spec_id = Some("TASK-91".into());
+        db.add_requirement(req).unwrap();
+    }
+
+    fn reviewer_row(story: &Requirement) -> String {
+        format!("- user_id: u\n  requirement_id: {}\n  position: 0\n  added_by: u\n  added_at: 2026-01-01T00:00:00Z\n  for_role: reviewer\n", story.id)
+    }
+
+    #[test]
+    fn bug_3135_two_specs() {
+        let Some(fx) = project(false) else { return };
+        add_task_91(&fx);
+        git(&fx.repo, &["branch", "-f", "feat", "feat^"]);
+        forge(&fx, TWO, "feat", "");
+        git(
+            &fx.repo,
+            &["update-ref", "refs/remotes/origin/feat", "feat"],
+        );
+        git(&fx.repo, &["checkout", "-q", "-B", "feat", "main"]);
+        git(
+            &fx.repo,
+            &["commit", "-q", "--allow-empty", "-m", "old (TASK-91)"],
+        );
+        git(&fx.repo, &["checkout", "-q", "main"]);
+        let root = fx.repo.join(".aida-store");
+        let staged = fx._dir.path().join("staged");
+        let story = object_store::read_object(&staged, LOCAL).unwrap();
+        let queue = root.join("registry/queues/u.yaml");
+        std::fs::create_dir_all(queue.parent().unwrap()).unwrap();
+        let pending = fx._dir.path().join("pending");
+        std::fs::write(&pending, reviewer_row(&story)).unwrap();
+        let child = fx._dir.path().join("aida");
+        let script = std::fs::read_to_string(&child).unwrap();
+        let queues = queue.parent().unwrap();
+        let saved = queues.with_extension("saved");
+        let publish = format!(
+            "'queue add') cp '{}' '{}' && mv '{dir}' '{}' && touch '{dir}' || exit 1; ",
+            pending.display(),
+            queue.display(),
+            saved.display(),
+            dir = queues.display()
+        );
+        crate::test_exec::write_executable(&child, script.replace("'queue add')", &publish));
+        let err = pickup(&fx, &[]).unwrap_err().to_string();
+        assert!(err.contains("review story handoff failed:"), "{err}");
+        assert!(err.contains("Not a directory"), "{err}");
+        std::fs::remove_file(queues).unwrap();
+        std::fs::rename(saved, queues).unwrap();
+        let plan = crate::queue_cmd::resolve_queue_work_plan(
+            &crate::Storage::new(&root),
+            "u",
+            Some("PR-42"),
+            None,
+            false,
+            false,
+            false,
+            None,
+        )
+        .unwrap();
+        assert_eq!(plan.anchor_display, LOCAL);
+        assert_eq!(plan.review_target.unwrap().1, 42);
+        pickup(&fx, &["--no-launch", "--no-pull"]).unwrap();
+        assert_eq!(crate::list_leases(&fx.repo).len(), 1);
+        assert_eq!(fx.calls().with_prefix(&["queue", "add"]).len(), 1);
+        let calls = fx.calls();
+        assert_eq!(calls.with_prefix(&["rel", "add", LOCAL]).len(), 2);
+        assert!(calls.mentions("covers 2 specs"));
+        for id in [SPEC, SECOND] {
+            assert!(calls.has(&["rel", "add", LOCAL, id, "--type", "implements"]));
+        }
+    }
+
+    // trace:BUG-3135 | ai:codex
+    #[test]
+    fn bug_3135_branch_status() {
+        let Some(fx) = project(false) else { return };
+        add_task_91(&fx);
+        git(&fx.repo, &["branch", "-f", "feat", "feat^"]);
+        git(&fx.repo, &["branch", "task-91-fix", "feat"]);
+        forge(&fx, TWO, "task-91-fix", "");
+        pickup(&fx, &[]).unwrap_err();
+        assert_eq!(fx.calls().adds().len(), 1);
+        assert_eq!(status(&fx, "TASK-91"), Approved);
+    }
+
+    #[test]
+    fn bug_3135_fetch() {
+        let Some(fx) = project(false) else { return };
+        let remote = fx._dir.path().join("remote");
+        let path = remote.to_str().unwrap();
+        git(&fx.repo, &["clone", "-q", ".", path]);
+        git(&remote, &["checkout", "-q", "origin/feat~2"]);
+        git(
+            &remote,
+            &["commit", "-q", "--allow-empty", "-m", "new (BUG-8)"],
+        );
+        let head = crate::resolve_commit_sha(&remote, "HEAD").unwrap();
+        forge(&fx, TWO, "feat", "");
+        let gh = fx._dir.path().join("gh");
+        let script = std::fs::read_to_string(&gh).unwrap();
+        let old = crate::resolve_commit_sha(&fx.repo, "feat").unwrap();
+        crate::test_exec::write_executable(&gh, script.replace(&old, &head));
+        git(&fx.repo, &["remote", "set-url", "origin", path]);
+        let log = fx._dir.path().join("fetches");
+        let upload = format!("echo fetch >> '{}'; git upload-pack", log.display());
+        git(&fx.repo, &["config", "remote.origin.uploadpack", &upload]);
+        let err = pickup(&fx, &[]).unwrap_err().to_string();
+        assert!(
+            err.contains("review story handoff failed:")
+                && err.contains("missing request head")
+                && err.contains(&head),
+            "{err}"
+        );
+        assert!(fx.calls().adds().is_empty());
+        assert_eq!(std::fs::read_to_string(&log).unwrap(), "fetch\n");
+        git(&remote, &["update-ref", "refs/pull/42/head", "HEAD"]);
+        pickup(&fx, &[]).unwrap_err();
+        assert_eq!(std::fs::read_to_string(&log).unwrap(), "fetch\nfetch\n");
+        let calls = fx.calls();
+        assert_eq!(calls.adds().len(), 1);
+        assert_eq!(calls.with_prefix(&["rel", "add", LOCAL]).len(), 2);
+        for id in [SPEC, SECOND] {
+            assert!(calls.has(&["rel", "add", LOCAL, id, "--type", "implements"]));
+        }
+    }
+
+    #[test]
+    fn bug_3135_metadata() {
+        let Some(fx) = project(false) else { return };
+        forge(&fx, TWO, "feat", "");
+        let gh = fx._dir.path().join("gh");
+        let script = std::fs::read_to_string(&gh).unwrap();
+        let refusal = r#"state,"*) echo permission denied >&2; exit 1;"#;
+        crate::test_exec::write_executable(&gh, script.replace(r#"state,"*)"#, refusal));
+        let err = pickup(&fx, &[]).unwrap_err().to_string();
+        assert!(err.contains("review story handoff failed:"), "{err}");
+        assert!(
+            err.contains("permission denied") && err.contains("gh pr view 42"),
+            "{err}"
+        );
+        assert!(
+            !err.contains("<branch>") && !err.contains("--branch"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn bug_3135_wrong_number() {
+        let Some(fx) = project(false) else { return };
+        let list = r#"printf '43	thing	https://github.com/acme/widget/pull/43	feat
+'; exit 0"#;
+        forge(&fx, TWO, "feat", list);
+        let err = pickup(&fx, &[]).unwrap_err().to_string();
+        assert!(err.contains("review story unavailable:"), "{err}");
+        assert!(err.contains("PR-42") && err.contains("PR-43"), "{err}");
+        assert!(fx.calls().adds().is_empty());
+        for id in [SPEC, SECOND, NODE] {
+            assert_eq!(status(&fx, id), Approved);
+        }
+    }
+
+    #[test]
+    fn bug_3135_title_only() {
+        let Some(fx) = project(false) else { return };
+        git(&fx.repo, &["checkout", "-q", "-B", "feat", "main"]);
+        git(&fx.repo, &["commit", "-q", "--allow-empty", "-m", "change"]);
+        git(&fx.repo, &["update-ref", "-d", "refs/remotes/origin/feat"]);
+        git(&fx.repo, &["checkout", "-q", "main"]);
+        forge(&fx, "TASK-77: change (BUG-8)	change", "feat", "");
+        let err = pickup(&fx, &[]).unwrap_err().to_string();
+        assert!(err.contains("review story unavailable:"), "{err}");
+        assert!(err.contains("the commits of PR-42 name no spec"), "{err}");
+        assert!(fx.calls().adds().is_empty());
+    }
+
+    #[test]
+    fn bug_3135_log() {
+        check_held_log(Completed);
+    }
+
+    #[test]
+    fn bug_3135_log_shelved() {
+        check_held_log(NeedsAttention);
+    }
+
+    fn check_held_log(status: RequirementStatus) {
+        let Some(fx) = project(false) else { return };
+        forge(&fx, TWO, "fix/v(2)", "echo unavailable >&2; exit 1");
+        let db = crate::test_env::home_fixture_backend(&fx.repo.join(".aida-store")).unwrap();
+        let staged = fx._dir.path().join("staged");
+        crate::review_watch::bug_3135_check_log(&status.to_string(), |key| {
+            if key == "PR-2" {
+                let mut story = object_store::read_object(&staged, LOCAL).unwrap();
+                story.status = status.clone();
+                story.title = "Review PR-2: thing".into();
+                db.add_requirement(story).unwrap();
+            }
+            let mut cmd = std::process::Command::new(crate::test_exec::matching_aida_cli());
+            cmd.current_dir(&fx.repo)
+                .args(["queue", "work", key, "--role", "reviewer"]);
+            Some(cmd)
+        });
+    }
+
+    #[test]
+    fn bug_3135_caller() {
+        if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+            return;
+        }
+        let Some(fx) = project(false) else { return };
+        forge(&fx, TWO, "feat", "");
+        let lease = register(&fx, "TASK-91");
+        add_task_91(&fx);
+        let path = crate::leases::lease_path(&fx.repo, &lease.id);
+        let hold = crate::punt::hold_signal_path(&fx.repo, &lease.scope);
+        std::fs::create_dir_all(hold.parent().unwrap()).unwrap();
+        std::fs::write(&hold, r#"{"spec":"TASK-91","branch":"other"}"#).unwrap();
+        std::env::set_current_dir(&lease.worktree_path).unwrap();
+        let bytes = || [&path, &hold].map(|p| std::fs::read(p).unwrap());
+        let before = bytes();
+        let err = pickup(&fx, &[]).unwrap_err().to_string();
+        assert!(!err.contains("<branch>"), "{err}");
+        check_review(&fx, false);
+        assert_eq!(bytes(), before);
+        assert_eq!(status(&fx, "TASK-91"), Approved);
+    }
+
+    #[test]
+    fn bug_3135_single() {
+        let Some(fx) = project(false) else { return };
+        forge(&fx, "change (TASK-77)", "feat", "");
+        pickup(&fx, &["--no-launch", "--no-pull"]).unwrap();
+        assert!(fx.calls().adds().is_empty());
+        assert_eq!(crate::list_leases(&fx.repo).len(), 1);
+    }
+
+    #[test]
+    fn bug_3135_failed() {
+        let Some(fx) = project(false) else { return };
+        let list = "printf 'permission denied\ncheck access\n' >&2; exit 1";
+        forge(&fx, TWO, "fix/v(2)", list);
+        let error = pickup(&fx, &[]).unwrap_err();
+        let terminal = error.to_string();
+        let (summary, help) = crate::agent_error_summary_help(&terminal);
+        let command = "aida pr auto-queue-review --branch 'fix/v(2)'";
+        assert_eq!(help.as_deref(), Some(command));
+        for line in [terminal.as_str(), summary] {
+            assert!(
+                line.contains("permission denied") && line.contains("check access"),
+                "{line}"
+            );
+            assert!(
+                line.contains(command) && !line.contains("<branch>"),
+                "{line}"
+            );
+        }
+    }
+
+    // trace:BUG-3135 | ai:codex
+    fn check_held_story(status: RequirementStatus, force: bool) {
+        let Some(fx) = project(true) else { return };
+        forge(&fx, TWO, "feat", "");
+        let root = fx.repo.join(".aida-store");
+        let db = crate::test_env::home_fixture_backend(&root).unwrap();
+        let mut story = db.get_requirement_by_spec_id(LOCAL).unwrap().unwrap();
+        story.status = status;
+        db.update_requirement(&story).unwrap();
+        let queue = root.join("registry/queues/u.yaml");
+        if force {
+            std::fs::create_dir_all(queue.parent().unwrap()).unwrap();
+            let child = fx._dir.path().join("aida");
+            let script = std::fs::read_to_string(&child).unwrap();
+            let pending = fx._dir.path().join("pending");
+            std::fs::write(&pending, reviewer_row(&story)).unwrap();
+            let publish = format!(
+                "'queue add') cp '{}' '{}' || exit 1; ",
+                pending.display(),
+                queue.display()
+            );
+            crate::test_exec::write_executable(&child, script.replace("'queue add')", &publish));
+            pickup(&fx, &["--force", "--no-launch", "--no-pull"]).unwrap();
+            check_review(&fx, true);
+            assert_eq!(fx.calls().with_prefix(&["queue", "add"]).len(), 1);
+            assert_eq!(crate::list_leases(&fx.repo).len(), 1);
+            return;
+        }
+        let err = pickup(&fx, &[]).unwrap_err().to_string();
+        assert!(
+            err.contains("review story unavailable:")
+                && err.contains(&format!("{LOCAL} ({})", story.status))
+                && !err.contains("auto-queue-review"),
+            "{err}"
+        );
+        assert!(fx.calls().adds().is_empty());
+        assert!(fx.calls().with_prefix(&["queue", "add"]).is_empty());
+        assert!(db.queue_users().unwrap().is_empty());
+    }
+
+    #[test]
+    fn bug_3135_closed() {
+        check_held_story(Completed, false);
+    }
+
+    #[test]
+    fn bug_3135_shelved() {
+        check_held_story(NeedsAttention, false);
+    }
+
+    #[test]
+    fn bug_3135_force_shelved() {
+        check_held_story(NeedsAttention, true);
+    }
+
+    #[test]
+    fn bug_3135_preview() {
+        let Some(fx) = project(false) else { return };
+        forge(&fx, TWO, "feat", "");
+        for flag in ["--dry-run", "--list-sessions"] {
+            pickup(&fx, &[flag]).unwrap_err();
+            assert!(fx.calls().adds().is_empty());
+        }
     }
 
     #[test]

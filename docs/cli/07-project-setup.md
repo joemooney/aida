@@ -59,6 +59,7 @@ An interactive run without `--write` asks before writing; other runs only report
 **Key options (rationale only).**
 - `upgrade` vs `apply --force` — the whole point of `upgrade` is *blast-radius control*: template files get overwritten, seed files (your CLAUDE.md edits) are left alone, missing files are created. `apply --force` has no such conscience. Reach for `upgrade` unless you specifically want the sledgehammer.
 - `diff` — exits non-zero on drift, so it pairs with `status`: `status` says "N modified," `diff` shows you *what* before you decide to `upgrade`. CI/pre-commit-hookable.
+  It reports unreadable files, non-UTF-8 text and dangling links separately from missing files and marks a missing final newline in whole-file comparisons.
 - `extract` — materializes the embedded templates to disk so you can edit them; the deliberate "I want to diverge from the defaults" path.
 
 **Seed ownership.** An existing `README.md` belongs to the project: authored content is not scaffold drift, and ordinary `upgrade` and `refresh` preserve it. `scaffold diff README.md` also skips the starter comparison and exits 0. A missing README is reported by `status` and by default or explicit `diff` (exit 1); `upgrade` creates the starter when it is absent. Pack-only `refresh` neither creates nor replaces README. Explicit `upgrade --force` can replace it. `CLAUDE.md` import checks and `AGENTS.md` managed-block checks still report AIDA-owned drift, as do stale template files. <!-- trace:BUG-A65B4BF5902D469995F816EFD3A27661-001 | ai:codex -->
@@ -372,6 +373,9 @@ ID counters and other remotes are untouched by the transport.
 ---
 
 ### `aida statusline`
+
+<!-- trace:BUG-3108 | ai:codex -->
+Set `keep_seconds` under `[statusline]` in `.aida/config.toml` to control reuse of the main checkout lookup, drift, idle count and urgent unread count for each audience. The default is five seconds. Integers from one to five set the lifetime, zero disables the file, and other values use five. The common Git directory holds `aida-cache/statusline-parts.json` outside the checkout. Each value ages from the start of its lookup, including the time spent finding the answer. A lookup that exceeds the lifetime supplies the current line only. Each render reads the role, grant, mandate, queue and session state again.
 
 **One line** — the sub-50ms one-line project+role summary for shell prompts and Claude Code's `statusLine.command`.
 

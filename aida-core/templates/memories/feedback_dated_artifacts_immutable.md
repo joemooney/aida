@@ -19,7 +19,7 @@ When a convention evolves — a glyph swap, a vocabulary update, a palette unifi
 | Plan files in `docs/plans/` (active or recent) | YES if still load-bearing; NO once the work shipped and the plan is historical |
 | Dated SPIKE outputs (`docs/spikes/YYYY-MM-DD-*.md`) | **NO** — dated record of empirical findings |
 | Dated competitive-analysis snapshots (`docs/competitive-analysis/YYYY-MM-DD-*.md`) | **NO** — snapshot at time T |
-| Spec descriptions / acceptance bullets | YES if work hasn't started; OR file follow-up + comment per [[refinements-must-be-acceptance-criteria]] |
+| Spec descriptions / acceptance bullets | YES if work hasn't started; OR file follow-up + comment per [[feedback_refinements_must_be_acceptance_criteria]] |
 | Spec comments | **NO** — chronological record |
 | Git commit messages | **NO** — immutable record |
 
@@ -29,4 +29,4 @@ The discriminator: *is the filename dated, or does the artifact's value depend o
 
 **Out of scope:** A lint check for retroactive edits to dated files is over-engineered; filename-date convention plus this discipline is sufficient. Similarly, no per-file "frozen" metadata field is needed.
 
-Composes with [[classify-memory-propagation]] (this discipline itself propagates via the scaffolding pack), [[precise-lifecycle-vocabulary]] (same family — precision about state-at-time-T), and [[refinements-must-be-acceptance-criteria]] (sibling — refinements to *active* specs go in acceptance, not comments; but historical comments stay frozen).
+Composes with [[Routing rules for durable lessons]] (this discipline itself propagates via the scaffolding pack), [[feedback_precise_lifecycle_vocabulary]] (same family — precision about state-at-time-T), and [[feedback_refinements_must_be_acceptance_criteria]] (sibling — refinements to *active* specs go in acceptance, not comments; but historical comments stay frozen).

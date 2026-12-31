@@ -1436,6 +1436,7 @@ pub(crate) fn managed_settings_json(allowed_hosts: &[String]) -> String {
 /// session's worktree and every contained edit was denied. Empty roots → no
 /// allow rule → every edit denied (fails closed).
 // trace:BUG-1928 | ai:claude
+#[cfg(test)]
 pub(crate) fn contained_settings_json(
     allowed_hosts: &[String],
     managed_domains_only: bool,
@@ -1450,6 +1451,7 @@ pub(crate) fn contained_settings_json(
 /// pointer in `denyWrite`. The Edit/Write tool boundary stays at
 /// `write_roots`. The key is omitted when no path can be expressed.
 // trace:BUG-1929 | ai:claude
+#[cfg(test)]
 pub(crate) fn contained_settings_json_with_store(
     allowed_hosts: &[String],
     managed_domains_only: bool,
@@ -1466,12 +1468,14 @@ pub(crate) fn contained_settings_json_with_store(
     )
 }
 
-/// [`contained_settings_json_with_store`] plus `extra_deny`: paths denied in
-/// both the sandbox (`denyWrite`) and the direct tool rules even when no store
-/// path is granted (BUG-1982: the main git directory). When an `extra_deny`
-/// path cannot be expressed exactly (a rule metacharacter in it), the settings
-/// grant no writes at all: no write-root allow rules and no store paths. A
-/// missing deny never sits beside a write grant (fails closed).
+/// Build the contained-mode `--settings` JSON: the egress allowlist, one write
+/// rule per tool for each of `write_roots`, the store paths sandboxed Bash may
+/// write (BUG-1929), and `extra_deny`: paths denied in both the sandbox
+/// (`denyWrite`) and the direct tool rules even when no store path is granted
+/// (BUG-1982: the main git directory). When an `extra_deny` path cannot be
+/// expressed exactly (a rule metacharacter in it), the settings grant no writes
+/// at all: no write-root allow rules and no store paths. A missing deny never
+/// sits beside a write grant (fails closed).
 // trace:BUG-1982 | ai:claude
 pub(crate) fn contained_settings_json_with_boundary(
     host_main: Option<&Path>,

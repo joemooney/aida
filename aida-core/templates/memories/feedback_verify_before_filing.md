@@ -21,4 +21,4 @@ A subagent's self-diagnosis — especially a claim about its own environment or 
 
 **Pattern to avoid:** friction → instant filing → speculative design → user pushes back → diagnostic finally reveals the friction was a no-op.
 
-Composes with [[failed-flag-attempts-are-signals]] (distinguish "this didn't work" — a real signal — from "I didn't see it happen" — a visibility issue) and [[trust-reviewer-over-intuition]].
+Composes with [[Failed flag attempts are signals]] (distinguish "this didn't work" — a real signal — from "I didn't see it happen" — a visibility issue) and [[Trust the reviewer over intuition]].

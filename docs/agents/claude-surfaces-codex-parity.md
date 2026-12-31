@@ -100,11 +100,13 @@ shortcuts (`/aida-req`, `/aida-implement`, `/aida-commit`, `/aida-capture`,
 
 The drain and headless advisor select a vendor through `resolve_headless_vendor`
 in `aida-cli-lib/src/session/headless.rs`. Claude is the default. The
-`spawn_claude_headless` entry point delegates to `spawn_vendor_headless`.
+`spawn_vendor_headless_with_seat` entry point issues the seat's child grant and
+starts the run; `spawn_vendor_headless_with_seat_granted` does it for a caller
+that needs the grant's id.
 
 | Surface (code) | What it does | Class | Codex equivalent | Gap + coverage |
 |---|---|---|---|---|
-| `spawn_claude_headless` and `claude_headless_args_with_posture_model_and_effort` (`aida-cli-lib/src/session/headless.rs`) | Selects the vendor and builds Claude arguments for the Claude path | session control / enforcement | `headless_vendor_args` (`aida-cli-lib/src/vendors/headless.rs`) builds the arguments for the selected vendor | Claude uses `--disallowed-tools AskUserQuestion`. See TASK-0422 for session communication. |
+| `spawn_vendor_headless_with_seat` and `claude_headless_args_with_posture_model_and_effort` (`aida-cli-lib/src/session/headless.rs`) | Selects the vendor and builds Claude arguments for the Claude path | session control / enforcement | `headless_vendor_args` (`aida-cli-lib/src/vendors/headless.rs`) builds the arguments for the selected vendor | Claude uses `--disallowed-tools AskUserQuestion`. See TASK-0422 for session communication. |
 | `spawn_vendor_headless_resume` (`aida-cli-lib/src/session/headless.rs`) | Resumes a headless session using the selected vendor | session control | `codex_resume_exec_args` builds Codex resume arguments | See §6 for deferred tool calls. |
 | `orchestrate_with_resume` (`aida-cli-lib/src/auto_complete.rs`) | Drives the implementer, CI, reviewer and advisor phases | session control / approval | The phase driver selects the headless vendor | See `run_implementer`, `run_reviewer` and `run_advisor` in `aida-cli-lib/src/phase_driver_trait.rs`. |
 | `vendor_adapter("codex")` (`aida-cli-lib/src/compete.rs`) | Selects the Codex adapter for `aida compete` | session control | `codex exec` | The drain uses its session launcher. The comment on `vendor_adapter` explains why compete builds its own Claude arguments. |
@@ -214,7 +216,7 @@ Source files, `docs/archive/` and `docs/internal/` are in the AIDA repository.
 - `docs/agents/per-agent-config.md` — per-agent permission posture + `os_wrap`
 - `docs/internal/agents/claude-bubblewrap-sandbox.md` — `os_wrap` outer OS boundary
 - `aida-core/src/scaffolding/codex_md.rs` — `.codex/config.toml` + `AGENTS.md` scaffolding
-- `aida-cli-lib/src/session/headless.rs` — `spawn_claude_headless` and the Claude argument builder
+- `aida-cli-lib/src/session/headless.rs` — `spawn_vendor_headless_with_seat` and the Claude argument builder
 - `aida-cli-lib/src/session/containment.rs` — `os_wrap_enabled` and `os_wrapped_program_and_args`
 - `aida-cli-lib/src/auto_complete.rs` — orchestrator drain phases
 - `aida-cli-lib/src/compete.rs` — `vendor_adapter` for `aida compete`

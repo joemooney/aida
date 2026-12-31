@@ -5998,12 +5998,26 @@ pub(crate) static SCHEDULE: crate::cmdkit::CommandReg = crate::cmdkit::CommandRe
 // trace:STORY-2351 | ai:claude
 pub(crate) const FLOOR_RECLAIM_BUDGET: std::time::Duration = std::time::Duration::from_secs(60);
 
+/// The STUCK sentence of the guard's own findings, up to its end. Read it before
+/// anything is added to their text: a path in it can hold any words.
+// trace:BUG-3148 | ai:claude
+pub(crate) fn disk_stuck_detail(findings: &[DoctorFinding]) -> Option<String> {
+    findings
+        .iter()
+        .find_map(|f| f.summary.find("STUCK:").map(|i| f.summary[i..].to_owned()))
+}
+
 /// The disk-headroom `--fail-on-findings` reason: one line, and it leads
 /// with the STUCK sentence (reclaim cannot restore the floor, plus the top
 /// consumers) when there is one, so the routed item carries it. `None` when
 /// there are no findings.
 // trace:STORY-1916.ac641c6e | ai:claude
-pub(crate) fn disk_headroom_fail_reason(findings: &[DoctorFinding]) -> Option<String> {
+// trace:BUG-3148 | ai:codex
+pub(crate) fn disk_headroom_fail_reason(
+    findings: &[DoctorFinding],
+    stuck: Option<&str>,
+    low: &str,
+) -> Option<String> {
     if findings.is_empty() {
         return None;
     }
@@ -6011,16 +6025,12 @@ pub(crate) fn disk_headroom_fail_reason(findings: &[DoctorFinding]) -> Option<St
         "{} finding(s) in {DISK_HEADROOM_CATEGORY} — failing because --fail-on-findings was requested",
         findings.len()
     );
-    let stuck = findings
-        .iter()
-        .find_map(|f| f.summary.find("STUCK:").map(|i| &f.summary[i..]));
     // trace:TASK-HOME-2123 | ai:codex
     let growth = findings.iter().find(|f| f.id == "disk-headroom-growth");
-    // Both details when both exist, STUCK first. trace:TASK-4375 | ai:claude
-    let detail = match (stuck, growth.map(|f| f.summary.as_str())) {
-        (Some(stuck), Some(growth)) => Some(format!("{stuck}; {growth}")),
-        (stuck, growth) => stuck.or(growth).map(str::to_owned),
-    };
+    let mut parts: Vec<_> = stuck.into_iter().collect();
+    parts.extend((!low.is_empty()).then_some(low));
+    parts.extend(growth.map(|f| f.summary.as_str()));
+    let detail = (!parts.is_empty()).then(|| parts.join("; "));
     let reason = match detail {
         Some(detail) => format!("{detail} — {tail}"),
         None => tail,

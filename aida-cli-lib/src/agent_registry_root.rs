@@ -235,7 +235,10 @@ pub(crate) fn agent_ls_in(
         crate::seat_health::notes_by_id(&project_root)
     };
     if json {
-        println!("{}", agent_list_json(&agents, errors, unobservable));
+        println!(
+            "{}",
+            agent_list_json(&project_root, &agents, errors, unobservable)
+        );
         return Ok(());
     }
 
@@ -376,7 +379,15 @@ pub(crate) fn agent_ls_in(
                 ),
                 format!("({elapsed})"),
                 cpu,
-                crate::mail_wake::wake_cell(&agent.agent_type, agent.mail_wake).to_string(),
+                // trace:STORY-4551 | ai:claude
+                crate::mail_wake::seat_wait_state(
+                    &project_root,
+                    &agent.agent_type,
+                    agent.seat.as_deref(),
+                    &agent.worktree_path,
+                )
+                .unwrap_or_else(|| crate::mail_wake::wake_cell(&agent.agent_type, agent.mail_wake))
+                .to_string(),
                 desc.to_string(),
                 agent.worktree_path.display().to_string(),
             ];
@@ -503,14 +514,19 @@ fn agent_list_inputs_for(
     (agents, errors + lease_error, unobservable)
 }
 
-fn agent_list_json(views: &[AgentRegistryView], errors: usize, unobservable: bool) -> Value {
+fn agent_list_json(
+    root: &std::path::Path,
+    views: &[AgentRegistryView],
+    errors: usize,
+    unobservable: bool,
+) -> Value {
     let reason = (errors > 0)
         .then_some("registry or lease listing missing or unreadable")
         .or_else(|| unobservable.then_some("processes are not observable from this shell"));
     let mut rows = Vec::with_capacity(views.len());
     for agent in views {
         let lease = agent.source == "lease";
-        rows.push(serde_json::json!({
+        let mut row = serde_json::json!({
             "id": (!lease).then_some(&agent.id), // trace:BUG-3057 | ai:codex
             "handle": agent.name.as_deref().map(str::trim).filter(|name| !name.is_empty()),
             "seat": agent.seat,
@@ -521,7 +537,18 @@ fn agent_list_json(views: &[AgentRegistryView], errors: usize, unobservable: boo
             "last_active_at": agent.last_active_at,
             "worktree": (!agent.worktree_path.as_os_str().is_empty()).then_some(&agent.worktree_path),
             "spec": agent.current_spec,
-        }));
+        });
+        // Only a seat that waits by its own command has this field; other
+        // rows stay as they were. trace:STORY-4551 | ai:claude
+        if let Some(state) = crate::mail_wake::seat_wait_state(
+            root,
+            &agent.agent_type,
+            agent.seat.as_deref(),
+            &agent.worktree_path,
+        ) {
+            row["mail_wait"] = state.into();
+        }
+        rows.push(row);
     }
     serde_json::json!({"complete": reason.is_none(), "incomplete_reason": reason, "agents": rows})
 }
@@ -1354,6 +1381,11 @@ mod presentation_env_tests;
 #[cfg(test)]
 #[path = "tests/bug_2212_agent_ls_namespace_tests.rs"]
 mod bug_2212_agent_ls_namespace_tests;
+
+// trace:STORY-4551 | ai:claude
+#[cfg(test)]
+#[path = "tests/story_4551_agent_list_wait_tests.rs"]
+mod story_4551_agent_list_wait_tests;
 
 #[cfg(test)]
 #[cfg(unix)]

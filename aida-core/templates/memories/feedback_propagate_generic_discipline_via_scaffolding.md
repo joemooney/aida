@@ -22,4 +22,4 @@ Audit periodically: a quick scan for memory files missing the `propagation:` lin
 
 **Pattern to avoid:** write memory → index it → consider it done → accumulate dozens of generic memories that never reach another project.
 
-Composes with [[advisor-role-responsibilities]] (memory curation is one of the six responsibilities).
+Composes with [[Seven responsibilities of the advisor]] (memory curation is one of the six responsibilities).

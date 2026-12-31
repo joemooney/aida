@@ -87,7 +87,7 @@ linked in AIDA. You develop and review the system; the agent handles the trackin
 commands as part of the work.
 
 The [getting-started guide](docs/getting-started.md) explains this journey and
-labels the one-time operator setup separately. Open the live [product website](https://joemooney.github.io/aida/) or the
+labels the one-time operator setup separately. Open the
 [local guide library](docs/showcase/library.html) for the rendered guides, including
 [capabilities](docs/product-capabilities.md) and [integrations](docs/product-integrations.md).
 GitHub renders the Markdown guides; it displays the HTML as source. Autonomous delivery is optional.

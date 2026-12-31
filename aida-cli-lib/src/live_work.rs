@@ -231,7 +231,7 @@ pub(crate) fn try_auto_queue_pr_review(
     project_root: &Path,
     branch: &str,
     session_id: &str,
-    origin: crate::AutoQueueOrigin,
+    origin: crate::AutoQueueOrigin<'_>,
 ) -> crate::AutoQueueOutcome {
     let outcome =
         crate::try_auto_queue_pr_review_unbumped(project_root, branch, session_id, origin);

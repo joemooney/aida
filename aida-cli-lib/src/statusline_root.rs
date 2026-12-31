@@ -50,6 +50,16 @@ pub(crate) fn statusline_project_root_from_with_roots(
     cwd.to_path_buf()
 }
 
+// trace:BUG-3108 | ai:codex
+pub(crate) fn keep_seconds(project: &std::path::Path) -> i64 {
+    std::fs::read_to_string(project.join(".aida/config.toml"))
+        .ok()
+        .and_then(|s| s.parse::<toml::Value>().ok())
+        .and_then(|v| v.get("statusline")?.get("keep_seconds")?.as_integer())
+        .filter(|s| (0..=5).contains(s))
+        .unwrap_or(5)
+}
+
 /// TASK-244: read `[statusline] role_mismatch_warning` from
 /// `.aida/config.toml`. Defaults to `true` (warn on mismatch) when the
 /// key, section, or file is absent. trace:TASK-244 | ai:claude

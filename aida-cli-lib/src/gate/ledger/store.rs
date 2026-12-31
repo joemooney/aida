@@ -459,15 +459,6 @@ fn named(file: &Path, e: std::io::Error) -> std::io::Error {
     )
 }
 
-/// Append the change's `legacy-imported` event now if it has none, so the
-/// import reads the legacy files before a writer changes them.
-// trace:STORY-b6b1278890774ef993d2ebc327862470-080 | ai:claude
-pub(crate) fn import_legacy(root: &Path, change: ChangeKey) -> std::io::Result<()> {
-    with_lock(root, &lock_file(root, change), || {
-        append_locked(root, change, Vec::new(), true).map(|_| ())
-    })
-}
-
 /// A ledger holding events of a newer format was written under rules this
 /// binary does not know (format 2 added write-ahead bindings): appending
 /// could break them, so every append path refuses before it writes anything.

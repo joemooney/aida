@@ -175,6 +175,7 @@ pub(crate) struct GreenWalk {
     /// The walk searched [`GREEN_SEARCH`] commits without reaching the live
     /// binary or HEAD.
     pub exhausted: bool,
+    unanswered: bool,
 }
 
 impl GreenWalk {
@@ -215,9 +216,25 @@ impl GreenWalk {
     }
 }
 
+// trace:BUG-3144 | ai:codex
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) enum Unavailable {
+    Forge(String),
+    Fetch(String),
+}
+
+#[derive(Debug)]
+struct NoAnswer;
+
+impl std::fmt::Display for NoAnswer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("forge did not answer")
+    }
+}
+
 /// `<live>/autopromote-scan.json`: the last tick's walk.
 // trace:BUG-2687 | ai:claude
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub(crate) struct GreenScan {
     /// RFC 3339 time of the scan.
     pub at: String,
@@ -229,11 +246,19 @@ pub(crate) struct GreenScan {
     /// Newer commits passed over, `<short> ... (<reason>)`.
     #[serde(default)]
     pub passed_over: Vec<String>,
+    #[serde(default)]
+    pub unavailable: Option<Unavailable>,
 }
 
 pub(crate) fn read_scan(live: &Path) -> Option<GreenScan> {
     let raw = std::fs::read_to_string(live.join(SCAN_FILE)).ok()?;
     serde_json::from_str(&raw).ok()
+}
+
+fn save_scan(live: &Path, scan: &GreenScan) {
+    if let Err(e) = write_scan(live, scan) {
+        eprintln!("warning: could not record the newest-green scan: {e:#}");
+    }
 }
 
 fn write_scan(live: &Path, scan: &GreenScan) -> Result<()> {
@@ -371,6 +396,14 @@ impl Paths {
 /// forge and the spawn; tests substitute fakes.
 pub(crate) trait AutopromoteSteps {
     // trace:BUG-3104 | ai:codex
+    fn retry_wait(&mut self, what: &str, delay: Duration);
+    // trace:BUG-3144 | ai:codex
+    fn remaining(&self, deadline: Instant) -> Duration {
+        deadline.saturating_duration_since(Instant::now())
+    }
+    fn budget_skip(&self, deadline: Instant, need: Duration, what: &str) -> Option<Skip> {
+        budget_skip(self.remaining(deadline), need, what)
+    }
     fn before_lock(&mut self) {}
     fn tick_time(&self) -> chrono::DateTime<chrono::Utc> {
         now()
@@ -518,7 +551,8 @@ pub(crate) fn judged_ci(
 ) -> Result<crate::forge::CommitCi> {
     let required = required_checks(kind, configured)?;
     let required: Vec<&str> = required.iter().map(String::as_str).collect();
-    Ok(crate::forge::judge_commit_checks(&checks?, &required))
+    let checks = checks.context(NoAnswer)?;
+    Ok(crate::forge::judge_commit_checks(&checks, &required))
 }
 
 /// A held lock file; released on drop.
@@ -681,8 +715,7 @@ pub(crate) fn provisional_verdict(
 /// An out-of-time skip when less than `need` of the tick's budget is left
 /// to `what`.
 // trace:STORY-1689 | ai:claude
-pub(crate) fn budget_skip(deadline: Instant, need: Duration, what: &str) -> Option<Skip> {
-    let left = deadline.saturating_duration_since(Instant::now());
+pub(crate) fn budget_skip(left: Duration, need: Duration, what: &str) -> Option<Skip> {
     (left < need).then(|| {
         Skip::OutOfTime(format!(
             "{}s of the tick's budget left, {}s needed to {what}; retrying next tick",
@@ -786,7 +819,8 @@ fn record_busy(live: &Path, log: &Path, tip: Result<String>, at: DateTime<Utc>) 
     if let Ok(tip) = tip {
         // The scan found no green commit, or the one it chose is live already.
         let done = |s: GreenScan| s.tip == tip && s.newest_green.is_none_or(|green| green == sha);
-        if sha == tip || read_scan(live).is_some_and(done) {
+        let known = read_scan(live).filter(|s| s.unavailable.is_none());
+        if sha == tip || known.is_some_and(done) {
             return clear_streak(live, BUSY_FILE);
         }
     }
@@ -881,10 +915,24 @@ pub(crate) fn run_tick(
     // budget, so a slow network ends as an honest out-of-time skip rather
     // than a scheduler kill routed as a failed build.
     // trace:STORY-1689 | ai:claude
-    if let Some(skip) = budget_skip(deadline, FETCH_TIMEOUT, "fetch origin/main") {
+    if let Some(skip) = steps.budget_skip(deadline, FETCH_TIMEOUT, "fetch origin/main") {
         return skipped(skip);
     }
-    if let Err(e) = steps.fetch(repo) {
+    // trace:BUG-3144 | ai:codex
+    let mut fetch = steps.fetch(repo);
+    let delay = Duration::from_secs(5);
+    if fetch.is_err()
+        && steps
+            .budget_skip(deadline, delay + FETCH_TIMEOUT, "retry fetch")
+            .is_none()
+    {
+        steps.retry_wait("fetch main", delay);
+        fetch = steps.fetch(repo);
+    }
+    if let Err(e) = fetch {
+        let mut scan = read_scan(live).unwrap_or_default();
+        scan.unavailable = Some(Unavailable::Fetch(at.to_rfc3339()));
+        save_scan(live, &scan);
         return skipped(Skip::FetchFailed(format!("{e:#}")));
     }
     let target = match steps.rev_parse(repo, MAIN_REF) {
@@ -899,9 +947,17 @@ pub(crate) fn run_tick(
     // trace:STORY-3148 | ai:claude — a provisional head is not on main's line.
     let marker = live_meta.and_then(|m| m.provisional);
     if marker.is_none() && !live_sha.is_empty() && live_sha == target {
+        if let Some(mut scan) = read_scan(live).filter(|s| s.unavailable.is_some()) {
+            scan.unavailable = None;
+            if scan.at.is_empty() {
+                clear_streak(live, SCAN_FILE)?;
+            } else {
+                save_scan(live, &scan);
+            }
+        }
         return skipped(Skip::Unchanged);
     }
-    if let Some(skip) = budget_skip(
+    if let Some(skip) = steps.budget_skip(
         deadline,
         REV_PARSE_TIMEOUT + IS_ANCESTOR_TIMEOUT,
         "check the fast-forward",
@@ -940,31 +996,51 @@ pub(crate) fn run_tick(
         tip: target.clone(),
         newest_green: walk.chosen.clone(),
         passed_over: walk.passed_lines(),
+        unavailable: (walk.unanswered && walk.chosen.is_none())
+            .then(|| Unavailable::Forge(at.to_rfc3339())),
     };
-    if let Err(e) = write_scan(live, &scan) {
-        eprintln!("warning: could not record the newest-green scan: {e:#}");
-    }
+    save_scan(live, &scan);
     let Some(chosen) = walk.chosen.clone() else {
         return skipped(walk.no_green_skip());
+    };
+    // The search may have used up the time: every step below starts only when
+    // its own bound still fits, like the steps before the search.
+    // trace:BUG-3144 | ai:claude
+    let no_time = |steps: &mut dyn AutopromoteSteps, need| {
+        steps.budget_skip(deadline, need, "check the newest green commit")
     };
     // trace:STORY-3148 | ai:claude — hold, or replace through this same path.
     let mut notice = None;
     if let Some(m) = &marker {
+        // trace:BUG-3144 | ai:claude
+        if let Some(skip) = no_time(steps, IS_ANCESTOR_TIMEOUT) {
+            return skipped(skip);
+        }
         // An unanswered check is not landed: the TTL still applies. Main
         // lands by squash or train merge, so the head itself is rarely an
         // ancestor; its change being on main counts too.
         // trace:STORY-3148 | ai:claude
-        let landed = steps.is_ancestor(repo, &m.head, &chosen).unwrap_or(false)
-            || steps
+        let mut landed = steps.is_ancestor(repo, &m.head, &chosen).unwrap_or(false);
+        if !landed {
+            // It asks Git twice. trace:BUG-3144 | ai:claude
+            if let Some(skip) = no_time(steps, IS_ANCESTOR_TIMEOUT + REV_PARSE_TIMEOUT) {
+                return skipped(skip);
+            }
+            landed = steps
                 .change_contained(repo, &m.head, &chosen)
                 .unwrap_or(false);
+        }
         match provisional_verdict(m, landed, at) {
             Ok(why) => notice = Some(why),
             Err(hold) => return skipped(Skip::Provisional(hold)),
         }
     }
     // Never a downgrade: the chosen commit must contain the live one.
-    if !live_sha.is_empty() && marker.is_none() {
+    let live_asked = !live_sha.is_empty() && marker.is_none();
+    if live_asked {
+        if let Some(skip) = no_time(steps, IS_ANCESTOR_TIMEOUT) {
+            return skipped(skip);
+        }
         match steps.is_ancestor(repo, &live_sha, &chosen) {
             Ok(true) => {}
             Ok(false) => {
@@ -976,7 +1052,11 @@ pub(crate) fn run_tick(
             Err(e) => return skipped(Skip::NonFf(format!("{e:#}"))),
         }
     }
-    if chosen != head {
+    // The same question is not asked twice. trace:BUG-3144 | ai:claude
+    if chosen != head && !(live_asked && head == live_sha) {
+        if let Some(skip) = no_time(steps, IS_ANCESTOR_TIMEOUT) {
+            return skipped(skip);
+        }
         match steps.is_ancestor(repo, &head, &chosen) {
             Ok(true) => {}
             Ok(false) => {
@@ -989,6 +1069,9 @@ pub(crate) fn run_tick(
     }
     let passed_over = walk.passed_lines();
     let target = chosen;
+    if let Some(skip) = no_time(steps, FF_RESERVE) {
+        return skipped(skip);
+    }
     if let Err(e) = steps.wave_guard(repo, &layout.live("aida")) {
         return skipped(Skip::WavePinned(format!("{e:#}")));
     }
@@ -1001,7 +1084,7 @@ pub(crate) fn run_tick(
         }
         Err(e) => return skipped(Skip::Dirty(format!("could not read the checkout: {e:#}"))),
     }
-    if let Some(skip) = budget_skip(deadline, FF_RESERVE, "fast-forward and launch") {
+    if let Some(skip) = steps.budget_skip(deadline, FF_RESERVE, "fast-forward and launch") {
         return skipped(skip);
     }
     if let Err(e) = steps.ff_only(repo, &target) {
@@ -1083,7 +1166,11 @@ pub(crate) fn newest_green(
         passed_over: Vec::new(),
         stopped: None,
         exhausted: false,
+        unanswered: false,
     };
+    // trace:BUG-3144 | ai:codex
+    let mut unanswered = None;
+    let mut multiple = false;
     let same = |a: &str, b: &str| !a.is_empty() && a.eq_ignore_ascii_case(b);
     let mut reached_end = false;
     for sha in line.iter().take(GREEN_SEARCH) {
@@ -1102,7 +1189,7 @@ pub(crate) fn newest_green(
             reached_end = true;
             break;
         }
-        if let Some(skip) = budget_skip(deadline, CI_READ_RESERVE, "read CI") {
+        if let Some(skip) = steps.budget_skip(deadline, CI_READ_RESERVE, "read CI") {
             if walk.passed_over.is_empty() {
                 return Err(skip);
             }
@@ -1110,7 +1197,12 @@ pub(crate) fn newest_green(
             reached_end = true;
             break;
         }
-        match ci_skip(sha, steps.commit_ci(repo, sha)) {
+        let ci = steps.commit_ci(repo, sha);
+        if ci.as_ref().is_err_and(|e| e.is::<NoAnswer>()) {
+            multiple = unanswered.is_some();
+            unanswered.get_or_insert((sha, walk.passed_over.len()));
+        }
+        match ci_skip(sha, ci) {
             None => {
                 walk.chosen = Some(sha.clone());
                 reached_end = true;
@@ -1124,6 +1216,30 @@ pub(crate) fn newest_green(
         }
     }
     walk.exhausted = !reached_end && line.len() >= GREEN_SEARCH;
+    // trace:BUG-3144 | ai:codex
+    if let (None, Some((sha, index))) = (&walk.chosen, unanswered) {
+        walk.unanswered = true;
+        for delay in [5, 15].map(Duration::from_secs) {
+            let need = delay + Duration::from_secs(10);
+            if steps.budget_skip(deadline, need, "retry CI").is_some() {
+                break;
+            }
+            steps.retry_wait(sha, delay);
+            let end = deadline.min(Instant::now() + steps.remaining(deadline));
+            let ci = crate::forge::with_commit_ci_deadline(end, || steps.commit_ci(repo, sha));
+            if ci.as_ref().is_err_and(|e| e.is::<NoAnswer>()) {
+                continue;
+            }
+            walk.unanswered = multiple;
+            if let Some(skip) = ci_skip(sha, ci) {
+                walk.passed_over[index] = skip;
+            } else {
+                walk.chosen = Some(sha.clone());
+                walk.passed_over.drain(index..);
+            }
+            break;
+        }
+    }
     Ok(walk)
 }
 
@@ -1205,7 +1321,7 @@ pub(crate) fn is_refusal(e: &anyhow::Error) -> bool {
 /// Append `line` to the autopromote log. A skip is written only when its
 /// reason differs from the last line's; `unchanged` and `not-live-source`
 /// never are.
-pub(crate) fn log_outcome(log: &Path, outcome: &TickOutcome) -> Result<()> {
+pub(crate) fn log_outcome(tries: &str, log: &Path, outcome: &TickOutcome) -> Result<()> {
     let (token, line) = match outcome {
         // Keep both forms of not-live-source out of the log.
         TickOutcome::Skipped(Skip::Unchanged | Skip::NotLiveSource(_) | Skip::NoSource(_)) => {
@@ -1234,7 +1350,7 @@ pub(crate) fn log_outcome(log: &Path, outcome: &TickOutcome) -> Result<()> {
             return Ok(());
         }
     }
-    append_line(log, &line)
+    append_line(log, &format!("{line}{tries}"))
 }
 
 /// PURE: the launch report: the chosen SHA, then the newer SHAs passed over
@@ -1268,7 +1384,8 @@ fn append_line(log: &Path, line: &str) -> Result<()> {
 // ---------------------------------------------------------------------------
 
 /// The production [`AutopromoteSteps`].
-pub(crate) struct RealAutopromoteSteps;
+#[derive(Default)]
+pub(crate) struct RealAutopromoteSteps(std::collections::BTreeMap<String, usize>);
 
 fn git(repo: &Path) -> std::process::Command {
     let mut cmd = aida_core::git_ops::host_git_command(repo);
@@ -1281,8 +1398,12 @@ fn git(repo: &Path) -> std::process::Command {
 }
 
 fn git_ok(cmd: std::process::Command, what: &str, timeout: Duration) -> Result<String> {
-    let out = crate::command_output_with_timeout(cmd, timeout)
-        .with_context(|| format!("`{what}` timed out or could not start"))?;
+    use crate::BoundedCommandOutput::*;
+    let out = match crate::command_output_with_timeout_detail(cmd, timeout) {
+        Completed(out) => out,
+        SpawnFailed => bail!("`{what}` could not start"),
+        TimedOut => return Err(anyhow::anyhow!("`{what}`").context(std::io::ErrorKind::TimedOut)),
+    };
     if !out.status.success() {
         bail!(
             "`{what}` failed: {}",
@@ -1293,6 +1414,11 @@ fn git_ok(cmd: std::process::Command, what: &str, timeout: Duration) -> Result<S
 }
 
 impl AutopromoteSteps for RealAutopromoteSteps {
+    fn retry_wait(&mut self, what: &str, delay: Duration) {
+        *self.0.entry(what.into()).or_insert(1) += 1;
+        std::thread::sleep(delay);
+    }
+
     fn probe(&mut self, repo: &Path) -> Result<CheckoutState> {
         probe_checkout(repo)
     }
@@ -1493,8 +1619,14 @@ pub(crate) fn handle_if_main_green() -> Result<()> {
     let layout = DevLayout::for_repo(&repo)?;
     let paths = Paths::default_paths()?;
     let deadline = Instant::now() + TICK_BUDGET;
-    let outcome = run_tick(&layout, &paths, &mut RealAutopromoteSteps, deadline)?;
-    if let Err(e) = log_outcome(&paths.log, &outcome) {
+    let mut steps = RealAutopromoteSteps::default();
+    let outcome = run_tick(&layout, &paths, &mut steps, deadline)?;
+    let mut tries = String::new();
+    for (what, n) in steps.0 {
+        println!("{what}: {n} tries");
+        tries.push_str(&format!(" ({what}: {n} tries)"));
+    }
+    if let Err(e) = log_outcome(&tries, &paths.log, &outcome) {
         eprintln!("warning: could not write {}: {e:#}", paths.log.display());
     }
     match outcome {
