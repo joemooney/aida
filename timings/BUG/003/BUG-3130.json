@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3130",
+  "publishes": [
+    {
+      "at": "2026-12-31T09:41:39.596368186Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-30T11:44:07.698037758Z",
+      "spec": "BUG-3130",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T03:34:50.612606994Z",
+      "spec": "BUG-3130",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6805,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "32f11bb67a00a9aea6794f9b6ab25176c144cf49"
+      }
+    },
+    {
+      "ts": "2026-12-31T03:35:07.825731989Z",
+      "spec": "BUG-3130",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-3130 — FAIL. Round 1. Reviewed all eight changed files at the original head against pinned main 2eec1f8d74f3f48a62e5e7b476f0de4b5eb70998 and landed tree d05981759d2e6679b55a950584defb4f3b830e96. The merge base is 27c000cd6076. None of the findings depends on the three intervening base commits. CI pending at review time. Source review and existing evidence only.\nBUG-3130 bug protocol — the PR touches at least one test file: met. Three test files changed.\nAC1 — unverified. The ordinary hold gives both forge commands, but failure recovery omits the command and a failed local history read can still mark the draft ready.\nAC2 — verified by ship_from_seat.rs:637,3276 and phase_driver.rs:1048. The host writes the receipt under the commit ID. The drive uses the forge SHA and first-parent history. Neither PR nor commit text participates. See cargo test -p aida-cli-lib bug_3130_b_earlier_receipt and cargo test -p aida-cli-lib bug_3130_c_first_parent.\nAC3 — unverified. The advisor chose a human stop on 2026-12-30 at 11:44 UTC, before implementation. The ordinary stop is bounded, but a transient phase-1 failure can relaunch the implementer after recognizing the draft.\nAC4 — unverified. The tag retains precedence and the ten-second-old receipt is covered by cargo test -p aida-cli-lib bug_3130_f_draft_only and cargo test -p aida-cli-lib bug_3130_b_earlier_receipt. A separate attempt within two seconds can be held.\nAC5 — verified by the first-parent non-merge query in ship_from_seat.rs:3276 and cargo test -p aida-cli-lib bug_3130_c_first_parent. A merge preserves the host ID and a newer lane commit selects its own ID and restores readiness.\nThe ordinary stop, finished-without-lease and advisor adoption paths are covered by cargo test -p aida-cli-lib bug_3130_a_callers and cargo test -p aida-cli-lib bug_3130_g_h_orchestration. The former calls recovery directly and checks only None and zero ready calls. The latter tests the ordinary terminal output. The failure path, closely spaced attempts and live batch status need corrections. The PR title and sole commit claim completion. BUG-3130 is Done and needs an advisor reset before any partial landing under BUG-2696.",
+        "recovery_hint": "address the review findings, move BUG-3130 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-31T03:36:39.549514828Z",
+      "spec": "BUG-3130",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T03:36:39.567701236Z",
+      "spec": "BUG-3130",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T07:00:01.237358610Z",
+      "spec": "BUG-3130",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6805,
+        "verdict": "APPROVED",
+        "reviewed_sha": "9745ff7a01247e6f11288d22fb5529b40abe9743"
+      }
+    },
+    {
+      "ts": "2026-12-31T09:41:39.210173298Z",
+      "spec": "BUG-3130",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Done",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-31T09:41:39.212486678Z",
+      "spec": "BUG-3130",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
