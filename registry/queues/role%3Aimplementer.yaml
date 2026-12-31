@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2c435-c62d-7861-b766-a6935ff7f621
+  position: -2680000
+  added_by: role:implementer
+  note: 'PR 6799: review 1 of bcc405c2: exit code 45 alone taken for a refusal; date branch worked out too early; queue row and status taken back without comparing; forge error lost; planning child; dispatch lane''s folder; a mere claim counts as a lane'
+  added_at: 2026-12-31T01:12:11.460473716Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c752-d68d-7941-92ab-1b143a0a6a4f
   position: -2679000
   added_by: role:implementer
@@ -81,13 +88,6 @@
   added_by: role:implementer
   note: 'PR 6758: changes requested on 94eecbdb: counted exceptions instead of zero, links not read as rendered, bare paths, size and parity untested'
   added_at: 2026-12-30T07:16:01.087346534Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2c435-c62d-7861-b766-a6935ff7f621
-  position: -2662000
-  added_by: role:implementer
-  note: 'PR 6751: review of 8810f490: four findings: branch not read again at re-entry, padded ID, lost forge reason, ambiguity taken for a failed question'
-  added_at: 2026-12-30T07:01:42.353290906Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2c1a1-cb0d-7f11-9adf-486558d7402d
