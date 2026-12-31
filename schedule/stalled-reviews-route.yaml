@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 4 in rework, 6828 in review, 6799 waits for a person
+due_since: 2026-12-31T14:24:25.952332668Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-31T14:22:01.448989928Z
+  job: stalled-reviews
+  error: 'exit 1: '
