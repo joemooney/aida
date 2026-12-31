@@ -43,7 +43,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-31T02:08:52.510869736Z
+modified_at: 2026-12-31T02:09:07.335515207Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1670eb81
@@ -980,6 +980,11 @@ history:
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2c9db-b0f0-7140-81ac-6f501ecfeb8d
+  author: joe
+  timestamp: 2026-12-31T02:09:07.824847184Z
+  session_id: 01a2c9d90bc5
+  changes: []
 filed_at:
   code_sha: 42e04ef442f8522e349ba98d30fbdfd881d7079f
   branch: main
@@ -992,3 +997,19 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 1a506f864a070465ab6721ff2880f7751bb92123
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    BUG-3113 round 3, request changes. Reviewed the full landed tree cd19fe61b8e22f87fae3f66f43a487f9b0f31d18 against main and merge base 1a1bdf02942b6e1a7b6cabbae86f9b07e87bcde9. It matches the original PR head. Source review and reported CI evidence only. CI pending at review time.
+
+    PASS AC1. scaffold_cmd.rs:372–393 checks four Git answers for both apply modes, previews without writing and checks again before reporting an update. The CLI fixtures cover the committed single line, absent file, inherited rules, repeat runs and unchanged index.
+    PASS AC2. init_cmd.rs:3553,4733 supplies the shared hint on repeated distributed init. PASS AC3. doctor_cmd.rs:899–901,1662–1664 and doctor/local_files.rs:6–13 add one actionable row in full and targeted reports.
+    PARTIAL AC4. Byte append, link and hard-link protection, mixed exceptions, the nonregular-file guard and the bounded Git question have focused coverage. The three inner FIFO waits now run concurrently in separate projects. Plain doctor can still hang in existing status probes outside the targeted check. This is a pre-existing gap on main and was previously deferred, but the current AC explicitly names plain doctor.
+    PASS AC5. The shared first-init, attach and sibling writer is unchanged. The revised BUG-3124 fixture checks exactly one linked-file warning from init --refresh and retains the outside-file and symlink assertions. The warning's manual advice needs a follow-up.
+
+    The blocking finding is the completing publication on partial work. Previous head 66660406702c1b9d5fd02ff7f90739af971f95f2: yes. Its doctor_cmd.rs:808,900,903 and main_checkout_drift.rs:169–175 have the same unbounded path, and its subject ends in (BUG-3113). The current title also claims completion. BUG-3113 is approved in AIDA.
+  recovery_hint: address the review findings, move BUG-3113 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-31T02:09:07.335515207Z
