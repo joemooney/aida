@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T05:23:37.943747Z
-modified_at: 2026-12-31T21:08:15.052460570Z
+modified_at: 2026-12-31T21:11:01.334309786Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a3a88286
@@ -310,6 +310,20 @@ comments:
   created_at: 2026-12-31T21:08:15.464690347Z
   modified_at: 2026-12-31T21:08:15.464690347Z
   session_id: 01a2cdeb4de2
+- id: 01a2cdf1-21f9-7c51-82a0-bee6063dd9a8
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-31 on the second review of PR 6783 (d2b4cac4, BUG-3118). Round 3 of at most 4, one new commit on that head. Both findings are true. I had read the change and missed both.
+    1. THE GATE'S ORDER DECIDES, NOT THE NAME. The gate puts all verdicts of ONE change's ledger into one chain in append order (`bodies_with_ledger_history`): a later one answers an earlier one at the same content, whoever wrote it. The landing pass keeps one chain for each name. Each review session has a name of its own, so a request for changes would hardly ever count as answered. So: `rounds` makes ONE chain for the change, in append order, over all names, with the comparison SHA set as now. The map by name goes. What stays apart: retained rounds of a record, and a record that names nobody (it stands alone, as in round 2). The attribution of the older form stays, because the gate needs a name in each retained round. My earlier sentence "one reviewer's approval leaves another reviewer's request standing" is VOID for one ledger; it holds for evidence that has no common order.
+       Test t6 turns round: request by "one", then approval by "two": 1 round, nothing standing. The other order (approval by "two", then request by "one"): standing. The review's own case through the landing pass: the row shows the separate refusal, not STUCK-REWORK. And ONE test that compares: for each of these histories the landing pass and the gate's own reading (`effective_recordings_for_sha` over the gate's bodies) give the same answer at the same head.
+    2. THE LAST EXIT IS COUNTED. In the wait at the end of `aida land run` the loop leaves as soon as no handle is left, before settle, judge and write. The order becomes: reap, settle, judge, supervise, write, and only then leave when nothing is left; also when the reviewer had finished before the first look. A failed write keeps today's way (`unsaved`). Test through the run itself (not `judge_ended` directly): two runs with `--once`, a reviewer that ends without a verdict during the wait: count 2 on disk, the third run starts none and the row is BLOCKED for the advisor. No test waits the 15 s: the pause is given in as the other limits are.
+    3. Correct the PR text (part "What decides now") and the paragraph in docs/advanced/landing.md where they speak of a chain for each reviewer. The title stays "(BUG-3118)".
+    MUST FAIL, each alone: a chain for each name again (1); the order turned round (1); the loop left before the judging (2); the judging without the write (2).
+    Aim at 30 program and 130 test lines, stop above 90 or 390. Other findings of the third review are judged only when they come from this commit.
+  created_at: 2026-12-31T21:11:01.334309786Z
+  modified_at: 2026-12-31T21:11:01.334309786Z
+  session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c6f1-b555-73b3-9c59-25f2264ad0ec
   author: aida-session-start
