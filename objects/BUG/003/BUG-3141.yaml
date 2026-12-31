@@ -36,11 +36,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:24:45.729008235Z
-modified_at: 2026-12-31T14:41:56.539260131Z
+modified_at: 2026-12-31T15:03:41.276891224Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0f85b458
+- deferred-comment:finding-hash:2aa0155e
 - deferred-comment:finding-hash:56b7a3fd
+- deferred-comment:finding-hash:5b6942cc
+- deferred-comment:finding-hash:5c2a55a2
 - deferred-comment:finding-hash:8c601b50
 - deferred-comment:finding-hash:9508eab3
 - deferred-comment:finding-hash:adc9488b
@@ -410,6 +413,45 @@ comments:
   created_at: 2026-12-31T14:41:56.539260131Z
   modified_at: 2026-12-31T14:41:56.539260131Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cca0-d043-7ef0-92c7-35ce714f9589
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5b6942cc
+
+    from-review:BUG-3141
+    Reviewed sha: a5e5a8d1e9992a695612525a3d27210e7f17ba98
+
+    Deferred follow-up for BUG-3141, previously filed as 8c601b50. In gitignore_entries.rs:27–32, /review-rules.toml is root-only in Git, but the prescribed normalization counts it as a bare name. With .aida/* the project file remains ignored. Distinguish /name from /.aida/name in a future rule change and test both.
+  created_at: 2026-12-31T15:03:40.867533333Z
+  modified_at: 2026-12-31T15:03:40.867533333Z
+  session_id: 01a2cc9e7f70
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cca0-d0fb-7032-a1e1-ce637b7e7424
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5c2a55a2
+
+    from-review:BUG-3141
+    Reviewed sha: a5e5a8d1e9992a695612525a3d27210e7f17ba98
+
+    Deferred follow-up for BUG-3141, previously filed as 0f85b458. A UTF-8 BOM at byte zero before .aida/* or a first-line review-rules.toml survives trimming in gitignore_entries.rs:394–397. Git recognizes the line. Handle the BOM only at file start and cover both inputs.
+  created_at: 2026-12-31T15:03:41.051847934Z
+  modified_at: 2026-12-31T15:03:41.051847934Z
+  session_id: 01a2cc9e7f70
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cca0-d1dc-7492-b512-2eb9516073ff
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2aa0155e
+
+    from-review:BUG-3141
+    Reviewed sha: a5e5a8d1e9992a695612525a3d27210e7f17ba98
+
+    Deferred follow-up for BUG-3141, previously filed as d5fb2867. Correct the PR evidence or extend cargo test -p aida-cli-lib bug_3141_long_and_many_lines. tests/bug_3141.rs:300–303 runs the CLI for 14 of 56 combinations, all bare names with a final LF. The reader comparison covers all 56. Exercise qualified names and unterminated lines through both commands.
+  created_at: 2026-12-31T15:03:41.276887303Z
+  modified_at: 2026-12-31T15:03:41.276887303Z
+  session_id: 01a2cc9e7f70
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c7ff-35c9-70e3-ab0c-7d6f4093f6b9
