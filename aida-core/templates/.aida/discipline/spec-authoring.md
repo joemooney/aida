@@ -40,7 +40,7 @@ When the advisor hits a fork it can't resolve and needs the operator's judgment,
 
 **How to apply:** the moment you'd say "your call: A or B" in prose, instead `aida questions ask` it (≥2 choices, deterministic `resolution` tokens — `noop` when the choice only records which approach to implement). Then the operator drains it with `aida questions answer <spec> <choice>`. Surface it in the decision inbox, not the conversation.
 
-2026-06-13: held BUG-530 (A/B fix approach) and STORY-607 (#861 Book nesting) in chat/PR-drafts for many turns; the operator asked "should this be in `aida questions`?" — exposing that I'd bypassed the DecisionRequest system entirely. Filed both retroactively.
+The decisions on BUG-530 (which approach to take) and STORY-607 (Book nesting for #861) sat in chat and PR drafts for many turns before anyone filed them with `aida questions`.
 
 Pairs with [[feedback_precise_lifecycle_vocabulary]] (review vs decide vs merge are distinct asks) and the three-drains symmetry.
 
@@ -95,7 +95,7 @@ If a refinement needs to ship, it has to become an acceptance bullet — either:
 3. The refinement comment was descriptive prose, not an acceptance bullet
 4. The implementer correctly followed the spec they were given
 
-User caught the discrepancy after the menu rendered the old glyphs in the wild. Filed BUG-116 for the propagation.
+The menu still showed the old glyphs after release. BUG-116 tracked the update.
 
 **The trap**:
 
@@ -118,10 +118,6 @@ When a refinement-touched spec ships, **run the resulting code/output and confir
 - `feedback_pause_for_design_input.md` — implementer pauses for input on design forks; ALSO the input needs to be captured in a binding form
 - `feedback_trust_reviewer_over_dialog_intuition.md` — same family: don't assume your written description matches reality; verify the artifact
 - BUG-116 — the propagation BUG that surfaced this lesson
-
-**Discovered via:**
-
-User caught 2026-05-16: *"For that table displayed, the glyphs look like the ones we have previously, I thought we updated those or was that a different table?"* — surfaced that TASK-260's refinement comment didn't ship with the implementation; the implementer correctly followed the original acceptance criteria.
 
 ### feedback_rerun_the_acceptance_measurement_yourself
 
@@ -157,7 +153,7 @@ honest-reporting behaviour you want. Related:
 
 When you dispatch an implementer (a standalone `aida queue work <SPEC> --role implementer` launch, a brief to an interactive lane, or a mailed brief) to implement a spec, move the spec's status to **In Progress at dispatch time** (approve it first if still Draft). Leaving it Draft/Approved while an agent is actively building it makes the substrate lie about what's happening — the exact opacity AIDA exists to prevent.
 
-**Why:** 2026-09-13 — I delegated a worktree-isolated implementer to fix BUG-1135 but never moved the spec; the operator saw `aida list` still showing it `Draft` and asked "if you're actively working it, why this status?" A fair hit.
+**Why:** Work on BUG-1135 had already started in a separate worktree, but `aida list` still showed `Draft` because the status never changed at dispatch.
 
 **How to apply:** the moment you launch delegated work on a spec: `aida edit <ID> --status approved` (if needed) then `--status in-progress`, plus a one-line `aida comment add` noting who/what is working it. On merge, the `(SPEC-ID)` trailer + `aida pull` auto-completes it. Ties to [[feedback_substrate_first_never_rely_on_agent_awake]] — reliable coordination reads the substrate, so keep the substrate true.
 
