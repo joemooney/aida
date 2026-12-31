@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586Z
-modified_at: 2026-12-31T04:06:35.319207808Z
+modified_at: 2026-12-31T04:07:44.828456920Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -872,6 +872,32 @@ comments:
   created_at: 2026-12-31T04:06:35.319203896Z
   modified_at: 2026-12-31T04:06:35.319203896Z
   session_id: 01a2ca42c89e
+- id: 01a2ca48-4b9c-7592-a4d0-c879b494102a
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on PR 6759 (STORY-4458 slice 3A, 2b), round 2 of 4, head 0b53de60: request-changes confirmed. Round 3 on the same branch, Claude, one new commit. All six points now; there are no open points left for a round 4.
+
+    1. (blocking) SIZE. The archive reader accepts at most `MAX_ARCHIVED_RECORD` bytes. A live record above that limit is never moved: counted and named ("larger than the archive reader accepts"), in preview and run, and judged again under the lock on the bytes read there. One constant, used by both sides; the reader and its limit do not change. A record that stays keeps its parent live, as any other.
+    2. WAITS. A wait for a record lock lasts at most what is left of the 60 s, its sleeps included. `lock_grant_record_bounded` gets the longest wait as a parameter; its present caller passes the 2 s of today.
+    3. THE RECORD LOCK FILE is opened with O_NONBLOCK as well and must be a regular file by its open handle; else "lock error", and the run goes on. The present caller gets the same refusal as an error, in place of a hang. Nothing else changes in seat_authority.rs.
+    4. PREVIEW checks read only what the run will demand of folders that exist: the archive root and the shard are real directories of mode 700 on the live folder's file system. If the root fails, the preview says the refusal of the run and lists nothing. If only a shard fails, the run must not stop halfway because of it: such records are skipped and named ("its archive folder is not private"), the same in both modes, and the run goes on with other shards.
+    5. COUNT. An archive root that is a link or no directory is "not complete" (at least N), never a silent zero. Only a root that does not exist is (0, complete).
+    6. PARTIAL REPORT. When a run ends with an error after moves, the report so far is printed first (text or JSON, same form), then the error, exit code not zero.
+
+    TESTS through the command's entry point, each red without its line:
+    a. 65,536 bytes: moved, and the approval, the principal and the rebind still find it. 65,537 bytes: stays, named, all three as before. Grown between scan and lock: stays, named.
+    b. Two busy records and a budget of one second: the run ends within the budget plus a small margin (count the waits asked for; no bound on a loaded machine's clock).
+    c. A named pipe as the lock file of one record: named as lock error, the next record is moved. With a time limit of its own.
+    d. Shard with mode 755, shard as a link, root as a link: preview and run name the same records.
+    e. Count with the root as a link, as a dangling link, and absent.
+    f. An error after the first move (the rename itself fails, by a seam): the moved id stands in text and in JSON, exit code not zero.
+    The nine tests of round 2 stay green, and the 2a cases once more with the real command.
+
+    Go through the program once more for any other place where preview and run could differ, or where one bad record could stop all others, and name what you found in the PR text, also when it is nothing. Aim at 90 program and 220 test lines more. Never on a real grants folder, not even --dry-run.
+  created_at: 2026-12-31T04:07:44.828456920Z
+  modified_at: 2026-12-31T04:07:44.828456920Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
   author: joe
