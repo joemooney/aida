@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-09T19:29:25.521169433Z
-modified_at: 2026-12-27T13:04:09.779577863Z
+modified_at: 2026-12-31T04:58:05.574488942Z
 req_type: Story
 tags:
 - architecture
@@ -40,6 +40,13 @@ comments:
   created_at: 2026-12-27T13:04:09.779577863Z
   modified_at: 2026-12-27T13:04:09.779577863Z
   session_id: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+- id: 01a2ca76-634f-7130-96a2-fefcbddea2a3
+  author: joe
+  content: 'ADVISOR 2026-12-30, disposition: rejected. The protection holds (BUG-2911); the gain would only be template changes from such seats, which other lanes do.'
+  created_at: 2026-12-31T04:58:05.574488942Z
+  modified_at: 2026-12-31T04:58:05.574488942Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a25c9b-2d9f-70a0-9192-85e3cc174f8d
   author: joe
