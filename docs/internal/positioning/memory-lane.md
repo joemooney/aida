@@ -43,8 +43,9 @@ The expected visible footprint is:
   the store lives;
 - `.aida/project.toml` — the tracked manifest that says what the project is and
   why it exists;
-- `.gitignore` rules that deny `.aida/*` by default while allow-listing those
-  tracked exceptions;
+- `.gitignore` rules that deny `.aida/*` by default while allowing the
+  project files, including aliases, reserved paths, review rules, the regeneration
+  check map and discipline guides;
 - the git-canonical store itself, kept on the `aida-store` orphan branch and in
   the local `.aida-store/` worktree.
 
@@ -59,8 +60,8 @@ review.
 When someone notices `.aida/` in a repository, the answer should be short:
 
 > This project uses AIDA's memory lane. `.aida/config.toml` points to the
-> requirement store, `.aida/project.toml` describes the project, and the rest of
-> `.aida/` is local runtime state ignored by git.
+> requirement store, `.aida/project.toml` describes the project, and git ignores
+> local runtime state under `.aida/`.
 
 That is the adoption promise: discoverable when inspected, invisible during
 normal work.

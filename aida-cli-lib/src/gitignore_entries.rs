@@ -14,6 +14,36 @@ use crate::{gitignore_has_discipline_pack_allow_list, has_aida_runtime_deny_patt
 // trace:STORY-410 | ai:claude
 // ──────────────────────────────────────────────────────────────────────────
 
+// trace:BUG-3141 | ai:codex
+fn shared_entries(content: &str) -> String {
+    let mut block = String::new();
+    for path in [
+        ".aida/reserved-paths.toml",
+        ".aida/review-rules.toml",
+        ".aida/regen-check-map.toml",
+    ] {
+        if content.lines().any(|line| {
+            let line = line.trim();
+            let line = line.strip_prefix('!').unwrap_or(line);
+            let line = line
+                .strip_prefix('/')
+                .or_else(|| line.strip_prefix("**/"))
+                .unwrap_or(line);
+            line == path || Some(line) == path.strip_prefix(".aida/")
+        }) {
+            continue;
+        }
+        if block.is_empty() {
+            block.push_str(
+                "\n# Share project reservations, review rules and regeneration checks.\n\
+                 # Review and regeneration read these settings from committed revisions.\n",
+            );
+        }
+        block.push_str(&format!("!{path}\n"));
+    }
+    block
+}
+
 /// Append AIDA's `.gitignore` entries if any are missing. Returns `true` if a
 /// new entry was written (so callers can echo "updated .gitignore"); `false`
 /// if everything was already covered or the file had to be created from
@@ -142,10 +172,11 @@ pub(crate) fn add_aida_gitignore_entries(
         std::fs::write(
             &gitignore_path,
             format!(
-                "{}{}{}{}{}{}{}{}{}",
+                "{}{}{}{}{}{}{}{}{}{}",
                 store_entry,
                 runtime_entry,
                 project_manifest_entry,
+                shared_entries(""),
                 discipline_pack_entry,
                 claude_local_entry,
                 rules_sync_entry,
@@ -180,6 +211,11 @@ pub(crate) fn add_aida_gitignore_entries(
             .ends_with(".aida/project.toml")
     }) {
         file.write_all(project_manifest_entry.as_bytes())?;
+        wrote = true;
+    }
+    let shared = shared_entries(&content);
+    if !shared.is_empty() {
+        file.write_all(shared.as_bytes())?;
         wrote = true;
     }
     if !gitignore_has_discipline_pack_allow_list(&content) {
@@ -344,14 +380,58 @@ pub(crate) fn missing_advice(root: &std::path::Path) -> Option<String> {
         .or(Some("Run: aida scaffold apply".into()))
 }
 
-/// Appends the first init's file in bytes: an existing file is never read
-/// whole, and a link or a second name found after opening is not written.
+/// The lines of an ignore file that decide what is appended to it, each once,
+/// and whether the file ends with a newline. The file is read in pieces; every
+/// other line passes by, however long it is and however many there are.
+// trace:BUG-3141 | ai:claude
+fn named_lines(file: &mut std::fs::File) -> std::io::Result<(String, bool)> {
+    use std::io::Read;
+    const LONGEST: usize = 256;
+    let all = shared_entries("");
+    let mut names = std::collections::BTreeSet::new();
+    let (mut line, mut long, mut last) = (Vec::new(), false, b'\n');
+    let mut keep = |line: &mut Vec<u8>, long: &mut bool| {
+        let text = std::str::from_utf8(line).unwrap_or_default().trim();
+        if !std::mem::take(long)
+            && (has_aida_runtime_deny_pattern(text)
+                || text.ends_with(".toml") && shared_entries(text) != all)
+        {
+            names.insert(text.to_owned());
+        }
+        line.clear();
+    };
+    let mut piece = [0; 8192];
+    loop {
+        let n = file.read(&mut piece)?;
+        if n == 0 {
+            break;
+        }
+        for byte in &piece[..n] {
+            let blank = byte.is_ascii_whitespace();
+            if *byte == b'\n' {
+                keep(&mut line, &mut long);
+            } else if line.len() < LONGEST && !(line.is_empty() && blank) {
+                line.push(*byte);
+            } else if !blank {
+                long = true;
+            }
+        }
+        last = piece[n - 1];
+    }
+    keep(&mut line, &mut long);
+    let names = names.into_iter().collect::<Vec<_>>().join("\n");
+    Ok((names, last == b'\n'))
+}
+
+/// Appends the first init's file, without the lines of a shared file that the
+/// existing text already names. An existing file is never read whole, and a link
+/// or a second name found after opening is not written.
 pub(crate) fn append_rule(root: &std::path::Path, create: bool) -> std::io::Result<()> {
-    use std::io::{Read, Seek, SeekFrom, Write};
+    use std::io::Write;
     use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
     let scratch = tempfile::tempdir()?;
     add_aida_gitignore_entries(scratch.path(), ".aida-store").map_err(std::io::Error::other)?;
-    let block = std::fs::read(scratch.path().join(".gitignore"))?;
+    let block = std::fs::read_to_string(scratch.path().join(".gitignore"))?;
     let mut file = std::fs::OpenOptions::new()
         .read(true)
         .append(true)
@@ -362,21 +442,67 @@ pub(crate) fn append_rule(root: &std::path::Path, create: bool) -> std::io::Resu
     if !meta.is_file() || meta.nlink() != 1 {
         return Err(std::io::Error::other("it changed when opened"));
     }
-    let mut last = [b'\n'];
-    if meta.len() > 0 {
-        file.seek(SeekFrom::End(-1))?;
-        file.read_exact(&mut last)?;
-    }
-    if last != [b'\n'] {
+    // trace:BUG-3141 | ai:claude
+    let (names, ended) = named_lines(&mut file)?;
+    if !ended {
         file.write_all(b"\n")?;
     }
-    file.write_all(&block)
+    let shared = shared_entries(&names);
+    file.write_all(block.replace(&shared_entries(""), &shared).as_bytes())
 }
 
-pub(crate) fn hint_missing_rule(root: &std::path::Path) {
-    if let Some(advice) = missing_advice(root) {
+// trace:BUG-3141 | ai:codex
+pub(crate) fn reinit_gitignore(root: &std::path::Path) -> Result<()> {
+    use std::io::Write;
+    use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+    let path = root.join(".gitignore");
+    let mut block = shared_entries("");
+    let mut update = || -> std::io::Result<()> {
+        let flags = libc::O_NOFOLLOW | libc::O_NONBLOCK;
+        match std::fs::symlink_metadata(&path) {
+            Ok(m) if m.is_file() && m.nlink() == 1 => {}
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+            _ => return Ok(()),
+        }
+        let mut reader = std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(flags)
+            .open(&path)?;
+        let old = reader.metadata()?;
+        if !old.is_file() || old.nlink() != 1 {
+            return Err(std::io::Error::other("file changed when opened"));
+        }
+        let (content, _) = named_lines(&mut reader)?;
+        if has_aida_runtime_deny_pattern(&content) {
+            block = shared_entries(&content);
+            if !block.is_empty() {
+                let mut file = std::fs::OpenOptions::new()
+                    .append(true)
+                    .custom_flags(flags)
+                    .open(&path)?;
+                let m = file.metadata()?;
+                if m.dev() != old.dev() || m.ino() != old.ino() || m.nlink() != 1 {
+                    return Err(std::io::Error::other("file changed before append"));
+                }
+                file.write_all(block.as_bytes())?;
+                println!("  Done updated .gitignore");
+            }
+        }
+        Ok(())
+    };
+    if let Err(e) = update() {
+        let lines = block
+            .lines()
+            .filter(|l| l.starts_with('!'))
+            .collect::<Vec<_>>();
+        eprintln!(
+            ".gitignore: {e}. Add missing lines by hand: {}",
+            lines.join(" ")
+        );
+    } else if let Some(advice) = missing_advice(root) {
         eprintln!(".gitignore lacks the rule for .aida. {advice}");
     }
+    Ok(())
 }
 
 #[cfg(test)]
