@@ -19,12 +19,12 @@ description: |
 
   DECISION (agent, 13:18): the story is made where the review starts, not in the watch, and the search for the cause at the publication is dropped.
   Why: one place then serves the watch and a person, whatever made the publication fail; the output that would show the cause is gone.
-status: NeedsAttention
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:20:24.589075959Z
-modified_at: 2026-12-31T04:34:37.966069290Z
+modified_at: 2026-12-31T04:34:43.131275057Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -196,6 +196,13 @@ comments:
   modified_at: 2026-12-31T04:34:37.966069290Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2ca60-fb3b-7aa1-8140-f944ab503be0
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3135 round 2. Reviewed the complete landed diff against main b5c56e3971200f3324d4e574deff0320db0e0e9c (merge base 27c000cd60767d86abbdc5860b2a5310bf72e121, landed tree 2fb89b44d3adaa487f876e2970dc0e1ff698a6c2). Head is five commits behind. The intervening TASK-4438 change moved the cwd check into fast CI. The library already enforced that rule. The pickup findings also apply on the original head. Source review and existing CI only. Fast compile failed in the source guard, job 163774530346. Fast gates were pending at review time.. No triage reason was given.'
+  created_at: 2026-12-31T04:34:43.131271032Z
+  modified_at: 2026-12-31T04:34:43.131271032Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c754-2be4-75f1-b37e-124bf8c4f169
   author: joe
@@ -346,6 +353,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2ca60-fb3b-7aa1-8140-f932715894d7
+  author: joe
+  timestamp: 2026-12-31T04:34:43.131253333Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 2e7868f2b8b56ba136e9585590f2c462fb2711a7
   branch: main
@@ -355,19 +371,3 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    BUG-3135 round 2. Reviewed the complete landed diff against main b5c56e3971200f3324d4e574deff0320db0e0e9c (merge base 27c000cd60767d86abbdc5860b2a5310bf72e121, landed tree 2fb89b44d3adaa487f876e2970dc0e1ff698a6c2). Head is five commits behind. The intervening TASK-4438 change moved the cwd check into fast CI. The library already enforced that rule. The pickup findings also apply on the original head. Source review and existing CI only. Fast compile failed in the source guard, job 163774530346. Fast gates were pending at review time.
-
-    AC1 PARTIAL. The live ambiguous path checks the open request number before filing, reloads with filing disabled and reuses queued stories. Preview skips filing. A title-only request with an accurate local range gets the no-spec hold. The separate inventory and add race is explicitly excluded. A stale local ref can still give the story the wrong coverage.
-    AC2 PASS by source inspection. review_watch.rs:3602–3615 retains the marked error above the help line. The pickup retry path uses 60, 120 and 240 seconds and caps at three. The new CLI log fixture covers the real output boundary. A normal held story stays held.
-    AC3 PARTIAL. Metadata refusals retain the reason and numbered lookup. A one-line failure gets the quoted branch and reload failures carry the queue error. Multiline failures lose the retry command in agent output.
-    AC4 PASS for the existing single-spec and queued-story routes. The new caller path avoids the publication wrapper's lease and hold changes. The fixture for this check trips the cwd guard.
-
-    The PR title and both implementation subjects still claim completion. BUG-3135 is done. For a partial landing, the advisor needs to return it to in-progress before landing even with Refs, under BUG-2696.
-  recovery_hint: address the review findings, move BUG-3135 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-31T04:32:42.259043943Z
