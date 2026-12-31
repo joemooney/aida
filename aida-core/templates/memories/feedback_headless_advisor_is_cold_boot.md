@@ -13,7 +13,7 @@ Under `--no-human=both`, when the orchestrator detects a punt it spawns a **fres
 
 **How to apply:**
 - Treat every memory write, doc seed, and refinement-to-acceptance edit as **training data for the cold-boot advisor**. Not a metaphor — literally what gets loaded at `claude -p` startup.
-- When you find yourself making a live judgment call you would want the headless advisor to make the same way, externalize it — memory if generic, spec comment if scoped to one spec, acceptance criterion if binding on the implementer. See [[feedback_explicit_paste_ready_prompts]], [[feedback_refinements_must_be_acceptance_criteria]].
+- When you find yourself making a live judgment call you would want the headless advisor to make the same way, externalize it — memory if generic, spec comment if scoped to one spec, acceptance criterion if binding on the implementer. See [[Talking with the person]], [[feedback_refinements_must_be_acceptance_criteria]].
 - Do NOT assume a running drain has any of *this* conversation's context. When triaging a NeedsAttention punt in the morning, the punt comment + spec acceptance is *all* the advisor had to work with.
 - Watch the structural ceiling: even a fully-substrate-rich headless advisor cannot replicate a live session's in-flight judgment. **Three trajectories** for closing the gap, in increasing operational cost:
   1. **Substrate enrichment** (what every memory write feeds). The headless advisor and a live one converge as the substrate grows. Compounding, no architectural change required. Always running.

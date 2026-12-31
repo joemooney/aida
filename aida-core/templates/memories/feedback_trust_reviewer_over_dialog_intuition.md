@@ -18,4 +18,4 @@ The reviewer role does the actual diff inspection — file paths, symbol referen
 
 The advisor's strength is strategic context (what should ship, what supersedes what); it is not code-level architecture verification. Hand that to the reviewer.
 
-Composes with [[verify-before-filing]] and [[run-help-before-suggesting-flags]] — same family: inspect the actual artifact, don't reason from context alone.
+Composes with [[feedback_verify_before_filing]] and [[feedback_run_help_before_suggesting_flags]] — same family: inspect the actual artifact, don't reason from context alone.

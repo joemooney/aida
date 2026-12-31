@@ -29,4 +29,4 @@ In-conversation action that IS fine: filing specs / comments / memories, small t
 
 **How to apply:** Check `AIDA_SESSION_ROLE` at the start of work. If `advisor`, default to the six responsibilities and route code work to an implementer. If unsure whether something crosses the implementation threshold, ask before implementing.
 
-Composes with [[pushback-on-overengineering]] (capture is balanced by scope discipline), [[check-in-flight-before-rejecting]], [[three-mode-autonomy-taxonomy]].
+Composes with [[feedback_pushback_on_overengineering]] (capture is balanced by scope discipline), [[feedback_check_in_flight_before_rejecting]], [[feedback_three_mode_autonomy_taxonomy]].

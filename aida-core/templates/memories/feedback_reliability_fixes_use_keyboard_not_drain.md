@@ -51,4 +51,4 @@ Recursive-failure-risk fixes ship slower (~1 hour at-keyboard vs ~30 min headles
 
 - [[feedback_self_test_via_dogfood_merge]] — the broader principle this refines for the recursive case
 - [[feedback_three_mode_autonomy_taxonomy]] — `--zen` mode is the correct surface for at-keyboard, advisor-on-standby work
-- [[feedback_advocate_not_be_passive]] — naming this refinement is advocacy; not naming it lets reliability fixes keep stalling
+- [[Seven responsibilities of the advisor]] — naming this refinement is advocacy; not naming it lets reliability fixes keep stalling

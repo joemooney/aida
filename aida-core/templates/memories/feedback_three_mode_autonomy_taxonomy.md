@@ -22,4 +22,4 @@ The discriminator is the *kind* of each prompt: a **confirmation** (mechanical y
 
 **How to apply:** When designing any agent-pause behavior, ask both questions separately — presence and consultation-appetite. Classify each prompt by kind. Make the first option of every prompt the smallest-valuable-slice / safe default, since auto-resolve picks option 1.
 
-Composes with [[pause-for-design-input]] and [[pushback-on-overengineering]].
+Composes with [[feedback_pause_for_design_input]] and [[feedback_pushback_on_overengineering]].
