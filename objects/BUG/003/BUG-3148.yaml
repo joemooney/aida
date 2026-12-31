@@ -21,11 +21,15 @@ created_at: 2026-12-30T19:42:01.425858611Z
 modified_at: 2026-12-31T16:53:47.984050011Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:33123519
 - deferred-comment:finding-hash:4087b618
+- deferred-comment:finding-hash:4404473d
+- deferred-comment:finding-hash:7bc3dd88
 - deferred-comment:finding-hash:b0da82a8
 - deferred-comment:finding-hash:cc64abf5
 - deferred-comment:finding-hash:ed2d0edf
 - deferred-comment:finding-hash:f1273b23
+- deferred-comment:finding-hash:ff995109
 relationships:
 - rel_type:
     custom: implemented-by
@@ -229,6 +233,54 @@ comments:
   created_at: 2026-12-31T16:48:04.201350468Z
   modified_at: 2026-12-31T16:48:04.201350468Z
   session_id: 01a2cc80dec9
+- id: 01a2cd02-d7cd-7f91-b961-28c82ee1c6ad
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ff995109
+
+    from-review:BUG-3148
+    Reviewed sha: 17f08bc4c16988746078800303de6f8fba48de80
+
+    BUG-3148.acb5fc28. The changed bug_3148_report_and_reclaim fixture still inserts a prebuilt finding into build_report and supplies empty DiskInputs. The new scheduled fixture only covers healthy disks. Exercise the actual add_other_disks path with a low home device and healthy monitored devices, asserting zero floor-reclaim calls and the caches-elsewhere action. The pinned base already excluded added disks from floor reclaim.
+  created_at: 2026-12-31T16:50:45.325093210Z
+  modified_at: 2026-12-31T16:50:45.325093210Z
+  session_id: 01a2ccfff28a
+- id: 01a2cd02-d868-7e93-82cf-4d12a045c18b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4404473d
+
+    from-review:BUG-3148
+    Reviewed sha: 17f08bc4c16988746078800303de6f8fba48de80
+
+    BUG-3148.ac353f09. The new growth fixtures inject avail directly. The real-directory test only checks avail <= total, so substituting f_bfree for f_bavail would survive. Add a counter fixture with distinct reserved and available blocks and assert the reported free space and growth inputs. Both probes already use f_bavail on main and in this PR.
+  created_at: 2026-12-31T16:50:45.480277891Z
+  modified_at: 2026-12-31T16:50:45.480277891Z
+  session_id: 01a2ccfff28a
+- id: 01a2cd02-d904-70e0-aa35-e1182a511d55
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:33123519
+
+    from-review:BUG-3148
+    Reviewed sha: 17f08bc4c16988746078800303de6f8fba48de80
+
+    BUG-3148.acebefaa. The changed manual no-walk test uses empty folders and no scheduled sampling. The new scheduled tests replace growth_stats with a synthetic function. Exercise a real additional folder in the scheduled sampling path with an observable probe count or a no-descent fixture. The new code reads counters only by inspection.
+  created_at: 2026-12-31T16:50:45.636024541Z
+  modified_at: 2026-12-31T16:50:45.636024541Z
+  session_id: 01a2ccfff28a
+- id: 01a2cd02-d9a0-7792-ba46-4a7967c9851f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7bc3dd88
+
+    from-review:BUG-3148
+    Reviewed sha: 17f08bc4c16988746078800303de6f8fba48de80
+
+    BUG-3148.ac560a50. The new per-device overlap behavior lacks a direct regression test. The existing task_4375_overlapping_reclaiming_runs_make_the_rate_unknown only calls the aggregate helper with empty disks. Feed overlapping positive credits on one device and an independent 41 GiB/day rate on another, and assert only the latter appears in the warning.
+  created_at: 2026-12-31T16:50:45.792864398Z
+  modified_at: 2026-12-31T16:50:45.792864398Z
+  session_id: 01a2ccfff28a
 - id: 01a2cd04-d3a0-76c2-a359-bb29e659d41a
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3148-which-grows` at head `17f08bc4c16988746078800303de6f8fba48de80`.'
