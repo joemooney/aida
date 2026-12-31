@@ -168,7 +168,7 @@ commit and publish it with
 `aida ship <SPEC> --from-seat <clone> --commit-pending '<subject> (<SPEC>)'`.
 Both commands accept `--commit-body-file <file>` for an optional UTF-8 body,
 including required trailers such as `Help-Golden: unchanged`. The body follows
-the subject and a blank line. For native declarations, the host
+the subject and a blank line. The file becomes the text of the new pull request. For native declarations, the host
 rewrites completion-bearing body trailers to `(Refs ID)` groups; only the
 validated subject grants completion credit. Other body text is preserved.
 <!-- trace:TASK-3736 | ai:codex -->
