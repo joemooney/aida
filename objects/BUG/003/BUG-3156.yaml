@@ -1,0 +1,32 @@
+id: 01a2c9dc-fd4d-72b2-9de1-41e910c1fbf2
+spec_id: BUG-3156
+agreed_id: BUG-3156
+title: aida doctor waits for ever when .gitignore is a pipe
+description: |-
+  Found by the review of PR 6767 (BUG-3113), present on main before it.
+
+  `aida doctor` without a section asks git for the state of the checkout in two older places, `main_checkout_drift::scan` (main_checkout_drift.rs, about line 169) and `doctor/uncommitted_scaffold.rs` (about lines 9 and 93). Neither has a time limit. With a pipe that nobody writes to as `.gitignore`, and an untracked file, git waits for ever and so does `aida doctor`.
+
+  Also here: the line that repeated `init` and `scaffold apply` print for a `.gitignore` that is a link advises adding the rule to it by hand. Git does not read a linked `.gitignore`, so that advice can not help.
+
+  ## Acceptance Criteria
+  - [ ] In a set-up project with a pipe as `.gitignore` and one untracked file, plain `aida doctor` ends within its time limit and says in one line for each check that could not be done that git did not answer.
+  - [ ] Every other section of the same `doctor` run is reported as without the pipe.
+  - [ ] With an ordinary `.gitignore` the output of `aida doctor` is unchanged.
+  - [ ] The line about a linked `.gitignore` says that git does not read it and that the checkout needs a real file; the tests that quote the line are brought up to date.
+status: Approved
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T02:10:32.909864626Z
+modified_at: 2026-12-31T02:10:32.909864626Z
+req_type: Bug
+filed_at:
+  code_sha: 27c000cd60767d86abbdc5860b2a5310bf72e121
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 27c000cd607
+  vendor: claude
+  session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
