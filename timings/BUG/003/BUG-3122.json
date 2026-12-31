@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3122",
+  "publishes": [
+    {
+      "at": "2026-12-31T05:39:25.805220608Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-30T09:08:45.937125061Z",
+      "spec": "BUG-3122",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T09:08:45.939617616Z",
+      "spec": "BUG-3122",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drain"
+      }
+    },
+    {
+      "ts": "2026-12-30T20:57:49.538101300Z",
+      "spec": "BUG-3122",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6791,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "be3161674712c318c9022f23d63fbcfc6dbe9741"
+      }
+    },
+    {
+      "ts": "2026-12-30T20:58:28.724417360Z",
+      "spec": "BUG-3122",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-3122 — PARTIAL. Round 1, full eight-file diff, head be3161674712c318c9022f23d63fbcfc6dbe9741. Reviewed landed tree e3b761b6bc7cdcba8abd32b1cafab70829cf95c2 against main 9113063ab7879df11478807a2365b59c5d32d79c. The head is three commits behind. The intervening BUG-3131 mount retry changes in seat_clone.rs do not affect these findings. CI pending at review time (fast gates and fast compile). Source review and implementer evidence only.\nBUG-3122 bug protocol — PR touches at least one test file: met. Both bug_home_038_seat_publish_tests.rs and story_1662_standalone_implementer_tests.rs changed.\nBUG-3122.ac3ea8fa — unverified. The new command test checks one exact stderr line, successful return and recorded message for a fresh branch. A pushed branch without an open PR suppresses the line.\nBUG-3122.acdaf2fd — unverified. The text-file and loose-ref cases stay quiet. A whitespace-only file and an existing PR with a large packed-ref file each trigger the note.\nBUG-3122.acf9b6e2 — verified by source inspection of cargo test -p aida-cli-lib bug_3122. The isolated fixture invokes parsed SHIP early dispatch and checks the recorded message and exact stderr count. Removing the line changes the missing-body count from one to zero. The implementer reports four failing fault injections and six passing restored cases.\nBUG-3122.acfdb67f — verified by NATIVE_STOP_CONTRACT, both aida-pickup templates and cargo test -p aida-cli-lib bug_2493_native_prompts_name_safe_body_file_surface. All three instruct the lane to supply changes, validation and open work in the body file. The test checks the wording in launch and command text and the file option in the skill.\nThe supplied untraced list is covered by the changed tests and source checks above. The repair fixture only creates a loose tracking ref. The host already captures launch PR evidence in standalone_implementer.rs:2006 and lane_result.rs:299. The new check uses local refs instead. Main recorded declarations silently, including supplied blank files and repairs. The merge-base diff adds the warning and ref heuristic. The PR title and sole commit subject both end in (BUG-3122). BUG-3122 is Done. Keep the spec open until the gaps are resolved.",
+        "recovery_hint": "address the review findings, move BUG-3122 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-30T20:59:25.456628944Z",
+      "spec": "BUG-3122",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T20:59:25.501014063Z",
+      "spec": "BUG-3122",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T22:40:20.442204301Z",
+      "spec": "BUG-3122",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6791,
+        "verdict": "APPROVED",
+        "reviewed_sha": "9d584589e6bcb5304462bd735d9fd0ce614b0ffd"
+      }
+    },
+    {
+      "ts": "2026-12-31T02:10:19.524657838Z",
+      "spec": "BUG-3122",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T03:16:34.978497955Z",
+      "spec": "BUG-3122",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6791,
+        "verdict": "APPROVED",
+        "reviewed_sha": "446209a6ef3c39dae712ff2d9500ceeae7bdc71a"
+      }
+    },
+    {
+      "ts": "2026-12-31T04:57:03.763082976Z",
+      "spec": "BUG-3122",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6809,
+        "verdict": "APPROVED",
+        "reviewed_sha": "4e2ffcc75186553ae1ff08b87e065f5faa7345dc"
+      }
+    },
+    {
+      "ts": "2026-12-31T05:39:25.510453938Z",
+      "spec": "BUG-3122",
+      "seat": "product",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-31T05:39:25.513888898Z",
+      "spec": "BUG-3122",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
