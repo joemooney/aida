@@ -290,10 +290,12 @@ fn send_with_notes(at: &MailPlace, req: SendMail, notes: &mut Vec<Note>) -> Resu
             Some(resolved)
         }
         None => {
-            let d = directory().map_err(failed)?;
+            // Check before loading the directory can reconcile relay runs.
+            // trace:STORY-4656 | ai:codex
             let query = req
                 .in_reply_to
                 .ok_or_else(|| Invalid.refuse(anyhow!(req.words.missing_target)))?;
+            let d = directory().map_err(failed)?;
             let parent = reply(&at.book(), query)?;
             let (name, resolved) =
                 (req.reply_recipient)(&d, &parent, req.queue_for_role, notes).map_err(denied)?;
@@ -330,19 +332,20 @@ fn send_with_notes(at: &MailPlace, req: SendMail, notes: &mut Vec<Note>) -> Resu
     let merged = book.as_ref().map_or(&[][..], |b| b.messages());
     // trace:BUG-1534 | ai:claude
     if !req.allow_second_person && !mailbox::second_person_terms(&body).is_empty() {
-        let recent;
-        let messages = if merged.is_empty() {
-            let local = mailbox_store::read_local_messages(root).map_err(failed)?;
-            let canonical =
-                mailbox_store::read_canonical_messages(at.store_root).unwrap_or_default();
-            recent = mailbox::merge_dedup(&local, &canonical);
-            &recent
-        } else {
-            merged
-        };
-        if let Some(reason) =
-            mailbox::second_person_multicast_refusal(messages, &sender.name, &to, &body, now())
-        {
+        // Use the full history for detection and the caller's view for disclosure.
+        // trace:STORY-4656 | ai:codex
+        let local = mailbox_store::read_local_messages(root).map_err(failed)?;
+        let canonical = mailbox_store::read_canonical_messages(at.store_root).unwrap_or_default();
+        let recent = mailbox::merge_dedup(&local, &canonical);
+        let visible = |m: &Message| at.book().messages().contains(m);
+        if let Some(reason) = mailbox::second_person_refusal_with_visibility(
+            &recent,
+            &sender.name,
+            &to,
+            &body,
+            now(),
+            visible,
+        ) {
             return Err(denied(anyhow!("send refused: {reason}.\n  Name the seat whose claim it is (\"claude-reviewer-1's tally\", not \"your tally\"), \
                 or write one body per recipient.\n  {}", req.words.second_person)));
         }

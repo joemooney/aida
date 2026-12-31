@@ -565,9 +565,9 @@ pub fn tool_descriptors() -> Value {
                 "properties": {
                     "body": { "type": "string", "description": "The message body.", "example": "can you re-check the auth flow in PR-42? CI flaked once." },
                     "subject": { "type": "string", "description": "Short subject shown by inbox and notice views (mirrors `aida mailbox send --subject`). Optional: messages without one derive their display subject from the first non-empty body line.", "example": "Review requested" },
-                    "to": { "type": "string", "description": "Recipient agent id. Omit and set broadcast=true to reach all.", "example": "codex" },
+                    "to": { "type": "string", "description": "Recipient agent id. Omit in a reply to reach the parent's sender. broadcast=true overrides either route and reaches every agent.", "example": "codex" },
                     "broadcast": { "type": "boolean", "description": "Send to every agent instead of a single recipient.", "example": true },
-                    "thread": { "type": "string", "description": "Attach to an existing thread id (default: start a new thread).", "example": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b" },
+                    "thread": { "type": "string", "description": "Select an existing thread by its id, a message id or a unique message id prefix. Omit to inherit the parent's thread in a reply or start a new thread otherwise.", "example": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b" },
                     "in_reply_to": { "type": "string", "description": "Id of the message this replies to.", "example": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b" },
                     "from": { "type": "string", "description": "Sender id (default: this server's agent/user identity).", "example": "claude" },
                     "urgent": { "type": "boolean", "description": "Flag as an urgent escalation so it is surfaced out-of-band (statusline nag) instead of sitting unseen. Lightweight: normal vs urgent only.", "example": true },

@@ -1386,6 +1386,11 @@ fn try_emit(project_root: &Path, ev: &Event) -> std::io::Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
+    // trace:STORY-4656 | ai:codex
+    if matches!(ev.kind, EventKind::MailReceived { .. }) {
+        let (_, file) = open_events(project_root, libc::O_WRONLY | libc::O_CREAT)?;
+        return append_event(file, ev);
+    }
     let file = std::fs::OpenOptions::new()
         .create(true)
         .append(true)

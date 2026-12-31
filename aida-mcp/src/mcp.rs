@@ -1254,6 +1254,9 @@ impl<'a> McpServer<'a> {
             );
         }
 
+        // Keep the engine's ID refusal code through the common result envelope.
+        // trace:STORY-4656 | ai:codex
+        let mut send_code = None;
         let result = match tool_name {
             // Spec-graph tools
             "list_requirements" => self.tool_list_requirements(&arguments),
@@ -1264,7 +1267,10 @@ impl<'a> McpServer<'a> {
             "add_comment" => self.tool_add_comment(&arguments),
             "add_relationship" => self.tool_add_relationship(&arguments),
             "query_graph" => self.tool_query_graph(&arguments),
-            "send_message" => self.tool_send_message(&arguments),
+            "send_message" => self.tool_send_message(&arguments).map_err(|e| {
+                send_code = Some(e.code);
+                e.message
+            }),
             "read_inbox" => self
                 .tool_read_inbox_planned(&arguments)
                 .map(|(text, plan)| {
@@ -1386,7 +1392,11 @@ impl<'a> McpServer<'a> {
             Err(e) => JsonRpcResponse::success(
                 id.clone(),
                 cache_labelled_result(
-                    McpError::classify(tool_name, &e).to_result_value(),
+                    match send_code {
+                        Some(code) => McpError::new(tool_name, code, e),
+                        None => McpError::classify(tool_name, &e),
+                    }
+                    .to_result_value(),
                     &cache_scope,
                 ),
             ),
@@ -2941,8 +2951,8 @@ impl<'a> McpServer<'a> {
     /// `broadcast: true` to all; `from` defaults to this server's identity.
     // trace:STORY-493 trace:TASK-604 | ai:claude
     // trace:STORY-4656 | ai:codex
-    fn tool_send_message(&self, args: &Value) -> Result<String, String> {
-        use aida_cli_lib::mailbox_engine::{self, MailPlace, SendMail, Target, Words};
+    fn tool_send_message(&self, args: &Value) -> Result<String, McpError> {
+        use aida_cli_lib::mailbox_engine::{self, MailPlace, RefusalKind, SendMail, Target, Words};
         use aida_cli_lib::{mail_provenance, mail_received, mail_sender, resolve_reply_recipient};
         const WORDS: Words = Words {
             missing_target: "specify `to` (an agent) or `broadcast: true`",
@@ -2951,10 +2961,9 @@ impl<'a> McpServer<'a> {
             second_person: "pass allow_second_person: true if the reader really is meant as you.",
             queue_hint: false,
         };
-        let body = args
-            .get("body")
-            .and_then(Value::as_str)
-            .ok_or("Missing required parameter: body")?;
+        let body = args.get("body").and_then(Value::as_str).ok_or_else(|| {
+            McpError::classify("send_message", "Missing required parameter: body")
+        })?;
         let field = |key: &str| {
             args.get(key)
                 .and_then(Value::as_str)
@@ -2999,8 +3008,15 @@ impl<'a> McpServer<'a> {
                 .collect::<Vec<_>>()
                 .join("\n")
         };
-        let mut sent =
-            mailbox_engine::send(&at, req).map_err(|r| lines(format!("{:#}", r.cause), r.notes))?;
+        let mut sent = mailbox_engine::send(&at, req).map_err(|r| {
+            let message = lines(format!("{:#}", r.cause), r.notes);
+            let code = match r.kind {
+                RefusalKind::Ambiguous => McpErrorCode::InvalidArg,
+                RefusalKind::NotFound => McpErrorCode::NotFound,
+                _ => return McpError::classify("send_message", &message),
+            };
+            McpError::new("send_message", code, message)
+        })?;
         sent.notes.extend(home.send_note());
         Ok(lines(
             format!("Message sent: {} (thread {})", sent.id, sent.thread),
