@@ -24,7 +24,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:20:24.589075959Z
-modified_at: 2026-12-31T04:32:42.259043943Z
+modified_at: 2026-12-31T04:34:37.966069290Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -181,6 +181,21 @@ comments:
   created_at: 2026-12-31T04:32:42.549995807Z
   modified_at: 2026-12-31T04:32:42.549995807Z
   session_id: 01a2ca5addaa
+- id: 01a2ca60-e859-7930-995e-c949bd461840
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on review 2 of PR 6798 (14b07516, BUG-3135). Round 3 of 4, one commit on the same branch, codex. All five points are true and small.
+    1. TEST. `bug_3135_caller` calls `set_current_dir` in a function without the isolation guard in it; the source guard refuses that. Put the guard into the test itself or hand the folder to the command. The source guard stays as it is and runs before the push (`cargo test -p aida-ci-guards --lib`): it was not run on the last head.
+    2. THE SPECS COME FROM THE COMMIT THE FORGE SHOWS. The pickup has read the request's metadata; its head commit goes with `AutoQueueOrigin::Pickup` (number and head), and the maker counts the specs from exactly this commit, not from a branch name that can stand elsewhere on this computer. The object is missing here: fetch the request's head once; still missing: the end that IS tried again. Test: a local branch at an older commit that names a third spec; the two right ones are linked.
+    3. THE WHOLE REASON ON ONE LINE. The reason is flattened as on the metadata path before it stands in front of the command. Test with a forge that answers two lines: both, and the whole quoted command, are in what a person reads, in the plain and in the redirected form.
+    4. NO STATUS CHANGE BY THE BRANCH'S NAME. The pickup uses the maker without the status change (`try_auto_queue_pr_review_unbumped`); the pickup itself moves nothing but the story it takes. Test: branch `task-91-fix`, two other specs; TASK-91 stays Approved.
+    5. The title stays "(BUG-3135)".
+    Then, before the push: merge main if PR 6807 (BUG-3143) is there by then; both change review_watch.rs, and both changes stay.
+    Look at nothing else; aim at 25 program and 70 test lines. If the fourth review still finds a hole in this way, the change is cut down to the kept reason and the later tries, and the making of the story goes to a spec of its own.
+  created_at: 2026-12-31T04:34:37.966069290Z
+  modified_at: 2026-12-31T04:34:37.966069290Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c754-2be4-75f1-b37e-124bf8c4f169
   author: joe
