@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-31T08:09:55.393185721Z
+modified_at: 2026-12-31T08:09:57.433696499Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18382c08
@@ -874,6 +874,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: STORY-4658 round 2. Reviewed the complete landed diff from 09cf9debca463686ca5a7dccdf09e909a44a0f8b to 6a67cd3a4f4b98f0f12a9b98543fdfd3588233be and attributed the changes against merge base 1a1bdf02942b6e1a7b6cabbae86f9b07e87bcde9. The head is ten commits behind. The intervening queue_cmd/work.rs changes concern reviewer collection and the store-writer inventory changes are separate. No finding depends on those edits. CI pending at review time. Fast gates passed. Source review and reported mutation evidence only. No local builds or tests.. No triage reason was given.'
   created_at: 2026-12-31T08:09:55.393174522Z
   modified_at: 2026-12-31T08:09:55.393174522Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb26-0b07-7c30-bd6b-ced0a8ed8795
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-31 on review 2 of PR 6799 (83d1055c, STORY-4658 slice 2). Round 3 of 4: one commit on that head. Both blocking findings are true, I checked them in the code; the first deferred one comes along, then the title "(STORY-4658)" is right as it stands.
+    1. PUBLICATION OF THE ADDED ROW. The queue command now runs inside the program, so what the command does AFTER itself on main is missing (git_backend_cmd.rs ~2064: `maybe_auto_push_store(.., StoreAutoPushMode::PerWrite, "per-write")`). After the writer lock is released, and only when a row was really added, the same call is made with the same mode; with the setting off nothing is published, as on main. Look what else the command does behind itself on that way (`command_triggers_per_write_auto_push` and what stands beside it) and name it in the text. The lock is never held during a push. The store path is the one the command itself would have used; a legacy store without git: nothing, as on main.
+       Test: a store with a reachable made-up remote (a folder), `per-write` on: after the implicit add the row is on the remote before phase one; setting off: it is not. Must fail: the call taken out.
+    2. A START BY UUID (or any scope the lookup skips). "Not asked" is not "asked, there is none". When the lookup was skipped because the scope is not a single spec (`single_spec_pickup_scope`), the pause question gets no observation, so the rule asks the forge itself with the resolved ID, and that only during a pause (it does so already for `None`). Without a pause the number of forge calls stays that of main: count it.
+       Test: paused, an open request for the spec, no tree, start by the UUID with an explicit branch: goes on; the same with no open request: refused with 45; no pause: the same calls as main. Must fail: skipped treated as "no request".
+    3. A PAUSE THAT BEGINS DURING A CODEX START (dispatch.rs, run of the detached lane): exit code 45 without an acceptance, for an `impl` request, while the pause file says paused (or can not be read): `RunnerOutcome::Deferred`, the request goes back to waiting. 45 without a pause stays Failed as on main. Test for both; must fail: always Failed.
+    NOTHING ELSE. Aim at 25 program and 110 test lines, stop above 60 or 200. The request's text: a short part for round 3.
+    MAIN: this head conflicts with #6805 (auto_complete.rs), which lands first. If #6805 is on main when the lane starts, the launcher's merge comes first; if not, do not wait for it, main is merged afterwards.
+  created_at: 2026-12-31T08:09:57.433696499Z
+  modified_at: 2026-12-31T08:09:57.433696499Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
