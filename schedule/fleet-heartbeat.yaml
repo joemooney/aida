@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: '7 lanes alive (5 dell1, 2 dell2), logs under a minute old; 8 open PRs: 2 ready (6833 approved, CI; 6831 in review), 6 drafts in rework; oldest stall BUG-3118, waits for a Claude lane; one question open for the operator'
+due_since: 2026-12-31T18:05:55.311967275Z
+due_reason: every 1h
