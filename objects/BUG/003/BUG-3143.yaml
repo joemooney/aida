@@ -30,12 +30,12 @@ description: |
 
   DECISION (agent, 2026-12-30 21:42): not noticed within ten minutes, but at the next review; the limit of three attempts stays.
   Why: the smaller change needs no watcher of its own, and the limit protects against endless paid reviews.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:16.139167678Z
-modified_at: 2026-12-31T06:58:13.216122042Z
+modified_at: 2026-12-31T07:02:25.006430390Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:09aec7b9
@@ -422,6 +422,13 @@ history:
 
       DECISION (agent, 2026-12-30 21:42): not noticed within ten minutes, but at the next review; the limit of three attempts stays.
       Why: the smaller change needs no watcher of its own, and the limit protects against endless paid reviews.
+- id: 01a2cae8-33ee-76f3-a67e-64022752f967
+  author: aida-session-start
+  timestamp: 2026-12-31T07:02:25.006429836Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
