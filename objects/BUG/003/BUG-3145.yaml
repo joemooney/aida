@@ -33,7 +33,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T18:19:59.047930627Z
-modified_at: 2026-12-30T18:34:01.039092336Z
+modified_at: 2026-12-31T07:21:45.161216963Z
 req_type: Bug
 comments:
 - id: 01a2c834-76a0-7560-9c1a-bf8149ff8e44
@@ -55,6 +55,13 @@ comments:
   content: 'ADVISOR SIGN-OFF 2026-12-30: brief-BUG-3145.md fb6c91069791.'
   created_at: 2026-12-30T18:34:01.039092336Z
   modified_at: 2026-12-30T18:34:01.039092336Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2caf9-e907-7772-9676-4b0a359b8714
+  author: joe
+  content: 'ADVISOR 2026-12-31: brief signed anew, sha 335886c215b9; only the stop limit of the lines is higher. de35144e935e is void.'
+  created_at: 2026-12-31T07:21:45.161216963Z
+  modified_at: 2026-12-31T07:21:45.161216963Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
