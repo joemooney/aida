@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:56.150216752Z
-modified_at: 2026-12-31T06:30:33.480088849Z
+modified_at: 2026-12-31T07:59:17.982191137Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:440cb8c6
@@ -159,6 +159,24 @@ comments:
   modified_at: 2026-12-31T06:27:16.777806548Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb1c-4851-7712-ae27-daf87b65b134
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 7fa54f017521387295ba8ec32845c5fa46758ce3 and the native working diff. I examined the merge-base diff, all three pending files and the untracked-file listing. The worktree contains only the requested edits.
+
+    AC1: [evidence: behavioral-test] dev_autopromote.rs:1165–1216 and story_1689_dev_autopromote_tests.rs:2539–2600. bug_3144_older_green launched the parent at second 25 with zero waits. bug_3144_shared_limit asked only the newest unanswered SHA again. bug_3144_red stopped on the answer. The retry keeps the original search stop and replaces the skipped entry at its original index. The per-SHA attempt count starts at one and increments once per admitted retry.
+    AC2: [evidence: behavioral-test] dev_build.rs:2838 and tests:2518,2656. bug_3144_unreachable recorded the timestamped forge warning, preserved the live metadata and made no launch. bug_3144_clears checked the transition to pending.
+    AC3: [evidence: behavioral-test] dev_autopromote.rs:922–958 and tests:2603,2642. bug_3144_fetch exercised timeouts and errors with 45 and 44 seconds remaining, checked the failure line and preserved an earlier scan through an unchanged tick. bug_3144_empty_scan verified the later unknown status.
+    AC4: [evidence: behavioral-test] tests:2508,2518,2673,2709 and forge.rs:7046–7099. The first recovery launched on the same tick. The real GitHub commit_checks reader ran a temporary forge program under a simulated clock. Both workflow lookups started, the second used the last available time and the scan recorded forge did not answer. The test checked the full request allowance before and after the guard.
+
+    Probes in order. I checked NoAnswer classification, status wording and the attempt log against their consumers. The optional JSON field and old scan fixture still parse. Zero, one and multiple unanswered commits use the same first pass. I traced the GitHub pagination, workflow and status calls and GitLab status pages to the shared timeout. An expired scope refuses a request. A failed fetch or unanswered check still blocks promotion. No authority change or contract clause change. The first walk retains the existing per-request ceiling. Tests used temporary directories and simulated time.
+
+    I corrected the fake clock borrow, reset the fetch fixture before the next tick, and checked the actual timeout boundary at the third request. The store-writer scan flagged the vector truncation, which now drains the obsolete entries. All six faults failed their matching tests in a serial run with 12 passing controls. The restored diff matched the saved patch and all 12 passed again. The CLI build, formatting, portability, 37 Python tests, writer inventory, 63 guards and 53 fast source gates passed. The wider run passed 258 tests. aida_sized_relay_native_statuses_reach_required_pr_and_train_gates failed on git ls-files in the lane. The original head reproduced that failure three times. The host owns the publication checks.
+  created_at: 2026-12-31T07:59:17.982191137Z
+  modified_at: 2026-12-31T07:59:17.982191137Z
+  session_id: 01a2caca7b22
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c810-4820-71d1-8ecc-a88c18ff7de4
   author: joe
