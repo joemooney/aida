@@ -63,6 +63,8 @@ pub(crate) const STATE_COMPLETED: &str = "completed";
 /// Member state: the seat exited successfully without publishing work.
 // trace:TASK-3608 | ai:codex
 pub(crate) const STATE_NO_CHANGE: &str = "no-change";
+// trace:BUG-3130 | ai:codex
+pub(crate) const STATE_HELD: &str = "held";
 /// Member state: the spec's lifecycle stopped on a phase failure.
 pub(crate) const STATE_FAILED: &str = "failed";
 
@@ -1176,7 +1178,10 @@ pub(crate) fn set_member_result(
     result: &crate::auto_complete::OrchestrationResult,
     pr: Option<u32>,
 ) {
-    if result.exit_code == 0 && result.no_change {
+    if let Some(hold) = &result.held_reason {
+        let pr = hold.draft.and_then(|n| u32::try_from(n).ok()).or(pr);
+        set_member_terminal_state(project_root, spec, STATE_HELD, pr);
+    } else if result.exit_code == 0 && result.no_change {
         set_member_terminal_state(project_root, spec, STATE_NO_CHANGE, None);
     } else {
         set_member_outcome(project_root, spec, result.exit_code == 0, pr);
@@ -1434,9 +1439,9 @@ fn member_line(member: &DrainMember) -> String {
             glyph(crate::glyphs::Glyph::Check),
             "completed".green().to_string(),
         ),
-        STATE_NO_CHANGE => (
+        STATE_HELD | STATE_NO_CHANGE => (
             glyph(crate::glyphs::Glyph::Info),
-            "no-change".dimmed().to_string(),
+            member.state.dimmed().to_string(),
         ),
         STATE_FAILED => (
             glyph(crate::glyphs::Glyph::Cross),
@@ -1524,7 +1529,7 @@ fn member_line_with_pacing(
         }
     } else if matches!(
         member.state.as_str(),
-        STATE_COMPLETED | STATE_FAILED | STATE_NO_CHANGE
+        STATE_COMPLETED | STATE_FAILED | STATE_NO_CHANGE | STATE_HELD
     ) {
         let mut bits = Vec::new();
         if let Some(finished_at) = member.finished_at.as_deref() {
@@ -2817,6 +2822,66 @@ mod tests {
         assert!(failed.finished_at.is_some());
         assert_eq!(read.current_phase, None);
         assert_eq!(read.phase_started_at, None);
+    }
+
+    // trace:BUG-3130 | ai:codex
+    #[test]
+    fn bug_3130_c_live_hold() {
+        use crate::auto_complete::{Hold, OrchestrationResult};
+        for draft in [Some(77), None] {
+            let dir = tempfile::tempdir().unwrap();
+            let root = dir.path();
+            let mut state = batch_state();
+            state.pipeline_depth = 2;
+            state.write(root).unwrap();
+            set_member_outcome(root, "STORY-301", true, Some(80));
+            let mut result = OrchestrationResult::ok();
+            result.held_reason = Some(Hold {
+                summary: "held".into(),
+                draft,
+            });
+            set_member_result(root, "STORY-285", &result, draft.is_none().then_some(77));
+            set_phase(root, "STORY-276", 1, "implementer");
+            let state = DrainState::read(root).unwrap();
+            let held = &state.members[1];
+            assert_eq!(held.state, STATE_HELD);
+            assert_eq!(held.pr, Some(77));
+            assert!(held.finished_at.is_some());
+            let view = render_human(&state, false);
+            assert!(view.contains("1 merged, 1 in flight"), "{view}");
+            assert!(view.contains("last ship: STORY-301"), "{view}");
+            let mode = crate::orchestrator_cmd::describe_drain_mode(&state);
+            assert!(mode.contains("1/3 done, 0 queued"), "{mode}");
+            assert!(view
+                .lines()
+                .any(|line| line.contains("STORY-285") && line.contains("held")));
+            let wakes: Vec<_> = crate::events::read_all(root)
+                .into_iter()
+                .filter_map(|event| match event.kind {
+                    crate::events::EventKind::PhaseDonePr { pr } => Some(pr),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(wakes, [80]);
+        }
+    }
+
+    #[test]
+    fn bug_3130_g_resume_held() {
+        use crate::drain_resume::{resume_plan, ResumeFacts, ResumeOutcome};
+        let mut state = batch_state();
+        state.current = Some("STORY-301".into());
+        state.members[0].state = STATE_HELD.into();
+        state.members[0].pr = Some(77);
+        let plan = resume_plan(
+            false,
+            state.current.is_some(),
+            state.members[0].is_running(),
+            false,
+            &ResumeFacts::default(),
+        );
+        assert_eq!(plan, ResumeOutcome::NothingToResume);
+        assert!(!render_human(&state, false).contains("last ship:"));
     }
 
     // trace:TASK-3608 | ai:codex

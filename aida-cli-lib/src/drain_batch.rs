@@ -60,7 +60,9 @@ pub(crate) fn pipelined_child_result_sidecar_json(
         "inconclusive_reason": result.inconclusive_reason,
         "fast_gate_pending": result.fast_gate_pending,
         "shelved": result.shelved_reason.is_some(),
-        "held_reason": result.held_reason,
+        // trace:BUG-3130 | ai:codex
+        "held_reason": result.held_reason.as_ref().map(|h| &h.summary),
+        "held_draft": result.held_reason.as_ref().and_then(|h| h.draft),
         "no_change": result.no_change,
         // BUG-1930: the parent's consecutive-environmental-failure halt reads
         // the failure kind and reason; without them every pipelined member
@@ -171,10 +173,12 @@ pub(crate) fn parse_pipelined_child_result_sidecar(
             .get("no_change")
             .and_then(|v| v.as_bool())
             .unwrap_or(false),
-        held_reason: value
-            .get("held_reason")
-            .and_then(|v| v.as_str())
-            .map(|s| s.to_string()),
+        held_reason: value.get("held_reason").and_then(|v| v.as_str()).map(|s| {
+            auto_complete::Hold {
+                summary: s.to_string(),
+                draft: value.get("held_draft").and_then(|v| v.as_u64()),
+            }
+        }),
     })
 }
 
