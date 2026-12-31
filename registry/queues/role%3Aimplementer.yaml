@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2c7fb-9e21-76a0-bc88-7437e2dcd4b5
+  position: -2688000
+  added_by: role:implementer
+  note: 'PR 6814: first review: a user''s own line is overruled, a comment counts as a rule, a hand-written rule gets no lines, a write-protected complete file makes init fail'
+  added_at: 2026-12-31T07:58:50.432547274Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c336-4488-7123-87ce-35c3f1c03c25
   position: -2687000
   added_by: role:implementer
