@@ -22,7 +22,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T11:42:43.145976364Z
-modified_at: 2026-12-31T03:36:38.895699055Z
+modified_at: 2026-12-31T03:37:11.761887430Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:309f9caf
@@ -161,6 +161,34 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3130 — FAIL. Round 1. Reviewed all eight changed files at the original head against pinned main 2eec1f8d74f3f48a62e5e7b476f0de4b5eb70998 and landed tree d05981759d2e6679b55a950584defb4f3b830e96. The merge base is 27c000cd6076. None of the findings depends on the three intervening base commits. CI pending at review time. Source review and existing evidence only.. No triage reason was given.'
   created_at: 2026-12-31T03:36:38.895693654Z
   modified_at: 2026-12-31T03:36:38.895693654Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ca2c-52c2-7471-990b-37f20e903f77
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on PR 6805 (BUG-3130), round 1 of 4, head 32f11bb6: request-changes confirmed. Round 2 on the same branch, same vendor (codex), one commit, subject keeps (BUG-3130).
+
+    DO
+    1. No clock for "this drive's receipt". Read the names in `host-commits` once when the driver is made (missing folder = none). A receipt is this drive's when its name was NOT there at the start; then the draft stays. A name that was there is an earlier attempt's: marked ready as today (criterion 4). The two seconds of tolerance and `drive_started` go. If the folder cannot be read at the start or later, for any reason other than "not found": the draft stays and the error is printed.
+    2. A held member is not "completed". `set_member_result` (drain_state.rs) stores a state of its own when `held_reason` is set, also for the ordinary manual hold; it emits no PhaseDonePr. The counts "merged" and "last ship" leave it out. Go through EVERY reader of the member states (status text, JSON, resume, footer, icons, anything that treats an unknown state as running or open) and name each in the PR text with what it does with the new state. The member is finished, not running, and a resumed drain does not take it for shipped.
+    3. A failing `git log` is not "object missing". Only an object confirmed missing in the main checkout keeps today's ready action; any other failure keeps the draft and prints the error.
+    4. The recovery line (phase_driver_trait.rs ~1432) also names the ready command, from the same function as the other notice.
+    5. The batch does not recognise a draft by the text "PR-". Carry it as a field of the result, through the sidecar too; a sidecar without the field reads as "no draft".
+
+    NOT ASKED
+    - Finding 4 (another start after a transient failure): stays as it is. The phase failed, the retries are bounded, and a new commit of the lane ends the exception (criterion 5). It is not the "second question" of criterion 3. One sentence in the PR text.
+    - No change to the wording of the ordinary manual hold.
+
+    TESTS, each red without its line
+    a. Two drivers one after the other, no waiting in between: receipt before the second one is made -> marked ready; receipt after -> stays a draft.
+    b. Folder unreadable at the start -> stays a draft, error printed. Folder missing at the start, receipt written later -> stays a draft.
+    c. Live state while the next member runs, one draft hold and one real ship before it: "1 merged", last ship names the shipped one, no PhaseDonePr for the held one. The same for a manual hold.
+    d. Batch, serial AND pipelined through the real sidecar: the draft is skipped with its reason, no review is started for it, the next independent member ships, the totals leave the draft out. Keep these tests in the tree.
+    e. `git log` fails with the object present -> stays a draft; object missing -> ready as today.
+
+    Tests: the filters of the changed files, drain_state, queue_work, auto_complete; not the full suite. Program lines: aim for at most 80 more. If a reader of the states needs more than one line, say so instead of widening.
+  created_at: 2026-12-31T03:37:11.761887430Z
+  modified_at: 2026-12-31T03:37:11.761887430Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
