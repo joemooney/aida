@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:10:43.336454202Z
-modified_at: 2026-12-31T14:22:29.635461416Z
+modified_at: 2026-12-31T14:22:31.045753752Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:9d69bb1d
@@ -332,6 +332,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-31T14:22:29.414130364Z
   modified_at: 2026-12-31T14:22:29.414130364Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc7b-1f5e-7aa0-9dc7-5a33bd7db48c
+  author: joe
+  content: 'PR 6764: second review: the search reads old files past the guard, misses escaped heads, hides listing errors, and its proof counts keys, not files'
+  created_at: 2026-12-31T14:22:30.750669114Z
+  modified_at: 2026-12-31T14:22:30.750669114Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
