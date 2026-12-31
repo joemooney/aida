@@ -23,12 +23,12 @@ description: |
   - [ ] The watch looks at both allowances, for GraphQL and for REST, before it asks for the list. (slice 1)
   - [ ] A scan for unshipped work that got no answer about the open requests raises no alarm and stores no branch as seen; a listing shows such a branch with the state "unknown", as today. The next scan with an answer raises the alarms that are due. (slice 1)
   - [ ] An idle pass of the auto-train over unchanged requests starts at most 3 GitHub calls, counted by a test. (slice 2)
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T10:51:57.566003826Z
-modified_at: 2026-12-31T13:23:07.506405586Z
+modified_at: 2026-12-31T13:23:15.449735403Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1a7c8aae
@@ -187,6 +187,15 @@ history:
   session_id: 01a2cbc370d6
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2cc44-df79-7660-bd01-a6b5d0f2ac34
+  author: joe
+  timestamp: 2026-12-31T13:23:15.449720285Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 32e144763cd6699c39f7f4b6584f95fab242ebc5
   branch: main
