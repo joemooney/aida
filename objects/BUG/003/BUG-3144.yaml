@@ -23,12 +23,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:56.150216752Z
-modified_at: 2026-12-31T12:51:03.469016405Z
+modified_at: 2026-12-31T12:57:08.815968846Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0bbe4316
 - deferred-comment:finding-hash:440cb8c6
 - deferred-comment:finding-hash:5332cde1
+- deferred-comment:finding-hash:540651c9
+- deferred-comment:finding-hash:a2cad6d2
 - deferred-comment:finding-hash:d4a6daa9
 relationships:
 - rel_type:
@@ -268,6 +270,30 @@ comments:
   modified_at: 2026-12-31T12:44:54.670248559Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc2c-f72f-7df2-a759-5a629e124a11
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:540651c9
+
+    from-review:BUG-3144
+    Reviewed sha: e2d73190c7a1e128089558aef1a02566cae2a70f
+
+    BUG-3144. In dev_autopromote.rs:547-555 and 1219-1232, a pure-Git project with valid empty required checks gets NoAnswer for the unsupported commit_checks operation (forge.rs:1153). The tick repeats that local refusal twice and reports a forge outage despite having no forge to contact. Preserve the unsupported-provider diagnostic and skip retries for ForgeKind::None. Add a pure-Git case to the settings coverage.
+  created_at: 2026-12-31T12:57:08.655376530Z
+  modified_at: 2026-12-31T12:57:08.655376530Z
+  session_id: 01a2cc28d581
+- id: 01a2cc2c-f7cf-7ed2-a6ea-591d6f8f5c02
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a2cad6d2
+
+    from-review:BUG-3144
+    Reviewed sha: e2d73190c7a1e128089558aef1a02566cae2a70f
+
+    BUG-3144. In dev_autopromote.rs:931-965, a failed fetch leaves Unavailable::Fetch in the scan. On the next tick a successful fetch of a newer tip followed by a non-fast-forward refusal or insufficient CI budget returns before saving a scan. dev status still displays the earlier fetch failure as its newest-green explanation. Clear the fetch warning on successful fetch even when the walk cannot start, preserving the prior scan or removing a warning-only record. Exercise this sequence alongside the unchanged-tip case.
+  created_at: 2026-12-31T12:57:08.815965173Z
+  modified_at: 2026-12-31T12:57:08.815965173Z
+  session_id: 01a2cc28d581
 history:
 - id: 01a2c810-4820-71d1-8ecc-a88c18ff7de4
   author: joe
