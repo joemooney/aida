@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T20:20:53.347987163Z
-modified_at: 2026-12-31T13:59:54.475918438Z
+modified_at: 2026-12-31T14:29:00.614708271Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:40f3bee8
@@ -533,6 +533,12 @@ history:
       - [ ] The first text of a new pull request ends with the line "Later rounds: see the comments headed 'Repair round'."; nothing else in it changes, except as the last point says. Requests that are open already stay without it.
       - [ ] The preparation of a review shows the reviewer the newest such comment, as a text by the lane and not as proof. A failed read is said, never silent. The text of the request itself is not shown there: the reviewer reads it at the request, as today. (DECISION (agent, 2026-12-31 06:56): the advisor changed these words, it is smaller and nothing is lost.)
       - [ ] Text of a lane gives the provider no orders: a line whose first character after blanks is a slash gets a backslash before it, in the comment and in the description of a new request. GitLab runs such a line with the account that posts it.
+- id: 01a2cc81-153d-7af3-83e0-eccd2d6555b0
+  author: joe
+  timestamp: 2026-12-31T14:29:01.373950990Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 2d53cceecc85bfbb273882c416d8426ca7b2c9cd
   branch: main
