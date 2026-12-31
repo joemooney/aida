@@ -2157,6 +2157,8 @@ fn select_with_probes(
     // Resolve remote proof evidence before taking the shared runtime lock.
     // Suppression is review coverage only: readiness still checks CI at H2.
     let carried = coverage();
+    // trace:BUG-3162 | ai:codex
+    forge::check_rate()?;
     // Whether this head's staleness keeps it from review under the project's
     // `[review] stale_base` policy. trace:STORY-2821 | ai:claude
     let overlap = stale_refused(&store.root, change)?;
@@ -2707,7 +2709,8 @@ fn probe_unneeded_with_coverage(
     if let Some((reason, false)) = &recorded {
         return Ok(Some(reason.clone()));
     }
-    if let Some(reason) = coverage() {
+    let covered = coverage();
+    if let Some(reason) = covered {
         return Ok(Some(reason));
     }
     let history = store.history_for_head(&key, &change.head)?;
@@ -3943,16 +3946,16 @@ pub(crate) fn run_with_program(
             idle_yielding(&root, &store, args.interval, &mut admission)?;
             continue;
         }
+        // trace:BUG-3162 | ai:codex
+        let _rate = forge::RateScope::enter();
         let changes = match observe_pass_input(&root, "discovery", repo.discover_for_watch(&root)) {
             Ok(changes) => changes,
             // trace:TASK-3888 | ai:codex
             Err(error) if error.is::<forge::WatchThrottle>() => {
-                let reason = error.to_string();
-                eprintln!("review-watch: {reason}");
                 service::record_pass(
                     &root,
                     &service::PassCounts {
-                        stopped: Some(reason),
+                        stopped: Some(error.to_string()),
                         ..Default::default()
                     },
                     &[],
@@ -3960,7 +3963,12 @@ pub(crate) fn run_with_program(
                 if args.once {
                     return Err(error);
                 }
-                idle_yielding(&root, &store, args.interval, &mut admission)?;
+                idle_yielding(
+                    &root,
+                    &store,
+                    throttle_delay(args.interval, &error),
+                    &mut admission,
+                )?;
                 continue;
             }
             Err(error) if !args.once => {
@@ -4041,7 +4049,18 @@ pub(crate) fn run_with_program(
         // whole-watcher failure, so status can tell an idle healthy watcher
         // from one that refuses work or no longer completes passes.
         // trace:BUG-2674 | ai:claude
-        finish_watch_pass(&root, pass, watched, result)?;
+        if let Err(error) = finish_watch_pass(&root, pass, watched, result) {
+            if args.once || !error.is::<forge::WatchThrottle>() {
+                return Err(error);
+            }
+            idle_yielding(
+                &root,
+                &store,
+                throttle_delay(args.interval, &error),
+                &mut admission,
+            )?;
+            continue;
+        }
         // Synchronous setup/spawn errors are dispatch failures too: an idle
         // discovery pass must not clear them before a dispatch succeeds.
         // trace:STORY-2691 | ai:codex
@@ -4320,6 +4339,7 @@ fn watch_pass(
             }
             Err(error) => Err(error),
         };
+        forge::check_rate()?;
         observe_dispatch_result(claim.root, result)
     })
 }
@@ -4328,6 +4348,23 @@ fn watch_pass(
 /// interval: well inside the default 180-second bound of a waiting ship.
 // trace:BUG-2703 | ai:claude
 const SETTLEMENT_CADENCE_SECS: u64 = 5;
+
+// trace:BUG-3162 | ai:codex
+fn throttle_delay(interval: u64, error: &anyhow::Error) -> u64 {
+    if !service::reporting() {
+        eprintln!("review-watch: {error}");
+    }
+    if forge::check_rate().is_err() {
+        60
+    } else {
+        interval
+    }
+}
+
+#[cfg(test)]
+thread_local! {
+    static TEST_IDLE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
 
 /// Idle between passes, releasing the shared claim within a second of a
 /// waiting land/ship or a drain. No review is launched while idle, and
@@ -4344,6 +4381,10 @@ fn idle_yielding(
     seconds: u64,
     admission: &mut Option<crate::admission_owner::Claim>,
 ) -> Result<()> {
+    #[cfg(test)]
+    if TEST_IDLE.get() {
+        anyhow::bail!("idle {seconds}");
+    }
     for slice in 1..=seconds {
         service::idle(root, 1)?;
         let mut yielded = false;
@@ -4522,6 +4563,7 @@ fn watch_changes_into(
         let key = change.key();
         match watch(change.clone()) {
             Ok(()) => {}
+            Err(error) if error.is::<forge::WatchThrottle>() => return Err(error),
             Err(error) if is_busy(&error) => {
                 watched.busy += 1;
                 eprintln!("{key}: watcher admission is busy")
@@ -5951,7 +5993,9 @@ fn admit_change(
     let key = change.key();
     // An obsolete head is superseded before anything else, whether or not
     // the new head is stale or overlapping. trace:TASK-1945 | ai:claude
-    if let Some(reason) = supersede(store, &change, || Ok(repo.change(root, change.id)?.head))? {
+    let superseded = supersede(store, &change, || Ok(repo.change(root, change.id)?.head))?;
+    forge::check_rate()?;
+    if let Some(reason) = superseded {
         eprintln!("{key}: {reason}");
         return Ok(Admission::Settled);
     }
@@ -5984,8 +6028,16 @@ fn admit_change(
         return Ok(Admission::Skipped("vendor outage"));
     }
     // trace:STORY-2705 | ai:codex
-    if let Some(reason) = crate::review_implementer_gate::deferred(root, change.id, change.gitlab)?
-    {
+    // trace:BUG-3162 | ai:codex
+    let deferred = match (&change.title, &change.head_branch) {
+        (Some(title), Some(branch)) if !title.is_empty() && !branch.is_empty() => {
+            crate::review_implementer_gate::deferred_with_metadata(root, || {
+                Ok((title.clone(), branch.clone()))
+            })
+        }
+        _ => crate::review_implementer_gate::deferred(root, change.id, change.gitlab),
+    };
+    if let Some(reason) = deferred? {
         eprintln!("{key}: {reason}");
         record_skip(store, &change, Some(&reason))?;
         return Ok(Admission::Settled);
@@ -6017,6 +6069,8 @@ fn admit_change(
         }
         // A routed head is re-probed: a moved base may have resolved its
         // conflict, which retires the receipt. trace:BUG-2566 | ai:claude
+        // trace:BUG-3162 | ai:codex
+        forge::check_rate()?;
         if crate::gate::review_freshness::rework_receipt(root, change.id, &change.head)?.is_some() {
             let (id, head) = (change.id, change.head.clone());
             if crate::review_launch::reprobe_rework(
@@ -6029,7 +6083,9 @@ fn admit_change(
                 |c| refused_fast_conflict(root, c),
             )? {
                 if let Err(error) = report(root, store, &change, &live) {
-                    eprintln!("{key}: conflict report failed: {error:#}");
+                    if !error.is::<forge::WatchThrottle>() {
+                        eprintln!("{key}: conflict report failed: {error:#}");
+                    }
                 }
                 record_skip(
                     store,
@@ -6073,8 +6129,10 @@ fn admit_change(
         let Some(reason) = reason? else {
             return Ok(None);
         };
-        eprintln!("{key}: {reason}");
         record_skip(store, change, Some(&reason))?;
+        // trace:BUG-3162 | ai:codex
+        forge::check_rate()?;
+        eprintln!("{key}: {reason}");
         report(root, store, change, &live).map(|_| Some(Admission::Settled))
     };
     if let Some(admission) = follow_up(&change, false)? {
@@ -6086,6 +6144,8 @@ fn admit_change(
         record_skip(store, &change, Some(&reason))?;
         return report(root, store, &change, &live).map(|_| skipped_admission(store, &reason));
     }
+    // trace:BUG-3162 | ai:codex
+    forge::check_rate()?;
     let base_tip = repo
         .probe(root, &mut change)
         .context("base evidence refused")?;
@@ -6094,7 +6154,9 @@ fn admit_change(
     // notified or having its branch updated.
     if refused_fast_conflict(root, &change)? {
         if let Err(error) = report(root, store, &change, &live) {
-            eprintln!("{key}: conflict report failed: {error:#}");
+            if !error.is::<forge::WatchThrottle>() {
+                eprintln!("{key}: conflict report failed: {error:#}");
+            }
         }
         crate::review_launch::route_rework(root, change.id, &change.head, &base_tip)?;
         record_skip(
@@ -6113,7 +6175,9 @@ fn admit_change(
     let mut claim = claim.into_inner();
     if let Some(claim) = claim.as_deref_mut() {
         let id = change.id;
-        if let Some(reason) = claim.decide(&change, || repo.change(root, id))? {
+        let deferred = claim.decide(&change, || repo.change(root, id))?;
+        forge::check_rate()?;
+        if let Some(reason) = deferred {
             eprintln!("{key}: {reason}");
             return Ok(Admission::Skipped("deferred"));
         }
@@ -6390,6 +6454,9 @@ fn report(
     change: &forge::Change,
     evidence: &dyn ready::Evidence,
 ) -> Result<()> {
+    // A failed carry-over read may still leave a local skip to record.
+    // trace:BUG-3162 | ai:codex
+    forge::check_rate()?;
     let key = change.key();
     let state = store.load()?;
     let entry = state.entries.get(&key);
@@ -6409,16 +6476,25 @@ fn report(
         let blocked = entry
             .and_then(|e| e.skipped.as_ref())
             .is_some_and(|r| r.head == change.head);
-        if let Err(error) = notice::send(root, store, change, history, evidence, blocked) {
+        // trace:BUG-3162 | ai:codex
+        let sent = {
+            let _subject = crate::WatchSubject::enter(change);
+            notice::send(root, store, change, history, evidence, blocked)
+        };
+        if let Err(error) = sent {
             eprintln!("{key}: review notice not delivered; retried next pass: {error:#}");
         }
+        forge::check_rate()?;
     }
     if recent {
         return Ok(());
     }
     // An unreadable verdict history is reported, never read as clean.
     let (readiness, approval) = match history {
-        Ok(_) => ready::evaluate(change, evidence),
+        Ok(_) => {
+            let _subject = crate::WatchSubject::enter(change);
+            ready::evaluate(change, evidence)
+        }
         Err(error) => (
             ready::Readiness::NotReady(format!("verdict history unreadable: {error:#}")),
             None,
@@ -6464,6 +6540,8 @@ fn report(
         });
         Ok((!wake.sent).then(|| wake.clone()))
     })?;
+    // trace:BUG-3162 | ai:codex
+    forge::check_rate()?;
     let Some(wake) = wake else {
         return Ok(());
     };
@@ -6607,6 +6685,7 @@ pub(crate) fn synced_history_precheck(root: &Path, id: u64, head: &str) -> Resul
             conflict: None,
             behind: None,
             head_branch: None,
+            title: None,
         },
     )
 }
@@ -6638,6 +6717,7 @@ mod admission_fixture {
             conflict: None,
             behind: Some(0),
             head_branch: None,
+            title: None,
         };
         let Action::Dispatch(mut attempt) = select(&store, &change, None, 2)? else {
             return Ok(false);
@@ -6684,6 +6764,7 @@ pub(crate) fn fixture_admission_exit(
         conflict: None,
         behind: Some(0),
         head_branch: None,
+        title: None,
     };
     let Action::Dispatch(mut attempt) = select(&store, &change, None, 2)? else {
         anyhow::bail!("fixture not selected");
@@ -6766,6 +6847,7 @@ pub(crate) fn fixture_admission_retry_cancel(
         conflict: None,
         behind: Some(0),
         head_branch: None,
+        title: None,
     };
     // The fixture's dispatcher ran in this test process; model its observed exit.
     store.transaction("PR-7", |state| {
@@ -6865,6 +6947,7 @@ pub(crate) fn fixture_admission_spawn_failure(
         conflict: None,
         behind: Some(0),
         head_branch: None,
+        title: None,
     };
     let Action::Dispatch(mut attempt) = select(&store, &change, None, 2)? else {
         anyhow::bail!("fixture not selected");

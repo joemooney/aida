@@ -4101,10 +4101,43 @@ pub(crate) fn review_pr_transport_fixture() -> ReviewPrTransportGuard {
     ReviewPrTransportGuard(TEST_REVIEW_PR_TRANSPORT.with(|enabled| enabled.replace(true)))
 }
 
+// Only the watch's report may use its listing. The guard restores the
+// previous subject on every exit, including unwinding. trace:BUG-3162 | ai:codex
+thread_local! {
+    static WATCH_SUBJECT: std::cell::RefCell<Option<crate::review_watch::forge::Change>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+pub(crate) struct WatchSubject(Option<crate::review_watch::forge::Change>);
+impl WatchSubject {
+    pub(crate) fn enter(change: &crate::review_watch::forge::Change) -> Self {
+        Self(WATCH_SUBJECT.replace(Some(change.clone())))
+    }
+}
+impl Drop for WatchSubject {
+    fn drop(&mut self) {
+        WATCH_SUBJECT.replace(self.0.take());
+    }
+}
+
 pub(crate) fn review_pr_subject_from_forge(
     project_root: &std::path::Path,
     n: u64,
 ) -> Result<ReviewPrSubject> {
+    if let Some(subject) = WATCH_SUBJECT.with_borrow(|listed| {
+        let change = listed
+            .as_ref()
+            .filter(|c| c.id == n && !c.base.is_empty())?;
+        let branch = change.head_branch.as_ref().filter(|b| !b.is_empty())?;
+        Some(subject_from_refs(
+            project_root,
+            branch.clone(),
+            &change.base,
+            &change.head,
+        ))
+    }) {
+        return Ok(subject);
+    }
     review_pr_subject_at(project_root, n, "").map(|(subject, _)| subject)
 }
 
@@ -4156,11 +4189,21 @@ fn review_pr_subject_from_forge_transport(
         n,
         crate::forge::resolve_open_change_forge_kind(project_root),
     )?;
-    let commit_subjects = [format!("origin/{}", info.base_ref), info.base_ref.clone()]
+    let subject = subject_from_refs(project_root, info.head_ref, &info.base_ref, &info.head_oid);
+    Ok((subject, info.head_oid))
+}
+
+fn subject_from_refs(
+    project_root: &std::path::Path,
+    head_ref: String,
+    base_ref: &str,
+    head_oid: &str,
+) -> ReviewPrSubject {
+    let commit_subjects = [format!("origin/{base_ref}"), base_ref.to_owned()]
         .iter()
         .find_map(|base| {
             // trace:BUG-2632 | ai:codex
-            crate::git_log_messages(project_root, base, &info.head_oid)
+            crate::git_log_messages(project_root, base, head_oid)
                 .ok()
                 .map(|messages| {
                     messages
@@ -4170,13 +4213,10 @@ fn review_pr_subject_from_forge_transport(
                 })
         })
         .unwrap_or_default();
-    Ok((
-        ReviewPrSubject {
-            head_ref: info.head_ref,
-            commit_subjects,
-        },
-        info.head_oid,
-    ))
+    ReviewPrSubject {
+        head_ref,
+        commit_subjects,
+    }
 }
 
 #[cfg(test)]

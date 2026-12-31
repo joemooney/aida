@@ -8,6 +8,8 @@ use std::time::Duration;
 
 #[derive(Debug, Clone)]
 pub(crate) struct Change {
+    // trace:BUG-3162 | ai:codex
+    pub title: Option<String>,
     pub id: u64,
     pub head: String,
     // The change's own target branch; overlap is judged against it, as the
@@ -35,6 +37,48 @@ impl Change {
 // trace:TASK-3888 | ai:codex
 #[derive(Debug)]
 pub(crate) struct WatchThrottle(pub String);
+
+// A readiness read can turn a failed forge call into display text. Keep the
+// refusal until the pass boundary, even if an intermediate reader absorbs it.
+// trace:BUG-3162 | ai:codex
+thread_local! {
+    static RATE_LIMIT: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
+}
+
+pub(super) struct RateScope(Option<bool>);
+impl RateScope {
+    pub(super) fn enter() -> Self {
+        Self(RATE_LIMIT.replace(Some(false)))
+    }
+}
+impl Drop for RateScope {
+    fn drop(&mut self) {
+        RATE_LIMIT.set(self.0);
+    }
+}
+
+pub(crate) fn rate_refusal(out: &std::process::Output) -> bool {
+    if RATE_LIMIT.get().is_some()
+        && !out.status.success()
+        && [&out.stderr, &out.stdout].iter().any(|text| {
+            let text = String::from_utf8_lossy(text).to_ascii_lowercase();
+            text.contains("api rate limit")
+                || text.contains("secondary rate limit")
+                || text.contains("http 429")
+        })
+    {
+        RATE_LIMIT.set(Some(true));
+        return true;
+    }
+    false
+}
+
+pub(super) fn check_rate() -> Result<()> {
+    if RATE_LIMIT.get() == Some(true) {
+        return Err(WatchThrottle("API rate limit reached; retrying in 60 seconds".into()).into());
+    }
+    Ok(())
+}
 impl std::fmt::Display for WatchThrottle {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "discovery throttled: {}", self.0)
@@ -332,6 +376,8 @@ impl Repository {
                 anyhow::bail!("{program} discovery failed to spawn; ensure {program} is on PATH")
             }
         };
+        rate_refusal(&out);
+        check_rate()?;
         anyhow::ensure!(
             out.status.success(),
             "forge discovery failed ({})",
@@ -345,7 +391,9 @@ impl Repository {
     }
     // trace:BUG-2735 | ai:codex
     pub fn discover_for_watch(&self, root: &Path) -> Result<Vec<Change>> {
-        if let Some(reason) = crate::forge::watcher_backoff(root, self.kind, Some(self)) {
+        let backoff = crate::forge::review_watch_backoff(root, self.kind, self);
+        check_rate()?;
+        if let Some(reason) = backoff {
             return Err(WatchThrottle(reason).into());
         }
         self.discover(root)
@@ -456,6 +504,8 @@ impl Repository {
         self.pin_command(&mut command);
         let out = crate::command_output_with_timeout(command, timeout()?)
             .with_context(|| format!("{program} CI read timed out or failed to spawn"))?;
+        rate_refusal(&out);
+        check_rate()?;
         anyhow::ensure!(
             out.stdout.len() as u64 <= LIMIT,
             "CI read output exceeds size limit"
@@ -853,6 +903,7 @@ pub(super) fn parse_change(value: &serde_json::Value, gitlab: bool) -> Result<Op
         .filter(|b| !b.is_empty() && b.len() <= 255)
         .map(String::from);
     Ok(Some(Change {
+        title: value["title"].as_str().map(String::from),
         id,
         head,
         base,

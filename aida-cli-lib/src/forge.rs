@@ -2884,6 +2884,29 @@ pub(crate) fn watcher_api_backoff(
     kind: ForgeKind,
     prepare: impl FnOnce() -> Option<Command>,
 ) -> Option<String> {
+    let value = watcher_budget(root, kind, prepare)?;
+    low_budget(&value, "core")
+}
+
+// Only review discovery spends GraphQL here. trace:BUG-3162 | ai:codex
+pub(crate) fn review_watch_backoff(
+    root: &Path,
+    kind: ForgeKind,
+    repo: &crate::review_watch::forge::Repository,
+) -> Option<String> {
+    let value = watcher_budget(root, kind, || {
+        let mut command = Command::new("gh");
+        repo.pin_command(&mut command);
+        Some(command)
+    })?;
+    low_budget(&value, "core").or_else(|| low_budget(&value, "graphql"))
+}
+
+fn watcher_budget(
+    root: &Path,
+    kind: ForgeKind,
+    prepare: impl FnOnce() -> Option<Command>,
+) -> Option<serde_json::Value> {
     use crate::bounded_process::{command_output_with_timeout_capped, BoundedCommandOutput};
     if kind != ForgeKind::GitHub {
         return None;
@@ -2902,15 +2925,19 @@ pub(crate) fn watcher_api_backoff(
                 _ => None,
             }
         })?;
+    crate::review_watch::forge::rate_refusal(&out);
     if !out.status.success() {
         return None;
     }
-    let value: serde_json::Value = serde_json::from_slice(&out.stdout).ok()?;
-    let core = value.pointer("/resources/core")?;
-    let limit = core.get("limit")?.as_u64()?;
-    let remaining = core.get("remaining")?.as_u64()?;
+    serde_json::from_slice(&out.stdout).ok()
+}
+
+fn low_budget(value: &serde_json::Value, resource: &str) -> Option<String> {
+    let budget = value.get("resources")?.get(resource)?;
+    let limit = budget.get("limit")?.as_u64()?;
+    let remaining = budget.get("remaining")?.as_u64()?;
     (u128::from(remaining) * 5 < u128::from(limit)).then(|| format!(
-        "backing off: GitHub core budget {remaining}/{limit} remaining (below 20%); reserving requests for train CI"
+        "backing off: GitHub {resource} budget {remaining}/{limit} remaining (below 20%); reserving requests for train CI"
     ))
 }
 
@@ -2968,6 +2995,7 @@ pub(crate) fn landing_ci_api(
 ) -> Result<Vec<u8>> {
     let out = landing_github_call(root, repo, &landing_ci_args(root, repo, path))
         .with_context(|| format!("reading {path}"))?;
+    crate::review_watch::forge::rate_refusal(&out); // trace:BUG-3162 | ai:codex
     anyhow::ensure!(
         out.status.success(),
         "GitHub CI evidence unavailable at {path}"
@@ -3737,10 +3765,15 @@ impl Forge for GitHubForge {
                 if let Some(repo) = &self.metadata_repo {
                     c.env_remove("GH_REPO").args(["-R", repo]);
                 }
-                crate::forge_lookup::deadline_output(
+                let out = crate::forge_lookup::deadline_output(
                     c,
                     crate::process_retry::command_output_retrying_etxtbsy,
-                )
+                )?;
+                // Stop before the usual transient retry. trace:BUG-3162 | ai:codex
+                if crate::review_watch::forge::rate_refusal(&out) {
+                    return Err(std::io::Error::other("API rate limit"));
+                }
+                Ok(out)
             },
         )
         .context("could not invoke `gh pr view`")?;
