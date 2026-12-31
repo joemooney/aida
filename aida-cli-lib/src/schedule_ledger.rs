@@ -509,9 +509,12 @@ pub(crate) fn reapply_delta(
         // existed. trace:BUG-1961 | ai:claude
         due_failure,
         episode,
-        repeat,
         cold_boot_at
     );
+    // trace:STORY-4652 | ai:codex
+    if next.repeat != base.repeat && fresh.repeat == base.repeat {
+        out.repeat = next.repeat.clone();
+    }
     let mark = |l: &JobLedger| (l.due_since, l.due_reason.clone(), l.due_failure.clone());
     let replaced = base.due_since.is_some()
         && (next.due_since != base.due_since || next.due_reason != base.due_reason);
