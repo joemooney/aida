@@ -18,8 +18,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T19:42:01.425858611Z
-modified_at: 2026-12-31T00:03:08.843942235Z
+modified_at: 2026-12-31T00:36:00.495256719Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:4087b618
+- deferred-comment:finding-hash:b0da82a8
+- deferred-comment:finding-hash:ed2d0edf
+- deferred-comment:finding-hash:f1273b23
 comments:
 - id: 01a2c882-36f5-7631-a64d-b5b1fb26cc08
   author: joe
@@ -40,6 +45,54 @@ comments:
   created_at: 2026-12-30T23:15:00.146952217Z
   modified_at: 2026-12-30T23:15:00.146952217Z
   session_id: 01a2c89cada3
+- id: 01a2c986-6d8b-70e2-ae72-f01b4c7cb465
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f1273b23
+
+    from-review:PR-6797
+    Reviewed sha: 6d8e68ac2478693a7fb38001b742556642636c60
+
+    BUG-3148 AC1 and AC2. “the vendors' transcript folders” and “A file system below the floor is a finding that names the disk and its folders.” In vendors/host_diagnostics.rs data_folders and disk_emergency.rs other_folders, only the vendor roots are probed. Put ~/.codex on a healthy home disk and link ~/.codex/sessions to a separate 20 GiB disk with 1 GiB free. With other_min_free_gib unset the guard should report that disk below 3 GiB. It emits neither a row nor a finding. The layout is documented in docs/internal/agents/aida-repository-guide.md:1012. Another vendor on the same device can mask the omission. Probe the actual transcript paths, including Claude projects and Codex sessions under their configured roots, and cover a split-device symlink in the CLI test. Main 4d93053e already missed the disk.
+  created_at: 2026-12-31T00:36:00.011201644Z
+  modified_at: 2026-12-31T00:36:00.011201644Z
+  session_id: 01a2c981e8af
+- id: 01a2c986-6e28-7512-aae3-a8531acfb1f7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ed2d0edf
+
+    from-review:PR-6797
+    Reviewed sha: 6d8e68ac2478693a7fb38001b742556642636c60
+
+    BUG-3148 AC1 and AC2. “each file system once, with the folders that lie on it” and “A file system below the floor is a finding that names the disk and its folders.” disk_emergency.rs other_filesystems drops every alias on a monitored device and doctor/disk.rs add_other_disks uses only paths[0] in status. On a healthy separate home device holding ~/.aida and ~/.codex the row lists only home. If home instead shares the checkout device below its floor, the project row and finding omit all three paths. Retain all folder labels on the single row per device and include them in low-space findings, including existing devices. Main 4d93053e lacked these labels too.
+  created_at: 2026-12-31T00:36:00.168040876Z
+  modified_at: 2026-12-31T00:36:00.168040876Z
+  session_id: 01a2c981e8af
+- id: 01a2c986-6ec1-7a51-84c4-869b5e20f7a4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4087b618
+
+    from-review:PR-6797
+    Reviewed sha: 6d8e68ac2478693a7fb38001b742556642636c60
+
+    BUG-3148 scheduled reporting. doctor/disk.rs add_other_disks puts the disk and cache guidance in stdout, while doctor_cmd.rs doctor_check_disk_headroom_light routes only disk_headroom_fail_reason. With just disk-headroom-home below its floor, the advisor gets a generic count and the configured worktree-reclaim advice, with no disk identity. Include the additional disk summary and applicable guidance in the routed reason. Main 4d93053e had no alert for this case.
+  created_at: 2026-12-31T00:36:00.321334491Z
+  modified_at: 2026-12-31T00:36:00.321334491Z
+  session_id: 01a2c981e8af
+- id: 01a2c986-6f6f-7ba1-ac78-c5e169adb7f1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b0da82a8
+
+    from-review:PR-6797
+    Reviewed sha: 6d8e68ac2478693a7fb38001b742556642636c60
+
+    BUG-3148 aida-cli/tests/bug_3148_disk_headroom.rs assumes the host filesystem hosting tempfile::tempdir has at least 1 GiB available. With 512 MiB free there and distinct writable /dev/shm, the zero case exits 1 on the project floor even when the temp opt-out works. Isolate the project fixture from that floor or explicitly account for the independent finding when asserting the exit code.
+  created_at: 2026-12-31T00:36:00.495252889Z
+  modified_at: 2026-12-31T00:36:00.495252889Z
+  session_id: 01a2c981e8af
 history:
 - id: 01a2c882-3232-73e3-875c-3d8f95c24086
   author: joe
