@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: no head without verdict
+due_since: 2026-12-31T00:42:04.948066318Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-31T00:32:20.498464234Z
+  job: stalled-reviews
+  error: 'exit 1: '
