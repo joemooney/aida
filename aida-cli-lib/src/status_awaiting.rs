@@ -556,6 +556,7 @@ pub(crate) fn collect_awaiting_report(
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum AwaitingView {
     Report,
+    AdvisorWatch,
     Meter,
 }
 
@@ -983,7 +984,9 @@ pub(crate) fn collect_awaiting_report_with_mail_facts(
         // The meter may read only the cached locator, even if it went stale.
         // trace:BUG-3080 | ai:codex
         let requirement = match view {
-            AwaitingView::Report => backend.get_requirement(&s.id).ok().flatten(),
+            AwaitingView::Report | AwaitingView::AdvisorWatch => {
+                backend.get_requirement(&s.id).ok().flatten()
+            }
             AwaitingView::Meter => s.spec_id.as_deref().and_then(|id| {
                 aida_core::object_store::read_object(&backend.inner().path().join("objects"), id)
                     .ok()
@@ -1062,11 +1065,18 @@ pub(crate) fn collect_awaiting_report_with_mail_facts(
     // fleet-wide view survives without leaking into the operator-gated count.
     // trace:STORY-741 | ai:claude
     // trace:BUG-767 | ai:claude
+    // trace:BUG-3032 | ai:codex
+    let facts = mail_facts();
+    let limits = if notice_fast || view != AwaitingView::Report {
+        crate::mailbox_view::passive_limits()
+    } else {
+        crate::mailbox_view::explicit_limits()
+    };
     let mail = collect_mail_channel(
         project_root,
         ctx.role.as_deref(),
-        &mail_facts(),
-        &crate::mailbox_view::passive_limits(),
+        &facts,
+        &limits,
         mail_bind,
     );
 
@@ -1282,7 +1292,9 @@ pub(crate) fn collect_awaiting_report_with_mail_facts(
     // The meter already gathered running work and displays no blocked seats.
     // trace:BUG-3080 | ai:codex
     let blocked_seats = match view {
-        AwaitingView::Report => collect_blocked_seat_items(project_root),
+        AwaitingView::Report | AwaitingView::AdvisorWatch => {
+            collect_blocked_seat_items(project_root)
+        }
         AwaitingView::Meter => Vec::new(),
     };
 

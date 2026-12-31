@@ -184,7 +184,17 @@ fn advisor_awaiting_line(project_root: &Path) -> Option<String> {
         queue_total: 0,
         agents: Vec::new(),
     };
-    super::collect_awaiting_report(project_root, &backend, &ctx, false).compact_line()
+    // Keep the full report on each tick, with a passive mail read.
+    // trace:BUG-3032 | ai:codex
+    super::collect_awaiting_report_inner(
+        project_root,
+        &backend,
+        &ctx,
+        false,
+        false,
+        super::AwaitingView::AdvisorWatch,
+    )
+    .compact_line()
 }
 
 fn short_uuid(uuid: &str) -> &str {

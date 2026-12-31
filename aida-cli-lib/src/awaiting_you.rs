@@ -3602,7 +3602,11 @@ impl AwaitingReport {
         }
         // trace:STORY-1843 | ai:claude
         if self.mail.partial {
-            parts.push("mail view partial".to_string());
+            // trace:BUG-3032 | ai:codex
+            parts.push(
+                "mail view partial (short check, run `aida awaiting` for the full check)"
+                    .to_string(),
+            );
         }
         // trace:TASK-1146 | ai:claude
         if self.worker_directives.pending > 0 {
