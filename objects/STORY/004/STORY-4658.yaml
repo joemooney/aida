@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-31T01:01:47.881018119Z
+modified_at: 2026-12-31T01:02:14.850414389Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18382c08
@@ -719,6 +719,26 @@ comments:
   created_at: 2026-12-31T01:01:48.304367143Z
   modified_at: 2026-12-31T01:01:48.304367143Z
   session_id: 01a2c9944b56
+- id: 01a2c99e-76b3-7441-a868-52a7a3f9c038
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on review 1 of PR 6799 (bcc405c2, STORY-4658 slice 2). Round 2 of 4: one commit on that head, codex lane, brief by the product seat.
+    IN THIS ROUND
+    1. TRUE, the most important: the child's exit code 45 alone is no proof. "Passed over" only when the child was refused BEFORE it started anything: code 45 AND this run recorded no lane for the change (the lease that the driver already looks for; a vendor starts only after it). Every other 45 goes the way it goes on main, with and without a pause file. Test with a vendor that really starts and ends with 45, no pause: same result as on main, status and queue untouched by the pause code.
+    2. TRUE: `session start --branch-style date` now works out a date branch before the branch of an open request is chosen, and does so without a pause too. The branch is worked out once, where main does it, and the pause question is asked with that result, before anything is made. Without a pause file no additional look at branches or the forge: count them.
+    3. TRUE: what the drain takes back must be its own. Its queue row is removed only when it is still the row it wrote (same time, position and note), otherwise it stays; read and removal in one store write. The status is taken back only if it is still the drain's own change, by the check main already uses for a failed start.
+    4. TRUE: the forge's error ("could not be asked") appears in the line for the change, in the drain and in the dispatch pass; the total stays one line. No local path in it.
+    5. TRUE: a refusal of the PLANNING child of a `--with-plan` drain is the same case as 1 and passes the change over.
+    6. TRUE: a registered lane at the dispatch's own folder on the request's branch is work under way: hand that branch and folder to the rule, for the claim and for the run.
+    7. The table of the four doors goes through the real ways: a paused child through the file by which a batch reads its result; a late refusal with a row the drain had added, once alone and once replaced meanwhile; the dispatch door with a made-up forge that has an open request, that has none, and that can not be reached.
+    NOT IN THIS ROUND
+    8. An advisory claim whose folder exists counts as a lane: a gap of slice 1's rule. If the lease row has a field that tells it apart, leave such rows out here (one condition, one test); if not, a spec of its own.
+    9. A result file that can not be written in a batch: on main the same for every outcome; a spec of its own, low.
+    The singular in the dispatch line comes along. The title stays "(STORY-4658)" when 1 to 7 are met. Aim at 90 program and 200 test lines; stop above 140 or 300. Every fault of 1, 2, 3, 5 and 6 has a must-fail run.
+  created_at: 2026-12-31T01:02:14.850414389Z
+  modified_at: 2026-12-31T01:02:14.850414389Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c43c-6ca7-72e0-91c3-1bd987892a1a
   author: joe
