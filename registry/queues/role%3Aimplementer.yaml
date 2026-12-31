@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2c89c-dde3-7ef1-9b81-c7d5699fed83
+  position: -2691000
+  added_by: role:implementer
+  note: 'PR 6804: review of round 1: the text of an open request must not be edited; the round''s text becomes a new comment'
+  added_at: 2026-12-31T09:03:47.543434342Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2bb97-6c04-7ba0-991f-cc381e778613
   position: -2690000
   added_by: role:implementer
