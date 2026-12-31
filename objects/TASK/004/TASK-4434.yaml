@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T04:15:36.195448396Z
-modified_at: 2026-12-31T07:58:35.053750145Z
+modified_at: 2026-12-31T07:58:36.030558196Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:30bd02b1
@@ -255,6 +255,20 @@ comments:
   created_at: 2026-12-31T07:57:19.419661314Z
   modified_at: 2026-12-31T07:57:19.419661314Z
   session_id: 01a2cb12c237
+- id: 01a2cb1b-a545-7522-a596-f4e002ce4bbc
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-31 on review 1 of PR 6817 (369d3953, TASK-4434 slice 2). Round 2 of 4. All three blocking findings are true; two come from the kept sentences of our own brief, which I had agreed to. Text only.
+    1. LESSON 42 (Reviews), new sentence: "The implementer shows both directions: a test fails without the change, and a test fails when the new rule accepts or refuses too much. The reviewer measures whether the claims about the change are true. Neither can do the part of the other."
+    2. LESSON 21 (Shell and processes), a second list point after the one about the empty file: "Before you confirm, clear or approve something for somebody else, read the newest entries on that spec (`aida show <ID> --comments`): if the action is already recorded, stop." The reference of the relayed-decision lesson (~275) stays and is right then. Run the command's --help once; if the option has another name, use the real one.
+    3. LESSON 17 (doc seeds): the memory `feedback_capture_doc_seeds` is still delivered. The three places (memories/feedback_capture_over_concentration.md, implementer-discipline.md ~611 and its master, memories/MEMORY.md) point to `[[feedback_capture_doc_seeds]]` again as on main. The row in the PR's table names that memory as the place.
+    THE FOUR SMALL ONES COME ALONG: MEMORY.md points to feedback_aida_capture_proactive again; the link of a lesson to itself (~1179) goes; the double `[[Evidence and measuring]]` (~1105) once; the two references that now lead to "Shell and processes" without a matching text (~940, ~1193) go or name the lesson that says it.
+    ALSO lesson 13 (Tests that can fail): "..., find the other one in that test that would still catch the fault, and name it in a comment; ..." The rest of the sentence stays.
+    I compared the old rule and the kept sentence of the other 20 lessons side by side: nothing else is lost. Links in the internal file and the 50 lessons left alone: unchanged. Gates as in the brief (sync, check-templates, link test, known sums, check-ci-fast).
+  created_at: 2026-12-31T07:58:36.030558196Z
+  modified_at: 2026-12-31T07:58:36.030558196Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c649-7b46-7101-9085-fce96ee575ce
   author: joe
