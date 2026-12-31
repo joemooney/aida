@@ -27,12 +27,12 @@ description: |
   - [ ] No review is started at a head where the queue would refuse it, in any number of passes; the row says why and what the next step is. One admission of a re-review stands until one verdict is recorded after it. A reviewer that ends without a verdict counts like one that was stopped for running too long: after two at the same head the row is BLOCKED for the advisor.
   - [ ] A verdict record that can not be read starts no review again and again; the row says that it can not be read and goes on by itself when it can.
   - [ ] The same on GitHub and GitLab, through the command itself.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T05:23:37.943747Z
-modified_at: 2026-12-31T19:11:53.600060696Z
+modified_at: 2026-12-31T19:15:35.281999644Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -403,6 +403,13 @@ history:
       - [ ] No review is started at a head where the queue would refuse it, in any number of passes; the row says why and what the next step is. One admission of a re-review stands until one verdict is recorded after it. A reviewer that ends without a verdict counts like one that was stopped for running too long: after two at the same head the row is BLOCKED for the advisor.
       - [ ] A verdict record that can not be read starts no review again and again; the row says that it can not be read and goes on by itself when it can.
       - [ ] The same on GitHub and GitLab, through the command itself.
+- id: 01a2cd87-70f1-7d83-b876-94791099e583
+  author: aida-session-start
+  timestamp: 2026-12-31T19:15:35.281997619Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: d2d041c65e85c0d07a00a9198acce99c99951b10
   branch: main
