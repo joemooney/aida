@@ -1,0 +1,34 @@
+id: 01a2cadc-7cff-7f30-b8e5-a54a726d1bc0
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-885
+title: 'Review PR-6813: [AI:codex] fix(scaffold): the comparison names a file it can not read and a missing last line end (BUG-3138)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2ca5e`) for branch `bug-3138-diff-says-it`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6813>
+  - Branch: `bug-3138-diff-says-it` → `main`
+
+  ## Covers
+
+  - BUG-3138
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6813` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T06:49:37.279567166Z
+modified_at: 2026-12-31T06:49:37.279567166Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 9ce4d4bfae57e74916b3d9c66ee3abf0a3e42e1f
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 9ce4d4bfae5
+  session: 01a2ca5e665c
