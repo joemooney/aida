@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:56.150216752Z
-modified_at: 2026-12-31T04:49:59.118590861Z
+modified_at: 2026-12-31T06:27:07.841452435Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:440cb8c6
@@ -125,6 +125,13 @@ comments:
   created_at: 2026-12-31T04:49:59.118590861Z
   modified_at: 2026-12-31T04:49:59.118590861Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cac7-e10e-7603-be49-006b8a717c7b
+  author: joe
+  content: 'Advisor ruling: PR 6808: advisor ruling 2026-12-30 (ruling-3144-r2); brief cce9f761d682'
+  created_at: 2026-12-31T06:27:06.638220129Z
+  modified_at: 2026-12-31T06:27:06.638220129Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c810-4820-71d1-8ecc-a88c18ff7de4
