@@ -21,8 +21,15 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T02:42:41.889365886Z
-modified_at: 2026-12-31T07:44:36.259920779Z
+modified_at: 2026-12-31T08:12:37.567267769Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:017a6026
+- deferred-comment:finding-hash:25fd30fa
+- deferred-comment:finding-hash:2e4194e2
+- deferred-comment:finding-hash:9f2c1e69
+- deferred-comment:finding-hash:9f876045
+- deferred-comment:finding-hash:fd248674
 relationships:
 - rel_type: Child
   target_id: 01a263df-eacd-7c40-bf19-9f226272aa77
@@ -54,6 +61,78 @@ comments:
   modified_at: 2026-12-31T07:44:36.259920779Z
   session_id: 01a2cad18eb8
   harness_version: codex-cli 0.167.0
+- id: 01a2cb28-7815-7500-ad58-7968fbc5844e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fd248674
+
+    from-review:TASK-4424
+    Reviewed sha: 5a69771be6aae9effe641cc87dff3ab2c2a03275
+
+    BUG-3048. “Two different specs in one answer never share a label, also with an older cache and with a deleted holder.” In history.rs:2235–2252, use the older-cache fixture with BUG-1 and BUG-2 agreed as BUG-34, plus BUG-3 agreed as BUG-1. The snapshot contains only BUG-1, so it reports no collisions. The first pass counts BUG-34 twice and BUG-1 once. The second pass returns BUG-1, BUG-2, BUG-1. The pinned base repeats BUG-34 instead. Resolve collisions introduced by fallback too, using the in-memory answer, and cover this chain in event, digest and flow views.
+  created_at: 2026-12-31T08:12:36.757179141Z
+  modified_at: 2026-12-31T08:12:36.757179141Z
+  session_id: 01a2cb242814
+- id: 01a2cb28-78c1-7ad1-b2eb-3325c1db1777
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:25fd30fa
+
+    from-review:TASK-4424
+    Reviewed sha: 5a69771be6aae9effe641cc87dff3ab2c2a03275
+
+    STORY-4652. “Each done for the same lasting state moves on to the next pause; the last value repeats.” A valid named job such as “disk + cache” matches CronJobFailed:disk + cache and becomes due. maintenance_schedule.rs:2512–2515 splits the entire reason on “ + ” before matching the full label, so done never starts step one. EventTrigger::parse permits this name and valid_due_mark explicitly accounts for this separator. Match the bound name without splitting it.
+  created_at: 2026-12-31T08:12:36.929200725Z
+  modified_at: 2026-12-31T08:12:36.929200725Z
+  session_id: 01a2cb242814
+- id: 01a2cb28-7962-7c83-a3ee-1d32a5591a99
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9f2c1e69
+
+    from-review:TASK-4424
+    Reviewed sha: 5a69771be6aae9effe641cc87dff3ab2c2a03275
+
+    STORY-4652. “An invalid value is refused by name when the config is read, and the job then behaves as without the setting.” Give a project route repeat_after = ["0h"] and a same-name personal extension. build_task creates the warning at maintenance_schedule.rs:1063 but merge_registries:1209 replaces the note with the extension-shadow message. Neither status format names the ignored setting. Preserve both warnings and test the merged registry.
+  created_at: 2026-12-31T08:12:37.090868437Z
+  modified_at: 2026-12-31T08:12:37.090868437Z
+  session_id: 01a2cb242814
+- id: 01a2cb28-7a03-7832-b786-498ed4832e62
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9f876045
+
+    from-review:TASK-4424
+    Reviewed sha: 5a69771be6aae9effe641cc87dff3ab2c2a03275
+
+    STORY-4652. “aida schedule due or aida schedule list shows that a job is paused and until when”. With repeat_after = ["5s"] and done at 12:00:10, both commands show 12:00 for a deadline of 12:00:15. maintenance_schedule.rs:511 truncates seconds even though parse_duration accepts seconds. Show the actual deadline, including seconds, and assert it in the clocked fixture.
+  created_at: 2026-12-31T08:12:37.251401037Z
+  modified_at: 2026-12-31T08:12:37.251401037Z
+  session_id: 01a2cb242814
+- id: 01a2cb28-7aa1-7281-af77-d49452d50faa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2e4194e2
+
+    from-review:TASK-4424
+    Reviewed sha: 5a69771be6aae9effe641cc87dff3ab2c2a03275
+
+    STORY-4652 limit. “A failure with a different cause inside the pause is held back too; the listing shows its newest evidence.” After done clears due_failure, a different trip during the pause is consumed at maintenance_schedule.rs:1914–1916 without retaining its evidence. scheduled_due:3330–3334 reads only valid due marks and status_row has no trip field. The paused listing omits the new trip and error. Keep latest suppressed evidence separate from actionable marks and mail.
+  created_at: 2026-12-31T08:12:37.409240236Z
+  modified_at: 2026-12-31T08:12:37.409240236Z
+  session_id: 01a2cb242814
+- id: 01a2cb28-7b3f-7cb2-8503-29f0e00338b0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:017a6026
+
+    from-review:TASK-4424
+    Reviewed sha: 5a69771be6aae9effe641cc87dff3ab2c2a03275
+
+    STORY-4652. The PR promises the first later failure supplies its evidence. Deliver trip A after the deadline, then trip B on a separate tick before done. maintenance_schedule.rs:1955–1962 overwrites due_failure before the already_due check at 2016. The listing now shows B while mail names A. Main 09cf9debca already replaces pending evidence, but the new first-failure selection at 1918–1923 only holds within one scan. Preserve the opening trip for opted-in routes across ticks or clarify the contract.
+  created_at: 2026-12-31T08:12:37.567251172Z
+  modified_at: 2026-12-31T08:12:37.567251172Z
+  session_id: 01a2cb242814
 history:
 - id: 01a2bfae-8549-7ff2-b626-6de69e8fcdbb
   author: joe
