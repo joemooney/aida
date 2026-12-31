@@ -22,7 +22,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T11:42:43.145976364Z
-modified_at: 2026-12-31T00:42:44.780560599Z
+modified_at: 2026-12-31T03:11:00.396493731Z
 req_type: Bug
 comments:
 - id: 01a2c6c3-b400-7ad2-b24a-8a1aa0dd53f8
@@ -39,6 +39,27 @@ comments:
   modified_at: 2026-12-30T23:36:40.006078530Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2ca14-580d-7690-91d2-0e62ccd7bafd
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 27c000cd60767d86abbdc5860b2a5310bf72e121 and the pending native-seat diff. The host will create the commit. The merge-base diff is empty before host publication.
+
+    AC1: [evidence: behavioral-test] PASS. phase_driver.rs:1048 and auto_complete.rs:3182. bug_3130_a_callers and bug_3130_g_h_orchestration check the draft number, zero ready calls, terminal text and both forge commands.
+    AC2: [evidence: behavioral-test] PASS. ship_from_seat.rs:3276 and phase_driver.rs:1048. bug_3130_b_earlier_receipt exercises the actual host writer. Cases c, d and e cover the forge head, missing local object and folder error. The copied title and body have no role.
+    AC3: [evidence: behavioral-test] PASS. phase_driver_trait.rs:1251,1432 and auto_complete.rs:4438. Case a exercises every caller. Case g/h checks the single implementer call and zero failed phases, including a rework no-op. A temporary depth-two batch control tested the sidecar and continuation.
+    AC4: [evidence: behavioral-test] PASS. bug_3130_b_earlier_receipt and bug_3130_f_draft_only cover an older receipt and the tag with and without a receipt. The ordinary hold still prints its create hint.
+    AC5: [evidence: behavioral-test] PASS. bug_3130_c_first_parent checks a merge with main and a newer lane commit, with the local checkout ahead of the forge head.
+
+    Deep pass. The writer and both readers use the same full Git object ID and receipt directory. The forge lookup supplies the SHA. The first-parent query returns one commit, and the tests cover zero, one and several commits. A regular file at the directory path fails closed. Missing evidence and an old receipt preserve ready behavior. The timestamp tolerance admits files up to two seconds before driver construction. A concurrent receipt replacement can affect a single observation. The writer publishes atomically in host state. The batch sidecar distinguishes draft and manual holds by the PR-number prefix in the held summary, so wording changes need to preserve that prefix. The existing forge path retains its authority checks. The new path only stops automatic readiness. No existing test was removed, ignored or weakened. No inline contract clauses changed.
+
+    Nine isolated faults failed their named tests. The clean diff matched the saved copy. The Git maintenance ratchet led to switching the fixture to the shared test Git helper. The focused tests, CLI build, source gates and CI guards passed.
+
+    Validation on the pending diff passed all 53 fast gates including workspace formatting. The standalone cargo fmt invocation was refused by the lane runner. Direct rustfmt checks passed on the eight changed files. Of 665 library tests, 664 passed. The sole red, orchestrate_escalation_never_writes_to_the_ambient_project_event_stream, also failed in three exact runs on the base with the same missing Git checkout diagnostic. The restored diff matched byte for byte. The lane has read-only Git metadata and the host owns publication.
+  created_at: 2026-12-31T03:11:00.396493731Z
+  modified_at: 2026-12-31T03:11:00.396493731Z
+  session_id: 01a2c98c2655
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c6c3-bef1-7010-85c0-4f6501eef941
   author: joe
