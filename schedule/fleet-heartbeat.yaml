@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: '02:3x: landed 01:49 and 02:12; 6805 7 of 9 green; 6798 and batch 4 approved behind it'
+due_since: 2026-12-31T10:34:12.974579730Z
+due_reason: every 1h
