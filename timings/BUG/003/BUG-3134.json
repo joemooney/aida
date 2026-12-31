@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3134",
+  "publishes": [
+    {
+      "at": "2026-12-31T20:36:13.503741588Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-30T14:11:06.719750155Z",
+      "spec": "BUG-3134",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T18:26:10.360784809Z",
+      "spec": "BUG-3134",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-31T18:26:10.376872823Z",
+      "spec": "BUG-3134",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-31T18:32:14.805995208Z",
+      "spec": "BUG-3134",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6837,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "5ea8658d5ff926f3b8ed5a203b404dc5d69eb7fd"
+      }
+    },
+    {
+      "ts": "2026-12-31T18:32:27.496967020Z",
+      "spec": "BUG-3134",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "PR 6837 round 1 | BUG-3134 ⚠️ PARTIAL | Request changes. Reviewed the entire landed diff from 2131e46c03f0ae9b8ae85eb5ee14771773ce1d11 to c1b564138cea4080c728709a40f676c52602d003 for head 5ea8658d5ff926f3b8ed5a203b404dc5d69eb7fd. The merge base 0269fa4a3e4d confirms attribution. The intervening disk reporting and documentation edits affect none of these findings. Pinned main's doctor_cmd.rs:900,1663 checks missing ignore coverage only. The new scan adds the partial reporting and commands. The completing trailers require correction while the gaps remain.\nBug protocol | the PR touches at least one test file — met by aida-cli/tests/bug_3134.rs and two updated test files. All four supplied untraced IDs have test coverage in the diff. Evidence below is source inspection of cargo test -p aida-cli --test bug_3134 plus the implementer's reported pre-merge results. CI pending at review time, fast compile and fast gates. No local tests run.\nBUG-3134.ac479272 — unverified. The rule matrix, 41-name three-row assertion, repository inventory and full doctor fixture cover shallow invocations. The eight-level root lookup misses all names from deeper subfolders.\nBUG-3134.acb73127 — verified by bug_3134.rs:140–157,204–224 and tracked_local_files.rs:111–119. Effective user exceptions exclude agents.toml with and without the blanket rule and protect wildcard neighbors.\nBUG-3134.acd3e4fd — unverified. The linked and nested fixtures at 198–271 exercise absolute git -C, shell quoting and literal pathspecs. Manual-only rows, deep subfolders and a divergent staged version leave gaps.\nBUG-3134.ac801996 — verified by bug_3134.rs:218–231,269–271 and the fresh ls-files scan. Successful removal preserves disk bytes and the linked index, then clears the reported names.\nDoctor itself changes nothing — verified by the index, file and ignore snapshots at 113–158, scratch-only writes, optional locks disabled and safe_heal false.\nThe linked .gitignore wording, updated fixtures, template newline clarification and temporary writer inventory entry were also reviewed.",
+        "recovery_hint": "address the review findings, move BUG-3134 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-31T19:36:42.187455537Z",
+      "spec": "BUG-3134",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6837,
+        "verdict": "APPROVED",
+        "reviewed_sha": "b26a42436fc999771ad7afe6d681196cbea19696"
+      }
+    },
+    {
+      "ts": "2026-12-31T20:36:01.532857397Z",
+      "spec": "BUG-3134",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-31T20:36:01.630022274Z",
+      "spec": "BUG-3134",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-31T20:36:12.921658560Z",
+      "spec": "BUG-3134",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-31T20:36:12.924488798Z",
+      "spec": "BUG-3134",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
