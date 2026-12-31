@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-31T08:31:19.723300849Z
+modified_at: 2026-12-31T08:49:03.206953781Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18382c08
@@ -930,6 +930,13 @@ comments:
   modified_at: 2026-12-31T08:28:42.336515219Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb49-d635-7ec3-a574-016815c7bcf2
+  author: dirtlab
+  content: The implicit queue add now runs inside drain. The queue handler still records role activity and prints its destination. On main the child also has its own cache footer when applicable and a separate command usage event when telemetry is enabled. Those process boundaries now belong to the enclosing drain, so an operator can see one fewer command event and the footer can move to the outer command. The child also had its own startup notices, including team identity and upstream recheck when applicable. This round restores per-write publication as directed.
+  created_at: 2026-12-31T08:49:03.206953781Z
+  modified_at: 2026-12-31T08:49:03.206953781Z
+  session_id: 01a2cb391177
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c43c-6ca7-72e0-91c3-1bd987892a1a
   author: joe
