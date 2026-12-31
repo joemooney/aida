@@ -1,0 +1,255 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3141",
+  "publishes": [
+    {
+      "at": "2026-12-31T15:26:59.389160195Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-30T17:28:41.991876022Z",
+      "spec": "BUG-3141",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T07:03:55.329514614Z",
+      "spec": "BUG-3141",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6814,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "28788e05b670d0873816463d290e971dc11769a6"
+      }
+    },
+    {
+      "ts": "2026-12-31T07:04:30.130363743Z",
+      "spec": "BUG-3141",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-3141 FAIL. Round 1. Reviewed all 13 paths in the supplied diff, byte-matched against main 78bb296a7121388133af5ec5c8034516a04cc06e and landing tree 2b64819e8e2d355921bb2b10cf1163d2129861da. Merge base a6004b06. The five intervening commits add a special-file guard in init_cmd.rs. Both findings on repeat init reproduce by source inspection with ordinary regular files on either tree. CI pending at review time. No local tests run.\nBug protocol — the PR touches at least one test file — met by tests/bug_3141.rs, bug_3113.rs and add_aida_gitignore_entries_tests.rs. Checked all four supplied untraced IDs against the diff. The new tests carry trace:BUG-3141.\nBUG-3141.ac1f5929 — verified by gitignore_entries.rs:18,176 and cargo test -p aida-cli-lib bug_3141_fresh_init in the author's reported run. The PR names the readers, confirmed at plan_report.rs:1261–1262, review_prepare.rs:634, launch/review_tuning.rs:420 and regen/consensus.rs:288–295,358.\nBUG-3141.ac71f62a — unverified. cargo test -p aida-cli-lib bug_3141_upgrade_twice and bug_3141_named_rules cover the ordinary append, notice, unchanged history, repeat bytes and qualified user paths. A bare filename is overridden, and the config-only rule and comment cases miss additions.\nBUG-3141.ace9a80e — verified by cargo test -p aida-cli-lib bug_3141_preview, which checks every .aida preview artifact with Git against two local exceptions. The author reports an injected ignored artifact failed this test.\nBUG-3141.acb285a1 — verified by the landed .gitignore:90,100–102 and deletion of the tracked SQLite blob. Read-only inspection of the base blob found zero rows in web_sessions and web_oidc_state. Repository-specific regression coverage is missing.\nThe title and sole commit both complete BUG-3141 despite the failed upgrade criterion. AIDA reports Done. If shipping a partial slice, the advisor should return it to in-progress before landing because BUG-2696 can complete a Done spec even with Refs.",
+        "recovery_hint": "address the review findings, move BUG-3141 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-31T07:05:24.821078354Z",
+      "spec": "BUG-3141",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T07:05:24.842336093Z",
+      "spec": "BUG-3141",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T09:52:48.052164677Z",
+      "spec": "BUG-3141",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6814,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "880b04b409d8eab29490c3c46f4cd73dcba0a0ae"
+      }
+    },
+    {
+      "ts": "2026-12-31T09:53:01.425297308Z",
+      "spec": "BUG-3141",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2, BUG-3141. Request changes for a P1 scaffold repair regression and a completing trailer with AC3 outstanding. Reviewed the full supplied diff for main 0024db7e97e48abeea7322b4478ebe773293a6d9 and landing tree 71882a448b2d1ef0ed4751c3ac123847bb73d1d2. The four intervening commits leave the affected repair path intact. The changes to the writer inventory and setup documentation do not affect these findings. CI pending at review time. Source review and existing evidence only.\n\n✅ PASS AC1. Fresh generation includes all three exceptions. The PR identifies the readers in plan_report.rs:1261, review_prepare.rs:634, launch/review_tuning.rs:420 and regen/consensus.rs:288–295 and 358.\n✅ PASS AC2 for init. Both repeat callers use reinit_gitignore. The new fixtures cover the hand-written pair, exact names, comments, read-only files, one append, reporting, doctor and unchanged commit history. The separate scaffold repair path regresses as described below.\n⚠️ PARTIAL AC3. Git checks preview artifacts with two local exceptions. The comparison misses files written separately by full init, including the project manifest.\n✅ PASS AC4. The landed .gitignore includes all three lines and the database is absent from the tree. tests/test_shared_aida_files.py checks the repository's Git decisions and index.\nBUG-3141 is done. If partial, the advisor should return it to in-progress before landing because BUG-2696 can complete a done spec even with Refs.",
+        "recovery_hint": "address the review findings, move BUG-3141 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-31T09:54:13.116035430Z",
+      "spec": "BUG-3141",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T09:54:13.141175273Z",
+      "spec": "BUG-3141",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T10:36:10.000664504Z",
+      "spec": "BUG-3141",
+      "kind": {
+        "event": "UnshippedWorkDetected",
+        "spec": "BUG-3141",
+        "branch": "pr-6814",
+        "first_seen": "2026-12-31T10:36:10.000617066+00:00"
+      }
+    },
+    {
+      "ts": "2026-12-31T10:36:10.050606232Z",
+      "spec": "BUG-3141",
+      "kind": {
+        "event": "UnshippedWorkDetected",
+        "spec": "BUG-3141",
+        "branch": "origin/bug-3141-shared-aida-files",
+        "first_seen": "2026-12-31T10:36:10.050550281+00:00"
+      }
+    },
+    {
+      "ts": "2026-12-31T11:39:00.016738661Z",
+      "spec": "BUG-3141",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6814,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "c2f28b547e9ddaaf74133b785c78492796a7424e"
+      }
+    },
+    {
+      "ts": "2026-12-31T11:39:01.923105324Z",
+      "spec": "BUG-3141",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 3, BUG-3141. Request changes for a P1 memory regression in scaffold repair and repeated init. Reviewed the full diff for main 3e7e53a2b35a43170561a58d77f78fd1a547fd3e and landed tree 73691ee9079659d06c976c9aa2608634ca7d8e15 against original head c2f28b547e9ddaaf74133b785c78492796a7424e. Previous reviewed head 880b04b409d8eab29490c3c46f4cd73dcba0a0ae: no, neither path had this failure. Its append_rule read one byte and repeat init called hint_missing_rule, as on main. The intervening base changes to scaffold diff rendering, the writer inventory and setup documentation leave the affected paths intact. CI pending at review time. Source analysis and existing evidence only.\n1. PASS. Fresh init emits the three exceptions. The PR's reader references match plan_report.rs:1261–1262, review_prepare.rs:634, launch/review_tuning.rs:420 and regen/consensus.rs:288–295,358 on the landed tree.\n2. PASS for the specified rule cases. shared_entries filters exact names and excludes comments. Both repeat-init paths use reinit_gitignore. The upgrade, hand-written pair, named rules, read-only and scaffold tests cover the expected behavior. The separate P1 resource regression blocks approval.\n3. PASS. bug_3141_every_init_file walks a real full init, checks each file with Git and documents five local exceptions. The reported missing-manifest fault failed this test.\n4. PASS. The landed .gitignore contains all three exceptions and the database is absent from the tree. test_shared_aida_files.py checks Git's decisions and the index.\nThe PR title and completing commit subjects use (BUG-3141). The spec is approved. The round-two scaffold override and preview coverage issues are addressed.",
+        "recovery_hint": "address the review findings, move BUG-3141 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-31T11:40:13.721297963Z",
+      "spec": "BUG-3141",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T12:17:32.688064713Z",
+      "spec": "BUG-3141",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T12:22:31.641346918Z",
+      "spec": "BUG-3141",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6814,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "2401606ba9cf6d57e9e87f57d7a07ae50d65358e"
+      }
+    },
+    {
+      "ts": "2026-12-31T12:22:34.207115611Z",
+      "spec": "BUG-3141",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-3141, round 4. Request changes. I read all 14 paths and verified the supplied diff byte for byte against main c5a78e1014f05119c695677ee5c823ceab0d46a7 and landing tree 7094bdb8e5b12addab441f1c57933719b63bfc76. Merge base 09cf9debca463686ca5a7dccdf09e909a44a0f8b. Both regressions originate in the round-four reader. Previous reviewed head c2f28b547e9ddaaf74133b785c78492796a7424e: no for both. It trimmed the full named line and appended the scaffold without a cumulative limit. The nine intervening base commits, including setup documentation and writer inventory changes, leave the affected paths intact. CI pending at review time. Source inspection and existing evidence only.\n\nAC1 PASS. Fresh init supplies the three exceptions. The PR names plan_report.rs:1261, review_prepare.rs:634, launch/review_tuning.rs:420 and regen/consensus.rs:288–295,358, verified on the landing tree.\nAC2 FAIL. The old scaffold and handwritten pair get an append once. The code reads before requesting write access, warns on failure and leaves the update uncommitted. The padded user rule below loses protection.\nAC3 PASS. tests/bug_3141.rs walks real full-init outputs, checking each with Git and documenting five local exceptions.\nAC4 PASS. The root ignore file has all three lines, the tracked database is deleted and tests/test_shared_aida_files.py checks Git and the index in this repository.\nCompletion FAIL. BUG-3141 is approved in the store. The completing title and subjects require the outstanding criterion to be fixed or Refs trailers.",
+        "recovery_hint": "address the review findings, move BUG-3141 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-31T12:23:37.147448014Z",
+      "spec": "BUG-3141",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T14:06:29.434205920Z",
+      "spec": "BUG-3141",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T14:20:03.528180809Z",
+      "spec": "BUG-3141",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6814,
+        "verdict": "APPROVED",
+        "reviewed_sha": "68c4b65247dfc7069e88a26c7e16aa2654b08f26"
+      }
+    },
+    {
+      "ts": "2026-12-31T15:03:45.300281725Z",
+      "spec": "BUG-3141",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6814,
+        "verdict": "APPROVED",
+        "reviewed_sha": "a5e5a8d1e9992a695612525a3d27210e7f17ba98"
+      }
+    },
+    {
+      "ts": "2026-12-31T15:26:59.133776638Z",
+      "spec": "BUG-3141",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-31T15:26:59.135619195Z",
+      "spec": "BUG-3141",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
