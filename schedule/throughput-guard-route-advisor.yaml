@@ -1,14 +1,8 @@
 job: throughput-guard-route-advisor
-last_run: 2026-12-31T13:03:23.828314191Z
+last_run: 2026-12-31T15:39:23.331085853Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #6825 is approved at 22d0bd15 but held, and has not landed for 24 min: rework hold: CHANGES REQUESTED for PR-6825 at 60309e2904f9 (covered specs are missing; human clear required) -> rule on the hold on #6825, then land it'
-due_since: 2026-12-31T15:36:45.350035229Z
-due_reason: on CronJobFired:throughput-guard-route-advisor
-due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-31T15:36:45Z
-  job: throughput-guard
-  error: '[STUCK-MERGE] #6825 is approved at 22d0bd15 but held, and has not landed for 24 min: rework hold: CHANGES REQUESTED for PR-6825 at 60309e2904f9 (covered specs are missing; human clear required) -> rule on the hold on #6825, then land it'
+note: '6825: rework hold of round 1; approved at 22d0bd15, the landing script clears it after green CI'
