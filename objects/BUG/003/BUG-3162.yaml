@@ -23,12 +23,12 @@ description: |
   - [ ] The watch looks at both allowances, for GraphQL and for REST, before it asks for the list. (slice 1)
   - [ ] A scan for unshipped work that got no answer about the open requests raises no alarm and stores no branch as seen; a listing shows such a branch with the state "unknown", as today. The next scan with an answer raises the alarms that are due. (slice 1)
   - [ ] An idle pass of the auto-train over unchanged requests starts at most 3 GitHub calls, counted by a test, as long as its refusals are remembered and the check whether CI starts at all is not due. That check runs at the start, then every ten minutes; a pass in which it is due, or in which a remembered refusal has run out, has a limit of its own that the test states and counts. (slice 2)
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T10:51:57.566003826Z
-modified_at: 2026-12-31T20:43:06.371958052Z
+modified_at: 2026-12-31T20:43:10.751217709Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1a7c8aae
@@ -482,6 +482,15 @@ history:
       - [ ] The watch looks at both allowances, for GraphQL and for REST, before it asks for the list. (slice 1)
       - [ ] A scan for unshipped work that got no answer about the open requests raises no alarm and stores no branch as seen; a listing shows such a branch with the state "unknown", as today. The next scan with an answer raises the alarms that are due. (slice 1)
       - [ ] An idle pass of the auto-train over unchanged requests starts at most 3 GitHub calls, counted by a test, as long as its refusals are remembered and the check whether CI starts at all is not due. That check runs at the start, then every ten minutes; a pass in which it is due, or in which a remembered refusal has run out, has a limit of its own that the test states and counts. (slice 2)
+- id: 01a2cdd7-a377-7680-addf-c202c6236282
+  author: joe
+  timestamp: 2026-12-31T20:43:11.095091449Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 32e144763cd6699c39f7f4b6584f95fab242ebc5
   branch: main
