@@ -24,6 +24,52 @@ pub fn write_executable(path: &std::path::Path, body: impl AsRef<str>) {
     mark_executable(path);
 }
 
+// trace:BUG-3137 | ai:codex
+// With fs::copy, a parallel test can fork and inherit the open writer.
+// Only cp holds the writer, and it has exited before we return.
+pub fn copy_executable(from: impl AsRef<std::path::Path>, to: &std::path::Path) {
+    use std::process::{Command, Stdio};
+
+    let result = Command::new("cp")
+        .arg("--")
+        .arg(from.as_ref())
+        .arg(to)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .output()
+        .expect("run cp");
+    assert!(
+        result.status.success(),
+        "cp failed: {}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    mark_executable(to);
+}
+
+#[cfg(unix)]
+#[test]
+fn copy_executable_preserves_content_and_sets_mode() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("source");
+    let copy = dir.path().join("copy");
+    std::fs::write(&source, b"fixture").unwrap();
+    copy_executable(&source, &copy);
+    assert_eq!(std::fs::read(&copy).unwrap(), b"fixture");
+    assert_eq!(
+        std::fs::metadata(copy).unwrap().permissions().mode() & 0o7777,
+        0o755
+    );
+}
+
+#[test]
+#[should_panic(expected = "cp:")]
+fn copy_executable_reports_missing_source() {
+    let dir = tempfile::tempdir().unwrap();
+    copy_executable(dir.path().join("missing"), &dir.path().join("copy"));
+}
+
 pub fn mark_executable(path: &std::path::Path) {
     #[cfg(unix)]
     {

@@ -199,6 +199,12 @@ pub(crate) fn handle_session_command(cmd: &SessionCommand) -> Result<()> {
                 None
             };
             let start = || {
+                // trace:STORY-4658 | ai:codex
+                crate::project_pause::check_start(
+                    owns,
+                    role.as_deref(),
+                    (branch.as_deref(), path.as_deref().map(std::path::Path::new)),
+                )?;
                 session_start(
                     owns,
                     branch.as_deref(),
@@ -5520,6 +5526,12 @@ fn prepare_agent_launch_attempt_inner(
                 ));
             }
 
+            // trace:STORY-4658 | ai:codex
+            crate::project_pause::check_start(
+                &spec,
+                role.as_deref(),
+                (lane_branch.branch.as_deref(), requested_cwd.as_deref()),
+            )?;
             // Validate the requested name before creating resources.
             // trace:BUG-2188 | ai:codex
             let prepared_name = agent_registry::generate_or_validate_name(

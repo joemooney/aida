@@ -1514,3 +1514,63 @@ fn story_2696_human_policy_must_match_durable_receipt() {
     .unwrap();
     assert!(legacy.carry_eligible);
 }
+
+// trace:TASK-4292 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn task_4292_gate_reads_live_executable_path() {
+    use super::super::kernel_deps::observe_parent;
+    use crate::process_retry::RetryEtxtbsy;
+    use std::io::{BufRead, BufReader, Write};
+    use std::os::unix::process::CommandExt;
+    use std::process::{Command, Stdio};
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    let root = tempfile::tempdir().unwrap();
+    let parent = std::process::id();
+    for (directory, accepted) in [("ordinary/versions", true), ("claude/versions", false)] {
+        let directory = root.path().join(directory);
+        std::fs::create_dir_all(&directory).unwrap();
+        let exe = directory.join("2.1.310");
+        std::fs::copy("/bin/sh", &exe).unwrap();
+        // trace:BUG-3132 | ai:codex
+        let mut child = Command::new(&exe)
+            .arg0("sh")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn_retrying_etxtbsy()
+            .unwrap();
+        let mut stdin = child.stdin.take().unwrap();
+        let stdout = child.stdout.take().unwrap();
+        let (send, receive) = mpsc::channel();
+        let reader = std::thread::Builder::new().spawn(move || {
+            let mut line = String::new();
+            let result = BufReader::new(stdout).read_line(&mut line).map(|_| line);
+            let _ = send.send(result);
+        });
+        let ready = (|| -> anyhow::Result<()> {
+            reader?;
+            stdin.write_all(b"echo ready\n")?;
+            let line = receive.recv_timeout(Duration::from_secs(60))??;
+            anyhow::ensure!(line == "ready\n", "unexpected shell output: {line:?}");
+            Ok(())
+        })();
+        if let Err(error) = ready {
+            let _ = child.kill();
+            drop(stdin);
+            let _ = child.wait();
+            panic!("shell {exe:?} failed readiness handshake: {error}");
+        }
+        let actual = plain_terminal_ancestry(u32::MAX, child.id(), |pid| match pid {
+            // Keep the rest of the chain independent of the test runner.
+            u32::MAX => Some((child.id(), "aida".into(), vec!["aida".into()], None)),
+            pid if pid == parent => Some((1, "bash".into(), vec!["bash".into()], None)),
+            1 => Some((0, "init".into(), vec!["init".into()], None)),
+            pid => observe_parent(pid),
+        });
+        drop(stdin);
+        assert!(child.wait().unwrap().success());
+        assert_eq!(actual, accepted, "live executable {exe:?}");
+    }
+}

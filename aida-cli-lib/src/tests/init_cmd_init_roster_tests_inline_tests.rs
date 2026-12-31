@@ -4,6 +4,17 @@ use super::*;
 // trace:TASK-1970 | ai:antigravity
 #[test]
 fn init_at_non_tty_writes_no_team_roster() {
+    with_initialized_project(|root| {
+        let team_toml = root.join(".aida-store/registry/team.toml");
+        assert!(
+            !team_toml.exists(),
+            "no roster should be written without a direct TTY"
+        );
+    });
+}
+
+// trace:STORY-4658 | ai:codex
+fn with_initialized_project(check: impl FnOnce(&std::path::Path)) {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
@@ -33,12 +44,19 @@ fn init_at_non_tty_writes_no_team_roster() {
         false, false, None, false, false, false, None, false, false, None, None,
     )
     .expect("init should succeed");
-
-    let team_toml = root.join(".aida-store/registry/team.toml");
-    assert!(
-        !team_toml.exists(),
-        "no roster should be written without a direct TTY"
-    );
-
+    check(root);
     std::env::set_current_dir(prev_cwd).unwrap();
+}
+
+// trace:STORY-4658 | ai:codex
+#[test]
+fn story_4658_init_ignores_pause() {
+    with_initialized_project(|root| {
+        assert!(crate::test_git::git_command()
+            .current_dir(root)
+            .args(["check-ignore", ".aida/paused.json"])
+            .status()
+            .unwrap()
+            .success());
+    });
 }

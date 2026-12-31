@@ -1033,6 +1033,43 @@ jobs:
         if: ${{ matrix.shard == 'contracts' && (steps.changes.outputs.full_ci == 'true') }}
         run: bash tests/test_mcp_doc_consistency.sh
 
+      # trace:TASK-4435 | ai:codex
+      - name: Check shell test coverage
+        if: matrix.shard == 'gates'
+        run: python3 scripts/check-shell-tests.py
+
+      - name: Shell tests without a step of their own
+        if: matrix.shard == 'gates' && steps.changes.outputs.full_ci == 'true'
+        run: |
+          # In the body, not in env:, so that the local gate run has it too.
+          export GIT_AUTHOR_NAME=CI GIT_AUTHOR_EMAIL=ci@example.invalid
+          export GIT_COMMITTER_NAME=CI GIT_COMMITTER_EMAIL=ci@example.invalid
+          failed=()
+          export AIDA_BIN="$PWD/target/debug/aida"
+          bash tests/test_bug238_edit_followups.sh || failed+=(test_bug238_edit_followups.sh)
+          bash tests/test_bug_1786_interactive_claim_phase.sh || failed+=(test_bug_1786_interactive_claim_phase.sh)
+          bash tests/test_bug_1802_unauthorized_review.sh || failed+=(test_bug_1802_unauthorized_review.sh)
+          bash tests/test_bug_1809_is_ancestor_timeout.sh || failed+=(test_bug_1809_is_ancestor_timeout.sh)
+          bash tests/test_bug_1810_store_trailer.sh || failed+=(test_bug_1810_store_trailer.sh)
+          bash tests/test_sweep_blob_tags.sh || failed+=(test_sweep_blob_tags.sh)
+          bash tests/test_task_1514_read_tolerant.sh || failed+=(test_task_1514_read_tolerant.sh)
+          bash tests/test_ci_store_refresh.sh || failed+=(test_ci_store_refresh.sh)
+          bash tests/test_docs_gate.sh || failed+=(test_docs_gate.sh)
+          bash tests/test_hook_safe_allows.sh || failed+=(test_hook_safe_allows.sh)
+          bash tests/test_multi_agent_commit_tag.sh || failed+=(test_multi_agent_commit_tag.sh)
+          bash tests/test_portability_growth.sh || failed+=(test_portability_growth.sh)
+          bash tests/test_release_dep_discovery.sh || failed+=(test_release_dep_discovery.sh)
+          bash tests/test_restore_git_mtimes.sh || failed+=(test_restore_git_mtimes.sh)
+          bash tests/test_role_wrapper_boundary.sh || failed+=(test_role_wrapper_boundary.sh)
+          if ! command -v zsh >/dev/null; then
+            echo "SKIP: zsh unavailable for test_role_wrapper_boundary.sh"
+            failed+=(test_role_wrapper_boundary.sh)
+          fi
+          if (( ${#failed[@]} )); then
+            echo "Failed shell tests: ${failed[*]}" >&2
+            exit 1
+          fi
+
       # BUG-1693: the merge-hold gate is the server-side half of the
       # integrity floor, so its fixtures must run against the shipped
       # workflow/template rather than a copy of the logic. Build-free (it
@@ -1305,14 +1342,28 @@ jobs:
           python3 docs/archive/2026-10-cleanup/inventory.py --check
           python3 scripts/check-doc-links.py
           python3 scripts/check-doc-paths.py
+          python3 scripts/check-discipline-sums.py
+          python3 -m unittest tests/test_check_discipline_sums.py
           python3 scripts/check-template-links.py
           python3 -m unittest tests/test_check_template_links.py
+          # trace:BUG-3127 | ai:codex
+          python3 scripts/check-private-details.py
+          python3 -m unittest tests/test_check_private_details.py
 
       # trace:STORY-1651 | ai:codex
       - name: Documentation landing smoke
         if: matrix.shard == 'gates'
         run: |
           AIDA_TEST_BIN="$PWD/target/debug/aida" python3 -m unittest tests/test_docs_landing_smoke.py
+
+      # Needs the built program, so it stands behind the build and not in
+      # "Shell tests without a step of their own". trace:BUG-3119 | ai:claude
+      - name: Worker directives shell test
+        if: matrix.shard == 'gates'
+        run: |
+          export AIDA_BIN="$PWD/target/debug/aida"
+          export HOME="$(mktemp -d)"
+          bash tests/test_aida_worker.sh
 
       # trace:STORY-1352 | ai:codex
       #

@@ -940,65 +940,6 @@ fn task_4292_checks_plain_terminal_chains() {
     }
 }
 
-// trace:TASK-4292 | ai:codex
-#[cfg(test)]
-#[cfg(target_os = "linux")]
-#[test]
-fn task_4292_gate_reads_live_executable_path() {
-    use super::kernel_deps::observe_parent;
-    use std::io::{BufRead, BufReader, Write};
-    use std::os::unix::process::CommandExt;
-    use std::process::{Command, Stdio};
-    use std::sync::mpsc;
-    use std::time::Duration;
-
-    let root = tempfile::tempdir().unwrap();
-    let parent = std::process::id();
-    for (directory, accepted) in [("ordinary/versions", true), ("claude/versions", false)] {
-        let directory = root.path().join(directory);
-        std::fs::create_dir_all(&directory).unwrap();
-        let exe = directory.join("2.1.310");
-        std::fs::copy("/bin/sh", &exe).unwrap();
-        let mut child = Command::new(&exe)
-            .arg0("sh")
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-            .unwrap();
-        let mut stdin = child.stdin.take().unwrap();
-        let stdout = child.stdout.take().unwrap();
-        let (send, receive) = mpsc::channel();
-        let reader = std::thread::Builder::new().spawn(move || {
-            let mut line = String::new();
-            let result = BufReader::new(stdout).read_line(&mut line).map(|_| line);
-            let _ = send.send(result);
-        });
-        let ready = (|| -> anyhow::Result<()> {
-            reader?;
-            stdin.write_all(b"echo ready\n")?;
-            let line = receive.recv_timeout(Duration::from_secs(60))??;
-            anyhow::ensure!(line == "ready\n", "unexpected shell output: {line:?}");
-            Ok(())
-        })();
-        if let Err(error) = ready {
-            let _ = child.kill();
-            drop(stdin);
-            let _ = child.wait();
-            panic!("shell {exe:?} failed readiness handshake: {error}");
-        }
-        let actual = plain_terminal_ancestry(u32::MAX, child.id(), |pid| match pid {
-            // Keep the rest of the chain independent of the test runner.
-            u32::MAX => Some((child.id(), "aida".into(), vec!["aida".into()], None)),
-            pid if pid == parent => Some((1, "bash".into(), vec!["bash".into()], None)),
-            1 => Some((0, "init".into(), vec!["init".into()], None)),
-            pid => observe_parent(pid),
-        });
-        drop(stdin);
-        assert!(child.wait().unwrap().success());
-        assert_eq!(actual, accepted, "live executable {exe:?}");
-    }
-}
-
 /// The leader of this process's POSIX session (`getsid(0)`).
 pub(crate) fn live_session_leader() -> Option<ProcEntry> {
     #[cfg(unix)]
@@ -1802,7 +1743,7 @@ pub(crate) fn verified_authority_keys(
                 .and_then(|t| chrono::DateTime::parse_from_rfc3339(t.trim()).ok())
                 .is_some_and(|at| {
                     // trace:BUG-1934 | ai:claude
-                    crate::gate::seat_authority::grant_authorized_at(
+                    crate::gate::seat_authority::recorded_approval_authorized(
                         project_root,
                         grant,
                         seat,

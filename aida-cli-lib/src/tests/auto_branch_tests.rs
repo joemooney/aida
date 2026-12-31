@@ -1,6 +1,16 @@
 use super::*;
-use crate::session_start::pickup_pr_branch_with_retry;
+
 use tempfile::TempDir;
+
+// trace:STORY-4658 | ai:codex
+fn pickup_pr_branch_with_retry(
+    forge: &dyn crate::forge::Forge,
+    spec: &str,
+    branch: Option<&str>,
+    retry: impl FnOnce(&str) -> bool,
+) -> Result<Option<(u64, String)>> {
+    super::pickup_pr_branch_with_retry(forge, spec, branch, |e| e, retry)
+}
 
 fn init_repo() -> TempDir {
     let tmp = TempDir::new().unwrap();
@@ -77,10 +87,10 @@ fn bug_2451_pickup_pins_existing_pr_even_without_a_seat() {
         title: None,
     });
     assert_eq!(
-        pickup_pr_branch(&forge, "BUG-2451", None).unwrap(),
+        pickup_pr_branch(&forge, "BUG-2451", None, |e| e).unwrap(),
         Some((42, "original-pr".into()))
     );
-    assert!(pickup_pr_branch(&forge, "BUG-2451", Some("bug-2451-2")).is_err());
+    assert!(pickup_pr_branch(&forge, "BUG-2451", Some("bug-2451-2"), |e| e).is_err());
     let holder = tmp.path().join("holder");
     let out = crate::test_git::git_command()
         .arg("-C")
@@ -95,7 +105,9 @@ fn bug_2451_pickup_pins_existing_pr_even_without_a_seat() {
         "{}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let (_, branch) = pickup_pr_branch(&forge, "BUG-2451", None).unwrap().unwrap();
+    let (_, branch) = pickup_pr_branch(&forge, "BUG-2451", None, |e| e)
+        .unwrap()
+        .unwrap();
     let err = crate::queue_cmd::preflight_queue_work_branch(tmp.path(), Some(&branch)).unwrap_err();
     assert!(err.to_string().contains(&holder.display().to_string()));
     assert!(!branch_exists_anywhere(tmp.path(), "bug-2451-2"));
@@ -121,7 +133,10 @@ fn bug_2451_unknown_or_missing_head_never_allocates() {
         assert!(pickup_pr_branch_with_retry(&forge, "BUG-2451", None, |_| true).is_err());
     }
     forge.open_for_spec = crate::forge::ChangeLookup::NoChange;
-    assert_eq!(pickup_pr_branch(&forge, "BUG-2451", None).unwrap(), None);
+    assert_eq!(
+        pickup_pr_branch(&forge, "BUG-2451", None, |e| e).unwrap(),
+        None
+    );
 }
 
 // trace:BUG-2825 | ai:codex
@@ -229,7 +244,7 @@ fn bug_2451_pickup_refuses_two_found_changes_naming_both() {
             })
             .collect(),
     );
-    let error = pickup_pr_branch(&forge, "BUG-2451", None)
+    let error = pickup_pr_branch(&forge, "BUG-2451", None, |e| e)
         .unwrap_err()
         .to_string();
     assert!(error.contains("#42") && error.contains("#43"), "{error}");
@@ -243,9 +258,9 @@ fn bug_2451_pickup_refuses_two_found_changes_naming_both() {
     for id in [42, 43] {
         let branch = format!("head-{id}");
         assert_eq!(
-            pickup_pr_branch(&forge, "BUG-2451", Some(&branch)).unwrap(),
+            pickup_pr_branch(&forge, "BUG-2451", Some(&branch), |e| e).unwrap(),
             Some((id, branch))
         );
     }
-    assert!(pickup_pr_branch(&forge, "BUG-2451", Some("unrelated")).is_err());
+    assert!(pickup_pr_branch(&forge, "BUG-2451", Some("unrelated"), |e| e).is_err());
 }

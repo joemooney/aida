@@ -595,7 +595,7 @@ pub(crate) fn handle_scaffold_command(
             if !root.exists() {
                 anyhow::bail!("Project root does not exist: {}", root.display());
             }
-            let packs = crate::scaffold_refresh::refresh_agent_packs(&root, dest.as_deref())?;
+            let packs = crate::scaffold_refresh::refresh_agent_packs(&root, dest.as_deref(), true)?;
             crate::scaffold_refresh::print_refresh_summary(&packs);
             // A memory-lane project stays a memory lane: no discipline pack,
             // type protocols, or permission setup. trace:BUG-1662 | ai:claude
@@ -693,7 +693,25 @@ pub(crate) fn handle_scaffold_command(
                 config.clone(),
                 db_path.to_path_buf(),
             );
-            let preview = scaffolder.preview(&store);
+            let mut preview = scaffolder.preview(&store);
+            // trace:BUG-3124 | ai:codex
+            if let Some(p) = path.as_ref().filter(|p| p.starts_with(".aida/discipline")) {
+                let key = p.to_str().unwrap_or_default();
+                if let Some(content) = aida_core::templates::EMBEDDED_TEMPLATES.get(key) {
+                    let dest = root.join(p);
+                    crate::check_pack_path(&root, &dest)?;
+                    anyhow::ensure!(!dest.try_exists()? || dest.is_file(), "not a regular file");
+                    preview
+                        .artifacts
+                        .push(aida_core::scaffolding::ScaffoldArtifact {
+                            path: p.clone(),
+                            content: format!("{content}\n"),
+                            description: "Discipline pack".into(),
+                            exists: dest.exists(),
+                            file_status: aida_core::scaffolding::FileStatus::New,
+                        });
+                }
+            }
 
             // Resolve which artifacts to diff. When `path` is given, restrict
             // to that one entry (error if not in the manifest); else walk all
@@ -1558,6 +1576,14 @@ fn print_scaffold_diffs(
         // Missing-file handling stays in this layer because the slice helper
         // doesn't see the filesystem. trace:FR-1-027 | ai:claude
         let slice = match &actual_result {
+            Ok(actual)
+                if artifact.path.starts_with(".aida/discipline") && *actual != artifact.content =>
+            {
+                DiffSlice::FullDiff {
+                    expected: artifact.content.clone(),
+                    actual: actual.clone(),
+                }
+            }
             Ok(actual) => {
                 aida_core::aida_managed_diff_slice(&artifact.path, &artifact.content, actual)
             }

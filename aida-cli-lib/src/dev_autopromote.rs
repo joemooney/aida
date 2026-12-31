@@ -18,6 +18,7 @@ use crate::dev_build::{
     DevBuildOptions, DevLayout, RealSteps,
 };
 use anyhow::{bail, Context, Result};
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -701,8 +702,8 @@ struct SkipStreak {
     reported: bool,
 }
 
-fn clear_skip(live: &Path) -> Result<()> {
-    match std::fs::remove_file(live.join(SKIP_FILE)) {
+fn clear_streak(live: &Path, file: &str) -> Result<()> {
+    match std::fs::remove_file(live.join(file)) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
         _ => Ok(()),
     }
@@ -721,7 +722,7 @@ fn record_skip(
     match skip {
         Skip::InFlight(_) => return Ok(TickOutcome::Skipped(skip)),
         Skip::Unchanged => {
-            clear_skip(live)?;
+            clear_streak(live, SKIP_FILE)?;
             return Ok(TickOutcome::Skipped(skip));
         }
         _ => {}
@@ -768,6 +769,59 @@ fn record_skip(
     Ok(TickOutcome::Skipped(skip))
 }
 
+// trace:BUG-3114 | ai:codex
+const MAIN_REF: &str = "refs/remotes/origin/main";
+const BUSY_FILE: &str = "autopromote-inflight.json";
+
+#[derive(Default, Serialize, Deserialize)]
+struct BusyStreak {
+    first: DateTime<Utc>,
+    count: u64,
+    live_sha: String,
+    reported: bool,
+}
+
+fn record_busy(live: &Path, log: &Path, tip: Result<String>, at: DateTime<Utc>) -> Result<()> {
+    let sha = read_promotion_meta(live).map(|m| m.sha).unwrap_or_default();
+    if let Ok(tip) = tip {
+        // The scan found no green commit, or the one it chose is live already.
+        let done = |s: GreenScan| s.tip == tip && s.newest_green.is_none_or(|green| green == sha);
+        if sha == tip || read_scan(live).is_some_and(done) {
+            return clear_streak(live, BUSY_FILE);
+        }
+    }
+    let path = live.join(BUSY_FILE);
+    let previous: Option<BusyStreak> = std::fs::read(&path)
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok());
+    if previous.is_none() && path.exists() {
+        eprintln!("invalid {BUSY_FILE}; restarting the skip clock");
+    }
+    let current = previous.filter(|s| s.live_sha == sha);
+    let mut streak = current.unwrap_or(BusyStreak {
+        first: at,
+        live_sha: sha,
+        ..Default::default()
+    });
+    streak.count = streak.count.saturating_add(1);
+    let report = !streak.reported && at - streak.first > chrono::Duration::hours(24);
+    streak.reported |= report;
+    aida_core::fs_atomic::write_atomic(&path, serde_json::to_vec(&streak)?)?;
+    if report {
+        let message = format!(
+            "dev-autopromote skipped {} times in-flight over {}h. Another builder holds \
+             the checkout's build lock at every run. Move one of the two schedules.",
+            streak.count,
+            (at - streak.first).num_hours()
+        );
+        if let Err(e) = append_line(log, &message) {
+            eprintln!("warning: could not write {}: {e:#}", log.display());
+        }
+        return Err(report_failure(&message, &mut std::io::stderr()));
+    }
+    Ok(())
+}
+
 /// One scheduled tick. Never builds: it decides, fast-forwards and
 /// launches the detached child. `deadline` ends the tick's budget; the
 /// fast-forward starts only with [`FF_RESERVE`] of it left.
@@ -806,6 +860,8 @@ pub(crate) fn run_tick(
     }
     let build_lock = if repo.join(".git").is_dir() {
         let Some(lock) = crate::dev_build::try_checkout_build_lock(repo)? else {
+            let tip = steps.rev_parse(repo, MAIN_REF);
+            record_busy(live, &paths.log, tip, at)?;
             return skipped(Skip::InFlight("build in progress in this checkout".into()));
         };
         Some(lock)
@@ -813,6 +869,7 @@ pub(crate) fn run_tick(
         // The host cron only accepts a checkout with an in-tree Git directory.
         None
     };
+    clear_streak(live, BUSY_FILE)?;
     let checkout = match steps.probe(repo) {
         Ok(c) => c,
         Err(e) => return skipped(Skip::Dirty(format!("could not read the checkout: {e:#}"))),
@@ -830,7 +887,7 @@ pub(crate) fn run_tick(
     if let Err(e) = steps.fetch(repo) {
         return skipped(Skip::FetchFailed(format!("{e:#}")));
     }
-    let target = match steps.rev_parse(repo, "refs/remotes/origin/main") {
+    let target = match steps.rev_parse(repo, MAIN_REF) {
         Ok(sha) => sha,
         Err(e) => return skipped(Skip::FetchFailed(format!("no origin/main: {e:#}"))),
     };
@@ -980,7 +1037,7 @@ pub(crate) fn run_tick(
                 }
             }
             // trace:BUG-3104 | ai:codex
-            clear_skip(live)?;
+            clear_streak(live, SKIP_FILE)?;
             // The child takes the state lock before the checkout lock.
             drop(build_lock);
             drop(lock);
