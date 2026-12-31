@@ -2656,7 +2656,7 @@ pub enum StorePullOutcome {
 pub fn pull_rebase_auto_merge(repo: &Path, remote: &str, branch: &str) -> Result<StorePullOutcome> {
     // trace:TASK-1604 | ai:codex
     let target = fetch_rebase_target(repo, remote, branch)?;
-    auto_merge_pinned(repo, &target, None)?.context("an unprepared pull found HEAD moved")
+    self::auto_merge_pinned(repo, &target, None)?.context("an unprepared pull found HEAD moved")
 }
 
 /// A store pull fetched and checked without the store write lock: HEAD as
@@ -2685,7 +2685,11 @@ fn head_state(repo: &Path) -> HeadState {
 #[cfg(feature = "native")]
 pub fn prepare_store_pull(repo: &Path, remote: &str, branch: &str) -> Result<PreparedStorePull> {
     let target = fetch_store_tip(repo, remote, branch)?;
-    let head = head_state(repo);
+    let (on, commit) = head_state(repo);
+    // A HEAD on another branch than the one fetched never matches under the lock.
+    // trace:BUG-3150 | ai:claude
+    let on = on.filter(|on| *on == format!("refs/heads/{branch}"));
+    let head = (on, commit);
     store_pull_seam("head");
     let gate = evidence::preflight_pinned(repo, &target, head.1.as_deref());
     Ok(PreparedStorePull(head, target, gate))
@@ -2700,7 +2704,7 @@ pub fn pull_rebase_auto_merge_prepared(
     repo: &Path,
     PreparedStorePull(head, target, gate): PreparedStorePull,
 ) -> Result<Option<StorePullOutcome>> {
-    auto_merge_pinned(repo, &target, Some((head, gate)))
+    self::auto_merge_pinned(repo, &target, Some((head, gate)))
 }
 
 #[cfg(feature = "native")]

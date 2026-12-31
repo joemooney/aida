@@ -2818,7 +2818,9 @@ fn pull_store_leg_staged(
     };
     let window = |leg: &mut StoreLeg, step| {
         aida_core::db::with_store_write_lock(store_path, || {
-            Ok(pull_store_leg_locked(store_path, quiet, no_gate, leg, step))
+            Ok(self::pull_store_leg_locked(
+                store_path, quiet, no_gate, leg, step,
+            ))
         })
     };
     let mail = leg.mailbox.as_ref().is_some_and(|m| {
@@ -3288,7 +3290,7 @@ pub(crate) fn handle_pull_command(
         // maintenance run after release.
         let store_phase = PullPhase::start("store preparation/lock");
         let mailbox = mailbox_publish_snapshot(store_path, "pull");
-        let window = pull_store_leg_staged(store_path, quiet, no_gate, mailbox); // trace:BUG-3150 | ai:claude
+        let window = self::pull_store_leg_staged(store_path, quiet, no_gate, mailbox); // trace:BUG-3150 | ai:claude
         drop(store_phase);
         match window {
             Ok(Ok(())) => {

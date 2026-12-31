@@ -2,12 +2,21 @@
 //! store write lock, and checks again when HEAD moved meanwhile.
 // trace:BUG-3150 | ai:claude
 
-use crate::store_pull_coalesce::bug_2565_store_pull_coalesce_tests::{add_origin, git, project};
+use crate::store_pull_coalesce::bug_2565_store_pull_coalesce_tests::{add_origin, project};
 use aida_core::git_ops::{head_sha, STORE_PULL_SEAM};
 use aida_core::models::{Relationship, RelationshipType, Requirement, RequirementStatus as Status};
 use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::Duration;
+
+/// Git through `crate::test_git`, so no automatic maintenance starts.
+fn git(repo: &Path, args: &[&str]) -> String {
+    let mut git = crate::test_git::git_command();
+    let out = git.arg("-C").arg(repo).args(args).output().unwrap();
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "git {args:?}: {err}");
+    String::from_utf8_lossy(&out.stdout).trim().to_string()
+}
 
 fn row(spec: &str) -> Requirement {
     let mut row = Requirement::new(format!("title of {spec}"), "body".into());
@@ -246,12 +255,15 @@ fn bug_3150_e_two_pulls_and_a_push_at_once_all_end() {
     assert_eq!(read(&store, "BUG-2").title, "local");
 }
 
-/// The fixture of one refusal row and the start of the text `aida pull
-/// --store-only` ends with on main; `{store}` stands for the store path.
-fn refused(name: &str) -> (Fixture, &'static str) {
+/// The fixture of one refusal row and the text `aida pull --store-only`
+/// ends with on main (b232ba2551c); `{store}` stands for the store path.
+fn refused(name: &str) -> (Fixture, String) {
     let (hypothesis, mut result) = hypothesis_rows();
     let f = fixture(&[row("BUG-1"), hypothesis.clone(), result.clone()]);
     let (store, other) = (&f.1, &f.2);
+    let at = |repo: &Path| head_sha(repo).unwrap()[..12].to_string();
+    let sync = "allocation claims check refused this store sync";
+    let repair = "Nothing was merged, rebased, reset or pushed. Keep every UUID; repair by claiming a fresh disjoint block on the authoritative clone, recording a reviewed ID mapping, and retrying the sync.)";
     let text = match name {
         "evidence" => {
             result.status = Status::Completed;
@@ -276,21 +288,30 @@ fn refused(name: &str) -> (Fixture, &'static str) {
                 },
             );
             commit(store, "offline edit");
-            "store leg pull_rebase failed: SPIKE-1 has a locked hypothesis description that one store changed; restore the frozen description there and append amendments with aida comment add SPIKE-1 instead)"
+            "store leg pull_rebase failed: SPIKE-1 has a locked hypothesis description that one store changed; restore the frozen description there and append amendments with aida comment add SPIKE-1 instead)".into()
         }
         "claims" => {
-            write(other, &row("BUG-50"));
+            let (theirs, ours) = (row("BUG-50"), row("BUG-50"));
+            write(other, &theirs);
             publish(other, "other issues BUG-50");
-            write(store, &row("BUG-50"));
+            write(store, &ours);
             commit(store, "store issues BUG-50");
-            "store leg pull_rebase failed: "
+            // Main lists the two claims in the order of their commits.
+            let mut claims = [
+                (head_sha(other).unwrap(), theirs.id),
+                (head_sha(store).unwrap(), ours.id),
+            ];
+            claims.sort();
+            let [(at_a, a), (at_b, b)] = claims;
+            let (at_a, at_b) = (&at_a[..12], &at_b[..12]);
+            format!("store leg pull_rebase failed: {sync}: 1 conflict(s), status complete\n  different objects claim one display ID: {a} (objects#1 @ {at_a}), {b} (objects#1 @ {at_b})\n{repair}")
         }
         "unreadable" => {
             std::fs::create_dir_all(other.join("registry")).unwrap();
             let nodes = "[[nodes]]\nid = 1\nhostname = [\n";
             std::fs::write(other.join("registry/nodes.toml"), nodes).unwrap();
             publish(other, "other breaks the node registry");
-            "store leg pull_rebase failed: "
+            format!("store leg pull_rebase failed: {sync}: 0 conflict(s), status incomplete\n  incomplete: a record could not be read strictly in registry/nodes.toml#0 @ {}\n{repair}", at(other))
         }
         _ => {
             retitle(other, "BUG-1", "theirs");
@@ -304,7 +325,7 @@ fn refused(name: &str) -> (Fixture, &'static str) {
                 .arg(store)
                 .args(["rebase", "origin/aida-store"]);
             assert!(!rebase.output().unwrap().status.success());
-            "store leg could not start: refusing AIDA store write: store worktree detached / rebase in progress. Run `git -C {store} rebase --continue` to finish recovery or `git -C {store} rebase --abort`, then retry the AIDA command)"
+            "store leg could not start: refusing AIDA store write: store worktree detached / rebase in progress. Run `git -C {store} rebase --continue` to finish recovery or `git -C {store} rebase --abort`, then retry the AIDA command)".into()
         }
     };
     (f, text)
@@ -321,14 +342,15 @@ fn bug_3150_f_refusals_read_as_on_main_and_change_nothing() {
             )
         };
         let before = state();
-        let error = format!("{:#}", pull(&store).unwrap_err());
+        let error = pull(&store).unwrap_err();
+        assert_eq!(crate::exit_code_for_error(&error), 1, "{name}");
+        let error = format!("{error:#}");
         let store_text = store.to_str().unwrap();
         let text = format!(
             "aida pull: store leg failed ({}",
             text.replace("{store}", store_text)
         );
-        eprintln!("{name}: {error}");
-        assert!(error.starts_with(&text), "{name}: {error}");
+        assert_eq!(error, text, "{name}");
         assert_eq!(state(), before, "{name}: the store changed");
     }
 }
@@ -360,35 +382,42 @@ fn bug_3150_g_a_change_that_appears_before_the_lock_is_committed() {
 
 #[test]
 fn bug_3150_h_pending_changes_and_mail_are_committed_once_under_the_lock() {
-    let (_tmp, store, _) = with_news();
-    retitle(&store, "BUG-2", "pending");
-    let mail = super::mailbox_digest_autotrigger_tests::msg("bug-3150");
-    crate::mailbox_store::write_message(store.parent().unwrap(), &mail).unwrap();
-    // Another program holds the store write lock as the pull starts; while
-    // it holds it, nothing is committed.
-    let (holder, (held, hold)) = (store.clone(), mpsc::channel());
-    let holder = std::thread::spawn(move || {
-        aida_core::db::with_store_write_lock(&holder, || {
-            held.send(head_sha(&holder)?).unwrap();
-            std::thread::sleep(Duration::from_millis(1500));
-            head_sha(&holder)
-        })
-    });
-    let start = hold.recv().unwrap();
-    pull_within(&store, |_| {}).unwrap();
-    assert_eq!(
-        holder.join().unwrap().unwrap(),
-        start,
-        "committed under another's lock"
-    );
-    let log = git(&store, &["log", "--format=%s"]);
-    assert_eq!(
-        log.matches("chore: sync pending changes").count(),
-        1,
-        "{log}"
-    );
-    let mailbox = git(&store, &["log", "--format=%s", "--", "mailbox"]);
-    assert_eq!(mailbox, "chore: sync pending changes", "published once");
-    assert_eq!(read(&store, "BUG-2").title, "pending");
-    assert_eq!(read(&store, "BUG-1").title, "news");
+    // Publishing mail takes the lock by itself; with mail copying off only
+    // the leg's own first lock keeps its commit out of another's hold.
+    for mail in [true, false] {
+        let (_tmp, store, _) = with_news();
+        retitle(&store, "BUG-2", "pending");
+        let project = store.parent().unwrap();
+        if mail {
+            let mail = super::mailbox_digest_autotrigger_tests::msg("bug-3150");
+            crate::mailbox_store::write_message(project, &mail).unwrap();
+        } else {
+            std::fs::create_dir_all(project.join(".aida")).unwrap();
+            let off = "[mailbox]\nautosync = false\n";
+            std::fs::write(project.join(".aida/config.toml"), off).unwrap();
+        }
+        // Another program holds the store write lock as the pull starts;
+        // while it holds it, nothing is committed.
+        let (holder, (held, hold)) = (store.clone(), mpsc::channel());
+        let holder = std::thread::spawn(move || {
+            aida_core::db::with_store_write_lock(&holder, || {
+                held.send(head_sha(&holder)?).unwrap();
+                std::thread::sleep(Duration::from_millis(1500));
+                head_sha(&holder)
+            })
+        });
+        let start = hold.recv().unwrap();
+        pull_within(&store, |_| {}).unwrap();
+        let held = holder.join().unwrap().unwrap();
+        assert_eq!(held, start, "committed under another's lock, mail {mail}");
+        let log = git(&store, &["log", "--format=%s"]);
+        let pending = log.matches("chore: sync pending changes").count();
+        assert_eq!(pending, 1, "{log}");
+        if mail {
+            let mailbox = git(&store, &["log", "--format=%s", "--", "mailbox"]);
+            assert_eq!(mailbox, "chore: sync pending changes", "published once");
+        }
+        assert_eq!(read(&store, "BUG-2").title, "pending");
+        assert_eq!(read(&store, "BUG-1").title, "news");
+    }
 }
