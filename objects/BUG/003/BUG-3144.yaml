@@ -18,12 +18,12 @@ description: |
 
   DECISION (agent, 12:41): the fetch is part of this.
   Why: it goes over the same network a moment earlier, so a short fault hits it as often as the question about the checks.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:56.150216752Z
-modified_at: 2026-12-31T13:24:30.489369222Z
+modified_at: 2026-12-31T13:24:31.426703753Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0bbe4316
@@ -486,6 +486,15 @@ history:
 
       DECISION (agent, 12:41): the fetch is part of this.
       Why: it goes over the same network a moment earlier, so a short fault hits it as often as the question about the checks.
+- id: 01a2cc46-0842-7801-9e77-0a79a71d6c36
+  author: joe
+  timestamp: 2026-12-31T13:24:31.426698446Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 filed_at:
   code_sha: d2cc1d304efd790e09d00802524a8eaf3e810685
   branch: main
@@ -495,6 +504,9 @@ filed_at:
   vendor: claude
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-31T13:24:31.272676484Z
 failure_reason:
   phase: reviewer
   phase_index: 3
