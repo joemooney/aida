@@ -24,7 +24,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:20:24.589075959Z
-modified_at: 2026-12-31T00:46:57.614671187Z
+modified_at: 2026-12-31T00:54:04.132521961Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -108,6 +108,13 @@ comments:
   created_at: 2026-12-31T00:46:57.614671187Z
   modified_at: 2026-12-31T00:46:57.614671187Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c996-f7ca-7240-bc38-1662482240fb
+  author: joe
+  content: 'Advisor ruling: PR 6798: As in brief-BUG-3135-r2.md: the marked line of the log is the reason; the forge''s own reason is told; the filing function is called directly; the request''s number is compared before anything is written; two specs only in the title and two pickups at once stay out.'
+  created_at: 2026-12-31T00:54:03.978666333Z
+  modified_at: 2026-12-31T00:54:03.978666333Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c754-2be4-75f1-b37e-124bf8c4f169
