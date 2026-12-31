@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:56.150216752Z
-modified_at: 2026-12-31T11:55:46.517516849Z
+modified_at: 2026-12-31T11:55:48.943675380Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0bbe4316
@@ -237,6 +237,23 @@ comments:
     About 5 program and 50 test lines, by hand by the product seat on the branch of PR 6808. Nothing else. The title stays "(BUG-3144)".
   created_at: 2026-12-31T10:03:55.125198688Z
   modified_at: 2026-12-31T10:03:55.125198688Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cbf4-d337-75f3-a140-1ae5fd75e96a
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-31 on the third review of PR 6808 (42953c97, BUG-3144). Both findings are true. The first is my own mistake: my last ruling counted two Git questions behind one check and overlooked the question about the live commit, the question about HEAD and the 10 s inside `change_contained`. Round 4 of 4, the last one, by hand. Not another single check, but the rule that already stands in `run_tick` ("Every read-only step starts only when its own bound still fits in the budget"), now also for everything after the search.
+    THE CHANGE, in `run_tick` (dev_autopromote.rs) from `save_scan` on: directly before EACH of these steps ask `budget_skip(deadline, <its own bound>, ..)` and end with the same recorded skip:
+    1. `is_ancestor(m.head, chosen)`: IS_ANCESTOR_TIMEOUT.
+    2. `change_contained(..)`, only when 1 said no: IS_ANCESTOR_TIMEOUT + REV_PARSE_TIMEOUT.
+    3. `is_ancestor(live_sha, chosen)`: IS_ANCESTOR_TIMEOUT.
+    4. `is_ancestor(head, chosen)`: IS_ANCESTOR_TIMEOUT; not asked when `head == live_sha` and 3 has just said yes (the same question).
+    5. `wave_guard` and the second `probe`: FF_RESERVE, once before both.
+    The check from round 3 (FF_RESERVE before the provisional part) is replaced by 1 and 2. The check before the fast-forward stays. So no step after the search starts that can end after the 90 s of the budget, and 120 s is never reached by them. No promotion is lost: each bound is at most FF_RESERVE (45 s), and with less than that the tick ends before the fast-forward anyway. The Git calls inside `probe` have no limit of their own, on main too: not this work, say it in one sentence in the PR text.
+    TESTS with the made-up steps, and the clock moved on by the Git questions too: (a) no provisional build, live != head, green at second 65: no question is asked, recorded skip; (b) the reviewer's first path, live == head: one question instead of two; (c) the reviewer's second path, provisional, green at second 44, the first question takes 29 s: `change_contained` is not asked, recorded skip; (d) enough time: all as today, the build starts. In a, b and c the made-up clock stays at or below 90 s at the end. MUST FAIL, each alone: the check at 2, at 3, at 4 taken out.
+    Aim 25 program and 90 test lines. Nothing else. Before you push, list in the PR text every call after `save_scan` with its bound and its check. The title stays "(BUG-3144)".
+  created_at: 2026-12-31T11:55:48.943675380Z
+  modified_at: 2026-12-31T11:55:48.943675380Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
