@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T20:20:53.347987163Z
-modified_at: 2026-12-31T04:27:59.249924197Z
+modified_at: 2026-12-31T04:28:00.757436797Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:40f3bee8
@@ -131,6 +131,21 @@ comments:
   created_at: 2026-12-31T04:16:31.001661593Z
   modified_at: 2026-12-31T04:16:31.001661593Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ca5a-d92c-7f63-80c2-3b1974b83da9
+  author: joe
+  content: |
+    DECISION (agent, 21:33): the acceptance follows the ruling on round 1: a comment for each repair round instead of an edit of the text.
+    Why: no provider protects a person's note against a write in between.
+
+    Looked up on main b5c56e39, as the ruling asks:
+    1. DOES A COMMENT START ANYTHING? No. None of the six workflows listens to `issue_comment`, `pull_request_review` or `pull_request_review_comment`. The merge-hold workflow runs on `edited`, which GitHub sends for a changed title, text or base, not for a comment: the new way even starts one run less than the edit did. No watch of ours reads comments or the time of the last change of an OPEN request to decide something (`updatedAt` is read for the display of `aida pr list` and, for merged requests only, for the age of the last landing). GitLab starts no pipeline for a note.
+    2. WHO POSTS UNDER THE HOST'S ACCOUNT? The host uses the login of `gh`/`glab` on that computer, the same for every seat and for the person who owns it. Under it stand today: the review report (`aida review prepare` with its post option), the comments of the review workbench (with a hidden fingerprint), the audit note when a merge hold is released, the reason when a request is closed by a command, and what the person writes. So "same account" alone proves nothing; the heading with the commit must be compared as a whole first line. A person who writes such a heading by hand only keeps a comment from being posted.
+    3. WHAT IS THERE TO USE: `Forge::comment`, `Forge::list_change_comments` (all pages; on GitHub three lists, the general comments have the kind `issue_comment`) and `Forge::comment_author_login`, all three for both providers.
+    4. ONE LIMIT to say in the text: looking and posting are two steps. Two publications of the same commit at the same moment could post twice; the publication's own lock on the branch keeps that from happening on one computer.
+  created_at: 2026-12-31T04:28:00.757436797Z
+  modified_at: 2026-12-31T04:28:00.757436797Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c8a0-a499-7e40-89ed-5ef8433f7e46
