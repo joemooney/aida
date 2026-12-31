@@ -26,12 +26,12 @@ description: |
   Why: only then it is clear whose success ends the pause, and no job is lost through a typing mistake.
   DECISION (agent, 2026-12-30 21:50): the pause holds back only the watched failure, not `every`, `when` or a mark a guard sets itself.
   Why: a guard's own alarm must never wait because of an older, known failure.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T07:39:52.708451941Z
-modified_at: 2026-12-31T08:14:19.310954038Z
+modified_at: 2026-12-31T08:14:44.656553661Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:017a6026
@@ -146,6 +146,12 @@ comments:
   created_at: 2026-12-31T08:14:19.310950515Z
   modified_at: 2026-12-31T08:14:19.310950515Z
   session_id: 01a2cb242814
+- id: 01a2cb2a-6d0c-7580-aebc-4f72ced76352
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-31T08:14:45.004215341Z
+  modified_at: 2026-12-31T08:14:45.004215341Z
+  session_id: 01a2cb242814
 history:
 - id: 01a2ca62-4918-7413-977a-dc830e98b7eb
   author: joe
@@ -213,6 +219,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2cb2a-6d0c-7580-aebc-4f6802724ba0
+  author: aida-orchestrator
+  timestamp: 2026-12-31T08:14:45.004210113Z
+  session_id: 01a2cb242814
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 0e7c1bd7706995a93e606a72cec08e3af684d7c1
   branch: main
@@ -221,3 +235,39 @@ filed_at:
   aida_build_sha: 0e7c1bd7706
   vendor: claude
   session: 01a2a696-1de6-7972-ad1f-847c28a09ac3
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1, PR 6818 at 5a69771be6aa. Request changes for history label collisions, lost schedule wakes and premature completion. Reviewed the full 4ccd839d8a23 landed diff against main 09cf9debca463686ca5a7dccdf09e909a44a0f8b and attributed changes against 9ce4d4bfae57. The head is three commits behind. No finding depends on intervening base edits. CI pending at review time. Fast gates and compile were running, merge-hold-gate passed. Source review and author evidence only. All four specs are in-progress.
+
+    PASS TASK-4424
+    ac51dfb3 plain and restricted unknown declarations — verified by cargo test -p aida-cli-lib task_4424_unknown_modules_in_lib fixture assertions for file, line and name.
+    acdec372 real lib.rs — verified by the five declarations at lines 159–171, shared DEV list and reported cargo test -p aida-cli-lib story_3962_d3 result.
+    Must-fail removal — verified by the author's skip-lib.rs fault report and the fixture's exact error vector. The worksheet says “goes green” but the named must-fail check requires red and the PR reports red.
+    ac4eb16b make check-ci-fast — verified by the PR's 53 fast source gates and head-bound fast_gate=pass report. Hosted checks pending.
+
+    PASS BUG-3159
+    GitHub and GitLab independent of caller directory — verified by cargo test -p aida-cli-lib alias_answers_the_cross_cutting_gates_as_queue_work_does using isolated children and temporary Git origins.
+    Plain write without forge — verified by cargo test -p aida-cli-lib bug_3159_without_a_forge_the_policy_is_that_of_a_plain_write and pr_cmd/mod.rs:3505–3510.
+    Policy divergence is red — verified by whole CmdPolicy equality and both reported pr state policy fault checks.
+    Program unchanged — verified by the alias-only test diff and unchanged pr_cli_policy and queue_cli_policy.
+
+    PARTIAL BUG-3048
+    Unique labels including old cache and deletion — unverified. The supplied cargo test -p aida-cli-lib bug_3048 fixtures cover single collisions. A third holder can collide with a fallback.
+    No cache build or refresh — verified by history.rs:2214–2234 using snapshot_id_collisions and open_existing_snapshot.
+    No additional lookup per row — verified by in-memory ownership checks, one current object read per ID and one collision scan in the fixture counters.
+
+    PARTIAL STORY-4652
+    Default behavior — verified by cargo test -p aida-cli-lib story_4652_without_setting and the empty-setting path retaining newest-event selection.
+    Suppression and first later wake — unverified. cargo test -p aida-cli-lib story_4652_suppressed_failure covers the fixed binding and boundary. A new binding can inherit the previous pause. Suppressed evidence is missing and a later tick can replace the opening trip.
+    Step advancement and final repeat — unverified. cargo test -p aida-cli-lib story_4652_steps covers simple names. A name containing the trigger separator prevents advancement.
+    Success resets and next failure wakes — unverified. cargo test -p aida-cli-lib story_4652_success_resets observes success before another run. Two manual runs can hide success and consume the next failure.
+    Visible pause and deadline — unverified. cargo test -p aida-cli-lib story_4652_listings checks the text and step, but a seconds-long pause displays an earlier deadline.
+    Invalid value named and ordinary behavior retained — unverified. cargo test -p aida-cli-lib story_4652_bad_values checks standalone settings. A same-name extension hides the warning after merge.
+
+    The PR title completes all four specs. The only commit references STORY-4652. Keep BUG-3048 and STORY-4652 open with Refs trailers if the claimed gaps remain.
+  recovery_hint: address the review findings, move STORY-4652 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-31T08:14:44.656553661Z
