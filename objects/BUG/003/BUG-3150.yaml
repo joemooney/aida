@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T20:15:04.017876831Z
-modified_at: 2026-12-31T11:10:38.343602419Z
+modified_at: 2026-12-31T14:29:32.618790311Z
 req_type: Bug
 comments:
 - id: 01a2c89a-4c4e-79e2-be40-0a19ba0aad3b
@@ -182,6 +182,13 @@ comments:
   content: 'PR 6806: The first part stopped at the size mark; the size is accepted, the proofs are missing (test e, exact words in f, must-fail table, measurement, gates).'
   created_at: 2026-12-31T11:10:38.136517724Z
   modified_at: 2026-12-31T11:10:38.136517724Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc81-4c65-7de1-ad45-fcf35aca40ef
+  author: joe
+  content: 'Advisor ruling: PR 6806: brief-BUG-3150-s1b.md, signed by the advisor'
+  created_at: 2026-12-31T14:29:15.493942137Z
+  modified_at: 2026-12-31T14:29:15.493942137Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
