@@ -16,7 +16,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T01:06:21.292594381Z
-modified_at: 2026-12-31T13:52:55.676625293Z
+modified_at: 2026-12-31T14:40:21.387634140Z
 req_type: Bug
 comments:
 - id: 01a2cc2a-b66c-7df0-9b57-0704ed978e53
@@ -31,6 +31,13 @@ comments:
   content: 'ADVISOR 2026-12-31: brief signed, sha 4dda628b3a9a (codex, any lane host, after PR 6799 is on main); it replaces the joint brief 6d4f2e694dbf.'
   created_at: 2026-12-31T13:52:55.676625293Z
   modified_at: 2026-12-31T13:52:55.676625293Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc8b-775a-7d51-99de-9ef638f28086
+  author: joe
+  content: 'ADVISOR 2026-12-31: brief signed again, sha 6abc224e8fa8 (codex, any lane host, on main alone, without PR 6799). The signature of 4dda628b3a9a is void.'
+  created_at: 2026-12-31T14:40:21.387634140Z
+  modified_at: 2026-12-31T14:40:21.387634140Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
