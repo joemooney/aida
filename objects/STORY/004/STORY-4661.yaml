@@ -21,8 +21,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T01:57:04.461294048Z
-modified_at: 2026-12-31T01:57:04.461294048Z
+modified_at: 2026-12-31T04:07:47.672934037Z
 req_type: Story
+comments:
+- id: 01a2ca48-55cf-7c23-81e3-fa65640c24a0
+  author: joe
+  content: 'ADVISOR 2026-12-30: brief signed, sha b681038930a6.'
+  created_at: 2026-12-31T04:07:47.672934037Z
+  modified_at: 2026-12-31T04:07:47.672934037Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 filed_at:
   code_sha: 27c000cd60767d86abbdc5860b2a5310bf72e121
   branch: main
