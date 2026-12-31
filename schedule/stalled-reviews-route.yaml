@@ -9,6 +9,6 @@ note: still only PR-6783/BUG-3118, waits for the first free Claude lane place
 due_since: 2026-12-31T17:45:21.652501878Z
 due_reason: on CronJobFailed:stalled-reviews
 due_failure:
-  trip_id: stalled-reviews@2026-12-31T17:33:34.931465318Z
+  trip_id: stalled-reviews@2026-12-31T18:05:55.311967275Z
   job: stalled-reviews
   error: 'exit 1: '
