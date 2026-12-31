@@ -3,30 +3,31 @@ spec_id: BUG-3164
 agreed_id: BUG-3164
 title: 'Three host writes on a request: text gives no orders, and only origin''s project gets them'
 description: |
-  ORIGIN (agent, 2026-12-31): seen while the text of a lane was made harmless (BUG-3151); the text of a reviewer goes to the provider on a way of its own.
+  ORIGIN (agent, 2026-12-31): seen while the text of a lane was made harmless (BUG-3151). DECISION (agent, 2026-12-31 09:37): BUG-3151 stopped after its last round; this change stands alone and brings the parts it needs itself.
 
   ## Problem
-  The host posts the text of a reviewer on a pull request with its own account. That text is written by a model. It must be shown as text and must never be read by the provider as an order.
-
-  Looked at in the code: the comments with single findings already refuse such text on GitLab (reason `quick_action_in_body`). The report comment of `aida review prepare --post-comment` puts all text of a model into code spans or fenced blocks, where the provider normally runs nothing, but its rules for fences are not the ones of the provider. So this is a second lock, not an open door.
+  The host writes three texts on a pull request with its own account: the report of a prepared review, the notice about a failed last test, the notice about saved work.
+  1. On GitLab the three went to the project that `glab` picks. In a checkout of a fork that is often the upstream project, and there the same number is somebody else's request.
+  2. The report is written by a model. It must be shown as text and must never be read by the provider as an order. Today it stands in code spans or fenced blocks, where the provider normally runs nothing, but the rules for fences are not the ones of the provider. So this is a second lock, not an open door.
 
   ## Change wanted
-  Text of a reviewer is sent as text, never as a command: the report comment uses the function that does it for the text of a lane (`pr_ship::without_commands`, BUG-3151). No second function. The comments with single findings stay as they are. On GitLab the client of this command is bound to origin's project, as it is on GitHub.
+  On GitLab all three go to the project and host that `origin` names, as they do on GitHub. The report comment goes through one small function that puts a backslash before a slash at the beginning of a line. The two notices pass on no text of a lane. The comments with single findings stay as they are.
 
   ## Acceptance
-  - [ ] The report comment goes through the function before it is sent, the same for GitHub and GitLab.
-  - [ ] On GitLab the report comment and the metadata read before it go to the project and host that origin names, never to the one glab picks (in a fork often the upstream). GitHub has this already.
-  - [ ] The two notices the host writes on a request go the same way on GitLab: the one about a failed last test (`ship_from_seat.rs`) and the one about saved work (`lane_salvage.rs`). The number comes from a lookup in origin's project; no open request there: one line on stderr, nothing posted.
-  - [ ] A stand-in for glab that knows a second project with the same number shows for all three writes that the second one is neither asked nor written to.
+  - [ ] On GitLab the report comment and the metadata read before it go to the project and host that origin names, never to the one glab picks.
+  - [ ] The two notices go the same way on GitLab (`ship_from_seat.rs`, `lane_salvage.rs`). The number comes from a lookup in origin's project; no open request there: one line on stderr, nothing posted.
+  - [ ] A stand-in for glab that writes down every call without origin's project and host has nothing to write down, for all three.
+  - [ ] A failed post is a failure with the reason glab gave, also when glab ends with an error after an HTTP answer and when it ends without any HTTP answer.
+  - [ ] An origin with an SSH alias as host: the write names the project and leaves the host out, as the reads do.
+  - [ ] The report comment goes through the function before it is sent, the same for GitHub and GitLab. The test compares the text that is handed to the provider; with the call taken out it is red.
   - [ ] A too long report comment still keeps the limit, the added characters counted.
   - [ ] The comments with single findings still refuse such text on GitLab.
-  - [ ] The test of the posted report compares the text that is handed to the provider. With the call taken out it is red.
 status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T14:08:54.686367095Z
-modified_at: 2026-12-31T14:52:07.175943237Z
+modified_at: 2026-12-31T16:41:23.440405094Z
 req_type: Bug
 history:
 - id: 01a2cc72-e234-7780-bc1d-7445ce23a888
@@ -168,6 +169,52 @@ history:
       - [ ] A too long report comment still keeps the limit, the added characters counted.
       - [ ] The comments with single findings still refuse such text on GitLab.
       - [ ] The test of the posted report compares the text that is handed to the provider. With the call taken out it is red.
+- id: 01a2ccfa-44f0-77f1-9605-beca495d51de
+  author: joe
+  timestamp: 2026-12-31T16:41:23.440397518Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-31): seen while the text of a lane was made harmless (BUG-3151); the text of a reviewer goes to the provider on a way of its own.
+
+      ## Problem
+      The host posts the text of a reviewer on a pull request with its own account. That text is written by a model. It must be shown as text and must never be read by the provider as an order.
+
+      Looked at in the code: the comments with single findings already refuse such text on GitLab (reason `quick_action_in_body`). The report comment of `aida review prepare --post-comment` puts all text of a model into code spans or fenced blocks, where the provider normally runs nothing, but its rules for fences are not the ones of the provider. So this is a second lock, not an open door.
+
+      ## Change wanted
+      Text of a reviewer is sent as text, never as a command: the report comment uses the function that does it for the text of a lane (`pr_ship::without_commands`, BUG-3151). No second function. The comments with single findings stay as they are. On GitLab the client of this command is bound to origin's project, as it is on GitHub.
+
+      ## Acceptance
+      - [ ] The report comment goes through the function before it is sent, the same for GitHub and GitLab.
+      - [ ] On GitLab the report comment and the metadata read before it go to the project and host that origin names, never to the one glab picks (in a fork often the upstream). GitHub has this already.
+      - [ ] The two notices the host writes on a request go the same way on GitLab: the one about a failed last test (`ship_from_seat.rs`) and the one about saved work (`lane_salvage.rs`). The number comes from a lookup in origin's project; no open request there: one line on stderr, nothing posted.
+      - [ ] A stand-in for glab that knows a second project with the same number shows for all three writes that the second one is neither asked nor written to.
+      - [ ] A too long report comment still keeps the limit, the added characters counted.
+      - [ ] The comments with single findings still refuse such text on GitLab.
+      - [ ] The test of the posted report compares the text that is handed to the provider. With the call taken out it is red.
+    new_value: |
+      ORIGIN (agent, 2026-12-31): seen while the text of a lane was made harmless (BUG-3151). DECISION (agent, 2026-12-31 09:37): BUG-3151 stopped after its last round; this change stands alone and brings the parts it needs itself.
+
+      ## Problem
+      The host writes three texts on a pull request with its own account: the report of a prepared review, the notice about a failed last test, the notice about saved work.
+      1. On GitLab the three went to the project that `glab` picks. In a checkout of a fork that is often the upstream project, and there the same number is somebody else's request.
+      2. The report is written by a model. It must be shown as text and must never be read by the provider as an order. Today it stands in code spans or fenced blocks, where the provider normally runs nothing, but the rules for fences are not the ones of the provider. So this is a second lock, not an open door.
+
+      ## Change wanted
+      On GitLab all three go to the project and host that `origin` names, as they do on GitHub. The report comment goes through one small function that puts a backslash before a slash at the beginning of a line. The two notices pass on no text of a lane. The comments with single findings stay as they are.
+
+      ## Acceptance
+      - [ ] On GitLab the report comment and the metadata read before it go to the project and host that origin names, never to the one glab picks.
+      - [ ] The two notices go the same way on GitLab (`ship_from_seat.rs`, `lane_salvage.rs`). The number comes from a lookup in origin's project; no open request there: one line on stderr, nothing posted.
+      - [ ] A stand-in for glab that writes down every call without origin's project and host has nothing to write down, for all three.
+      - [ ] A failed post is a failure with the reason glab gave, also when glab ends with an error after an HTTP answer and when it ends without any HTTP answer.
+      - [ ] An origin with an SSH alias as host: the write names the project and leaves the host out, as the reads do.
+      - [ ] The report comment goes through the function before it is sent, the same for GitHub and GitLab. The test compares the text that is handed to the provider; with the call taken out it is red.
+      - [ ] A too long report comment still keeps the limit, the added characters counted.
+      - [ ] The comments with single findings still refuse such text on GitLab.
 filed_at:
   code_sha: ae207d172123b9abfc82d0a0de1da2e308a94df3
   branch: main
