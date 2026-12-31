@@ -1,0 +1,36 @@
+id: 01a2cc3e-644f-7bf3-96a2-31d598a8e30c
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-894
+title: 'Review PR-6825: [AI:codex] fix(review): the review watch reads its list instead of asking about each request (Refs BUG-3162)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2cbc3`) for branch `bug-3162-one-list`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6825>
+  - Branch: `bug-3162-one-list` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-3162
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6825` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T13:16:10.703489529Z
+modified_at: 2026-12-31T13:16:10.703489529Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: c5a78e1014f05119c695677ee5c823ceab0d46a7
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: c5a78e1014f
+  session: 01a2cbc370d6
