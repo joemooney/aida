@@ -33,8 +33,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:24:45.729008235Z
-modified_at: 2026-12-31T06:56:04.291544681Z
+modified_at: 2026-12-31T07:03:48.703284402Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:56b7a3fd
+- deferred-comment:finding-hash:9508eab3
+- deferred-comment:finding-hash:adc9488b
+- deferred-comment:finding-hash:f7de8c02
 relationships:
 - rel_type:
     custom: implemented-by
@@ -92,6 +97,54 @@ comments:
   created_at: 2026-12-31T06:56:04.291538318Z
   modified_at: 2026-12-31T06:56:04.291538318Z
   session_id: 01a2ca46cf6c
+- id: 01a2cae9-7754-7510-8501-368907e12976
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:56b7a3fd
+
+    from-review:BUG-3141
+    Reviewed sha: 28788e05b670d0873816463d290e971dc11769a6
+
+    BUG-3141.ac71f62a says “A project that already has the rule gets the missing lines at the next `aida init`”. In an initialized project with the .aida/* and !.aida/config.toml pair from tests/bug_3113.rs:11, all three lines are missing. The new scaffolded predicate at gitignore_entries.rs:430–434 excludes this pair, leaving the bytes and output unchanged. Main 78bb296a also leaves it unchanged. Reconcile the old bug_3113_reinit expectation with the new requirement or establish an explicit scope exception for that rule.
+  created_at: 2026-12-31T07:03:47.796649544Z
+  modified_at: 2026-12-31T07:03:47.796649544Z
+  session_id: 01a2cae59aba
+- id: 01a2cae9-78c7-7c21-b3e1-6657fc4f69d4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f7de8c02
+
+    from-review:BUG-3141
+    Reviewed sha: 28788e05b670d0873816463d290e971dc11769a6
+
+    BUG-3141.ac71f62a says “A project that already has the rule gets the missing lines at the next `aida init`, once, behind its own lines”. Add the comment # keep .aida/regen-check-map.toml to the old scaffold. Git ignores the comment, but the new suffix test at gitignore_entries.rs:25–31 treats it as an existing exception. The file remains ignored after init, as on main 78bb296a. Exclude comments and unrelated path suffixes from the match and add a regression case.
+  created_at: 2026-12-31T07:03:48.167643450Z
+  modified_at: 2026-12-31T07:03:48.167643450Z
+  session_id: 01a2cae59aba
+- id: 01a2cae9-79c4-7c60-8f73-23bffade5efd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:adc9488b
+
+    from-review:BUG-3141
+    Reviewed sha: 28788e05b670d0873816463d290e971dc11769a6
+
+    Advisor follow-up for partial publication. aida show BUG-3141 reports Done from the current push. If the partial slice lands, set it back to in-progress first to avoid BUG-2696 completion on Refs.
+  created_at: 2026-12-31T07:03:48.420980629Z
+  modified_at: 2026-12-31T07:03:48.420980629Z
+  session_id: 01a2cae59aba
+- id: 01a2cae9-7adf-7ce0-920e-feceb07d3fca
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9508eab3
+
+    from-review:BUG-3141
+    Reviewed sha: 28788e05b670d0873816463d290e971dc11769a6
+
+    BUG-3141.acb285a1 has direct tree evidence but no repository regression test in this diff. The new fixtures create independent repositories. Add a check of the actual repository's three exceptions and absence of the tracked web-sessions.sqlite3 so a future reintroduction fails.
+  created_at: 2026-12-31T07:03:48.703280260Z
+  modified_at: 2026-12-31T07:03:48.703280260Z
+  session_id: 01a2cae59aba
 history:
 - id: 01a2c7ff-35c9-70e3-ab0c-7d6f4093f6b9
   author: joe
