@@ -464,6 +464,9 @@ stale_after   = "2h"           # gap at/above this reads "stale"; "idle" between
 
 **Mental model.** The human is the **permanent terminus of the escalation cascade** (implementer → advisor → human). `aida human` is that role's first-class home, symmetric with the agent roles: bare `aida human` shows the bottleneck view — every spec a human must decide, review, or triage — grouped by *why*. It's the same set as `aida list human`, but organized around the question "what's stuck on me?"
 
+`aida human --short` and `aida list human --short` print one ID per line, first for specs classified as needing you, then for any additional specs explicitly routed to you. They skip waiting reviews, pending decisions and the findings count. Even if the list is empty, run `aida human` to see what else is waiting.
+<!-- trace:BUG-3161 | ai:codex -->
+
 **Reach for it when** — you come back to the keyboard and want the one view that answers "what's waiting specifically for me?" `aida human unblock` emits a paste-ready advisor prompt that grooms the open items keeping *themselves* out of the burn-down.
 
 **Don't reach for it when** — you want everything open (that's `list`), or the async decision questions specifically (that's `questions`). `human` is the *grouped-by-why bottleneck*, a superset view.

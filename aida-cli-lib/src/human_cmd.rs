@@ -64,6 +64,9 @@ pub(crate) fn handle_human_command(
 pub(crate) struct HumanArgs {
     /// Bare spec-ids, one per line — usable in `$(...)` / xargs (mirrors
     /// `aida list human --short`). Ignored when a subcommand is given.
+    /// Waiting reviews and pending decisions are omitted,
+    /// so an empty list can still mean work is waiting.
+    // trace:BUG-3161 | ai:codex
     // trace:TASK-746 | ai:claude
     #[clap(long)]
     pub short: bool,
