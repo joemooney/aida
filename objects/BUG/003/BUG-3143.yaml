@@ -39,8 +39,11 @@ modified_at: 2026-12-31T14:19:23.410080337Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:09aec7b9
+- deferred-comment:finding-hash:51b162f3
 - deferred-comment:finding-hash:5873029f
 - deferred-comment:finding-hash:6ba6fe4c
+- deferred-comment:finding-hash:9e6525a9
+- deferred-comment:finding-hash:a688a8a5
 - deferred-comment:finding-hash:bed8905d
 - deferred-comment:finding-hash:c2bfa81a
 - deferred-comment:finding-hash:e046daca
@@ -396,6 +399,42 @@ comments:
   created_at: 2026-12-31T14:19:23.410076291Z
   modified_at: 2026-12-31T14:19:23.410076291Z
   session_id: 01a2cbeed351
+- id: 01a2cc79-1b94-7b31-a7ae-175d244014ad
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a688a8a5
+
+    from-review:BUG-3143
+    Reviewed sha: 5723b6d29520bc4e11bde9992a8e6f7fbe6c8320
+
+    BUG-3143 “A lease or claim of the dead program does not keep it from a new review.” Start a fresh standalone headless review directly, outside review-watch, on a clean default worktree with a recorded PR head. Let the reviewer submit and exit, then kill the launcher before collect and end_finished_review. Keep the lease. The next pickup should copy the draft, announce it once and start a fresh review. The launched path passes self_claim=false (queue_cmd/work.rs:5028,7170), so session_start.rs:3780-3812 creates no active PID or holder record. The reviewer headless spawn binds an environment variable and waits (session/headless.rs:374-398,608,2535), leaving the ownership holder without witnesses (ownership/dual.rs:215-239). The dead launcher never writes the receipt at work.rs:8235 and there is no watch reservation to settle it. ownership/reader.rs:481-499 requires a receipt or positive owner death. The witnessless case is explicitly Unknown in bug_2457_review_repickup_tests.rs:887-905. Consequently work.rs:4304-4308 refuses the occupied branch before the changed recovery at :4428-4437 can inspect the marker or save the draft. Main b232ba2551ce also refused here. Bind positive reviewer-exit evidence to the launch and exercise the retained lease without weakening the death check.
+  created_at: 2026-12-31T14:20:18.708942806Z
+  modified_at: 2026-12-31T14:20:18.708942806Z
+  session_id: 01a2cc724ce1
+- id: 01a2cc79-1c42-7f52-819c-14a0265c8eb4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9e6525a9
+
+    from-review:BUG-3143
+    Reviewed sha: 5723b6d29520bc4e11bde9992a8e6f7fbe6c8320
+
+    BUG-3143 “The limit of three attempts at one commit stays; its message names the places of the findings that were left.” Have the third reviewer submit a draft and exit, then kill its starter before collection or a diagnostic naming the path. Let the watcher settle the attempt. The limit should name that draft as well as earlier copies. review_watch.rs:2362 stops before another pickup, and the new no_verdict_blocker at :2042-2053 lists only .aida/review-left. The third draft is still in the checkout because only the next retirement calls save_left. Main b232ba2551ce also omitted that location. The retry fixture at task_1993_review_watch_tests.rs:3791-3865 prepopulates an archive and calls its pickup closure only once. Cover the final uncopied handoff at the cap.
+  created_at: 2026-12-31T14:20:18.882098737Z
+  modified_at: 2026-12-31T14:20:18.882098737Z
+  session_id: 01a2cc724ce1
+- id: 01a2cc79-1ce9-7332-9942-2148d9c91694
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:51b162f3
+
+    from-review:BUG-3143
+    Reviewed sha: 5723b6d29520bc4e11bde9992a8e6f7fbe6c8320
+
+    BUG-3143 “A killed and a living starting program are each tested through the real command, the other cases at the function.” The new cases in bug_2457_review_repickup_tests.rs:341-346,360-400,434-437,474-505 use the helper at :23-52 with no_launch=true, prepare a local draft, remove the lease and write a marker for a shell waiting on a pipe. This skips reviewer_pickup_claim and run_standalone_reviewer, and the success assertion only checks a replacement lease. Killing or holding the actual queue launcher after a controlled reviewer submits would exercise the command's own marker, lease, collection and second launch. Main b232ba2551ce had no such cases. Preserve the live handoff and assert the launch count with the real lease in place.
+  created_at: 2026-12-31T14:20:19.049582764Z
+  modified_at: 2026-12-31T14:20:19.049582764Z
+  session_id: 01a2cc724ce1
 history:
 - id: 01a2c810-3e08-7720-8ff1-edfc15e65703
   author: joe
