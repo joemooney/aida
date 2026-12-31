@@ -46,9 +46,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-31T02:10:55.111157913Z
+modified_at: 2026-12-31T02:16:11.957221022Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:121e1b0c
 - deferred-comment:finding-hash:1670eb81
 - deferred-comment:finding-hash:1ca7f958
 - deferred-comment:finding-hash:453460f2
@@ -62,6 +63,7 @@ tags:
 - deferred-comment:finding-hash:d4534cc7
 - deferred-comment:finding-hash:d7714d86
 - deferred-comment:finding-hash:e4bd850e
+- deferred-comment:finding-hash:ec20a226
 relationships:
 - rel_type:
     custom: implemented-by
@@ -606,6 +608,32 @@ comments:
   created_at: 2026-12-31T02:08:52.510865269Z
   modified_at: 2026-12-31T02:08:52.510865269Z
   session_id: 01a2c9d90bc5
+- id: 01a2c9e2-2902-75d0-aa13-825a2e9e9b97
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:121e1b0c
+
+    from-review:BUG-3113
+    Reviewed sha: e5a9c06c188e5b728c07609c713ccfbb5c7ea255
+
+    BUG-3113 linked-file advice (existing follow-up d1c39156). gitignore_entries.rs:318–335 tells users to add .aida/* to the linked file by hand. Git skips a symlinked .gitignore. Explain that the checkout needs a regular file and update the exact message assertion in aida-cli/tests/bug_3124.rs.
+  created_at: 2026-12-31T02:16:11.778960806Z
+  modified_at: 2026-12-31T02:16:11.778960806Z
+  session_id: 01a2c9df6f4e
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c9e2-29b5-7443-9604-c54b5be57b66
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ec20a226
+
+    from-review:BUG-3113
+    Reviewed sha: e5a9c06c188e5b728c07609c713ccfbb5c7ea255
+
+    BUG-3113.ac1d267d CLI coverage. tests/bug_3113.rs exercises first init but has no attach or sibling init fixture. Add temporary-project checks for the resulting .gitignore block in those two modes.
+  created_at: 2026-12-31T02:16:11.957216867Z
+  modified_at: 2026-12-31T02:16:11.957216867Z
+  session_id: 01a2c9df6f4e
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c4d3-c2e6-76a1-a327-8737c4e5561e
   author: joe
