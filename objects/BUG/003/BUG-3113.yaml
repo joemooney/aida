@@ -43,7 +43,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-31T01:28:35.679229812Z
+modified_at: 2026-12-31T02:08:52.510869736Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1670eb81
@@ -55,7 +55,9 @@ tags:
 - deferred-comment:finding-hash:98ec6348
 - deferred-comment:finding-hash:9e1a207e
 - deferred-comment:finding-hash:abec5b9f
+- deferred-comment:finding-hash:d1c39156
 - deferred-comment:finding-hash:d4534cc7
+- deferred-comment:finding-hash:d7714d86
 - deferred-comment:finding-hash:e4bd850e
 relationships:
 - rel_type:
@@ -577,6 +579,30 @@ comments:
   modified_at: 2026-12-31T01:28:31.363284856Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c9db-7443-7de3-b31f-6c2339c8342f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d7714d86
+
+    from-review:BUG-3113
+    Reviewed sha: e5a9c06c188e5b728c07609c713ccfbb5c7ea255
+
+    BUG-3113 AC4 says “With a pipe as `.gitignore`, or another ignore file that git waits for, `scaffold apply`, its dry run and `aida doctor` return within the limit”. In an initialized checkout with an untracked file and a writerless FIFO at .gitignore, plain aida doctor can wait indefinitely instead of returning within the 10-second bound. The new doctor_cmd.rs:899–903 scan runs after main_checkout_drift::scan at :808, which calls synchronous git status in main_checkout_drift.rs:169–175. The later doctor/uncommitted_scaffold.rs:9–21,93–102 status is also unbounded. tests/bug_3113.rs:292,309 exercise only doctor check local-files. This is the previously deferred full-doctor issue (1670eb81). Bound the full command's Git probes and exercise plain doctor with a FIFO. The hang also exists on main 1a1bdf02942b6e1a7b6cabbae86f9b07e87bcde9 and previous head 66660406702c1b9d5fd02ff7f90739af971f95f2.
+  created_at: 2026-12-31T02:08:52.291729930Z
+  modified_at: 2026-12-31T02:08:52.291729930Z
+  session_id: 01a2c9d90bc5
+- id: 01a2c9db-751e-7723-9566-5f459a25f466
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d1c39156
+
+    from-review:BUG-3113
+    Reviewed sha: e5a9c06c188e5b728c07609c713ccfbb5c7ea255
+
+    Deferred follow-up for BUG-3113, as requested in the advisor's last ruling. gitignore_entries.rs:318–335 advises adding .aida/* by hand to a linked .gitignore. Git ignores the link, so editing its target cannot fix coverage. Explain that the checkout needs a regular .gitignore and adjust the literal assertion in aida-cli/tests/bug_3124.rs:238 accordingly.
+  created_at: 2026-12-31T02:08:52.510865269Z
+  modified_at: 2026-12-31T02:08:52.510865269Z
+  session_id: 01a2c9d90bc5
 history:
 - id: 01a2c4d3-c2e6-76a1-a327-8737c4e5561e
   author: joe
