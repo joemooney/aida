@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'seen 01:0x: last landing 00:51, batch 2 in full CI; reviews run'
+due_since: 2026-12-31T08:10:54.420788916Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-31T08:06:26.170818453Z
+  job: landing-drought
+  error: 'exit 1: '
