@@ -1,6 +1,5 @@
 // trace:BUG-3141 | ai:codex
 use super::{cli, fs, git, project, Path};
-use aida_core::scaffolding::{ScaffoldConfig, Scaffolder};
 
 const SHARED: [&str; 3] = [
     ".aida/reserved-paths.toml",
@@ -96,25 +95,69 @@ fn bug_3141_named_rules() {
     assert!(!updated.contains("!.aida/review-rules.toml"));
 }
 
+/// What belongs to one computer or one clone; a folder counts as a whole.
+const LOCAL: [&str; 5] = [
+    ".aida/agents.toml",                    // Launch defaults of this machine.
+    ".aida/capabilities.local.toml",        // The tools found on this machine.
+    ".aida/launch-profile.toml",            // How this clone starts its agents.
+    ".aida/cache-db/",                      // Rebuilt from the store.
+    ".aida/upstream-report-notice-version", // Which notice was shown here.
+];
+
+/// Every file a real first init leaves below `.aida/`, not a list of ours.
 #[test]
-fn bug_3141_preview() {
-    let home = tempfile::tempdir().unwrap();
-    let root = home.path().join("repo");
-    fs::create_dir(&root).unwrap();
-    git(&root, "init -q", 0);
-    crate::add_aida_gitignore_entries(&root, ".aida-store").unwrap();
-    let mut scaffold = Scaffolder::new(root.clone(), ScaffoldConfig::default());
-    let preview = scaffold.preview(&aida_core::RequirementsStore::default());
-    let local = [
-        ".aida/agents.toml",         // Launch defaults for this machine.
-        ".aida/launch-profile.toml", // Per clone.
-    ];
-    for artifact in preview.artifacts {
-        if artifact.path.starts_with(".aida") {
-            let path = artifact.path.to_str().unwrap();
-            check(&root, path, local.contains(&path));
+fn bug_3141_every_init_file() {
+    let (_home, root) = project();
+    let mut folders = vec![root.join(".aida")];
+    let mut seen = Vec::new();
+    while let Some(folder) = folders.pop() {
+        for entry in fs::read_dir(folder).unwrap() {
+            let entry = entry.unwrap();
+            if entry.file_type().unwrap().is_dir() {
+                folders.push(entry.path());
+                continue;
+            }
+            let path = entry.path();
+            let path = path.strip_prefix(&root).unwrap().to_str().unwrap();
+            let local = LOCAL
+                .iter()
+                .any(|l| path == *l || l.ends_with('/') && path.starts_with(l));
+            check(&root, path, local);
+            seen.push(path.to_owned());
         }
     }
+    for path in [".aida/project.toml", ".aida/config.toml", SHARED[0]] {
+        assert!(seen.iter().any(|s| s == path), "{path}: {seen:?}");
+    }
+}
+
+/// `scaffold apply` appends the whole block: a file the person named stays theirs.
+#[test]
+fn bug_3141_scaffold_apply() {
+    let (_home, root) = project();
+    let path = root.join(".gitignore");
+    let fresh = fs::read_to_string(&path).unwrap();
+    for (line, named) in [
+        ("review-rules.toml\n", 1),
+        ("**/regen-check-map.toml", 2),
+        (".aida/reserved-paths.toml\n", 0),
+    ] {
+        fs::write(&path, line).unwrap();
+        let out = cli(&root, "scaffold apply").0;
+        assert!(out.contains("added the rule for .aida"), "{out}");
+        for (i, name) in SHARED.iter().enumerate() {
+            check(&root, name, i == named);
+        }
+        let now = fs::read_to_string(&path).unwrap();
+        let without = fresh.replace(&format!("!{}\n", SHARED[named]), "");
+        assert_eq!(now, format!("{}\n{without}", line.trim_end()));
+    }
+    fs::write(&path, "target/\n").unwrap();
+    cli(&root, "scaffold apply");
+    assert_eq!(
+        fs::read_to_string(&path).unwrap(),
+        format!("target/\n{fresh}")
+    );
 }
 
 #[test]

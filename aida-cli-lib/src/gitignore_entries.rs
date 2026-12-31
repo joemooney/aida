@@ -380,14 +380,15 @@ pub(crate) fn missing_advice(root: &std::path::Path) -> Option<String> {
         .or(Some("Run: aida scaffold apply".into()))
 }
 
-/// Appends the first init's file in bytes: an existing file is never read
-/// whole, and a link or a second name found after opening is not written.
+/// Appends the first init's file, without the lines of a shared file that the
+/// existing text already names. A link or a second name found after opening is
+/// not written.
 pub(crate) fn append_rule(root: &std::path::Path, create: bool) -> std::io::Result<()> {
-    use std::io::{Read, Seek, SeekFrom, Write};
+    use std::io::{Read, Write};
     use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
     let scratch = tempfile::tempdir()?;
     add_aida_gitignore_entries(scratch.path(), ".aida-store").map_err(std::io::Error::other)?;
-    let block = std::fs::read(scratch.path().join(".gitignore"))?;
+    let block = std::fs::read_to_string(scratch.path().join(".gitignore"))?;
     let mut file = std::fs::OpenOptions::new()
         .read(true)
         .append(true)
@@ -398,15 +399,14 @@ pub(crate) fn append_rule(root: &std::path::Path, create: bool) -> std::io::Resu
     if !meta.is_file() || meta.nlink() != 1 {
         return Err(std::io::Error::other("it changed when opened"));
     }
-    let mut last = [b'\n'];
-    if meta.len() > 0 {
-        file.seek(SeekFrom::End(-1))?;
-        file.read_exact(&mut last)?;
-    }
-    if last != [b'\n'] {
+    let mut old = Vec::new();
+    file.read_to_end(&mut old)?;
+    if old.last().is_some_and(|last| *last != b'\n') {
         file.write_all(b"\n")?;
     }
-    file.write_all(&block)
+    // trace:BUG-3141 | ai:claude
+    let shared = shared_entries(&String::from_utf8_lossy(&old));
+    file.write_all(block.replace(&shared_entries(""), &shared).as_bytes())
 }
 
 // trace:BUG-3141 | ai:codex
