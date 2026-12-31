@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-31T15:54:19.150572028Z
+modified_at: 2026-12-31T15:55:16.897358052Z
 req_type: Story
 tags:
 - antigravity
@@ -782,6 +782,13 @@ comments:
   created_at: 2026-12-31T15:54:19.150568261Z
   modified_at: 2026-12-31T15:54:19.150568261Z
   session_id: 01a2cccbe616
+- id: 01a2ccd0-0f44-7e92-9170-bedb7903b837
+  author: joe
+  content: 'ADVISOR 2026-12-31: PR 6831 (slice 3) is approved. Three small points of its review for slice 4: (1) the Stop wrapper drops NUL bytes, so damaged JSON can become valid; refuse NUL before parsing. (2) The help of --seat says ''Default: the role''; that holds for rotation only, the product wait of Antigravity needs --seat product. (3) The --no-exec preview does not list AIDA_ROTATION_SEAT among the child''s variables, with --no-context no seat is visible.'
+  created_at: 2026-12-31T15:55:16.897358052Z
+  modified_at: 2026-12-31T15:55:16.897358052Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
   author: joe
