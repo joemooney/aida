@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: dell1 6 lanes, dell2 2, all alive
+due_since: 2026-12-31T01:35:53.668473358Z
+due_reason: every 1h
