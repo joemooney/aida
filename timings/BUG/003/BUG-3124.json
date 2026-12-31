@@ -1,0 +1,160 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3124",
+  "publishes": [
+    {
+      "at": "2026-12-31T00:42:24.923506900Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-30T09:58:58.775510163Z",
+      "spec": "BUG-3124",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T16:36:27.310096510Z",
+      "spec": "BUG-3124",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6782,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "6f5cbe9134a9e4a3a94b242e8f589ed780fa56e2"
+      }
+    },
+    {
+      "ts": "2026-12-30T16:36:53.181033345Z",
+      "spec": "BUG-3124",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 — BUG-3124 FAIL, request changes. Reviewed the full 74,854-byte landed diff c75e0702293d0e533a87a7e329ffee99369be2ac against protected main 9908a631e8f3ef4a7abb7751602370c0b794b2a1 and attributed changes from merge base 2e7868f2b8b56ba136e9585590f2c462fb2711a7. The head is eight commits behind. The intervening changes to scripts/store-writers.toml, .github/workflows/ci.yml and the CLI help snapshot do not affect these findings. CI pending at review time (fast gates and compile). Source and Git history review only. No local builds or tests run.\n\nBug protocol “the PR touches at least one test file” — met by aida-cli/tests/bug_3124.rs and tests/test_check_discipline_sums.py. Cross-checked all seven supplied untraced IDs against the new test sources. The tests trace BUG-3124 at spec level. Coverage gaps and failing cases follow.\n\nBUG-3124.acd8ca23 — unverified. aida-cli/tests/bug_3124.rs:68–98,229–241 cover the three commands and status, doctor and session start. The 5db0b2b1b17 installed advisor guide fails recognition.\nBUG-3124.acade33d — unverified. Lines 101–120 cover edits and text diffs. A blank-line edit is overwritten, the notice omits the newer version, and invalid UTF-8 is reported as missing.\nBUG-3124.ac7169db — unverified. Lines 151–194 and scaffold_init.rs:1007 cover relative symlinks, permissions, nonregular files and a change before reread. Root links, migration and the final rename window fail.\nBUG-3124.ac4c8644 — verified by scaffold_init.rs:331–334 returning before any write for exact current bytes and the second-run output checks at bug_3124.rs:94–98. The test lacks a second filesystem comparison.\nBUG-3124.acffe341 — verified by comparing all 234 distinct raw blob/name pairs from first-parent main across the three historical directories with the landed inventory. The gates job invokes scripts/check-discipline-sums.py and tests/test_check_discipline_sums.py checks the failure, --add instruction and repeatability. Installed-byte recognition fails separately under acd8ca23.\nBUG-3124.acc2ff7c — verified by aida-core/build.rs:175, scaffold_init.rs:371 and bug_3124.rs:63–77. The pack is literal text with trailing whitespace trimmed and one LF appended. The fresh-install test checks every embedded key.\nBUG-3124.acaa4169 — verified by scaffold_init.rs:392–398, init_cmd.rs:2595 and bug_3124.rs:92–140. Ordinary replacements stay in the working tree with a review prompt. The separate explicit --commit regression and missing HEAD checks are listed below.\n\nThe PR title and sole subject both claim completion. BUG-3124 is done. A partial landing needs Refs and an advisor status reset under BUG-2696.",
+        "recovery_hint": "address the review findings, move BUG-3124 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-30T16:38:00.670792498Z",
+      "spec": "BUG-3124",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T16:38:00.693165164Z",
+      "spec": "BUG-3124",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T19:22:28.333210390Z",
+      "spec": "BUG-3124",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6782,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "bef7055328b779ed64bfe6e5babbbc927035da94"
+      }
+    },
+    {
+      "ts": "2026-12-30T19:22:31.246720797Z",
+      "spec": "BUG-3124",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2, BUG-3124. Request changes for the new external write on replacement-only refresh. The full 105106-byte diff matched the landed tree 0f7f9bef638e291c3cc32b8132018906be2b1f4e against protected main 65795279bafdbd3178d411bfe7bc2d6eeccd8a9a. The head is three commits behind. The intervening worker shell test in ci.yml has no bearing on the finding. CI pending at review time. Fast gates passed and fast compile was running. Source and history review only, with no local builds or tests. The seven revised acceptance rows pass on source evidence. AC1 routes full init, re-init and refresh through the guide updater. AC2 compares exact bytes by name, leaves edits and unknown versions alone and offers an explicit guide diff. The advisor assigned invalid UTF-8 and missing final LF display to BUG-3138. AC3 checks canonical links, regularity, bytes and permissions through the last look and caps skip notices at three. AC4 checks bytes and inode on repeat. AC5 matched all 234 normalized name/hash pairs independently across the three historical directories and the new gate names --add. AC6 documents and tests verbatim embedded text plus LF. AC7 scopes the requested commit away from the pack and tests preservation of staged guides. The PR title and completing subjects use (BUG-3124), consistent with the revised criteria. The separate security regression blocks approval.",
+        "recovery_hint": "address the review findings, move BUG-3124 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-30T19:23:10.308021615Z",
+      "spec": "BUG-3124",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T19:23:10.328916237Z",
+      "spec": "BUG-3124",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T20:50:53.200544831Z",
+      "spec": "BUG-3124",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6782,
+        "verdict": "APPROVED",
+        "reviewed_sha": "ef59bb427da3ec9ef349d48a4ba3b8d19a5c8ff7"
+      }
+    },
+    {
+      "ts": "2026-12-31T00:42:15.984099040Z",
+      "spec": "BUG-3124",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-31T00:42:17.328359833Z",
+      "spec": "BUG-3124",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Done"
+      }
+    },
+    {
+      "ts": "2026-12-31T00:42:24.576082686Z",
+      "spec": "BUG-3124",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Done",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-31T00:42:24.579347794Z",
+      "spec": "BUG-3124",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
