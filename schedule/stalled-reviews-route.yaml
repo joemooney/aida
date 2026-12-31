@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'only PR-6783/BUG-3118: brief signed, first in the queue, waits for a Claude lane place on dell1'
+due_since: 2026-12-31T17:14:34.429352023Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-31T17:09:03.031634176Z
+  job: stalled-reviews
+  error: 'exit 1: '
