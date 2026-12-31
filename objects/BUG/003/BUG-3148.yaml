@@ -287,6 +287,20 @@ comments:
   created_at: 2026-12-31T16:51:00.421079693Z
   modified_at: 2026-12-31T16:51:00.421079693Z
   session_id: 01a2ccfff28a
+- id: 01a2cd03-c4f0-7303-86bd-40c67a701dad
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-31 on review 1 of PR 6834 (17f08bc4, BUG-3148 slice 3). Round 2 of 4. The blocking finding is right.
+    1. NAMES ONLY (blocking). The growth finding puts `row.path` into its summary, and the scheduled job passes the summary on word for word. Simplest repair, no second text: take the path out of the growth summary. It then reads "41.0 GiB/day on the disk with home, temp". The paths stay where they are today, in the rows of the local report (text, table, JSON), which stand beside it.
+       TEST, in `bug_3148_growth_scheduled_home`: the exact new summary; the reason of the scheduled job (`disk_fail_reason`) has the names and the rate and not the path; the rendered status still has the path. Use a path that cannot be part of a name. MUST FAIL: the path put back into the summary. Correct the two other expectations that name a path.
+    2. ONE TEST MORE (deferred there, cheap, done now): overlapping runs that both reclaimed on disk 1, and 41 GiB/day on disk 2: disk 1 has no rate, the warning names disk 2 only. MUST FAIL: the overlap looked for over all disks.
+    3. NOT in this round: the three other test wishes (reclaim on a healthy project disk, reserved blocks, a counted folder read). The program is right there and was so before; noted here, no spec.
+    4. PR text: the example sentence without the path, a short paragraph "Round 2". The doc text stays true ("with their folders" = names).
+    SIZE: about 5 program lines, 40 test lines. BEFORE THE PUSH: `bug_3148`, `disk`, `doctor` tests of aida-cli-lib, `bug_3148_disk_headroom` of aida-cli, the 53 gates.
+  created_at: 2026-12-31T16:51:45.785336140Z
+  modified_at: 2026-12-31T16:51:45.785336140Z
+  session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
+  harness_version: 2.1.358 (Claude Code)
 - id: 01a2cd04-d3a0-76c2-a359-bb29e659d41a
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3148-which-grows` at head `17f08bc4c16988746078800303de6f8fba48de80`.'
