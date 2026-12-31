@@ -23,6 +23,10 @@ pub(crate) fn disk_headroom_light_report(project_root: &std::path::Path) -> Doct
         project_root,
         cfg.as_ref(),
         scheduled,
+        DiskInputs {
+            folders: de::other_folders(),
+            ..Default::default()
+        },
         || {
             crate::disk_emergency::run_emergency(project_root, &emergency)
                 .map_or(0, |outcome| outcome.freed_bytes)
@@ -44,8 +48,6 @@ pub(crate) fn disk_headroom_light_report(project_root: &std::path::Path) -> Doct
             (reclaimable, top)
         },
     );
-    // trace:BUG-3148 | ai:codex
-    add_other_disks(&mut report, cfg.as_ref(), de::other_folders(), de::fs_stats);
     // Outside the injected halves: the walk is host state, measured once per run.
     // trace:TASK-3910 | ai:claude
     report.findings.extend(ci_cache_findings(cfg.as_ref()));
@@ -66,13 +68,15 @@ pub(super) fn add_other_disks(
         .and_then(|d| d.get("other_min_free_gib"))
         .and_then(|v| v.as_integer())
         .and_then(|v| u64::try_from(v).ok());
-    if fixed == Some(0) {
-        return;
-    }
+
     let Some(status) = report.disk_status.as_mut() else {
         return;
     };
-    let added = de::other_filesystems(&mut status.filesystems, folders, stats);
+    let added = if fixed == Some(0) {
+        Vec::new()
+    } else {
+        de::other_filesystems(&mut status.filesystems, folders, stats)
+    };
     for row in status.filesystems.iter().filter(|r| r.folders.len() > 1) {
         let id = disk_headroom_finding_id(row.role);
         if let Some(f) = report.findings.iter_mut().find(|f| f.id == id) {
@@ -165,6 +169,33 @@ pub(super) fn is_floor_finding(f: &DoctorFinding) -> bool {
     f.id == disk_headroom_finding_id("project") || f.id == disk_headroom_finding_id("build-cache")
 }
 
+// trace:BUG-3148 | ai:codex
+pub(super) struct DiskInputs {
+    pub folders: Vec<de::Folder>,
+    pub stats: fn(&std::path::Path) -> Option<FsStats>,
+    pub growth_stats: fn(&std::path::Path) -> Option<FsStats>,
+    pub host: Option<String>,
+    pub now: Option<chrono::DateTime<chrono::Utc>>,
+}
+
+impl Default for DiskInputs {
+    fn default() -> Self {
+        Self {
+            folders: vec![],
+            stats: de::fs_stats,
+            growth_stats: de::growth_fs_stats,
+            host: sysinfo::System::host_name(),
+            now: None,
+        }
+    }
+}
+
+#[derive(Default)]
+struct Reclaimed {
+    total: u64,
+    by_device: std::collections::HashMap<u64, u64>,
+}
+
 /// The light report around its expensive, injected halves: the emergency
 /// run, the floor reclaim and the stuck scan (a reclaim dry run: `gh`, the
 /// offline merge scan, a walk of every cache). All run only in the substrate
@@ -180,6 +211,7 @@ pub(super) fn disk_headroom_light_report_finish(
     project_root: &std::path::Path,
     cfg: Option<&toml::Value>,
     scheduled: bool,
+    mut inputs: DiskInputs,
     emergency_run: impl FnOnce() -> u64,
     build_report: impl Fn() -> DoctorReport,
     probe_monitored: impl Fn() -> Vec<(&'static str, std::path::PathBuf, FsStats)>,
@@ -188,15 +220,14 @@ pub(super) fn disk_headroom_light_report_finish(
     stuck_scan: impl FnMut(u64, &str) -> (u64, Vec<(std::path::PathBuf, u64)>),
 ) -> DoctorReport {
     // trace:TASK-4375 | ai:claude
-    let started_at = chrono::Utc::now();
-    let mut reclaimed = 0u64;
+    let started_at = inputs.now.unwrap_or_else(chrono::Utc::now);
+    let mut reclaimed = Reclaimed::default();
     if scheduled {
-        reclaimed = measure_reclaim(&probe_monitored, emergency_run).1;
+        measure_reclaim(&probe_monitored, emergency_run, &mut reclaimed);
     }
     let mut report = build_report();
     if scheduled && report.findings.iter().any(is_floor_finding) {
-        let (freed, floor) = measure_reclaim(&probe_monitored, floor_reclaim);
-        reclaimed = reclaimed.saturating_add(floor);
+        let freed = measure_reclaim(&probe_monitored, floor_reclaim, &mut reclaimed);
         report = report_after_floor_reclaim(build_report(), freed);
         // The ledger keeps the reclaim even when it restored the floor and
         // the re-probed report has no finding to carry it.
@@ -226,7 +257,19 @@ pub(super) fn disk_headroom_light_report_finish(
     if scheduled {
         escalate_stuck_floor(project_root, &mut report.findings, min_free_gib, stuck_scan);
     }
-    let growth = report_disk_growth(
+    report.disk_status = Some(de::status(
+        project_root,
+        min_free_gib,
+        de::emergency_config(cfg),
+        inputs.stats,
+    ));
+    add_other_disks(
+        &mut report,
+        cfg,
+        std::mem::take(&mut inputs.folders),
+        inputs.stats,
+    );
+    report_disk_growth(
         project_root,
         cfg,
         scheduled,
@@ -234,14 +277,8 @@ pub(super) fn disk_headroom_light_report_finish(
         started_at,
         &mut report,
         probe_growth,
+        inputs,
     );
-    let mut status = crate::disk_emergency::status(
-        project_root,
-        min_free_gib,
-        crate::disk_emergency::emergency_config(cfg),
-    );
-    status.growth_gib_per_day = growth;
-    report.disk_status = Some(status);
     report
 }
 
@@ -249,19 +286,22 @@ pub(super) fn disk_headroom_light_report_finish(
 fn measure_reclaim<T>(
     probe: &impl Fn() -> Vec<(&'static str, std::path::PathBuf, FsStats)>,
     reclaim: impl FnOnce() -> T,
-) -> (T, u64) {
+    reclaimed: &mut Reclaimed,
+) -> T {
     let before = probe();
     let result = reclaim();
-    let mut reclaimed = 0u64;
     for (_, _, fs) in probe() {
         if let Some((_, _, prior)) = before
             .iter()
             .find(|(_, _, prior)| prior.dev == fs.dev && prior.total == fs.total)
         {
-            reclaimed = reclaimed.saturating_add(fs.avail.saturating_sub(prior.avail));
+            let freed = fs.avail.saturating_sub(prior.avail);
+            reclaimed.total = reclaimed.total.saturating_add(freed);
+            let bytes = reclaimed.by_device.entry(fs.dev).or_default();
+            *bytes = bytes.saturating_add(freed);
         }
     }
-    (result, reclaimed)
+    result
 }
 
 // trace:TASK-4331 | ai:codex
@@ -269,13 +309,15 @@ fn report_disk_growth(
     root: &std::path::Path,
     cfg: Option<&toml::Value>,
     scheduled: bool,
-    reclaimed_bytes: u64,
+    reclaimed: Reclaimed,
     started_at: chrono::DateTime<chrono::Utc>,
     report: &mut DoctorReport,
     probe_growth: impl FnOnce() -> Vec<(&'static str, std::path::PathBuf, FsStats)>,
-) -> Option<f64> {
-    let host = sysinfo::System::host_name().filter(|host| !host.is_empty())?;
-    let now = chrono::Utc::now();
+    inputs: DiskInputs,
+) -> Option<()> {
+    let host = inputs.host.filter(|host| !host.is_empty())?;
+    let now = inputs.now.unwrap_or_else(chrono::Utc::now);
+    let status = report.disk_status.as_mut()?;
     let sample = report.disk_free_bytes.filter(|_| scheduled).and_then(|_| {
         // One open handle per filesystem; `total` is already the growth capacity.
         let monitored = probe_growth();
@@ -284,16 +326,36 @@ fn report_disk_growth(
         }
         let mut free_bytes = 0u64;
         let mut filesystems = Vec::with_capacity(monitored.len());
+        let mut disks = Vec::new();
         for (_, _, fs) in monitored {
+            let freed = reclaimed.by_device.get(&fs.dev).copied().unwrap_or(0);
+            disks.push((fs.dev, fs.total, fs.avail, freed));
             free_bytes = free_bytes.saturating_add(fs.avail);
             filesystems.push((fs.dev, fs.total));
+        }
+        for row in status
+            .filesystems
+            .iter()
+            .filter(|r| r.other_floor.is_some())
+        {
+            if let Some(fs) = row
+                .folders
+                .iter()
+                .filter_map(|(_, path)| (inputs.growth_stats)(path))
+                .find(|fs| fs.dev == row.dev)
+            {
+                if !disks.iter().any(|d| d.0 == fs.dev) {
+                    disks.push((fs.dev, fs.total, fs.avail, 0));
+                }
+            }
         }
         filesystems.sort_unstable();
         Some(de::GrowthSample {
             at: now,
             host: host.clone(),
             free_bytes,
-            reclaimed_bytes,
+            reclaimed_bytes: reclaimed.total,
+            disks,
             filesystems,
             started_at: Some(started_at),
         })
@@ -305,25 +367,55 @@ fn report_disk_growth(
     }
     .map_err(|error| eprintln!("{}", growth_history_warning(sampled, &format!("{error:#}"))))
     .ok()?;
-    let rate = de::growth_rate(&history, &host, now)?;
+    status.growth_gib_per_day = de::growth_rate(&history, &host, now);
     let threshold = crate::kernel::config_lookup(cfg, "doctor", "disk_headroom")
         .and_then(|d| d.get("growth_warn_gib_per_day"))
         .and_then(toml::Value::as_integer)
         .filter(|v| *v >= 0)
         .unwrap_or(30);
-    if sampled && threshold > 0 && rate > threshold as f64 {
+    let mut rates = Vec::new();
+    for row in &mut status.filesystems {
+        row.growth_gib_per_day = de::growth_rate_for(&history, &host, now, Some(row.dev));
+        if let Some(rate) = row.growth_gib_per_day {
+            rates.push((rate, row));
+        }
+    }
+    if sampled && threshold > 0 {
+        let detail = if rates.is_empty() {
+            let rate = status
+                .growth_gib_per_day
+                .filter(|r| *r > threshold as f64)?;
+            format!("{rate:.1} GiB/day")
+        } else {
+            rates.retain(|(rate, _)| *rate > threshold as f64);
+            if rates.is_empty() {
+                return None;
+            }
+            rates.sort_by(|a, b| b.0.total_cmp(&a.0));
+            rates
+                .into_iter()
+                .map(|(rate, row)| {
+                    format!(
+                        "{rate:.1} GiB/day on the disk with {} ({})",
+                        row.names(),
+                        row.path
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
         report.findings.push(DoctorFinding {
             category: DISK_HEADROOM_CATEGORY.into(),
             id: "disk-headroom-growth".into(),
             summary: format!(
-                "24h disk growth is {rate:.1} GiB/day, above the {threshold} GiB/day threshold"
+                "24h disk growth is {detail}, above the {threshold} GiB/day threshold"
             ),
             action: "Inspect growing files and caches on the guarded filesystems".into(),
             safe_heal: false,
         });
         report.total = report.findings.len();
     }
-    Some(rate)
+    Some(())
 }
 
 /// A failed save loses this run's sample; a failed read only hides the rate.

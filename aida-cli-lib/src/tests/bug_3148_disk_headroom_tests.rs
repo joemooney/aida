@@ -47,7 +47,12 @@ fn report(root: &Path, total: u64, free: u64, setting: &str) -> DoctorReport {
         .parse()
         .unwrap();
     let mut report = disk_headroom_light_report_probing(root, |_| Some(200 * GIB), None, None);
-    report.disk_status = Some(de::status(root, 60, de::emergency_config(None)));
+    report.disk_status = Some(de::status(
+        root,
+        60,
+        de::emergency_config(None),
+        de::fs_stats,
+    ));
     let folders = vec![("home", "/h".into()), ("codex", "/x".into())];
     add_other_disks(&mut report, Some(&cfg), folders, |_| {
         Some(stats(u64::MAX, total, free))
@@ -103,6 +108,7 @@ fn bug_3148_report_and_reclaim() {
             root,
             None,
             true,
+            DiskInputs::default(),
             || {
                 emergency.set(emergency.get() + 1);
                 0
@@ -129,7 +135,7 @@ fn bug_3148_report_and_reclaim() {
 
 fn project_report(root: &Path, floor: i64) -> DoctorReport {
     let mut r = DoctorReport::from_findings(vec![disk_headroom_finding(GIB, 60).unwrap()]);
-    let mut status = de::status(root, 60, de::emergency_config(None));
+    let mut status = de::status(root, 60, de::emergency_config(None), de::fs_stats);
     status.filesystems = vec![de::FsStatus::new(
         "project",
         Path::new("/p"),
@@ -156,7 +162,8 @@ fn project_report(root: &Path, floor: i64) -> DoctorReport {
     r
 }
 
-const PROJECT: &str = "    project      1.0 GiB free of 100.0 GiB (99% used)  /p";
+const PROJECT: &str =
+    "    project      1.0 GiB free of 100.0 GiB (99% used)  /p  24h growth unknown";
 const LOW: &str =
     "free disk space is 1.0 GiB, below the 60 GiB floor (`[doctor.disk_headroom] min_free_gib`)";
 
@@ -173,7 +180,7 @@ fn bug_3148_all_folders() {
         r.findings[0].summary,
         format!("{LOW} On the same disk: {same}")
     );
-    assert!(text.contains("floor 10.0 GiB  also: claude (/c), aida-home (/a)"));
+    assert!(text.contains("floor 10.0 GiB  24h growth unknown  also: claude (/c), aida-home (/a)"));
     assert!(r.findings[1]
         .summary
         .starts_with("temp (/t), claude (/c), aida-home (/a):"));
@@ -218,6 +225,7 @@ fn bug_3148_stuck_mail() {
         root,
         cfg.as_ref(),
         true,
+        DiskInputs::default(),
         || 0,
         || disk_headroom_light_report_with(root, |_| Some(0), None),
         Vec::new,
@@ -280,7 +288,7 @@ fn bug_3148_stuck_whole() {
             assert_eq!((r.total, r.findings[0].id.as_str()), (1, id));
             assert_eq!(r.findings[0].summary.contains(odd), cache);
             r.findings[0].summary.push_str(&format!(". {stuck}"));
-            let mut status = de::status(tmp.path(), 60, de::emergency_config(None));
+            let mut status = de::status(tmp.path(), 60, de::emergency_config(None), de::fs_stats);
             let role = if cache { "build-cache" } else { "project" };
             status.filesystems = vec![de::FsStatus::new(role, Path::new("/b"), stats(1, 100, 0))];
             r.disk_status = Some(status);
@@ -295,4 +303,217 @@ fn bug_3148_stuck_whole() {
             assert_eq!(r.disk_fail_reason(), Some(format!("{stuck} — 1 {tail}")));
         }
     }
+}
+
+// trace:BUG-3148 | ai:codex
+fn day(n: u32) -> chrono::DateTime<chrono::Utc> {
+    format!("2026-12-{n:02}T00:00:00Z").parse().unwrap()
+}
+
+fn baseline(project: u64, second: u64, build: bool) -> de::GrowthSample {
+    let capacity = 200 * GIB;
+    let mut filesystems = vec![(1, capacity)];
+    if build {
+        filesystems.push((2, capacity));
+    }
+    de::GrowthSample {
+        at: day(1),
+        started_at: None,
+        host: "local".into(),
+        free_bytes: (100 + project + if build { 100 + second } else { 0 }) * GIB,
+        reclaimed_bytes: 0,
+        filesystems,
+        disks: vec![
+            (1, capacity, (100 + project) * GIB, 0),
+            (2, capacity, (100 + second) * GIB, 0),
+        ],
+    }
+}
+
+fn scheduled(root: &Path, date: u32, freed: u64) -> DoctorReport {
+    let probe = |path: &Path| {
+        let second = path.ends_with("target") || path.starts_with("/h");
+        Some(stats(if second { 2 } else { 1 }, 200, 100))
+    };
+    let before = Cell::new(true);
+    disk_headroom_light_report_finish(
+        root,
+        None,
+        true,
+        DiskInputs {
+            folders: vec![("home", "/h".into()), ("temp", "/h/scratch".into())],
+            stats: probe,
+            growth_stats: probe,
+            host: Some("local".into()),
+            now: Some(day(date)),
+        },
+        || {
+            before.set(false);
+            freed * GIB
+        },
+        || disk_headroom_light_report_probing(root, |_| Some(100 * GIB), None, None),
+        || {
+            de::probe_paths(root, |p| {
+                let mut fs = probe(p)?;
+                if before.get() && fs.dev == 1 {
+                    fs.avail -= freed * GIB;
+                }
+                Some(fs)
+            })
+        },
+        || de::probe_paths(root, probe),
+        || panic!("above floor"),
+        |_, _| panic!("above floor"),
+    )
+}
+
+fn run_growth(project: u64, second: u64, build: bool, freed: u64) -> DoctorReport {
+    let tmp = tempfile::tempdir().unwrap();
+    if build {
+        std::fs::create_dir(tmp.path().join("target")).unwrap();
+    }
+    de::append_growth_sample(tmp.path(), baseline(project, second, build)).unwrap();
+    scheduled(tmp.path(), 2, freed)
+}
+
+#[test]
+fn bug_3148_growth_scheduled_home() {
+    let r = run_growth(0, 41, false, 0);
+    assert_eq!(r.total, 1);
+    assert_eq!(r.findings[0].id, "disk-headroom-growth");
+    assert_eq!(r.findings[0].summary, "24h disk growth is 41.0 GiB/day on the disk with home, temp (/h), above the 30 GiB/day threshold");
+    let status = r.disk_status.unwrap();
+    assert_eq!(status.growth_gib_per_day, Some(0.0));
+    assert!(de::render_status(&status).contains("/h  floor 30.0 GiB  24h growth 41.0 GiB/day"));
+    assert_eq!(
+        serde_json::to_value(status).unwrap()["filesystems"][1]["growth_gib_per_day"],
+        41.0
+    );
+}
+
+#[test]
+fn bug_3148_growth_fastest_first() {
+    let r = run_growth(35, 41, false, 0);
+    assert_eq!(r.total, 1);
+    assert!(r.findings[0].summary.contains(
+        "41.0 GiB/day on the disk with home, temp (/h), 35.0 GiB/day on the disk with project"
+    ));
+}
+
+#[test]
+fn bug_3148_growth_below_individually() {
+    let r = run_growth(20, 20, true, 0);
+    assert_eq!(r.disk_status.unwrap().growth_gib_per_day, Some(40.0));
+    assert_eq!(r.total, 0);
+}
+
+#[test]
+fn bug_3148_growth_reclaim() {
+    let r = run_growth(0, 0, true, 40);
+    let rows = r.disk_status.unwrap().filesystems;
+    assert_eq!(rows[0].growth_gib_per_day, Some(40.0));
+    assert_eq!(rows[1].growth_gib_per_day, Some(0.0));
+}
+
+#[test]
+fn bug_3148_growth_missing() {
+    for missing in [true, false] {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut mid = baseline(0, 0, false);
+        mid.at = day(1) + chrono::Duration::hours(12);
+        if missing {
+            mid.disks.pop();
+        } else {
+            mid.disks[1].1 += 1;
+        }
+        de::append_growth_sample(tmp.path(), baseline(41, 42, false)).unwrap();
+        de::append_growth_sample(tmp.path(), mid).unwrap();
+        let r = scheduled(tmp.path(), 2, 0);
+        let rows = r.disk_status.unwrap().filesystems;
+        assert_eq!(rows[0].growth_gib_per_day, Some(41.0));
+        assert_eq!(rows[1].growth_gib_per_day, None);
+    }
+}
+
+#[test]
+fn bug_3148_growth_upgrade() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    std::fs::create_dir(root.join(".aida")).unwrap();
+    let path = root.join(".aida/disk-guard-growth.json");
+    tempfile::NamedTempFile::new_in(root)
+        .unwrap()
+        .persist(&path)
+        .unwrap();
+    std::fs::write(path, r#"[{"at":"2026-12-01T00:00:00Z","host":"local","free_bytes":150323855360,"reclaimed_bytes":0,"filesystems":[[1,214748364800]],"started_at":null}]"#).unwrap();
+    let old = scheduled(root, 2, 0);
+    assert_eq!(
+        old.findings[0].summary,
+        "24h disk growth is 40.0 GiB/day, above the 30 GiB/day threshold"
+    );
+    let new = scheduled(root, 3, 40);
+    assert!(new.findings[0]
+        .summary
+        .contains("40.0 GiB/day on the disk with project"));
+}
+
+#[test]
+fn bug_3148_growth_legacy_reader() {
+    #[derive(serde::Deserialize)]
+    struct Legacy {
+        at: chrono::DateTime<chrono::Utc>,
+        host: String,
+        free_bytes: u64,
+        reclaimed_bytes: u64,
+        #[serde(default)]
+        filesystems: Vec<(u64, u64)>,
+        #[serde(default)]
+        started_at: Option<chrono::DateTime<chrono::Utc>>,
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    scheduled(tmp.path(), 2, 10);
+    let bytes = std::fs::read(tmp.path().join(".aida/disk-guard-growth.json")).unwrap();
+    let rows: Vec<Legacy> = serde_json::from_slice(&bytes).unwrap();
+    let row = &rows[0];
+    assert_eq!((row.at, row.started_at), (day(2), Some(day(2))));
+    assert_eq!(row.host, "local");
+    assert_eq!(row.filesystems, [(1, 200 * GIB)]);
+    assert_eq!((row.free_bytes, row.reclaimed_bytes), (100 * GIB, 10 * GIB));
+}
+
+#[test]
+fn bug_3148_growth_shared_build() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    std::fs::create_dir(root.join("target")).unwrap();
+    let probe = |_: &Path| Some(stats(1, 200, 1));
+    let mut r = DoctorReport::from_findings(vec![disk_headroom_finding(GIB, 60).unwrap()]);
+    r.disk_status = Some(de::status(root, 60, de::emergency_config(None), probe));
+    add_other_disks(&mut r, None, vec![], probe);
+    assert_eq!(r.total, 1);
+    assert!(r.findings[0].summary.contains("build-cache"));
+    let status = r.disk_status.unwrap();
+    assert_eq!(status.filesystems.len(), 1);
+    assert!(de::render_status(&status).contains("also: build-cache"));
+    let json = serde_json::to_value(status).unwrap();
+    assert_eq!(json["filesystems"][0]["folders"][1]["name"], "build-cache");
+    assert_eq!(
+        json["filesystems"][0]["growth_gib_per_day"],
+        serde_json::Value::Null
+    );
+}
+
+#[test]
+fn bug_3148_growth_size_limit() {
+    let mut row = baseline(0, 0, true);
+    let m = u64::MAX;
+    row.host = "x".repeat(64);
+    row.at = "2026-12-01T00:00:00.123456789Z".parse().unwrap();
+    row.started_at = Some(row.at);
+    row.free_bytes = m;
+    row.reclaimed_bytes = m;
+    row.filesystems = vec![(m, m); 2];
+    row.disks = (0..6).map(|i| (m - i, m, m, m)).collect();
+    let bytes = serde_json::to_vec(&vec![&row; 1024]).unwrap();
+    assert!(bytes.len() < 1 << 20, "{}", bytes.len());
 }
