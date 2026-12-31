@@ -20,12 +20,12 @@ description: |
 
   DECISION (agent, 13:16): sketch first.
   Why: the lock also protects repairs that must not be skipped after a pull that was broken off.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T20:15:04.017876831Z
-modified_at: 2026-12-31T19:34:56.200727156Z
+modified_at: 2026-12-31T19:40:03.540856704Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:22ba4437
@@ -397,6 +397,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2cd9d-d854-7542-8b30-d2972e6aca3d
+  author: aida-session-start
+  timestamp: 2026-12-31T19:40:03.540854102Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 2d53cceecc85bfbb273882c416d8426ca7b2c9cd
   branch: main
