@@ -6,7 +6,7 @@ fn route(name: &str, seats: &[&str]) -> Task {
     seat_task(name, seats, None, &[&format!("CronJobFailed:{name}-check")])
 }
 
-fn trip(route: &str, id: &str, hour: u32) -> Event {
+pub(super) fn trip(route: &str, id: &str, hour: u32) -> Event {
     let mut ev = Event::new(
         None,
         "",
@@ -58,7 +58,7 @@ fn tick(
     .unwrap();
 }
 
-fn mail(root: &Path) -> Vec<Message> {
+pub(super) fn mail(root: &Path) -> Vec<Message> {
     crate::mailbox_store::read_local_messages(root).unwrap()
 }
 
