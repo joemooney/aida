@@ -33,7 +33,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:24:45.729008235Z
-modified_at: 2026-12-31T06:53:45.104477537Z
+modified_at: 2026-12-31T06:55:20.725761165Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -79,6 +79,12 @@ comments:
   content: Implementer push 28788e05b670 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-31T06:53:00.400807314Z
   modified_at: 2026-12-31T06:53:00.400807314Z
+  session_id: 01a2ca46cf6c
+- id: 01a2cae1-ba95-7cb0-a094-23f628c43815
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3141-shared-aida-files` at head `28788e05b670d0873816463d290e971dc11769a6`.'
+  created_at: 2026-12-31T06:55:20.725755912Z
+  modified_at: 2026-12-31T06:55:20.725755912Z
   session_id: 01a2ca46cf6c
 history:
 - id: 01a2c7ff-35c9-70e3-ab0c-7d6f4093f6b9
