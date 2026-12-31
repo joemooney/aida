@@ -18,12 +18,12 @@ description: |
 
   DECISION (agent, 12:41): the fetch is part of this.
   Why: it goes over the same network a moment earlier, so a short fault hits it as often as the question about the checks.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:56.150216752Z
-modified_at: 2026-12-31T03:54:49.102500775Z
+modified_at: 2026-12-31T04:35:03.348509463Z
 req_type: Bug
 comments:
 - id: 01a2ca3c-7546-72e0-b2ca-faaf88d8bee3
@@ -41,6 +41,12 @@ comments:
   modified_at: 2026-12-31T03:54:49.102500775Z
   session_id: 01a2c9a75eb9
   harness_version: codex-cli 0.180.0
+- id: 01a2ca61-4a34-7c41-90a4-0f445eb0e9fd
+  author: aida-publication-done
+  content: Implementer push a136d0e17034 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-31T04:35:03.348506894Z
+  modified_at: 2026-12-31T04:35:03.348506894Z
+  session_id: 01a2c9a75eb9
 history:
 - id: 01a2c810-4820-71d1-8ecc-a88c18ff7de4
   author: joe
@@ -99,6 +105,14 @@ history:
   session_id: 01a2c9a75eb9
   harness_version: codex-cli 0.180.0
   changes: []
+- id: 01a2ca61-4a34-7c41-90a4-0f3a06ead280
+  author: aida-publication-done
+  timestamp: 2026-12-31T04:35:03.348501624Z
+  session_id: 01a2c9a75eb9
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: d2cc1d304efd790e09d00802524a8eaf3e810685
   branch: main
