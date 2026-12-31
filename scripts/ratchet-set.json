@@ -884,6 +884,10 @@
     }
   ],
   "shared_modules": {
+    "aida-ci-guards/source_scan_tests.rs": [
+      "task_4438_no_unisolated_set_current_dir_in_test_code",
+      "task_4438_no_raw_env_writes_in_test_code"
+    ],
     "aida-ci-guards/gitlab_release_mirror_tests.rs": [
       "gitlab_release_mirror_checks_embedded_build_identity",
       "gitlab_release_mirror_refuses_missing_assets"
