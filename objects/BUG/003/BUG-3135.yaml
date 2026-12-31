@@ -24,7 +24,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:20:24.589075959Z
-modified_at: 2026-12-31T00:54:17.540548354Z
+modified_at: 2026-12-31T00:54:19.878171947Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -135,6 +135,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-31T00:54:17.280644111Z
   modified_at: 2026-12-31T00:54:17.280644111Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c997-31e0-72a1-9999-a823fae87953
+  author: joe
+  content: 'PR 6798: review 1 of 13652cd3: the watch keeps only the last line of the log, so the reason and the three later tries are lost; reasons thrown away; wrapper for authors; number not compared'
+  created_at: 2026-12-31T00:54:18.848052950Z
+  modified_at: 2026-12-31T00:54:18.848052950Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
