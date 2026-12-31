@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: two full CIs red through old tests (6767 repaired, 6793 in repair); 6791 in full CI since 18:55; nine heads tested together by product
+due_since: 2026-12-31T02:11:29.139328664Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-31T02:08:54.041273480Z
+  job: landing-drought
+  error: 'exit 1: '
