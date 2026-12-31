@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3148",
+  "publishes": [
+    {
+      "at": "2026-12-31T18:11:56.566083072Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-31T03:43:18.896474071Z",
+      "spec": "BUG-3148",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T09:44:36.108099853Z",
+      "spec": "BUG-3148",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T10:36:10.034727370Z",
+      "spec": "BUG-3148",
+      "kind": {
+        "event": "UnshippedWorkDetected",
+        "spec": "BUG-3148",
+        "branch": "origin/bug-3148-names-and-links",
+        "first_seen": "2026-12-31T10:36:10.034676818+00:00"
+      }
+    },
+    {
+      "ts": "2026-12-31T16:50:49.086635224Z",
+      "spec": "BUG-3148",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6834,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "17f08bc4c16988746078800303de6f8fba48de80"
+      }
+    },
+    {
+      "ts": "2026-12-31T16:51:01.285478055Z",
+      "spec": "BUG-3148",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 | REQUEST CHANGES | BUG-3148 completing PR. The scheduled growth warning sends a folder path into the routed reason. The advisor required folder names there. The local report correctly identifies growing filesystems. The remaining findings are deferred test gaps.\n\nReviewed the full 38,543-byte evidence diff for head 17f08bc4c16988746078800303de6f8fba48de80 as landed on main 92c5ab8a12d1333ca27b316c4518d8ae05a13cf1 in tree e82ab4b168e12965d0d74b98470ac68e248f99ec. The merge-base diff from b232ba2551cecc50d275cf16090f35293ab59d50 has the same eight changed files. The head is four commits behind. The base changed scheduling elsewhere and preserved growth-summary forwarding. No finding depends on a change in those four commits. Both the PR title and sole new commit subject end in (BUG-3148). The spec is Done.\n\nBUG-3148 bug protocol — the PR touches at least one test file — met. Four test files changed. The six untraced criteria supplied in the prompt were checked against the diff and existing tests. Test names below identify source evidence. The author reported passing lane checks. CI pending at review time, with fast gates and fast compile running. No local builds or tests run.\n\nBUG-3148.acf4151b — verified by cargo test -p aida-cli-lib bug_3148_growth_shared_build and bug_3148_all_folders, plus cargo test -p aida-cli --test bug_3148_disk_headroom. probe_folders retains the shared target and status groups by device. other_folders adds home, .aida, vendor roots, transcript paths and temp. The CLI fixture covers split transcript links.\nBUG-3148.ac804836 — verified by cargo test -p aida-cli-lib bug_3148_ and inspection of doctor/disk.rs:65–118. bug_3148_floors covers the 100 GiB cap, 15 percent, override and zero. bug_3148_off and bug_3148_growth_shared_build cover the opt-out and shared build label in the finding.\nBUG-3148.acb5fc28 — verified by doctor/disk.rs:225–271 and cargo test -p aida-cli-lib bug_3148_report_and_reclaim. Only project and build-cache floor IDs trigger the floor reclaim. Added devices get the caches-elsewhere action after reclaim decisions. The new integrated path needs a direct test.\nBUG-3148.ac353f09 — verified by inspection of disk_emergency.rs:209,1005. Both statvfs paths multiply f_bavail by f_frsize. Reserved-block discrimination lacks a test.\nBUG-3148.ac560a50 — verified by cargo test -p aida-cli-lib bug_3148_growth_ for per-device warnings. The scheduled home, fastest-first, separate thresholds, reclaim, missing-device and upgrade fixtures cover the changed logic. Legacy combined history retains its existing aggregate warning until a disk rate is available. The routed path regression is separate from disk identification.\nBUG-3148.acebefaa — verified by inspection of doctor/disk.rs:336–350 and disk_emergency.rs:982–1014. The new loop probes known paths with one opened directory handle per reading. Existing manual and opened-handle tests cover the underlying probes. Scheduled sampling lacks a direct no-walk assertion.",
+        "recovery_hint": "address the review findings, move BUG-3148 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-31T16:51:47.677969258Z",
+      "spec": "BUG-3148",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-31T16:51:47.694088290Z",
+      "spec": "BUG-3148",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-31T17:49:40.439955741Z",
+      "spec": "BUG-3148",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6834,
+        "verdict": "APPROVED",
+        "reviewed_sha": "53034ba3c1870d80af0b1483dcb0912e30a4a324"
+      }
+    },
+    {
+      "ts": "2026-12-31T18:11:56.292633957Z",
+      "spec": "BUG-3148",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-31T18:11:56.294621883Z",
+      "spec": "BUG-3148",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
