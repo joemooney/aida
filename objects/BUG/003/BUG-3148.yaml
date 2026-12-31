@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T19:42:01.425858611Z
-modified_at: 2026-12-31T09:44:35.288276087Z
+modified_at: 2026-12-31T09:44:36.586527189Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4087b618
@@ -152,6 +152,17 @@ comments:
   created_at: 2026-12-31T09:41:37.144386413Z
   modified_at: 2026-12-31T09:41:37.144386413Z
   session_id: 01a2ca6d52f4
+- id: 01a2cb7c-b3ab-7a52-8209-5cb40ad08a34
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-31 on review 1 of PR 6819 (b7a6b25a, BUG-3148 slice 2). Round 2 of 4. The one finding is true: the scheduled reason cuts the STUCK sentence at the words " On the same disk: ", and a folder name may hold these words; text is no place to look a fact up again.
+    THE CHANGE, small: the STUCK detail is kept as it is BEFORE the names are added, in a field of the report that is not printed (beside `disk_alerts`), and `disk_headroom_fail_reason` takes it from there. The split goes. What the reason says without further folders stays byte for byte as on main, also with `other_min_free_gib = 0`.
+    TESTS: a stuck project disk whose largest consumer is a folder with these words in its name, and a build cache whose own path holds them: the whole sentence is in the reason both times, with the extra disks off and on; with further folders on that disk no "On the same disk" in the reason. MUST FAIL: the split put back.
+    About 10 program and 40 test lines; by hand by the product seat (the compile and the tests on dell2) or a lane. The PR text gets the sentence. Title stays.
+  created_at: 2026-12-31T09:44:36.586527189Z
+  modified_at: 2026-12-31T09:44:36.586527189Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c882-3232-73e3-875c-3d8f95c24086
   author: joe
