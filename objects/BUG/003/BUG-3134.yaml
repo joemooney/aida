@@ -18,12 +18,12 @@ description: |
   ## Not in it
   The missing rule itself (BUG-3113). Files that are meant to be shared.
   Code to start from: aida-cli-lib/src/doctor/local_files.rs at commit 91b8ee95d8e2 (pull request 6767, round 2), and the review of that round, points 7 to 10.
-status: Approved
+status: InProgress
 priority: Low
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:09:24.070360744Z
-modified_at: 2026-12-31T07:21:32.035912341Z
+modified_at: 2026-12-31T15:45:28.591178411Z
 req_type: Bug
 comments:
 - id: 01a2c7ff-3b82-7782-a03d-4243e7b643e8
@@ -64,6 +64,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2ccc7-140f-7e81-b2fb-73a3d9f4c8a0
+  author: aida-session-start
+  timestamp: 2026-12-31T15:45:28.591177201Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 2e7868f2b8b56ba136e9585590f2c462fb2711a7
   branch: main
