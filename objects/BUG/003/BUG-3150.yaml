@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T20:15:04.017876831Z
-modified_at: 2026-12-31T02:35:28.011825437Z
+modified_at: 2026-12-31T03:44:12.335579066Z
 req_type: Bug
 comments:
 - id: 01a2c89a-4c4e-79e2-be40-0a19ba0aad3b
@@ -107,6 +107,36 @@ comments:
   modified_at: 2026-12-30T20:52:43.518807868Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2ca32-bc2f-7823-a221-e1625b41304d
+  author: dirtlab
+  content: |-
+    ## Implementer stop, BUG-3150 slice 1: above the brief's size marks
+
+    The brief says to stop and write here above 135 program or 260 test lines. This slice is above both, after one round of cutting it down.
+
+    **Count** (`git diff --numstat origin/main`, formatted by rustfmt, no skip): about **226 program lines** added (aim 90, stop 135) and about **453 test lines** (aim 170, stop 260). The first version had 332 and 489. I cut it by keeping today's body of `pull_store_leg_locked` in place instead of moving it, and by reusing the BUG-2565 fixtures.
+
+    Where the program lines go:
+    - `git_ops.rs` +74: `PreparedStorePull`, HEAD as branch name and commit, `prepare_store_pull`, `pull_rebase_auto_merge_prepared`, the locked closure of `pull_rebase_auto_merge` behind a pinned helper (its body unchanged), and the test seam.
+    - `evidence.rs` +21: `preflight_pinned` for the HEAD the preparation read, the seam point before working files are read, and the doc of `verified_worktree_text` (the gap that remains without the lock is a file changed and changed back between its read and its hash).
+    - `mailbox_store.rs` +16: a read-only count of what publishing the mail would write, so that nothing pending really means no first lock.
+    - `store_push_pull.rs` +119: the leg state carried across the lock windows (each line printed once, pre-pull HEAD from the first window), the step (commit only / prepared / fetch under the lock), and the loop: first lock only when something is pending, prepare, lock, moved means prepare once more, a second move means the check runs under the lock.
+
+    **State** (branch `bug-3150-check-before-lock`, one commit 71f3c231a01 on 1a1bdf02942):
+    - `aida pull --store-only` tests a, b, c, d, g and h pass. In f, the evidence row reads exactly as main words it. e failed in the first run for a fixture reason: the concurrent push was correctly refused because origin had news it did not have. That fixture is fixed, and the re-run is not finished yet.
+    - The second lock: `evidence::with_sync_lock` is the store write lock itself, taken again re-entrantly. The preparation holds neither, so the order of the two locks cannot be reversed.
+    - Not done, because I stopped here: the must-fail matrix, the measurement, the gates, the exact main texts for the two claims rows of f (they are checked by prefix now), and test e's re-run result.
+
+    **Options for product**
+    - A) Accept about 226 and 453 lines for slice 1. I finish the must-fail matrix, the measurement and the gates in the next round.
+    - B) Split it. 1a is aida-core (prepare, pinned and locked split, seam, test c2, plus a two-clone core test of moved and not moved), about 95 program lines. 1b is the `aida pull` windows and tests a to h, about 135 program lines.
+    - C) Drop the read-only mail count (−16): any local mail then takes the first short lock.
+
+    My lean is B: 1a can be reviewed on its own and holds all of the evidence-gate risk.
+  created_at: 2026-12-31T03:44:12.335579066Z
+  modified_at: 2026-12-31T03:44:12.335579066Z
+  session_id: 01a2c9f33364
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2c899-a1df-76a1-a6fa-08cff1726b80
   author: joe
