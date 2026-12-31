@@ -1,0 +1,29 @@
+id: 01a2c9a2-37ec-7c03-b5ab-0ae29afffbb6
+spec_id: BUG-3155
+agreed_id: BUG-3155
+title: A batch takes a missing result file for success
+description: |
+  ## What is wrong
+  In a batch drain the child writes its result into a file (`.aida/pipelined-results/…`, `write_pipelined_child_result_sidecar` in drain_batch.rs) and the parent reads it. When the file can not be written, the error is ignored; when the child ended with 0 and there is no file, the parent takes "everything went well" (`OrchestrationResult::ok`). A change that was held back, passed over or stopped for another reason then counts as finished in the batch, and the next step runs for a change that never started. Found in the review of pull request 6799; main does the same for every outcome.
+
+  ## Acceptance
+  - [ ] A result file that can not be written: the child says so on stderr and ends with a code that is not 0.
+  - [ ] The parent, child ended with 0 and no readable result of THIS run: the change counts as "no result", with that text; it is neither finished nor failed work, nothing is parked, and the batch goes on or stops as for a child that reported nothing.
+  - [ ] A file left over from an earlier run is not taken for the result of this one.
+  - [ ] A test through the real writer and the real reader, with a folder that can not be written.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T01:06:21.292594381Z
+modified_at: 2026-12-31T01:06:21.292594381Z
+req_type: Bug
+filed_at:
+  code_sha: 27c000cd60767d86abbdc5860b2a5310bf72e121
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d827ef52ea6
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
