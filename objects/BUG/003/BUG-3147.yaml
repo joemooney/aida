@@ -28,7 +28,7 @@ description: |
 
   ## Not in it
   The start of a review (BUG-3142), the list (BUG-3145).
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -95,6 +95,12 @@ comments:
   created_at: 2026-12-31T19:39:13.910333250Z
   modified_at: 2026-12-31T19:39:13.910333250Z
   session_id: 01a2cd2786ad
+- id: 01a2cda0-4972-7c31-9c4a-bc9ae05a4564
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-31T19:42:43.570514644Z
+  modified_at: 2026-12-31T19:42:43.570514644Z
+  session_id: 01a2cd9cd111
 history:
 - id: 01a2c84c-48bf-7ac0-9ff0-9a4964644e4f
   author: joe
@@ -125,6 +131,14 @@ history:
   timestamp: 2026-12-31T19:37:12.516934327Z
   session_id: 01a2cd2786ad
   changes: []
+- id: 01a2cda0-4972-7c31-9c4a-bc8191e723fe
+  author: aida-orchestrator
+  timestamp: 2026-12-31T19:42:43.570511658Z
+  session_id: 01a2cd9cd111
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 2d53cceecc85bfbb273882c416d8426ca7b2c9cd
   branch: main
@@ -134,3 +148,20 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    BUG-3147 partial. The six previously untraced criteria were checked against the landed diff. Bug protocol — the PR touches at least one test file — met by aida-cli-lib/src/gate/ledger/tests.rs.
+    BUG-3147.ac3ae1ad verified by cargo test -p aida-cli-lib bug_3147::drive and ledger/tests.rs:3750. The real preview handler and live tick each count 300 verdict opens for 20 holds. The PR reports 6,000 with the repeat-scan fault. Hold discovery is separate.
+    BUG-3147.ace47a19 verified by cargo test -p aida-cli-lib bug_3147::parity and comparison with the pinned base. The fixture covers multiple keys, a shared spec on two changes, refusal superseding approval, a short SHA, refused file, legacy archive and closed approval. It compares per-head answers and hold decisions. The single-head wrapper shares the new implementation, so I also checked the original fold and archive logic against main.
+    BUG-3147.ac1b2276 verified by review_verdict.rs:3068–3092 and the separate preview and tick counts in cargo test -p aida-cli-lib bug_3147::drive. Each call builds a local event vector and answer map without BUG-3145 state.
+    BUG-3147.acbe8f98 unverified for a changing verdict ledger. The shared event vector supplies every head. cargo test -p aida-cli-lib bug_3147::moved_or_placed covers changed, replaced and newly placed hold markers only. The landing path independently collects candidates in gate/mandate_ship.rs:687 and enforces the corpus gate in gate/merge_hold_core.rs:1633.
+    BUG-3147.acbcf3ce verified by cargo test -p aida-cli-lib bug_3147::damaged and the unchanged lossy reader in ledger/store.rs:391. The damaged hold loses approval, a separate approval survives and a refusal stays refused. Unreadable files still yield no events.
+    BUG-3147.ac079d6a verified by cargo test -p aida-cli-lib bug_3147::status and status_awaiting.rs:813–838. The network-enabled status handler counts zero verdict opens without held requests and three for three held requests across three ledgers.
+    ADR-76 blocks on the missing changing-ledger regression for the new batch boundary. The title and sole commit both use (BUG-3147). The spec is Done following publication. The finding concerns test coverage, with no demonstrated behavioral failure requiring a Refs trailer.
+    Reviewed a4ad218505d7282cc98253804ef68d2bcdec1e0a against main 57ab1b8e8207c80d59568a3965f7d6420e993484 using landed tree bda199ee7b5107dfa6295c148836f175b7420e3a. The four intervening commits did not change the affected gate or status paths. CI pending at review time. Test names identify source evidence and the implementer’s reported runs. I ran no local tests.
+  recovery_hint: address the review findings, move BUG-3147 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-31T19:42:43.335074625Z
