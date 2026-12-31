@@ -3012,7 +3012,7 @@ fn schedule_table(rows: &[StatusRow], list: bool, width: usize) -> Vec<String> {
     }
     let columns = titles.split('|').enumerate();
     let columns = columns.filter_map(|(i, title)| (sizes[i] > 0).then_some((i, title, None)));
-    let mut lines = render(columns, &cells, width);
+    let (mut lines, _) = render(columns, &cells, width); // trace:STORY-4551 | ai:codex
     if shortened {
         let command = if list { "list" } else { "status" };
         let hint = format!("Full text: aida schedule {command} --json");

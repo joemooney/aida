@@ -360,6 +360,9 @@ pub(crate) fn waits_by_own_command(agent_type: &str) -> bool {
     WakeAdapter::for_vendor(agent_type) == WakeAdapter::Unsupported
 }
 
+// trace:STORY-4551 | ai:codex
+pub(crate) const NOT_WAITING: &str = "not waiting for mail";
+
 /// Whether such a seat waits for mail now: its `aida watch --until-wake`
 /// holds the seat's lock under the row's worktree or under the main
 /// checkout. `None` for a row without a seat or with a live wake. Computed
@@ -376,11 +379,7 @@ pub(crate) fn seat_wait_state(
         .into_iter()
         .filter(|root| !root.as_os_str().is_empty())
         .any(|root| crate::watch::wait::wait_running(root, seat));
-    Some(if waits {
-        "waits for mail"
-    } else {
-        "not waiting for mail"
-    })
+    Some(if waits { "waits for mail" } else { NOT_WAITING })
 }
 
 /// One line per state of the live holders of `address` that wait by their
