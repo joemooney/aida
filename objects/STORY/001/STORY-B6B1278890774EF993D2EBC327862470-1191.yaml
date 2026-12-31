@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T07:39:52.708451941Z
-modified_at: 2026-12-31T08:15:12.874995416Z
+modified_at: 2026-12-31T08:18:42.004454727Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:017a6026
@@ -177,6 +177,13 @@ comments:
     IF THE NEXT REVIEW BLOCKS STORY-4652 AGAIN, it leaves this request (its files go back to main's) and gets one of its own; the other three land without it.
   created_at: 2026-12-31T08:15:12.874995416Z
   modified_at: 2026-12-31T08:15:12.874995416Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb2e-0d76-72c1-8fe9-71e8dcc11906
+  author: joe
+  content: 'ADVISOR 2026-12-31: brief of round 2 for the joint request 6818 signed, sha 95a8033a5f39.'
+  created_at: 2026-12-31T08:18:42.004454727Z
+  modified_at: 2026-12-31T08:18:42.004454727Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
