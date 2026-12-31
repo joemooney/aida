@@ -1,0 +1,34 @@
+id: 01a2cb0c-094a-7c70-8c8e-6b0ad498679a
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-888
+title: 'Review PR-6816: [AI:codex] fix(ci): the help snapshot step tries twice for the merge base (BUG-3160)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2cae1`) for branch `bug-3160-merge-base-fetch`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6816>
+  - Branch: `bug-3160-merge-base-fetch` → `main`
+
+  ## Covers
+
+  - BUG-3160
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6816` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T07:41:33.386733768Z
+modified_at: 2026-12-31T07:41:33.386733768Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 78bb296a7121388133af5ec5c8034516a04cc06e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 78bb296a712
+  session: 01a2cae18adf
