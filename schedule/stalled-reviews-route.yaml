@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-31T00:03:39.598831403Z
+last_run: 2026-12-31T00:14:30.904922196Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: no head without verdict; drafts are in repair
-due_since: 2026-12-31T00:13:15.335218329Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-31T00:06:54.948199266Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: no head without verdict
