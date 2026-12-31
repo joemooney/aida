@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T10:51:57.566003826Z
-modified_at: 2026-12-31T18:39:43.040072849Z
+modified_at: 2026-12-31T19:54:33.979296133Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1a7c8aae
@@ -258,6 +258,23 @@ comments:
     A reference merge (commit 5762d344babe, `(Refs BUG-3162)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-31T16:28:57.837432764Z
   modified_at: 2026-12-31T16:28:57.837432764Z
+- id: 01a2cdab-2336-7d73-993c-21a8d176a572
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 2131e46c03f0ae9b8ae85eb5ee14771773ce1d11 and the native worktree diff. The merge-base diff was empty and there were no untracked additions. Slice 2 only.
+
+    AC2 [evidence: behavioral-test] advisor_loop_train.rs:159 scopes the look, and run_passes at :320 calls it before admission. forge_lookup.rs:38 stores only successful reads, expires them from the start of the read and restores the prior thread state on drop. story_3181_auto_train_knob_tests.rs:1900 counts 14 distinct questions in the look and 40 fresh live gate calls. The three tests at :1927–1937 refuse a new hold, a moved head and red CI. The live member gate is the endpoint of these tests. AC7 [evidence: behavioral-test] the real worker and look at :1800 count one listing and zero views on the second poll of 13 unchanged requests. The clock tests verify the 599/600-second boundary, immediate retry after exhaustion and two explicit notify checks.
+
+    The failure and isolation test at :1971 retries an invalid response, checks a separate thread and verifies cleanup after a discovery error. forge_lookup.rs:231 exercises expiry without sleeping. review_watch.rs:3981 and :4068 drop the rate scope after computing the delay. The existing bug_3162_rate_limit tests the two idle entries at :4394. AC1 and AC3–6 belong to slice 1. Recorded approval carry-over remains deferred.
+
+    Checked request keys and pinned URLs, parsed metadata and check identities, malformed state and changed heads, zero and multiple workflows, retries and scope restoration. The CI key assumes the checkout's implicit repository and pinned origin identify the same project. Both clients retain their existing parsing and the live gates run outside the look. No gate policy or authority path changed. The monitor only timestamps a completed scan. No contract clauses changed.
+
+    Five isolated switches caused the intended failures. The clean run passed. The combined three refusal cases took 17.97 seconds and now run separately. The store-writer guard caught an imported monitor alias and passed after restoring the qualified call. I corrected the private notification import before the test build. The switches are removed and git grep found no references. The CLI build, portability, 51 ratchet tests, store-writer inventory, gate dependencies, changed-file rustfmt, 1,089 filtered tests and 63 CI guards passed. The lane runner refused standalone cargo fmt. The pending native diff also passed all 53 fast gates including workspace formatting. The host owns the commit, post-commit gate and publication.
+  created_at: 2026-12-31T19:54:33.979296133Z
+  modified_at: 2026-12-31T19:54:33.979296133Z
+  session_id: 01a2cd664184
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2cbbb-2b8b-7923-aa5c-8d98beeac0c5
   author: joe
