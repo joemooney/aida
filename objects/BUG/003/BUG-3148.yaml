@@ -13,7 +13,7 @@ description: |-
   - [x] The free space is what a user can write (reserved blocks not counted), as df shows it.
   - [x] The growth warning says which file system grows.
   - [x] No new long walk: file system numbers only.
-status: NeedsAttention
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
@@ -301,6 +301,13 @@ comments:
   modified_at: 2026-12-31T16:51:45.785336140Z
   session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cd03-c8de-76e0-886b-e144f8611d1e
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 | REQUEST CHANGES | BUG-3148 completing PR. The scheduled growth warning sends a folder path into the routed reason. The advisor required folder names there. The local report correctly identifies growing filesystems. The remaining findings are deferred test gaps.. No triage reason was given.'
+  created_at: 2026-12-31T16:51:47.038882163Z
+  modified_at: 2026-12-31T16:51:47.038882163Z
+  session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
+  harness_version: 2.1.358 (Claude Code)
 - id: 01a2cd04-d3a0-76c2-a359-bb29e659d41a
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-3148-which-grows` at head `17f08bc4c16988746078800303de6f8fba48de80`.'
@@ -436,6 +443,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2cd03-c8de-76e0-886b-e1305b070bf2
+  author: joe
+  timestamp: 2026-12-31T16:51:47.038873411Z
+  session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 filed_at:
   code_sha: 2d53cceecc85bfbb273882c416d8426ca7b2c9cd
   branch: main
@@ -445,23 +461,3 @@ filed_at:
   vendor: claude
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 | REQUEST CHANGES | BUG-3148 completing PR. The scheduled growth warning sends a folder path into the routed reason. The advisor required folder names there. The local report correctly identifies growing filesystems. The remaining findings are deferred test gaps.
-
-    Reviewed the full 38,543-byte evidence diff for head 17f08bc4c16988746078800303de6f8fba48de80 as landed on main 92c5ab8a12d1333ca27b316c4518d8ae05a13cf1 in tree e82ab4b168e12965d0d74b98470ac68e248f99ec. The merge-base diff from b232ba2551cecc50d275cf16090f35293ab59d50 has the same eight changed files. The head is four commits behind. The base changed scheduling elsewhere and preserved growth-summary forwarding. No finding depends on a change in those four commits. Both the PR title and sole new commit subject end in (BUG-3148). The spec is Done.
-
-    BUG-3148 bug protocol — the PR touches at least one test file — met. Four test files changed. The six untraced criteria supplied in the prompt were checked against the diff and existing tests. Test names below identify source evidence. The author reported passing lane checks. CI pending at review time, with fast gates and fast compile running. No local builds or tests run.
-
-    BUG-3148.acf4151b — verified by cargo test -p aida-cli-lib bug_3148_growth_shared_build and bug_3148_all_folders, plus cargo test -p aida-cli --test bug_3148_disk_headroom. probe_folders retains the shared target and status groups by device. other_folders adds home, .aida, vendor roots, transcript paths and temp. The CLI fixture covers split transcript links.
-    BUG-3148.ac804836 — verified by cargo test -p aida-cli-lib bug_3148_ and inspection of doctor/disk.rs:65–118. bug_3148_floors covers the 100 GiB cap, 15 percent, override and zero. bug_3148_off and bug_3148_growth_shared_build cover the opt-out and shared build label in the finding.
-    BUG-3148.acb5fc28 — verified by doctor/disk.rs:225–271 and cargo test -p aida-cli-lib bug_3148_report_and_reclaim. Only project and build-cache floor IDs trigger the floor reclaim. Added devices get the caches-elsewhere action after reclaim decisions. The new integrated path needs a direct test.
-    BUG-3148.ac353f09 — verified by inspection of disk_emergency.rs:209,1005. Both statvfs paths multiply f_bavail by f_frsize. Reserved-block discrimination lacks a test.
-    BUG-3148.ac560a50 — verified by cargo test -p aida-cli-lib bug_3148_growth_ for per-device warnings. The scheduled home, fastest-first, separate thresholds, reclaim, missing-device and upgrade fixtures cover the changed logic. Legacy combined history retains its existing aggregate warning until a disk rate is available. The routed path regression is separate from disk identification.
-    BUG-3148.acebefaa — verified by inspection of doctor/disk.rs:336–350 and disk_emergency.rs:982–1014. The new loop probes known paths with one opened directory handle per reading. Existing manual and opened-handle tests cover the underlying probes. Scheduled sampling lacks a direct no-walk assertion.
-  recovery_hint: address the review findings, move BUG-3148 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-31T16:51:00.118417921Z
