@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-31T04:59:07.500440173Z
+modified_at: 2026-12-31T07:21:28.808535778Z
 req_type: Story
 tags:
 - antigravity
@@ -587,6 +587,13 @@ comments:
   created_at: 2026-12-31T04:54:53.669215571Z
   modified_at: 2026-12-31T04:54:53.669215571Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2caf9-a982-7343-972e-c04e75e395df
+  author: joe
+  content: 'ADVISOR 2026-12-31: brief signed anew, sha c1b10b7cba57; only the stop limit of the lines is higher. 991f18cf6658 is void.'
+  created_at: 2026-12-31T07:21:28.808535778Z
+  modified_at: 2026-12-31T07:21:28.808535778Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
