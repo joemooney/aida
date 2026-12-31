@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: no head without a final verdict; GitHub query limit used up on one counter until 03:43
+due_since: 2026-12-31T10:45:10.302087360Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-31T10:35:36.525637090Z
+  job: stalled-reviews
+  error: 'exit 1: '
