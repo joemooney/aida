@@ -21,12 +21,12 @@ description: |
 
   DECISION (agent, 12:46): init refuses at its start instead of going on with one line.
   Why: every plain git command in such a folder waits as well, so a project that is half set up would help nobody; one look before anything is written is also the smallest change.
-status: Approved
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T18:45:46.870504910Z
-modified_at: 2026-12-31T04:47:39.399586495Z
+modified_at: 2026-12-31T04:48:48.917715911Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:84159eb2
@@ -189,6 +189,15 @@ history:
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2ca6d-e315-7a53-b88d-601350e459b9
+  author: aida-pr-open
+  timestamp: 2026-12-31T04:48:48.917712301Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: d2cc1d304efd790e09d00802524a8eaf3e810685
   branch: main
