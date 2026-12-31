@@ -36,7 +36,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:24:45.729008235Z
-modified_at: 2026-12-31T15:26:55.763466663Z
+modified_at: 2026-12-31T15:27:05.234335042Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0f85b458
@@ -452,6 +452,13 @@ comments:
   created_at: 2026-12-31T15:03:41.276887303Z
   modified_at: 2026-12-31T15:03:41.276887303Z
   session_id: 01a2cc9e7f70
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ccb6-3f0d-7d90-83de-e3c1968e011e
+  author: joe
+  content: 'ADVISOR 2026-12-31: on main as 2d9c100c71f (PR 6814); the four criteria checked against the tests and the tree of main.'
+  created_at: 2026-12-31T15:27:05.234335042Z
+  modified_at: 2026-12-31T15:27:05.234335042Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c7ff-35c9-70e3-ab0c-7d6f4093f6b9
