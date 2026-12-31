@@ -1,27 +1,8 @@
 job: performance-guard-route
-last_run: 2026-12-30T01:11:08.886811335Z
+last_run: 2026-12-31T01:17:53.707034926Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 'real: 36 of 38 calls over 5s wait for the activity record; BUG-3087 approved, medium'
-due_since: 2026-12-31T01:17:20.322803895Z
-due_reason: on CronJobFailed:performance-guard
-due_failure:
-  trip_id: performance-guard@2026-12-31T01:14:29.643883609Z
-  performance:
-  - command: show
-    budget_ms: 2000
-    over_budget: 67
-    denominator: 2761
-    proportion_millipercent: 2427
-    tolerated_millipercent: 10000
-    window_hours: 24
-    worst_ms: 24388
-    excluded_samples: 0
-    lineage_scoped: true
-    ceiling_ms: 5000
-    ceiling_breached: true
-  job: performance-guard
-  error: 'exit 1: '
+note: 'no regression: 2.4 % of 2761 calls over budget (10 % tolerated), the live binary d827ef52 0.0 % of 220; one call of 24 s on a loaded computer; budget and ceiling stay'
