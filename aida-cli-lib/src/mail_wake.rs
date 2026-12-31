@@ -353,6 +353,64 @@ pub(crate) fn wake_cell(agent_type: &str, state: Option<MailWake>) -> &'static s
     }
 }
 
+/// Whether a session of `agent_type` has no live wake, so a seat it holds
+/// waits for mail by a command it starts itself.
+// trace:STORY-4551 | ai:claude
+pub(crate) fn waits_by_own_command(agent_type: &str) -> bool {
+    WakeAdapter::for_vendor(agent_type) == WakeAdapter::Unsupported
+}
+
+/// Whether such a seat waits for mail now: its `aida watch --until-wake`
+/// holds the seat's lock under the row's worktree or under the main
+/// checkout. `None` for a row without a seat or with a live wake. Computed
+/// for display; the stored `mail_wake` is not touched.
+// trace:STORY-4551 | ai:claude
+pub(crate) fn seat_wait_state(
+    main_root: &Path,
+    agent_type: &str,
+    seat: Option<&str>,
+    worktree: &Path,
+) -> Option<&'static str> {
+    let seat = seat.filter(|_| waits_by_own_command(agent_type))?;
+    let waits = [worktree, main_root]
+        .into_iter()
+        .filter(|root| !root.as_os_str().is_empty())
+        .any(|root| crate::watch::wait::wait_running(root, seat));
+    Some(if waits {
+        "waits for mail"
+    } else {
+        "not waiting for mail"
+    })
+}
+
+/// One line per state of the live holders of `address` that wait by their
+/// own command; empty for any other address.
+// trace:STORY-4551 | ai:claude
+pub(crate) fn seat_send_notes(main_root: &Path, address: &str) -> Vec<String> {
+    let Some(seat) = address.strip_prefix("seat:") else {
+        return Vec::new();
+    };
+    let states: std::collections::BTreeSet<_> = crate::agent_registry::load_live_entries(main_root)
+        .iter()
+        .filter(|entry| entry.seat.as_deref() == Some(seat))
+        .filter_map(|entry| {
+            seat_wait_state(
+                main_root,
+                &entry.agent_type,
+                Some(seat),
+                &entry.worktree_path,
+            )
+        })
+        .collect();
+    states
+        .into_iter()
+        .map(|state| match state {
+            "waits for mail" => format!("{address} waits for mail."),
+            _ => format!("{address} is not waiting for mail; it reads it at its next turn."),
+        })
+        .collect()
+}
+
 #[cfg(test)]
 #[path = "mail_wake_tests.rs"]
 mod tests;

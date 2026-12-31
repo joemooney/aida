@@ -83,7 +83,6 @@ pub(crate) fn validate_agent_new_options(command: &AgentNewCommand) -> anyhow::R
             "--permission-mode",
         ),
         (is_agy && options.model.is_some(), "--model"),
-        (is_agy && options.rotate, "--rotate"),
     ] {
         if unsupported {
             eprintln!("warning: {name} ignores {flag}");
@@ -103,9 +102,11 @@ pub(crate) fn validate_agent_new_options(command: &AgentNewCommand) -> anyhow::R
             is_claude && options.bypass_sandbox,
             "--bypass-sandbox (requires Codex or Antigravity)",
         ),
+        // trace:STORY-4551 | ai:claude
         (
-            is_agy && options.seat.is_some(),
-            "--seat (requires Claude or Codex)",
+            is_agy && options.rotate,
+            "--rotate (its context limit can not be read yet, and a later session would need \
+             a person's consent to start without containment)",
         ),
         (
             !is_codex && options.no_mail_wake,
@@ -127,6 +128,60 @@ pub(crate) fn validate_agent_new_options(command: &AgentNewCommand) -> anyhow::R
         refusals.is_empty(),
         "{name} does not support {}",
         refusals.join(", ")
+    );
+    Ok(())
+}
+
+/// Whether sessions of this vendor run only outside AIDA's containment, so
+/// that the product seat is the only seat they may hold.
+// trace:STORY-4551 | ai:claude
+pub(crate) fn product_seat_only(profile: &VendorProfile) -> bool {
+    profile.sandbox == aida_core::vendors::SandboxSupport::OuterOnlyPendingConformance
+}
+
+/// [`product_seat_only`] for a registry row's or a launch's vendor name.
+// trace:STORY-4551 | ai:claude
+pub(crate) fn product_seat_only_named(agent_type: &str) -> bool {
+    aida_core::vendors::LaunchVendor::parse(agent_type)
+        .is_ok_and(|vendor| product_seat_only(aida_core::vendors::profile(vendor)))
+}
+
+/// Whether the role picker leaves `role` out for this vendor.
+// trace:STORY-4551 | ai:claude
+pub(crate) fn picker_hides_role(agent_type: &str, role: &str) -> bool {
+    product_seat_only_named(agent_type) && is_advisor(role)
+}
+
+fn is_advisor(role: &str) -> bool {
+    crate::canonical_role_name(role.trim()).eq_ignore_ascii_case("advisor")
+}
+
+/// Refuse what an uncontained vendor may not start as: the advisor, with or
+/// without a seat, and any seat but `product` held by the `product` role.
+/// Checked before the containment question and before a grant is asked for.
+// trace:STORY-4551 | ai:claude
+pub(crate) fn refuse_seat_role(
+    profile: &VendorProfile,
+    role: Option<&str>,
+    seat: Option<&str>,
+) -> anyhow::Result<()> {
+    if !product_seat_only(profile) {
+        return Ok(());
+    }
+    anyhow::ensure!(
+        !role.is_some_and(is_advisor),
+        "an Antigravity session can not be the advisor: it runs without AIDA's containment, \
+         and the advisor approves landings."
+    );
+    let Some(seat) = seat else {
+        return Ok(());
+    };
+    let seat = crate::seat_rotation::sanitize_seat(seat)?;
+    let role = role.map(|role| crate::canonical_role_name(role.trim()));
+    anyhow::ensure!(
+        seat == "product" && role.as_deref() == Some("product"),
+        "an Antigravity session can hold the product seat only: start it with `--role product \
+         --seat product`."
     );
     Ok(())
 }
