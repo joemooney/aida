@@ -26,12 +26,12 @@ description: |
   - (void since the ruling of 2026-12-30) A change whose specs cannot be found falls back to today's full read for that pass, and prints one line saying so.
 
   Vendor: claude.
-status: NeedsAttention
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:10:43.336454202Z
-modified_at: 2026-12-31T20:40:07.954417235Z
+modified_at: 2026-12-31T20:41:14.132085276Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:240beda7
@@ -447,6 +447,13 @@ comments:
   modified_at: 2026-12-31T20:40:35.818711323Z
   session_id: 01a2cdd091c7
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cdd5-da94-7a90-b23e-83f623b4f0b9
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3106 partial: the product code is correct as far as source review shows, but two new fallback paths in gate code have no test, which ADR-76 and the project policy make blocking. Reviewed landed tree 80b3f91d against main da0165e2a05 and the merge-base diff; the head is 10 commits behind, and the base changes to review_watch.rs do not affect these findings. ace12a74: verified by bug3106_only_specs_found_at_open_heads_are_read (set of parsed files). acd898c5: verified by the unchanged BUG-2766/2729/2764 tests in the green FULL CI shards. All earlier blockers are fixed: old files go only through read_verdict_body and a refusal keeps the key; escaped heads are kept in all four places (published payloads must also be canonical); parsed files are recorded. The earlier by-spec listing and torn spec-ledger follow-ups are fixed too. The search can only drop keys, never add an approval, and the pass only requests FULL CI. Previous head e0a018d3: both blocking gaps already existed there and were not reported then. CI: the listed Build failure (job 164187954935) came from a cancelled fast compile; later runs at this head passed, including all FULL shards. No local build or tests were run; the surviving mutations are established by reading the callers. Both criteria are met, so the (BUG-3106) trailer is acceptable. The three p3 items are follow-ups. The fix needs tests only.. No triage reason was given.'
+  created_at: 2026-12-31T20:41:14.132079161Z
+  modified_at: 2026-12-31T20:41:14.132079161Z
+  session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c33a-2434-7d82-859c-5f2193cbb83c
   author: joe
@@ -614,6 +621,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2cdd5-da94-7a90-b23e-83eceb90b5b9
+  author: joe
+  timestamp: 2026-12-31T20:41:14.132060105Z
+  session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 filed_at:
   code_sha: b20cd22fa6f83342cc9a660fbf96ec0a28ea5814
   branch: main
@@ -626,11 +642,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 78bb296a7121388133af5ec5c8034516a04cc06e
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'BUG-3106 partial: the product code is correct as far as source review shows, but two new fallback paths in gate code have no test, which ADR-76 and the project policy make blocking. Reviewed landed tree 80b3f91d against main da0165e2a05 and the merge-base diff; the head is 10 commits behind, and the base changes to review_watch.rs do not affect these findings. ace12a74: verified by bug3106_only_specs_found_at_open_heads_are_read (set of parsed files). acd898c5: verified by the unchanged BUG-2766/2729/2764 tests in the green FULL CI shards. All earlier blockers are fixed: old files go only through read_verdict_body and a refusal keeps the key; escaped heads are kept in all four places (published payloads must also be canonical); parsed files are recorded. The earlier by-spec listing and torn spec-ledger follow-ups are fixed too. The search can only drop keys, never add an approval, and the pass only requests FULL CI. Previous head e0a018d3: both blocking gaps already existed there and were not reported then. CI: the listed Build failure (job 164187954935) came from a cancelled fast compile; later runs at this head passed, including all FULL shards. No local build or tests were run; the surviving mutations are established by reading the callers. Both criteria are met, so the (BUG-3106) trailer is acceptable. The three p3 items are follow-ups. The fix needs tests only.'
-  recovery_hint: address the review findings, move BUG-3106 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-31T20:40:07.954417235Z
