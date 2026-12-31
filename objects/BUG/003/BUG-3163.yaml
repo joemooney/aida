@@ -34,7 +34,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T11:46:00.801874825Z
-modified_at: 2026-12-31T13:38:43.656062100Z
+modified_at: 2026-12-31T13:47:40.159604278Z
 req_type: Bug
 comments:
 - id: 01a2cc53-0a43-7351-8117-7234bac4b30a
@@ -46,6 +46,13 @@ comments:
     What stays: `review_record_refusal` unchanged; the recording keeps its own check; subjects that can not be read start the review as today. STRICT, Claude lane, medium. The brief carries these two points word for word.
   created_at: 2026-12-31T13:38:43.656062100Z
   modified_at: 2026-12-31T13:38:43.656062100Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc5b-3bd0-78c2-880c-634e957f2865
+  author: joe
+  content: 'ADVISOR 2026-12-31: brief signed, sha 44fd63cf9162 (Claude, dell1, behind BUG-3162 slice 2). Where point D says ''once per head and title'', the sign-off''s ''and the state of the store'' counts.'
+  created_at: 2026-12-31T13:47:40.159604278Z
+  modified_at: 2026-12-31T13:47:40.159604278Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
