@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-21T17:54:50.111586Z
-modified_at: 2026-12-30T22:05:52.178334500Z
+modified_at: 2026-12-31T03:28:10.741869891Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:06a3f61b
@@ -775,6 +775,32 @@ comments:
   modified_at: 2026-12-30T22:01:38.738421073Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2ca24-0ff5-71d1-9cdb-70453f09c372
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0b53de60114 (PR 6759 round 2, slice 3A PR 2b; one commit on top of the merge with main, no force push).
+
+    Acceptance evidence, by point of the brief:
+    1. Host: positive evidence of the initial pid namespace via review_authority::in_initial_pid_namespace, now shared with terminal_operator. Test k refuses another inode while the familiar-sign check says host (init systemd/init/launchd, session 4458); nothing is created.
+    2-3. Preview stats the archive target read-only; test l: preview text equals run text, ids one per line, child in both places and parent live child.
+    4. --max counts moved only; each record tried once; lock waits stop at 60 s (seam-lowered in test m).
+    5. Gone, broken, not readable, lock error other than busy, ended again: each named in text and JSON (test n); the record stays.
+    6. .run.lock O_NONBLOCK|O_NOFOLLOW, handle must be regular, this uid, mode 600 (test o: pipe, link, 644).
+    7. Archive count by canonical id in its shard, kind from readdir, "at least" when a listing failed (test p).
+    8. 2a's approval, delegated reviewer with put-away parent, two principals and rebind ran again with the real command (q, r, rebind_reads_a_binding_the_command_put_away).
+
+    Must-fail: 14 switched faults in one source tree, each alone red (1, 2, 3, 4a, 4b, 5a-5d, 6a, 6b, 7a, 7b, 8); no-fault run 109/109. Switches removed: diff of the two switched files cmp-identical to the saved one, git grep clean, folder gone.
+
+    Gates: source ratchets rc 0; fmt clean; build -p aida-cli rc 0; brief's lib filter 347 passed / 2 failed (bug_2209_roster_leak_tests scratch_store_guard_accepts_only_temp_and_target and task_2238_write_member_seats_guards_itself, red 3/3 on origin/main 317585decfb as well: Read-only file system in the lane); check-ci-fast 53 gates rc 0.
+
+    Probe findings fixed during review: the archive count listed a shard before checking its kind (would follow a link); the busy-lock test re-took its lock after the run's sweep; the rebind rerun got a home of its own so the command sees only the test's grants.
+
+    Residual risks: "call it" read as one shared function, not a call of terminal_operator (which adds foreground and ancestry checks); the last lock wait can pass 60 s by at most 2 s; preview says "not readable" where the run refuses a broken shard folder. Program 158 lines added (aim 110, stop 165), tests 412 (aim 350, stop 525). Nobody ran the command on a real grants folder.
+  created_at: 2026-12-31T03:28:10.741869891Z
+  modified_at: 2026-12-31T03:28:10.741869891Z
+  session_id: 01a2c8fc96de
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a299cb-01d6-7f82-bea0-26909a3885ea
   author: joe
