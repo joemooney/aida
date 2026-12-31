@@ -21,10 +21,11 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T16:39:22.654557527Z
-modified_at: 2026-12-31T07:07:32.944362152Z
+modified_at: 2026-12-31T07:18:16.225702558Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:34f99eba
+- deferred-comment:finding-hash:9fdc5b1b
 relationships:
 - rel_type:
     custom: implemented-by
@@ -92,6 +93,18 @@ comments:
   created_at: 2026-12-31T06:55:55.261700596Z
   modified_at: 2026-12-31T06:55:55.261700596Z
   session_id: 01a2cade19ce
+- id: 01a2caf6-b7a1-7770-b99f-b8905170beb3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9fdc5b1b
+
+    from-review:BUG-3138
+    Reviewed sha: a18b39292f3cdc4df193a1bc32d6b9acee9d443c
+
+    BUG-3138 docs/cli/07-project-setup.md:62 should qualify the final-newline marker as applying to rendered whole-file hunks. Removing only the final LF from .claude/commands/aida-commit.md still yields a clean comparison because aida-core/src/scaffolding/mod.rs:253,466 trims trailing whitespace. The explicit discipline guide comparison detects this edit.
+  created_at: 2026-12-31T07:18:16.225698839Z
+  modified_at: 2026-12-31T07:18:16.225698839Z
+  session_id: 01a2caf1dfb5
 history:
 - id: 01a2c7d4-54af-7b92-9fd9-1aee6f51d508
   author: joe
