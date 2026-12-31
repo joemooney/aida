@@ -15,13 +15,23 @@ description: |
   - [ ] The test is green when it is pinned to one busy core together with 20 copies of a busy loop.
   - [ ] On a quiet host it takes no longer than today.
   - [ ] MUST FAIL as today: a second claim that does not look at the ledger again after the refused push.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T15:05:27.095670838Z
-modified_at: 2026-12-31T15:05:27.095670838Z
+modified_at: 2026-12-31T15:13:13.846757725Z
 req_type: Bug
+history:
+- id: 01a2cca9-8e76-7671-a67e-8b1496dc1881
+  author: joe
+  timestamp: 2026-12-31T15:13:13.846752495Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: ae207d172123b9abfc82d0a0de1da2e308a94df3
   branch: main
