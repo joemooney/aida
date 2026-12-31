@@ -11,12 +11,12 @@ description: |
   - [ ] The parent, child ended with 0 and no readable result of THIS run: the change counts as "no result", with that text; it is neither finished nor failed work, nothing is parked, and the batch goes on or stops as for a child that reported nothing.
   - [ ] A file left over from an earlier run is not taken for the result of this one.
   - [ ] A test through the real writer and the real reader, with a folder that can not be written.
-status: Approved
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T01:06:21.292594381Z
-modified_at: 2026-12-31T21:05:39.684076534Z
+modified_at: 2026-12-31T21:08:42.639940624Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:375dc351
@@ -193,6 +193,13 @@ history:
   - field_name: status
     old_value: Done
     new_value: Approved
+- id: 01a2cdef-020f-7782-9613-d11c4a1e53ed
+  author: aida-session-start
+  timestamp: 2026-12-31T21:08:42.639937260Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 27c000cd60767d86abbdc5860b2a5310bf72e121
   branch: main
