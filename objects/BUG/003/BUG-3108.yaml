@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-31T02:59:19.651885556Z
+modified_at: 2026-12-31T05:07:12.724708421Z
 req_type: Bug
 comments:
 - id: 01a2c38b-042e-7e30-a81e-4bde14273d7f
@@ -440,6 +440,27 @@ comments:
   modified_at: 2026-12-31T02:24:25.312632425Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2ca7e-bb55-77c0-aeb2-bfc75e32bc6b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD f9e81e768707bdbe6e4af0aa2df5616422c51624, the empty origin/main...HEAD diff and the native pending diff including the untracked statusline_kept.rs. Slice 2 only.
+
+    AC1 [evidence: manual-inspection] The first and repeat CPU table in the PR body uses 5,000 synthetic messages and ten worktrees. The first call took 101.2 ms before and 227.6 ms after. Both builds showed one urgent message. The reuse test checks all Git invocations and inotify opens at the mailbox.
+
+    AC2 [evidence: manual-inspection] Forty sequential calls used 1.23 s of CPU in 1.40 s elapsed. Child CPU is included.
+
+    AC3 [evidence: behavioral-test] The tests in aida-cli-lib/src/tests/bug_3108_statusline_tests.rs cover the repeat at line 741, expiry at 790, role, grant and mandate at 809, both users at 843, damaged and foreign files at 865, partial mail at 908, linked listing failure at 929 and disabled caching at 959. Slice 1 golden output is unchanged. Its fixtures use an explicit zero lifetime to exercise the uncached behavior. The initial test run timed out. The first fault run exposed nested environment guards and a missing operator identity in the test setup. Both fixtures were corrected.
+
+    AC4 is deferred to slice 3. The loops worker has no changes.
+
+    Probe findings [evidence: manual-inspection] The two root lookups at statusline_cmd.rs:42 and :123 retain the separate checkout and project paths. The common-directory reader at mailbox_logical.rs:1743 verifies the worktree backlink. The observed_main closure handles verified and refused clones before cache lookup. No authority is granted by the cache. The config reader at statusline_root.rs:54 uses TOML integer parsing and matches the documented range in docs/cli/07-project-setup.md. The config trust and writer ledgers cover the new key and save path. The file reader at statusline_kept.rs:25 checks the opened file and exact project path. It rejects unknown fields. Line 42 expires each timestamp including future times. The save at line 56 prunes the oldest audiences and uses an atomic replacement. Concurrent misses can duplicate work and the last writer can drop an earlier audience entry. The next miss recomputes it. The hash at statusline_cmd.rs:439 includes all mail identity facts. Partial snapshots remain visible without caching. The idle reader at idle_eligible.rs:330 distinguishes missing data from bad data. The cache stores counts and a marker decision without file names. No contract block changed.
+
+    The initial writer inventory and config reader-count failures were corrected in scripts/store-writers.toml and scripts/config-trust.toml. The final gates passed, including portability, the 51 Python tests, writer inventory, CLI build, formatting, 8 clean tests, 61 CI guards, 391 selected CLI tests and 53 fast gates. All eight faults failed their intended tests in separate processes from one build. The saved diff and new file matched after switch removal. The runner reported stale target overlays and rebuilt between runs. The host owns the final commit, fetch, merge-tree check and push.
+  created_at: 2026-12-31T05:07:12.724708421Z
+  modified_at: 2026-12-31T05:07:12.724708421Z
+  session_id: 01a2ca091424
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c387-f4ab-7670-aec5-4219cdd17e31
   author: joe
