@@ -9,6 +9,6 @@ note: landings 07:58 08:25 08:52
 due_since: 2026-12-31T19:11:15.608415779Z
 due_reason: on CronJobFailed:landing-drought
 due_failure:
-  trip_id: landing-drought@2026-12-31T19:45:46.205058761Z
+  trip_id: landing-drought@2026-12-31T19:58:32.063923297Z
   job: landing-drought
   error: 'exit 1: '
