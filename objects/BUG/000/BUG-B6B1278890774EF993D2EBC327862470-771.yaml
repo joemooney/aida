@@ -6,15 +6,15 @@ description: |
   `aida history` gives two different specs the same label for a while. Both must carry the same agreed ID, and the requirements cache must be readable but older than the second one (or one of the two is deleted). The label comes from the current files, the collision check from the older cache, so neither row is moved to its native ID. JSON `id` stays distinct; the next refresh of the cache corrects it. Found in the review of #6622 (768d5886), with a reproduction for `aida-cli-lib/src/tests/mcp_tests.rs`.
 
   ## Acceptance Criteria
-  - [ ] Two different specs in one answer never share a label, also with an older cache and with a deleted holder.
-  - [ ] No cache is built or refreshed by reading history.
-  - [ ] No extra lookup per row.
+  - [x] Two different specs in one answer never share a label, also with an older cache and with a deleted holder.
+  - [x] No cache is built or refreshed by reading history.
+  - [x] No extra lookup per row.
 status: Approved
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-27T08:49:18.944154630Z
-modified_at: 2026-12-31T12:02:11.931966366Z
+modified_at: 2026-12-31T12:47:25.533684805Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:017a6026
@@ -339,6 +339,27 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2cc24-115d-7331-91b6-1ffede5e05d3
+  author: joe
+  timestamp: 2026-12-31T12:47:25.533676852Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      `aida history` gives two different specs the same label for a while. Both must carry the same agreed ID, and the requirements cache must be readable but older than the second one (or one of the two is deleted). The label comes from the current files, the collision check from the older cache, so neither row is moved to its native ID. JSON `id` stays distinct; the next refresh of the cache corrects it. Found in the review of #6622 (768d5886), with a reproduction for `aida-cli-lib/src/tests/mcp_tests.rs`.
+
+      ## Acceptance Criteria
+      - [ ] Two different specs in one answer never share a label, also with an older cache and with a deleted holder.
+      - [ ] No cache is built or refreshed by reading history.
+      - [ ] No extra lookup per row.
+    new_value: |
+      `aida history` gives two different specs the same label for a while. Both must carry the same agreed ID, and the requirements cache must be readable but older than the second one (or one of the two is deleted). The label comes from the current files, the collision check from the older cache, so neither row is moved to its native ID. JSON `id` stays distinct; the next refresh of the cache corrects it. Found in the review of #6622 (768d5886), with a reproduction for `aida-cli-lib/src/tests/mcp_tests.rs`.
+
+      ## Acceptance Criteria
+      - [x] Two different specs in one answer never share a label, also with an older cache and with a deleted holder.
+      - [x] No cache is built or refreshed by reading history.
+      - [x] No extra lookup per row.
 filed_at:
   code_sha: 9fb2f2f2b76de138b307fe890ec009d288414200
   branch: main
