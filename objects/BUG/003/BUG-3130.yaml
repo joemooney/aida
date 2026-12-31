@@ -22,7 +22,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T11:42:43.145976364Z
-modified_at: 2026-12-31T03:37:11.761887430Z
+modified_at: 2026-12-31T03:39:02.121529954Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:309f9caf
@@ -189,6 +189,13 @@ comments:
     Tests: the filters of the changed files, drain_state, queue_work, auto_complete; not the full suite. Program lines: aim for at most 80 more. If a reader of the states needs more than one line, say so instead of widening.
   created_at: 2026-12-31T03:37:11.761887430Z
   modified_at: 2026-12-31T03:37:11.761887430Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ca2e-0350-72c2-8e28-c9c18882c1dd
+  author: joe
+  content: 'ADVISOR 2026-12-30: brief of round 2 signed, sha d39b54265b83.'
+  created_at: 2026-12-31T03:39:02.121529954Z
+  modified_at: 2026-12-31T03:39:02.121529954Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
