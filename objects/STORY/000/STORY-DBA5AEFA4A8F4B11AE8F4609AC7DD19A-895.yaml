@@ -1,0 +1,34 @@
+id: 01a2cc68-af7a-70c1-8316-b6704478690f
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-895
+title: 'Review PR-6828: [AI:codex] feat(schedule): a failure that repeats wakes its seat less often (STORY-4652)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2cc09`) for branch `story-4652-growing-pause`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6828>
+  - Branch: `story-4652-growing-pause` → `main`
+
+  ## Covers
+
+  - STORY-4652
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6828` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T14:02:22.458869713Z
+modified_at: 2026-12-31T14:02:22.458869713Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: ae207d172123b9abfc82d0a0de1da2e308a94df3
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 59a1d0433e1
+  session: 01a2cc09197e
