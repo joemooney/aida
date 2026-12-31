@@ -25,11 +25,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-30T22:39:52.864830147Z
+modified_at: 2026-12-31T01:50:59.883972383Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:01b09856
 - deferred-comment:finding-hash:099017e5
+- deferred-comment:finding-hash:14e1f0c9
 - deferred-comment:finding-hash:1ffcdbdd
 - deferred-comment:finding-hash:2f225f36
 - deferred-comment:finding-hash:32ed0054
@@ -43,6 +44,7 @@ tags:
 - deferred-comment:finding-hash:e78bee65
 - deferred-comment:finding-hash:e8aae06e
 - deferred-comment:finding-hash:fa3952a3
+- deferred-comment:finding-hash:fb844797
 - deferred-comment:finding-hash:fc251c8a
 relationships:
 - rel_type: Child
@@ -759,6 +761,30 @@ comments:
   modified_at: 2026-12-30T22:39:52.864830147Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2c9cb-1630-72f1-89d7-6302918528c2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:14e1f0c9
+
+    from-review:PR-6792
+    Reviewed sha: d662577bf087234565433ee03f4f2265c3d0808a
+
+    Deferred follow-up for STORY-4656. In aida-cli-lib/src/tests/story_4656_s4.rs:44–120, hold EnvVarGuard::unset(crate::events::EVENTS_DISABLE_ENV) through the send and event assertion, as in tests/task1165_events_root_tests.rs:22. With AIDA_EVENTS_DISABLE=1 inherited or set concurrently by events.rs:2783, emit returns at :1262 and the new test unwraps a missing file at line 119. This fixture was absent on main and already present at 5951fe83fcd.
+  created_at: 2026-12-31T01:50:59.632760315Z
+  modified_at: 2026-12-31T01:50:59.632760315Z
+  session_id: 01a2c9c7ec70
+- id: 01a2c9cb-172b-75f2-9219-aa08db577acc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fb844797
+
+    from-review:PR-6792
+    Reviewed sha: d662577bf087234565433ee03f4f2265c3d0808a
+
+    Deferred follow-up for STORY-4656 timing parity. Main 1a1bdf02942b samples the message timestamp at mailbox_cmd.rs:636 before the session and vendor lookups at :648–650. mailbox_engine.rs:354–360 samples it after those registry reads, as at 5951fe83fcd:351–357. A slow lookup now contributes to the stored timestamp. Capture the timestamp immediately before provenance to preserve the original order for timestamp-sorted mail.
+  created_at: 2026-12-31T01:50:59.883967686Z
+  modified_at: 2026-12-31T01:50:59.883967686Z
+  session_id: 01a2c9c7ec70
 history:
 - id: 01a2c323-e97c-78f0-a555-7ea4b6265709
   author: joe
