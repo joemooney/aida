@@ -32,7 +32,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:16.139167678Z
-modified_at: 2026-12-31T04:38:58.163300624Z
+modified_at: 2026-12-31T04:41:28.788873794Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:09aec7b9
@@ -211,6 +211,22 @@ comments:
   created_at: 2026-12-31T04:37:12.059612692Z
   modified_at: 2026-12-31T04:37:12.059612692Z
   session_id: 01a2ca5c574f
+- id: 01a2ca67-2dd4-7742-b7fd-6e73061d4abc
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on review 1 of PR 6807 (2a501b27, BUG-3143). Round 2 of 4, a Claude lane (claim code), one commit on the same branch.
+    1. SERIOUS, TRUE: the starter must be PROVEN gone in BOTH clean-up paths, with and without a lease. Both ask the review marker of this change; alive, or not to be told: the checkout is kept as today, nothing copied, no line. The brief begins with the proof that this marker is written on every way a review is started and before the reviewer runs. If one way does not write it, no code: say so on the spec, I rule again.
+    2. A draft for a commit that is no longer the head is copied without a line.
+    3. The old advice to delete the draft by hand goes, with the tests that expect it.
+    4. The folder's name is checked before anything of it is printed; the line names the commit the launch reviewed.
+    5. The dropped test of a recorded draft comes back; the same copy twice, and another file under that name, each have a test.
+    6. Through the real command: a killed starter and a living one. The rest at the function.
+    7. THE SPEC IS CHANGED TO WHAT WE BUILD, before the brief. "Within ten minutes" becomes: noticed when the next review of that change starts. Point 5 of my second ruling (the retry count must not hold it) is withdrawn: a lease or claim of the dead program does not keep the change from a new review, but the limit of three attempts at one commit stays, because it protects us from endless paid reviews; its message names the places of the findings that were left.
+    Aim at 25 program and 90 test lines. The title stays "(BUG-3143)" when the changed criteria are all met.
+  created_at: 2026-12-31T04:41:28.788873794Z
+  modified_at: 2026-12-31T04:41:28.788873794Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c810-3e08-7720-8ff1-edfc15e65703
   author: joe
