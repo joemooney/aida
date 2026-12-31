@@ -6,11 +6,27 @@ use crate::test_git::{commit_fixture, submodule::git};
 use aida_core::mailbox_logical::WorktreeList;
 use std::{fs, path::Path};
 
+// trace:BUG-3108 | ai:codex
+const UNCACHED: &str = "[statusline]\nkeep_seconds = 0";
+
 fn fixture(base: &Path, count: usize) -> std::path::PathBuf {
+    let root = project(base, count);
+    // The golden lines include untracked session, drain and idle fixtures.
+    fs::write(root.join(".git/info/exclude"), ".aida/\n").unwrap();
+    for checkout in [&root, &base.join("wt0")] {
+        if checkout.exists() {
+            fs::create_dir_all(checkout.join(".aida")).unwrap();
+            fs::write(checkout.join(".aida/config.toml"), UNCACHED).unwrap();
+        }
+    }
+    root
+}
+
+fn project(base: &Path, count: usize) -> std::path::PathBuf {
     let root = base.join("sample");
     fs::create_dir_all(root.join(".aida")).unwrap();
     commit_fixture(&root);
-    fs::write(root.join(".git/info/exclude"), ".aida/\n").unwrap();
+
     for i in 0..count {
         let path = base.join(format!("wt{i}"));
         git(
@@ -104,6 +120,12 @@ hostname = "test"
     fs::write(root.join(".aida/drain.lock"), lock.to_string()).unwrap();
     render(&[]);
     fs::remove_file(state).unwrap();
+    idle_fixture(&root);
+    render(&[]);
+    println!("END");
+}
+
+fn idle_fixture(root: &Path) {
     let now = chrono::Utc::now();
     let cache = serde_json::json!({
             "observations": [{"pr":7,"title":"BUG-7","branch":"bug-7","head_sha":"abc",
@@ -111,8 +133,6 @@ hostname = "test"
                 "first_observed_at":now - chrono::Duration::minutes(25)}]
     });
     fs::write(root.join(".aida/idle-eligible.json"), cache.to_string()).unwrap();
-    render(&[]);
-    println!("END");
 }
 
 #[test]
@@ -303,6 +323,7 @@ fn unknown_main(fault: &str) {
     assert_eq!(lists(dir.path()), 2);
     assert_eq!(usage_root, None);
     assert!(!wt.join(".aida/idle-eligible.json").exists());
+    assert!(!root.join(KEPT).exists() && !wt.join(KEPT).exists());
     assert!(legacy.exists());
     assert!(!wt.join(".aida/cache-db").exists());
 }
@@ -671,7 +692,7 @@ fn bug_3108_r3_configured() {
     println!("BEGIN");
     for root in [&p, &wt, &c] {
         fs::create_dir_all(root.join(".aida")).unwrap();
-        fs::write(root.join(".aida/config.toml"), "").unwrap();
+        fs::write(root.join(".aida/config.toml"), UNCACHED).unwrap();
         std::env::set_current_dir(root).unwrap();
         render(&[]);
     }
@@ -682,4 +703,373 @@ fn bug_3108_r3_configured() {
     assert_eq!(render(&[]), None);
     assert_eq!(lists(dir.path()), 4);
     assert!(!log.exists());
+}
+
+// trace:BUG-3108 | ai:codex
+const KEPT: &str = ".git/aida-cache/statusline-parts.json";
+
+fn lines(out: std::process::Output) -> Vec<String> {
+    String::from_utf8(out.stdout)
+        .unwrap()
+        .lines()
+        .filter(|s| s.starts_with("αιδα"))
+        .map(str::to_owned)
+        .collect()
+}
+
+fn s2_project(base: &Path) -> std::path::PathBuf {
+    assert!(!run_path_isolated_test());
+    let root = project(base, 1);
+    fs::write(root.join(".aida/config.toml"), "").unwrap();
+    git(&root, &["add", ".aida/config.toml"]);
+    crate::test_git::submodule::commit(&root, "config");
+    std::env::set_current_dir(&root).unwrap();
+    root
+}
+
+fn send(root: &Path, id: &str, to: &str) {
+    let msg = crate::mailbox_view::tests::mail(id, to, 1, true);
+    crate::mailbox_store::write_message(root, &msg).unwrap();
+}
+
+fn change_times(path: &Path, time: i64) {
+    let mut data: serde_json::Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+    data["listing"] = time.into();
+    data["drift"][0] = time.into();
+    data["idle"][0] = time.into();
+    for entry in data["mail"].as_object_mut().unwrap().values_mut() {
+        entry[0] = time.into();
+    }
+    fs::write(path, data.to_string()).unwrap();
+}
+
+#[test]
+fn bug_3108_s2_reuse() {
+    use std::io::Read;
+    use std::os::fd::FromRawFd;
+    use std::os::unix::fs::PermissionsExt;
+    if let Some(lines) = run_path_isolated_test_output().map(lines) {
+        assert_eq!(lines.len(), 2);
+        assert!(lines[0].contains("mail:1"));
+        assert_eq!(lines[0], lines[1]);
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = s2_project(dir.path());
+    let _git = limited_git(dir.path(), ":");
+    let audience = crate::mailbox_view::own_audience();
+    let to = audience.keys().next().unwrap();
+    let script = dir.path().join("git");
+    let log = dir.path().join("git-log");
+    let source = fs::read_to_string(&script).unwrap();
+    let record = format!("echo git >> '{}'\nexec ", log.display());
+    fs::write(&script, source.replace("exec ", &record)).unwrap();
+    send(&root, "m1", to);
+    println!("BEGIN");
+    render(&[]);
+    let file = root.join(KEPT);
+    assert_eq!(
+        fs::metadata(&file).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
+    let saved = fs::read_to_string(&file).unwrap();
+    assert!(!saved.contains("body of") && !saved.contains("sender"));
+    send(&root, "m2", to);
+    fs::remove_file(&log).unwrap();
+    let mail = std::ffi::CString::new(".aida/mailbox").unwrap();
+    // SAFETY: own the new descriptor and keep the C string live during the call.
+    let mut events = unsafe {
+        let fd = libc::inotify_init1(libc::IN_NONBLOCK);
+        assert!(fd >= 0);
+        assert!(libc::inotify_add_watch(fd, mail.as_ptr(), libc::IN_OPEN) >= 0);
+        fs::File::from_raw_fd(fd)
+    };
+    render(&[]);
+    assert!(!log.exists(), "git started again");
+    assert_eq!(
+        events.read(&mut [0; 4096]).unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+}
+
+#[test]
+fn bug_3108_s2_expired() {
+    if let Some(lines) = run_path_isolated_test_output().map(lines) {
+        assert!(lines[0].contains("mail:1"));
+        assert!(lines[1].contains("mail:2") && lines[1].contains("⌂!"));
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = s2_project(dir.path());
+    let _env = EnvVarsGuard::set(&[("AIDA_USER", "alice")]);
+    send(&root, "m1", "alice");
+    println!("BEGIN");
+    render(&[]);
+    send(&root, "m2", "alice");
+    fs::write("dirty", "").unwrap();
+    change_times(&root.join(KEPT), 0);
+    render(&[]);
+}
+
+#[test]
+fn bug_3108_s2_live() {
+    use crate::gate::{mandate, seat_authority as seat};
+    if let Some(lines) = run_path_isolated_test_output().map(lines) {
+        assert!(lines[0].contains("role:implementer (default)"));
+        assert!(lines[1].contains("role:reviewer (no grant)"));
+        assert!(lines[2].contains("role:reviewer") && !lines[2].contains("no grant"));
+        assert!(lines[3].contains("MANDATE") && !lines[2].contains("MANDATE"));
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = s2_project(dir.path());
+    let mut env = EnvVarsGuard::set(&[("USER", "alice")]);
+    println!("BEGIN");
+    render(&[]);
+    env.set_key("AIDA_SESSION_ROLE", "reviewer");
+    render(&[]);
+    let id = seat::test_support::mint_grant_for(&root, "alice", "reviewer", &[]);
+    env.set_key(seat::GRANT_ENV, id);
+    render(&[]);
+    let home = mandate::mandate_dir().unwrap();
+    mandate::start(
+        &home,
+        &|| Ok(()),
+        "alice",
+        chrono::Duration::hours(1),
+        None,
+        false,
+        chrono::Utc::now(),
+    )
+    .unwrap();
+    render(&[]);
+}
+
+#[test]
+fn bug_3108_s2_audiences() {
+    if let Some(lines) = run_path_isolated_test_output().map(lines) {
+        assert_eq!(lines.len(), 4);
+        for (line, count) in lines.iter().zip([1, 2, 2, 1]) {
+            assert!(line.contains(&format!("mail:{count}")), "{line}");
+        }
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = s2_project(dir.path());
+    let mut env = EnvVarsGuard::set(&[("AIDA_USER", "alice")]);
+    send(&root, "m1", "alice");
+    send(&root, "m2", "bob");
+    send(&root, "m3", "bob");
+    println!("BEGIN");
+    for user in ["alice", "bob", "bob", "alice"] {
+        env.set_key("AIDA_USER", user);
+        render(&[]);
+    }
+}
+
+#[test]
+fn bug_3108_s2_damaged() {
+    if let Some(lines) = run_path_isolated_test_output().map(lines) {
+        assert_eq!(lines.len(), 7);
+        assert!(lines[0].contains("mail:1"));
+        for line in &lines[1..] {
+            assert!(line.contains("mail:2"), "{line}");
+        }
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = s2_project(dir.path());
+    let _env = EnvVarsGuard::set(&[("AIDA_USER", "alice")]);
+    send(&root, "m1", "alice");
+    println!("BEGIN");
+    render(&[]);
+    let file = root.join(KEPT);
+    let target = dir.path().join("target");
+    let original = fs::read(&file).unwrap();
+    fs::rename(&file, &target).unwrap();
+    send(&root, "m2", "alice");
+    std::os::unix::fs::symlink(&target, &file).unwrap();
+    render(&[]);
+    assert_eq!(fs::read(&target).unwrap(), original);
+    fs::remove_file(&file).unwrap();
+    fs::create_dir(&file).unwrap();
+    render(&[]);
+    fs::remove_dir(&file).unwrap();
+    fs::write(&file, "garbage").unwrap();
+    render(&[]);
+    let mut large = original.clone();
+    large.resize(65 * 1024, b' ');
+    fs::write(&file, large).unwrap();
+    render(&[]);
+    fs::write(&file, &original).unwrap();
+    change_times(&file, chrono::Utc::now().timestamp_millis() + 3600000);
+    render(&[]);
+    let mut foreign: serde_json::Value = serde_json::from_slice(&original).unwrap();
+    foreign["root"] = serde_json::json!(dir.path());
+    fs::write(&file, foreign.to_string()).unwrap();
+    render(&[]);
+}
+
+#[test]
+fn bug_3108_s2_partial() {
+    if let Some(lines) = run_path_isolated_test_output().map(lines) {
+        assert!(lines[0].contains("mail:1"));
+        assert!(lines[1].contains("mail:2"));
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = s2_project(dir.path());
+    let _env = EnvVarsGuard::set(&[("AIDA_USER", "alice")]);
+    let wt = dir.path().join("wt0");
+    send(&root, "m1", "alice");
+    send(&wt, "m2", "alice");
+    let bad = wt.join(".aida/mailbox/bad.json");
+    fs::write(&bad, "broken").unwrap();
+    println!("BEGIN");
+    render(&[]);
+    fs::remove_file(bad).unwrap();
+    render(&[]);
+}
+
+#[test]
+fn bug_3108_s2_linked() {
+    if let Some(lines) = run_path_isolated_test_output().map(lines) {
+        assert!(lines[0].contains("drain:") && lines[0].contains("⌂!"));
+        assert!(lines[1].contains("drain:") && lines[1].contains("⌂!"));
+        assert!(!lines[2].contains("drain:") && !lines[2].contains("⌂!"));
+        assert!(!lines[2].contains("idle eligible"));
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = s2_project(dir.path());
+    let wt = dir.path().join("wt0");
+    fs::create_dir_all(wt.join(".aida")).unwrap();
+    fs::write(wt.join(".aida/config.toml"), "").unwrap();
+    live_drain(&root);
+    let _git = limited_git(dir.path(), "test ! -f .aida/fail || exit 1");
+    println!("BEGIN");
+    render(&[]);
+    std::env::set_current_dir(&wt).unwrap();
+    assert_eq!(render(&[]), Some(root.clone()));
+    assert_eq!(lists(dir.path()), 1);
+    fs::remove_file(root.join(KEPT)).unwrap();
+    fs::write(".aida/fail", "").unwrap();
+    assert_eq!(render(&[]), None);
+    for path in [&root, &wt] {
+        assert!(!path.join(KEPT).exists());
+        assert!(!path.join(".aida/idle-eligible.json").exists());
+    }
+}
+
+#[test]
+fn bug_3108_s2_disabled() {
+    if run_path_isolated_test() {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = s2_project(dir.path());
+    fs::write(".aida/config.toml", UNCACHED).unwrap();
+    render(&[]);
+    assert!(!root.join(KEPT).exists());
+}
+
+// trace:BUG-3108 | ai:codex
+fn crossing(expected: &str, change: fn(&Path)) {
+    use crate::statusline_cmd::kept::CLOCK;
+    use std::os::fd::AsRawFd;
+    if let Some(lines) = run_path_isolated_test_output().map(lines) {
+        assert!(!lines[0].contains(expected));
+        assert!(lines[1].contains(expected), "{lines:?}");
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = s2_project(dir.path());
+    println!("BEGIN");
+    let _env = EnvVarsGuard::set(&[("AIDA_USER", "alice"), ("COLUMNS", "160")]);
+    fs::create_dir(".aida/mailbox").unwrap();
+    CLOCK.set(Some(|| 5100));
+    render(&[]);
+    change(&root);
+    CLOCK.set(Some(|| 10000));
+    let (input, _writer) = std::os::unix::net::UnixStream::pair().unwrap();
+    // SAFETY: the isolated child owns stdin and both ends stay live.
+    assert_eq!(
+        unsafe { libc::dup2(input.as_raw_fd(), libc::STDIN_FILENO) },
+        0
+    );
+    crate::statusline_contract::STDIN_HOOK.set(Some(|| CLOCK.set(Some(|| 10200))));
+    render(&["--client", "claude"]);
+}
+
+#[test]
+fn bug_3108_s2_urgent() {
+    crossing("mail:1", |root| send(root, "m1", "alice"));
+}
+
+#[test]
+fn bug_3108_s2_drift() {
+    crossing("⌂!", |_| fs::write("dirty", "").unwrap());
+}
+
+#[test]
+fn bug_3108_s2_idle() {
+    crossing("idle eligible:1", idle_fixture);
+}
+
+#[test]
+fn bug_3108_s2_slow() {
+    if let Some(lines) = run_path_isolated_test_output().map(lines) {
+        assert!(lines[0].contains("drain:"));
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = s2_project(dir.path());
+    println!("BEGIN");
+    let _git = limited_git(dir.path(), ":");
+    live_drain(&root);
+    std::env::set_current_dir("../wt0").unwrap();
+    crate::statusline_cmd::kept::CLOCK.set(Some(|| {
+        if Path::new("../calls").exists() {
+            16000
+        } else {
+            10000
+        }
+    }));
+    assert_eq!(render(&[]), Some(root.clone()));
+    let data: serde_json::Value =
+        serde_json::from_slice(&fs::read(root.join(KEPT)).unwrap()).unwrap();
+    assert!(data["listing"].is_null());
+}
+
+#[test]
+fn bug_3108_s2_clean() {
+    if let Some(lines) = run_path_isolated_test_output().map(lines) {
+        assert_eq!(lines.len(), 3);
+        assert!(lines.iter().all(|line| !line.contains("⌂!")));
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = s2_project(dir.path());
+    println!("BEGIN");
+    for _ in 0..3 {
+        render(&[]);
+        assert_eq!(git(&root, &["status", "--porcelain"]), "");
+        change_times(&root.join(KEPT), 0);
+    }
+}
+
+#[test]
+fn bug_3108_s2_folder() {
+    if let Some(lines) = run_path_isolated_test_output().map(lines) {
+        assert!(lines[0].contains("⌂!"));
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = s2_project(dir.path());
+    println!("BEGIN");
+    let outside = tempfile::tempdir().unwrap();
+    std::os::unix::fs::symlink(outside.path(), ".git/aida-cache").unwrap();
+    fs::write("dirty", "").unwrap();
+    assert_eq!(render(&[]), Some(root));
+    assert_eq!(fs::read_dir(outside.path()).unwrap().count(), 0);
 }

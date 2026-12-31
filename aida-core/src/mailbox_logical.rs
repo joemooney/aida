@@ -1739,7 +1739,8 @@ fn read_small(path: &Path) -> Option<std::ffi::OsString> {
 
 /// The canonical common Git directory of worktree root `root`, verified from
 /// its `.git` pointer and the admin directory's back-pointer. No git process.
-fn common_git_of(root: &Path) -> Result<PathBuf, SourceErrorCode> {
+// trace:BUG-3108 | ai:codex
+pub fn common_git_of(root: &Path) -> Result<PathBuf, SourceErrorCode> {
     let dotgit = root.join(".git");
     let meta = std::fs::symlink_metadata(&dotgit).map_err(|_| SourceErrorCode::NotAGitCheckout)?;
     if meta.is_dir() {
@@ -1854,6 +1855,12 @@ pub struct WorktreeList {
 }
 
 impl WorktreeList {
+    // trace:BUG-3108 | ai:codex
+    pub fn complete(&self) -> bool {
+        self.bytes
+            .as_ref()
+            .is_ok_and(|b| parse_worktree_porcelain_z(b).is_ok())
+    }
     // trace:BUG-3108 | ai:codex
     pub fn covers(&self, checkout: &Path) -> bool {
         self.common
