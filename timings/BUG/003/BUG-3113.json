@@ -1,0 +1,276 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3113",
+  "publishes": [
+    {
+      "at": "2026-12-31T03:15:54.973044279Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-30T02:42:36.877021358Z",
+      "spec": "BUG-3113",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T08:38:11.466818235Z",
+      "spec": "BUG-3113",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Done",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T08:59:38.323818832Z",
+      "spec": "BUG-3113",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T08:59:38.354029748Z",
+      "spec": "BUG-3113",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T09:19:58.610406874Z",
+      "spec": "BUG-3113",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T09:19:58.627878552Z",
+      "spec": "BUG-3113",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T12:01:37.260087705Z",
+      "spec": "BUG-3113",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T14:04:44.971174517Z",
+      "spec": "BUG-3113",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6767,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "91b8ee95d8e2421af39251bd68ee4168b7308700"
+      }
+    },
+    {
+      "ts": "2026-12-30T14:05:00.871327041Z",
+      "spec": "BUG-3113",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes for BUG-3113. The single-path probe can skip a missing runtime rule, the new writer can modify linked files or fail on valid Git input, and doctor can omit tracked files. The completion trailers need correction while criteria remain unmet. BUG-3113 is approved in the store. The advisor’s override and first-init exceptions apply.\nBUG-3113.ac1edb4f unverified — tests/bug_3113.rs:53–96 covers both apply modes, absent file, inherited coverage, repeat and preview. A probe-only rule, a false textual match and non-UTF-8 input defeat repair.\nBUG-3113.ac6391f4 verified by tests/bug_3113.rs:114–126 and init_cmd.rs:3534,4714 for ordinary re-init, the command hint and unchanged bytes. The advisor’s explicit override exception is covered at tests/bug_3113.rs:183–214.\nBUG-3113.ac0d3941 unverified — tests/bug_3113.rs:128–160 checks the missing rule and command. The shared Git probe at gitignore_entries.rs:275–329 and tests/bug_3113.rs:69–86 cover inherited rules. A negation with non-UTF-8 input suppresses the diagnostic.\nBUG-3113.ac50fa66 unverified — tests/bug_3113.rs:53–66,99–112,217–240 cover byte preservation, repeat and symlink refusal. Hard links still write through. First init retains the original writer per the advisor ruling.\nBUG-3113.ac097738 unverified — tests/bug_3113.rs:128–160,276–327 cover tracked names, exclusions, literal paths and index retention. The uncovered branch loses tracked paths outside its shortlist and the five-name cap omits additional names.\nReviewed all nine files on landed tree bcd11a1cbb27fffccd0a843d555192cb1bdbc74a against protected base 48ef6170e9a5c003d943489fe9a6cc4132a0c674 and merge base dd8b389bddce. The head is seven commits behind. No finding depends on the intervening store-writers.toml edits. The PR reports 13 focused tests passing (cargo test -p aida-cli-lib bug_3113). CI pending at review time, fast gates passed and fast compile was running. Source review only. Follow-ups cover explicit exceptions, checkout-specific commands and CLI fixtures.",
+        "recovery_hint": "address the review findings, move BUG-3113 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-30T14:05:38.268005637Z",
+      "spec": "BUG-3113",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T14:11:04.704732960Z",
+      "spec": "BUG-3113",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T18:10:16.625377691Z",
+      "spec": "BUG-3113",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6767,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "4322c6af231d8e8b651814da0bdb0bb111834421"
+      }
+    },
+    {
+      "ts": "2026-12-30T18:10:39.795532816Z",
+      "spec": "BUG-3113",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-3113 round 2. Request changes. AC1–3 pass for regular files. The four Git answers drive apply, preview, repeat-init advice and the doctor row. The CLI fixtures cover old, partial, absent and inherited rules, exceptions and repeat runs. AC4 fails: Git opens the path before AIDA checks its type and link count. A direct FIFO blocks scaffold preview, and Git reads a hard-linked file. Byte preservation, exception handling and index preservation have coverage. AC5 passes because the shared first-init, attach and sibling writer is unchanged. The completing title and subjects need Refs while AC4 remains partial. BUG-3113 is done, so the advisor should restore in-progress before partial landing under BUG-2696. Reviewed the full landed diff against d2cc1d304efd790e09d00802524a8eaf3e810685 and attributed the changes against merge base 48ef6170e9a5c003d943489fe9a6cc4132a0c674. Six commits behind. The base change in scripts/store-writers.toml does not affect these findings. Fast CI passed at the original head. Source review only, using the reported CLI tests and Git 2.43.0 dir.c and wrapper.c for the open behavior.",
+        "recovery_hint": "address the review findings, move BUG-3113 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-30T18:11:33.200623358Z",
+      "spec": "BUG-3113",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T18:11:33.218055879Z",
+      "spec": "BUG-3113",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T20:17:03.560505503Z",
+      "spec": "BUG-3113",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6767,
+        "verdict": "APPROVED",
+        "reviewed_sha": "8d80298f4fe8d608abf6cd29f6fa1f0076c9f476"
+      }
+    },
+    {
+      "ts": "2026-12-31T00:14:30.347146229Z",
+      "spec": "BUG-3113",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T01:14:00.893392979Z",
+      "spec": "BUG-3113",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6767,
+        "verdict": "APPROVED",
+        "reviewed_sha": "66660406702c1b9d5fd02ff7f90739af971f95f2"
+      }
+    },
+    {
+      "ts": "2026-12-31T01:28:37.946505057Z",
+      "spec": "BUG-3113",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T02:08:56.284971098Z",
+      "spec": "BUG-3113",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6767,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "e5a9c06c188e5b728c07609c713ccfbb5c7ea255"
+      }
+    },
+    {
+      "ts": "2026-12-31T02:09:08.723859550Z",
+      "spec": "BUG-3113",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-3113 round 3, request changes. Reviewed the full landed tree cd19fe61b8e22f87fae3f66f43a487f9b0f31d18 against main and merge base 1a1bdf02942b6e1a7b6cabbae86f9b07e87bcde9. It matches the original PR head. Source review and reported CI evidence only. CI pending at review time.\n\nPASS AC1. scaffold_cmd.rs:372–393 checks four Git answers for both apply modes, previews without writing and checks again before reporting an update. The CLI fixtures cover the committed single line, absent file, inherited rules, repeat runs and unchanged index.\nPASS AC2. init_cmd.rs:3553,4733 supplies the shared hint on repeated distributed init. PASS AC3. doctor_cmd.rs:899–901,1662–1664 and doctor/local_files.rs:6–13 add one actionable row in full and targeted reports.\nPARTIAL AC4. Byte append, link and hard-link protection, mixed exceptions, the nonregular-file guard and the bounded Git question have focused coverage. The three inner FIFO waits now run concurrently in separate projects. Plain doctor can still hang in existing status probes outside the targeted check. This is a pre-existing gap on main and was previously deferred, but the current AC explicitly names plain doctor.\nPASS AC5. The shared first-init, attach and sibling writer is unchanged. The revised BUG-3124 fixture checks exactly one linked-file warning from init --refresh and retains the outside-file and symlink assertions. The warning's manual advice needs a follow-up.\n\nThe blocking finding is the completing publication on partial work. Previous head 66660406702c1b9d5fd02ff7f90739af971f95f2: yes. Its doctor_cmd.rs:808,900,903 and main_checkout_drift.rs:169–175 have the same unbounded path, and its subject ends in (BUG-3113). The current title also claims completion. BUG-3113 is approved in AIDA.",
+        "recovery_hint": "address the review findings, move BUG-3113 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-31T02:10:55.906249305Z",
+      "spec": "BUG-3113",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Done"
+      }
+    },
+    {
+      "ts": "2026-12-31T02:16:18.616262287Z",
+      "spec": "BUG-3113",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6767,
+        "verdict": "APPROVED",
+        "reviewed_sha": "e5a9c06c188e5b728c07609c713ccfbb5c7ea255"
+      }
+    },
+    {
+      "ts": "2026-12-31T03:15:54.608550124Z",
+      "spec": "BUG-3113",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Done",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-31T03:15:54.610720827Z",
+      "spec": "BUG-3113",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
