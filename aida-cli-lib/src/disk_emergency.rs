@@ -965,6 +965,10 @@ pub(crate) struct GrowthSample {
     pub reclaimed_bytes: u64,
     #[serde(default)]
     pub filesystems: Vec<(u64, u64)>,
+    // trace:BUG-3148 | ai:codex
+    // Compact tuples: device, growth capacity, available, reclaimed.
+    #[serde(default)]
+    pub disks: Vec<(u64, u64, u64, u64)>,
     /// When the run began, before its first reclaim; `at` is its end.
     // trace:TASK-4375 | ai:claude
     #[serde(default)]
@@ -1108,6 +1112,16 @@ pub(crate) fn append_growth_sample(root: &Path, sample: GrowthSample) -> Result<
 /// Use the nearest baseline at least 24h old, allowing one hour of guard
 /// jitter. Each sample measures free space after its own reclaim.
 pub(crate) fn growth_rate(history: &[GrowthSample], host: &str, now: DateTime<Utc>) -> Option<f64> {
+    growth_rate_for(history, host, now, None)
+}
+
+// trace:BUG-3148 | ai:codex
+pub(crate) fn growth_rate_for(
+    history: &[GrowthSample],
+    host: &str,
+    now: DateTime<Utc>,
+    dev: Option<u64>,
+) -> Option<f64> {
     let local = history
         .iter()
         .filter(|row| row.host == host && row.at <= now);
@@ -1122,20 +1136,38 @@ pub(crate) fn growth_rate(history: &[GrowthSample], host: &str, now: DateTime<Ut
         .filter(|row| row.at <= cutoff)
         .max_by_key(|row| row.at)
         .filter(|row| cutoff - row.at <= hour)?;
-    if latest.filesystems.is_empty()
-        || local
-            .clone()
-            .any(|row| row.at >= baseline.at && row.filesystems != latest.filesystems)
-    {
-        return None;
+    let reading =
+        |row: &GrowthSample| {
+            if let Some(dev) = dev {
+                let mut matches = row.disks.iter().filter(|d| d.0 == dev);
+                let &(_, capacity, free, reclaimed) = matches.next()?;
+                matches
+                    .next()
+                    .is_none()
+                    .then_some((capacity, free, reclaimed))
+            } else {
+                (!latest.filesystems.is_empty() && row.filesystems == latest.filesystems)
+                    .then_some((0, row.free_bytes, row.reclaimed_bytes))
+            }
+        };
+    let (capacity, free, _) = reading(latest)?;
+    let mut reclaimed = 0i128;
+    let mut reclaiming = Vec::new();
+    for row in local.filter(|row| row.at >= baseline.at) {
+        let (total, _, freed) = reading(row)?;
+        if capacity != total {
+            return None;
+        }
+        if freed > 0 {
+            reclaiming.push(row);
+            if row.at > baseline.at {
+                reclaimed += i128::from(freed);
+            }
+        }
     }
     // Two overlapping runs that both reclaimed may count the same freed
     // space twice. Rows without `started_at` predate the field.
     // trace:TASK-4375 | ai:claude
-    let mut reclaiming: Vec<_> = local
-        .clone()
-        .filter(|row| row.at >= baseline.at && row.at <= latest.at && row.reclaimed_bytes > 0)
-        .collect();
     reclaiming.sort_by_key(|row| row.at);
     if reclaiming
         .windows(2)
@@ -1143,11 +1175,7 @@ pub(crate) fn growth_rate(history: &[GrowthSample], host: &str, now: DateTime<Ut
     {
         return None;
     }
-    let reclaimed: i128 = local
-        .filter(|row| row.at > baseline.at && row.at <= latest.at)
-        .map(|row| i128::from(row.reclaimed_bytes))
-        .sum();
-    let consumed = i128::from(baseline.free_bytes) - i128::from(latest.free_bytes) + reclaimed;
+    let consumed = i128::from(reading(baseline)?.1) - i128::from(free) + reclaimed;
     let elapsed = (latest.at - baseline.at).num_milliseconds() as f64;
     Some(consumed as f64 / GIB as f64 * 86_400_000.0 / elapsed)
 }
@@ -1293,7 +1321,7 @@ pub(crate) fn top_consumers(main_root: &Path, limit: usize) -> Vec<(PathBuf, u64
 
 /// One probed filesystem.
 // trace:STORY-1916 | ai:claude
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub(crate) struct FsStatus {
     pub role: &'static str,
     pub path: String,
@@ -1303,6 +1331,7 @@ pub(crate) struct FsStatus {
     // trace:BUG-3148 | ai:codex
     #[serde(serialize_with = "serialize_folders")]
     pub folders: Vec<Folder>,
+    pub growth_gib_per_day: Option<f64>,
     #[serde(skip)]
     pub other_floor: Option<u64>,
     #[serde(skip)]
@@ -1335,6 +1364,7 @@ impl FsStatus {
             total_bytes: stats.total,
             used_pct: stats.used_pct(),
             folders: vec![(role, path.into())],
+            growth_gib_per_day: None,
             other_floor: None,
             dev: stats.dev,
         }
@@ -1361,16 +1391,23 @@ pub(crate) fn probe_paths(
     main_root: &Path,
     stats: impl Fn(&Path) -> Option<FsStats>,
 ) -> Vec<(&'static str, PathBuf, FsStats)> {
+    let mut out = probe_folders(main_root, stats);
+    out.dedup_by_key(|(_, _, fs)| fs.dev);
+    out
+}
+
+// trace:BUG-3148 | ai:codex
+fn probe_folders(
+    main_root: &Path,
+    stats: impl Fn(&Path) -> Option<FsStats>,
+) -> Vec<(&'static str, PathBuf, FsStats)> {
     let mut out = Vec::new();
-    let project = stats(main_root);
-    if let Some(s) = project {
+    if let Some(s) = stats(main_root) {
         out.push(("project", main_root.to_path_buf(), s));
     }
     if let Ok(target) = main_root.join("target").canonicalize() {
         if let Some(s) = stats(&target) {
-            if project.is_none_or(|p| p.dev != s.dev) {
-                out.push(("build-cache", target, s));
-            }
+            out.push(("build-cache", target, s));
         }
     }
     out
@@ -1414,13 +1451,23 @@ pub(crate) fn other_filesystems(
 
 /// Gather the status block.
 // trace:STORY-1916 | ai:claude
-pub(crate) fn status(main_root: &Path, floor_gib: u64, cfg: EmergencyConfig) -> DiskStatus {
+pub(crate) fn status(
+    main_root: &Path,
+    floor_gib: u64,
+    cfg: EmergencyConfig,
+    stats: impl Fn(&Path) -> Option<FsStats>,
+) -> DiskStatus {
+    let mut filesystems: Vec<FsStatus> = Vec::new();
+    for (role, path, fs) in probe_folders(main_root, stats) {
+        if let Some(row) = filesystems.iter_mut().find(|r| r.dev == fs.dev) {
+            row.folders.push((role, path));
+        } else {
+            filesystems.push(FsStatus::new(role, &path, fs));
+        }
+    }
     let guard = crate::schedule_ledger::load(&main_root.join(".aida-store"), GUARD_JOB);
     DiskStatus {
-        filesystems: probe_paths(main_root, fs_stats)
-            .into_iter()
-            .map(|(role, path, s)| FsStatus::new(role, &path, s))
-            .collect(),
+        filesystems,
         floor_gib,
         emergency: cfg,
         last_guard_run: guard.as_ref().and_then(|g| g.last_run),
@@ -1438,6 +1485,10 @@ pub(crate) fn render_status(s: &DiskStatus) -> String {
         let mut floor = fs.other_floor.map_or_else(String::new, |bytes| {
             format!("  floor {}", human_bytes(bytes))
         });
+        let rate = fs
+            .growth_gib_per_day
+            .map_or_else(|| "unknown".into(), |v| format!("{v:.1} GiB/day"));
+        floor.push_str(&format!("  24h growth {rate}"));
         if fs.folders.len() > 1 {
             floor.push_str(&format!("  also: {}", fs.also()));
         }
