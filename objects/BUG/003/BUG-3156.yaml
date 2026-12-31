@@ -19,8 +19,13 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T02:10:32.909864626Z
-modified_at: 2026-12-31T04:43:08.527433547Z
+modified_at: 2026-12-31T04:43:09.619228501Z
 req_type: Bug
+relationships:
+- rel_type: SupersededBy
+  target_id: 01a2c89d-4f08-7393-8799-e0a0ae206905
+  created_at: 2026-12-31T04:43:09.447828936Z
+  created_by: joe
 history:
 - id: 01a2ca68-b16f-7903-a0b0-3e15e901dbbf
   author: joe
@@ -31,6 +36,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Superseded
+- id: 01a2ca68-c24b-7920-9010-1157ce38f088
+  author: joe
+  timestamp: 2026-12-31T04:43:12.843390947Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 27c000cd60767d86abbdc5860b2a5310bf72e121
   branch: main
