@@ -36,14 +36,17 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:24:45.729008235Z
-modified_at: 2026-12-31T14:06:25.935099452Z
+modified_at: 2026-12-31T14:19:59.971419701Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:0f85b458
 - deferred-comment:finding-hash:56b7a3fd
+- deferred-comment:finding-hash:8c601b50
 - deferred-comment:finding-hash:9508eab3
 - deferred-comment:finding-hash:adc9488b
 - deferred-comment:finding-hash:c4535481
 - deferred-comment:finding-hash:cb09539e
+- deferred-comment:finding-hash:d5fb2867
 - deferred-comment:finding-hash:f7de8c02
 relationships:
 - rel_type:
@@ -347,6 +350,45 @@ comments:
   created_at: 2026-12-31T13:40:04.333605176Z
   modified_at: 2026-12-31T13:40:04.333605176Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc78-d12b-7342-b6a8-5317b838e646
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d5fb2867
+
+    from-review:BUG-3141
+    Reviewed sha: 68c4b65247dfc7069e88a26c7e16aa2654b08f26
+
+    Correct the round-five PR evidence or extend cargo test -p aida-cli-lib bug_3141_long_and_many_lines. The PR says both commands run for both names with and without a final newline. aida-cli-lib/src/tests/bug_3141.rs:300–303 skips the command for every qualified name and every unterminated line. Only 14 of 56 combinations reach the CLI, all with a bare name and final LF. The prior head 2401606b exercised an unterminated bare name through scaffold apply. Preserve that end-to-end case and cover the qualified EOF case.
+  created_at: 2026-12-31T14:19:59.659673538Z
+  modified_at: 2026-12-31T14:19:59.659673538Z
+  session_id: 01a2cc74912a
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc78-d1c7-7af3-98f3-8f97d6d51db1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8c601b50
+
+    from-review:BUG-3141
+    Reviewed sha: 68c4b65247dfc7069e88a26c7e16aa2654b08f26
+
+    Revisit the root-only spelling in aida-cli-lib/src/gitignore_entries.rs:27–32. With .aida/* followed by /review-rules.toml, Git scopes the latter to the repository root. The prescribed normalization treats it as a bare name and suppresses !.aida/review-rules.toml, so the project file stays ignored. Distinguish /name from /.aida/name in a future rule change and check both with Git. The same normalization appears at 2401606b.
+  created_at: 2026-12-31T14:19:59.815877009Z
+  modified_at: 2026-12-31T14:19:59.815877009Z
+  session_id: 01a2cc74912a
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc78-d263-79e3-92f1-3522de45d282
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0f85b458
+
+    from-review:BUG-3141
+    Reviewed sha: 68c4b65247dfc7069e88a26c7e16aa2654b08f26
+
+    Handle a UTF-8 BOM at byte zero in a follow-up. Git accepts a BOM before the first .aida/* line, but gitignore_entries.rs:394–397 and scaffold_init.rs:581–582 compare text containing U+FEFF with .aida/*. A hand-written pair with that prefix receives no exceptions on repeat init. A BOM before a first-line review-rules.toml can likewise hide the user's rule from the filter. Strip the BOM only at file start and cover both inputs. The same limitation exists at 2401606b.
+  created_at: 2026-12-31T14:19:59.971415368Z
+  modified_at: 2026-12-31T14:19:59.971415368Z
+  session_id: 01a2cc74912a
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c7ff-35c9-70e3-ab0c-7d6f4093f6b9
