@@ -15,12 +15,12 @@ description: |
   - [x] A missing merge base is never taken as "nothing changed": the step stays red.
   - [x] A test shows all three: base there at once, there only after the second try, never there.
   - [x] Every other step of ci.yml that needs the merge base after a fetch is named in the change's text, with the reason why it needs this or not.
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T06:04:28.614084370Z
-modified_at: 2026-12-31T09:14:30.998643685Z
+modified_at: 2026-12-31T09:14:31.922152089Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -235,6 +235,15 @@ history:
       - [x] A missing merge base is never taken as "nothing changed": the step stays red.
       - [x] A test shows all three: base there at once, there only after the second try, never there.
       - [x] Every other step of ci.yml that needs the merge base after a fetch is named in the change's text, with the reason why it needs this or not.
+- id: 01a2cb61-2872-7c23-a59d-3052d33adcda
+  author: joe
+  timestamp: 2026-12-31T09:14:31.922145537Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
 filed_at:
   code_sha: ca3524d6f467b8d19d1c741cf6d06a173de78e95
   branch: main
@@ -244,3 +253,6 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-31T09:14:31.764430986Z
