@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T07:39:52.708451941Z
-modified_at: 2026-12-31T18:18:47.225562222Z
+modified_at: 2026-12-31T18:21:34.714328753Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:017a6026
@@ -41,6 +41,7 @@ tags:
 - deferred-comment:finding-hash:25fd30fa
 - deferred-comment:finding-hash:2a59f85c
 - deferred-comment:finding-hash:2e4194e2
+- deferred-comment:finding-hash:35b98d59
 - deferred-comment:finding-hash:3dbe13f8
 - deferred-comment:finding-hash:59e7f5f1
 - deferred-comment:finding-hash:5da32886
@@ -633,6 +634,18 @@ comments:
   created_at: 2026-12-31T18:18:47.225559112Z
   modified_at: 2026-12-31T18:18:47.225559112Z
   session_id: 01a2ccf2e18f
+- id: 01a2cd55-fe7a-7e91-a6f2-c4a3f117665c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:35b98d59
+
+    from-review:STORY-4652
+    Reviewed sha: aa441271e8bbf5a9d97ac3746dbd2e978c415170
+
+    Deferred follow-up for STORY-4652. Add criterion-specific traces and direct assertions for .acd66ef8, .ac1d7867 and .aca1ff29 in the changed scheduler tests. The diff relies on existing tests for the omitted setting, the first wake after expiry and the repeated final step. In particular, the existing suppression test checks the later due mark but never asserts a second seat message. Check one new message for the first post-pause trip and no duplicate on replay.
+  created_at: 2026-12-31T18:21:34.714325309Z
+  modified_at: 2026-12-31T18:21:34.714325309Z
+  session_id: 01a2cd534cf3
 history:
 - id: 01a2ca62-4918-7413-977a-dc830e98b7eb
   author: joe
