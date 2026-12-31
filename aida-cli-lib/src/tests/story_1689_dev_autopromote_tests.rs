@@ -220,6 +220,9 @@ fn bug_3104_unchanged_and_launch_clear_the_clock() {
 
 /// Fake tick steps: every call is recorded by name.
 struct Fake {
+    // trace:BUG-3144 | ai:codex
+    clock: Instant,
+    costs: std::collections::VecDeque<u64>,
     waits: Vec<u64>,
     forge_failures: usize,
     fetch_once: bool,
@@ -256,6 +259,8 @@ struct Fake {
 impl Fake {
     fn green() -> Self {
         Self {
+            clock: Instant::now(),
+            costs: Default::default(),
             waits: vec![],
             forge_failures: 0,
             fetch_once: false,
@@ -295,7 +300,13 @@ where
 }
 
 impl AutopromoteSteps for Fake {
+    fn remaining(&self, deadline: Instant) -> Duration {
+        let elapsed = crate::forge::API_CLOCK.get().unwrap_or_default();
+        deadline.saturating_duration_since(self.clock + elapsed)
+    }
+
     fn retry_wait(&mut self, _: &str, delay: Duration) {
+        self.clock += delay;
         self.waits.push(delay.as_secs());
     }
 
@@ -320,6 +331,7 @@ impl AutopromoteSteps for Fake {
     }
     fn fetch(&mut self, _repo: &Path) -> Result<()> {
         self.calls.push("fetch".into());
+        self.clock += Duration::from_secs(self.costs.pop_front().unwrap_or(0));
         if self.timeout {
             return Err(anyhow::anyhow!("fetch").context(std::io::ErrorKind::TimedOut));
         }
@@ -354,6 +366,7 @@ impl AutopromoteSteps for Fake {
         Ok(self.contained.iter().any(|(x, y)| x == h && y == into))
     }
     fn commit_ci(&mut self, repo: &Path, sha: &str) -> Result<CommitCi> {
+        self.clock += Duration::from_secs(self.costs.pop_front().unwrap_or(0));
         self.calls.push("ci".into());
         self.calls.push(format!("ci {sha}"));
         if let Err(setting) = &self.ci {
@@ -366,8 +379,10 @@ impl AutopromoteSteps for Fake {
         if self.forge_program.is_some() || self.forge_failures > 0 {
             let answered = self
                 .forge_program
+                .filter(|_| self.forge_failures == 0)
                 .map(|ask| ask(repo))
-                .transpose()?
+                .transpose()
+                .context(NoAnswer)?
                 .unwrap_or(false);
             self.forge_failures = self.forge_failures.saturating_sub(1);
             let checks = if answered {
@@ -409,7 +424,8 @@ impl AutopromoteSteps for Fake {
 }
 
 fn tick(f: &Fixture, fake: &mut Fake) -> TickOutcome {
-    run_tick(&f.layout, &f.paths, fake, Instant::now() + TICK_BUDGET).unwrap()
+    let end = fake.clock + TICK_BUDGET;
+    run_tick(&f.layout, &f.paths, fake, end).unwrap()
 }
 
 #[test]
@@ -1631,8 +1647,8 @@ fn the_read_only_phase_fits_the_budget() {
     // Each step starts only with its own bound left, so the reads end by
     // the deadline, which itself ends before the scheduler's kill.
     assert!(FETCH_TIMEOUT + REV_PARSE_TIMEOUT * 2 + IS_ANCESTOR_TIMEOUT <= TICK_BUDGET);
-    assert!(budget_skip(Instant::now() + TICK_BUDGET, CI_READ_RESERVE, "read CI").is_none());
-    let skip = budget_skip(Instant::now(), CI_READ_RESERVE, "read CI").unwrap();
+    assert!(budget_skip(TICK_BUDGET, CI_READ_RESERVE, "read CI").is_none());
+    let skip = budget_skip(Duration::ZERO, CI_READ_RESERVE, "read CI").unwrap();
     assert_eq!(skip.reason(), "out-of-time");
     assert!(skip.detail().contains("read CI"), "{}", skip.detail());
 }
@@ -2540,19 +2556,36 @@ fn bug_3144_answers_and_settings() {
 }
 
 #[test]
+fn bug_3144_older_green() {
+    let f = fixture();
+    let mut fake = walk_fake(&[TARGET, MID, LIVE_SHA], &[]);
+    fake.costs = [0, 24, 1].into();
+    fake.forge_failures = 1;
+    fake.expect = MID.into();
+    assert!(matches!(tick(&f, &mut fake), TickOutcome::Launched { sha, .. } if sha == MID));
+    assert!(fake.waits.is_empty());
+    assert_eq!(ci_reads(&fake), [TARGET, MID]);
+}
+
+#[test]
 fn bug_3144_shared_limit() {
     let f = fixture();
-    let mut fake = walk_fake(&[TARGET, MID, OLDER, OLDEST], &[]);
-    fake.forge_failures = 5;
-    fake.expect = OLDEST.into();
-    tick(&f, &mut fake);
-    assert!(fake.called("spawn"));
+    let mut fake = walk_fake(&[TARGET, MID, LIVE_SHA], &[]);
+    fake.forge_failures = 4;
+    assert_eq!(skip_reason(&tick(&f, &mut fake)), "ci-unknown");
     assert_eq!(fake.waits, [5, 15]);
-    assert_eq!(
-        ci_reads(&fake),
-        [TARGET, TARGET, TARGET, MID, OLDER, OLDEST]
-    );
-    assert!(read_scan(&f.layout.live_dir).unwrap().unavailable.is_none());
+    assert_eq!(ci_reads(&fake), [TARGET, MID, TARGET, TARGET]);
+}
+
+#[test]
+fn bug_3144_red() {
+    let f = fixture();
+    let mut fake = Fake::green();
+    fake.forge_failures = 1;
+    fake.ci = red();
+    assert_eq!(skip_reason(&tick(&f, &mut fake)), "ci-red");
+    assert_eq!(fake.waits, [5]);
+    assert_eq!(ci_reads(&fake), [TARGET, TARGET]);
 }
 
 #[test]
@@ -2560,9 +2593,8 @@ fn bug_3144_budget() {
     let f = fixture();
     let mut fake = Fake::green();
     fake.forge_failures = 1;
-    let end = Instant::now() + CI_READ_RESERVE + Duration::from_secs(3);
-    let result = run_tick(&f.layout, &f.paths, &mut fake, end).unwrap();
-    assert_eq!(skip_reason(&result), "ci-unknown");
+    fake.costs = [0, 76].into();
+    assert_eq!(skip_reason(&tick(&f, &mut fake)), "ci-unknown");
     assert_eq!(ci_reads(&fake), [TARGET]);
     assert!(fake.waits.is_empty());
 }
@@ -2575,15 +2607,16 @@ fn bug_3144_fetch() {
     fake.ci = red();
     tick(&f, &mut fake);
     let old = read_scan(live).unwrap();
-    for timeout in [false, true] {
+    for (timeout, cost) in [(false, 45), (false, 46), (true, 45), (true, 46)] {
         let mut fake = Fake::green();
         fake.fetch = Err("offline".into());
         fake.timeout = timeout;
+        fake.costs = [cost, 40].into();
         assert_eq!(skip_reason(&tick(&f, &mut fake)), "fetch-failed");
-        assert_eq!(fake.waits, if timeout { vec![] } else { vec![5] });
+        assert_eq!(fake.waits, if cost == 45 { vec![5] } else { vec![] });
         assert_eq!(
             fake.calls.iter().filter(|c| *c == "fetch").count(),
-            if timeout { 1 } else { 2 }
+            if cost == 45 { 2 } else { 1 }
         );
         assert_untouched(&fake);
         let mut scan = read_scan(live).unwrap();
@@ -2591,6 +2624,11 @@ fn bug_3144_fetch() {
         assert!(line.contains("could not fetch main at "));
         scan.unavailable = None;
         assert_eq!(scan, old);
+        fake.fetch = Ok(());
+        fake.timeout = false;
+        fake.target = LIVE_SHA.into();
+        assert_eq!(skip_reason(&tick(&f, &mut fake)), "unchanged");
+        assert_eq!(read_scan(live).unwrap(), old);
     }
     let mut fake = Fake::green();
     fake.fetch_once = true;
@@ -2598,6 +2636,20 @@ fn bug_3144_fetch() {
     assert_eq!(fake.waits, [5]);
     assert!(fake.called("spawn"));
     assert!(read_scan(live).unwrap().unavailable.is_none());
+}
+
+#[test]
+fn bug_3144_empty_scan() {
+    let f = fixture();
+    let mut fake = Fake::green();
+    fake.fetch = Err("offline".into());
+    assert_eq!(skip_reason(&tick(&f, &mut fake)), "fetch-failed");
+    fake.fetch = Ok(());
+    fake.target = LIVE_SHA.into();
+    assert_eq!(skip_reason(&tick(&f, &mut fake)), "unchanged");
+    let line = crate::dev_build::behind_main_line(Some(1), read_scan(&f.layout.live_dir).as_ref())
+        .unwrap();
+    assert!(line.contains("unknown (no scheduled check recorded)"));
 }
 
 #[test]
@@ -2613,4 +2665,51 @@ fn bug_3144_clears() {
     fake.ci = pending();
     assert_eq!(skip_reason(&tick(&f, &mut fake)), "ci-pending");
     assert!(read_scan(live).unwrap().unavailable.is_none());
+}
+
+// trace:BUG-3144 | ai:codex
+#[cfg(unix)]
+#[test]
+fn bug_3144_request_deadline() {
+    use crate::forge::{Forge, GitHubForge, API_CLOCK};
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let f = fixture();
+    let gh = f.layout.repo.join("gh");
+    let script = format!(
+        r#"#!/bin/sh
+case "$4" in
+*/check-runs*) echo '{{"total_count":2,"check_runs":[
+{{"name":"CI (lib-0)","head_sha":"{TARGET}","status":"completed","conclusion":"success","details_url":"/actions/runs/1"}},
+{{"name":"other","head_sha":"{TARGET}","status":"completed","conclusion":"success","details_url":"/actions/runs/2"}}]}}' ;;
+*/runs/*) touch "run${{4##*/}}"; echo '{{"id":'"${{4##*/}}"',"head_sha":"{TARGET}","workflow_id":1,"status":"completed"}}' ;;
+*/status*) touch status; echo '{{"sha":"{TARGET}","total_count":0,"statuses":[]}}' ;;
+esac
+"#
+    );
+    crate::test_exec::write_executable(&gh, script);
+    let _env = crate::test_env::EnvVarsGuard::set(&[("AIDA_TEST_GH_BINARY", gh.to_str().unwrap())]);
+    API_CLOCK.set(Some(Duration::ZERO));
+    let mut fake = Fake::green();
+    fake.costs = [0, 10].into();
+    fake.forge_failures = 1;
+    fake.forge_program = Some(|repo| GitHubForge::new(repo).commit_checks(TARGET).map(|_| true));
+    assert_eq!(skip_reason(&tick(&f, &mut fake)), "ci-unknown");
+    assert!(API_CLOCK.replace(None).unwrap() <= Duration::from_secs(75));
+    assert_eq!(fake.waits, [5]);
+    assert!(f.layout.repo.join("run1").exists());
+    assert!(f.layout.repo.join("run2").exists());
+    assert!(!f.layout.repo.join("status").exists());
+    let scan = read_scan(&f.layout.live_dir).unwrap();
+    assert!(scan.passed_over[0].contains("forge did not answer"));
+}
+
+#[test]
+fn bug_3144_guard() {
+    use crate::forge::{commit_ci_api_timeout, with_commit_ci_deadline};
+    let full = crate::forge::COMMIT_CI_API_TIMEOUT;
+    assert_eq!(commit_ci_api_timeout().unwrap(), full);
+    with_commit_ci_deadline(Instant::now(), || assert!(commit_ci_api_timeout().is_err()));
+    assert_eq!(commit_ci_api_timeout().unwrap(), full);
 }

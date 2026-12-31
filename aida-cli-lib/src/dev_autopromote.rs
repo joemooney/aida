@@ -397,6 +397,13 @@ impl Paths {
 pub(crate) trait AutopromoteSteps {
     // trace:BUG-3104 | ai:codex
     fn retry_wait(&mut self, what: &str, delay: Duration);
+    // trace:BUG-3144 | ai:codex
+    fn remaining(&self, deadline: Instant) -> Duration {
+        deadline.saturating_duration_since(Instant::now())
+    }
+    fn budget_skip(&self, deadline: Instant, need: Duration, what: &str) -> Option<Skip> {
+        budget_skip(self.remaining(deadline), need, what)
+    }
     fn before_lock(&mut self) {}
     fn tick_time(&self) -> chrono::DateTime<chrono::Utc> {
         now()
@@ -708,8 +715,7 @@ pub(crate) fn provisional_verdict(
 /// An out-of-time skip when less than `need` of the tick's budget is left
 /// to `what`.
 // trace:STORY-1689 | ai:claude
-pub(crate) fn budget_skip(deadline: Instant, need: Duration, what: &str) -> Option<Skip> {
-    let left = deadline.saturating_duration_since(Instant::now());
+pub(crate) fn budget_skip(left: Duration, need: Duration, what: &str) -> Option<Skip> {
     (left < need).then(|| {
         Skip::OutOfTime(format!(
             "{}s of the tick's budget left, {}s needed to {what}; retrying next tick",
@@ -909,15 +915,16 @@ pub(crate) fn run_tick(
     // budget, so a slow network ends as an honest out-of-time skip rather
     // than a scheduler kill routed as a failed build.
     // trace:STORY-1689 | ai:claude
-    if let Some(skip) = budget_skip(deadline, FETCH_TIMEOUT, "fetch origin/main") {
+    if let Some(skip) = steps.budget_skip(deadline, FETCH_TIMEOUT, "fetch origin/main") {
         return skipped(skip);
     }
     // trace:BUG-3144 | ai:codex
     let mut fetch = steps.fetch(repo);
     let delay = Duration::from_secs(5);
-    if fetch.as_ref().is_err_and(|e| {
-        e.downcast_ref::<std::io::ErrorKind>() != Some(&std::io::ErrorKind::TimedOut)
-    }) && budget_skip(deadline, delay + FETCH_TIMEOUT, "retry fetch").is_none()
+    if fetch.is_err()
+        && steps
+            .budget_skip(deadline, delay + FETCH_TIMEOUT, "retry fetch")
+            .is_none()
     {
         steps.retry_wait("fetch main", delay);
         fetch = steps.fetch(repo);
@@ -942,11 +949,15 @@ pub(crate) fn run_tick(
     if marker.is_none() && !live_sha.is_empty() && live_sha == target {
         if let Some(mut scan) = read_scan(live).filter(|s| s.unavailable.is_some()) {
             scan.unavailable = None;
-            save_scan(live, &scan);
+            if scan.at.is_empty() {
+                clear_streak(live, SCAN_FILE)?;
+            } else {
+                save_scan(live, &scan);
+            }
         }
         return skipped(Skip::Unchanged);
     }
-    if let Some(skip) = budget_skip(
+    if let Some(skip) = steps.budget_skip(
         deadline,
         REV_PARSE_TIMEOUT + IS_ANCESTOR_TIMEOUT,
         "check the fast-forward",
@@ -1046,7 +1057,7 @@ pub(crate) fn run_tick(
         }
         Err(e) => return skipped(Skip::Dirty(format!("could not read the checkout: {e:#}"))),
     }
-    if let Some(skip) = budget_skip(deadline, FF_RESERVE, "fast-forward and launch") {
+    if let Some(skip) = steps.budget_skip(deadline, FF_RESERVE, "fast-forward and launch") {
         return skipped(skip);
     }
     if let Err(e) = steps.ff_only(repo, &target) {
@@ -1131,7 +1142,8 @@ pub(crate) fn newest_green(
         unanswered: false,
     };
     // trace:BUG-3144 | ai:codex
-    let mut waits = [5, 15].into_iter().map(Duration::from_secs);
+    let mut unanswered = None;
+    let mut multiple = false;
     let same = |a: &str, b: &str| !a.is_empty() && a.eq_ignore_ascii_case(b);
     let mut reached_end = false;
     for sha in line.iter().take(GREEN_SEARCH) {
@@ -1150,7 +1162,7 @@ pub(crate) fn newest_green(
             reached_end = true;
             break;
         }
-        if let Some(skip) = budget_skip(deadline, CI_READ_RESERVE, "read CI") {
+        if let Some(skip) = steps.budget_skip(deadline, CI_READ_RESERVE, "read CI") {
             if walk.passed_over.is_empty() {
                 return Err(skip);
             }
@@ -1158,17 +1170,10 @@ pub(crate) fn newest_green(
             reached_end = true;
             break;
         }
-        let mut ci = steps.commit_ci(repo, sha);
-        while ci.as_ref().is_err_and(|e| e.is::<NoAnswer>()) {
-            let Some(delay) = waits
-                .next()
-                .filter(|d| budget_skip(deadline, *d + CI_READ_RESERVE, "retry CI").is_none())
-            else {
-                walk.unanswered = true;
-                break;
-            };
-            steps.retry_wait(sha, delay);
-            ci = steps.commit_ci(repo, sha);
+        let ci = steps.commit_ci(repo, sha);
+        if ci.as_ref().is_err_and(|e| e.is::<NoAnswer>()) {
+            multiple = unanswered.is_some();
+            unanswered.get_or_insert((sha, walk.passed_over.len()));
         }
         match ci_skip(sha, ci) {
             None => {
@@ -1184,6 +1189,30 @@ pub(crate) fn newest_green(
         }
     }
     walk.exhausted = !reached_end && line.len() >= GREEN_SEARCH;
+    // trace:BUG-3144 | ai:codex
+    if let (None, Some((sha, index))) = (&walk.chosen, unanswered) {
+        walk.unanswered = true;
+        for delay in [5, 15].map(Duration::from_secs) {
+            let need = delay + Duration::from_secs(10);
+            if steps.budget_skip(deadline, need, "retry CI").is_some() {
+                break;
+            }
+            steps.retry_wait(sha, delay);
+            let end = deadline.min(Instant::now() + steps.remaining(deadline));
+            let ci = crate::forge::with_commit_ci_deadline(end, || steps.commit_ci(repo, sha));
+            if ci.as_ref().is_err_and(|e| e.is::<NoAnswer>()) {
+                continue;
+            }
+            walk.unanswered = multiple;
+            if let Some(skip) = ci_skip(sha, ci) {
+                walk.passed_over[index] = skip;
+            } else {
+                walk.chosen = Some(sha.clone());
+                walk.passed_over.drain(index..);
+            }
+            break;
+        }
+    }
     Ok(walk)
 }
 
