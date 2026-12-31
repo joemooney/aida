@@ -30,7 +30,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T05:43:16.811920Z
-modified_at: 2026-12-29T08:09:00.074253085Z
+modified_at: 2026-12-31T02:35:35.495806101Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:1f0700fa
@@ -415,6 +415,14 @@ comments:
   created_at: 2026-12-29T08:08:57.039642180Z
   modified_at: 2026-12-29T08:08:57.039642180Z
   session_id: 01a2bdb2-22c7-72f2-b284-c77e8c90e883
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c9f3-ec22-7fe3-9410-16e10756acfe
+  author: joe
+  content: |
+    NOTE (agent, 2026-12-30): `story_4648_refill_competing_claims` was red once, at about 19:10, in a run of all of aida-cli's test files on a build host at load 20 to 25 (merged tree of waiting changes, none of which touches this code). The failing assertion is "both commands succeeded" (aida-cli/tests/bug_1921_faq_short_ids.rs:533); the output of the two commands was not kept. Alone, three times in a row on the same build: green (33, 14 and 14 s). A second red is a bug of its own; keep the whole output then.
+  created_at: 2026-12-31T02:35:35.495806101Z
+  modified_at: 2026-12-31T02:35:35.495806101Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2bb2d-04e1-7363-a0f1-fa62900de743
