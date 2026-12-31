@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:56.150216752Z
-modified_at: 2026-12-31T06:27:15.661257785Z
+modified_at: 2026-12-31T06:27:17.187418070Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:440cb8c6
@@ -150,6 +150,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-31T06:27:15.431624503Z
   modified_at: 2026-12-31T06:27:15.431624503Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cac8-08a9-7752-a2c5-2fc7bfb1a595
+  author: joe
+  content: 'PR 6808: first review: the wait inside the search costs an older green commit its time; the second try needs one hard end; no empty scan'
+  created_at: 2026-12-31T06:27:16.777806548Z
+  modified_at: 2026-12-31T06:27:16.777806548Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
