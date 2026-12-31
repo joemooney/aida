@@ -313,6 +313,61 @@ pub(crate) fn unconsumed_drafts(worktree: &Path) -> Result<Vec<PathBuf>> {
     Ok(drafts)
 }
 
+// trace:BUG-3143 | ai:codex
+pub(crate) fn save_left(root: &Path, tree: &Path, label: &str, head: &str) -> Result<()> {
+    use crate::events::{Event, EventKind};
+    use std::io::Write;
+    use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+
+    let drafts = unconsumed_drafts(tree)?;
+    if drafts.is_empty() {
+        return Ok(());
+    }
+    let dir = root.join(".aida/review-left");
+    let mut builder = std::fs::DirBuilder::new();
+    builder.recursive(true).mode(0o700).create(&dir)?;
+    let output = rv::open_verdict_directory(&dir)?;
+    output.set_permissions(std::fs::Permissions::from_mode(0o700))?;
+    for draft in drafts {
+        let parent = draft.parent().unwrap();
+        let launch = parent.file_name().unwrap();
+        let launch = launch.to_str().context("invalid launch")?;
+        let input = rv::open_verdict_directory(parent)?;
+        let file = rv::open_verdict_entry(&input, DRAFT_FILE.as_ref(), 0)?;
+        let (bytes, _) = read_bytes(file)?;
+        let name = format!("{label}-{}-{launch}", head.get(..12).context("short head")?);
+        let mut temp = tempfile::NamedTempFile::new_in(&dir)?;
+        temp.write_all(&bytes)?;
+        let mut path = dir.join(format!("{name}.json"));
+        for suffix in 1.. {
+            let fresh = match rv::rename_no_replace(temp.path(), &path) {
+                Ok(()) => true,
+                Err(e) if e.kind() == io::ErrorKind::AlreadyExists => false,
+                Err(e) => return Err(e.into()),
+            };
+            let copy = rv::open_verdict_entry(&output, path.file_name().unwrap(), 0)?;
+            let (saved, _) = read_bytes(copy.try_clone()?)?;
+            if saved != bytes && !fresh {
+                path = dir.join(format!("{name}-{suffix}.json"));
+                continue;
+            }
+            ensure!(saved == bytes, "draft copy verification failed");
+            copy.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+            if fresh {
+                let text = format!(
+                    "A review of {} at {head} ended without being recorded. Its unproven findings, not a verdict: {}. A new review starts.",
+                    label.replace('-', " "), path.display()
+                );
+                eprintln!("{text}");
+                let event = Event::new(None, launch, EventKind::ReviewLeft { text });
+                crate::events::emit(root, &event);
+            }
+            break;
+        }
+    }
+    Ok(())
+}
+
 /// `Some(why kept)` when teardown of `worktree` would discard an unrecorded
 /// reviewer draft (or the drafts cannot be inspected); `None` when it holds
 /// none. trace:BUG-2684 | ai:claude
@@ -367,13 +422,18 @@ fn parse_draft(body: &str) -> Result<ReviewerDraft> {
 /// file cannot be swapped or grown between the check and the read.
 // trace:BUG-2707 | ai:claude
 fn read_bounded(file: File) -> Result<(String, std::fs::Metadata)> {
+    let (bytes, meta) = read_bytes(file)?;
+    Ok((String::from_utf8(bytes)?, meta))
+}
+
+fn read_bytes(file: File) -> Result<(Vec<u8>, std::fs::Metadata)> {
     let meta = file.metadata()?;
     ensure!(
         meta.is_file() && meta.nlink() == 1 && meta.len() <= LIMIT,
         "rejected reviewer draft: expected bounded singly linked regular file"
     );
-    let mut body = String::new();
-    file.take(LIMIT + 1).read_to_string(&mut body)?;
+    let mut body = Vec::new();
+    file.take(LIMIT + 1).read_to_end(&mut body)?;
     ensure!(
         body.len() as u64 <= LIMIT,
         "reviewer draft exceeds size limit"

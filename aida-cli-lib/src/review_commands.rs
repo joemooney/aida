@@ -5171,7 +5171,7 @@ impl crate::review_cmd::ReviewListArgs {
         )
     }
 
-    fn write_list(
+    pub(crate) fn write_list(
         &self,
         root: &std::path::Path,
         stdout: &mut impl std::io::Write,

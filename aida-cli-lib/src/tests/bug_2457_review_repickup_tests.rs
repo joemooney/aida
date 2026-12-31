@@ -295,13 +295,53 @@ fn bug_2457_two_heads_through_queue_pickup_preserve_holds_and_refuse_unsafe_tree
     assert_eq!(git_ok(&tree, &["rev-parse", "HEAD"]), second_head);
 }
 
-/// A reviewer wrote its complete draft, but the parent failed to record it.
-/// The gitignored draft is the only copy of the findings, so neither exit
-/// teardown nor next-head pickup may remove the checkout until it is
-/// recorded; once consumed, the ordinary retirement proceeds.
 // trace:BUG-2684 | ai:claude
 #[test]
 fn bug_2684_unrecorded_reviewer_draft_survives_exit_teardown_and_next_pickup() {
+    left_review("next");
+}
+
+// trace:BUG-3143 | ai:codex
+#[test]
+fn bug_3143_same_head_watch_retry() {
+    left_review("same");
+}
+
+#[test]
+fn bug_3143_refused_and_retained() {
+    left_review("refused");
+    left_review("retained");
+}
+
+#[test]
+fn bug_3143_live_session() {
+    left_review("live");
+}
+
+#[test]
+fn bug_3143_copy_failure() {
+    left_review("blocked");
+}
+
+#[test]
+fn bug_3143_unsafe_draft() {
+    for case in ["link", "pipe", "large"] {
+        left_review(case);
+    }
+}
+
+#[test]
+fn bug_3143_other_holds() {
+    left_review("dirty");
+    left_review("commit");
+}
+
+fn left_review(case: &str) {
+    use crate::events::EventKind;
+    use crate::queue_cmd::{reclaim_retained_review_tree, RetainedReview};
+    use crate::session_start::ReviewForge;
+    use std::fs;
+    use std::os::unix::fs::PermissionsExt;
     let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
     let fx = fixture();
     let mut ambient = crate::test_env::AmbientGuard::hermetic_with_seat(&fx.main, "reviewer", &[]);
@@ -339,51 +379,153 @@ fn bug_2684_unrecorded_reviewer_draft_survives_exit_teardown_and_next_pickup() {
     assert!(launch.read().is_ok());
     assert_eq!(git_ok(&tree, &["status", "--porcelain"]), "");
 
-    // Exit with a failed collection: the tree, lease and draft are kept,
-    // and the outcome names the draft for recovery.
-    let ended = crate::queue_cmd::end_finished_review(&fx.main, "PR-2457", &tree, &lease.id, false);
-    let why = ended[0].1.as_ref().unwrap_err();
-    assert!(why.contains("unrecorded reviewer draft"), "{why}");
-    assert!(why.contains(&launch.path().display().to_string()), "{why}");
-    assert_eq!(std::fs::read_to_string(launch.path()).unwrap(), body);
-    // Any later reap attempt of this lease refuses the same way.
-    let reaped = crate::session_reap::reap_finished_review(&fx.main, &lease);
-    assert!(reaped.unwrap_err().contains("unrecorded reviewer draft"));
-    assert_eq!(std::fs::read_to_string(launch.path()).unwrap(), body);
+    if case == "next" {
+        // Exit with a failed collection: the tree, lease and draft are kept,
+        // and the outcome names the draft for recovery.
+        let ended =
+            crate::queue_cmd::end_finished_review(&fx.main, "PR-2457", &tree, &lease.id, false);
+        let why = ended[0].1.as_ref().unwrap_err();
+        assert!(why.contains("unrecorded reviewer draft"), "{why}");
+        assert!(why.contains(&launch.path().display().to_string()), "{why}");
+        assert_eq!(std::fs::read_to_string(launch.path()).unwrap(), body);
+        // Any later reap attempt of this lease refuses the same way.
+        let reaped = crate::session_reap::reap_finished_review(&fx.main, &lease);
+        assert!(reaped.unwrap_err().contains("unrecorded reviewer draft"));
+        assert_eq!(std::fs::read_to_string(launch.path()).unwrap(), body);
+    }
     // The launcher has exited: its pinned draft directory is closed.
     let draft = launch.path().to_path_buf();
     drop(launch);
-    // Its lease is released later, leaving a clean, unleased, process-free
-    // checkout: exactly what next-head pickup would otherwise reclaim.
-    std::fs::remove_file(crate::lease_path(&fx.main, &lease.id)).unwrap();
-
-    // Next-head pickup cannot discard the retained handoff either.
-    std::fs::write(fx.main.join("README.md"), "second head\n").unwrap();
-    git_ok(&fx.main, &["commit", "-qam", "second head"]);
-    git_ok(
-        &fx.main,
-        &["push", "-q", "origin", "HEAD:refs/pull/2457/head"],
-    );
+    let dir = fx.main.join(".aida/review-left");
+    let parent = draft.parent().unwrap();
+    let launch = parent.file_name().unwrap().to_str().unwrap();
+    let copy = dir.join(format!("PR-2457-{}-{launch}.json", &head[..12]));
+    let notices = || {
+        crate::events::read_all(&fx.main)
+            .into_iter()
+            .filter_map(|event| match event.kind {
+                EventKind::ReviewLeft { text } => Some(text),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    let lease_id = lease.id.clone();
+    let lease_file = crate::lease_path(&fx.main, &lease.id);
+    if case != "live" && case != "retained" {
+        fs::remove_file(&lease_file).unwrap();
+    }
+    let mut expected = body;
+    match case {
+        "refused" => {
+            expected = "rejected by the starter".into();
+            fs::write(&draft, &expected).unwrap();
+        }
+        "blocked" => fs::write(&dir, "blocked").unwrap(),
+        "link" => {
+            fs::remove_file(&draft).unwrap();
+            let target = fx.root.join("target");
+            fs::write(&target, &expected).unwrap();
+            std::os::unix::fs::symlink(target, &draft).unwrap();
+        }
+        "pipe" => {
+            fs::remove_file(&draft).unwrap();
+            rustix::fs::mkfifoat(rustix::fs::CWD, &draft, rustix::fs::Mode::RUSR).unwrap();
+        }
+        "large" => fs::File::create(&draft).unwrap().set_len(1048577).unwrap(),
+        "dirty" | "commit" => {
+            fs::write(tree.join("notes"), "keep").unwrap();
+            if case == "commit" {
+                git_ok(&tree, &["add", "notes"]);
+                git_ok(&tree, &["commit", "-qm", "local"]);
+            }
+        }
+        _ => {}
+    }
+    if matches!(case, "next" | "retained") {
+        fs::write(fx.main.join("README.md"), "second head\n").unwrap();
+        git_ok(&fx.main, &["commit", "-qam", "second head"]);
+        git_ok(
+            &fx.main,
+            &["push", "-q", "origin", "HEAD:refs/pull/2457/head"],
+        );
+    }
     status(aida_core::RequirementStatus::Approved);
-    let error = queue_work(&storage).unwrap_err().to_string();
-    assert!(error.contains("unrecorded reviewer draft"), "{error}");
-    assert_eq!(std::fs::read_to_string(&draft).unwrap(), body);
-    assert_eq!(
-        crate::review_draft::unconsumed_drafts(&tree).unwrap(),
-        vec![draft.clone()]
-    );
+    if case == "retained" {
+        let mut lease = lease;
+        lease.pr_head_sha = Some(head.clone());
+        lease.active_pid = Some(u32::MAX);
+        lease.creator_pid = Some(u32::MAX);
+        lease.holder_record = None;
+        lease.ending_retained_at = Some(chrono::Utc::now());
+        fs::write(&lease_file, toml::to_string(&lease).unwrap()).unwrap();
+        crate::ownership::dual::enable_for_test();
+        crate::ownership::dual::lease_written(&fx.main, &lease);
+        crate::ownership::reader::review_finished(&fx.main, &lease).unwrap();
+        let aida = fx.root.join("fake-aida");
+        let script = format!(
+            "#!/bin/sh\ngit worktree remove --force '{}'\n",
+            tree.display()
+        );
+        crate::test_exec::write_executable(&aida, &script);
+        let _aida = crate::kernel::test_aida_exe::set(aida);
+        let moved = git_ok(&fx.main, &["rev-parse", "HEAD"]);
+        assert_eq!(
+            reclaim_retained_review_tree(&fx.main, ReviewForge::GitHub, 2457, &moved),
+            RetainedReview::Reclaimed
+        );
+        fs::remove_file(lease_file).unwrap();
+    }
+    if case == "same" {
+        crate::review_watch::bug_3143_retry(&head, || queue_work(&storage));
+    } else if matches!(case, "next" | "refused" | "retained") {
+        queue_work(&storage).unwrap();
+    } else {
+        let error = queue_work(&storage).unwrap_err().to_string();
+        if matches!(case, "blocked" | "link" | "pipe" | "large") {
+            assert!(error.contains("unrecorded reviewer draft"), "{error}");
+        }
+        assert!(draft.symlink_metadata().is_ok());
+        assert!(!copy.exists() && notices().is_empty());
+        return;
+    }
+    assert_eq!(fs::read_to_string(&copy).unwrap(), expected);
+    let mode = |p: &std::path::Path| fs::metadata(p).unwrap().permissions().mode() & 0o777;
+    assert_eq!((mode(&dir), mode(&copy)), (0o700, 0o600));
+    assert_eq!(notices(), [format!("A review of PR 2457 at {head} ended without being recorded. Its unproven findings, not a verdict: {}. A new review starts.", copy.display())]);
+    assert!(!draft.exists());
+    let new = crate::list_leases(&fx.main).remove(0);
+    assert_ne!(new.id, lease_id);
+}
 
-    // Once the draft is recorded (consumed), retirement proceeds.
-    // (the same rename `LaunchDraft::consumed` performs)
-    std::fs::rename(&draft, draft.with_file_name("recorded.json")).unwrap();
-    assert!(crate::review_draft::unconsumed_drafts(&tree)
-        .unwrap()
-        .is_empty());
-    queue_work(&storage).unwrap();
-    assert!(crate::review_draft::unconsumed_drafts(&tree)
-        .unwrap()
-        .is_empty());
-    assert!(!tree.join(".aida/review-verdicts").exists());
+#[test]
+fn bug_3143_approval_is_invisible() {
+    let fx = fixture();
+    let root = &fx.main;
+    let head = git_ok(root, &["rev-parse", "HEAD"]);
+    let check = || {
+        let mut output = Vec::new();
+        crate::review_cmd::ReviewListArgs {
+            limit: None,
+            all: true,
+            json: true,
+        }
+        .write_list(root, &mut output, &mut Vec::new())
+        .unwrap();
+        let gate =
+            crate::gate::ship::merge_gate_verdict_candidates(&[root], 2457, &[], Some(&head));
+        (output, gate.len())
+    };
+    let before = check();
+    let tree = fx.root.join("checkout");
+    let draft = tree.join(".aida/review-verdicts/draft-test/draft.json");
+    std::fs::create_dir_all(draft.parent().unwrap()).unwrap();
+    let approval = serde_json::json!({
+        "verdict": "approved", "reviewed_sha": head, "pr": 2457
+    });
+    std::fs::write(draft, approval.to_string()).unwrap();
+    crate::review_draft::save_left(root, &tree, "PR-2457", &head).unwrap();
+    assert_eq!(check(), before);
+    assert!(root.join(".aida/review-left").is_dir());
 }
 
 // trace:BUG-2469 | ai:codex

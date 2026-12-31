@@ -615,6 +615,10 @@ pub enum EventKind {
         head: String,
         after_update_branch: bool,
     },
+    // trace:BUG-3143 | ai:codex
+    ReviewLeft {
+        text: String,
+    },
     /// `aida land mode set|reconcile` changed the forge's required checks or
     /// the `[landing] mode` config, or rolled a change back. `outcome` is
     /// `applied`, `unchanged` (config only), `rolled-back` or `unresolved`.
@@ -739,6 +743,7 @@ impl EventKind {
             | EventKind::CronJobFailed { .. }
             | EventKind::MailReceived { .. }
             // trace:TASK-1945 | ai:claude
+            | EventKind::ReviewLeft { .. }
             | EventKind::ReviewWatchReady { .. }
             // trace:STORY-2897 | ai:claude
             | EventKind::LandModeChanged { .. }
@@ -806,6 +811,7 @@ impl EventKind {
             EventKind::MandateDriveAction { .. } => "MandateDriveAction",
             EventKind::MandateDriveDue { .. } => "MandateDriveDue",
             EventKind::ShipBatchStep { .. } => "ShipBatchStep",
+            EventKind::ReviewLeft { .. } => "ReviewLeft",
             EventKind::ReviewWatchReady { .. } => "ReviewWatchReady",
             EventKind::LandModeChanged { .. } => "LandModeChanged",
             EventKind::Unknown => "Unknown",
@@ -855,6 +861,7 @@ impl EventKind {
             "MandateDriveAction",
             "MandateDriveDue",
             "ShipBatchStep",
+            "ReviewLeft",
             "ReviewWatchReady",
             "LandModeChanged",
         ]

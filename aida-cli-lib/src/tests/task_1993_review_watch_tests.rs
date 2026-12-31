@@ -3786,17 +3786,25 @@ fn review_watch_four_reviews_share_persisted_capacity() {
 // trace:BUG-2518 | ai:codex
 #[test]
 fn bug2518_no_verdict_backoff_cap_and_new_head() {
+    bug_3143_retry(&change(1, 1, false).head, || Ok(()));
+}
+
+// trace:BUG-3143 | ai:codex
+pub(crate) fn bug_3143_retry(head: &str, pickup: impl FnOnce() -> Result<()>) {
+    let mut pickup = Some(pickup);
     for phase in [Phase::Exited, Phase::Completed] {
         let (_temp, store) = fixture();
-        let c = change(1, 1, false);
+        let mut c = change(2457, 1, false);
+        c.head = head.to_string();
+        let key = &c.key();
         let mut attempt = dispatch(select(&store, &c, None, 2).unwrap());
         let (dead, input, exited) = bug2703_review_process();
         drop(input);
         assert!(exited.join().unwrap().success());
         for count in 1..=3 {
             store
-                .transaction("PR-1", |state| {
-                    let a = attempt_mut(state, "PR-1", &attempt.token).unwrap();
+                .transaction(key, |state| {
+                    let a = attempt_mut(state, key, &attempt.token).unwrap();
                     a.phase = phase.clone();
                     a.identity = Some(dead.clone());
                     a.diagnostic = Some("reviewer ended without recording".into());
@@ -3810,11 +3818,11 @@ fn bug2518_no_verdict_backoff_cap_and_new_head() {
                 assert!(reason.contains("three review attempts"), "{reason}");
                 let blockers = service::retry_blockers(&store.root, &store.dir).unwrap();
                 assert_eq!(blockers.len(), 1);
-                assert!(blockers[0].contains("PR-1:") && blockers[0].contains("reviewer ended"));
+                assert!(blockers[0].contains("PR-2457:") && blockers[0].contains("reviewer ended"));
                 assert!(no_verdict_blocker(
                     Some(&store.dir),
-                    "PR-1",
-                    &store.load().unwrap().entries["PR-1"].attempts[0]
+                    key,
+                    &store.load().unwrap().entries[key].attempts[0]
                 )
                 .is_some());
                 break;
@@ -3824,8 +3832,8 @@ fn bug2518_no_verdict_backoff_cap_and_new_head() {
                 .unwrap()
                 .is_none());
             store
-                .transaction("PR-1", |state| {
-                    attempt_mut(state, "PR-1", &attempt.token)
+                .transaction(key, |state| {
+                    attempt_mut(state, key, &attempt.token)
                         .unwrap()
                         .no_verdict_retry_at =
                         Some(chrono::Utc::now() - chrono::Duration::seconds(1));
@@ -3834,9 +3842,14 @@ fn bug2518_no_verdict_backoff_cap_and_new_head() {
                 .unwrap();
             let reopened = Store::open(&store.root, &store.load().unwrap().repository).unwrap();
             attempt = dispatch(select(&reopened, &c, None, 2).unwrap());
+            if let Some(pickup) = pickup.take() {
+                assert_eq!(attempt.pickup.pickup_retries, 0);
+                execute_reservation(&reopened, key, &attempt.token, |_| Ok(()), |_| pickup())
+                    .unwrap();
+            }
             assert_eq!(attempt.no_verdict_attempts, count + 1);
         }
-        let fresh = dispatch(select(&store, &change(1, 2, false), None, 2).unwrap());
+        let fresh = dispatch(select(&store, &change(2457, 2, false), None, 2).unwrap());
         assert_eq!(fresh.no_verdict_attempts, 0);
     }
 }

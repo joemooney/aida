@@ -4317,16 +4317,6 @@ fn review_worktree_retirement(
     } else {
         None
     };
-    // A retained tree may hold the only copy of a reviewer draft the parent
-    // failed to record; next-head pickup must not discard it.
-    // trace:BUG-2684 | ai:claude
-    if let Some(why) = crate::review_draft::unconsumed_draft_retention(&path) {
-        anyhow::bail!(
-            "branch `{branch}` is held by worktree {} before pickup setup. \
-             Keep this checkout: {why}.",
-            path.display()
-        );
-    }
     if !retire {
         return Ok(Some(path));
     }
@@ -4370,6 +4360,23 @@ fn review_worktree_retirement(
         },
         "review lease ownership changed before retirement"
     );
+    anyhow::ensure!(
+        crate::session_reap::resolve_local_branch_tip(root, &branch).as_deref()
+            == Some(branch_tip.as_str()),
+        "review branch changed before retirement"
+    );
+    aida_core::worktree_holders::check_worktree_removal(&path)?;
+    // trace:BUG-3143 | ai:codex
+    let label = crate::session_start::format_review_label(forge, n);
+    if let Err(error) = crate::review_draft::save_left(root, &path, &label, &branch_tip) {
+        let why = crate::review_draft::unconsumed_draft_retention(&path)
+            .unwrap_or_else(|| error.to_string());
+        anyhow::bail!(
+            "branch `{branch}` is held by worktree {} before pickup setup. \
+             Keep this checkout: {why}.",
+            path.display()
+        );
+    }
     // trace:STORY-2325 | ai:codex
     if let Some(lease) = reclaim {
         crate::ownership::reader::journal_review_reclaim(root, lease).with_context(|| {
@@ -4379,12 +4386,6 @@ fn review_worktree_retirement(
             )
         })?;
     }
-    anyhow::ensure!(
-        crate::session_reap::resolve_local_branch_tip(root, &branch).as_deref()
-            == Some(branch_tip.as_str()),
-        "review branch changed before retirement"
-    );
-    aida_core::worktree_holders::check_worktree_removal(&path)?;
     aida_core::mailbox_lifecycle::guard::remove_worktree_retained(
         root,
         &path,
@@ -4558,14 +4559,22 @@ fn retained_review_tree(
     {
         return Ok(Some("checkout moved past its recorded review head".into()));
     }
-    if let Some(why) = crate::review_draft::unconsumed_draft_retention(&path) {
-        return Ok(Some(why));
-    }
     // BUG-2176: collect this PR's legacy marker onto the ledger before the
     // tree goes; any marker that remains keeps the tree.
     if !crate::merge_hold::preserve_review_worktree_holds(root, &path, n, lease.started_at.into())?
     {
         return Ok(Some("merge-hold".into()));
+    }
+    // trace:BUG-3143 | ai:codex
+    if let Some(why) = crate::review_draft::unconsumed_draft_retention(&path) {
+        if !crate::ownership::reader::review_lease_ended(root, lease) {
+            return Ok(Some(why));
+        }
+        crate::session_end::guard_remote_commits(root, lease, false)?;
+        let label = crate::session_start::format_review_label(forge, n);
+        if crate::review_draft::save_left(root, &path, &label, &tree_head).is_err() {
+            return Ok(Some(why));
+        }
     }
     end(lease)?;
     Ok(path
