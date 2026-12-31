@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:10:43.336454202Z
-modified_at: 2026-12-31T14:22:21.442665880Z
+modified_at: 2026-12-31T14:22:29.635461416Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:9d69bb1d
@@ -312,6 +312,26 @@ comments:
   content: 'Advisor ruling: PR 6764: advisor ruling 3106-r3 (on the spec), brief 2491968eaf35'
   created_at: 2026-12-31T14:22:21.305993238Z
   modified_at: 2026-12-31T14:22:21.305993238Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc7b-1a26-7df1-a453-4f59f4ca1f43
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3106):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: e0a018d3ffdb
+    Recorded: 2026-12-31T13:19:56.366236506+00:00
+    Findings:
+    1. BUG-3106 — gate/ledger/project.rs:329–338 passes legacy review-verdicts paths to store::read_regular. With a listed BUG-1.json symlink to a regular file outside the verdict directory, main 59a1d0433e10e3ea44877034d9848f18f7ecb4ce only stats the entry for enumeration and refuses the open through review_verdict.rs:3363–3450. The new search follows the link and reads the target into memory before the protected verdict read. It also reads hard-linked and oversized files past the 1 MiB limit. This bypasses the protected read boundary even though final approval still uses the guarded reader. Use read_verdict_body for legacy files and test refusal before payload access.
+    2. BUG-3106 — The advisor requires “every spec approval that counts today still counts”. In the BUG-2764 PR-61 fixture, escape the first hex character of the head as its JSON Unicode escape in both reviewed_sha and recorder_attestation.sha in BUG-1.json, with no other copy of the head. Main 59a1d0433e10e3ea44877034d9848f18f7ecb4ce decodes both strings in review_verdict.rs:1125–1182 and promotes the settled head. The new literal search in gate/ledger/project.rs:338–340 drops BUG-1 before review_watch.rs:4956 can read it. The promotion line and FULL request disappear. Conservatively retain files with potentially escaped heads and compare the resulting pass with the full read.
+    3. BUG-3106 — ace12a74 requires “shown by the set of files parsed”. The 40-old-spec fixture at review_watch.rs:6049–6058 and 6103–6117 records keys just before read_recorded_verdict at line 4810. Parsing all 40 old PR ledgers in head_keys before discarding nonmatches would still produce the four expected keys. Instrument actual ledger parse paths and assert the file set, including files needed by selected spec reads. Exercise the fault that parses unrelated ledgers while preserving the selected keys.
+    4. BUG-3106 — The advisor requires “A file or folder that can not be read, or a ledger that holds a head but can not be parsed: today's full read for this pass, with one line that says why.” In the two-PR fixture remove the legacy spec files and deny read permission on by-spec while leaving the parent and change ledgers readable. recorded_keys at gate/ledger/project.rs:47–74 flattens the directory error. With only change keys, head_keys at 322–349 never visits by-spec. The pass emits no fallback line. The test at review_watch.rs:6064 retains legacy spec keys, masking this case. Propagate enumeration errors to approval_keys.
+    5. BUG-3106 — The same advisor fallback requirement covers a ledger holding a head that cannot be parsed. Append a torn JSON line containing the open head to by-spec/BUG-8.jsonl in the new fixture. gate/ledger/project.rs:339–345 selects the spec but parses only change ledgers. store::read_unbound skips the bad line, and the pass omits the required full read and diagnostic. The torn-file test covers PR-900.jsonl only.
+    6. BUG-3106 — The PR title and both implementation subjects e0a018d3ffd and b68f5cfb4be carry (BUG-3106) despite the incomplete acceptance evidence and lost approval. Resolve the failures before completing the spec or use (Refs BUG-3106) in the title and publication subject and verify the resulting head.
+    7. BUG-3106 — The advisor should return BUG-3106 to in-progress before a partial landing. aida show reports Done from the earlier publication, so even a Refs commit can complete it under BUG-2696.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-31T14:22:29.414130364Z
+  modified_at: 2026-12-31T14:22:29.414130364Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
