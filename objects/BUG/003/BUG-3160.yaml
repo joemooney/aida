@@ -16,12 +16,22 @@ description: |
   - [ ] A test shows all three: base there at once, there only after the second try, never there.
   - [ ] Every other step of ci.yml that needs the merge base after a fetch is named in the change's text, with the reason why it needs this or not.
 status: Draft
-priority: High
+priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T06:04:28.614084370Z
-modified_at: 2026-12-31T06:04:28.614084370Z
+modified_at: 2026-12-31T06:05:17.541466298Z
 req_type: Bug
+history:
+- id: 01a2cab3-e765-70a3-a719-bbb6497f0624
+  author: joe
+  timestamp: 2026-12-31T06:05:17.541465839Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: priority
+    old_value: High
+    new_value: Medium
 filed_at:
   code_sha: ca3524d6f467b8d19d1c741cf6d06a173de78e95
   branch: main
