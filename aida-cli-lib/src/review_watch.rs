@@ -4847,6 +4847,10 @@ fn spec_approvals_by_head(root: &Path, keys: Vec<String>) -> BTreeMap<String, St
 // trace:BUG-3106 | ai:claude
 pub(crate) fn approval_keys(root: &Path, heads: &[&str], err: &mut dyn Write) -> Vec<String> {
     let keys = crate::gate::review_verdict::verdict_keys(root);
+    #[cfg(test)]
+    if BUG3106_FULL.get() {
+        return keys;
+    }
     crate::gate::ledger::project::head_keys(root, heads, &keys).unwrap_or_else(|why| {
         let _ = writeln!(err, "full spec read: {why}");
         keys
@@ -4855,9 +4859,12 @@ pub(crate) fn approval_keys(root: &Path, heads: &[&str], err: &mut dyn Write) ->
 
 #[cfg(test)]
 thread_local! {
-    /// The spec keys a pass read, in order. trace:BUG-3106 | ai:claude
+    /// The spec keys a pass read, in order.
+    // trace:BUG-3106 | ai:claude
     static BUG3106_READ: std::cell::RefCell<Vec<String>> =
         const { std::cell::RefCell::new(Vec::new()) };
+    /// Set: the pass reads every spec, as the full read.
+    static BUG3106_FULL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 // trace:BUG-2766 | ai:claude
@@ -5874,6 +5881,7 @@ fn bug3107_overlapping_passes() {
 #[cfg(unix)]
 mod bug3106_tests {
     use super::*;
+    use crate::gate::ledger::store::PARSED;
     use crate::gate::ledger::{record_verdict_at, ChangeKey};
     use crate::gate::review_verdict::{read_recorded_verdict, verdict_keys, verdict_path};
     use serde_json::json;
@@ -5956,6 +5964,172 @@ mod bug3106_tests {
 
     const FOUND: [&str; 4] = ["BUG-8", "STORY-10", "STORY-11", "STORY-9"];
 
+    /// The approvals at the open heads of the map from `keys`.
+    fn at_heads(root: &Path, keys: Vec<String>, heads: &[&str]) -> Vec<(String, String)> {
+        let map = spec_approvals_by_head(root, keys).into_iter();
+        map.filter(|(h, _)| heads.contains(&h.as_str())).collect()
+    }
+
+    /// One pass on a tree from `build`, one on a second such tree forced to
+    /// the full read: the same approvals, map, result and lines. Gives the
+    /// searched keys, the first pass's stderr and its lines.
+    fn against_full(
+        build: impl Fn(&Path) -> (PathBuf, String, crate::test_env::EnvVarsGuard),
+    ) -> (Vec<String>, String, Vec<String>) {
+        use std::os::unix::fs::PermissionsExt;
+        let mut runs = Vec::new();
+        for full in [false, true] {
+            let tmp = tempfile::tempdir().unwrap();
+            let (root, head, _env) = build(tmp.path());
+            let heads = [head.as_str(), C];
+            let keys = approval_keys(&root, &heads, &mut Vec::new());
+            let all = verdict_keys(&root);
+            assert_eq!(
+                approving(&root, &keys, &heads),
+                approving(&root, &all, &heads)
+            );
+            assert_eq!(
+                at_heads(&root, keys.clone(), &heads),
+                at_heads(&root, all, &heads)
+            );
+            BUG3106_FULL.set(full);
+            let (result, lines, err) = promote_captured(&root);
+            BUG3106_FULL.set(false);
+            for dir in ["", "by-spec"] {
+                let dir = root.join(".aida/gate-ledger").join(dir);
+                let _ = std::fs::set_permissions(dir, PermissionsExt::from_mode(0o755));
+            }
+            let lines = lines.iter().map(|l| l.replace(&head[..12], "H")).collect();
+            runs.push((keys, err, lines, result.is_ok()));
+        }
+        assert_eq!((&runs[0].2, runs[0].3), (&runs[1].2, runs[1].3), "{runs:?}");
+        let (keys, err, lines, _) = runs.swap_remove(0);
+        (keys, err, lines)
+    }
+
+    /// Each copy of `head` in the files below `dir`, with its first letter
+    /// digit written as a JSON escape (`\u0038` ends in the plain `8`).
+    fn escape(dir: &Path, head: &str) {
+        let at = head.find(|c: char| c.is_ascii_alphabetic()).unwrap();
+        let (before, after) = (&head[..at], &head[at + 1..]);
+        let escaped = format!("{before}\\u{:04x}{after}", head.as_bytes()[at]);
+        for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                escape(&path, head);
+            } else if let Ok(body) = std::fs::read_to_string(&path) {
+                std::fs::write(&path, body.replace(head, &escaped)).unwrap();
+            }
+        }
+    }
+
+    /// In place of an old verdict file: a link to a pipe outside, a second
+    /// hard link, a file above 1 MiB. The guarded reader refuses each, so the
+    /// key is kept; nothing past the guard opens the pipe; no full read.
+    #[test]
+    fn bug3106_refused_old_files_keep_their_key() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        for case in ["link", "hard", "large"] {
+            let (keys, err, lines) = against_full(|tmp| {
+                let (root, head, env) = store(tmp, 0);
+                let e = "e".repeat(40);
+                record(&root, "STORY-11", "STORY-11", "approved", &e, "01-01");
+                let (old, outside) = (verdict_path(&root, "STORY-11"), tmp.join("outside"));
+                let _ = std::fs::remove_file(&old);
+                let body = json!({"verdict":"approved","reviewed_sha":e}).to_string();
+                match case {
+                    "link" => {
+                        let path = std::ffi::CString::new(outside.to_str().unwrap()).unwrap();
+                        // SAFETY: a NUL-terminated path; mkfifo keeps no pointer.
+                        assert_eq!(unsafe { libc::mkfifo(path.as_ptr(), 0o600) }, 0);
+                        std::os::unix::fs::symlink(&outside, &old).unwrap();
+                    }
+                    "hard" => {
+                        std::fs::write(&outside, body).unwrap();
+                        std::fs::hard_link(&outside, &old).unwrap();
+                    }
+                    _ => std::fs::write(&old, body + &" ".repeat(1 << 20)).unwrap(),
+                }
+                (root, head, env)
+            });
+            assert!(keys.contains(&"STORY-11".into()), "{case}: {keys:?}");
+            assert!(!err.contains("full spec read"), "{case}: {err}");
+            assert!(lines[0].starts_with("PR-61: promoted"), "{case}: {lines:?}");
+        }
+    }
+
+    /// The reviewer's case: the head written with one escaped digit, in
+    /// `reviewed_sha` and the attestation, and nowhere in plain form: in an
+    /// old file, a spec ledger, a change ledger. The pass promotes as the
+    /// full read does.
+    #[test]
+    fn bug3106_escaped_heads_are_found() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        // serde_json, the parser of every reader here, takes only the small `u`.
+        assert_eq!(serde_json::from_str::<String>(r#""a""#).unwrap(), "a");
+        assert!(serde_json::from_str::<String>(r#""\U0061""#).is_err());
+        for (place, key) in [("old", "BUG-1"), ("spec", "BUG-8"), ("change", "STORY-10")] {
+            let (keys, err, lines) = against_full(|tmp| {
+                let (root, env) = bug3107_fixture(tmp, "idle");
+                let head = std::fs::read_to_string(root.join("current")).unwrap();
+                for pr in ["PR-61", "PR-62"] {
+                    let own = format!(".aida/review-verdicts/{pr}.json");
+                    std::fs::remove_file(root.join(own)).unwrap();
+                }
+                match place {
+                    "old" => write_verdict(
+                        &root,
+                        "BUG-1",
+                        json!({"verdict":"approved",
+                        "reviewed_sha":head,"recorder_attestation":{"sha":head}}),
+                    ),
+                    "spec" => record(&root, "BUG-8", "BUG-8", "approved", &head, "02-01"),
+                    _ => record(&root, "PR-900", "STORY-10", "approved", &head, "02-01"),
+                }
+                for dir in ["review-verdicts", "gate-ledger"] {
+                    escape(&root.join(".aida").join(dir), &head);
+                }
+                (root, head, env)
+            });
+            assert!(keys.contains(&key.into()), "{place}: {keys:?}");
+            assert!(!err.contains("full spec read"), "{place}: {err}");
+            let promoted = "PR-61: promoted (ci:full requested)";
+            assert!(lines[0].starts_with(promoted), "{place}: {lines:?} {err}");
+        }
+    }
+
+    /// A folder that is there and can not be listed, by-spec or the change
+    /// ledgers' own, with only change keys left and no old spec file: the
+    /// full read, said in one line.
+    #[test]
+    fn bug3106_unlisted_folders_read_every_spec() {
+        use std::os::unix::fs::PermissionsExt;
+        // SAFETY: geteuid takes no pointers and has no preconditions.
+        if crate::test_env::run_path_isolated_test() || unsafe { libc::geteuid() } == 0 {
+            return;
+        }
+        for folder in ["by-spec", ""] {
+            let (keys, err, _) = against_full(|tmp| {
+                let (root, head, env) = store(tmp, 0);
+                std::fs::remove_file(verdict_path(&root, "STORY-11")).unwrap();
+                let dir = root.join(".aida/gate-ledger").join(folder);
+                std::fs::set_permissions(dir, PermissionsExt::from_mode(0o300)).unwrap();
+                (root, head, env)
+            });
+            let notes: Vec<&str> = err
+                .lines()
+                .filter(|l| l.contains("full spec read"))
+                .collect();
+            assert_eq!(notes.len(), 1, "{folder:?}: {err}");
+            let changes = keys.iter().all(|k| ChangeKey::parse(k).is_some());
+            assert!(changes || folder.is_empty(), "{keys:?}");
+        }
+    }
+
     /// THE MAIN TEST: the new selection keeps every approval of the full
     /// read, the map at the open heads is the same, and a pass prints the
     /// same lines as a pass that reads every spec.
@@ -5968,11 +6142,6 @@ mod bug3106_tests {
         for full in [false, true] {
             let tmp = tempfile::tempdir().unwrap();
             let (root, head, _env) = store(tmp.path(), 0);
-            if full {
-                // Not UTF-8: no reader takes it, and the search reads all.
-                let junk = root.join(".aida/review-verdicts/STORY-99.json");
-                std::fs::write(junk, [0xff]).unwrap();
-            }
             let heads = [head.as_str(), C];
             let mut err = Vec::new();
             let keys = approval_keys(&root, &heads, &mut err);
@@ -5980,16 +6149,13 @@ mod bug3106_tests {
             let found = approving(&root, &keys, &heads);
             assert_eq!(found, approving(&root, &all, &heads));
             assert_eq!(found, pairs(&head, &FOUND));
-            assert_eq!(err.is_empty(), !full);
-            let at_heads = |keys| {
-                let map = spec_approvals_by_head(&root, keys).into_iter();
-                map.filter(|(h, _)| heads.contains(&h.as_str()))
-                    .collect::<Vec<_>>()
-            };
-            assert_eq!(at_heads(keys), at_heads(all));
+            assert!(err.is_empty());
+            assert_eq!(at_heads(&root, keys, &heads), at_heads(&root, all, &heads));
+            BUG3106_FULL.set(full);
             let (result, lines, err) = promote_captured(&root);
+            BUG3106_FULL.set(false);
             assert!(result.is_ok(), "{err}");
-            assert_eq!(err.contains("full spec read: "), full, "{err}");
+            assert!(!err.contains("full spec read: "), "{err}");
             runs.push(lines.join("\n").replace(&head[..12], "H"));
         }
         assert_eq!(runs[0], runs[1]);
@@ -6056,7 +6222,8 @@ mod bug3106_tests {
     }
 
     /// Many old specs and two open changes: exactly the specs whose files
-    /// hold an open head are read.
+    /// hold an open head are read, and the ledger files parsed are those that
+    /// hold an open head and those the reads of the found specs need.
     #[test]
     fn bug3106_only_specs_found_at_open_heads_are_read() {
         if crate::test_env::run_path_isolated_test() {
@@ -6065,9 +6232,12 @@ mod bug3106_tests {
         let tmp = tempfile::tempdir().unwrap();
         let (root, head, _env) = store(tmp.path(), 40);
         BUG3106_READ.take();
+        PARSED.take();
         let keys = approval_keys(&root, &[head.as_str(), C], &mut Vec::new());
         spec_approvals_by_head(&root, keys);
         assert_eq!(BUG3106_READ.take(), FOUND);
+        let parsed = ["BUG-8.jsonl", "PR-62.jsonl", "PR-900.jsonl", "PR-903.jsonl"];
+        assert_eq!(PARSED.take(), parsed.map(String::from).into());
     }
 
     /// An unreadable ledger, an unreadable folder and a broken ledger that
@@ -6078,7 +6248,8 @@ mod bug3106_tests {
         if crate::test_env::run_path_isolated_test() {
             return;
         }
-        for (case, mode) in [("PR-62.jsonl", 0), ("by-spec", 0), ("PR-900.jsonl", 0o755)] {
+        let torn = [("PR-900.jsonl", 0o755), ("by-spec/BUG-8.jsonl", 0o755)];
+        for (case, mode) in [("PR-62.jsonl", 0), ("by-spec", 0)].into_iter().chain(torn) {
             let tmp = tempfile::tempdir().unwrap();
             let (root, head, _env) = store(tmp.path(), 0);
             let target = root.join(".aida/gate-ledger").join(case);

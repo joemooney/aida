@@ -1254,7 +1254,9 @@ pub(crate) fn published_at(root: &Path, heads: &[&str], labels: &[String]) -> Re
     let Some((store, tip)) = store_view(root)? else {
         return Ok(Vec::new());
     };
-    let patterns: Vec<&str> = heads.iter().flat_map(|head| ["-e", head]).collect();
+    // A receipt may escape a hex digit of the head. trace:BUG-3106 | ai:claude
+    let all = heads.iter().chain(&super::ledger::project::ESCAPED_DIGITS);
+    let patterns: Vec<&str> = all.flat_map(|pattern| ["-e", pattern]).collect();
     let args = [&["grep", "-lF"][..], &patterns, &[&tip, "--", CHANGES]].concat();
     let out = output(reader(&store, &args))?;
     let stderr = String::from_utf8_lossy(&out.stderr);

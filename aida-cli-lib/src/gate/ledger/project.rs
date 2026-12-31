@@ -5,7 +5,7 @@
 
 use super::event::GateEvent;
 use super::{ledger_dir, store, store_root, ChangeKey};
-use crate::gate::review_verdict::{same_reviewed_sha, verdict_path, JsonObj};
+use crate::gate::review_verdict::{read_verdict_body, same_reviewed_sha, verdict_path, JsonObj};
 use std::path::{Path, PathBuf};
 
 /// A spec ID usable as a file name: no separators, no `..`, no change key.
@@ -315,35 +315,67 @@ pub(crate) fn spec_read_takes(event: &GateEvent, spec: &str) -> bool {
     !event.is_spec_only() && event.verdict_record().is_some() && event.spec.as_deref() == Some(spec)
 }
 
-/// The `keys` whose files hold one of `heads`, by a raw search of the shared
-/// store's files the keys' reads take and the publications. A change ledger
-/// gives the spec of each event the spec read takes; another file its key.
+/// What a file holding a head may contain: JSON can escape a hex digit, and
+/// `serde_json` takes only the small `u` form.
+// trace:BUG-3106 | ai:claude
+pub(crate) const ESCAPED_DIGITS: [&str; 3] = ["\\u003", "\\u004", "\\u006"];
+
+/// The `keys` whose files may hold one of `heads`, by a raw search of the
+/// shared store's files the keys' reads take and the publications. A change
+/// ledger gives the spec of each event the spec read takes; another file its
+/// key. In every doubt the key is kept.
 // trace:BUG-3106 | ai:claude
 pub(crate) fn head_keys(at: &Path, heads: &[&str], keys: &[String]) -> Result<Vec<String>, String> {
+    use std::io::ErrorKind::NotFound;
     let why = |path: &Path, e: &dyn std::fmt::Display| format!("{} ({e})", path.display());
     let root = store_root(at).map_err(|e| why(at, &e))?;
+    let old = verdict_path(at, "x").parent().map(Path::to_path_buf);
+    let dirs = [ledger_dir(&root), ledger_dir(&root).join("by-spec")];
+    for dir in dirs.into_iter().chain(old) {
+        match std::fs::read_dir(&dir) {
+            Err(e) if e.kind() != NotFound => return Err(why(&dir, &e)),
+            _ => {}
+        }
+    }
+    let holds = |body: &str| {
+        heads
+            .iter()
+            .chain(&ESCAPED_DIGITS)
+            .any(|p| body.contains(p))
+    };
     let published = crate::gate::review_publication::published_at(at, heads, keys);
     let mut found = published.map_err(|e| format!("the published reviews ({e:#})"))?;
     for key in keys {
         let change = ChangeKey::parse(key);
-        let spec_files = [verdict_path(at, key), store::unbound_file(&root, key)];
-        let files = change.map_or(spec_files.to_vec(), |c| vec![store::ledger_file(&root, c)]);
-        for path in files {
-            let (body, meta) = (store::read_regular(&path), std::fs::metadata(&path));
-            match meta {
-                Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(why(&path, &e)),
-                Ok(meta) if meta.is_file() && body.is_none() => return Err(why(&path, &"unread")),
-                _ => {}
+        if change.is_none() {
+            // The guarded reader only; a refusal keeps the key.
+            match read_verdict_body(verdict_path(at, key)) {
+                Err(e) if e.kind() == NotFound => {}
+                Ok(body) if !holds(&body) => {}
+                _ => found.push(key.clone()),
             }
-            let body = body.unwrap_or_default();
-            let holds = heads.iter().any(|head| body.contains(head));
-            found.extend((holds && change.is_none()).then(|| key.clone()));
-            let lines = body.lines().filter(|l| holds && change.is_some());
-            for line in lines.filter(|l| !l.trim().is_empty()) {
-                let event: GateEvent = serde_json::from_str(line).map_err(|e| why(&path, &e))?;
-                let spec = event.spec.as_deref().and_then(spec_key);
-                found.extend(spec.filter(|spec| spec_read_takes(&event, spec)));
-            }
+        }
+        let path = change.map_or(store::unbound_file(&root, key), |c| {
+            store::ledger_file(&root, c)
+        });
+        let (body, meta) = (store::read_regular(&path), std::fs::metadata(&path));
+        match meta {
+            Err(e) if e.kind() != NotFound => return Err(why(&path, &e)),
+            Ok(meta) if meta.is_file() && body.is_none() => return Err(why(&path, &"unread")),
+            _ => {}
+        }
+        let body = body.unwrap_or_default();
+        if !holds(&body) {
+            continue;
+        }
+        #[cfg(test)]
+        store::parsed(&path);
+        found.extend(change.is_none().then(|| key.clone()));
+        for line in body.lines().filter(|l| !l.trim().is_empty()) {
+            let event: GateEvent = serde_json::from_str(line).map_err(|e| why(&path, &e))?;
+            let spec = event.spec.as_deref().and_then(spec_key);
+            let takes = |spec: &String| change.is_some() && spec_read_takes(&event, spec);
+            found.extend(spec.filter(takes));
         }
     }
     let found = |key: &&String| found.iter().any(|f| f.eq_ignore_ascii_case(key));

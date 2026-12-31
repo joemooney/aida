@@ -1585,6 +1585,13 @@ fn legacy_verdict_files_are_read_only_through_the_ledger_projection() {
     ];
     const SANCTIONED: &[&str] = &["gate/review_verdict.rs", "gate/ledger/legacy.rs"];
     const ALLOWED: &[(&str, &str, usize, &str)] = &[
+        // trace:BUG-3106 | ai:claude
+        (
+            "gate/ledger/project.rs",
+            "read_verdict_body",
+            1,
+            "approved-heads search: only whether a file may hold an open head; a refusal keeps the key, and read_recorded_verdict reads it",
+        ),
         (
             "gate/ship.rs",
             "read_verdict_body",
