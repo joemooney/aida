@@ -28,12 +28,12 @@ description: |
   ## Not in it
 
   Naming files that are tracked by mistake (BUG-3134, which builds on this one).
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:24:45.729008235Z
-modified_at: 2026-12-30T17:39:01.707733337Z
+modified_at: 2026-12-31T04:06:56.883730712Z
 req_type: Bug
 comments:
 - id: 01a2c7ff-40aa-7531-8ce0-194376737cf6
@@ -128,6 +128,13 @@ history:
       ## Not in it
 
       Naming files that are tracked by mistake (BUG-3134, which builds on this one).
+- id: 01a2ca47-8e73-7961-bb80-17a00d1fb415
+  author: aida-session-start
+  timestamp: 2026-12-31T04:06:56.883726306Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
