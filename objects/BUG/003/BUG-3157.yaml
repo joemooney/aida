@@ -1,0 +1,30 @@
+id: 01a2ca35-0f4b-7fd3-a373-52c37e0d0f20
+spec_id: BUG-3157
+agreed_id: BUG-3157
+title: 'A store-pull test measures the speed of the machine: main red on a loaded runner'
+description: |-
+  Main's CI at 2eec1f8d74f3 was red through one test, store_pull_coalesce::bug_2565_store_pull_coalesce_tests::a_marker_of_a_dead_pull_is_not_waited_for (aida-cli-lib/src/tests/bug_2565_store_pull_coalesce_tests.rs, the assertion `started.elapsed() < Duration::from_secs(5)`). The whole test took 6.7 s on a loaded runner; 8,391 others were green and the commit under test touches other files.
+
+  The assertion wants to say "it did not wait for the marker". A real wait lasts WAIT_BUDGET (30 s). Five seconds measure the load of the machine instead.
+
+  Acceptance criteria
+  1. The tests of this file that prove "not waited for" by a clock no longer depend on how fast the machine is: best through the outcome or a counted wait (a poll that was never entered); if a clock stays, its bound is tied to WAIT_BUDGET and not a number of its own.
+  2. Each of them still fails when the code does wait for a dead or stale marker (shown once by a fault).
+  3. The program's behaviour does not change. A test seam that is a no-op outside of tests is allowed.
+  4. The same pattern in the other tests of this file is looked through; what is found is repaired or named.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T03:46:44.683640040Z
+modified_at: 2026-12-31T03:46:44.683640040Z
+req_type: Bug
+filed_at:
+  code_sha: 1a1bdf02942b6e1a7b6cabbae86f9b07e87bcde9
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 1a1bdf02942
+  vendor: claude
+  session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
