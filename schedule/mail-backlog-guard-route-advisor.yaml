@@ -1,14 +1,8 @@
 job: mail-backlog-guard-route-advisor
-last_run: 2026-12-31T17:01:16.082342010Z
+last_run: 2026-12-31T20:36:42.894009987Z
 last_by:
   seat: advisor
   session: 01a2ccec-ae85-70d2-a914-49b512a6785f
   vendor: claude
 result: done
-note: 'advisor: unread [request] from schedule, 50m old: Scheduled check failed: stalled-reviews; advisor: unread [request] from schedule, 37m old: Scheduled check failed: landing-drought; advisor: unread [request] from review-watch, 31m old: PR-6835: ready to ship after its branch is updated'
-due_since: 2026-12-31T19:59:48.686698033Z
-due_reason: on CronJobFired:mail-backlog-guard-route-advisor
-due_failure:
-  trip_id: mail-backlog-guard-route-advisor@2026-12-31T19:59:48Z
-  job: mail-backlog
-  error: 'advisor: unread [request] from schedule, 50m old: Scheduled check failed: stalled-reviews; advisor: unread [request] from schedule, 37m old: Scheduled check failed: landing-drought; advisor: unread [request] from review-watch, 31m old: PR-6835: ready to ship after its branch is updated'
+note: all three addresses read 13:36
