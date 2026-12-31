@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-31T01:06:46.531433783Z
+modified_at: 2026-12-31T01:11:50.063457565Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18382c08
@@ -752,6 +752,13 @@ comments:
   created_at: 2026-12-31T01:06:46.531433783Z
   modified_at: 2026-12-31T01:06:46.531433783Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c9a6-b0ce-7fb1-b48c-bb1922a8b0e5
+  author: joe
+  content: 'Advisor ruling: PR 6799: As in brief-STORY-4658-s2r2.md: a refusal is code 45 and no lane recorded for this run; session_start asks with main''s own branch; taking back only what is still the drain''s own; the forge''s error in the change''s line; the planning child the same; the dispatch folder is handed to the rule; a claim is no lane.'
+  created_at: 2026-12-31T01:11:14.382268214Z
+  modified_at: 2026-12-31T01:11:14.382268214Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c43c-6ca7-72e0-91c3-1bd987892a1a
