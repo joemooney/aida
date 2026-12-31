@@ -8800,7 +8800,18 @@ fn bug_3151_publication() {
         return;
     }
     bug_3151_cases(&[
-        "text", "retry", "other", "middle", "thread", "note", "merge", "large", "review",
+        "text",
+        "retry",
+        "other",
+        "middle",
+        "thread",
+        "note",
+        "merge",
+        "large",
+        "review",
+        "orders",
+        "many orders",
+        "long order",
     ]);
 }
 
@@ -8853,6 +8864,11 @@ fn bug_3151_warnings() {
     }
     bug_3151_cases(&["listing", "post", "stale", "wrong"]);
 }
+
+// GitLab runs a line that begins with `/` with the account that posts it.
+// trace:BUG-3151 | ai:claude
+const ORDERS: &str = "/approve\na/b and /merge\n  /close\n\t/label x\r\n/merge\ry\r /unlabel\n```\n/shrug\n```\nend\n/close";
+const HARMLESS: &str = "\\/approve\na/b and /merge\n  \\/close\n\t\\/label x\n\\/merge\ry\r \\/unlabel\n```\n\\/shrug\n```\nend\n\\/close";
 
 fn bug_3151_cases(cases: &[&str]) {
     use crate::forge::{fake::RecordingForge, ChangeLookup, ChangeRef};
@@ -8909,6 +8925,21 @@ esac
         let lease = "c0ffee315100";
         let (clone, initial) =
             seat_with_commit(&fx, "publish", lease, "fresh", "work (Refs BUG-1)");
+        let initial = if cases.contains(&"orders") {
+            let message = format!("work (Refs BUG-1)\n\n{ORDERS}");
+            let args = [
+                "commit",
+                "--amend",
+                "-q",
+                "--cleanup=verbatim",
+                "-m",
+                &message,
+            ];
+            git_ok(&clone, &args);
+            git_ok(&clone, &["rev-parse", "HEAD"])
+        } else {
+            initial
+        };
         let forge = RecordingForge {
             opens_as: Some(77),
             metadata_branch: "fresh".into(),
@@ -8959,6 +8990,9 @@ esac
             let footer = "Later rounds: see the comments headed 'Repair round'.";
             assert!(opened.body.ends_with(footer));
             assert_eq!(opened.body.matches(footer).count(), 1);
+            if cases.contains(&"orders") {
+                assert!(opened.body.contains(HARMLESS), "{}", opened.body);
+            }
             assert_eq!(
                 opened
                     .body
@@ -8974,6 +9008,9 @@ esac
                 "note" => &format!("{note}\n\nlane"),
                 "note only" => note,
                 "large" => &format!("first\n{large}"),
+                "orders" => ORDERS,
+                "many orders" => &"/approve\n".repeat(8000),
+                "long order" => &format!("first\n/approve {large}"),
                 _ => mode,
             };
             if mode != "merge only" {
@@ -8982,6 +9019,7 @@ esac
                     &[
                         "commit",
                         "--allow-empty",
+                        "--cleanup=verbatim",
                         "-qm",
                         &format!("work (Refs BUG-1)\n\n{text}"),
                     ],
@@ -9076,7 +9114,19 @@ esac
             let expected = match mode {
                 "text" => "new\n Repair round, commit 0123456789ab",
                 "note" => "lane",
-                "large" => "first\n(cut here: the rest is in the commit message)",
+                "large" | "long order" => "first\n(cut here: the rest is in the commit message)",
+                "orders" => HARMLESS,
+                "many orders" => {
+                    let sent = read("posted");
+                    assert!((65000..=65536).contains(&sent.len()), "{}", sent.len());
+                    let mut lines: Vec<_> = sent.lines().skip(2).collect();
+                    assert_eq!(
+                        lines.pop(),
+                        Some("(cut here: the rest is in the commit message)")
+                    );
+                    assert!(lines.iter().all(|line| *line == "\\/approve"));
+                    continue;
+                }
                 "retry" | "other" | "middle" | "thread" | "merge" | "review" => mode,
                 _ => {
                     assert_eq!(read("posted"), "", "{provider} {mode}");

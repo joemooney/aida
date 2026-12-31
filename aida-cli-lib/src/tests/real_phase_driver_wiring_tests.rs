@@ -615,9 +615,11 @@ fn orchestrator_pr_body_names_orchestrator_opened_fallback() {
     let (title, body) = orchestrator_pr_title_and_body(
         "[AI:codex] fix(orchestrator): recover missing PR (BUG-893)\n\n\
          Test plan:\n\
-         - cargo test -p aida-cli-lib real_phase_driver_wiring_tests",
+         - cargo test -p aida-cli-lib real_phase_driver_wiring_tests\n\
+         /merge",
     )
     .unwrap();
+    assert!(body.ends_with("\n\\/merge"), "{body}"); // trace:BUG-3151 | ai:claude
 
     assert_eq!(
         title,

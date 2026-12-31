@@ -179,6 +179,12 @@ those lines can supply completion credit in squash commits. Failed exits retain
 Refs and preserve the sanitized declaration body.
 <!-- trace:BUG-2493 | ai:codex -->
 
+When the text of a commit becomes the description of a new request or a comment
+on one, a line that begins with `/` gets a backslash before it. GitLab would run
+it as a command of your account. So `/assign` in a commit text does nothing on
+GitLab, also with `aida ship`; run such a command at the request itself.
+<!-- trace:BUG-3151 | ai:claude -->
+
 Either way the commit runs inside AIDA's own sandbox on the seat's leased
 branch, with the seat's hooks and config off and the host's git identity.
 Before anything is committed, the message's spec trailer and an explicit

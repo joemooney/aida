@@ -839,7 +839,8 @@ pub(crate) fn recover_open_change(probe_repo: &std::path::Path, branch: &str) ->
         branch: branch.to_string(),
         base: crate::forge::default_branch_of(probe_repo),
         title,
-        body: derive_pr_body_from_commit(&commit_msg),
+        // trace:BUG-3151 | ai:claude
+        body: pr_ship::without_commands(&derive_pr_body_from_commit(&commit_msg)),
         draft: false,
     };
     // trace:BUG-2826 | ai:claude

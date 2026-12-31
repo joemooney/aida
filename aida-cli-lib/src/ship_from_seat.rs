@@ -3273,7 +3273,8 @@ fn describe_lookup(lookup: &crate::forge::ChangeLookup) -> String {
 /// that it was published from the seat by the host.
 // trace:BUG-HOME-038 | ai:claude
 pub(crate) fn seat_pr_body(message: &str, seat_name: &str) -> String {
-    let mut body = crate::pr_ship::derive_pr_body_from_commit(message);
+    let body = crate::pr_ship::derive_pr_body_from_commit(message);
+    let mut body = crate::pr_ship::without_commands(&body);
     if !body.trim().is_empty() {
         body.push_str("\n\n");
     }
@@ -3385,7 +3386,8 @@ fn post_repair_text(
     {
         return Ok(());
     }
-    let mut comment = format!("{heading}\n\n{text}");
+    // Before the cut, which only removes whole lines and keeps the forge's limit.
+    let mut comment = crate::pr_ship::without_commands(&format!("{heading}\n\n{text}"));
     const CUT: &str = "\n(cut here: the rest is in the commit message)";
     if comment.len() > 65536 {
         let limit = comment.floor_char_boundary(65536 - CUT.len());
