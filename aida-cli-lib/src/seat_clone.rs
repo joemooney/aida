@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 
 use crate::leases::SessionLease;
 use aida_core::primary_checkout::{refuse_primary_checkout, remove_checkout};
-use anyhow::{Context, Result};
+use anyhow::{Context, Error, Result};
 
 /// Where `create` writes the marker naming the clone's main checkout,
 /// relative to the clone root. `.aida/*` is excluded from git in the clone.
@@ -270,8 +270,9 @@ fn run(mut cmd: std::process::Command, what: &str) -> Result<String> {
 /// Only failure of the origin-clone command permits the unset knob to
 /// fall back. Destination preparation, pinning and checkout failures still refuse.
 // trace:TASK-2300 | ai:codex
+// trace:BUG-3115 | ai:codex
 #[derive(Debug)]
-struct OriginCloneFailure(String);
+struct OriginCloneFailure(String, Option<String>, String);
 
 impl std::fmt::Display for OriginCloneFailure {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -282,11 +283,17 @@ impl std::error::Error for OriginCloneFailure {}
 
 /// An explicit clone never downgrades; the default names the origin failure.
 // trace:TASK-2300 | ai:codex
-pub(crate) fn origin_failure_fallback(explicit: bool, error: &anyhow::Error) -> Option<String> {
-    if explicit || error.downcast_ref::<OriginCloneFailure>().is_none() {
+pub(crate) fn origin_failure_fallback(explicit: bool, err: &Error) -> Option<(String, &str)> {
+    if explicit {
         return None;
     }
-    Some("this contained seat gets a linked worktree because cloning from `origin` failed or timed out; check origin reachability and credentials".into())
+    let mut note = "this contained seat gets a linked worktree because cloning from `origin` failed or timed out; check origin reachability and credentials".to_string();
+    let OriginCloneFailure(_, timeout, failure) = err.downcast_ref()?;
+    if let Some(detail) = timeout {
+        note.push('\n');
+        note.push_str(detail);
+    }
+    Some((note, timeout.as_deref().unwrap_or(failure)))
 }
 
 /// The loud refusal when a contained seat cannot get its clone. Callers may
@@ -568,18 +575,29 @@ fn cleanup_failed_clone(
             anyhow::anyhow!("{error:#}; base-pin cleanup failed: {cleanup:#}"),
         );
     }
-    let origin_failed = error.downcast_ref::<OriginCloneFailure>().is_some();
-    let refused = refusal(dest, error);
-    if origin_failed {
-        anyhow::Error::new(OriginCloneFailure(refused.to_string()))
-    } else {
-        refused
+    // trace:BUG-3115 | ai:codex
+    let mut failure = match error.downcast::<OriginCloneFailure>() {
+        Ok(failure) => failure,
+        Err(error) => return refusal(dest, error),
+    };
+    let mut message = failure.0;
+    if failure.1.is_some() {
+        message.push_str(" Nothing was started. It is safe to try again.");
     }
+    failure.0 = refusal(dest, anyhow::anyhow!(message)).to_string();
+    anyhow::Error::new(failure)
 }
 
-// trace:TASK-2300 | ai:codex
-fn run_origin_clone(cmd: std::process::Command, timeout: std::time::Duration) -> Result<()> {
+// trace:TASK-2300 BUG-3115 | ai:codex
+const ORIGIN_CLONE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+
+fn run_origin_clone(main: &Path, cmd: std::process::Command) -> Result<()> {
     const CAP: u64 = 1024 * 1024;
+    #[cfg(not(test))]
+    let timeout = ORIGIN_CLONE_TIMEOUT;
+    #[cfg(test)]
+    let timeout = tests::CLONE_LIMIT.get();
+    let start = std::time::Instant::now();
     match crate::command_output_with_timeout_capped(cmd, timeout, CAP) {
         crate::BoundedCommandOutput::Completed(out)
             if out.stdout.len() as u64 > CAP || out.stderr.len() as u64 > CAP =>
@@ -588,14 +606,30 @@ fn run_origin_clone(cmd: std::process::Command, timeout: std::time::Duration) ->
         }
         crate::BoundedCommandOutput::Completed(out) if out.status.success() => Ok(()),
         crate::BoundedCommandOutput::Completed(out) => {
-            Err(anyhow::Error::new(OriginCloneFailure(format!(
+            let message = format!(
                 "git could not clone origin: {}",
                 String::from_utf8_lossy(&out.stderr).trim()
-            ))))
+            );
+            let detail = crate::gitlab_project_create::redact_url_userinfo(
+                message.lines().next().unwrap_or_default(),
+            );
+            Err(OriginCloneFailure(message, None, detail).into())
         }
-        crate::BoundedCommandOutput::TimedOut => Err(anyhow::Error::new(OriginCloneFailure(
-            "git clone from origin timed out".into(),
-        ))),
+        crate::BoundedCommandOutput::TimedOut => {
+            let seconds = start.elapsed().as_secs_f64();
+            let path = crate::cast_recording::shell_quote(&main.to_string_lossy());
+            let detail = format!(
+                "git clone from origin timed out after {seconds:.3} seconds (limit: {} seconds). \
+                 A common cause is that this checkout fetches only some branches, so the clone \
+                 loads the others from origin. Check with `git -C {path} config --get-all remote.origin.fetch`.",
+                timeout.as_secs_f64()
+            );
+            Err(anyhow::Error::new(OriginCloneFailure(
+                detail.clone(),
+                Some(detail),
+                String::new(),
+            )))
+        }
         crate::BoundedCommandOutput::SpawnFailed => {
             anyhow::bail!("could not start git to clone origin")
         }
@@ -640,7 +674,7 @@ fn clone_and_checkout(
             crate::forge::batch_mode_ssh_command(main),
         )
         .stdin(std::process::Stdio::null());
-    run_origin_clone(clone, std::time::Duration::from_secs(30))?;
+    run_origin_clone(main, clone)?;
 
     let mut checkout = git(dest);
     checkout.args(["checkout", "--quiet", "--no-track", "-b", branch, base_sha]);
@@ -3221,7 +3255,7 @@ const UNPUSHED_COUNT_SCRIPT: &str = concat!(
 );
 
 /// A full 40- or 64-hex object id.
-fn is_full_oid(oid: &str) -> bool {
+pub(crate) fn is_full_oid(oid: &str) -> bool {
     (oid.len() == 40 || oid.len() == 64) && oid.chars().all(|c| c.is_ascii_hexdigit())
 }
 
@@ -6953,6 +6987,34 @@ pub(crate) fn checked_out_branch(clone_root: &Path) -> Option<String> {
         .strip_prefix("ref: refs/heads/")
         .filter(|b| !b.is_empty())
         .map(str::to_string)
+}
+
+// trace:BUG-3122 | ai:codex
+pub(crate) fn has_tracking_ref(tree: &Path, branch: &str) -> bool {
+    use aida_core::seat_clone_detect::{read_regular_file, read_regular_file_result_with_limit};
+    let valid = branch
+        .split('/')
+        .all(|part| !part.is_empty() && !part.starts_with('.'));
+    if !valid || checked_out_branch(tree).as_deref() != Some(branch) {
+        return false;
+    }
+    let git = tree.join(".git");
+    // A clone with many refs has a list far above the usual 64 KiB.
+    let packed = read_regular_file_result_with_limit(&git.join("packed-refs"), 16 << 20);
+    let packed = packed.is_ok_and(|refs| {
+        refs.lines()
+            .filter_map(|line| line.split_once(" refs/remotes/"))
+            .any(|(oid, name)| {
+                is_full_oid(oid) && name.split_once('/').is_some_and(|(_, b)| b == branch)
+            })
+    });
+    packed
+        || std::fs::read_dir(git.join("refs/remotes")).is_ok_and(|remotes| {
+            remotes.flatten().any(|remote| {
+                let path = remote.path().join(branch);
+                read_regular_file(&path).is_some_and(|oid| is_full_oid(oid.trim()))
+            })
+        })
 }
 
 /// How [`destroy`] treats a clone holding work origin does not have.

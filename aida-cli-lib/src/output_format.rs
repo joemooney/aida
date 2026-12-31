@@ -130,6 +130,7 @@ pub(crate) fn parse_output_format(raw: Option<&str>) -> Option<OutputFormat> {
 pub(crate) fn output_format_override() -> Option<OutputFormat> {
     aida_term::output_format::output_format_override().map(from_term)
 }
+#[cfg(test)]
 pub(crate) fn toon_switch_hint_applies(
     pin: Option<OutputFormat>,
     env: Option<&str>,

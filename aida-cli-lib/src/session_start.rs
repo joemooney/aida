@@ -2963,7 +2963,19 @@ pub(crate) fn session_start_with_receipt(
             Some(&branch_name),
             (clone_reentry || reuse_existing_worktree_path).then_some(worktree_path.as_path()),
         )?;
-        if !branch_exists_anywhere(&project_root, &branch_name) {
+        // trace:BUG-3115 | ai:codex
+        if !session_git_ref_exists(&project_root, &format!("refs/heads/{branch_name}"))
+            && !aida_core::git_ops::probe_remote_branch(&project_root, "origin", &branch_name)
+                .map_err(|error| {
+                    let detail = crate::gitlab_project_create::redact_url_userinfo(
+                        error.to_string().lines().next().unwrap_or_default(),
+                    );
+                    anyhow::anyhow!(
+                        "could not look up open change head `{branch_name}` because origin did not answer: \
+                         {detail}. Nothing was started. It is safe to try again."
+                    )
+                })?
+        {
             anyhow::bail!("open change head `{branch_name}` is unavailable locally and on origin; refusing to fork from the default branch");
         }
         align_reused_pr_branch(&project_root, &branch_name)?;
@@ -3073,7 +3085,7 @@ pub(crate) fn session_start_with_receipt(
         match crate::seat_clone::create(&project_root, &worktree_path, &branch_name, &base_ref) {
             Ok(created) => Some(created),
             Err(error) => {
-                let Some(note) = crate::seat_clone::origin_failure_fallback(
+                let Some((note, detail)) = crate::seat_clone::origin_failure_fallback(
                     fetch_base.is_some() || crate::seat_clone::seat_tree_is_explicit(&project_root),
                     &error,
                 ) else {
@@ -3083,11 +3095,12 @@ pub(crate) fn session_start_with_receipt(
                 // Host git refuses even a linked worktree under that name, so
                 // do not create one or silently ignore the requested --path.
                 // trace:TASK-2300 | ai:codex
+                // trace:BUG-3140 | ai:codex
                 if explicit_path.is_some() {
                     anyhow::bail!(
                         "cloning from origin failed or timed out, but --path {} is reserved for \
                          private seat clones and cannot host a worktree fallback; drop --path \
-                         to use an automatic worktree, or choose an ordinary worktree path",
+                         to use an automatic worktree, or choose an ordinary worktree path\n{detail}",
                         worktree_path.display()
                     );
                 }

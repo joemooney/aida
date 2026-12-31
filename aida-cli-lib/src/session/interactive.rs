@@ -650,47 +650,12 @@ fn sanitize_for_tsv(s: &str) -> String {
     s.replace(['\t', '\n', '\r'], " ")
 }
 
-/// Replace this process with `claude --permission-mode <mode>`. When `name`
-/// is `Some(...)`, also passes `--name <n>` so the launched session is
-/// labeled in the /resume picker and terminal title. trace:TASK-31 | ai:claude
-/// STORY-42 / TASK-112: replace this process with `claude
-/// --permission-mode <mode> [--name <n>] --session-id <uuid>
-/// <initial_prompt>`. The initial prompt becomes claude's first message
-/// — pass `/aida-pickup` / `/aida-review --pr N` so the agent routes
-/// into the right skill on launch with no extra typing. `aida queue
-/// work` mints the UUID up front so it can record it in the session
-/// manifest (and a later `--resume` can find the conversation) before
-/// `exec` replaces this process. `session_id` must be a valid UUID —
-/// claude rejects anything else. trace:STORY-42, TASK-112 | ai:claude
-// trace:TASK-1594 | ai:claude
-pub fn exec_claude_with_session(
-    host_main: Option<&Path>,
-    permission_mode: Option<&str>,
-    name: Option<&str>,
-    initial_prompt: &str,
-    session_id: &str,
-    contained: bool,
-    model: Option<&str>,
-    grant_id: Option<&str>,
-) -> Result<()> {
-    exec_claude(
-        host_main,
-        permission_mode,
-        name,
-        Some(initial_prompt),
-        Some(session_id),
-        contained,
-        model,
-        grant_id,
-    )
-}
-
 /// Build the argv (after the `claude` program name) for an interactive
 /// `aida queue work` launch — `--permission-mode`, optional `--name` /
 /// `--session-id`, and a trailing positional initial prompt. Shared by
-/// `exec_claude` (process replacement) and the interactive reviewer launch
-/// plan ([`interactive_reviewer_launch_plan`], spawn + wait, BUG-226/BUG-1607)
-/// so the launch paths can never drift.
+/// [`build_claude_exec_command`] (process replacement) and the interactive
+/// reviewer launch plan ([`interactive_reviewer_launch_plan`], spawn + wait,
+/// BUG-226/BUG-1607) so the launch paths can never drift.
 /// trace:BUG-226 | ai:claude
 ///
 /// STORY-495: `permission_mode` is `Option<&str>`. `None` omits
@@ -836,40 +801,6 @@ pub(crate) fn interactive_claude_program_and_args(
     os_wrapped_program_and_args(host_main, &cwd, "claude", args)
 }
 
-// trace:TASK-1594 | ai:claude
-fn exec_claude(
-    host_main: Option<&Path>,
-    permission_mode: Option<&str>,
-    name: Option<&str>,
-    initial_prompt: Option<&str>,
-    session_id: Option<&str>,
-    contained: bool,
-    model: Option<&str>,
-    grant_id: Option<&str>,
-) -> Result<()> {
-    let mut cmd = build_claude_exec_command(
-        host_main,
-        permission_mode,
-        name,
-        initial_prompt,
-        session_id,
-        contained,
-        model,
-        grant_id,
-    )?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::process::CommandExt;
-        let err = cmd.exec();
-        anyhow::bail!("failed to exec claude: {}", err);
-    }
-    #[cfg(not(unix))]
-    {
-        let status = cmd.status().context("failed to spawn claude")?;
-        std::process::exit(status.code().unwrap_or(1));
-    }
-}
-
 // trace:STORY-994 | ai:codex
 struct TerminalTitleRestoreGuard(Option<crate::agent_registry::TerminalTitleRestore>);
 
@@ -975,6 +906,7 @@ fn run_claude_session(
 /// BUG-226: spawn `claude --resume <id>` and wait — the spawn counterpart
 /// of `exec_claude_resume` for the standalone reviewer summary path.
 /// trace:BUG-226 | ai:claude
+#[cfg(test)]
 pub fn spawn_claude_resume(
     host_main: Option<&Path>,
     id: &str,
@@ -984,7 +916,8 @@ pub fn spawn_claude_resume(
     spawn_claude_resume_with_grant(host_main, id, permission_mode, contained, None, None)
 }
 
-/// BUG-2149: [`spawn_claude_resume`] with an explicit seat grant for the
+/// Spawn `claude --resume <id>` and wait, the spawn counterpart of
+/// [`exec_claude_resume`]. BUG-2149: with an explicit seat grant for the
 /// child, so a caller that minted the child's grant knows exactly which grant
 /// the resumed session records under. `None` inherits the ambient grant.
 /// `prompt` supplies a new message when refreshing policy in an older thread.
@@ -1258,10 +1191,10 @@ pub(crate) const CODEX_MCP_PLUGIN_NOTE: &str =
     "config-file servers only; MCP servers contributed by Codex plugins are not covered";
 
 /// TASK-895: replace this process with an interactive `codex <prompt>` session —
-/// the Codex analogue of [`exec_claude_with_session`], for a Codex tab hosted by
-/// the AIDA TUI. The hosted `aida queue work` process is replaced by `codex`, so
-/// all lease / worktree / manifest setup has already run by the time this is
-/// reached.
+/// the Codex analogue of [`build_claude_exec_command`], for a Codex tab hosted
+/// by the AIDA TUI. The hosted `aida queue work` process is replaced by
+/// `codex`, so all lease / worktree / manifest setup has already run by the
+/// time this is reached.
 // trace:BUG-2006 | ai:antigravity
 // trace:STORY-2326 | ai:codex
 pub(crate) fn build_codex_session_command(
@@ -1538,8 +1471,8 @@ pub(crate) fn finalize_codex_resume(
 /// vendor); no process is spawned. Every interactive reviewer launch site
 /// (the standalone `aida queue work --role reviewer` launch and the inline
 /// `aida review` / `aida human review` launch) builds its plan through this
-/// ONE function and then hands it to [`spawn_reviewer_launch_plan`], so a
-/// vendor knob can never route one site and miss the other — the exact
+/// ONE function and then hands it to [`spawn_reviewer_launch_plan_granted`], so
+/// a vendor knob can never route one site and miss the other — the exact
 /// BUG-1607 failure mode. Unit-tested directly, without spawning
 /// `claude`/`codex`.
 // trace:BUG-1607 | ai:claude
@@ -1695,6 +1628,7 @@ pub(crate) fn build_advisor_interactive_command(
 /// returning the exit status — the only place an interactive reviewer
 /// launch plan is actually turned into a process.
 // trace:BUG-1607 | ai:claude
+#[cfg(test)]
 pub(crate) fn spawn_reviewer_launch_plan(
     plan: &ReviewerLaunchPlan,
     project_root: &std::path::Path,
@@ -1702,8 +1636,8 @@ pub(crate) fn spawn_reviewer_launch_plan(
     spawn_reviewer_launch_plan_granted(plan, project_root, None).map(|(status, _)| status)
 }
 
-/// BUG-2149: [`spawn_reviewer_launch_plan`], also returning the id of the
-/// child reviewer grant it issued.
+/// Spawn the reviewer that `plan` describes and wait for it. BUG-2149: returns
+/// its exit status and the id of the child reviewer grant it issued.
 // trace:BUG-2149 | ai:claude
 pub(crate) fn spawn_reviewer_launch_plan_granted(
     plan: &ReviewerLaunchPlan,

@@ -8,6 +8,136 @@ use super::*;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+// trace:BUG-3115 | ai:codex
+thread_local! {
+    pub(super) static CLONE_LIMIT: std::cell::Cell<std::time::Duration> = const {
+        std::cell::Cell::new(ORIGIN_CLONE_TIMEOUT)
+    };
+}
+
+#[cfg(unix)]
+#[test]
+fn bug_3115_clone_failure() {
+    let mut git = Command::new("/bin/sh");
+    git.args(["-c", "echo refused >&2; exit 1"]);
+    let error = run_origin_clone(Path::new("."), git).unwrap_err();
+    assert_eq!(error.to_string(), "git could not clone origin: refused");
+}
+
+pub(super) fn offline_git(fx: &Fixture) {
+    offline_git_with(fx, "exec /bin/sleep 30");
+}
+
+fn offline_git_with(fx: &Fixture, clone: &str) {
+    let (_, _, git) = super::s4_host_git_tests::git_shim(fx);
+    crate::test_exec::write_executable(&fx.root.join("git"), format!(
+        "#!/bin/sh\ncase \"$*\" in\nclone*) echo \"$*\" >&2; {clone};;\n\
+         *ls-remote*) git_url=$('{git}' config remote.origin.url); echo \"$git_url\" >&2; exit 1;;\nesac\nexec '{git}' \"$@\"\n"
+    ));
+    let url = "https://user:secret3115@example.invalid/repo";
+    git_ok(&fx.main, &["config", "remote.origin.url", url]);
+}
+
+#[test]
+fn bug_3115_clone_timeout() {
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(stderr.contains("this contained seat gets a linked worktree because cloning from `origin` failed or timed out"));
+        assert_eq!(stderr.matches("fetches only some branches").count(), 2);
+        assert!(!stderr.contains("secret3115"));
+        assert!(!String::from_utf8_lossy(&output.stdout).contains("secret3115"));
+        return;
+    }
+    let fx = fixture();
+    let mut ambient =
+        crate::test_env::AmbientGuard::hermetic_with_seat(&fx.main, "implementer", &[]);
+    offline_git(&fx);
+    let env = aida_core::exec_context::Environment::capture();
+    let path = env.var("PATH").unwrap();
+    ambient.set_key("PATH", format!("{}:{path}", fx.root.display()));
+    CLONE_LIMIT.set(std::time::Duration::from_millis(50));
+    let config = fx.main.join(".aida/config.toml");
+    std::fs::create_dir_all(config.parent().unwrap()).unwrap();
+    std::fs::write(&config, "[contained]\nseat_tree = \"clone\"\n").unwrap();
+    let error = contained_start("TASK-2300", None).unwrap_err();
+    assert!(error.is::<OriginCloneFailure>(), "{error:#}");
+    assert_eq!(crate::orchestrator_leases::exit_code_for_error(&error), 1);
+    let text = error.to_string();
+    assert!(text.contains("seconds (limit: 0.05 seconds)"), "{text}");
+    assert!(text.contains("loads the others from origin"));
+    let main = crate::cast_recording::shell_quote(fx.main.to_str().unwrap());
+    assert!(text.contains(&format!(
+        "git -C {main} config --get-all remote.origin.fetch"
+    )));
+    assert!(text.contains("Nothing was started. It is safe to try again."));
+    eprintln!("{text}");
+    std::fs::remove_file(config).unwrap();
+    contained_start("TASK-2300", None).unwrap();
+}
+
+// trace:BUG-3140 | ai:codex
+fn reserved_failure(clone: &str, limit: std::time::Duration) -> String {
+    let fx = fixture();
+    let mut ambient =
+        crate::test_env::AmbientGuard::hermetic_with_seat(&fx.main, "implementer", &[]);
+    offline_git_with(&fx, clone);
+    let env = aida_core::exec_context::Environment::capture();
+    let path = env.var("PATH").unwrap();
+    ambient.set_key("PATH", format!("{}:{path}", fx.root.display()));
+    CLONE_LIMIT.set(limit);
+    let path = fx.root.join("aida-seat-offline");
+    let error = contained_start("TASK-2300", path.to_str()).unwrap_err();
+    assert_eq!(crate::orchestrator_leases::exit_code_for_error(&error), 1);
+    assert!(!path.exists());
+    assert!(crate::list_leases(&fx.main).is_empty());
+    assert!(!ref_exists(&fx.main, &pin_ref(&path).unwrap()));
+    let text = error.to_string();
+    assert!(text.contains("reserved for private seat clones and cannot host a worktree fallback"));
+    assert!(text.contains("drop --path to use an automatic worktree"));
+    assert!(!text.contains("gets a linked worktree"));
+    text
+}
+
+#[test]
+fn bug_3140_reserved_timeout() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let text = reserved_failure("exec /bin/sleep 30", std::time::Duration::from_millis(50));
+    let detail = text.lines().nth(1).unwrap();
+    let elapsed = detail.split_once("timed out after ").unwrap().1;
+    let elapsed = elapsed.split_once(' ').unwrap().0;
+    assert!(elapsed.parse::<f64>().unwrap() >= 0.05);
+    assert!(detail.contains("seconds (limit: 0.05 seconds)"));
+    assert!(detail.contains("fetches only some branches"));
+    assert!(detail.contains("config --get-all remote.origin.fetch"));
+}
+
+#[test]
+fn bug_3140_reserved_credentials() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let text = reserved_failure(
+        "echo second >&2; exit 1",
+        std::time::Duration::from_secs(20),
+    );
+    assert!(!text.contains("user") && !text.contains("secret3115"));
+    assert!(text.contains("https://***@example.invalid/repo"));
+    assert!(!text.contains("second"));
+}
+
+#[test]
+fn bug_3140_automatic_note() {
+    CLONE_LIMIT.set(std::time::Duration::from_millis(50));
+    let mut stall = Command::new("/bin/sleep");
+    stall.arg("30");
+    let error = run_origin_clone(Path::new("."), stall).unwrap_err();
+    let (note, _) = origin_failure_fallback(false, &error).unwrap();
+    let expected = format!("this contained seat gets a linked worktree because cloning from `origin` failed or timed out; check origin reachability and credentials\n{error}");
+    assert_eq!(note, expected);
+}
+
 pub(super) fn git_ok(dir: &Path, args: &[&str]) -> String {
     let out = crate::test_git::git_command()
         .arg("-C")
@@ -1738,6 +1868,7 @@ fn task_2300_default_origin_failure_falls_back_and_cleans_clone_resources() {
                 error.contains("reserved") && error.contains("drop --path"),
                 "{error}"
             );
+            assert!(error.contains("\ngit could not clone origin: fatal:"));
             assert!(!requested.exists());
             assert!(crate::list_leases(&fx.main).is_empty());
             assert!(git_ok(
@@ -1791,7 +1922,7 @@ fn task_2300_origin_failure_note_and_explicit_clone_policy() {
     );
     let dest = fx.root.join("aida-seat-offline");
     let error = create(&fx.main, &dest, "offline", "main").unwrap_err();
-    let note = origin_failure_fallback(false, &error).expect("default fallback note");
+    let (note, _) = origin_failure_fallback(false, &error).expect("default fallback note");
     assert!(
         note.contains("linked worktree") && note.contains("`origin`"),
         "{note}"
@@ -1838,15 +1969,13 @@ fn task_2300_clone_timeout_falls_back_but_spawn_failure_refuses() {
     let mut stall = Command::new("/bin/sh");
     stall.args(["-c", "exec /bin/sleep 30"]);
     let start = std::time::Instant::now();
-    let error = run_origin_clone(stall, std::time::Duration::from_millis(30)).unwrap_err();
+    CLONE_LIMIT.set(std::time::Duration::from_millis(30));
+    let error = run_origin_clone(Path::new("."), stall).unwrap_err();
     assert!(start.elapsed() < std::time::Duration::from_secs(5));
     assert!(origin_failure_fallback(false, &error).is_some());
     assert!(origin_failure_fallback(true, &error).is_none());
-    let error = run_origin_clone(
-        Command::new("/nonexistent/aida-git"),
-        std::time::Duration::from_millis(30),
-    )
-    .unwrap_err();
+    let error =
+        run_origin_clone(Path::new("."), Command::new("/nonexistent/aida-git")).unwrap_err();
     assert!(origin_failure_fallback(false, &error).is_none());
 }
 
@@ -1859,14 +1988,10 @@ fn task_2300_failed_cleanup_refuses_fallback() {
     let dest = fx.root.join("aida-seat-cleanup-failed");
     let pin = pin_ref(&dest).unwrap();
     git_ok(&fx.main, &["update-ref", &pin, "HEAD"]);
+    let failure = || anyhow::Error::new(OriginCloneFailure("offline".into(), None, String::new()));
     // An unexpected file cannot be removed as a clone directory.
     std::fs::write(&dest, "retain this unexpected allocation").unwrap();
-    let error = cleanup_failed_clone(
-        &fx.main,
-        &dest,
-        &pin,
-        anyhow::Error::new(OriginCloneFailure("origin unavailable".into())),
-    );
+    let error = cleanup_failed_clone(&fx.main, &dest, &pin, failure());
     assert!(
         error.to_string().contains("clone cleanup failed"),
         "{error:#}"
@@ -1880,12 +2005,7 @@ fn task_2300_failed_cleanup_refuses_fallback() {
     std::fs::create_dir(&dest).unwrap();
     let lock = fx.main.join(".git").join(format!("{pin}.lock"));
     std::fs::write(&lock, "held by another writer").unwrap();
-    let error = cleanup_failed_clone(
-        &fx.main,
-        &dest,
-        &pin,
-        anyhow::Error::new(OriginCloneFailure("origin unavailable".into())),
-    );
+    let error = cleanup_failed_clone(&fx.main, &dest, &pin, failure());
     assert!(
         error.to_string().contains("base-pin cleanup failed"),
         "{error:#}"

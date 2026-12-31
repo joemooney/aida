@@ -2152,16 +2152,62 @@ fn story_4595_strict_read_marks_count_as_checked() {
 
 /// `select` in a thread of its own: a test that waits on a pipe fails.
 fn select_alone(root: &Path) -> Value {
+    let store = root.join(".aida-store");
+    let limit = std::time::Duration::from_secs(20);
+    alone(root, limit, move |root| {
+        select(root, &store, 1000).unwrap().0
+    })
+}
+
+/// `work` on a thread of its own under the environment guard. The limit
+/// starts once the guard is held: waiting behind other tests is no block.
+// trace:BUG-3153 | ai:claude
+fn alone<T: Send + 'static>(
+    root: &Path,
+    limit: std::time::Duration,
+    work: impl FnOnce(&Path) -> T + Send + 'static,
+) -> T {
     let root = root.to_path_buf();
+    let (held, guarded) = std::sync::mpsc::channel();
     let (send, receive) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         let _guard = AmbientGuard::hermetic(&root, None);
-        let report = select(&root, &root.join(".aida-store"), 1000).unwrap().0;
-        send.send(report).unwrap();
+        held.send(()).unwrap();
+        let _ = send.send(work(&root));
     });
-    receive
-        .recv_timeout(std::time::Duration::from_secs(20))
-        .expect("blocked")
+    guarded.recv().expect("the guard is taken");
+    receive.recv_timeout(limit).expect("blocked")
+}
+
+/// Another thread holds the guard longer than the limit: no block.
+// trace:BUG-3153 | ai:claude
+#[test]
+fn bug_3153_the_limit_starts_once_the_guard_is_held() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().to_path_buf();
+    let (taken, holding) = std::sync::mpsc::channel();
+    let other = root.clone();
+    let holder = std::thread::spawn(move || {
+        let _guard = AmbientGuard::hermetic(&other, None);
+        taken.send(()).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(1500));
+    });
+    holding.recv().unwrap();
+    let limit = std::time::Duration::from_millis(500);
+    assert_eq!(alone(&root, limit, |_| 7), 7);
+    holder.join().unwrap();
+}
+
+/// A wait inside the work still fails within the limit.
+// trace:BUG-3153 | ai:claude
+#[test]
+#[should_panic(expected = "blocked")]
+fn bug_3153_a_wait_in_the_work_still_fails() {
+    let tmp = tempfile::tempdir().unwrap();
+    let limit = std::time::Duration::from_millis(200);
+    alone(tmp.path(), limit, |_| {
+        std::thread::sleep(std::time::Duration::from_secs(2))
+    });
 }
 
 fn work_folder(root: &Path, name: &str) -> PathBuf {

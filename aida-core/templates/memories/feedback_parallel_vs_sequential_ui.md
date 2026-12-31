@@ -22,4 +22,4 @@ metadata:
 
 Then pick the matching format, and don't cross-reference one spec's format from another unless the shapes genuinely match.
 
-Composes with [[run-help-before-suggesting-flags]] and [[precise-lifecycle-vocabulary]] — same family: verify the actual shape before specifying its UX.
+Composes with [[feedback_run_help_before_suggesting_flags]] and [[feedback_precise_lifecycle_vocabulary]] — same family: verify the actual shape before specifying its UX.

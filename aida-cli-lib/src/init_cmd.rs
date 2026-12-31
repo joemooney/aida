@@ -3549,6 +3549,8 @@ pub(crate) fn handle_init_distributed_worktree(
             return Ok(false);
         }
         maybe_repair_codex_hooks_on_reinit(&cwd, agent, no_hooks)?;
+        // trace:BUG-3113 | ai:codex
+        crate::gitignore_entries::hint_missing_rule(&cwd);
         eprintln!(
             "{} AIDA distributed mode is already initialized (.aida/config.toml exists).",
             "!".yellow()
@@ -4727,6 +4729,8 @@ pub(crate) fn handle_init_distributed_sibling(
     // repair could run. trace:BUG-1587 | ai:codex
     if sibling_init_marker_exists(&cwd) && !force {
         maybe_repair_codex_hooks_on_reinit(&cwd, agent, no_hooks)?;
+        // trace:BUG-3113 | ai:codex
+        crate::gitignore_entries::hint_missing_rule(&cwd);
         eprintln!(
             "{} AIDA distributed mode is already initialized (.aida/config.toml exists).",
             "!".yellow()
@@ -5599,6 +5603,30 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
         refuse_init_mode_in_adopted_clone(&std::env::current_dir()?, "--minimal")?;
         handle_init_minimal(*force)?;
         return Ok(());
+    }
+    // trace:BUG-3146 | ai:codex
+    let root = std::path::Path::new(dir.as_deref().unwrap_or("."));
+    for path in [".gitignore", ".aida/.gitignore"] {
+        if let Ok(metadata) = root.join(path).metadata() {
+            use std::os::unix::fs::{FileTypeExt, MetadataExt};
+            let kind = metadata.file_type();
+            // Agent sandboxes put the null device where an ignore file is
+            // missing; it reads as empty at once, for aida and for git.
+            let null = || std::fs::metadata("/dev/null").is_ok_and(|n| n.rdev() == metadata.rdev());
+            if kind.is_file() || kind.is_dir() || (kind.is_char_device() && null()) {
+                continue;
+            }
+            let description = if kind.is_fifo() {
+                "a pipe"
+            } else if kind.is_socket() {
+                "a socket"
+            } else {
+                "a device"
+            };
+            anyhow::bail!(
+                "{path} is {description}, not a file. aida init and git both read it. Nothing was changed."
+            );
+        }
     }
     // STORY-780: `aida init <DIR>` bootstraps a brand-new project. The
     // pre-steps (mkdir → native-tool scaffold → git init → first commit)

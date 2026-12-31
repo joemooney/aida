@@ -949,7 +949,7 @@ fn no_unprotected_file_names_a_gate_only_authority_input() {
     assert!(
         bad.is_empty(),
         "unprotected files name gate-only authority inputs:\n{}\n\
-         Call the gate entry that binds them instead (`start_as_human`, \
+         Call the gate entry that binds them instead (`start_as_human_for_relay`, \
          `stop_as_human`, `mandate_ship_cover_for_ship`, `with_live_tick_inputs`, \
          `record_fresh_restart`, `activate_lock_as_human`).",
         bad.join("\n")
@@ -975,9 +975,26 @@ fn mandate_start_and_stop_bind_the_human_floor_in_the_gate() {
             "gate::mandate::{private} must stay private to the gate module"
         );
     }
-    assert!(fn_body(&src, "start_as_human").contains("&require_mandate_human,"));
-    assert!(fn_body(&src, "start_as_human").contains("drive_includes_supervised("));
-    assert!(fn_body(&src, "stop_as_human").contains("&require_mandate_human,"));
+    // Each function by its own text only: `fn_body` runs on into the next one.
+    // trace:TASK-4417 | ai:claude
+    let own_text = |name: &str| {
+        let start = src
+            .find(&format!("\npub(crate) fn {name}("))
+            .unwrap_or_else(|| panic!("fn {name} is defined"));
+        let text = &src[start + 1..];
+        text[..text.find("\n}").expect("a closing brace")].to_string()
+    };
+    for name in [
+        "start_as_human_for_relay",
+        "stop_as_human",
+        "renew_as_human",
+    ] {
+        assert!(
+            own_text(name).contains("&require_mandate_human,"),
+            "gate::mandate::{name} must bind the human floor itself"
+        );
+    }
+    assert!(own_text("start_as_human_for_relay").contains("drive_includes_supervised("));
 }
 
 // F2: the drive tick's authority inputs are private to the gate, built only

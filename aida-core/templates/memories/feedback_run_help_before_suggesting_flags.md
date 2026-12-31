@@ -19,4 +19,4 @@ When suggesting CLI flags, do not pattern-match from mental models or analogous 
 
 The discipline generalizes: read the actual skill template before specifying a skill's UX; run the actual diagnostic command before asserting state; inspect the actual config before describing it. Verify the artifact — don't reason from analogy.
 
-Composes with [[failed-flag-attempts-are-signals]] (when flags genuinely fail, file them — don't artificially generate failed attempts by guessing) and [[verify-before-filing]].
+Composes with [[Failed flag attempts are signals]] (when flags genuinely fail, file them — don't artificially generate failed attempts by guessing) and [[feedback_verify_before_filing]].

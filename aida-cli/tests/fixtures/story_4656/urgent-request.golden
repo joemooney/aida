@@ -1,0 +1,10 @@
+$ aida mailbox send --to writer --urgent --intent request hello
+exit 0
+--- stdout ---
+✉ sent <ID> (thread <ID>) [urgent] [request]
+cache:
+  stale: false
+
+--- stderr ---
+
+--- end ---

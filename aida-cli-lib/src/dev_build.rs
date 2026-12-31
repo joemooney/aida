@@ -361,6 +361,7 @@ pub(crate) fn green_main_state(sha: &str, ci: Result<crate::forge::CommitCi>) ->
 /// turns refusals into warnings; it never makes a worktree build promote
 /// unless that worktree is on `integration`.
 // trace:STORY-2737 | ai:claude
+#[cfg(test)]
 pub(crate) fn plan_promotion(
     state: &CheckoutState,
     no_promote: bool,
@@ -369,7 +370,10 @@ pub(crate) fn plan_promotion(
     plan_promotion_at(state, no_promote, allow_dirty, None)
 }
 
-/// [`plan_promotion`], where `green_commit` names a commit the caller has
+/// Whether a verified build may be promoted to the live binary, and why not:
+/// the checkout has to be on a branch that promotes, without tracked changes
+/// and level with its `origin/` ref; `allow_dirty` turns refusals into
+/// warnings. `green_commit` names a commit the caller has
 /// verified green on `main`'s first-parent line (the scheduled promote and
 /// the operator cron). On `main`, HEAD may then sit behind `origin/main` when
 /// HEAD is exactly that commit and has nothing `origin/main` lacks, i.e. it
@@ -1396,6 +1400,7 @@ pub(crate) fn sccache_server_status_in(
     (is_running, missing_tmpdir)
 }
 
+#[cfg(test)]
 pub(crate) fn sccache_missing_tmpdir_in(
     proc_dir: &Path,
     pids_env: Option<&str>,

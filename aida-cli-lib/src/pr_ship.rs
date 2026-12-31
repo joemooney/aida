@@ -653,6 +653,7 @@ pub fn squash_subject_with_spec_ids(subject: &str, ids: &[String]) -> String {
 /// subject base, then fall back to the branch-head commit subject when the PR
 /// title is empty.
 // trace:TASK-142 | ai:codex
+#[cfg(test)]
 pub fn derive_squash_subject(
     pr_title: &str,
     branch: &str,
@@ -672,6 +673,7 @@ pub fn derive_squash_subject(
 /// SLICE-1 cannot acquire completion authority. Remove unresolved IDs even
 /// when they already appear in a title trailer.
 // trace:TASK-1600 | ai:codex
+#[cfg(test)]
 pub(crate) fn derive_squash_subject_resolving(
     pr_title: &str,
     branch: &str,
@@ -691,8 +693,10 @@ pub(crate) fn derive_squash_subject_resolving(
     .map(|(subject, _)| subject)
 }
 
-/// BUG-1919: [`derive_squash_subject_resolving`] with the suppression inputs
-/// and the trailer's provenance returned alongside the subject, so ship can
+/// BUG-1919: the squash-merge subject `aida pr ship` passes: the PR title, or
+/// the branch-head commit's subject when the title is empty, with a trailer of
+/// the IDs `resolves` knows. Takes the suppression inputs and returns the
+/// trailer's provenance alongside the subject, so ship can
 /// print where the completing trailer came from before it merges.
 // trace:BUG-1919 | ai:claude
 pub(crate) fn derive_squash_subject_with_trailer(
@@ -1190,6 +1194,7 @@ pub const DRY_RUN_PIN_PLACEHOLDER: &str = "<approved-head-sha>";
 /// familiar CLI equivalent plus an explicit abbreviation note.
 /// `None` = no forge command (pure git).
 // trace:TASK-1582 | ai:antigravity
+#[cfg(test)]
 pub fn dry_run_merge_cmd(forge: crate::forge::ForgeKind, delete_branch: bool) -> Option<String> {
     dry_run_merge_cmd_for_method(forge, crate::forge::MergeMethod::Squash, delete_branch)
 }
@@ -1300,6 +1305,7 @@ pub fn step5_no_lease_messages(ship_branch: &str) -> (String, String) {
 /// order, prefixed by an arrow. Pure so the contract-visible output is
 /// pinned by tests — drift here is what makes the CLI feel inconsistent
 /// (mirrors `pr_rebase::manual_recipe`).
+#[cfg(test)]
 pub fn format_dry_run_plan(
     opts: &PrShipOptions,
     steps: &[ShipStep],
@@ -1569,8 +1575,8 @@ pub fn recovery_hint(
 //
 // (2) is why the title carries the ids rather than only the body. The merge
 // path already derives its squash subject from the PR title
-// (`derive_squash_subject` → `squash_subject_with_spec_ids`), and the
-// `aida pull` Done→Completed scan harvests every id from a trailing
+// (`derive_squash_subject_with_trailer` → `squash_subject_with_spec_ids`), and
+// the `aida pull` Done→Completed scan harvests every id from a trailing
 // `(ID ID ID)` group on that subject. So a title that ends in the full member
 // group makes the multi-spec bump fall out of the existing single-spec
 // machinery — no parallel completion path. The body's `## Covers` list is the

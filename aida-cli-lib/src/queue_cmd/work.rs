@@ -3,7 +3,9 @@ use super::*;
 // trace:BUG-2509 | ai:codex
 use crate::gate::ledger::{ChangeForge, ChangeKey};
 use crate::gate::review_verdict::VerdictSource;
+use crate::review_watch::{REVIEW_STORY_HELD, REVIEW_STORY_RETRY};
 use crate::rework_direction::ReviewResult;
+use crate::{forge_observed::Observed, pr_lookup::MultipleBackingSpecs, AutoQueueStatus};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum QueueFreshPickup {
@@ -1355,6 +1357,7 @@ pub(crate) fn resolve_queue_work_plan(
         force_needs_attention,
         role_hint,
         (None, None),
+        false,
     )
 }
 
@@ -1379,6 +1382,7 @@ pub(crate) fn resolve_queue_work_plan_for_branch(
     // non-review scope; PR/MR scopes refuse an explicit non-reviewer role.
     role_hint: Option<&str>,
     target: (Option<&str>, Option<&Path>),
+    file_review: bool,
 ) -> Result<QueueWorkPlan> {
     refuse_nonreview_change_role(arg, role_hint)?;
     // A `--for <role>` routing lands in the ROUTING user's queue file, so a
@@ -1797,6 +1801,58 @@ pub(crate) fn resolve_queue_work_plan_for_branch(
                             return Ok(standalone_review_plan(forge, n, req, user_id));
                         }
                         fallback_refusal = Some(format!("backing spec {spec} is not in the store"));
+                    }
+                    Err(err) if file_review && err.is::<MultipleBackingSpecs>() => {
+                        // trace:BUG-3135 | ai:codex
+                        let source = forge::forge_for_open_change(project_root);
+                        let meta = match source.observe_change_metadata(n, &mut network_retry::NoopSink) {
+                            Observed::Known(result) => result,
+                            Observed::Pending(reason) | Observed::Transient(reason) => Err(reason),
+                        }.map_err(|reason| {
+                            anyhow::anyhow!("{REVIEW_STORY_RETRY} could not read the branch for PR-{n}: {}; run `gh pr view {n}`", reason.replace(['\n', '\r'], " "))
+                        })?;
+                        anyhow::ensure!(meta.state == forge::ChangeState::Open, err);
+                        if let Some(r) = store.requirements.iter().find(|r| {
+                            review_title_matches(&r.title, forge, n)
+                                && (is_terminal_status(&r.status)
+                                    || r.archived
+                                    || r.deferred
+                                    || (r.status == RequirementStatus::NeedsAttention
+                                        && !force_needs_attention))
+                        }) {
+                            anyhow::bail!("{REVIEW_STORY_HELD} {} ({})", r.friendly_id(), r.status);
+                        }
+                        let outcome = crate::try_auto_queue_pr_review_unbumped(
+                            project_root,
+                            &meta.head_ref,
+                            "(no-sess)",
+                            crate::AutoQueueOrigin::Pickup(n, &meta.base_ref, &meta.head_sha),
+                        );
+                        crate::render_auto_queue_outcome(&outcome);
+                        let retry = |reason: &str| {
+                            anyhow::anyhow!("{REVIEW_STORY_RETRY} {}; no queued story for PR-{n}; run `aida pr auto-queue-review --branch {}`", reason.replace(['\n', '\r'], " ").replace("<branch>", &shell_quote(&meta.head_ref)), shell_quote(&meta.head_ref))
+                        };
+                        match outcome.status {
+                            AutoQueueStatus::SkippedByDesign => {
+                                anyhow::bail!("{REVIEW_STORY_HELD} {}", outcome.summary)
+                            }
+                            AutoQueueStatus::Filed | AutoQueueStatus::AlreadyExists => {}
+                            _ => return Err(retry(&outcome.summary)),
+                        }
+                        let plan = resolve_queue_work_plan(
+                            storage,
+                            user_id,
+                            Some(arg),
+                            None,
+                            false,
+                            true,
+                            force_needs_attention,
+                            role_hint,
+                        )
+                        .map_err(|e| retry(&format!("{e:#}")))?;
+                        return review_title_matches(&plan.anchor_title, forge, n)
+                            .then_some(plan)
+                            .ok_or_else(|| retry("unexpected review plan"));
                     }
                     Err(err) => fallback_refusal = Some(format!("{err:#}")),
                 }
@@ -5250,6 +5306,7 @@ pub(crate) fn handle_queue_work(
             force || force_claim,
             role_override,
             (branch_override, path),
+            !dry_run && !list_sessions,
         ) {
             Ok(plan) => plan,
             Err(e) => match arg.filter(|_| resume.is_some()) {
@@ -8827,21 +8884,20 @@ pub(crate) fn run_standalone_reviewer(
     // review verdict` and `aida pr ship` read: the launcher is the ledger's
     // only writer for a contained seat. trace:BUG-2149 | ai:claude
     // trace:STORY-b6b1278890774ef993d2ebc327862470-080 | ai:claude
-    let head_sha = standalone_review_pr_head(project_root, pr);
-    // trace:BUG-2187 | ai:claude
-    let record_template =
-        reviewer_summary::review_record_template(&pr_spec_ids, pr, head_sha.as_deref());
-    let checks = StandaloneVerdictChecks {
+    // trace:BUG-3154 | ai:codex
+    let mut checks = StandaloneVerdictChecks {
         project_root,
         pr,
-        head_sha,
+        head_sha: None,
         launcher_grant,
         child_grant,
     };
     let draft_recorded = match &draft {
         None => Ok(None),
         Some(launch_draft) => launch_draft.collect(|data| {
-            launch_draft.validate_current_head(checks.head_sha.as_deref())?;
+            let mut pauses = DRAFT_HEAD_PAUSES.iter();
+            let mut refresh_head = || draft_head(project_root, pr, launch_draft, &mut pauses);
+            checks.head_sha = Some(refresh_head()?);
             let reviewer = crate::review_draft::VerifiedReviewer::from_launch(
                 project_root,
                 checks
@@ -8873,12 +8929,10 @@ pub(crate) fn run_standalone_reviewer(
             let mut attempt = 0;
             loop {
                 attempt += 1;
+                if attempt > 1 {
+                    checks.head_sha = Some(refresh_head()?);
+                }
                 let tried = (|| -> Result<crate::gate::review_verdict::CollectedVerdict> {
-                    if attempt > 1 {
-                        launch_draft.validate_current_head(
-                            standalone_review_pr_head(project_root, pr).as_deref(),
-                        )?;
-                    }
                     for spec in &labels {
                         crate::record_reviewer_draft(
                             project_root.to_path_buf(),
@@ -8915,6 +8969,7 @@ pub(crate) fn run_standalone_reviewer(
             if let Some(recorded) = recorded {
                 return Ok(recorded);
             }
+            checks.head_sha = standalone_review_pr_head(project_root, pr);
             crate::gate::review_verdict::collect_standalone_verdict(
                 project_root,
                 worktree,
@@ -8924,6 +8979,9 @@ pub(crate) fn run_standalone_reviewer(
                 &checks,
             )
         });
+    // trace:BUG-2187 | ai:claude
+    let record_template =
+        reviewer_summary::review_record_template(&pr_spec_ids, pr, checks.head_sha.as_deref());
     match &collected {
         Ok(c) if c.collected_from_worktree && !quiet => eprintln!(
             "  {} collected the reviewer's verdict from {} onto the PR-{pr} gate ledger",
@@ -9257,6 +9315,49 @@ pub(crate) fn launch_review_pr_head(
         return Ok(Some(sha.to_string()));
     }
     launch_review_pr_head_from_forge(project_root, pr)
+}
+
+// trace:BUG-3154 | ai:codex
+const DRAFT_HEAD_PAUSES: [u64; 9] = [5, 10, 20, 30, 45, 60, 60, 60, 60];
+
+#[test]
+fn bug_3154_pauses() {
+    assert!(DRAFT_HEAD_PAUSES.iter().sum::<u64>() >= 300);
+    assert!(DRAFT_HEAD_PAUSES.iter().all(|&s| s <= 60));
+}
+
+fn draft_head(
+    root: &std::path::Path,
+    pr: u64,
+    draft: &crate::review_draft::LaunchDraft,
+    pauses: &mut std::slice::Iter<'_, u64>,
+) -> Result<String> {
+    let mut waiting = false;
+    let result = loop {
+        let reason = match launch_review_pr_head(root, pr) {
+            Ok(Some(head)) => break draft.validate_current_head(Some(&head)).map(|()| head),
+            Ok(None) => break Err(anyhow::anyhow!("no forge to check PR-{pr}'s head")),
+            Err(reason) => reason,
+        };
+        let Some(&seconds) = pauses.next() else {
+            let minutes = DRAFT_HEAD_PAUSES.iter().sum::<u64>() / 60;
+            break Err(anyhow::anyhow!(
+                "the forge did not answer with a head for about {minutes} minutes ({reason:#}); \
+                 the head is not known to have moved"
+            ));
+        };
+        if !waiting {
+            eprintln!("PR-{pr}: waiting for the forge to confirm the reviewed head");
+            waiting = true;
+        }
+        if !cfg!(test) {
+            std::thread::sleep(std::time::Duration::from_secs(seconds));
+        }
+    };
+    if waiting {
+        eprintln!("PR-{pr}: finished waiting for the forge");
+    }
+    result
 }
 
 /// The forge read behind [`launch_review_pr_head`], without the test override.
@@ -10567,10 +10668,10 @@ pub(super) fn handle_queue_command(
             // the `AIDA_ZEN` env var — skill templates auto-resolve their
             // `kind:confirmation` prompts when it is set. Setting it here
             // means every downstream child inherits it: the direct
-            // `exec_claude`, and the orchestrator's spawned `aida queue
-            // work` phase subprocesses (which re-exec `claude`). Same
-            // shape as the `AIDA_SESSION_ROLE` propagation below.
-            // Precedence: `--no-human` > `--zen` > default — when
+            // replacement of this process by the client, and the orchestrator's
+            // spawned `aida queue work` phase subprocesses (which re-exec
+            // `claude`). Same shape as the `AIDA_SESSION_ROLE` propagation
+            // below. Precedence: `--no-human` > `--zen` > default — when
             // `--no-human` is effective we actively clear `AIDA_ZEN` so a
             // stale flag (or an inherited env var) never reaches a headless
             // session. trace:STORY-287 | ai:claude

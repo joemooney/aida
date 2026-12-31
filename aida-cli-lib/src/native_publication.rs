@@ -371,6 +371,12 @@ pub(crate) fn declare(
             "Recorded "
         }
     );
+    // trace:BUG-3122 | ai:codex
+    if body.unwrap_or("").trim().is_empty()
+        && !crate::seat_clone::has_tracking_ref(tree, &lease.branch)
+    {
+        eprintln!("note: no text for the pull request was given. Write it to a UTF-8 file outside the checkout and repeat this command with --commit-body-file <file>.");
+    }
     Ok(())
 }
 

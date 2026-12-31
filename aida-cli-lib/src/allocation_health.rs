@@ -247,12 +247,12 @@ mod tests {
             "remote",
             "add",
             "gitlab",
-            "ssh://git@gitlab.joemooney.com:2222/ai/aida.git",
+            "ssh://git@gitlab.example.test:2222/ai/aida.git",
         ]);
         std::fs::create_dir_all(p.join(".aida")).unwrap();
         std::fs::write(
             p.join(".aida/config.toml"),
-            "[store.hubs]\ngithub = 'https://github.com/joemooney/aida.git'\ngitlab = 'https://gitlab.joemooney.com/ai/aida'\n[store.sync]\nmirror_remotes = ['gitlab']\n",
+            "[store.hubs]\ngithub = 'https://github.com/joemooney/aida.git'\ngitlab = 'https://gitlab.example.test/ai/aida'\n[store.sync]\nmirror_remotes = ['gitlab']\n",
         )
         .unwrap();
         git(&["add", ".aida/config.toml"]);

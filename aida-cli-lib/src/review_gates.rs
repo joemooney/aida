@@ -908,7 +908,7 @@ pub(crate) fn auto_queue_skip_reason(
     }
     if let (Some(n), Some(0)) = (pr_number, covered_specs) {
         return Some(format!(
-            "auto-queue: PR #{n} carries no `(REQ-ID)` trailers in its commit range — no reviewer story was filed (add a trailer, then re-run `aida pr auto-queue-review`)"
+            "auto-queue: the commits of PR-{n} name no spec; PR #{n} carries no `(REQ-ID)` trailers in its commit range — no reviewer story was filed (add a trailer, then re-run `aida pr auto-queue-review`)"
         ));
     }
     None
@@ -941,7 +941,9 @@ mod bug776_auto_queue_gate_tests;
 /// it later can tell "the /aida-pr skill filed me at PR-create time"
 /// from "session end picked me up as a backup"). trace:STORY-90 | ai:claude
 #[derive(Debug, Clone, Copy)]
-pub(crate) enum AutoQueueOrigin {
+pub(crate) enum AutoQueueOrigin<'a> {
+    // trace:BUG-3135 | ai:codex
+    Pickup(u64, &'a str, &'a str),
     /// Fired from `aida pr auto-queue-review`, normally by /aida-pr right
     /// after `gh pr create`.
     PrSkill,
@@ -951,9 +953,10 @@ pub(crate) enum AutoQueueOrigin {
     Drain,
 }
 
-impl AutoQueueOrigin {
+impl AutoQueueOrigin<'_> {
     pub(crate) fn human_origin(self) -> &'static str {
         match self {
+            Self::Pickup(..) => "`aida queue work` (reviewer pickup)",
             AutoQueueOrigin::PrSkill => "`aida pr auto-queue-review` (typically from /aida-pr)",
             Self::SessionEnd | Self::Drain => "`aida session end` (backup trigger)",
         }
@@ -1229,7 +1232,7 @@ pub(crate) fn try_auto_queue_pr_review_unbumped(
     project_root: &std::path::Path,
     branch: &str,
     session_id: &str,
-    origin: AutoQueueOrigin,
+    origin: AutoQueueOrigin<'_>,
 ) -> AutoQueueOutcome {
     // A train only lands its already-reviewed members. Refuse before forge,
     // store or queue access, including the session-end backup path.
@@ -1291,6 +1294,9 @@ pub(crate) fn try_auto_queue_pr_review_unbumped(
             head_branch: (!c.branch.is_empty()).then_some(c.branch),
         },
         crate::forge::ChangeLookup::NoChange => {
+            if matches!(origin, AutoQueueOrigin::Pickup(..)) {
+                return AutoQueueOutcome::skipped_needs_attention("no open request for branch");
+            }
             return AutoQueueOutcome::skipped_by_design(format!(
                 "auto-queue: no open {noun} for branch `{}` — reviewer queue not filed",
                 branch
@@ -1315,6 +1321,15 @@ pub(crate) fn try_auto_queue_pr_review_unbumped(
             ));
         }
     };
+    // trace:BUG-3135 | ai:codex
+    if let AutoQueueOrigin::Pickup(n, ..) = origin {
+        if pr.number != n {
+            return AutoQueueOutcome::skipped_by_design(format!(
+                "requested PR-{n}, but branch `{branch}` leads to PR-{}",
+                pr.number
+            ));
+        }
+    }
     // BUG-776: a remote that is not a PR-speaking forge (bare git server,
     // GitLab-over-plain-git) resolves to the synthetic id-0 ChangeRef. There
     // is no PR #0 to review — skip before the base/head probe so we don't
@@ -1339,7 +1354,24 @@ pub(crate) fn try_auto_queue_pr_review_unbumped(
     // Promotions must never fall back to an unrelated local review branch.
     // Use the same forge snapshot for the title and exact head of the history walk.
     // trace:BUG-2660 | ai:codex
-    let (title, base, head, evidence_head) = if branch.starts_with("promote/") {
+    // trace:BUG-3135 | ai:codex
+    let (title, base, head, evidence_head) = if let AutoQueueOrigin::Pickup(n, base, sha) = origin {
+        if !crate::forge::is_full_commit_sha(sha) || base.is_empty() {
+            return AutoQueueOutcome::skipped_needs_attention(
+                "missing request base or invalid head",
+            );
+        }
+        if !crate::review_git_evidence::git_rev_resolves(project_root, sha) {
+            let fetched =
+                crate::pr_lease_takeover::fetch_review_head(project_root, review_forge, n);
+            if !matches!(&fetched, Ok(found) if found.eq_ignore_ascii_case(sha)) {
+                return AutoQueueOutcome::skipped_needs_attention(format!(
+                    "missing request head {sha}; fetch returned {fetched:?}"
+                ));
+            }
+        }
+        (pr.title, base.to_owned(), branch.to_owned(), sha.to_owned())
+    } else if branch.starts_with("promote/") {
         use crate::{forge::ChangeState, forge_observed::Observed};
 
         let forge = crate::forge::forge_for_kind(project_root, kind);
@@ -1367,7 +1399,12 @@ pub(crate) fn try_auto_queue_pr_review_unbumped(
     // BUG-035: an unreadable range is not "no trailers" — say which range
     // failed so the operator fixes the ref instead of re-trailering commits.
     // trace:BUG-B6B1278890774EF993D2EBC327862470-035 | ai:claude
-    let coverage = match auto_queue_coverage(project_root, branch, &title, &base, &evidence_head) {
+    let hint = if matches!(origin, AutoQueueOrigin::Pickup(..)) {
+        ""
+    } else {
+        &title
+    };
+    let coverage = match auto_queue_coverage(project_root, branch, hint, &base, &evidence_head) {
         Ok(coverage) => coverage,
         Err(err) => {
             return AutoQueueOutcome::skipped_needs_attention(format!(
@@ -1612,6 +1649,7 @@ pub(crate) fn try_auto_queue_pr_review_unbumped(
     }
 
     let origin_short = match origin {
+        AutoQueueOrigin::Pickup(..) => "aida queue work",
         AutoQueueOrigin::PrSkill => "aida pr",
         AutoQueueOrigin::SessionEnd | AutoQueueOrigin::Drain => "session end",
     };

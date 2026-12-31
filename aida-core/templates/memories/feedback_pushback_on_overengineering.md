@@ -21,4 +21,4 @@ Push back tactfully — surface the cost-benefit honestly, don't be a stop-energ
 
 **Better pattern:** observation → captured as a TASK or small STORY → strategic patterns surface organically across several observations → *then* file the EPIC once related items have accumulated.
 
-Composes with [[advisor-role-responsibilities]] (capture and scope discipline are paired) and [[verify-before-filing]].
+Composes with [[Seven responsibilities of the advisor]] (capture and scope discipline are paired) and [[feedback_verify_before_filing]].
