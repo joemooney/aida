@@ -30,12 +30,12 @@ description: |
 
   DECISION (agent, 2026-12-30 21:42): not noticed within ten minutes, but at the next review; the limit of three attempts stays.
   Why: the smaller change needs no watcher of its own, and the limit protects against endless paid reviews.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:16.139167678Z
-modified_at: 2026-12-31T07:14:36.526129960Z
+modified_at: 2026-12-31T07:19:14.741888394Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:09aec7b9
@@ -305,6 +305,13 @@ comments:
   created_at: 2026-12-31T07:14:36.526126574Z
   modified_at: 2026-12-31T07:14:36.526126574Z
   session_id: 01a2cae7b816
+- id: 01a2caf7-9c35-7c42-bfd5-e1d5f9277a06
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3143 FAIL, round 1. Reviewed the full landed diff 489aba33068efdb59f01557e207af5ba5ebdf5f4 against pinned main b5c56e3971200f3324d4e574deff0320db0e0e9c, attributed via merge base 27c000cd60767d86abbdc5860b2a5310bf72e121. Head 2a501b27e716a3bb53cb4bc813bf52f68253e17d is five commits behind. Only scripts/store-writers.toml overlaps base changes. Its three new rows match the added write and callers. No finding depends on that overlap. CI pending at review time. Source review and submitted test evidence only. BUG-3143 bug protocol, the PR touches at least one test file — met by bug_2457_review_repickup_tests.rs and task_1993_review_watch_tests.rs. The advisor''s second ruling supports preserving bytes on pickup and the signed brief selects review-left. The completing worksheet still requires the ten-minute notice and silence on moved heads.. It was punted on: other: Round 2 is over its size limit: the briefed change needs about 72 added program lines (51 net) after rustfmt, against a punt limit of 40, and about 140 test lines against 135. The proof was checked and holds. Breakdown and saved patch are in the spec comment.. No triage reason was given.'
+  created_at: 2026-12-31T07:19:14.741873078Z
+  modified_at: 2026-12-31T07:19:14.741873078Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c810-3e08-7720-8ff1-edfc15e65703
   author: joe
@@ -469,6 +476,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2caf7-9c35-7c42-bfd5-e1c027c7158b
+  author: joe
+  timestamp: 2026-12-31T07:19:14.741853247Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
@@ -478,25 +494,3 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
-attention_reason:
-  category: other
-  detail: 'Round 2 is over its size limit: the briefed change needs about 72 added program lines (51 net) after rustfmt, against a punt limit of 40, and about 140 test lines against 135. The proof was checked and holds. Breakdown and saved patch are in the spec comment.'
-  lean: Allow about 75 program and 170 test lines this round, or split items 3 and 5 into round 3
-  raised_by: implementer
-  raised_at: 2026-12-31T07:13:14.894365895Z
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    BUG-3143 FAIL, round 1. Reviewed the full landed diff 489aba33068efdb59f01557e207af5ba5ebdf5f4 against pinned main b5c56e3971200f3324d4e574deff0320db0e0e9c, attributed via merge base 27c000cd60767d86abbdc5860b2a5310bf72e121. Head 2a501b27e716a3bb53cb4bc813bf52f68253e17d is five commits behind. Only scripts/store-writers.toml overlaps base changes. Its three new rows match the added write and callers. No finding depends on that overlap. CI pending at review time. Source review and submitted test evidence only. BUG-3143 bug protocol, the PR touches at least one test file — met by bug_2457_review_repickup_tests.rs and task_1993_review_watch_tests.rs. The advisor's second ruling supports preserving bytes on pickup and the signed brief selects review-left. The completing worksheet still requires the ten-minute notice and silence on moved heads.
-    BUG-3143.ac9805fa unverified — save_left emits on fresh copy during retirement only. No timed detection or repeated-poll test.
-    BUG-3143.ac045b8a unverified — the first retry can replace an unleased tree, but bug_3143_retry asserts the three-attempt stop and the signed admission chain also caps retries.
-    BUG-3143.acd24d7f unverified — the live fixture keeps a lease and drops the launch. Starter liveness and unknown starter identity remain uncovered.
-    BUG-3143.acb8a226 verified by review_draft.rs save_left and submit_draft, the launch-bound collector in queue_cmd/work.rs and bug_3143_approval_is_invisible comparing review list and ship candidates. The archive is outside verdict discovery and has no recording path.
-    BUG-3143.acbc1a9d unverified — the next and retained fixtures explicitly expect a notice for the superseded head.
-    BUG-3143.acc6fa09 unverified — the fixture calls the queue handler with no_launch and simulates a retry. It does not execute the complete watch and launch sequence.
-    The supplied untraced list covers all six rows. The diff adds spec-level traces and partial behavioral coverage, including archive isolation. The actionable gaps are below. The spec is Approved. Both the title and the sole commit claim completion despite outstanding criteria.
-  recovery_hint: address the review findings, move BUG-3143 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-31T04:38:35.388933850Z
