@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T01:06:21.292594381Z
-modified_at: 2026-12-31T20:59:33.261746162Z
+modified_at: 2026-12-31T20:59:34.360026852Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:375dc351
@@ -126,6 +126,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-31T20:59:33.043173868Z
   modified_at: 2026-12-31T20:59:33.043173868Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cde6-a374-7803-8d88-e3cb874e31da
+  author: joe
+  content: 'PR 6840: review of 27f961db: the reason ''no result'' is lost in the scheduler, the batch says phase 2 failed and asks to repair the spec'
+  created_at: 2026-12-31T20:59:34.132169271Z
+  modified_at: 2026-12-31T20:59:34.132169271Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
