@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:56.150216752Z
-modified_at: 2026-12-31T04:48:14.827514142Z
+modified_at: 2026-12-31T04:49:59.118590861Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:440cb8c6
@@ -117,6 +117,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3144 FAIL. Round 1 full sweep of the 22,201-byte diff on pinned main ca3524d6f467b8d19d1c741cf6d06a173de78e95, landed tree 4991ab0ae304b7560c0cd002987dbc5918f3683a. The head is five commits behind. The merge-base diff from 1a1bdf02942b matches the reviewed changes and none of the findings depends on intervening base edits. CI pending at review time with fast gates green and fast compile running. Source review only.. No triage reason was given.'
   created_at: 2026-12-31T04:48:14.827507069Z
   modified_at: 2026-12-31T04:48:14.827507069Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ca6e-f70e-7e52-ba1d-f1e8c6ccd0f8
+  author: joe
+  content: 'ADVISOR 2026-12-30: brief of round 2 signed, sha cce9f761d682.'
+  created_at: 2026-12-31T04:49:59.118590861Z
+  modified_at: 2026-12-31T04:49:59.118590861Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
