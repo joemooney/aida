@@ -20,12 +20,12 @@ description: |
 
   DECISION (agent, 13:16): sketch first.
   Why: the lock also protects repairs that must not be skipped after a pull that was broken off.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T20:15:04.017876831Z
-modified_at: 2026-12-31T03:53:27.919321958Z
+modified_at: 2026-12-31T03:53:34.713125983Z
 req_type: Bug
 comments:
 - id: 01a2c89a-4c4e-79e2-be40-0a19ba0aad3b
@@ -156,6 +156,13 @@ comments:
   modified_at: 2026-12-31T03:53:27.919321958Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2ca3b-50f9-7131-a917-98894442cdd0
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: other: Slice 1 is above the brief''s stop marks: about 226 program lines (stop 135) and 453 test lines (stop 260) after one cut-down. Work is committed in the seat as 71f3c231a01 on bug-3150-check-before-lock and not published. Tests a, b, c, d, g and h pass; the evidence row of f matches main. Breakdown and options are in the spec comment.. No triage reason was given.'
+  created_at: 2026-12-31T03:53:34.713116563Z
+  modified_at: 2026-12-31T03:53:34.713116563Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c899-a1df-76a1-a6fa-08cff1726b80
   author: joe
@@ -225,6 +232,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2ca3b-50f9-7131-a917-98739d6605c2
+  author: joe
+  timestamp: 2026-12-31T03:53:34.713100044Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 2d53cceecc85bfbb273882c416d8426ca7b2c9cd
   branch: main
@@ -234,9 +250,3 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
-attention_reason:
-  category: other
-  detail: 'Slice 1 is above the brief''s stop marks: about 226 program lines (stop 135) and 453 test lines (stop 260) after one cut-down. Work is committed in the seat as 71f3c231a01 on bug-3150-check-before-lock and not published. Tests a, b, c, d, g and h pass; the evidence row of f matches main. Breakdown and options are in the spec comment.'
-  lean: 'B: split into 1a (aida-core prepare and gate, test c2) and 1b (the aida pull windows, tests a to h)'
-  raised_by: implementer
-  raised_at: 2026-12-31T03:47:22.352488916Z
