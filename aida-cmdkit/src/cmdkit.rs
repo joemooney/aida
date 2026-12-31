@@ -106,6 +106,8 @@ pub enum Handler {
     /// Runs once, before project discovery and storage init, alongside the
     /// other store-less handlers, and always finishes the invocation there.
     Early(fn(&ArgMatches, &DispatchCtx) -> Result<()>),
+    // trace:BUG-3108 | ai:codex
+    EarlyWithRoot(fn(&ArgMatches, &mut Option<PathBuf>) -> Result<()>),
     /// Runs first at the early point with no store (`ctx.store` is `None`),
     /// where it may finish (`Flow::Return`) or defer (`Flow::Continue`); then
     /// once more inside whichever storage dispatcher serves the project.
@@ -290,6 +292,7 @@ impl Invocation {
         }
         match self.reg.run {
             Handler::Early(run) => run(&self.matches, &ctx).map(|()| Flow::Return),
+            Handler::EarlyWithRoot(run) => run(&self.matches, &mut None).map(|()| Flow::Return),
             Handler::Store(run) => run(&self.matches, &ctx),
         }
     }
@@ -310,7 +313,9 @@ impl Invocation {
             store: Some(store),
         };
         match self.reg.run {
-            Handler::Early(_) => unreachable!("`{}` finished before storage init", self.reg.name),
+            Handler::Early(_) | Handler::EarlyWithRoot(_) => {
+                unreachable!("`{}` finished before storage init", self.reg.name)
+            }
             Handler::Store(run) => run(&self.matches, &ctx),
         }
     }
