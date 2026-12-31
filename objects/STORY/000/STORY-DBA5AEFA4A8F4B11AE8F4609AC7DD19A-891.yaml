@@ -1,0 +1,36 @@
+id: 01a2cbbc-fea4-7790-b923-f86720e63a74
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-891
+title: 'Review PR-6821: [AI:claude] feat(agent): an Antigravity session can hold the product seat (Refs STORY-4551)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a2cb26`) for branch `story-4551-agy-product`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6821>
+  - Branch: `story-4551-agy-product` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-4551
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6821` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T10:54:50.532362407Z
+modified_at: 2026-12-31T10:54:50.532362407Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 0024db7e97e48abeea7322b4478ebe773293a6d9
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0024db7e97e
+  session: 01a2cb26591a
