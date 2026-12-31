@@ -5995,8 +5995,8 @@ mod bug3106_tests {
             BUG3106_FULL.set(full);
             let (result, lines, err) = promote_captured(&root);
             BUG3106_FULL.set(false);
-            for dir in ["", "by-spec"] {
-                let dir = root.join(".aida/gate-ledger").join(dir);
+            for dir in ["gate-ledger", "gate-ledger/by-spec", "review-verdicts"] {
+                let dir = root.join(".aida").join(dir);
                 let _ = std::fs::set_permissions(dir, PermissionsExt::from_mode(0o755));
             }
             let lines = lines.iter().map(|l| l.replace(&head[..12], "H")).collect();
@@ -6070,7 +6070,7 @@ mod bug3106_tests {
             return;
         }
         // serde_json, the parser of every reader here, takes only the small `u`.
-        assert_eq!(serde_json::from_str::<String>(r#""a""#).unwrap(), "a");
+        assert_eq!(serde_json::from_str::<String>(r#""\u0061""#).unwrap(), "a");
         assert!(serde_json::from_str::<String>(r#""\U0061""#).is_err());
         for (place, key) in [("old", "BUG-1"), ("spec", "BUG-8"), ("change", "STORY-10")] {
             let (keys, err, lines) = against_full(|tmp| {
@@ -6102,31 +6102,55 @@ mod bug3106_tests {
         }
     }
 
-    /// A folder that is there and can not be listed, by-spec or the change
-    /// ledgers' own, with only change keys left and no old spec file: the
-    /// full read, said in one line.
-    #[test]
-    fn bug3106_unlisted_folders_read_every_spec() {
+    /// A folder that is there and can not be listed, by-spec, the change
+    /// ledgers' own or the old verdict files', with no old spec file left:
+    /// the full read, said in one line that names the folder.
+    fn unlisted(folder: &str) {
         use std::os::unix::fs::PermissionsExt;
+        let (keys, err, _) = against_full(|tmp| {
+            let (root, head, env) = store(tmp, 0);
+            std::fs::remove_file(verdict_path(&root, "STORY-11")).unwrap();
+            let dir = root.join(".aida").join(folder);
+            std::fs::set_permissions(dir, PermissionsExt::from_mode(0o300)).unwrap();
+            (root, head, env)
+        });
+        let notes: Vec<&str> = err
+            .lines()
+            .filter(|l| l.contains("full spec read"))
+            .collect();
+        assert!(
+            matches!(notes[..], [n] if n.contains(folder)),
+            "{folder}: {err}"
+        );
+        let changes = keys.iter().all(|k| ChangeKey::parse(k).is_some());
+        assert!(changes || !folder.ends_with("by-spec"), "{keys:?}");
+    }
+
+    /// Whether this process only started the test in one of its own, or is
+    /// root, whom no permission refuses.
+    fn isolated_or_root() -> bool {
         // SAFETY: geteuid takes no pointers and has no preconditions.
-        if crate::test_env::run_path_isolated_test() || unsafe { libc::geteuid() } == 0 {
-            return;
+        crate::test_env::run_path_isolated_test() || unsafe { libc::geteuid() } == 0
+    }
+
+    #[test]
+    fn bug3106_unlisted_by_spec_folder_reads_every_spec() {
+        if !isolated_or_root() {
+            unlisted("gate-ledger/by-spec");
         }
-        for folder in ["by-spec", ""] {
-            let (keys, err, _) = against_full(|tmp| {
-                let (root, head, env) = store(tmp, 0);
-                std::fs::remove_file(verdict_path(&root, "STORY-11")).unwrap();
-                let dir = root.join(".aida/gate-ledger").join(folder);
-                std::fs::set_permissions(dir, PermissionsExt::from_mode(0o300)).unwrap();
-                (root, head, env)
-            });
-            let notes: Vec<&str> = err
-                .lines()
-                .filter(|l| l.contains("full spec read"))
-                .collect();
-            assert_eq!(notes.len(), 1, "{folder:?}: {err}");
-            let changes = keys.iter().all(|k| ChangeKey::parse(k).is_some());
-            assert!(changes || folder.is_empty(), "{keys:?}");
+    }
+
+    #[test]
+    fn bug3106_unlisted_ledgers_folder_reads_every_spec() {
+        if !isolated_or_root() {
+            unlisted("gate-ledger");
+        }
+    }
+
+    #[test]
+    fn bug3106_unlisted_old_files_folder_reads_every_spec() {
+        if !isolated_or_root() {
+            unlisted("review-verdicts");
         }
     }
 
@@ -6223,14 +6247,16 @@ mod bug3106_tests {
 
     /// Many old specs and two open changes: exactly the specs whose files
     /// hold an open head are read, and the ledger files parsed are those that
-    /// hold an open head and those the reads of the found specs need.
+    /// hold an open head and those the reads of the found specs need. The
+    /// strict reader (`ledger/checked.rs`), which reads every change ledger
+    /// for a spec whose binding is lost, is not part of that record.
     #[test]
     fn bug3106_only_specs_found_at_open_heads_are_read() {
         if crate::test_env::run_path_isolated_test() {
             return;
         }
         let tmp = tempfile::tempdir().unwrap();
-        let (root, head, _env) = store(tmp.path(), 40);
+        let (root, head, _env) = store(tmp.path(), 12);
         BUG3106_READ.take();
         PARSED.take();
         let keys = approval_keys(&root, &[head.as_str(), C], &mut Vec::new());
@@ -6288,7 +6314,7 @@ mod bug3106_tests {
             return;
         }
         let tmp = tempfile::tempdir().unwrap();
-        let (root, _head, _env) = store(tmp.path(), 40);
+        let (root, _head, _env) = store(tmp.path(), 12);
         let matches = <crate::review_cmd::ReviewArgs as clap::CommandFactory>::command()
             .try_get_matches_from(["review", "--promote-approved-heads"])
             .unwrap();

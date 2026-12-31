@@ -385,7 +385,9 @@ pub(crate) fn read_regular(path: &Path) -> Option<String> {
 
 #[cfg(test)]
 thread_local! {
-    /// The names of the ledger files parsed on this thread.
+    /// The names of the ledger files parsed on this thread by this module's
+    /// readers and the head search; the strict reader in checked.rs is not
+    /// part of it.
     // trace:BUG-3106 | ai:claude
     pub(crate) static PARSED: std::cell::RefCell<std::collections::BTreeSet<String>> =
         const { std::cell::RefCell::new(std::collections::BTreeSet::new()) };

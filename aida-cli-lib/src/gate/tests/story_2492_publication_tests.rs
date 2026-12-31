@@ -1690,3 +1690,57 @@ fn bug3106_a_published_approval_is_found_by_the_head_search() {
         assert_eq!(verdict.reviewed_sha.as_deref(), Some(f.sha.as_str()));
     }
 }
+
+/// BUG-3106: when Git itself fails the search of the receipts, the pass reads
+/// every spec and says so in one line, so an approval that stands only in a
+/// published receipt still counts.
+// trace:BUG-3106 | ai:claude
+#[test]
+fn bug3106_a_failed_search_of_the_receipts_reads_every_spec() {
+    fn failed_search(root: &Path, args: &[&str]) -> Command {
+        let mut cmd = Command::new("git");
+        cmd.current_dir(root);
+        if args[0] == "grep" {
+            cmd.arg("--git-dir").arg(root.join("no-such-git-dir"));
+        }
+        cmd.args(args);
+        cmd
+    }
+    if !available() {
+        return;
+    }
+    let f = Fixture::new();
+    {
+        let _env = env(&f.temp.path().join("home-b"));
+        f.collect(&f.record("approved", "reviewer-session"))
+            .unwrap();
+    }
+    let _env = env(&f.temp.path().join("home-a"));
+    f.sync(&f.a);
+    for (spec, head) in [("STORY-1", "d"), ("STORY-2", "e")] {
+        let old = serde_json::json!({"verdict":"request-changes","reviewed_sha":head.repeat(40)});
+        let path = format!(".aida/review-verdicts/{spec}.json");
+        write(&f.a, &path, old.to_string());
+    }
+    let search = || {
+        let mut err = Vec::new();
+        let keys = crate::review_watch::approval_keys(&f.a, &[f.sha.as_str()], &mut err);
+        (keys, String::from_utf8(err).unwrap())
+    };
+    // The control: the search answers, and STORY-2 is not read.
+    assert_eq!(search(), (vec!["STORY-1".to_string()], String::new()));
+    READER.set(Some((failed_search, Duration::from_secs(10))));
+    let (keys, err) = search();
+    READER.set(None);
+    assert_eq!(keys, rv::verdict_keys(&f.a));
+    assert!(keys.contains(&"STORY-2".to_string()), "{keys:?}");
+    assert!(
+        err.starts_with("full spec read: the published reviews (")
+            && err.contains("not a git repository")
+            && err.lines().count() == 1,
+        "{err}"
+    );
+    let verdict = rv::read_recorded_verdict(&f.a, "STORY-1").unwrap();
+    assert!(verdict.kind.approves(), "{verdict:?}");
+    assert_eq!(verdict.reviewed_sha.as_deref(), Some(f.sha.as_str()));
+}

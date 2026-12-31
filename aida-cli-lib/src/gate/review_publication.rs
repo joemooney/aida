@@ -1260,6 +1260,7 @@ pub(crate) fn published_at(root: &Path, heads: &[&str], labels: &[String]) -> Re
     let args = [&["grep", "-lF"][..], &patterns, &[&tip, "--", CHANGES]].concat();
     let out = output(reader(&store, &args))?;
     let stderr = String::from_utf8_lossy(&out.stderr);
+    let stderr = stderr.trim().replace('\n', "; ");
     ensure!(out.status.code().is_some_and(|code| code < 2), "{stderr}");
     let found = String::from_utf8(out.stdout)?;
     let changes: Vec<&str> = found.lines().filter_map(|p| p.split('/').nth(3)).collect();
