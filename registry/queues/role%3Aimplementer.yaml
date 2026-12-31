@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2c80f-00b6-76f0-80a5-9ca60cba82d0
+  position: -2683000
+  added_by: role:implementer
+  note: 'PR 6808: first review: the wait inside the search costs an older green commit its time; the second try needs one hard end; no empty scan'
+  added_at: 2026-12-31T06:27:19.208440101Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c752-d68d-7941-92ab-1b143a0a6a4f
   position: -2682000
   added_by: role:implementer
