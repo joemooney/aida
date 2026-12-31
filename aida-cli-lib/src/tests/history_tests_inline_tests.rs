@@ -1811,3 +1811,114 @@ fn story_1650_history_status_flow_counts_lookups_per_query() {
     assert_eq!(CURRENT_READS.with(|n| n.get()), 1);
     assert_eq!(COLLISION_SCANS.with(|n| n.get()), 1);
 }
+
+// trace:BUG-3048 | ai:codex
+fn bug_3048_fixture(labels: &[usize], deleted: bool) -> tempfile::TempDir {
+    use aida_core::CachedGitBackend;
+    let dir = tempfile::tempdir().unwrap();
+    let store = dir.path();
+    write_status_flip_fixture(store, 1);
+    std::fs::write(store.join("metadata.yaml"), "{}\n").unwrap();
+    let git = |args: &[&str]| {
+        let out = crate::test_git::git_command()
+            .current_dir(store)
+            .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"])
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+    };
+    let cache = CachedGitBackend::default_cache_path(store);
+    let backend = CachedGitBackend::open(store, &cache).unwrap();
+    for (index, label) in labels.iter().enumerate() {
+        let n = index + 1;
+        let file = store.join(format!("objects/BUG/000/BUG-{n}.yaml"));
+        std::fs::write(
+            file,
+            format!(
+                "id: 00000000-0000-4000-8000-{n:012}\nspec_id: BUG-{n}\nagreed_id: BUG-{label}\n\
+             title: History\nreq_type: Bug\npriority: Medium\nstatus: Approved\n\
+             description: ''\nowner: ''\nfeature: Uncategorized\n\
+             created_at: 2025-03-06T10:00:00Z\nmodified_at: 2025-03-06T10:00:00Z\n"
+            ),
+        )
+        .unwrap();
+        git(&["add", "-A"]);
+        git(&["commit", "-qm", "file bug"]);
+        if n == 1 && !deleted {
+            assert_eq!(backend.rebuild_cache().unwrap(), 1);
+        }
+    }
+    if deleted {
+        git(&["rm", "objects/BUG/000/BUG-1.yaml"]);
+        git(&["commit", "-qm", "delete BUG-1"]);
+        assert_eq!(backend.rebuild_cache().unwrap(), labels.len() - 1);
+    }
+    assert!(CachedGitBackend::snapshot_id_collisions(store)
+        .unwrap()
+        .is_empty());
+    dir
+}
+
+fn bug_3048_check(labels: &[usize], deleted: bool) {
+    let dir = bug_3048_fixture(labels, deleted);
+    let count = labels.len();
+    let store = dir.path();
+    let opts = base_opts();
+    CURRENT_READS.with(|n| n.set(0));
+    COLLISION_SCANS.with(|n| n.set(0));
+    let records = collect_event_records(store, &opts).unwrap();
+    assert_eq!(CURRENT_READS.with(|n| n.get()), count);
+    assert_eq!(COLLISION_SCANS.with(|n| n.get()), 1);
+    let doc = records_json(&records.events, false, &records.source);
+    let rows = doc["events"].as_array().unwrap();
+    assert!(rows.len() > count);
+    let digest = digest_json(store, &opts).unwrap();
+    let (events, _, _) = collect_filtered_events_git(store, &opts).unwrap();
+    let flow = crate::history_flow::flow_rows(store, &events);
+    for n in 1..=count {
+        let id = format!("BUG-{n}");
+        let label = if count == 1 { "BUG-34" } else { &id };
+        for view in [rows, digest["history"].as_array().unwrap()] {
+            let mut matching = view.iter().filter(|r| r["id"] == id).peekable();
+            assert!(
+                matching.peek().is_some() && matching.all(|r| r["short_id"] == label),
+                "{view:?}"
+            );
+        }
+        assert!(flow.iter().any(|r| r.id == id && r.short_id == label));
+    }
+}
+
+#[test]
+fn bug_3048_older_cache() {
+    bug_3048_check(&[34, 34], false);
+}
+
+#[test]
+fn bug_3048_deleted_holder() {
+    bug_3048_check(&[1, 1], true);
+}
+
+#[test]
+fn bug_3048_three_specs() {
+    bug_3048_check(&[34, 34, 34], false);
+}
+
+#[test]
+fn bug_3048_fallback_chain() {
+    bug_3048_check(&[34, 34, 1], false);
+    bug_3048_check(&[34, 34, 1, 3], false);
+}
+
+#[test]
+fn bug_3048_repeated_spec() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    bug_3048_check(&[34], false);
+    aida_core::node_alias::set_canonical_ids(true);
+    let dir = bug_3048_fixture(&[34], false);
+    let records = collect_event_records(dir.path(), &base_opts()).unwrap();
+    assert!(records.events.iter().all(|r| r.short_id == "BUG-1"));
+}

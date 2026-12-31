@@ -21,6 +21,23 @@ const ALLOWED: &[(&str, &str)] = &[
     ),
 ];
 
+// trace:TASK-4424 | ai:codex
+const DEV: &[&str] = &["cmd", "build", "autopromote", "fresh", "provisional"];
+
+fn module_lines(source: &str) -> Vec<(usize, &str, &str)> {
+    let pattern =
+        Regex::new(r"^(?:#\[.*\]\s*)*(?:pub(?:\([^)]*\))?\s+)?mod\s+(dev_\w+)\s*[;{]").unwrap();
+    source
+        .lines()
+        .enumerate()
+        .filter_map(|(i, line)| {
+            let line = line.trim();
+            let name = pattern.captures(line)?.get(1)?.as_str();
+            Some((i + 1, line, name))
+        })
+        .collect()
+}
+
 struct Scanner {
     names: Regex,
     imports: Regex,
@@ -30,7 +47,7 @@ struct Scanner {
 impl Scanner {
     fn new() -> Self {
         Self {
-            names: Regex::new(r"\bdev_(cmd|build|autopromote|fresh|provisional)\b").unwrap(),
+            names: Regex::new(&format!(r"\bdev_({})\b", DEV.join("|"))).unwrap(),
             imports: Regex::new(r"\buse\s+[^;]*;").unwrap(),
             trailing_tests: Regex::new(r"(?m)^#\[cfg\(test\)\]\s*mod tests\s*\{").unwrap(),
         }
@@ -103,11 +120,13 @@ fn scan_dir(
             let file = relative.to_str().unwrap();
             let mut hits = scanner.hits(&source);
             if file == "aida-cli-lib/src/lib.rs" {
-                hits.extend(source.lines().enumerate().filter_map(|(index, line)| {
-                    let line = line.trim();
-                    (line.starts_with("mod ") && scanner.names.is_match(line))
-                        .then_some((index + 1, line))
-                }));
+                for (number, line, module) in module_lines(&source) {
+                    if DEV.contains(&&module[4..]) {
+                        hits.push((number, line));
+                    } else {
+                        errors.push(format!("{file}:{number}: unknown module {module}"));
+                    }
+                }
             }
             for (number, line) in hits {
                 if let Some(index) = allowed.iter().position(|pair| *pair == (file, line)) {
@@ -175,4 +194,29 @@ fn story_3962_d3_scanner_reads_use_statements() {
     ] {
         assert!(scanner.hits(source).is_empty(), "{source}");
     }
+}
+
+// trace:TASK-4424 | ai:codex
+#[test]
+fn task_4424_unknown_modules_in_lib() {
+    let source = "mod dev_extra;\npub mod dev_extra;\npub(crate) mod dev_extra;\npub(in crate::a) mod dev_extra {\n#[cfg(test)] mod dev_extra;\n// mod dev_extra;\nmod device;\nmod my_dev_extra;";
+    let expected: Vec<_> = source
+        .lines()
+        .take(5)
+        .enumerate()
+        .map(|(i, line)| (i + 1, line, "dev_extra"))
+        .collect();
+    assert_eq!(module_lines(source), expected);
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("aida-cli-lib/src");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("lib.rs"), source).unwrap();
+    let mut errors = Vec::new();
+    scan_dir(tmp.path(), &dir, &Scanner::new(), &mut vec![], &mut errors);
+    assert_eq!(
+        errors,
+        (1..=5)
+            .map(|i| format!("aida-cli-lib/src/lib.rs:{i}: unknown module dev_extra"))
+            .collect::<Vec<_>>()
+    );
 }
