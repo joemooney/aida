@@ -25,12 +25,12 @@ description: |
 
   ## Not here
   The full view stays slow (the same worktree list 26 times). That is a matter of its own, not filed.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T07:05:43.910408123Z
-modified_at: 2026-12-31T16:23:32.490237722Z
+modified_at: 2026-12-31T16:38:24.489554984Z
 req_type: Bug
 comments:
 - id: 01a2cb30-644e-7ed2-a9cf-5d4c9cb5ac52
@@ -78,6 +78,12 @@ comments:
   modified_at: 2026-12-31T16:23:32.490237722Z
   session_id: 01a2cc691db3
   harness_version: codex-cli 0.180.0
+- id: 01a2ccf7-89e9-7953-ade1-37ddce1aee61
+  author: aida-publication-done
+  content: Implementer push 3dee3ec5b27b declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-31T16:38:24.489553425Z
+  modified_at: 2026-12-31T16:38:24.489553425Z
+  session_id: 01a2cc691db3
 history:
 - id: 01a2cb30-5efe-7621-9a59-abf2ec906da3
   author: joe
@@ -251,6 +257,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2ccf7-89e9-7953-ade1-37c0f56b2ffe
+  author: aida-publication-done
+  timestamp: 2026-12-31T16:38:24.489550952Z
+  session_id: 01a2cc691db3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: ca3524d6f467b8d19d1c741cf6d06a173de78e95
   branch: main
