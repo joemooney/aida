@@ -21,7 +21,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T04:46:38.204595868Z
-modified_at: 2026-12-30T21:23:00.241208599Z
+modified_at: 2026-12-31T01:33:07.613659718Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0edfcae4
@@ -341,6 +341,29 @@ comments:
   content: Reference merge `315ccac37e8e299eca2dbbb2898d2c69989f7982` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-30T21:23:00.241194931Z
   modified_at: 2026-12-30T21:23:00.241194931Z
+- id: 01a2c9ba-c0a5-7423-bb85-e847059a98cc
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD 72c9f92608fab725d90eaadc1c8271e957d04e41 and the pending native diff. The merge-base diff is empty. I reviewed git diff HEAD, verified no untracked additions and checked git diff --check.
+
+    AC1: [evidence: manual-inspection] Searched all tracked Rust files by name with git grep -nwE, including tests, imports, macros, other crates and platform branches. I checked the shared files, searched the canonical store and reviewed the removed names. The compiler lists compare exactly by file and name, including repeated names. 216 before, 138 after, 52 marks and 26 removed items. The original lib.rs lint line is back. The PR body lists the items and the retained logic.
+
+    AC2: [evidence: manual-inspection] Read the owning launch, registry lock, gate and seat specs, including BUG-408, BUG-b6b1278890774ef993d2ebc327862470-030, STORY-1889, STORY-1917, STORY-2254, STORY-1473, STORY-b6b1278890774ef993d2ebc327862470-080, BUG-1934, TASK-1594, TASK-31, STORY-42, TASK-112, STORY-683, TASK-307, BUG-226 and BUG-b6b1278890774ef993d2ebc327862470-050. The surviving paths include agent_registry.rs:2716 for the namespace lock, gate/dispatch_auth.rs:129 for checkpoints, gate/ledger/store.rs:477 for append, gate/seat_authority.rs:4115 for PID binding and session/headless.rs:344 for seat-specific spawning. The writer guard removed the two obsolete wrapper rows and passed on the resulting inventory.
+
+    AC3: [evidence: manual-inspection] The advisor allowed a mechanical multi-file slice. All 52 additions to implementation code are test attributes. The only other added line reduces the launch inventory from 24 to 23 in tests/story_2326_launch_ratchet_tests.rs:83. Two HeadlessVendor entries fell away in tests/story_2539_vendor_literals.tsv. I checked all deletions against the named functions, their comments, the empty impl and two obsolete inventory rows. No test bodies or surviving signatures changed. I retained three grouped imports' helpers and two dependencies of retained logic. I corrected the dispatch deletion list after the comparison caught eight restored accessors.
+
+    AC4: N/A for slice A. The lint policy and remaining items belong to slice B.
+
+    Probes in order. Checked cross-references against each candidate and shared source, including the duplicate grant_id and requested_at names. Checked the surviving ledger, receipt, command and verdict readers for unchanged format handling. Compared empty, single and multiple inputs to the live paths and verified the wrappers only supplied arguments or projections. Checked stale heads, mixed-case identifiers, missing leases, malformed records and grant expiry. The removed accessors and launch forms have no live caller. The surviving authority checks still require the seat, binding, live claim and current head. Refusal tests include story_1917_dispatch_context_dropped_on_the_way_into_ship_or_train_is_refused, bug_2467_detached_delegators_preserve_narrowing_and_refuse_widening, ship_refuses_grant_attestation_whose_binding_does_not_overlap and a_revoked_or_foreign_grant_is_refused_at_collection. No tests were weakened. No contract clauses changed.
+
+    Validation on the edited tree passed for portability, 37 Python tests, both source guards, the CLI build, 61 CI guards, no-default-features and the workspace all-targets check. The CLI grew from 118,818,352 to 118,819,096 bytes. The first baseline list timed out, then a longer attempt passed. All 17,601 test names matched. The filtered suite had 2,382 passes, 16 failures and three ignored. All three main replays reproduced four failures. The other 12 passed on every main replay and the edited replay. The four repeated failures are named in the PR text. The runner refused standalone cargo fmt. Direct rustfmt passed on 162 target roots. The native working tree passed all 53 fast gates, including cargo fmt --all -- --check.
+
+    The native lane refused writing FETCH_HEAD and the merge tree. The host must refresh main and check the merge tree before publication.
+  created_at: 2026-12-31T01:33:07.613659718Z
+  modified_at: 2026-12-31T01:33:07.613659718Z
+  session_id: 01a2c8c40f4c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2bafb-68ed-71c2-9a10-36c8b8b51e0d
   author: joe
