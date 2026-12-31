@@ -20,8 +20,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T07:05:43.910408123Z
-modified_at: 2026-12-31T08:21:14.622794129Z
+modified_at: 2026-12-31T08:21:15.672582448Z
 req_type: Bug
+comments:
+- id: 01a2cb30-644e-7ed2-a9cf-5d4c9cb5ac52
+  author: joe
+  content: 'ADVISOR 2026-12-31: approved with a narrow scope, because a page people use (the fleet view of the admin project) can not answer for the largest projects. In scope: the answer for programs (--format json|toon) comes from the cache when the cache is fresh, with a bound on the store objects read; when it is stale it is refreshed once or the answer says so. What BUG-3006 repaired must stay true (its tests stay green). Not in scope: any change of what the command shows to a person, new groups, new words. Normal order, no hurry.'
+  created_at: 2026-12-31T08:21:15.672582448Z
+  modified_at: 2026-12-31T08:21:15.672582448Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2cb30-5efe-7621-9a59-abf2ec906da3
   author: joe
