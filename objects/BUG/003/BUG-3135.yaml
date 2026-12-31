@@ -19,12 +19,12 @@ description: |
 
   DECISION (agent, 13:18): the story is made where the review starts, not in the watch, and the search for the cause at the publication is dropped.
   Why: one place then serves the watch and a person, whatever made the publication fail; the output that would show the cause is gone.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:20:24.589075959Z
-modified_at: 2026-12-31T06:33:20.190239245Z
+modified_at: 2026-12-31T06:48:08.872082611Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -263,6 +263,12 @@ comments:
   modified_at: 2026-12-31T06:33:20.190239245Z
   session_id: 01a2ca71487a
   harness_version: codex-cli 0.167.0
+- id: 01a2cadb-23a8-7bf1-964b-13dc5a0cc21a
+  author: aida-publication-done
+  content: Implementer push ad098992af4e declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-31T06:48:08.872082043Z
+  modified_at: 2026-12-31T06:48:08.872082043Z
+  session_id: 01a2ca71487a
 history:
 - id: 01a2c754-2be4-75f1-b37e-124bf8c4f169
   author: joe
@@ -429,6 +435,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2cadb-23a8-7bf1-964b-13ca71fbd327
+  author: aida-publication-done
+  timestamp: 2026-12-31T06:48:08.872080336Z
+  session_id: 01a2ca71487a
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 2e7868f2b8b56ba136e9585590f2c462fb2711a7
   branch: main
