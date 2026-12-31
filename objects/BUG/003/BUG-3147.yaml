@@ -28,12 +28,12 @@ description: |
 
   ## Not in it
   The start of a review (BUG-3142), the list (BUG-3145).
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T18:51:23.623908825Z
-modified_at: 2026-12-31T19:24:56.872861364Z
+modified_at: 2026-12-31T19:36:05.465901900Z
 req_type: Bug
 comments:
 - id: 01a2c84c-5219-7bb1-8e1b-aa9ac027e100
@@ -71,6 +71,12 @@ comments:
   modified_at: 2026-12-31T19:24:56.872861364Z
   session_id: 01a2cd2786ad
   harness_version: codex-cli 0.167.0
+- id: 01a2cd9a-3659-73f0-a0d6-56237817b2ca
+  author: aida-publication-done
+  content: Implementer push a4ad218505d7 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-31T19:36:05.465901049Z
+  modified_at: 2026-12-31T19:36:05.465901049Z
+  session_id: 01a2cd2786ad
 history:
 - id: 01a2c84c-48bf-7ac0-9ff0-9a4964644e4f
   author: joe
@@ -88,6 +94,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2cd9a-3659-73f0-a0d6-56170913ad6f
+  author: aida-publication-done
+  timestamp: 2026-12-31T19:36:05.465898359Z
+  session_id: 01a2cd2786ad
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 2d53cceecc85bfbb273882c416d8426ca7b2c9cd
   branch: main
