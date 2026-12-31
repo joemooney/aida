@@ -2557,17 +2557,11 @@ mod standalone_review_verdict_parent_tests {
         put(&closed);
         f.record(&draft.verdict, &draft.findings, Some(&reviewer))
             .unwrap();
-        // A record the ledger has seen closed is not opened again.
-        put(&completed);
+        // The ledger does not take the open copy once it has the closed one.
         let before = kept(&f.root);
-        let err = f
-            .record(&draft.verdict, &draft.findings, Some(&reviewer))
-            .unwrap_err();
-        let err = format!("{err:#}");
-        assert!(
-            err.contains("review changed during sweep delivery; refusing stale approval"),
-            "{err}"
-        );
+        let err = rv::write_verdict_object(&path, &completed).unwrap_err();
+        let stale = "review changed during sweep delivery; refusing stale approval";
+        assert!(err.to_string().contains(stale), "{err}");
         assert_eq!(kept(&f.root), before);
     }
 
