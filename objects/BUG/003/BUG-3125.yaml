@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T10:14:20.752080206Z
-modified_at: 2026-12-31T02:32:20.418932747Z
+modified_at: 2026-12-31T02:36:12.925799813Z
 req_type: Bug
 comments:
 - id: 01a2c6ad-542b-75f0-9e0b-a309e5fc1331
@@ -148,6 +148,13 @@ comments:
   content: 'ADVISOR RULING 2026-12-30: way 1. Only for a writer that could not be identified: look again for at most about 0.2 s in all, whatever the number of such writers; the last look decides; what stays unknown is refused with today''s words. No new rule about what counts as gone, no reading of flags. Each new look compares pid and start time, so a new process with the same pid is judged as a new one, never as ''gone''. The count of criterion 5 starts again when this has landed.'
   created_at: 2026-12-31T02:32:20.418932747Z
   modified_at: 2026-12-31T02:32:20.418932747Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c9f4-7e4a-7812-a592-5e28e7a0f328
+  author: joe
+  content: 'ADVISOR 2026-12-30: brief of the second repair signed, sha 4d5cd0014dfe (Claude lane). This replaces one sentence of the last ruling: a process with the same number and another start time is handled as today (the listed writer is gone; the test bug_3125_reused_pid stays). Nothing about that rule changes here.'
+  created_at: 2026-12-31T02:36:12.925799813Z
+  modified_at: 2026-12-31T02:36:12.925799813Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
