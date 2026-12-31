@@ -30,12 +30,12 @@ description: |
 
   DECISION (agent, 2026-12-30 21:42): not noticed within ten minutes, but at the next review; the limit of three attempts stays.
   Why: the smaller change needs no watcher of its own, and the limit protects against endless paid reviews.
-status: Done
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:16.139167Z
-modified_at: 2026-12-31T15:37:15.667080138Z
+modified_at: 2026-12-31T15:37:51.223304765Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:09aec7b9
@@ -738,6 +738,15 @@ history:
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2ccc0-1977-7413-bdde-cf0c94357cf5
+  author: joe
+  timestamp: 2026-12-31T15:37:51.223298387Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
@@ -747,6 +756,9 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  reopened_at_sha: ae207d172123b9abfc82d0a0de1da2e308a94df3
 attention_reason:
   category: other
   detail: 'Round 2 is over its size limit: the briefed change needs about 72 added program lines (51 net) after rustfmt, against a punt limit of 40, and about 140 test lines against 135. The proof was checked and holds. Breakdown and saved patch are in the spec comment.'
