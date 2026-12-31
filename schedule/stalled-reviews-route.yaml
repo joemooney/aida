@@ -9,6 +9,6 @@ note: no head without a verdict; query limit episode over at 03:43
 due_since: 2026-12-31T11:07:55.265750738Z
 due_reason: on CronJobFailed:stalled-reviews
 due_failure:
-  trip_id: stalled-reviews@2026-12-31T10:59:22.576371965Z
+  trip_id: stalled-reviews@2026-12-31T11:23:35.626816214Z
   job: stalled-reviews
   error: 'exit 1: '
