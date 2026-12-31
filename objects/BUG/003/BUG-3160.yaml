@@ -20,8 +20,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T06:04:28.614084370Z
-modified_at: 2026-12-31T06:06:35.237643611Z
+modified_at: 2026-12-31T06:06:36.115448515Z
 req_type: Bug
+comments:
+- id: 01a2cab5-1b4a-74b1-864f-136834e4fd49
+  author: joe
+  content: 'ADVISOR 2026-12-30: approved; brief signed, sha 1dea4547156b. Own request, not in a batch: it changes a CI step. The step must stay red when no merge base is found after both tries.'
+  created_at: 2026-12-31T06:06:36.115448515Z
+  modified_at: 2026-12-31T06:06:36.115448515Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2cab3-e765-70a3-a719-bbb6497f0624
   author: joe
