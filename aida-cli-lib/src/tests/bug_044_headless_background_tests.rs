@@ -2379,7 +2379,9 @@ fi
 #[test]
 fn bug_3105_ordinary_contract_bytes() {
     use sha2::{Digest, Sha256};
-    // Snapshot of the ordinary vendor instructions at 841639ab5e4d.
+    // Snapshot of the ordinary vendor instructions; last changed on purpose in
+    // the native stop contract: every lane hands over a text for its request.
+    // trace:BUG-3122 | ai:claude
     let original = [
         si::STOP_CONTRACT,
         si::NATIVE_STOP_CONTRACT,
@@ -2391,6 +2393,6 @@ fn bug_3105_ordinary_contract_bytes() {
     .concat();
     assert_eq!(
         format!("{:x}", Sha256::digest(original)),
-        "7541a1a13942ae2715e860e14c08e83bad78a4edb378c129aa8cfc79c0abd460"
+        "6dca00585d3e656bfaf3785222253e3d7f5ae6f947691813112b98848f55664b"
     );
 }
