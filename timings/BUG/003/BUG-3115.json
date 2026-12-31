@@ -1,0 +1,160 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3115",
+  "publishes": [
+    {
+      "at": "2026-12-31T01:10:59.289295553Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-30T04:11:47.402515614Z",
+      "spec": "BUG-3115",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T17:02:28.277162055Z",
+      "spec": "BUG-3115",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6784,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "d712fd6b79d7587babdfee071ca7e668c8854970"
+      }
+    },
+    {
+      "ts": "2026-12-30T17:02:41.749584439Z",
+      "spec": "BUG-3115",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 | BUG-3115 | REQUEST CHANGES. A valid remote-only PR head can now be refused when a second branch ends in the same ref pattern. The reserved --path diagnostic is a separate nonblocking follow-up.\n\nThe generated worksheet lacked the plain ACCEPTANCE section. The full BUG-3115 description supplied both rows.\nAC1 “A lookup that failed is told apart from a branch that is not there: the refusal names the failed connection and says that a second try may work.” verified by cargo test -p aida-cli-lib bug_3115_queue_lookup and source review of session_start.rs:2942–2955. The missing origin path and failing Git shim exercise retry advice, exit 1, no lease or claim, one worktree and URL userinfo redaction.\nAC2 “A branch that really is not there is refused as today.” verified by the same queue test's exact refusal assertion with a reachable origin and no matching head.\nAdvisor timeout detail and 30-second limit verified by seat_clone.rs:589–625 and cargo test -p aida-cli-lib bug_3115_clone_timeout. The test shortens the limit on its own thread and checks elapsed-time wording, cause, quoted fetch-config command, explicit refusal and default linked-worktree note.\nAdvisor retry assurance verified by session_start.rs:2949 and seat_clone.rs:545–586 for the failed lookup and explicit clone timeout after cleanup. The existing reserved-path exception is noted separately.\nOrdinary clone error and cleanup boundaries verified by cargo test -p aida-cli-lib bug_3115_clone_failure and cargo test -p aida-cli-lib task_2300_failed_cleanup_refuses_fallback.\nBUG-3115 bug protocol, the PR touches at least one test file — met. Both bug_2451_pickup_entry_tests.rs and bug_2169_seat_clone_tests.rs changed. BUG-3115 traces are present in all four files.\n\nReviewed all four files in the pinned landed diff and checked the merge-base diff. Head d712fd6b79d7587babdfee071ca7e668c8854970 is six commits behind main ff116c108e34981888008d2834f29614443dd579. Neither finding depends on intervening base changes. Title and sole commit end in (BUG-3115). Both acceptance rows are covered. The blocking issue is a regression on successful lookups. CI pending at review time. Test evidence comes from source and the implementer's reported runs. No local tests or builds were run.",
+        "recovery_hint": "address the review findings, move BUG-3115 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-30T17:06:16.169510566Z",
+      "spec": "BUG-3115",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T17:06:16.187443383Z",
+      "spec": "BUG-3115",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T19:27:35.576912482Z",
+      "spec": "BUG-3115",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6784,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "4a640f2334c65e71e430986596da33bcb92ab14a"
+      }
+    },
+    {
+      "ts": "2026-12-30T19:27:38.976036734Z",
+      "spec": "BUG-3115",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2, BUG-3115. FAIL on the claimed preservation of startup decisions. A remote-only head ending in U+00A0 is reported missing because the new exact comparison reads trimmed Git output. Source comparison against main 188a296191c655f0d004d11d59b505f54784e8cd and landed tree 122d64d85f736914cf744bb612381728a0d8798a. The intervening mount retry and retained-tree cleanup edits do not affect this path. PASS for failed connections with retry advice, confirmed absence, and the round-one suffix collision in both orders. The clone timeout retains its 30-second limit, reports elapsed time and the fetch check, and gives retry assurance after successful cleanup. The reserved-path diagnostic is tracked separately in BUG-3140. The title and both implementation subjects carry BUG-3115. CI pending at review time. Fast gates passed and fast compile was running. I used source and the lane's reported tests without running local tests.",
+        "recovery_hint": "address the review findings, move BUG-3115 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-30T19:28:47.245010181Z",
+      "spec": "BUG-3115",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T19:28:47.263411918Z",
+      "spec": "BUG-3115",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T21:29:56.947979281Z",
+      "spec": "BUG-3115",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6784,
+        "verdict": "APPROVED",
+        "reviewed_sha": "481ed808c0191e363cc4334fb2ec94d91f33480e"
+      }
+    },
+    {
+      "ts": "2026-12-31T01:10:27.951072307Z",
+      "spec": "BUG-3115",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "In Progress"
+      }
+    },
+    {
+      "ts": "2026-12-31T01:10:32.781063809Z",
+      "spec": "BUG-3115",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Done"
+      }
+    },
+    {
+      "ts": "2026-12-31T01:10:58.072540695Z",
+      "spec": "BUG-3115",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Done",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-31T01:10:58.084523786Z",
+      "spec": "BUG-3115",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
