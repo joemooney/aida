@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-31T07:58:37.419076803Z
+last_run: 2026-12-31T08:25:06.295528755Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 'seen 01:0x: last landing 00:51, batch 2 in full CI; reviews run'
-due_since: 2026-12-31T08:10:54.420788916Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-31T08:06:26.170818453Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: '01:2x: landed 00:51 and 01:21, next in CI; only the known old session; rotation planned before 10:00'
