@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:16.139167678Z
-modified_at: 2026-12-31T07:19:14.741888394Z
+modified_at: 2026-12-31T07:19:16.043107746Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:09aec7b9
@@ -310,6 +310,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3143 FAIL, round 1. Reviewed the full landed diff 489aba33068efdb59f01557e207af5ba5ebdf5f4 against pinned main b5c56e3971200f3324d4e574deff0320db0e0e9c, attributed via merge base 27c000cd60767d86abbdc5860b2a5310bf72e121. Head 2a501b27e716a3bb53cb4bc813bf52f68253e17d is five commits behind. Only scripts/store-writers.toml overlaps base changes. Its three new rows match the added write and callers. No finding depends on that overlap. CI pending at review time. Source review and submitted test evidence only. BUG-3143 bug protocol, the PR touches at least one test file — met by bug_2457_review_repickup_tests.rs and task_1993_review_watch_tests.rs. The advisor''s second ruling supports preserving bytes on pickup and the signed brief selects review-left. The completing worksheet still requires the ten-minute notice and silence on moved heads.. It was punted on: other: Round 2 is over its size limit: the briefed change needs about 72 added program lines (51 net) after rustfmt, against a punt limit of 40, and about 140 test lines against 135. The proof was checked and holds. Breakdown and saved patch are in the spec comment.. No triage reason was given.'
   created_at: 2026-12-31T07:19:14.741873078Z
   modified_at: 2026-12-31T07:19:14.741873078Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2caf7-a30a-7c92-8274-dd7f37090608
+  author: joe
+  content: 'ADVISOR 2026-12-31: brief of round 2 signed anew, sha bba2c04d1aba (size 75/150, stop 110/220; the first start stopped at a limit that was too small). 78c60ba104c2 is void.'
+  created_at: 2026-12-31T07:19:16.043107746Z
+  modified_at: 2026-12-31T07:19:16.043107746Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
