@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:10:43.336454202Z
-modified_at: 2026-12-31T07:57:16.683521901Z
+modified_at: 2026-12-31T12:58:56.667975211Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -194,6 +194,24 @@ comments:
   modified_at: 2026-12-31T07:54:24.762642293Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc2e-9d1c-7e01-aa6d-f0cbc5000e43
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e0a018d3ffdba41a19fd02349ef593c21d1baa32; diff against the merge base 09cf9debca46 (4 files; 90 program and 300 test lines added; bindings.rs back to main).
+
+    - Scope matches the round-2 brief: the head search sits in `gate/ledger/project.rs` (`head_keys`, plus `spec_read_takes`, now shared with `verdict_events`); the publication search is `review_publication::published_at`; `review_watch.rs` adds `approval_keys` and passes the open heads into the pass. `specs_by_change`, the title parsing and the change-without-spec fallback are removed.
+    - Safety: the result is a filter of `verdict_keys` (same order and spelling), and `read_recorded_verdict` runs unchanged on what is kept, so the pass cannot gain an approval the full read lacks. Every error (store root, an unreadable file or folder, a non-text regular file, a broken line in a ledger that holds a head, a failed publication search) gives back the full key list and one `full spec read:` line. With no considered change the lazily filled map is never asked for, so the empty-heads case does not reach the search.
+    - Unchanged: the 5-minute hold, `valid_sha`, the own verdict before the spec approval, the attestation rank.
+    - Must-fail: nine faults, each alone, each red on its named test (table in the PR). The switches, their helper and the folders are removed; `git grep` for them is empty; the program lines equal the saved pre-fault diff; the new tests passed again on clean code.
+    - Deviation: the brief asked for a driver test that copies switches into a child run. That child run hung twice in the lane runner, so each fault ran as its own lane job of the same build, using a switch file in the test's working directory. This is said in the PR.
+    - Timing (test store of about 300 specs, 3 passes): before 979/504/554 ms, after 582/545/511 ms. The two are the same within noise on this store; it is small.
+    - Gates: portability, the three python ratchets, gate-dependencies, fmt check, `cargo build -p aida-cli`, the brief's lib test filter (838 passed, 1 pre-existing ignored bench), `aida-ci-guards --lib` (63 passed): all rc=0. `make check-ci-fast` after the commit: exit 0 (53 gates ok).
+    - Residual risk: the raw search matches a head anywhere in a file (a SHA that appears in an unrelated field also counts). This only widens the read, so it is safe.
+  created_at: 2026-12-31T12:58:56.667975211Z
+  modified_at: 2026-12-31T12:58:56.667975211Z
+  session_id: 01a2cb1a06cd
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2c33a-2434-7d82-859c-5f2193cbb83c
   author: joe

@@ -28,8 +28,28 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T10:51:57.566003826Z
-modified_at: 2026-12-31T11:03:16.656515572Z
+modified_at: 2026-12-31T12:57:56.009004904Z
 req_type: Bug
+comments:
+- id: 01a2cc2d-b09a-7c72-aa85-bd795c68b931
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD 407d772fd8afcfc9ed2cec9a910d9ca7bbee6e62 and the native worktree diff. Slice 1 only.
+
+    AC1 and AC3 [evidence: behavioral-test] bug_3162_one_list at task_1993_review_watch_tests.rs:7749 counts two calls for 13 running reviews with and without two extra drafts. The restored title query costs 13 more. A separate approved request costs seven calls instead of nine. A recorded review also reaches fresh carry-over and hold checks, so this fixture does not establish a two-call bound for 13 recorded approvals.
+    AC2 [evidence: behavioral-test] bug_3162_deferred, bug_3162_readiness, bug_3162_land and bug_3162_scope check both deferral matches, the four readiness outcomes, fresh memoized landing approval before and after a watch pass, and guard cleanup on error. The subject guard at review_commands.rs:4104 only wraps the two report calls in review_watch.rs:6446. Landing on this revision uses land.rs:1004 and :1285 directly. The test separately exercises unguarded live_approval.
+    AC4 and AC5 [evidence: behavioral-test] bug_3162_rate_limit and bug_3162_allowance exercise both refusal forms, the stopped report, the 60-second yielding idle, both budget directions and the core-only caller. The watch carries a refusal through readers that turn errors into display text. The controller prints the reason on its existing pass line.
+    AC6 [evidence: behavioral-test] bug_3162_unshipped at status_prs.rs:3538 checks the unknown row, no event or marker, and exactly one detection on the next answered scan.
+    AC7 is deferred to slice 2.
+
+    Reviewed the changed readers and fixtures for field names, absent metadata, duplicate and draft rows, scope restoration, and failure paths. The reference comparison uses the same local Git reader. Failed responses are checked only inside a watch pass. No gate source or existing test was weakened. The test used a real child for live markers after discovering that the caller's own marker permits dispatch. All nine individual mutations failed and the clean eight tests passed. The switches were removed and the saved diff matched before the corrected assertions were applied. The session-hygiene fixture at task_3902_session_hygiene_tests.rs:7 needed an explicit empty listing to exercise the detection path. The source guard caught the fixture's directory change. Moving it behind the test's isolated entry cleared all 63 guards.
+
+    Final validation passed the CLI build, formatting, portability, 37 ratchet tests, store-writer check, 63 CI guards and all 614 filtered tests. The native host owns the commit, post-commit fast gate and publication.
+  created_at: 2026-12-31T12:57:56.009004904Z
+  modified_at: 2026-12-31T12:57:56.009004904Z
+  session_id: 01a2cbc370d6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2cbbb-2b8b-7923-aa5c-8d98beeac0c5
   author: joe
