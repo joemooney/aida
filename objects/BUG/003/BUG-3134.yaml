@@ -23,8 +23,12 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:09:24.070360744Z
-modified_at: 2026-12-31T18:26:09.840101194Z
+modified_at: 2026-12-31T18:32:11.482063893Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:89fd4960
+- deferred-comment:finding-hash:a6a2613e
+- deferred-comment:finding-hash:bd709523
 comments:
 - id: 01a2c7ff-3b82-7782-a03d-4243e7b643e8
   author: joe
@@ -198,6 +202,42 @@ comments:
   modified_at: 2026-12-31T18:26:09.840086110Z
   session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cd5f-b497-7971-a895-64d2404584ae
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:89fd4960
+
+    from-review:BUG-3134
+    Reviewed sha: 5ea8658d5ff926f3b8ed5a203b404dc5d69eb7fd
+
+    BUG-3134.ac479272 and acd3e4fd. “aida doctor names every tracked file under `.aida/`” and “also when doctor is called from another worktree or a subfolder.” From a/b/c/d/e/f/g/h under an initialized Git root with tracked .aida/cache.db and no nested config, tracked_local_files.rs:14–21 uses statusline_project_root. Its eight probes in statusline_root.rs:38–50 stop at a and return cwd. project_git then requires a/b/c/d/e/f/g/h/.aida/config.toml and scan returns no rows. Expected the same cache.db row and command as at root. Bound the marker walk by the invoking Git root and test eight levels and deeper.
+  created_at: 2026-12-31T18:32:11.159982476Z
+  modified_at: 2026-12-31T18:32:11.159982476Z
+  session_id: 01a2cd5c0fc6
+- id: 01a2cd5f-b539-7392-9174-53cc165ffe10
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bd709523
+
+    from-review:BUG-3134
+    Reviewed sha: 5ea8658d5ff926f3b8ed5a203b404dc5d69eb7fd
+
+    BUG-3134.acd3e4fd. “The row gives the command that takes the file out of git and leaves it on the disk” and “Names with special characters are quoted for the shell and for git.” tracked_local_files.rs:130–153 emits only manual advice for a tracked .aida/a followed by a newline and b, or invalid UTF-8. A single such name also suppresses the command for ordinary names in its 20-name batch. The new bug_3134.rs:231–253 assertions explicitly require this omission. Supply a byte-preserving, shell-safe literal command and verify index and disk results for mixed rows, or obtain an explicit exception in the spec.
+  created_at: 2026-12-31T18:32:11.321843017Z
+  modified_at: 2026-12-31T18:32:11.321843017Z
+  session_id: 01a2cd5c0fc6
+- id: 01a2cd5f-b5da-7431-b308-9d184ebe7a71
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a6a2613e
+
+    from-review:BUG-3134
+    Reviewed sha: 5ea8658d5ff926f3b8ed5a203b404dc5d69eb7fd
+
+    BUG-3134.acd3e4fd. “The row gives the command that takes the file out of git and leaves it on the disk.” Commit .aida/cache.db with A, stage B, then write C on disk. tracked_local_files.rs:56–57,145–149 lists the path and gives plain git rm --cached. Git refuses when the staged version matches neither HEAD nor disk, leaving the file tracked and preventing removal of ordinary peers in the same invocation. Detect this state, isolate affected paths and give a safe recovery sequence preserving the staged content before removal. Exercise the emitted instructions against this index state.
+  created_at: 2026-12-31T18:32:11.482060023Z
+  modified_at: 2026-12-31T18:32:11.482060023Z
+  session_id: 01a2cd5c0fc6
 history:
 - id: 01a2c74a-4fc9-7ff2-a9d0-66b09d6b51e8
   author: joe
