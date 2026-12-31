@@ -1814,7 +1814,11 @@ pub(crate) fn resolve_queue_work_plan_for_branch(
                         anyhow::ensure!(meta.state == forge::ChangeState::Open, err);
                         if let Some(r) = store.requirements.iter().find(|r| {
                             review_title_matches(&r.title, forge, n)
-                                && (is_terminal_status(&r.status) || r.archived || r.deferred)
+                                && (is_terminal_status(&r.status)
+                                    || r.archived
+                                    || r.deferred
+                                    || (r.status == RequirementStatus::NeedsAttention
+                                        && !force_needs_attention))
                         }) {
                             anyhow::bail!("{REVIEW_STORY_HELD} {} ({})", r.friendly_id(), r.status);
                         }
@@ -1842,7 +1846,7 @@ pub(crate) fn resolve_queue_work_plan_for_branch(
                             None,
                             false,
                             true,
-                            false,
+                            force_needs_attention,
                             role_hint,
                         )
                         .map_err(|e| retry(&format!("{e:#}")))?;

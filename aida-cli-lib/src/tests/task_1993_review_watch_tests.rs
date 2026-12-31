@@ -7456,10 +7456,10 @@ mod bug_3078_s2a;
 // trace:BUG-3135 | ai:codex
 #[test]
 fn bug_3135_watch() {
-    bug_3135_check_log(|_| None);
+    bug_3135_check_log("Completed", |_| None);
 }
 
-pub(crate) fn bug_3135_check_log(mut command: impl FnMut(&str) -> Option<Command>) {
+pub(crate) fn bug_3135_check_log(status: &str, mut command: impl FnMut(&str) -> Option<Command>) {
     let (_temp, store) = fixture();
     let c = change(1, 1, false);
     let mut gone = Command::new("true").spawn().unwrap();
@@ -7516,6 +7516,10 @@ pub(crate) fn bug_3135_check_log(mut command: impl FnMut(&str) -> Option<Command
     let held = command("PR-2")
         .map(|cmd| pickup_log(cmd, &store, "PR-2", &a))
         .unwrap_or_else(|| format!("{REVIEW_STORY_HELD} STORY-1 (Completed)"));
+    assert!(
+        held.contains(REVIEW_STORY_HELD) && held.contains(status),
+        "{held}"
+    );
     execute_reservation(
         &store,
         "PR-2",
@@ -7543,8 +7547,6 @@ fn pickup_log(mut cmd: Command, store: &Store, key: &str, attempt: &Attempt) -> 
         assert_ne!(text.lines().next(), text.lines().last());
         assert!(text.lines().last().unwrap().contains("help:"));
         assert!(reason.contains(REVIEW_STORY_RETRY) && reason.contains("unavailable"));
-    } else {
-        assert!(reason.contains(REVIEW_STORY_HELD) && reason.contains("Completed"));
     }
     reason
 }

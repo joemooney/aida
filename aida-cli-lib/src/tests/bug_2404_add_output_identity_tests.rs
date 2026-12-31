@@ -716,6 +716,10 @@ mod bug_3070 {
         db.add_requirement(req).unwrap();
     }
 
+    fn reviewer_row(story: &Requirement) -> String {
+        format!("- user_id: u\n  requirement_id: {}\n  position: 0\n  added_by: u\n  added_at: 2026-01-01T00:00:00Z\n  for_role: reviewer\n", story.id)
+    }
+
     #[test]
     fn bug_3135_two_specs() {
         let Some(fx) = project(false) else { return };
@@ -738,8 +742,7 @@ mod bug_3070 {
         let queue = root.join("registry/queues/u.yaml");
         std::fs::create_dir_all(queue.parent().unwrap()).unwrap();
         let pending = fx._dir.path().join("pending");
-        let row = format!("- user_id: u\n  requirement_id: {}\n  position: 0\n  added_by: u\n  added_at: 2026-01-01T00:00:00Z\n  for_role: reviewer\n", story.id);
-        std::fs::write(&pending, row).unwrap();
+        std::fs::write(&pending, reviewer_row(&story)).unwrap();
         let child = fx._dir.path().join("aida");
         let script = std::fs::read_to_string(&child).unwrap();
         let queues = queue.parent().unwrap();
@@ -886,14 +889,23 @@ mod bug_3070 {
 
     #[test]
     fn bug_3135_log() {
+        check_held_log(Completed);
+    }
+
+    #[test]
+    fn bug_3135_log_shelved() {
+        check_held_log(NeedsAttention);
+    }
+
+    fn check_held_log(status: RequirementStatus) {
         let Some(fx) = project(false) else { return };
         forge(&fx, TWO, "fix/v(2)", "echo unavailable >&2; exit 1");
         let db = crate::test_env::home_fixture_backend(&fx.repo.join(".aida-store")).unwrap();
         let staged = fx._dir.path().join("staged");
-        crate::review_watch::bug_3135_check_log(|key| {
+        crate::review_watch::bug_3135_check_log(&status.to_string(), |key| {
             if key == "PR-2" {
                 let mut story = object_store::read_object(&staged, LOCAL).unwrap();
-                story.status = Completed;
+                story.status = status.clone();
                 story.title = "Review PR-2: thing".into();
                 db.add_requirement(story).unwrap();
             }
@@ -958,20 +970,59 @@ mod bug_3070 {
         }
     }
 
-    #[test]
-    fn bug_3135_closed() {
+    // trace:BUG-3135 | ai:codex
+    fn check_held_story(status: RequirementStatus, force: bool) {
         let Some(fx) = project(true) else { return };
         forge(&fx, TWO, "feat", "");
-        let db = crate::test_env::home_fixture_backend(&fx.repo.join(".aida-store")).unwrap();
+        let root = fx.repo.join(".aida-store");
+        let db = crate::test_env::home_fixture_backend(&root).unwrap();
         let mut story = db.get_requirement_by_spec_id(LOCAL).unwrap().unwrap();
-        story.status = Completed;
+        story.status = status;
         db.update_requirement(&story).unwrap();
+        let queue = root.join("registry/queues/u.yaml");
+        if force {
+            std::fs::create_dir_all(queue.parent().unwrap()).unwrap();
+            let child = fx._dir.path().join("aida");
+            let script = std::fs::read_to_string(&child).unwrap();
+            let pending = fx._dir.path().join("pending");
+            std::fs::write(&pending, reviewer_row(&story)).unwrap();
+            let publish = format!(
+                "'queue add') cp '{}' '{}' || exit 1; ",
+                pending.display(),
+                queue.display()
+            );
+            crate::test_exec::write_executable(&child, script.replace("'queue add')", &publish));
+            pickup(&fx, &["--force", "--no-launch", "--no-pull"]).unwrap();
+            check_review(&fx, true);
+            assert_eq!(fx.calls().with_prefix(&["queue", "add"]).len(), 1);
+            assert_eq!(crate::list_leases(&fx.repo).len(), 1);
+            return;
+        }
         let err = pickup(&fx, &[]).unwrap_err().to_string();
         assert!(
-            err.contains(LOCAL) && err.contains("Completed") && !err.contains("auto-queue-review"),
+            err.contains("review story unavailable:")
+                && err.contains(&format!("{LOCAL} ({})", story.status))
+                && !err.contains("auto-queue-review"),
             "{err}"
         );
         assert!(fx.calls().adds().is_empty());
+        assert!(fx.calls().with_prefix(&["queue", "add"]).is_empty());
+        assert!(db.queue_users().unwrap().is_empty());
+    }
+
+    #[test]
+    fn bug_3135_closed() {
+        check_held_story(Completed, false);
+    }
+
+    #[test]
+    fn bug_3135_shelved() {
+        check_held_story(NeedsAttention, false);
+    }
+
+    #[test]
+    fn bug_3135_force_shelved() {
+        check_held_story(NeedsAttention, true);
     }
 
     #[test]
