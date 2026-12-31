@@ -14,12 +14,12 @@ description: |-
   - [x] The head is still compared directly before the verdict is recorded; a verdict for another head is never recorded.
   - [x] When the time is over, the draft is left as BUG-3143 describes, and the line says that the forge did not answer, not that the head moved.
   - [x] A test through the real command shows: two failures and then the right head = recorded; failures and then another head = refused.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T22:32:30.156253896Z
-modified_at: 2026-12-31T06:55:16.464124218Z
+modified_at: 2026-12-31T06:55:16.264440536Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -148,6 +148,15 @@ history:
       - [x] The head is still compared directly before the verdict is recorded; a verdict for another head is never recorded.
       - [x] When the time is over, the draft is left as BUG-3143 describes, and the line says that the forge did not answer, not that the head moved.
       - [x] A test through the real command shows: two failures and then the right head = recorded; failures and then another head = refused.
+- id: 01a2cae1-a928-7a72-acf9-1151d5bc5167
+  author: joe
+  timestamp: 2026-12-31T06:55:16.264420688Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
 filed_at:
   code_sha: 9113063ab7879df11478807a2365b59c5d32d79c
   branch: main
@@ -157,3 +166,6 @@ filed_at:
   vendor: claude
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-31T06:55:15.949969193Z
