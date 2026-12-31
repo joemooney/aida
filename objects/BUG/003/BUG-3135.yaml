@@ -24,7 +24,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:20:24.589075959Z
-modified_at: 2026-12-31T04:53:14.053268856Z
+modified_at: 2026-12-31T06:33:20.190239245Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -243,6 +243,26 @@ comments:
   modified_at: 2026-12-31T04:47:48.917843138Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cacd-94b0-7bf2-9db1-21d3b4ce06bf
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 3bdb2598d929aabe2048d8c7b7d96c10f24a1154 and the pending native-seat diff. I checked the merge-base diff, pending changes and untracked files. Only the five intended Rust files are pending.
+
+    AC1: [evidence: behavioral-test] PASS. queue_cmd/work.rs:1805 routes typed ambiguity to the unbumped maker. review_gates.rs:1358 checks the observed SHA and fetch result. bug_3135_two_specs checks exactly two links, the queue note, repeated pickup and the lease. bug_3135_fetch checks a missing remote ref and one fetch per attempt. bug_3135_preview, bug_3135_title_only, bug_3135_closed and bug_3135_wrong_number cover the refusal paths.
+    AC2: [evidence: behavioral-test] PASS. review_watch.rs:1936,1984,3602 retain the reason and limit retries. bug_3135_log and bug_3135_watch exercise the redirected diagnostic, three delays, the cap and the held story.
+    AC3: [evidence: behavioral-test] PASS. queue_cmd/work.rs:1828 flattens the reason before adding the shell-quoted command. bug_3135_failed checks the terminal error, agent summary and help for fix/v(2). bug_3135_metadata checks the lookup hint before a branch is known.
+    AC4: [evidence: behavioral-test] PASS. bug_3135_single and the repeated pickup in bug_3135_two_specs cover existing routes. bug_3135_branch_status checks Approved TASK-91 and bug_3135_caller checks the caller's lease and hold.
+
+    Probe findings. The typed lookup and reload use the same request number. The full SHA check precedes Git resolution and the fetch result must match. A stale branch, multiple trailers, multiline stderr and a branch carrying an unrelated spec each produced the expected red test when the corresponding fault was enabled. The exact ID and role checks remain in the existing planner. No grant, gate or sandbox changes. The caller test now isolates the directory change in its own function. I checked the changed call sites and test assertions for weakened requirements. The third fixture link belonged to a different commit. Two simultaneous makers may both file before either sees the other. Long reasons remain subject to the watch limit.
+
+    The native seat refused Git writes. The remote main tip checked via ls-remote had no PR 6807 and its changed files were disjoint from the pending changes. The host must refresh main and check the merge tree before publication.
+
+    The clean run passed 13 focused tests and 63 guards. The broader suite passed 888 tests with one alias-policy failure. The same assertion failed three times on the base. After restoring the exact diff I repeated the guards and all 63 passed.
+  created_at: 2026-12-31T06:33:20.190239245Z
+  modified_at: 2026-12-31T06:33:20.190239245Z
+  session_id: 01a2ca71487a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c754-2be4-75f1-b37e-124bf8c4f169
   author: joe
