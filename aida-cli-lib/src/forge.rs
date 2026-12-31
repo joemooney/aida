@@ -212,6 +212,15 @@ impl ForgeKind {
         }
     }
 
+    // trace:BUG-3130 | ai:codex
+    pub(crate) fn ready_cmd(self, number: u64) -> String {
+        match self {
+            Self::GitHub => format!("gh pr ready {number}"),
+            Self::GitLab => format!("glab mr update {number} --ready"),
+            Self::None => format!("mark change {number} ready on the forge"),
+        }
+    }
+
     /// Open a new change. trace:TASK-651 | ai:claude
     pub fn create_cmd(self) -> Option<String> {
         match self {

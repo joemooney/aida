@@ -149,6 +149,8 @@ pub(crate) fn parse_duration_seconds(raw: &str) -> Option<u64> {
 
 pub(crate) struct RealPhaseDriver {
     pub(crate) project_root: std::path::PathBuf,
+    // trace:BUG-3130 | ai:codex
+    initial_receipts: std::io::Result<std::collections::HashSet<std::ffi::OsString>>,
     pub(crate) merge_request_possible: bool,
     /// The landing policy (and floor authority) the CI phase decided under;
     /// the merge phase merges under the same snapshot, so a mode change in
@@ -694,8 +696,16 @@ impl RealPhaseDriver {
         // malformed agents.toml; any residual read error here fails CLOSED
         // (contained), never open. trace:BUG-2146 | ai:claude
         let contained = session::drain_contained(&project_root).unwrap_or(true);
+        let main = crate::main_worktree_root_from(&project_root);
+        let dir = crate::lane_job::results_dir(&main, "host-commits");
+        let initial_receipts = match std::fs::read_dir(dir) {
+            Ok(entries) => entries.map(|entry| entry.map(|e| e.file_name())).collect(),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Default::default()),
+            Err(e) => Err(e),
+        };
         Self {
             project_root,
+            initial_receipts,
             lifecycle_forge,
             forge_factory: None,
             spec,
@@ -999,6 +1009,47 @@ impl RealPhaseDriver {
         }
     }
 
+    // trace:BUG-3130 | ai:codex
+    fn keep_host_draft(&self, main: &std::path::Path, head: &str) -> Result<bool> {
+        use std::io::Write;
+        use std::process::Stdio;
+
+        let initial = self
+            .initial_receipts
+            .as_ref()
+            .map_err(|e| anyhow::anyhow!("{e}"))?;
+        anyhow::ensure!(
+            crate::seat_clone::is_full_oid(head),
+            "invalid forge head: {head:?}"
+        );
+        let mut git = aida_core::git_ops::host_git_command(main)
+            .args(["cat-file", "--batch-check=%(objectname) %(objecttype)"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .context("git cat-file")?;
+        let sent = writeln!(git.stdin.take().context("git cat-file stdin")?, "{head}");
+        let out = git.wait_with_output()?;
+        sent.context("git cat-file input")?;
+        anyhow::ensure!(
+            out.status.success() && out.stderr.is_empty(),
+            "git cat-file failed: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let answer = std::str::from_utf8(&out.stdout)?.trim_end();
+        if answer == format!("{head} missing") {
+            return Ok(false);
+        }
+        anyhow::ensure!(
+            answer == format!("{head} commit"),
+            "unexpected git cat-file answer: {answer:?}"
+        );
+        let path = crate::ship_from_seat::host_leftovers(main, head)?;
+        let name = path.file_name().context("missing receipt name")?;
+        Ok(path.try_exists()? && !initial.contains(name))
+    }
+
     /// BUG-1690: phase 1 adopts an already-open PR as the publication to
     /// shepherd, but nothing ever un-drafted one — so a PR sitting in draft
     /// state (converted by the STORY-529 ship gate, by an operator, or opened
@@ -1017,17 +1068,15 @@ impl RealPhaseDriver {
     /// and the drive proceeds — the merge then fails with the forge's own
     /// draft refusal instead of silently stalling.
     // trace:BUG-1690 | ai:claude
-    pub(crate) fn undraft_reused_publication(&mut self, pr: &OpenPrInfo) {
+    pub(crate) fn undraft_reused_publication(
+        &mut self,
+        pr: &OpenPrInfo,
+    ) -> Option<auto_complete::ImplementerOutcome> {
         let forge = self.project_forge();
         let mut sink = crate::network_retry::NoopSink;
-        let Ok(meta) = forge.change_metadata(pr.number, &mut sink) else {
-            // Nothing claims the PR is a draft; a wrong guess here would
-            // un-draft someone else's deliberate draft. The merge's own
-            // refusal remains the backstop.
-            return;
-        };
+        let meta = forge.change_metadata(pr.number, &mut sink).ok()?;
         if meta.state != crate::forge::ChangeState::Open || !meta.is_draft {
-            return;
+            return None;
         }
         if self.spec_is_draft_only_tagged() {
             if !self.json {
@@ -1040,7 +1089,22 @@ impl RealPhaseDriver {
                     crate::gate::ship::DRAFT_ONLY_TAG,
                 );
             }
-            return;
+            return None;
+        }
+        // trace:BUG-3130 | ai:codex
+        let main = crate::main_worktree_root_from(&self.project_root);
+        let keep = self
+            .keep_host_draft(&main, &meta.head_sha)
+            .unwrap_or_else(|e| {
+                eprintln!("Cannot check host-commits ({e:#})");
+                true
+            });
+        if keep {
+            return Some(auto_complete::ImplementerOutcome::Held {
+                reason: None,
+                branch: pr.head_branch.clone().unwrap_or_default(),
+                draft: Some(pr.number),
+            });
         }
         let change = crate::forge::ChangeRef {
             id: pr.number,
@@ -1062,15 +1126,7 @@ impl RealPhaseDriver {
             Err(e) => {
                 if !self.json {
                     // The repair hint speaks the resolved forge's own syntax.
-                    let repair = match forge.kind() {
-                        crate::forge::ForgeKind::GitHub => format!("gh pr ready {}", pr.number),
-                        crate::forge::ForgeKind::GitLab => {
-                            format!("glab mr update {} --ready", pr.number)
-                        }
-                        crate::forge::ForgeKind::None => {
-                            format!("mark change {} ready on the forge", pr.number)
-                        }
-                    };
+                    let repair = forge.kind().ready_cmd(pr.number);
                     eprintln!(
                         "  {} PR-{} is a DRAFT and could not be marked ready — the forge \
                          will refuse the merge until `{repair}` un-drafts it: {e}",
@@ -1080,10 +1136,11 @@ impl RealPhaseDriver {
                 }
             }
         }
+        None
     }
 
     /// Whether this drive's spec carries the STORY-529 `review:draft-only`
-    /// tag — the one case a reused draft PR must stay a draft.
+    /// tag for a deliberate human-review hold.
     // trace:BUG-1690 | ai:claude
     pub(crate) fn spec_is_draft_only_tagged(&self) -> bool {
         let Some(store) = load_store_for_lookup(&self.project_root) else {
@@ -1800,7 +1857,9 @@ impl RealPhaseDriver {
                 // Same adoption point as the main phase-1 verify: a reused
                 // draft PR must be un-drafted or the merge is refused.
                 // trace:BUG-1690 | ai:claude
-                self.undraft_reused_publication(&pr);
+                if let Some(held) = self.undraft_reused_publication(&pr) {
+                    return Ok(held);
+                }
                 if !self.json {
                     eprintln!(
                         "  {} PR-{} found on `{}` — continuing into CI + review",
@@ -3065,7 +3124,9 @@ impl RealPhaseDriver {
     /// draft PR just like phase 1 does.
     // trace:BUG-1791 | ai:codex
     pub(crate) fn adopt_resumed_pr(&mut self, pr: OpenPrInfo) -> auto_complete::ImplementerOutcome {
-        self.undraft_reused_publication(&pr);
+        if let Some(held) = self.undraft_reused_publication(&pr) {
+            return held;
+        }
         self.set_pr_number(pr.number as u32);
         if let Some(head) = pr_head_branch(&self.project_root, pr.number) {
             self.branch = Some(head);

@@ -201,6 +201,7 @@ impl DispatchExecutionContext {
         Ok(ctx)
     }
 
+    #[cfg(test)]
     pub(crate) fn request_id(&self) -> &str {
         &self.request_id
     }
@@ -211,10 +212,6 @@ impl DispatchExecutionContext {
 
     pub(crate) fn principal(&self) -> &str {
         &self.principal
-    }
-
-    pub(crate) fn claim(&self) -> &WorkerClaim {
-        &self.claim
     }
 
     /// Re-verify live dispatch authority at `Utc::now()`.

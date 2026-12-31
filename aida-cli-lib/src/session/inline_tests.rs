@@ -1789,9 +1789,8 @@ mod tests {
 
     /// BUG-050 ratchet: every non-test function that builds a `claude` argv
     /// with `-p` (print mode: a headless run with no later turn) takes its
-    /// flags from [`headless_claude_posture`] or
-    /// [`headless_claude_posture_for`]. A new headless claude builder that
-    /// composes its own flags fails here; route it through the helper.
+    /// flags from [`headless_claude_posture`]. A new headless claude builder
+    /// that composes its own flags fails here; route it through the helper.
     /// Functions that pass `-p` to another program (cargo, git, systemd-run,
     /// tmux, ps, agy) and name no claude are not claude argv builders.
     /// Scans `aida-cli-lib/src` and `aida-core/src`; in `aida-core/src/ai`

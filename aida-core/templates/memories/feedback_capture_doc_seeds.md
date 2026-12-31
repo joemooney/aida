@@ -7,7 +7,7 @@ originSessionId: 1bf450af-f9e9-49d0-a098-79696b14cefc
 ---
 When working in this project, capture documentation seeds as comments on relevant reqs **during** the conversation that produced them — not later, not summarized — proactively.
 
-**Why:** AIDA has rich design rationale buried in chat transcripts that evaporates when sessions end. The user has explicitly said: "this is the type of detail we need to capture in documentation and in-depth tutorials. If we were writing an Aida book this would be ideal." EPIC-24 captures this need; STORY-107 (positioning docs) is one child. But until EPIC-24's tooling ships, capture is manual via structured comments.
+**Why:** Design decisions buried in chat are hard to find after the session ends. Save the reasoning for documentation and in-depth tutorials. EPIC-24 covers this work, including STORY-107 on positioning. Until the tooling ships, use structured comments.
 
 **How to apply — capture a doc seed when:**
 
@@ -43,4 +43,4 @@ aida comment add <SPEC-ID> "..."
 
 **Behavioral rule:** if I find myself writing a detailed explanation in chat that the user might want to reference later, ALSO capture it as a doc seed on the relevant req. The chat text isn't searchable from `aida show`; the req comment is.
 
-**Verify when:** before stating a tool's cost/quota/behavior, fact-check rather than capitulate. User pushed back on /ultrareview cost claim 2026-05-12; I softened ("might just consume Max quota") without evidence; turned out my original "billed" framing was right but understated (3 free uses, then **$5-$20 USD per use**, even on Max). When a UI/prompt shows a cost estimate, that IS canonical — don't paraphrase, don't soften, capture verbatim. Three corrections in one session on the same fact = clear signal that cost data deserves first-read fidelity, not second-guessing.
+**Verify when:** before stating a tool's cost/quota/behavior, fact-check rather than capitulate. I softened a claim about /ultrareview costs ("might just consume Max quota") without evidence; turned out my original "billed" framing was right but understated (3 free uses, then **$5-$20 USD per use**, even on Max). When a UI/prompt shows a cost estimate, that IS canonical — don't paraphrase, don't soften, capture verbatim. Three corrections in one session on the same fact = clear signal that cost data deserves first-read fidelity, not second-guessing.

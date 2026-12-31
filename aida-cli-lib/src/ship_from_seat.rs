@@ -508,6 +508,7 @@ fn post_exit_message_with_completion(
 /// seat clone is left alone. Publication stays a separate, gated step
 /// (`aida ship --from-seat`).
 // trace:TASK-2712 | ai:claude
+#[cfg(test)]
 pub(crate) fn post_exit_commit(
     main: &Path,
     tree: &Path,
@@ -535,7 +536,10 @@ fn retag_post_exit_message(message: String, tool: Option<&str>) -> String {
     }
 }
 
-/// [`post_exit_commit`] for a lane whose host default message is tagged
+/// After a native implementer's child exits, commit what it left pending in its
+/// seat clone, with every [`pending_commit_preflight`] refusal, through
+/// `commit`. A tree that is not a recorded seat clone is left alone;
+/// publication stays a separate step. The host's default message is tagged
 /// `[AI:<tool>]` (`None` keeps the default tag).
 // trace:BUG-2705 | ai:claude
 pub(crate) fn post_exit_commit_as(
@@ -682,7 +686,7 @@ pub(crate) fn with_post_exit_step<R>(step: Box<PostExitStep>, body: impl FnOnce(
     body()
 }
 
-/// [`post_exit_commit`] with the production commit, reported on stderr.
+/// [`post_exit_commit_as`] with the production commit, reported on stderr.
 /// `clean_exit` is whether the child exited with status 0.
 // trace:TASK-2712 | ai:claude
 pub(crate) fn post_exit_commit_reported(
@@ -2367,6 +2371,7 @@ pub(crate) fn pin_remote_branch(main: &Path, branch: &str) -> Result<Option<Remo
 
 /// [`run`] from `cwd`.
 // trace:BUG-HOME-038 | ai:claude
+#[cfg(test)]
 pub(crate) fn run_from(cwd: &Path, opts: FromSeatOptions, deps: &Deps<'_>) -> Result<()> {
     run_from_with_reconciliation(cwd, opts, deps, false, false)
 }
@@ -2886,7 +2891,8 @@ fn publication_commit(main: &Path, tip: &str, since: Option<&str>) -> Option<(St
         .map(|(id, subject)| (id.to_owned(), subject.trim().to_owned()))
 }
 
-/// Everything [`run_from`] checks on a staged import before it pushes: the
+/// Everything a publication ([`run_from_with_reconciliation`]) checks on a
+/// staged import before it pushes: the
 /// diff stat against the default branch, the STORY-469 trailer check and an
 /// explicit spec's match. A refusal here deletes the quarantine ref.
 // trace:BUG-HOME-038 trace:TASK-B6B1278890774EF993D2EBC327862470-138 | ai:claude
@@ -3306,7 +3312,8 @@ fn repair_text(main: &Path, pr: u64, branch: &str, tip: &str) -> Result<()> {
 // trace:BUG-3109 | ai:codex
 const DRAFT_NOTICE: &str = "The lane ended without committing these files; the host committed them. The lane did not say that the work is finished. Check it before you mark this ready.";
 
-fn host_leftovers(main: &Path, tip: &str) -> Result<bool> {
+// trace:BUG-3130 | ai:codex
+pub(crate) fn host_leftovers(main: &Path, tip: &str) -> Result<PathBuf> {
     let id = git_text(
         main,
         &[
@@ -3316,14 +3323,12 @@ fn host_leftovers(main: &Path, tip: &str) -> Result<bool> {
             "-1",
             "--format=%H",
             tip,
+            "--",
         ],
     )
     .context("git log failed")?;
     anyhow::ensure!(!id.is_empty(), "git log found no non-merge commit");
-    crate::lane_job::results_dir(main, "host-commits")
-        .join(id)
-        .try_exists()
-        .map_err(|e| anyhow::anyhow!("it could not check .aida/lane-jobs/host-commits ({e})"))
+    Ok(crate::lane_job::results_dir(main, "host-commits").join(id))
 }
 
 /// Open the PR for a published seat branch at `tip`: titled from the owning
@@ -3356,7 +3361,11 @@ fn open_seat_pr(
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
     let specs = crate::extract_spec_ids_from_commit(&message);
-    let notice = match host_leftovers(main, tip) {
+    let receipt = host_leftovers(main, tip).and_then(|path| {
+        path.try_exists()
+            .map_err(|e| anyhow::anyhow!("it could not check .aida/lane-jobs/host-commits ({e})"))
+    });
+    let notice = match receipt {
         Ok(false) => None,
         Ok(true) => Some(DRAFT_NOTICE.to_owned()),
         Err(reason) => Some(format!(

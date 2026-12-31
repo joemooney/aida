@@ -440,6 +440,7 @@ fn next_batch_object(out: &[u8]) -> std::result::Result<(Option<&[u8]>, &[u8]), 
 /// git history cannot be read or a stored version cannot be parsed.
 // trace:STORY-1698 | ai:claude
 // trace:TASK-1800 | ai:antigravity
+#[cfg(test)]
 pub(crate) fn store_history_versions_optional(
     store_root: &Path,
     spec_id: &str,
@@ -808,6 +809,63 @@ pub(crate) fn statusline_segment(state: &MandateState, now: DateTime<Utc>) -> Op
     }
 }
 
+// trace:TASK-4437 | ai:codex
+fn status_scopes(m: &Mandate) -> Vec<&'static str> {
+    if m.is_drive() {
+        vec![KIND_DRIVE]
+    } else {
+        m.effective_scopes()
+            .into_iter()
+            .map(Scope::as_str)
+            .collect()
+    }
+}
+
+// trace:TASK-4437 | ai:codex
+fn print_brief_status(dir: &Path, now: DateTime<Utc>) -> Result<()> {
+    // load_valid silently skips directory errors. Only a missing directory is normal.
+    match std::fs::read_dir(dir) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => bail!("cannot list mandate records: {e}"),
+        Ok(entries) => {
+            for entry in entries {
+                if let Err(e) = entry {
+                    bail!("cannot list mandate records: {e}");
+                }
+            }
+        }
+    }
+    let (valid, warnings) = load_valid(dir, &operator_principal(), now);
+    let state = state_at(&valid, now);
+    if !warnings.is_empty() && !matches!(state, MandateState::Active(_)) {
+        bail!(
+            "{} mandate record(s) could not be used, so the state is not known",
+            warnings.len()
+        );
+    }
+    let (state, record) = match &state {
+        MandateState::Active(m) => ("active", Some(m)),
+        MandateState::Expired(m) => ("ended", Some(m)),
+        MandateState::Stopped(m) => ("stopped", Some(m)),
+        MandateState::None => ("none", None),
+    };
+    #[derive(serde::Serialize)]
+    struct Brief {
+        state: &'static str,
+        ends_at: Option<DateTime<Utc>>,
+        stopped_at: Option<DateTime<Utc>>,
+        scopes: Vec<&'static str>,
+    }
+    let answer = Brief {
+        state,
+        ends_at: record.map(|m| m.expires_at),
+        stopped_at: record.and_then(|m| m.revoked_at),
+        scopes: record.map(status_scopes).unwrap_or_default(),
+    };
+    println!("{}", serde_json::to_string(&answer)?);
+    Ok(())
+}
+
 /// STORY-1700: the one-line mandate display shared by `aida mandate status
 /// --line`, SessionStart, the per-turn notice and `aida session handoff
 /// --show`: `MANDATE drive · 5h40m left · by joe · reason · gates: none`.
@@ -821,22 +879,11 @@ pub(crate) fn status_line(state: &MandateState, now: DateTime<Utc>, gates: &str)
         return None;
     }
     // trace:TASK-2342 | ai:agy
-    let kind_label = if m.is_drive() {
-        KIND_DRIVE.to_string()
+    let scopes = status_scopes(m);
+    let kind_label = if scopes.is_empty() {
+        "(no scopes)".to_string()
     } else {
-        let scopes = m
-            .effective_scopes()
-            .iter()
-            .map(|s| s.as_str())
-            .collect::<Vec<_>>()
-            .join(", ");
-        // A mandate with no effective scope covers nothing; say so rather
-        // than borrow a scope it does not hold. trace:TASK-2342 | ai:claude
-        if scopes.is_empty() {
-            "(no scopes)".to_string()
-        } else {
-            scopes
-        }
+        scopes.join(", ")
     };
     let mut parts = vec![
         format!("MANDATE {kind_label}"),
@@ -1221,6 +1268,10 @@ pub(crate) fn renew_overrides(
 // trace:STORY-1698 | ai:claude
 pub(crate) fn handle_mandate(action: &crate::cli::MandateAction) -> Result<()> {
     let dir = mandate_dir()?;
+    // trace:TASK-4437 | ai:codex
+    if let crate::cli::MandateAction::Status { brief: true, .. } = action {
+        return print_brief_status(&dir, Utc::now());
+    }
     let audit_root = crate::find_main_worktree_root().ok();
     match action {
         crate::cli::MandateAction::Start {
@@ -1400,7 +1451,9 @@ pub(crate) fn handle_mandate(action: &crate::cli::MandateAction) -> Result<()> {
             }
             Ok(())
         }
-        crate::cli::MandateAction::Status { json, all, line } => {
+        crate::cli::MandateAction::Status {
+            json, all, line, ..
+        } => {
             let now = Utc::now();
             // trace:STORY-1700 | ai:claude
             if *line {
@@ -1656,7 +1709,21 @@ fn run_mandate(
     // trace:TASK-3428 | ai:codex
     let args = <MandateArgs as clap::FromArgMatches>::from_arg_matches(matches)?;
     let MandateArgs { action } = &args;
-    return self::handle_mandate(action);
+    // trace:TASK-4437 | ai:codex
+    // Finish at the CLI boundary before global usage logging and agent-mode
+    // error rendering, which would write to the home and stdout respectively.
+    let result = self::handle_mandate(action);
+    if matches!(
+        action,
+        crate::cli::MandateAction::Status { brief: true, .. }
+    ) {
+        if let Err(error) = result {
+            eprintln!("Error: {error}");
+            std::process::exit(1);
+        }
+        std::process::exit(0);
+    }
+    result
 }
 
 // trace:STORY-1728 | ai:claude
@@ -1664,10 +1731,17 @@ pub(crate) static MANDATE: crate::cmdkit::CommandReg = crate::cmdkit::CommandReg
     name: "mandate",
     help_after: "merge-hold",
     command: <MandateArgs as clap::CommandFactory>::command,
-    policy: |_| crate::cmdkit::CmdPolicy {
+    policy: |matches| crate::cmdkit::CmdPolicy {
         stakeholder: crate::stakeholder_role::StakeholderAction::Write,
         per_write_auto_push: false,
-        skip_role_restore_prompt: false,
+        // The question reads the selected grant and prints before the answer.
+        // trace:TASK-4437 | ai:claude
+        skip_role_restore_prompt: matches!(
+            <MandateArgs as clap::FromArgMatches>::from_arg_matches(matches),
+            Ok(MandateArgs {
+                action: crate::cli::MandateAction::Status { brief: true, .. }
+            })
+        ),
         team_identity_write: false,
     },
     run: crate::cmdkit::Handler::Early(run_mandate),

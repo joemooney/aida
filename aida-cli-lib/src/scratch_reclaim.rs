@@ -597,13 +597,6 @@ pub(crate) fn survey_from_env_with_roots(
     )
 }
 
-/// Build the production survey: `~/.claude/jobs`, the TMPDIR root, and the
-/// known `aida` build caches (`~/.cache/aida-impl-target`), with this
-/// session's own scratch dir excluded.
-pub(crate) fn survey_from_env(min_age_days: u64, now: SystemTime) -> ScratchSurvey {
-    survey_from_env_with_roots(min_age_days, now, None, None)
-}
-
 #[cfg(test)]
 #[path = "tests/task_2325_scratch_reclaim_tests.rs"]
 mod tests;

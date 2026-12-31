@@ -54,9 +54,9 @@ use crate::history::{self, CommitMeta, Event, EventKind, HistoryOpts};
 // trace:BUG-1636 | ai:claude
 pub(crate) const HISTORY_SCHEMA_VERSION: u32 = 6;
 
-/// Bump whenever `decode_into_events`, `diff_modified` or `EventKind`
-/// changes meaning or serialized shape. A bump gives the index a new file
-/// name, so the old one is simply ignored (and pruned by an explicit
+/// Bump whenever `decode_into_events`, `diff_modified_with_authority` or
+/// `EventKind` changes meaning or serialized shape. A bump gives the index a
+/// new file name, so the old one is simply ignored (and pruned by an explicit
 /// rebuild).
 /// v2: `RelationshipsChange` records the changed `edges` (BUG-1631).
 /// v3: every stored `rel_type` form decodes to one key, so a format
