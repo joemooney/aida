@@ -291,9 +291,9 @@ fn story_1916_substrate_run_scans_and_marks_a_stuck_floor() {
 // trace:STORY-1916.ac641c6e | ai:claude
 #[test]
 fn story_1916_fail_reason_leads_with_the_stuck_sentence() {
-    assert_eq!(disk_headroom_fail_reason(&[]), None);
+    assert_eq!(disk_headroom_fail_reason(&[], ""), None);
     let mut finding = disk_headroom_finding(GIB, 60).unwrap();
-    let plain = disk_headroom_fail_reason(std::slice::from_ref(&finding)).unwrap();
+    let plain = disk_headroom_fail_reason(std::slice::from_ref(&finding), "").unwrap();
     assert!(
         plain.starts_with("1 finding(s) in disk-headroom"),
         "{plain}"
@@ -307,7 +307,7 @@ fn story_1916_fail_reason_leads_with_the_stuck_sentence() {
             &[(std::path::PathBuf::from("/t/worktrees/take-2845"), 39 * GIB)]
         )
     );
-    let reason = disk_headroom_fail_reason(&[finding]).unwrap();
+    let reason = disk_headroom_fail_reason(&[finding], "").unwrap();
     assert!(reason.starts_with("STUCK:"), "{reason}");
     assert!(
         reason.contains("39.0 GiB /t/worktrees/take-2845"),
@@ -330,9 +330,9 @@ fn task_4375_fail_reason_carries_stuck_and_growth() {
         action: String::new(),
         safe_heal: false,
     };
-    let stuck = finding("disk-headroom-project", "Below floor. STUCK: 1.0 GiB short");
+    let stuck = finding("disk-headroom", "Below floor. STUCK: 1.0 GiB short");
     let growth = finding("disk-headroom-growth", "24h disk growth is 40.0 GiB/day");
-    let reason = |findings: &[DoctorFinding]| disk_headroom_fail_reason(findings).unwrap();
+    let reason = |findings: &[DoctorFinding]| disk_headroom_fail_reason(findings, "").unwrap();
     let one = "— 1 finding(s) in disk-headroom";
     assert!(reason(&[stuck.clone()]).starts_with(&format!("STUCK: 1.0 GiB short {one}")));
     let only_growth = reason(&[growth.clone()]);
@@ -577,7 +577,7 @@ fn disk_growth_guard_warns_above_floor_and_honors_threshold() {
         assert_eq!(report.total, usize::from(warns));
         if warns {
             assert_eq!(report.findings[0].id, "disk-headroom-growth");
-            assert!(disk_headroom_fail_reason(&report.findings)
+            assert!(disk_headroom_fail_reason(&report.findings, "")
                 .unwrap()
                 .starts_with("24h disk growth"));
         }

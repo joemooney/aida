@@ -18,7 +18,17 @@ fn bug_3148_command_temp_disk() {
     for dir in [".git", ".aida", "home"] {
         fs::create_dir(root.join(dir)).unwrap();
     }
-    for (floor, code) in [(999999999, 1), (0, 0)] {
+    let links = [
+        ("claude-projects", root.join("home/.claude/projects")),
+        ("codex-sessions", root.join("home/.codex/sessions")),
+    ];
+    for (floor, linked) in [(999999999, false), (0, false), (999999999, true)] {
+        if linked {
+            for (_, link) in &links {
+                fs::create_dir_all(link.parent().unwrap()).unwrap();
+                std::os::unix::fs::symlink(temp.path(), link).unwrap();
+            }
+        }
         fs::write(root.join(".aida/config.toml"), format!(
             "[doctor.disk_headroom]\nmin_free_gib = 1\nother_min_free_gib = {floor}\nci_cache_max_gib = 0\n"
         )).unwrap();
@@ -37,20 +47,42 @@ fn bug_3148_command_temp_disk() {
             ])
             .output()
             .unwrap();
-        assert_eq!(out.status.code(), Some(code), "{out:?}");
         let json: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
         let path = temp.path().to_str().unwrap();
         let findings = json["findings"].as_array().unwrap();
         let rows = json["disk_status"]["filesystems"].as_array().unwrap();
-        let finding = findings.iter().find(|f| f["id"] == "disk-headroom-temp");
-        let row = rows.iter().find(|r| r["role"] == "temp");
+        let role = if linked { "claude-projects" } else { "temp" };
+        let id = format!("disk-headroom-{role}");
+        for f in findings {
+            match f["id"].as_str().unwrap() {
+                "disk-headroom" | "disk-headroom-cache" => eprintln!("host floor: {f}"),
+                other => assert_eq!(other, id),
+            }
+        }
+        assert_eq!(
+            out.status.code(),
+            Some(i32::from(!findings.is_empty())),
+            "{out:?}"
+        );
+        let finding = findings.iter().find(|f| f["id"] == id);
+        let row = rows.iter().find(|r| r["role"] == role);
         assert_eq!(finding.is_some(), floor != 0);
         assert_eq!(row.is_some(), floor != 0);
         if let Some(f) = finding {
-            assert!(f["summary"].as_str().unwrap().contains(path));
+            let summary = f["summary"].as_str().unwrap();
+            assert!(summary.contains(path));
             let row = row.unwrap();
-            assert_eq!(row["path"], path);
-            assert_eq!(row.as_object().unwrap().len(), 5);
+            assert_eq!(row.as_object().unwrap().len(), 6);
+            if linked {
+                assert_eq!(rows.len(), 2);
+                for (name, link) in &links {
+                    let folder = serde_json::json!({"name":name, "path":link});
+                    assert!(row["folders"].as_array().unwrap().contains(&folder));
+                    assert!(summary.contains(&format!("{name} ({})", link.display())));
+                }
+            } else {
+                assert_eq!(row["path"], path);
+            }
         }
     }
 }

@@ -352,6 +352,8 @@ fn containment_codex_opt_in_preserves_claude_bytes() {
 #[test]
 fn containment_doctor_and_permission_reports_distinguish_native() {
     let root = tempfile::tempdir().unwrap();
+    // trace:BUG-3148 | ai:codex
+    let _cwd = session::contained_cwd_seam::pin(root.path());
     let home = tempfile::tempdir().unwrap();
     let _env = crate::test_env::EnvVarsGuard::apply(&[
         ("AIDA_HOME", home.path().to_str()),

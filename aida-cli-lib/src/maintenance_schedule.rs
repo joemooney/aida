@@ -6003,7 +6003,8 @@ pub(crate) const FLOOR_RECLAIM_BUDGET: std::time::Duration = std::time::Duration
 /// consumers) when there is one, so the routed item carries it. `None` when
 /// there are no findings.
 // trace:STORY-1916.ac641c6e | ai:claude
-pub(crate) fn disk_headroom_fail_reason(findings: &[DoctorFinding]) -> Option<String> {
+// trace:BUG-3148 | ai:codex
+pub(crate) fn disk_headroom_fail_reason(findings: &[DoctorFinding], low: &str) -> Option<String> {
     if findings.is_empty() {
         return None;
     }
@@ -6013,14 +6014,17 @@ pub(crate) fn disk_headroom_fail_reason(findings: &[DoctorFinding]) -> Option<St
     );
     let stuck = findings
         .iter()
-        .find_map(|f| f.summary.find("STUCK:").map(|i| &f.summary[i..]));
+        .filter(|f| f.id == "disk-headroom" || f.id == "disk-headroom-cache")
+        .find_map(|f| {
+            let text = f.summary.split(" On the same disk: ").next()?;
+            text.find("STUCK:").map(|i| &text[i..])
+        });
     // trace:TASK-HOME-2123 | ai:codex
     let growth = findings.iter().find(|f| f.id == "disk-headroom-growth");
-    // Both details when both exist, STUCK first. trace:TASK-4375 | ai:claude
-    let detail = match (stuck, growth.map(|f| f.summary.as_str())) {
-        (Some(stuck), Some(growth)) => Some(format!("{stuck}; {growth}")),
-        (stuck, growth) => stuck.or(growth).map(str::to_owned),
-    };
+    let mut parts: Vec<_> = stuck.into_iter().collect();
+    parts.extend((!low.is_empty()).then_some(low));
+    parts.extend(growth.map(|f| f.summary.as_str()));
+    let detail = (!parts.is_empty()).then(|| parts.join("; "));
     let reason = match detail {
         Some(detail) => format!("{detail} — {tail}"),
         None => tail,
