@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-31T06:28:47.210437355Z
+modified_at: 2026-12-31T09:16:07.041461841Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:01b09856
@@ -792,6 +792,13 @@ comments:
     A reference merge (commit 8b5639d8b0ac, `(Refs STORY-4656)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-31T06:28:47.210432281Z
   modified_at: 2026-12-31T06:28:47.210432281Z
+- id: 01a2cb62-9d46-7343-a724-ca8fd1dfa723
+  author: joe
+  content: 'ADVISOR 2026-12-31: brief signed anew, sha c12f64b502ea; only the size limits were raised (stop at three times the aim), the content is unchanged. The older sha is void.'
+  created_at: 2026-12-31T09:16:07.041461841Z
+  modified_at: 2026-12-31T09:16:07.041461841Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c323-e97c-78f0-a555-7ea4b6265709
   author: joe
