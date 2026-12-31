@@ -20,7 +20,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T04:26:10.893209713Z
-modified_at: 2026-12-31T10:54:57.242825674Z
+modified_at: 2026-12-31T11:43:55.230854501Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:017a6026
@@ -31,6 +31,12 @@ tags:
 - deferred-comment:finding-hash:d4dc62a7
 - deferred-comment:finding-hash:da1d8e6d
 - deferred-comment:finding-hash:fd248674
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a2cbe9-67a8-7053-87ab-b94bb362374f
+  created_at: 2026-12-31T11:43:54.967184781Z
+  created_by: joe
 comments:
 - id: 01a2ca67-a6b6-7920-a028-224a2db011aa
   author: joe
@@ -212,6 +218,12 @@ history:
 - id: 01a2cbbd-19e8-7222-85ee-880b88a82d8f
   author: joe
   timestamp: 2026-12-31T10:54:57.512364717Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2cbe9-f7c1-7163-8183-cca8c7141a54
+  author: joe
+  timestamp: 2026-12-31T11:43:57.889254621Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes: []
