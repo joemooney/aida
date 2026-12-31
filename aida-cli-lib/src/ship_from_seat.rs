@@ -3122,26 +3122,31 @@ fn finish_published(
         }
     };
     let pr = change.id;
+    let mut told = format!(" for PR-{pr}");
     // trace:BUG-2821 | ai:codex
     let notice = (|| -> Result<()> {
         let Some(note) = pending_note.filter(|_| pr != 0) else {
             return Ok(());
         };
-        let dir = crate::lane_job::results_dir(main, "published-notices");
-        std::fs::create_dir_all(&dir)?;
-        let receipt = dir.join(format!("{pr}-{tip}"));
-        if std::fs::read_to_string(&receipt).is_ok_and(|state| state == "delivered") {
-            return Ok(());
-        }
         // trace:BUG-3164 | ai:claude
         let own = match forge.kind() {
-            crate::forge::ForgeKind::GitLab => Some(origin_request(main, branch)?),
+            crate::forge::ForgeKind::GitLab => {
+                told.clear();
+                Some(origin_request(main, branch)?)
+            }
             _ => None,
         };
         let (forge, change): (&dyn crate::forge::Forge, _) = match &own {
             Some((forge, found)) => (forge, found),
             None => (&*forge, &change),
         };
+        told = format!(" for PR-{}", change.id);
+        let dir = crate::lane_job::results_dir(main, "published-notices");
+        std::fs::create_dir_all(&dir)?;
+        let receipt = dir.join(format!("{}-{tip}", change.id));
+        if std::fs::read_to_string(&receipt).is_ok_and(|state| state == "delivered") {
+            return Ok(());
+        }
         let head = forge.change_metadata(change.id, &mut crate::network_retry::NoopSink)?;
         require_publication_change(branch, &head.head_ref, head.is_cross_repository)?;
         // Reserve before posting because an error can leave delivery ambiguous.
@@ -3161,7 +3166,7 @@ fn finish_published(
     );
     if let Err(error) = notice {
         eprintln!(
-            "warning: published, notice failed for PR-{pr} at {tip}: {error:#}. \
+            "warning: published, notice failed{told} at {tip}: {error:#}. \
              Check the PR before posting the notice manually. {}",
             pending_note.unwrap_or_default()
         );
@@ -3177,12 +3182,9 @@ pub(crate) fn origin_request(
     main: &Path,
     branch: &str,
 ) -> Result<(crate::forge::GitLabForge, crate::forge::ChangeRef)> {
-    use crate::forge::Forge as _;
     let forge = crate::forge::GitLabForge::for_review(main)?;
-    match forge.change_for_branch(branch)? {
-        crate::forge::ChangeLookup::Found(change) => Ok((forge, change)),
-        other => anyhow::bail!("no open request of `{branch}` in origin's project: {other:?}"),
-    }
+    let change = forge.own_open_request(branch)?;
+    Ok((forge, change))
 }
 
 /// D2 (BUG-2696): `title` with its single-spec trailer switched to the form

@@ -4360,6 +4360,44 @@ impl GitLabForge {
         })
     }
 
+    /// The host a pinned call names; an SSH alias is no host `glab` could ask.
+    // trace:BUG-3164 | ai:claude
+    fn pinned_host(&self) -> Option<&str> {
+        let pin = self.metadata_repo.as_ref().filter(|p| !p.host_is_alias())?;
+        Some(&pin.host)
+    }
+
+    /// The one open request of `branch` in the pinned project whose branch lies
+    /// there too: a fork may use the same name.
+    // trace:BUG-3164 | ai:claude
+    pub(crate) fn own_open_request(&self, branch: &str) -> Result<ChangeRef> {
+        let pin = self.metadata_repo.as_ref().context("missing pin")?;
+        let project = gitlab_encode_project_path(&pin.path);
+        let path = format!("projects/{project}/merge_requests");
+        let fields = [
+            ("source_branch", branch),
+            ("state", "opened"),
+            ("per_page", "100"),
+        ];
+        let out = self.glab_api_get(&path, &fields)?;
+        let said = String::from_utf8_lossy(&out.stderr);
+        anyhow::ensure!(out.status.success(), "the lookup failed: {}", said.trim());
+        let rows: Vec<Value> = serde_json::from_slice(&out.stdout).context("unreadable lookup")?;
+        anyhow::ensure!(rows.len() < 100, "too many open requests of `{branch}`");
+        let mut own = rows.iter().filter(|row| {
+            let (source, target) = (&row["source_project_id"], &row["target_project_id"]);
+            row["source_branch"] == branch && source.is_u64() && source == target
+        });
+        let found = own
+            .next()
+            .and_then(|row| change_ref_from_glab_mr(row, branch));
+        anyhow::ensure!(
+            own.next().is_none(),
+            "more than one open request of `{branch}` in origin's project"
+        );
+        found.with_context(|| format!("no open request of `{branch}` in origin's project"))
+    }
+
     /// Resolve the forge and pin GitLab from the same origin read. GitHub uses its own constructor.
     // trace:STORY-4170 | ai:codex
     pub(crate) fn for_publication(root: &Path) -> Result<Option<Self>> {
@@ -4433,8 +4471,8 @@ impl GitLabForge {
         headers: impl FnOnce(&[u8]),
     ) -> Result<(Output, bool)> {
         let mut args: Vec<String> = vec!["api".into(), "-X".into(), "GET".into(), path.into()];
-        if let Some(pin) = self.metadata_repo.as_ref().filter(|p| !p.host_is_alias()) {
-            args.extend(["--hostname".into(), pin.host.clone()]);
+        if let Some(host) = self.pinned_host() {
+            args.extend(["--hostname".into(), host.into()]);
         }
         for (k, v) in fields {
             args.push("-f".into());
@@ -4481,12 +4519,7 @@ impl GitLabForge {
 
     /// POST `payload` to the pinned host. The body goes on stdin, never in argv.
     // trace:STORY-4170 trace:BUG-3164 | ai:claude
-    fn glab_post(
-        &self,
-        pin: &crate::merge_hold::PinnedRepo,
-        path: &str,
-        payload: &serde_json::Value,
-    ) -> Result<(Output, u64)> {
+    fn glab_post(&self, path: &str, payload: &serde_json::Value) -> Result<(Output, u64)> {
         use std::io::{Seek, Write};
         let glab =
             crate::resolve_forge_cli(ForgeKind::GitLab).context("could not invoke `glab`")?;
@@ -4496,11 +4529,7 @@ impl GitLabForge {
             .env_remove("GLAB_DEBUG");
         cmd.args(["api", "-X", "POST", path, "--input", "-"]);
         cmd.args(["-H", "Content-Type: application/json", "--include"]);
-        // An SSH alias is no host that `glab` could ask, as in `glab_get`.
-        // trace:BUG-3164 | ai:claude
-        if !pin.host_is_alias() {
-            cmd.args(["--hostname", &pin.host]);
-        }
+        cmd.args(self.pinned_host().iter().flat_map(|h| ["--hostname", h]));
         let mut body = tempfile::tempfile().context("stage `glab` stdin")?;
         write!(body, "{payload}")
             .and_then(|()| body.rewind())
@@ -4656,7 +4685,7 @@ impl Forge for GitLabForge {
         let payload = json!({"body":comment.body,"position":position});
         drop(cached);
         let unknown = || OutcomeUnknown("no confirmation of the GitLab note".into());
-        let (out, status) = self.glab_post(pin, &format!("{endpoint}/discussions"), &payload)?;
+        let (out, status) = self.glab_post(&format!("{endpoint}/discussions"), &payload)?;
         if (400..500).contains(&status) && status != 408 {
             return Err(Rejected(format!("HTTP {status}")).into());
         }
@@ -5023,13 +5052,8 @@ impl Forge for GitLabForge {
         // invocation changes. Preserves the BUG-257 transient (CliMissing /
         // Unreachable) vs definitive (NoChange) split the orchestrator's phase-1
         // verdict depends on. trace:STORY-509 trace:BUG-639 | ai:claude
-        // A pinned client asks its own project. trace:BUG-3164 | ai:claude
-        let project = match &self.metadata_repo {
-            Some(pin) => gitlab_encode_project_path(&pin.path),
-            None => ":id".to_string(),
-        };
         let out = self.glab_api_get(
-            &format!("projects/{project}/merge_requests"),
+            "projects/:id/merge_requests",
             &[("source_branch", branch), ("state", "opened")],
         );
         Ok(glab_lookup_from_list_output(out, branch))
@@ -5534,13 +5558,17 @@ impl Forge for GitLabForge {
         if let Some(pin) = &self.metadata_repo {
             let project = gitlab_encode_project_path(&pin.path);
             let path = format!("projects/{project}/merge_requests/{}/notes", c.id);
-            let (out, status) = self.glab_post(pin, &path, &serde_json::json!({ "body": body }))?;
+            let (out, status) = self.glab_post(&path, &serde_json::json!({ "body": body }))?;
+            let mut why = String::from_utf8_lossy(&out.stderr).trim().to_owned();
+            if why.is_empty() {
+                why = gitlab_api_message(&out.stdout);
+            }
             // Every other HTTP status than 2xx has made this a failure too.
             anyhow::ensure!(
                 out.status.success(),
                 "glab note failed for !{} (HTTP {status}): {}",
                 c.id,
-                String::from_utf8_lossy(&out.stderr).trim()
+                why.trim_start_matches(": ")
             );
             return Ok(());
         }

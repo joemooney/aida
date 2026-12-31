@@ -8798,16 +8798,22 @@ fn bug_2835_scaffold_check_refuses_on_a_failed_read() {
 fn bug_3164_notices_go_to_origins_project() {
     if let Some(out) = crate::test_env::run_path_isolated_test_output() {
         let log = String::from_utf8_lossy(&out.stderr);
-        for (way, times) in [("notice failed for PR-", 9), ("salvage on PR #77", 9)] {
-            let said: Vec<_> = log.lines().filter(|line| line.contains(way)).collect();
-            assert_eq!(said.len(), times, "{log}");
-            for reason in [
-                "no open request of `fresh` in origin's project",
-                "post failed",
-                "the comment may have been posted: no confirmation of the GitLab note: authentication failed",
+        for (way, number) in [("notice failed", " for PR-12 "), ("salvage on ", "PR #12:")] {
+            // The spec itself is not in this fixture, a note on it fails too.
+            let about = |line: &&str| line.contains(way) && !line.contains("salvage on BUG-1");
+            let said: Vec<_> = log.lines().filter(about).collect();
+            assert_eq!(said.len(), 18, "{log}");
+            let upstream = |line: &&str| line.contains("PR-77") || line.contains("PR #77");
+            assert!(!said.iter().any(upstream), "{log}");
+            for (times, named, reason) in [
+                (6, false, "no open request of `fresh` in origin's project"),
+                (3, false, "more than one open request of `fresh` in origin's project"),
+                (3, true, "post failed"),
+                (3, true, "the comment may have been posted: no confirmation of the GitLab note: authentication failed"),
+                (3, true, "(HTTP 403): Notes are locked"),
             ] {
-                let with = said.iter().filter(|line| line.contains(reason)).count();
-                assert_eq!(with, 3, "{reason}: {log}");
+                let with = |line: &&&str| line.contains(reason) && line.contains(number) == named;
+                assert_eq!(said.iter().filter(with).count(), times, "{reason}: {log}");
             }
         }
         return;
@@ -8833,7 +8839,9 @@ cd "$(dirname "$0")" || exit 1
 [ "$1" = --version ] && exit 0
 mode=$(cat mode)
 host=$(cat host)
-# Left alone, glab takes the upstream: it has a number 77 of this branch too.
+# Left alone, glab takes the upstream, where 77 is this branch. In origin's
+# project 88 comes from a fork with the same branch name, and 12 is ours.
+case "$*" in */merge_requests/77*|*/merge_requests/88*) echo "$*" >> wrong;; esac
 case "$* " in
   "api "*" projects/a%2Fb/merge_requests"*) ;;
   *) echo "$*" >> wrong;;
@@ -8844,13 +8852,16 @@ case "$host $* " in
   *) echo "$*" >> wrong;;
 esac
 if [ "$3" = POST ] && [ "$mode" = silent ]; then echo 'authentication failed' >&2; exit 1; fi
+if [ "$3" = POST ] && [ "$mode" = locked ]; then
+  printf 'HTTP/1.1 403 Forbidden\r\n\r\n{"message":"Notes are locked"}'; exit 1
+fi
 case "$*" in *--include*) printf 'HTTP/1.1 200 OK\r\n\r\n';; esac
 case "$*" in
-  *"/merge_requests/77/notes "*)
+  *"/merge_requests/12/notes "*)
     if [ "$mode" = post ]; then echo 'post failed' >&2; exit 1; fi
     jq -j .body > posted; echo '{}';;
   *"/merge_requests "*)
-    if [ "$mode" = none ]; then echo '[]'; else echo '[{"iid":77,"source_branch":"fresh"}]'; fi;;
+    cat rows;;
   *) jq -n --arg head "$(cat head)" '{sha:$head,source_branch:"fresh",source_project_id:1,target_project_id:1}';;
 esac
 "#,
@@ -8886,7 +8897,19 @@ esac
             },
             after_open: &|main, _| origin(main, local),
         };
-        for mode in ["ok", "none", "post", "silent"] {
+        let row = |id: u64, source: u64| {
+            serde_json::json!({"iid": id, "source_branch": "fresh",
+                "source_project_id": source, "target_project_id": 1})
+        };
+        for mode in ["ok", "none", "half", "two", "post", "silent", "locked"] {
+            let mut rows = vec![row(88, 2), row(12, 1)];
+            match mode {
+                "none" => rows.truncate(1),
+                "half" => rows[1]["target_project_id"] = serde_json::Value::Null,
+                "two" => rows.push(row(13, 1)),
+                _ => {}
+            }
+            write("rows", &serde_json::Value::from(rows).to_string());
             let note = "Host committed pending work after the last targeted test failed: test.";
             let message = format!("work (Refs BUG-1)\n\n{note}");
             git_ok(&clone, &["commit", "--allow-empty", "-qm", &message]);
@@ -8912,6 +8935,12 @@ esac
             if mode == "ok" {
                 assert_eq!(notice, format!("Published commit `{head}`. {note}"));
                 assert_eq!(read("posted"), "saved");
+                let sent = crate::lane_job::results_dir(&fx.main, "published-notices");
+                assert!(sent.join(format!("12-{head}")).exists());
+                // A second run finds the receipt.
+                write("posted", "");
+                run_from(&fx.main, opts(&clone, false, false), &deps).unwrap();
+                assert_eq!(read("posted"), "");
             } else {
                 assert_eq!((notice, read("posted")), Default::default(), "{url} {mode}");
             }
