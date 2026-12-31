@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T19:42:01.425858611Z
-modified_at: 2026-12-31T00:39:09.269084283Z
+modified_at: 2026-12-31T00:43:21.904685764Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4087b618
@@ -105,6 +105,13 @@ comments:
   content: 'ADVISOR 2026-12-30: brief of slice 2 signed, sha 192e24a5e726, with one change that goes into the brief first (new sha, no new signature needed): the reason of the scheduled job (point 4) names the disk by the NAMES of its folders, free space and floor, never by a path, because this text is sent as mail. Test d) checks that no path is in it. The local report keeps the paths.'
   created_at: 2026-12-31T00:39:09.269084283Z
   modified_at: 2026-12-31T00:39:09.269084283Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c98d-2d30-76b1-8dfb-8fdf1bad5a4b
+  author: joe
+  content: 'ADVISOR 2026-12-30: valid sha of the brief of slice 2: df6e9fe10696. Correction to my last comment: a scheduled job''s reason is not sent as mail today; the names-only rule stays, because such lines are copied into notes.'
+  created_at: 2026-12-31T00:43:21.904685764Z
+  modified_at: 2026-12-31T00:43:21.904685764Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
