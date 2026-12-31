@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-31T01:30:24.821936371Z
+modified_at: 2026-12-31T07:40:01.860374608Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18382c08
@@ -791,6 +791,40 @@ comments:
   modified_at: 2026-12-31T01:12:09.671971067Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb0a-a52a-7c80-bb3d-c7e2fd4e7325
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c7ca14b9268548805462316de3a6f99fc46dcf12 plus the pending native-seat changes. Checked the merge-base diff, git diff HEAD and untracked additions. The launcher merge stays in place.
+
+    Slice 2 AC1: [evidence: behavioral-test] phase_gates.rs:108 checks before adding. drain_gate.rs:1597, 1619 and 1836 handle late refusals. story_4658_three, mixed and lift cover continuation, counts and rereads. story_4658_child and rollback exercise a real refusal, a changed queue position/note and an independent InProgress update. story_4658_agent_exit covers ordinary failure before and during a pause. story_4658_plan_child exercises planning and the batch sidecar.
+    AC2: [evidence: behavioral-test] dispatch.rs:1256 and 2908 check the lane path with its branch. story_4658_pending, take, after_claim, claim and dispatch_forge cover vendors, claims, branch mismatch and open, absent and unreachable requests.
+    AC3: [evidence: behavioral-test] story_4658_four_doors at bug_2451_pickup_entry_tests.rs:2795 exercises queue, drain, scheduled and direct dispatch. story_4658_date at :2687 counts branch and forge observations and checks selection with occupied dates.
+
+    Probes covered case and role matching, JSON and file errors, single and multiple changes, replacement rows and failed observation. An early allocation could reject a valid open branch. Direct session setup now uses its own branch result. Planning inherited a role from the parent during testing and now explicitly asks for implementation. Both child paths use project_pause.rs:200. A receipt, matching manifest or failed lookup preserves ordinary failure handling. Advisory claims supply no admission. No new override or weaker inline contract. Each of seven single-fault runs turned its expected test red and clean controls passed.
+
+    Remaining boundary per brief: a batch child unable to write its result file is separate work. The host owns post-commit validation and publication.
+
+    Clean focused rerun passed 7/7. Broad filters ran 1,486 tests with 1,471 passing, two ignored and 13 failing. The launcher merge without this patch yielded 13, 12 and 13 failures in three runs from one build. Every failure reproduced three times except story_4658_forge_count, which failed twice. Failures by name:
+    - f4_reviewer_hold_preservation_failure_aborts_cleanup_and_concurrent_destination_is_no_clobber
+    - reviewer_worktree_cleanup_preserves_merge_hold_and_refuses_live_occupant
+    - alias_answers_the_cross_cutting_gates_as_queue_work_does
+    - story_4658_forge_count
+    - story_4658_multiple
+    - story_4658_ids
+    - story_4658_no_spec_agent
+    - story_4658_table_agent_1
+    - story_4658_table_agent_2
+    - story_4658_typed_agent
+    - contained_ci_fix_child_writes_in_worktree_and_is_refused_outside
+    - contained_ci_fix_on_codex_is_refused_before_launch
+    - task_1770_ci_fix_child_argv_is_bwrap_wrapped_without_userns
+
+    The clean serial run passed all 48 pause tests, including the seven agent-entry cases above. The lane also passed make check-ci-fast with umask 022 before host publication, including the workspace formatting check.
+  created_at: 2026-12-31T07:40:01.860374608Z
+  modified_at: 2026-12-31T07:40:01.860374608Z
+  session_id: 01a2c9b7a27e
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2c43c-6ca7-72e0-91c3-1bd987892a1a
   author: joe
