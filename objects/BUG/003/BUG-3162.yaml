@@ -32,7 +32,10 @@ modified_at: 2026-12-31T15:07:51.221748274Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1a7c8aae
+- deferred-comment:finding-hash:53a52ec5
+- deferred-comment:finding-hash:57cd5d5c
 - deferred-comment:finding-hash:8f5a99c2
+- deferred-comment:finding-hash:be4c8896
 - deferred-comment:finding-hash:f10a9468
 - deferred-comment:finding-hash:f58e9b97
 comments:
@@ -205,6 +208,42 @@ comments:
   created_at: 2026-12-31T15:07:51.221744121Z
   modified_at: 2026-12-31T15:07:51.221744121Z
   session_id: 01a2cc5383cf
+- id: 01a2cca8-3f22-7d83-a96b-69c0cd681077
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:be4c8896
+
+    from-review:PR-6825
+    Reviewed sha: 22d0bd150f46fe0716432bfd01e5764db326c589
+
+    BUG-3162 AC1, “A pass of the review watch over 13 open requests whose reviews are recorded or running starts at most 3 GitHub calls, counted by a test with a counting `gh`.” With 13 distinct unchanged approved heads, the new list reuse in review_watch.rs:6032 and :6481 leaves dispatch_carried_approval at :2737 outside the guard. gate/merge_hold_core.rs:1149 reads identity and subject per head, so budget and listing plus those reads alone cost 28 calls. The fixture at task_1993_review_watch_tests.rs:7763 counts seven for one approval. Cover 13 recorded reviews while preserving fresh gate evidence.
+  created_at: 2026-12-31T15:11:48.002885047Z
+  modified_at: 2026-12-31T15:11:48.002885047Z
+  session_id: 01a2cca4dffe
+- id: 01a2cca8-3fc2-74f1-84da-be0c13e54b78
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:53a52ec5
+
+    from-review:PR-6825
+    Reviewed sha: 22d0bd150f46fe0716432bfd01e5764db326c589
+
+    BUG-3162 AC4, “the log has one line for the refusal, not one for each request.” With a successful identity read and an API rate limit failure on the second gh pr view, forge.rs:3773 returns the rate error, pr_service.rs:470 prints the subject warning and review_watch.rs:6487 or the pass boundary propagates the throttle. The stopped pass adds another refusal line. Cover the second read and suppress the extra warning inside the watch.
+  created_at: 2026-12-31T15:11:48.162644431Z
+  modified_at: 2026-12-31T15:11:48.162644431Z
+  session_id: 01a2cca4dffe
+- id: 01a2cca8-406c-78e1-a0dc-f463b14c6495
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:57cd5d5c
+
+    from-review:PR-6825
+    Reviewed sha: 22d0bd150f46fe0716432bfd01e5764db326c589
+
+    BUG-3162 AC6 hardening. A successful listing of [{"state":"OPEN"}] with a failed per-head lookup still produces absent and writes a seen marker. status_prs.rs:1955 skips the unusable row, :3010 marks the head queried and :3193 treats Some(empty) as an answer. Preserve unknown and suppress detection for unusable listings.
+  created_at: 2026-12-31T15:11:48.332490459Z
+  modified_at: 2026-12-31T15:11:48.332490459Z
+  session_id: 01a2cca4dffe
 history:
 - id: 01a2cbbb-2b8b-7923-aa5c-8d98beeac0c5
   author: joe
