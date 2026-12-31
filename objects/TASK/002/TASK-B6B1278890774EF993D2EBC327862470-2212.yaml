@@ -21,16 +21,18 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T02:42:41.889365886Z
-modified_at: 2026-12-31T11:44:12.383534866Z
+modified_at: 2026-12-31T11:50:36.910269633Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:017a6026
 - deferred-comment:finding-hash:25fd30fa
 - deferred-comment:finding-hash:2e4194e2
+- deferred-comment:finding-hash:8c5a9414
 - deferred-comment:finding-hash:9f2c1e69
 - deferred-comment:finding-hash:9f876045
 - deferred-comment:finding-hash:d4dc62a7
 - deferred-comment:finding-hash:da1d8e6d
+- deferred-comment:finding-hash:fd14b587
 - deferred-comment:finding-hash:fd248674
 relationships:
 - rel_type: Child
@@ -177,6 +179,30 @@ comments:
   created_at: 2026-12-31T10:53:53.208211310Z
   modified_at: 2026-12-31T10:53:53.208211310Z
   session_id: 01a2cbb904af
+- id: 01a2cbf0-0d5a-7022-ac6d-e42ea7a36a97
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8c5a9414
+
+    from-review:TASK-4424
+    Reviewed sha: 47678348627684983872a5e9cd936e5c75fa83b3
+
+    TASK-4424.Must-fail says “remove the lib.rs scan and the fixture test goes green (named in the PR body).” Removing the new lib.rs branch in story_3962_dev_boundary_tests.rs:122–130 leaves scan_dir with zero errors for dev_extra. The new fixture at lines 201–222 requires five errors and fails, as the PR reports. Main 8d2fde47ffbc had neither this fixture nor the unknown-module check. Reconcile the written criterion with the intended red fault test through the spec owner. Preserve the diagnostic assertions.
+  created_at: 2026-12-31T11:50:36.634003986Z
+  modified_at: 2026-12-31T11:50:36.634003986Z
+  session_id: 01a2cbecd537
+- id: 01a2cbf0-0e6e-71f3-b847-71801761c429
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fd14b587
+
+    from-review:TASK-4424
+    Reviewed sha: 47678348627684983872a5e9cd936e5c75fa83b3
+
+    BUG-3048.aca5c1c6 test gap. history_tests_inline_tests.rs:1857–1878 checks the snapshot before reading and counts lookups afterward. With [34,34] a refresh could produce the same expected native labels. Assert that the requirements cache retains its old source head after the reads and that a missing cache stays absent. The pinned base already used a read-only snapshot.
+  created_at: 2026-12-31T11:50:36.910265263Z
+  modified_at: 2026-12-31T11:50:36.910265263Z
+  session_id: 01a2cbecd537
 history:
 - id: 01a2bfae-8549-7ff2-b626-6de69e8fcdbb
   author: joe
