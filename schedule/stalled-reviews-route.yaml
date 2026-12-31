@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-31T00:43:31.194240769Z
+last_run: 2026-12-31T01:08:16.588046932Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 6798 has its verdict; none stalled
-due_since: 2026-12-31T01:05:11.536156827Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-31T01:00:15.686832430Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 6800 approved, 6767 waits for its short review
