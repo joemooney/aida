@@ -27,7 +27,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T14:08:54.686367095Z
-modified_at: 2026-12-31T17:53:07.300493350Z
+modified_at: 2026-12-31T17:53:22.128306704Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3f04fc8b
@@ -303,6 +303,11 @@ history:
       - [x] The report comment goes through the function before it is sent, the same for GitHub and GitLab. The test compares the text that is handed to the provider; with the call taken out it is red.
       - [x] A too long report comment still keeps the limit, the added characters counted.
       - [x] The comments with single findings still refuse such text on GitLab.
+- id: 01a2cd3c-2d84-7bd3-8475-99920beef31c
+  author: joe
+  timestamp: 2026-12-31T17:53:22.820313852Z
+  session_id: 01a2cd377f6d
+  changes: []
 filed_at:
   code_sha: ae207d172123b9abfc82d0a0de1da2e308a94df3
   branch: main
@@ -312,3 +317,23 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    BUG-3164 — FAIL. Round 1, full diff against main 0269fa4a3e4ddb86f7a14b2d6de127b9bae98ef0, landed tree d9b96d6024bd61a5a63518c22c749ef2249bf184. The two intervening commits do not touch the reviewed paths. CI pending at review time. Source review only.
+    Bug protocol — the PR touches at least one test file — met by review_prepare/tests.rs and tests/bug_home_038_seat_publish_tests.rs.
+    Worksheet and supplied untraced list
+    BUG-3164.ac477893 unverified — the canary checks the dotted host and encoded path for metadata and notes. A single-label HTTPS host loses its pin.
+    BUG-3164.ac4782f8 unverified — the notice fixture covers an empty list and one match. A fork can supply the first row for the same branch and receive the salvage notice.
+    BUG-3164.ac1bfa20 unverified — the canary's posted.wrong check and the notice fixture's wrong log cover all three comment paths on dotted hosts. A recorder expecting --hostname gitlab would log the dotless HTTPS calls. The fixture substitutes the separate publication forge.
+    BUG-3164.acc25a2b unverified — the fixture checks stderr with and without an HTTP response. The HTTP response body can carry the only diagnostic.
+    BUG-3164.ace1e8ae verified by glab_get and glab_post using the same alias condition and the git@work-gitlab fixture checking the project and absence of --hostname.
+    BUG-3164.ace12149 verified by the shared post_review_comment path and the captured provider body assertions in cargo test -p aida-cli-lib s5_posted_comment_renders_agent_text_inert. Removing the call leaves /approve and the indented /merge unescaped.
+    BUG-3164.ac092862 verified by escaping before allocation and the repeated /a input, byte cap and fence checks in cargo test -p aida-cli-lib s5_comment_over_cap_goes_on_stdin_truncated_with_fences_balanced.
+    BUG-3164.acf587c1 verified by the existing GitLab quick_action_in_body checks, including CR normalization and zero posts, in cargo test -p aida-cli-lib story_4170_p5b_quick_actions.
+    The PR title and sole commit both end in (BUG-3164). The spec is approved. The completing trailer must change if the gaps remain.
+  recovery_hint: address the review findings, move BUG-3164 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-31T17:53:22.128306704Z
