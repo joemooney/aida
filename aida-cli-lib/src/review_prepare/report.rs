@@ -468,7 +468,11 @@ pub(crate) const COMMENT_CAP: usize = 60_000;
 
 // trace:BUG-2960 | ai:codex
 pub(crate) fn comment_markdown(bundle: &ReviewPreparationBundle, full_report: &str) -> String {
-    let pieces = report_pieces(bundle);
+    // The report of a model gives the provider no orders. trace:BUG-3164 | ai:claude
+    let mut pieces = report_pieces(bundle);
+    for piece in &mut pieces {
+        piece.text = crate::pr_ship::without_commands(&piece.text);
+    }
     let total: usize = pieces.iter().map(|p| p.findings).sum();
     let note = |kept: usize| {
         format!(
